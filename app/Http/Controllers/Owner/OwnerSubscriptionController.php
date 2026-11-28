@@ -63,7 +63,10 @@ class OwnerSubscriptionController extends Controller
             $query->where('auto_renew', $request->auto_renew === '1');
         }
 
-        $subscriptions = $query->latest()->paginate(15)->withQueryString();
+        $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
+        $requestedPerPage = (int) $request->input('per_page', 15);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
+        $subscriptions = $query->latest()->paginate($perPage)->withQueryString();
         $tenants = Tenant::orderBy('name')->get();
         $plans = SaasPlan::where('is_active', true)->orderBy('sort_order')->get();
 

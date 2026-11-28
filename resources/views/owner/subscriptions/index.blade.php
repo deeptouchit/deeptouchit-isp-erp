@@ -3,7 +3,7 @@
 @section('page-title', 'Tenant Subscriptions Lifecycle')
 
 @push('styles')
-<style>.owner-finance-table.saas-table td { white-space: nowrap; } .owner-finance-table.saas-table td > div { display: inline-flex; vertical-align: middle; } .owner-finance-table.saas-table td > div + div { margin-left: .35rem; } .owner-finance-table.saas-table th:nth-child(5), .owner-finance-table.saas-table td:nth-child(5) { display: none; } .owner-finance-filter select, .owner-finance-filter input, .owner-finance-filter button { height: 34px; } .owner-finance-filter > div:first-child { flex: 1 1 220px; min-width: 200px; } .owner-finance-filter > div:not(:first-child) { flex: 0 0 auto; } .owner-finance-filter select { width: auto !important; min-width: 130px; }</style>
+<style>.owner-finance-table.saas-table td { white-space: nowrap; } .owner-finance-filter select, .owner-finance-filter input, .owner-finance-filter button { height: 34px; } .owner-finance-filter > div:first-child { flex: 1 1 220px; min-width: 200px; } .owner-finance-filter > div:not(:first-child) { flex: 0 0 auto; } .owner-finance-filter select { width: auto !important; min-width: 130px; }</style>
 @endpush
 
 @section('content')
@@ -14,6 +14,8 @@
     selectedSubStatus: 'active',
     selectedSubAutoRenew: true,
     selectedPeriodEnd: '',
+    activeSubMenu: null,
+    subMenuPos: { top: '0px', right: '0px', bottom: 'auto' },
 
     openSubStatus(subId, tenantName, currentStatus, autoRenew, periodEnd) {
         this.selectedSubId = subId;
@@ -22,11 +24,33 @@
         this.selectedSubAutoRenew = !!autoRenew;
         this.selectedPeriodEnd = periodEnd || '';
         this.subModalOpen = true;
+        this.activeSubMenu = null;
+    },
+
+    toggleSubMenu(subscription, event) {
+        if (this.activeSubMenu && this.activeSubMenu.id === subscription.id) {
+            this.activeSubMenu = null;
+            return;
+        }
+        this.activeSubMenu = subscription;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const dropdownHeight = 128;
+        const right = Math.max(10, window.innerWidth - rect.right);
+        let top = Math.round(rect.bottom) + 2;
+        let bottom = 'auto';
+        if (top + dropdownHeight > window.innerHeight) {
+            top = 'auto';
+            bottom = `${Math.max(10, window.innerHeight - Math.round(rect.top) + 2)}px`;
+        } else {
+            top = `${top}px`;
+        }
+        this.subMenuPos = { top, bottom, right: `${right}px` };
     }
-}">
+}" @scroll.window="activeSubMenu = null" @resize.window="activeSubMenu = null">
 
     <!-- Global KPI Cards -->
     <div class="owner-kpi-grid">
+        <x-owner.kpi-card title="Total Subscriptions" :value="$totalSubscriptions" icon="fa-layer-group" theme="slate" />
         <x-owner.kpi-card title="Active" :value="$activeCount" icon="fa-check" theme="emerald" />
         <x-owner.kpi-card title="Trial" :value="$trialCount" icon="fa-flask" theme="blue" />
         <x-owner.kpi-card title="Grace Period" :value="$gracePeriodCount" icon="fa-clock" theme="amber" />
@@ -35,12 +59,12 @@
     </div>
 
     <!-- Filters -->
-    <x-owner.filter-toolbar action="{{ route('owner.subscriptions.index') }}" reset-url="{{ route('owner.subscriptions.index') }}" form-id="owner-subscriptions-filter" :show-more-open="request()->filled('plan_id') || request()->filled('billing_cycle')" :active-more-count="request()->filled('plan_id') || request()->filled('billing_cycle') ? 2 : 0" :search-value="request('search', '')">
+    <x-owner.filter-toolbar action="{{ route('owner.subscriptions.index') }}" reset-url="{{ route('owner.subscriptions.index') }}" form-id="owner-subscriptions-filter" :show-more-button="false" :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
-                <div class="relative"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Search ISP Tenant..." class="w-full h-[34px] pl-8 pr-7 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500"><button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button></div>
+                <div class="relative"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Search ISP Tenant..." class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500"><button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button></div>
             </div>
-                <select name="status" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                <select name="status" aria-label="Subscription status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
                     <option value="">All Statuses</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
                     <option value="trial" {{ request('status') === 'trial' ? 'selected' : '' }}>Trial</option>
@@ -49,20 +73,23 @@
                     <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
                     <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>Expired</option>
                 </select>
-        </x-slot:primary>
-        <x-slot:secondary>
-                <select name="plan_id" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                <select name="plan_id" aria-label="Subscription plan" class="h-[34px] w-full md:w-36 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
                     <option value="">All Plans</option>
                     @foreach($plans as $p)
                         <option value="{{ $p->id }}" {{ request('plan_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                     @endforeach
                 </select>
-                <select name="billing_cycle" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                <select name="billing_cycle" aria-label="Billing cycle" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
                     <option value="">All Cycles</option>
                     <option value="monthly" {{ request('billing_cycle') === 'monthly' ? 'selected' : '' }}>Monthly</option>
                     <option value="yearly" {{ request('billing_cycle') === 'yearly' ? 'selected' : '' }}>Yearly</option>
                 </select>
-        </x-slot:secondary>
+                <select name="per_page" aria-label="Subscriptions per page" class="h-[34px] w-full md:w-28 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                    @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                        <option value="{{ $size }}" {{ request('per_page', 15) == $size ? 'selected' : '' }}>{{ $size }} / page</option>
+                    @endforeach
+                </select>
+        </x-slot:primary>
     </x-owner.filter-toolbar>
 
     <!-- Subscriptions Table -->
@@ -74,48 +101,42 @@
     >
         <x-slot:head>
                     <tr>
-                        <th class="px-3 py-2.5 border-r border-slate-200">ISP Tenant</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Plan & Cycle</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Current Period</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Next Billing Date</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Grace Period Ends</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Auto Renew</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Status</th>
-                        <th class="px-3.5 py-2.5 text-center">Actions</th>
+                        <th class="text-center">ISP Tenant</th>
+                        <th class="text-center">Plan</th>
+                        <th class="text-center">Current Period</th>
+                        <th class="text-center">Next Billing Date</th>
+                        <th class="text-center">Auto Renew</th>
+                        <th class="text-center no-sort">Status</th>
+                        <th class="text-center no-sort">Action</th>
                     </tr>
         </x-slot:head>
         <x-slot:body>
                     @foreach($subscriptions as $sub)
                         <tr class="hover:bg-slate-50 transition">
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-bold text-slate-900">
+                            <td class="text-left font-bold text-slate-900">
                                 <a href="{{ route('owner.tenants.show', $sub->tenant) }}" class="text-blue-700 hover:underline">
                                     {{ $sub->tenant->name ?? 'N/A' }}
                                 </a>
-                                <span class="text-[10px] text-slate-400 block font-mono">{{ $sub->tenant->slug }}.somitysoft.com</span>
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 text-center">
+                            <td class="text-center">
                                 <span class="font-semibold text-purple-700">{{ $sub->plan->name ?? 'Standard' }}</span>
-                                <span class="text-[10px] text-slate-400 block uppercase font-mono">({{ $sub->billing_cycle }})</span>
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono text-[11px] text-center">
+                            <td class="font-mono text-[11px] text-center">
                                 {{ $sub->current_period_start ? $sub->current_period_start->format('d M, Y') : '—' }} 
                                 <span class="text-slate-400">→</span> 
                                 {{ $sub->current_period_end ? $sub->current_period_end->format('d M, Y') : '—' }}
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono text-center font-bold text-slate-800">
+                            <td class="font-mono text-center font-bold text-slate-800">
                                 {{ $sub->next_billing_date ? $sub->next_billing_date->format('d M, Y') : '—' }}
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono text-center text-slate-600">
-                                {{ $sub->grace_period_ends_at ? $sub->grace_period_ends_at->format('d M, Y') : '—' }}
-                            </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 text-center">
+                            <td class="text-center">
                                 @if($sub->auto_renew)
                                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[9.5px] border border-emerald-200">ON</span>
                                 @else
                                     <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[9.5px]">OFF</span>
                                 @endif
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 text-center">
+                            <td class="text-center">
                                 @if($sub->status === 'active')
                                     <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">ACTIVE</span>
                                 @elseif($sub->status === 'grace_period')
@@ -126,24 +147,10 @@
                                     <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">{{ strtoupper($sub->status) }}</span>
                                 @endif
                             </td>
-                            <td class="px-3.5 py-2.5 text-center">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <!-- Manual Renew -->
-                                    <form action="{{ route('owner.subscriptions.renew', $sub) }}" method="POST" onsubmit="return confirm('Renew subscription by +1 period?');">
-                                        @csrf
-                                        <button type="submit" title="Manual Renew (+1 Period)" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 font-bold text-[10.5px] border border-purple-200 transition flex items-center gap-1 shadow-2xs">
-                                            <i class="fas fa-sync-alt text-[9px]"></i>
-                                            <span>Renew</span>
-                                        </button>
-                                    </form>
-
-                                    <!-- Status Modal Trigger -->
-                                    <button type="button" 
-                                            @click="openSubStatus({{ $sub->id }}, '{{ addslashes($sub->tenant->name) }}', '{{ $sub->status }}', {{ $sub->auto_renew ? 'true' : 'false' }}, '{{ $sub->current_period_end ? $sub->current_period_end->format('Y-m-d') : '' }}')"
-                                            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10.5px] border border-slate-200 transition">
-                                        Status
-                                    </button>
-                                </div>
+                            <td class="text-center">
+                                <button type="button" aria-label="Subscription actions" @click="toggleSubMenu(@js(['id' => $sub->id, 'tenant' => $sub->tenant->name ?? 'N/A', 'status' => $sub->status, 'autoRenew' => (bool) $sub->auto_renew, 'periodEnd' => $sub->current_period_end ? $sub->current_period_end->format('Y-m-d') : '']), $event)" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-cyan-700 transition">
+                                    <i class="fas fa-ellipsis-v text-[11px]"></i>
+                                </button>
                             </td>
                         </tr>
                     @endforeach
@@ -154,6 +161,14 @@
             <div>{{ $subscriptions->links() }}</div>
         </x-slot:pagination>
     </x-owner.table-shell>
+
+    <div x-show="activeSubMenu" x-cloak @click.outside="activeSubMenu = null" class="fixed z-50 w-44 bg-white border border-slate-200 rounded-lg shadow-xl p-1.5 text-left" :style="{ top: subMenuPos.top, bottom: subMenuPos.bottom, right: subMenuPos.right }">
+        <form :action="'{{ url('owner/subscriptions') }}/' + activeSubMenu?.id + '/renew'" method="POST" onsubmit="return confirm('Renew subscription by +1 period?');">
+            @csrf
+            <button type="submit" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-[11px] text-purple-700 hover:bg-purple-50"><i class="fas fa-sync-alt w-3"></i> Renew subscription</button>
+        </form>
+        <button type="button" @click="openSubStatus(activeSubMenu.id, activeSubMenu.tenant, activeSubMenu.status, activeSubMenu.autoRenew, activeSubMenu.periodEnd)" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-[11px] text-slate-700 hover:bg-slate-100"><i class="fas fa-sliders-h w-3"></i> Update status</button>
+    </div>
 
     <!-- Status Change Modal -->
     <div x-show="subModalOpen" 
