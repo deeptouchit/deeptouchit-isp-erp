@@ -435,7 +435,10 @@ class OwnerNetworkEngineController extends Controller
         
         $actionTypes = NetworkAuditLog::distinct('action')->pluck('action')->toArray();
         $tenants = Tenant::orderBy('company_name')->get(['id', 'name', 'company_name']);
-        $logs = $query->latest('created_at')->paginate(25)->withQueryString();
+        $perPage = in_array((int) $request->get('per_page'), [15, 20, 30, 50, 100, 250, 500], true)
+            ? (int) $request->get('per_page')
+            : 20;
+        $logs = $query->latest('created_at')->paginate($perPage)->withQueryString();
 
         return view('owner.network-engines.audit-logs', compact(
             'logs',

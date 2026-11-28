@@ -59,7 +59,8 @@
         action="{{ route('owner.network-engines.audit-logs') }}"
         reset-url="{{ route('owner.network-engines.audit-logs') }}"
         form-id="owner-network-audit-filter"
-        :show-more-button="false"
+        :show-more-open="request()->filled('date_from') || request()->filled('date_to') || request()->filled('action_filter')"
+        :active-more-count="collect(['date_from', 'date_to', 'action_filter'])->filter(fn ($key) => request()->filled($key))->count()"
         :search-value="request('search', '')"
     >
         <x-slot:primary>
@@ -69,12 +70,12 @@
                 <div class="relative lg:col-span-2">
                     <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <label for="network-audit-search" class="sr-only">Search audit events</label>
-                    <input id="network-audit-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search device, action, IP, command..." class="w-full h-[34px] pl-8 pr-3 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden shadow-2xs">
+                    <input id="network-audit-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search device, action, IP, command..." class="w-full h-[34px] pl-8 pr-3 text-xs rounded-sm border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden shadow-2xs">
                 </div>
 
                 <!-- Device Type -->
                 <div>
-                    <select name="device_type" aria-label="Device type" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
+                    <select name="device_type" aria-label="Device type" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
                         <option value="">All Device Types</option>
                         <option value="router" {{ request('device_type') == 'router' ? 'selected' : '' }}>MikroTik Router</option>
                         <option value="olt" {{ request('device_type') == 'olt' ? 'selected' : '' }}>OLT PON Device</option>
@@ -87,7 +88,7 @@
 
                 <!-- Status -->
                 <div>
-                    <select name="status" aria-label="Audit status" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
+                    <select name="status" aria-label="Audit status" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
                         <option value="">All Statuses</option>
                         <option value="success" {{ request('status') == 'success' ? 'selected' : '' }}>Success</option>
                         <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>Failed</option>
@@ -97,7 +98,7 @@
 
                 <!-- Tenant Filter -->
                 <div>
-                    <select name="tenant_id" aria-label="Tenant" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
+                    <select name="tenant_id" aria-label="Tenant" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
                         <option value="">All Tenants</option>
                         @foreach($tenants as $t)
                             <option value="{{ $t->id }}" {{ request('tenant_id') == $t->id ? 'selected' : '' }}>{{ $t->company_name }}</option>
@@ -106,15 +107,21 @@
                 </div>
                 </div>
 
+                <select name="per_page" aria-label="Audit events per page" class="h-[34px] w-full md:w-28 py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 shadow-2xs">
+                    @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                        <option value="{{ $size }}" {{ request('per_page', 20) == $size ? 'selected' : '' }}>{{ $size }} / page</option>
+                    @endforeach
+                </select>
+
                 <!-- Secondary forensic filters -->
-                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div x-show="showMoreFilters" x-cloak x-transition class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
                     <span class="text-[11px] font-semibold text-slate-500">Date Range:</span>
-                    <input type="date" name="date_from" aria-label="Audit date from" value="{{ request('date_from') }}" class="h-[34px] py-0 px-2 rounded-lg border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
+                    <input type="date" name="date_from" aria-label="Audit date from" value="{{ request('date_from') }}" class="h-[34px] py-0 px-2 rounded-sm border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
                     <span class="text-slate-400">to</span>
-                    <input type="date" name="date_to" aria-label="Audit date to" value="{{ request('date_to') }}" class="h-[34px] py-0 px-2 rounded-lg border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
+                    <input type="date" name="date_to" aria-label="Audit date to" value="{{ request('date_to') }}" class="h-[34px] py-0 px-2 rounded-sm border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
                     
                     @if(!empty($actionTypes))
-                        <select name="action_filter" aria-label="Audit action type" class="h-[34px] py-0 px-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-700 shadow-2xs">
+                        <select name="action_filter" aria-label="Audit action type" class="h-[34px] py-0 px-2 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 shadow-2xs">
                             <option value="">All Action Types</option>
                             @foreach($actionTypes as $act)
                                 <option value="{{ $act }}" {{ request('action_filter') == $act ? 'selected' : '' }}>{{ $act }}</option>
@@ -127,13 +134,10 @@
         </x-slot:primary>
 
         <x-slot:actions>
-            <div class="text-[11px] text-slate-500 font-mono whitespace-nowrap">
-                Showing {{ $logs->firstItem() ?? 0 }}-{{ $logs->lastItem() ?? 0 }} of {{ $logs->total() }} events
-            </div>
-            <button type="submit" form="owner-network-audit-filter" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs transition shadow-2xs cursor-pointer flex items-center gap-1.5">
+            <button type="submit" form="owner-network-audit-filter" class="h-[34px] py-0 px-3 rounded-sm bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs transition shadow-2xs cursor-pointer flex items-center gap-1.5">
                 <i class="fas fa-filter text-[10px]"></i><span>Filter</span>
             </button>
-            <a href="{{ route('owner.network-engines.audit-logs') }}" class="h-[34px] py-0 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border border-slate-200/80 flex items-center gap-1"><i class="fas fa-rotate-left text-[10px]"></i><span>Reset</span></a>
+            <a href="{{ route('owner.network-engines.audit-logs') }}" class="h-[34px] py-0 px-2.5 rounded-sm bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border border-slate-200/80 flex items-center gap-1"><i class="fas fa-rotate-left text-[10px]"></i><span>Reset</span></a>
         </x-slot:actions>
     </x-owner.filter-toolbar>
 
@@ -149,7 +153,7 @@
                         <th class="text-center">Date & Time</th>
                         <th class="text-center">Target & Scope</th>
                         <th class="text-center">Action Executed</th>
-                        <th class="text-center">Status</th>
+                        <th class="no-sort text-center">Status</th>
                         <th class="text-center">Operator / Origin</th>
                         <th class="text-center">Response / Output</th>
                         <th class="no-sort text-center">Forensic Trace</th>
@@ -159,7 +163,7 @@
                     @foreach($logs as $log)
                         <tr class="hover:bg-slate-50/80 transition">
                             <!-- Timestamp -->
-                            <td class="px-3.5 py-2.5 whitespace-nowrap">
+                            <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
                                 <div class="font-mono text-[11px] font-bold text-slate-800">{{ $log->created_at->format('Y-m-d H:i:s') }}</div>
                                 <div class="text-[10px] text-slate-400">{{ $log->created_at->diffForHumans() }}</div>
                             </td>
@@ -195,7 +199,7 @@
                             </td>
 
                             <!-- Status -->
-                            <td class="px-3.5 py-2.5 whitespace-nowrap">
+                            <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
                                 @if($log->status === 'success')
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <i class="fas fa-check text-[8px]"></i> SUCCESS
@@ -223,7 +227,7 @@
                             </td>
 
                             <!-- Trace Details -->
-                            <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+                            <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
                                 <button type="button" @click="selectedPayload = {{ json_encode([
                                     'id' => $log->id,
                                     'action' => $log->action,
@@ -237,7 +241,7 @@
                                     'summary' => $log->response_summary,
                                     'metadata' => $log->metadata,
                                     'timestamp' => $log->created_at->format('Y-m-d H:i:s') . ' (' . $log->created_at->diffForHumans() . ')'
-                                ]) }}; payloadModal = true;" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-semibold transition border border-slate-200 flex items-center gap-1 ml-auto cursor-pointer">
+                                ]) }}; payloadModal = true;" class="px-2.5 py-1 rounded-sm bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-semibold transition border border-slate-200 inline-flex items-center gap-1 cursor-pointer">
                                     <i class="fas fa-file-code text-[10px] text-slate-500"></i>
                                     <span>Details</span>
                                 </button>
