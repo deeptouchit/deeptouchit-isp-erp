@@ -73,10 +73,14 @@ class OwnerTicketController extends Controller
             $query->where('tenant_id', $tenantId);
         }
 
-        $tickets = $query->paginate(15)->withQueryString();
+        $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
+        $requestedPerPage = (int) $request->input('per_page', 15);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
+        $tickets = $query->paginate($perPage)->withQueryString();
         $tenants = Tenant::orderBy('company_name')->select('id', 'company_name', 'domain')->get();
+        $departments = SupportTicket::query()->whereNotNull('department')->distinct()->orderBy('department')->pluck('department');
 
-        return view('owner.tickets.index', compact('tickets', 'stats', 'tenants'));
+        return view('owner.tickets.index', compact('tickets', 'stats', 'tenants', 'departments'));
     }
 
     public function show(SupportTicket $ticket)
