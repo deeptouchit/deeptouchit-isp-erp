@@ -6,6 +6,9 @@
 <style>
     .network-settings-page .bg-white.rounded-xl { border-radius: .5rem; }
     .network-settings-page .bg-slate-50.rounded-xl { border-radius: .5rem; }
+    .network-settings-page form > .space-y-4 > .grid { align-items: start; }
+    .network-settings-page form > .space-y-4 > .grid > * { min-width: 0; }
+    .network-settings-page .settings-section-title { min-height: 42px; }
     .network-settings-page input:not([type="checkbox"]),
     .network-settings-page select { min-height: 34px; border-radius: .375rem; }
     .network-settings-page .settings-tabs button { border-radius: .375rem; }

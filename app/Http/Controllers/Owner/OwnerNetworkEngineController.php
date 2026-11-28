@@ -147,10 +147,10 @@ class OwnerNetworkEngineController extends Controller
      */
     public function settings()
     {
-        $settings = Setting::whereNull('tenant_id')
+        $settings = array_merge(config('network.defaults', []), Setting::whereNull('tenant_id')
             ->where('group', 'network')
             ->pluck('value', 'key')
-            ->toArray();
+            ->toArray());
 
         // Never expose encrypted secrets back to the browser.
         $settings['network_radius_default_secret'] = null;
