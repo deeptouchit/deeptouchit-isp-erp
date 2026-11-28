@@ -34,16 +34,16 @@
     </div>
 
     <!-- Shared customer-style two-tier filter toolbar -->
-    <x-owner.filter-toolbar action="{{ route('owner.users.index') }}" reset-url="{{ route('owner.users.index') }}" :show-more-open="request()->filled('tenant_id') || request()->filled('role') || request()->filled('status')" :active-more-count="request()->filled('tenant_id') || request()->filled('role') || request()->filled('status') ? 3 : 0" :search-value="request('search', '')" form-id="owner-users-filter">
+    <x-owner.filter-toolbar action="{{ route('owner.users.index') }}" reset-url="{{ route('owner.users.index') }}" :search-value="request('search', '')" form-id="owner-users-filter" :show-more-button="false">
         <x-slot:primary>
             
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'" aria-hidden="true"></i>
-                <input type="search" name="search" value="{{ request('search') }}" x-model="searchQuery" placeholder="Search by name, email, phone..." class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs pl-8 pr-7 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <input type="search" name="search" value="{{ request('search') }}" x-model="searchQuery" placeholder="Search by name, email, phone..." class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-sm text-xs pl-8 pr-7 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <button type="button" x-show="searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').requestSubmit())" aria-label="Clear search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><i class="fas fa-times-circle text-[10px]"></i></button>
             </div>
 
-            <select name="tenant_id" aria-label="Organization" class="h-[34px] w-full md:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <select name="tenant_id" aria-label="Organization" class="h-[34px] w-full md:w-40 bg-slate-50 border border-slate-200 rounded-sm text-xs px-2.5 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <option value="">All Organizations</option>
                     <option value="none" {{ request('tenant_id') === 'none' ? 'selected' : '' }}>Platform Global (No Tenant)</option>
                     @foreach($tenants as $tenant)
@@ -52,28 +52,28 @@
                         </option>
                     @endforeach
             </select>
-            <select name="role" aria-label="Role" class="h-[34px] w-full md:w-32 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <select name="role" aria-label="Role" class="h-[34px] w-full md:w-32 bg-slate-50 border border-slate-200 rounded-sm text-xs px-2.5 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <option value="">All Roles</option>
                     @foreach($rolesList as $key => $label)
                         <option value="{{ $key }}" {{ request('role') === $key ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
             </select>
-            <select name="status" aria-label="Status" class="h-[34px] w-full md:w-32 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <select name="status" aria-label="Status" class="h-[34px] w-full md:w-32 bg-slate-50 border border-slate-200 rounded-sm text-xs px-2.5 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <option value="">All Statuses</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
                     <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
                     <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
             </select>
-            <select name="per_page" aria-label="Users per page" class="h-[34px] w-full md:w-24 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="10" {{ request('per_page') == 10 ? 'selected' : '' }}>10</option>
+            <select name="per_page" aria-label="Users per page" class="h-[34px] w-full md:w-28 bg-slate-50 border border-slate-200 rounded-sm text-xs px-2 py-0 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="15" {{ request('per_page') == 15 ? 'selected' : '' }}>15 / page</option>
                     <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20</option>
+                    <option value="30" {{ request('per_page') == 30 ? 'selected' : '' }}>30 / page</option>
                     <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
                     <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100</option>
+                    <option value="250" {{ request('per_page') == 250 ? 'selected' : '' }}>250 / page</option>
+                    <option value="500" {{ request('per_page') == 500 ? 'selected' : '' }}>500 / page</option>
             </select>
         </x-slot:primary>
-        <x-slot:secondary>
-            <span class="text-[11px] text-slate-500">Use organization, role and status filters to narrow user access records.</span>
-        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (<table class="saas-table">) -->
@@ -89,7 +89,7 @@
                         <th class="text-center">Name</th>
                         <th class="text-center">Organization / Tenant</th>
                         <th class="text-center">Role</th>
-                        <th class="text-center">Status</th>
+                        <th class="text-center no-sort">Status</th>
                         <th class="text-center">Created Date</th>
                         <th class="actions-col no-sort text-center">Actions</th>
                     </tr>
@@ -122,12 +122,12 @@
                             </td>
 
                             <!-- 2. Name (Strictly single data, no concat per AGENTS.md rule) -->
-                            <td class="font-semibold text-slate-900">
+                            <td class="text-left font-semibold text-slate-900">
                                 {{ $u->name }}
                             </td>
 
                             <!-- 3. Organization / Tenant -->
-                            <td>
+                            <td class="text-left">
                                 @if($u->tenant)
                                     <span class="text-slate-800 font-medium">{{ $u->tenant->company_name ?: $u->tenant->name }}</span>
                                 @else
@@ -136,7 +136,7 @@
                             </td>
 
                             <!-- 4. Role -->
-                            <td>
+                            <td class="text-center">
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold border {{ $u->role_badge['class'] ?? 'bg-slate-100 text-slate-700 border-slate-200' }}">
                                     <i class="fas {{ $u->role_badge['icon'] ?? 'fa-user' }} text-[9.5px]"></i>
                                     <span>{{ $u->role_badge['label'] ?? ucfirst(str_replace('_', ' ', $u->role)) }}</span>
@@ -160,7 +160,7 @@
                             <td class="actions-col text-center">
                                 <button type="button" 
                                         @click="toggleMenu({{ json_encode($userJson) }}, $event)" 
-                                        class="w-7 h-7 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition"
+                                        class="w-7 h-7 rounded-sm border border-slate-200 hover:border-slate-300 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition"
                                         title="User Actions">
                                     <i class="fas fa-ellipsis-v text-[10px]"></i>
                                 </button>

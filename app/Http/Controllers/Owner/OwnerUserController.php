@@ -61,7 +61,9 @@ class OwnerUserController extends Controller
             $query->where('status', $request->status);
         }
 
-        $perPage = in_array((int)$request->get('per_page'), [10, 20, 50, 100]) ? (int)$request->get('per_page') : 20;
+        $perPage = in_array((int) $request->get('per_page'), [15, 20, 30, 50, 100, 250, 500], true)
+            ? (int) $request->get('per_page')
+            : 20;
 
         $users = $query->latest('id')->paginate($perPage)->withQueryString();
 
