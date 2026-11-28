@@ -8,13 +8,31 @@
     <div class="owner-kpi-grid">
         <x-owner.kpi-card title="Total Gateways" :value="$gateways->count()" icon="fa-tower-broadcast" theme="slate" />
         <x-owner.kpi-card title="Active Gateway" :value="$activeGateway?->name ?? 'Not set'" icon="fa-circle-check" theme="emerald" />
-        <x-owner.kpi-card title="Providers" :value="$gateways->pluck('provider')->unique()->count()" icon="fa-layer-group" theme="slate" />
-        <x-owner.kpi-card title="Configured Keys" :value="$gateways->filter(fn($g) => !empty($g->credentials['api_key'] ?? null))->count()" icon="fa-key" theme="slate" />
-        <x-owner.kpi-card title="SMS Sent" :value="number_format($totalSmsCount)" icon="fa-paper-plane" theme="slate" />
-        <x-owner.kpi-card title="Failed" :value="number_format($failedSmsCount)" icon="fa-triangle-exclamation" theme="rose" />
+        <x-owner.kpi-card title="Providers" :value="$allGateways->pluck('provider')->unique()->count()" icon="fa-layer-group" theme="slate" />
+        <x-owner.kpi-card title="Configured Keys" :value="$allGateways->filter(fn($g) => !empty($g->credentials['api_key'] ?? null))->count()" icon="fa-key" theme="slate" />
         <x-owner.kpi-card title="Total SMS" :value="number_format($totalSmsCount)" icon="fa-comment-dots" theme="cyan" />
         <x-owner.kpi-card title="Total Balance" :value="number_format($totalGatewayBalance, 2)" icon="fa-wallet" theme="amber" />
     </div>
+    <x-owner.filter-toolbar action="{{ route('owner.sms-gateways.index') }}" reset-url="{{ route('owner.sms-gateways.index') }}" form-id="owner-sms-gateways-filter" :show-more-button="false" :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Search gateway, provider or sender..." class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500">
+                <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button>
+            </div>
+            <select name="provider" aria-label="SMS provider" class="h-[34px] w-full md:w-36 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                <option value="">All Providers</option>
+                @foreach(\App\Services\SmsService::supportedProviders() as $provider)
+                    <option value="{{ $provider }}" {{ request('provider') === $provider ? 'selected' : '' }}>{{ strtoupper($provider) }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="SMS gateway status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                <option value="">All Statuses</option>
+                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
+                <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+            </select>
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex justify-between"><div><h2 class="text-xs font-bold text-slate-800">Configured gateways</h2><span class="text-[10px] text-slate-500">Balance and delivery usage by gateway.</span></div><span class="text-[10px] text-slate-500">{{ $gateways->count() }} records</span></div>
         <x-owner.table-shell
@@ -23,7 +41,7 @@
             empty-message="Add an SMS gateway to start sending messages."
             empty-icon="fa-comment-sms"
         >
-        <div class="overflow-visible"><table class="saas-table"><thead><tr><th class="text-center">#</th><th class="text-center">Gateway</th><th class="text-center">Provider</th><th class="text-center">Sender ID</th><th class="text-center">Balance</th><th class="text-center">Per SMS</th><th class="text-center">Total SMS</th><th class="text-center">Status</th><th class="text-center no-sort">Action</th></tr></thead><tbody>
+        <div class="overflow-visible"><table class="saas-table"><thead><tr><th class="text-left">Gateway</th><th class="text-center">Provider</th><th class="text-center">Sender ID</th><th class="text-center">Balance</th><th class="text-center">Per SMS</th><th class="text-center no-sort">Status</th><th class="text-center no-sort">Action</th></tr></thead><tbody>
         @foreach($gateways as $gateway)
             <tr><td class="text-center font-mono text-slate-400">{{ $loop->iteration }}</td><td class="text-left font-semibold">{{ $gateway->name }}</td><td class="text-center font-mono uppercase">{{ $gateway->provider }}</td><td class="text-center font-mono">{{ $gateway->sender_id ?: '—' }}</td><td class="text-right font-mono">{{ $gateway->last_balance !== null ? number_format((float)$gateway->last_balance,2) : '—' }}</td><td class="text-right font-mono">{{ number_format((float)$gateway->rate_per_part,4) }}</td><td class="text-right font-mono">{{ number_format($gateway->sms_count) }}</td><td class="text-center">@if($gateway->is_active)<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Active</span>@else<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-semibold">Inactive</span>@endif</td><td class="text-center"><details class="gateway-action relative inline-block"><summary class="list-none cursor-pointer w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fas fa-ellipsis-v text-[11px]"></i></summary><div class="gateway-action-menu fixed z-[60] w-44 p-1.5 bg-white border border-slate-200 rounded-xl shadow-xl text-left"><button type="button" onclick="showGatewayDetails(this)" class="gateway-action-item text-slate-700 hover:bg-slate-50"><i class="fas fa-circle-info text-blue-600"></i><span>Details</span></button><button type="button" @click="openEdit({{ Js::from(['id'=>$gateway->id,'name'=>$gateway->name,'provider'=>$gateway->provider,'sender_id'=>$gateway->sender_id,'custom_url'=>$gateway->custom_url,'is_active'=>$gateway->is_active,'action'=>route('owner.sms-gateways.gateway.update',$gateway)]) }});$el.closest('details').open=false" class="gateway-action-item text-slate-700 hover:bg-slate-50"><i class="fas fa-pen text-cyan-600"></i><span>Edit</span></button>@if(!$gateway->is_active)<form method="POST" action="{{ route('owner.sms-gateways.gateway.activate',$gateway) }}">@csrf<button class="gateway-action-item text-emerald-700 hover:bg-emerald-50"><i class="fas fa-toggle-on"></i><span>Activate</span></button></form>@else<form method="POST" action="{{ route('owner.sms-gateways.gateway.deactivate',$gateway) }}">@csrf<button class="gateway-action-item text-amber-700 hover:bg-amber-50"><i class="fas fa-toggle-off"></i><span>Deactivate</span></button></form>@endif<form method="POST" action="{{ route('owner.sms-gateways.gateway.delete',$gateway) }}">@csrf @method('DELETE')<button type="button" onclick="confirmGatewayDelete(event,this)" class="gateway-action-item text-rose-700 hover:bg-rose-50"><i class="fas fa-trash"></i><span>Delete</span></button></form></div></details></td></tr>
         @endforeach

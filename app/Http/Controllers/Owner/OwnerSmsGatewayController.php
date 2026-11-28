@@ -26,8 +26,20 @@ class OwnerSmsGatewayController extends Controller
     {
         $settings = Setting::getGroup('sms');
 
-        $gateways = OwnerSmsGateway::query()->latest('is_active')->latest()->get();
-        $activeGateway = $gateways->firstWhere('is_active', true);
+        $allGateways = OwnerSmsGateway::query()->latest('is_active')->latest()->get();
+        $activeGateway = $allGateways->firstWhere('is_active', true);
+        $gateways = $allGateways;
+        if ($request->filled('search')) {
+            $search = mb_strtolower(trim($request->input('search')));
+            $gateways = $gateways->filter(fn (OwnerSmsGateway $gateway) => str_contains(mb_strtolower($gateway->name), $search) || str_contains(mb_strtolower($gateway->provider), $search) || str_contains(mb_strtolower((string) $gateway->sender_id), $search));
+        }
+        if ($request->filled('provider')) {
+            $gateways = $gateways->where('provider', $request->input('provider'));
+        }
+        if ($request->filled('status')) {
+            $gateways = $gateways->where('is_active', $request->input('status') === 'active');
+        }
+        $gateways = $gateways->values();
         $gatewaySmsCounts = collect();
         $hasGatewayNameColumn = Schema::hasColumn('sms_logs', 'gateway_name');
         if ($hasGatewayNameColumn) {
@@ -39,7 +51,7 @@ class OwnerSmsGatewayController extends Controller
         $normalizedSmsCounts = $gatewaySmsCounts->mapWithKeys(
             fn ($count, $name) => [strtolower(preg_replace('/[^a-z0-9]+/i', '', (string) $name)) => (int) $count]
         );
-        $totalGatewayBalance = (float) $gateways->sum(fn (OwnerSmsGateway $gateway) => (float) ($gateway->last_balance ?? 0));
+        $totalGatewayBalance = (float) $allGateways->sum(fn (OwnerSmsGateway $gateway) => (float) ($gateway->last_balance ?? 0));
 
         foreach ($gateways as $gateway) {
             $gatewayNames = [
@@ -99,6 +111,7 @@ class OwnerSmsGatewayController extends Controller
 
         return view('owner.sms-gateways.index', compact(
             'gateways',
+            'allGateways',
             'activeGateway',
             'totalGatewayBalance',
             'settings',
