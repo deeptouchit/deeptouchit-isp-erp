@@ -51,28 +51,28 @@
     </x-owner.filter-toolbar>
 
     <!-- 1. Live Cron Heartbeat & Server Setup Card -->
-    <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-lg space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div class="bg-white text-slate-800 rounded-xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl {{ $cronStatus === 'healthy' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30' }} flex items-center justify-center text-lg flex-shrink-0">
+                <div class="w-8 h-8 rounded-lg {{ $cronStatus === 'healthy' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200' }} flex items-center justify-center text-sm flex-shrink-0">
                     <i class="fas fa-clock"></i>
                 </div>
                 <div>
-                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <span>Server Host Cron Scheduler:</span>
                         @if($cronStatus === 'healthy')
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-mono">
-                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                 ACTIVE & HEALTHY
                             </span>
                         @else
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 font-mono">
-                                <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 font-mono">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                                 {{ strtoupper($cronStatusText) }}
                             </span>
                         @endif
                     </h3>
-                    <p class="text-[11px] text-slate-400 mt-0.5 font-mono">
+                    <p class="text-[11px] text-slate-500 mt-0.5 font-mono">
                         Last Heartbeat: {{ $heartbeatCarbon ? $heartbeatCarbon->format('d M, Y h:i:s A') . ' (' . $heartbeatCarbon->diffForHumans() . ')' : 'No heartbeats recorded yet' }}
                     </p>
                 </div>
@@ -82,7 +82,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Host Crontab Command -->
             <div class="space-y-1.5">
-                <label class="text-[11px] font-semibold text-slate-300 block">1. Server Crontab Setup Command (Runs once per minute):</label>
+                <label class="text-[11px] font-semibold text-slate-700 block">1. Server Crontab Setup Command (Runs once per minute):</label>
                 <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-emerald-400 overflow-x-auto">
                     <span class="flex-1 select-all whitespace-nowrap">{{ $cronSnippet }}</span>
                     <button type="button" 
@@ -96,7 +96,7 @@
 
             <!-- Supervisor Worker Blueprint -->
             <div class="space-y-1.5">
-                <label class="text-[11px] font-semibold text-slate-300 block">2. Supervisor Queue Worker Command:</label>
+                <label class="text-[11px] font-semibold text-slate-700 block">2. Supervisor Queue Worker Command:</label>
                 <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-blue-400 overflow-x-auto">
                     <span class="flex-1 select-all whitespace-nowrap">{{ $supervisorSnippet }}</span>
                     <button type="button" 
