@@ -30,7 +30,7 @@
     </div>
 
     <!-- Filter Control Bar -->
-    <x-owner.filter-toolbar action="{{ route('owner.reports.revenue') }}" reset-url="{{ route('owner.reports.revenue') }}" form-id="owner-revenue-filter" :show-more-open="request()->filled('start_date') || request()->filled('end_date')" :active-more-count="request()->filled('start_date') || request()->filled('end_date') ? 2 : 0" :search-value="request('search', '')">
+    <x-owner.filter-toolbar action="{{ route('owner.reports.revenue') }}" reset-url="{{ route('owner.reports.revenue') }}" form-id="owner-revenue-filter" :show-more-open="request()->filled('start_date') || request()->filled('end_date') || request()->filled('status')" :active-more-count="(request()->filled('start_date') ? 1 : 0) + (request()->filled('end_date') ? 1 : 0) + (request()->filled('status') ? 1 : 0)" :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
@@ -65,13 +65,13 @@
                         <option value="bank" {{ $method === 'bank' ? 'selected' : '' }}>Bank Transfer</option>
                         <option value="cash" {{ $method === 'cash' ? 'selected' : '' }}>Cash / Manual</option>
             </select>
-            <select name="status" aria-label="Payment status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                        <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Paid Only</option>
-                        <option value="unpaid" {{ $status === 'unpaid' ? 'selected' : '' }}>Unpaid / Due</option>
-                        <option value="all" {{ $status === 'all' ? 'selected' : '' }}>All Statuses</option>
-            </select>
         </x-slot:primary>
         <x-slot:secondary>
+            <select name="status" aria-label="Payment status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Paid Only</option>
+                <option value="unpaid" {{ $status === 'unpaid' ? 'selected' : '' }}>Unpaid / Due</option>
+                <option value="all" {{ $status === 'all' ? 'selected' : '' }}>All Statuses</option>
+            </select>
             <div>
                 <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">From Date</label>
                 <input type="date" name="start_date" value="{{ request('start_date', $from ? $from->format('Y-m-d') : '') }}" class="h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
