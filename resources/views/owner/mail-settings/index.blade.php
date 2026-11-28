@@ -56,8 +56,8 @@
         @csrf
 
         <!-- Card 1: Domain SMTP Server Parameters -->
-        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-            <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
+        <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+            <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-lg">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-server text-blue-600 text-xs"></i>
                     <span class="text-xs font-bold text-slate-800">Domain SMTP Connection</span>
@@ -118,8 +118,8 @@
         </div>
 
         <!-- Card 2: Official Domain Mailboxes & Authentication -->
-        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-            <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
+        <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+            <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-lg">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-user-lock text-indigo-600 text-xs"></i>
                     <span class="text-xs font-bold text-slate-800">Domain Mailbox Authentication</span>
@@ -160,8 +160,8 @@
         </div>
 
         <!-- Card 3: Sender Identity & Addresses -->
-        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-            <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
+        <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+            <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-lg">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-id-card text-emerald-600 text-xs"></i>
                     <span class="text-xs font-bold text-slate-800">Sender Identity & Contact Addresses</span>
@@ -196,7 +196,7 @@
 
         <!-- Submit Button -->
         <div class="flex items-center justify-end gap-3 pt-1">
-            <button type="submit" :disabled="saving" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+            <button type="submit" :disabled="saving" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas text-[11px]" :class="saving ? 'fa-spinner fa-spin' : 'fa-save'"></i>
                 <span x-text="saving ? 'Saving...' : 'Save Mail & SMTP Configuration'"></span>
             </button>
@@ -204,8 +204,8 @@
     </form>
 
     <!-- Card 4: Live Diagnostic Test Dispatcher -->
-    <div id="test-section" class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 mt-6">
-        <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
+    <div id="test-section" class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100 mt-6">
+        <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-lg">
             <div class="flex items-center gap-2">
                 <i class="fas fa-paper-plane text-emerald-600 text-xs"></i>
                 <span class="text-xs font-bold text-slate-800">Live Diagnostic Test Dispatcher</span>
@@ -231,13 +231,18 @@
         </div>
     </div>
 
-    <section class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+    <section class="bg-white rounded-lg border border-slate-200/80 shadow-xs overflow-hidden">
         <div class="p-3.5 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-800"><i class="fas fa-clock-rotate-left text-blue-600 mr-1.5"></i>SMTP Test History</span>
             <div class="flex items-center gap-1.5">
                 <form method="GET" class="flex">
                     <label for="smtp-test-status" class="sr-only">SMTP test status</label>
-                    <select id="smtp-test-status" name="test_status" onchange="this.form.submit()" class="h-[30px] px-2 rounded-lg border border-slate-200 bg-white text-[10px]"><option value="">All</option><option value="passed" @selected(request('test_status') === 'passed')>Passed</option><option value="failed" @selected(request('test_status') === 'failed')>Failed</option></select>
+                    <select id="smtp-test-status" name="test_status" onchange="this.form.submit()" class="h-[30px] px-2 rounded-sm border border-slate-200 bg-white text-[10px]"><option value="">All</option><option value="passed" @selected(request('test_status') === 'passed')>Passed</option><option value="failed" @selected(request('test_status') === 'failed')>Failed</option></select>
+                    <select name="per_page" aria-label="SMTP tests per page" onchange="this.form.submit()" class="h-[30px] px-2 rounded-sm border border-slate-200 bg-white text-[10px]">
+                        @foreach([15, 20, 30, 50, 100] as $size)
+                            <option value="{{ $size }}" @selected(request('per_page', 15) == $size)>{{ $size }} / page</option>
+                        @endforeach
+                    </select>
                 </form>
                 <a href="{{ route('owner.mail-settings.test-history.export') }}" class="h-[30px] px-2 rounded-lg bg-slate-100 text-slate-700 text-[10px] flex items-center">Export</a>
                 <form method="POST" action="{{ route('owner.mail-settings.test-history.clear') }}" onsubmit="return confirm('Clear SMTP test history?')">@csrf @method('DELETE')<button class="h-[30px] px-2 rounded-lg bg-rose-50 text-rose-700 text-[10px]">Clear</button></form>
@@ -251,7 +256,7 @@
         >
             <x-slot:head>
                 <tr>
-                    <th class="text-center">Recipient</th><th class="text-center">Server</th><th class="text-center">Port</th><th class="text-center">Encryption</th><th class="text-center">Latency</th><th class="text-center">Status</th><th class="text-center">Tested At</th>
+                    <th class="text-center">Recipient</th><th class="text-center">Server</th><th class="text-center">Port</th><th class="text-center">Encryption</th><th class="text-center">Latency</th><th class="text-center no-sort">Status</th><th class="text-center">Tested At</th>
                 </tr>
             </x-slot:head>
             <x-slot:body>

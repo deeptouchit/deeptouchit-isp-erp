@@ -27,9 +27,12 @@ class OwnerMailSettingController extends Controller
             }
         }
 
+        $allowedPerPage = [15, 20, 30, 50, 100];
+        $requestedPerPage = (int) $request->input('per_page', 15);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
         $mailTestLogs = OwnerMailTestLog::query()
             ->when($request->filled('test_status'), fn ($q) => $q->where('success', $request->test_status === 'passed'))
-            ->latest('tested_at')->paginate(10, ['*'], 'mail_tests_page')->withQueryString();
+            ->latest('tested_at')->paginate($perPage, ['*'], 'mail_tests_page')->withQueryString();
         $mailHealth = [
             'total' => OwnerMailTestLog::count(),
             'passed' => OwnerMailTestLog::where('success', true)->count(),
