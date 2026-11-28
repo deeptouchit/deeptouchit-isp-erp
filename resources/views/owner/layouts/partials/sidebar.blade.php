@@ -325,30 +325,21 @@
                     Automation Logs
                 </a>
 
-                <div x-data="{ open: {{ request()->routeIs('owner.security.index', 'owner.security.audit-logs', 'owner.security-backup*') ? 'true' : 'false' }} }"
-                     x-show="!filterQuery || 'security firewall access policy 2fa password bot defense audit logs incidents threats'.includes(filterQuery.toLowerCase())"
-                     class="space-y-1">
-                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.index', 'owner.security.audit-logs', 'owner.security-backup*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                        <span class="flex items-center gap-2"><i class="fas fa-shield-halved w-4 text-center text-[10px]"></i> Security</span>
-                        <i class="fas fa-chevron-right text-[8px] text-slate-400" :class="open ? 'rotate-90' : ''"></i>
-                    </button>
-                    <div x-show="open || (filterQuery && filterQuery.trim() !== '')" x-cloak class="pl-2.5 space-y-1">
-                        <a href="{{ route('owner.security.index') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] {{ request()->routeIs('owner.security.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50' }}">Security Settings</a>
-                        <a href="{{ route('owner.security.audit-logs') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] {{ request()->routeIs('owner.security.audit-logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50' }}">Security Audit Logs</a>
-                    </div>
-                </div>
-
-                <div x-data="{ open: {{ request()->routeIs('owner.security.archives') ? 'true' : 'false' }} }"
-                     x-show="!filterQuery || 'backup archives snapshots disaster recovery database dump'.includes(filterQuery.toLowerCase())"
-                     class="space-y-1">
-                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                        <span class="flex items-center gap-2"><i class="fas fa-database w-4 text-center text-[10px]"></i> Backup</span>
-                        <i class="fas fa-chevron-right text-[8px] text-slate-400" :class="open ? 'rotate-90' : ''"></i>
-                    </button>
-                    <div x-show="open || (filterQuery && filterQuery.trim() !== '')" x-cloak class="pl-2.5 space-y-1">
-                        <a href="{{ route('owner.security.archives') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] {{ request()->routeIs('owner.security.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50' }}">Backup Archives</a>
-                    </div>
-                </div>
+                <a href="{{ route('owner.security.index') }}"
+                   x-show="!filterQuery || 'security firewall access policy 2fa password bot defense'.includes(filterQuery.toLowerCase())"
+                   class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    <i class="fas fa-shield-halved w-4 text-center text-[10px]"></i> Security
+                </a>
+                <a href="{{ route('owner.security.audit-logs') }}"
+                   x-show="!filterQuery || 'security audit logs incidents threats'.includes(filterQuery.toLowerCase())"
+                   class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.audit-logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    <i class="fas fa-list-check w-4 text-center text-[10px]"></i> Security Audit Logs
+                </a>
+                <a href="{{ route('owner.security.archives') }}"
+                   x-show="!filterQuery || 'backup archives snapshots disaster recovery database dump'.includes(filterQuery.toLowerCase())"
+                   class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    <i class="fas fa-database w-4 text-center text-[10px]"></i> Backup Archives
+                </a>
 
                 <a href="{{ route('owner.settings.index') }}" 
                    x-show="!filterQuery || 'platform settings general branding logo company copyright'.includes(filterQuery.toLowerCase())"
