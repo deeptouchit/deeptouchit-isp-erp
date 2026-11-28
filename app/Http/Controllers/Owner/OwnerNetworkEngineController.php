@@ -54,46 +54,6 @@ class OwnerNetworkEngineController extends Controller
             ->pluck('value', 'key')
             ->toArray();
 
-        // 4. Filtered Routers Fleet
-        $routerQuery = TenantRouter::with('tenant');
-        if ($request->filled('router_search')) {
-            $s = trim($request->router_search);
-            $routerQuery->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('ip_address', 'like', "%{$s}%")
-                  ->orWhere('model', 'like', "%{$s}%")
-                  ->orWhereHas('tenant', fn($t) => $t->where('name', 'like', "%{$s}%")->orWhere('company_name', 'like', "%{$s}%"));
-            });
-        }
-        if ($request->filled('router_status')) {
-            $routerQuery->where('status', $request->router_status);
-        }
-        $routers = $routerQuery->latest('last_ping_at')->paginate(10, ['*'], 'routers_page')->withQueryString();
-
-        // 5. Filtered OLTs Fleet
-        $oltQuery = TenantOlt::with(['tenant', 'router']);
-        if ($request->filled('olt_search')) {
-            $s = trim($request->olt_search);
-            $oltQuery->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('ip_address', 'like', "%{$s}%")
-                  ->orWhere('brand', 'like', "%{$s}%")
-                  ->orWhereHas('tenant', fn($t) => $t->where('name', 'like', "%{$s}%")->orWhere('company_name', 'like', "%{$s}%"));
-            });
-        }
-        if ($request->filled('olt_brand')) {
-            $oltQuery->where('brand', $request->olt_brand);
-        }
-        $olts = $oltQuery->latest('last_ping_at')->paginate(10, ['*'], 'olts_page')->withQueryString();
-
-        // 6. Recent Immutable Network Audit Logs
-        $recentAuditLogs = NetworkAuditLog::with(['tenant', 'user'])
-            ->latest('created_at')
-            ->limit(12)
-            ->get();
-
-        $tenants = Tenant::orderBy('company_name')->get(['id', 'name', 'company_name', 'slug']);
-
         return view('owner.network-engines.index', compact(
             'totalRouters',
             'onlineRouters',
@@ -115,11 +75,7 @@ class OwnerNetworkEngineController extends Controller
             'healthyOnus',
             'warningOnus',
             'brandCounts',
-            'settings',
-            'routers',
-            'olts',
-            'recentAuditLogs',
-            'tenants'
+            'settings'
         ));
     }
 
