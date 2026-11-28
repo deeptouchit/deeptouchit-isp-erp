@@ -3,7 +3,7 @@
 @section('page-title', 'Security & Automated Backup Hub')
 
 @section('content')
-<div class="space-y-4" x-data="{ activeTab: 'firewall' }">
+<div class="space-y-4">
 
     <!-- Page-specific security actions; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
@@ -17,10 +17,10 @@
                 </button>
             </form>
 
-            <button type="button" @click="activeTab = 'backups'" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition border border-slate-200">
+            <a href="#backup-archive" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition border border-slate-200">
                 <i class="fas fa-folder-open text-[10px]"></i>
                 <span>Backup Archive ({{ count($backupFiles) }})</span>
-            </button>
+            </a>
     </div>
 
 
@@ -32,57 +32,12 @@
         <x-owner.kpi-card title="Automated Backups" :value="ucfirst($settings['backup_frequency'] ?? 'Daily') . ' Active'" icon="fa-cloud-arrow-up" theme="amber" />
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200/80 shadow-xs overflow-x-auto">
-        <button type="button" @click="activeTab = 'firewall'" 
-                :class="activeTab === 'firewall' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-shield-alt text-[11px]"></i>
-            <span>Firewall & Access Policy</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'two_factor'" 
-                :class="activeTab === 'two_factor' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-user-shield text-[11px]"></i>
-            <span>2FA & Password Policy</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'bot_recaptcha'" 
-                :class="activeTab === 'bot_recaptcha' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-robot text-[11px]"></i>
-            <span>Bot Defense (reCAPTCHA / Turnstile)</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'cloud_backup'" 
-                :class="activeTab === 'cloud_backup' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-cloud-arrow-up text-[11px]"></i>
-            <span>Cloud Backup & S3</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'backups'" 
-                :class="activeTab === 'backups' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-database text-[11px]"></i>
-            <span>Backup Archive ({{ count($backupFiles) }})</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'audit_logs'" 
-                :class="activeTab === 'audit_logs' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-list-check text-[11px]"></i>
-            <span>Security Audit Log</span>
-        </button>
-    </div>
-
     <!-- TAB 1, 2, 3, 4: Security Settings Form -->
     <form action="{{ route('owner.security-backup.update') }}" method="POST" class="space-y-4">
         @csrf
 
         <!-- TAB 1: Firewall & Access Policy -->
-        <div x-show="activeTab === 'firewall'" class="space-y-4">
+        <div id="firewall-policy" class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 
                 <!-- Brute Force & Rate Limit Card -->
@@ -162,7 +117,7 @@
         </div>
 
         <!-- TAB 2: 2FA & Password Policy -->
-        <div x-show="activeTab === 'two_factor'" class="space-y-4" x-cloak>
+        <div id="two-factor-policy" class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 
                 <!-- 2FA Settings -->
@@ -244,7 +199,7 @@
         </div>
 
         <!-- TAB 3: Bot Defense & reCAPTCHA / Cloudflare Turnstile -->
-        <div x-show="activeTab === 'bot_recaptcha'" class="space-y-4" x-cloak>
+        <div id="bot-defense-policy" class="space-y-4">
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -308,7 +263,7 @@
         </div>
 
         <!-- TAB 4: Cloud Backup & S3 -->
-        <div x-show="activeTab === 'cloud_backup'" class="space-y-4" x-cloak>
+        <div id="cloud-backup-policy" class="space-y-4">
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -390,7 +345,7 @@
         </div>
 
         <!-- Global Save Button for Tabs 1-4 -->
-        <div x-show="activeTab !== 'backups' && activeTab !== 'audit_logs'" class="flex items-center justify-between bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs">
             <span class="text-[11px] text-slate-500">
                 <i class="fas fa-shield-halved text-blue-500 mr-1"></i>
                 Security policy updates apply in real time across the entire SaaS infrastructure.
@@ -403,7 +358,7 @@
     </form>
 
     <!-- TAB 5: Backup Archive & Disaster Recovery Hub -->
-    <div x-show="activeTab === 'backups'" class="space-y-4" x-cloak>
+    <div id="backup-archive" class="space-y-4">
         <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
             <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50 rounded-t-xl">
                 <div>
@@ -511,7 +466,7 @@
     </div>
 
     <!-- TAB 6: Security Audit Logs & Real-Time Incident Stream -->
-    <div x-show="activeTab === 'audit_logs'" class="space-y-4" x-cloak>
+    <div id="security-audit-log" class="space-y-4">
         <!-- Security Telemetry Badges -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
