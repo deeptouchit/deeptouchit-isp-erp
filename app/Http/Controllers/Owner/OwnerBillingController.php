@@ -153,7 +153,8 @@ class OwnerBillingController extends Controller
                 break;
         }
 
-        $perPage = in_array((int)$request->get('per_page', 15), [10, 15, 25, 50, 100]) ? (int)$request->get('per_page', 15) : 15;
+        $requestedPerPage = (int) $request->get('per_page', 15);
+        $perPage = in_array($requestedPerPage, [15, 20, 30, 50, 100, 250, 500], true) ? $requestedPerPage : 15;
         $invoices = $query->paginate($perPage, ['*'], 'invoices_page')->withQueryString();
 
         // 3. Subscriptions Query

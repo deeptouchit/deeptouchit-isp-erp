@@ -94,7 +94,7 @@
     </div>
 
     <!-- Filter & Search Matrix -->
-    <x-owner.filter-toolbar action="{{ route('owner.billing.index') }}" reset-url="{{ route('owner.billing.index') }}" form-id="owner-billing-filter" :show-more-open="request()->filled('tenant_id') || request()->filled('payment_method')" :active-more-count="request()->filled('tenant_id') || request()->filled('payment_method') ? 2 : 0" :search-value="request('search', '')">
+    <x-owner.filter-toolbar action="{{ route('owner.billing.index') }}" reset-url="{{ route('owner.billing.index') }}" form-id="owner-billing-filter" :show-more-button="false" :search-value="request('search', '')">
         <x-slot:primary>
             
             <div class="relative flex-1 min-w-[200px]">
@@ -105,14 +105,12 @@
                            x-model="searchQuery"
                            value="{{ request('search') }}" 
                            placeholder="Invoice #, Trx ID, Company, Phone..." 
-                           class="w-full h-[34px] pl-8 pr-7 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400">
+                           class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400">
                     <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button>
                 </div>
             </div>
 
-        </x-slot:primary>
-        <x-slot:secondary>
-                <select name="tenant_id" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition">
+                <select name="tenant_id" aria-label="Tenant" class="h-[34px] w-full md:w-40 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition">
                     <option value="">All ISP Tenants</option>
                     @foreach($tenants as $t)
                         <option value="{{ $t->id }}" {{ request('tenant_id') == $t->id ? 'selected' : '' }}>
@@ -121,13 +119,13 @@
                     @endforeach
                 </select>
 
-                <select name="status" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition">
+                <select name="status" aria-label="Invoice status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition">
                     <option value="">All Statuses</option>
                     <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>Paid</option>
                     <option value="unpaid" {{ request('status') === 'unpaid' ? 'selected' : '' }}>Unpaid</option>
                     <option value="overdue" {{ request('status') === 'overdue' ? 'selected' : '' }}>Overdue</option>
                 </select>
-                <select name="payment_method" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition">
+                <select name="payment_method" aria-label="Payment method" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition">
                     <option value="">All Methods</option>
                     <option value="bkash" {{ request('payment_method') === 'bkash' ? 'selected' : '' }}>bKash</option>
                     <option value="nagad" {{ request('payment_method') === 'nagad' ? 'selected' : '' }}>Nagad</option>
@@ -135,7 +133,12 @@
                     <option value="cash" {{ request('payment_method') === 'cash' ? 'selected' : '' }}>Cash / Manual</option>
                     <option value="online" {{ request('payment_method') === 'online' ? 'selected' : '' }}>Online PGW</option>
                 </select>
-        </x-slot:secondary>
+                <select name="per_page" aria-label="Invoices per page" class="h-[34px] w-full md:w-28 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition">
+                    @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                        <option value="{{ $size }}" {{ request('per_page', 15) == $size ? 'selected' : '' }}>{{ $size }} / page</option>
+                    @endforeach
+                </select>
+        </x-slot:primary>
     </x-owner.filter-toolbar>
 
     <!-- Invoices Table -->
@@ -147,15 +150,13 @@
     >
         <x-slot:head>
                     <tr>
-                        <th class="px-2.5 py-1.5 border-r border-slate-200 text-center w-10">#</th>
                         <th class="px-2.5 py-1.5 border-r border-slate-200 text-center">Invoice #</th>
                         <th class="px-2.5 py-1.5 border-r border-slate-200 text-center">ISP Organization</th>
                         <th class="px-2.5 py-1.5 border-r border-slate-200 text-center">Plan</th>
                         <th class="px-2.5 py-1.5 border-r border-slate-200 text-center">Total / Due</th>
-                        <th class="px-2.5 py-1.5 border-r border-slate-200 text-center">Payment Info</th>
                         <th class="px-2.5 py-1.5 border-r border-slate-200 text-center">Date</th>
-                        <th class="px-2.5 py-1.5 border-r border-slate-200 text-center">Status</th>
-                        <th class="px-2.5 py-1.5 text-center">Actions</th>
+                        <th class="px-2.5 py-1.5 border-r border-slate-200 no-sort text-center">Status</th>
+                        <th class="px-2.5 py-1.5 no-sort text-center">Actions</th>
                     </tr>
         </x-slot:head>
         <x-slot:body>
@@ -165,10 +166,6 @@
                         @endphp
                         <tr class="hover:bg-slate-50/80 transition">
                             
-                            <td class="px-2.5 py-1.5 border-r border-slate-200 text-center font-mono text-slate-400 text-[10.5px] font-semibold">
-                                {{ ($invoices->currentPage() - 1) * $invoices->perPage() + $loop->iteration }}
-                            </td>
-
                             <td class="px-2.5 py-1.5 border-r border-slate-200 font-mono text-center">
                                 <div class="flex items-center justify-center gap-1">
                                     <a href="{{ route('owner.invoices.show', $inv) }}" 
@@ -206,12 +203,6 @@
                                 @if($inv->status !== 'paid' && ($inv->due_amount ?: $inv->amount) > 0)
                                     <div class="text-[9.5px] text-amber-700 font-bold">Due: @currency($inv->due_amount ?: $inv->amount)</div>
                                 @endif
-                            </td>
-
-                            <td class="px-2.5 py-1.5 border-r border-slate-200 text-center">
-                                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[9.5px] inline-block border border-slate-200 uppercase">
-                                    {{ $inv->payment_method ?: 'Online' }}
-                                </span>
                             </td>
 
                             <td class="px-2.5 py-1.5 border-r border-slate-200 text-center font-mono text-[10.5px]">
