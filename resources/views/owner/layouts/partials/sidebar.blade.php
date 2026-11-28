@@ -319,6 +319,11 @@
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Automation & Cron
                 </a>
+                <a href="{{ route('owner.automation.logs') }}"
+                   x-show="!filterQuery || 'automation logs execution ledger audit'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation.logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Automation Logs
+                </a>
 
                 <a href="{{ route('owner.security-backup.index') }}" 
                    x-show="!filterQuery || 'security backup database dump 2fa ip whitelist sql'.includes(filterQuery.toLowerCase())"

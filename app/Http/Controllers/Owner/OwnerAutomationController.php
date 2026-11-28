@@ -25,13 +25,8 @@ class OwnerAutomationController extends Controller
     /**
      * Display Automation & Cron Control Hub.
      */
-    public function index(Request $request)
+    public function index()
     {
-        $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:success,warning,failed'],
-            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
-        ]);
         $policy = $this->engine->getPolicy();
 
         // Calculate Cron Heartbeat Status
@@ -62,21 +57,6 @@ class OwnerAutomationController extends Controller
         $cronSnippet = "* * * * * cd {$basePath} && {$phpPath} artisan schedule:run >> /dev/null 2>&1";
         $supervisorSnippet = "php {$basePath}/artisan queue:work --sleep=3 --tries=3 --max-time=3600 --timeout=90";
 
-        // Audit Logs
-        $logQuery = AutomationLog::query();
-        if ($request->filled('search')) {
-            $search = $request->string('search')->toString();
-            $logQuery->where(function ($query) use ($search) {
-                $query->where('task_name', 'like', "%{$search}%")
-                    ->orWhere('triggered_by', 'like', "%{$search}%")
-                    ->orWhere('output_summary', 'like', "%{$search}%");
-            });
-        }
-        if ($request->filled('status')) {
-            $logQuery->where('status', $request->string('status')->toString());
-        }
-        $logs = $logQuery->latest()->paginate($request->integer('per_page', 15))->withQueryString();
-
         // Metrics Summary
         $totalRuns = AutomationLog::count();
         $successRuns = AutomationLog::where('status', 'success')->count();
@@ -91,11 +71,45 @@ class OwnerAutomationController extends Controller
             'supervisorSnippet',
             'queueHealth',
             'failedJobsList',
-            'logs',
             'totalRuns',
             'successRuns',
             'failedRuns'
         ));
+    }
+
+    /**
+     * Display the searchable automation execution ledger.
+     */
+    public function logs(Request $request)
+    {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:success,warning,failed'],
+            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
+        ]);
+
+        $logQuery = AutomationLog::query();
+        if ($request->filled('search')) {
+            $search = $request->string('search')->toString();
+            $logQuery->where(function ($query) use ($search) {
+                $query->where('task_name', 'like', "%{$search}%")
+                    ->orWhere('triggered_by', 'like', "%{$search}%")
+                    ->orWhere('output_summary', 'like', "%{$search}%");
+            });
+        }
+        if ($request->filled('status')) {
+            $logQuery->where('status', $request->string('status')->toString());
+        }
+
+        $logs = $logQuery->latest()->paginate($request->integer('per_page', 15))->withQueryString();
+
+        return view('owner.automation.logs', [
+            'logs' => $logs,
+            'totalRuns' => AutomationLog::count(),
+            'successRuns' => AutomationLog::where('status', 'success')->count(),
+            'warningRuns' => AutomationLog::where('status', 'warning')->count(),
+            'failedRuns' => AutomationLog::where('status', 'failed')->count(),
+        ]);
     }
 
     /**

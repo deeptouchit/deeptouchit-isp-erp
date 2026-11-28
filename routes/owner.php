@@ -161,6 +161,7 @@ Route::prefix('owner')->name('owner.')->group(function () {
 
         // 9. Dedicated Automation & Cron Control Hub
         Route::get('/automation', [OwnerAutomationController::class, 'index'])->name('automation.index');
+        Route::get('/automation/logs', [OwnerAutomationController::class, 'logs'])->name('automation.logs');
         Route::post('/automation/policy', [OwnerAutomationController::class, 'updatePolicy'])->name('automation.policy.update');
         Route::post('/automation/dispatch/{task}', [OwnerAutomationController::class, 'dispatchTask'])
             ->middleware(['owner.capability:automation.dispatch', 'throttle:10,1'])
