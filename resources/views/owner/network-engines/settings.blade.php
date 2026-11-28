@@ -2,8 +2,22 @@
 
 @section('page-title', 'Network Engines Settings')
 
+@push('styles')
+<style>
+    .network-settings-page .bg-white.rounded-xl { border-radius: .5rem; }
+    .network-settings-page .bg-slate-50.rounded-xl { border-radius: .5rem; }
+    .network-settings-page input:not([type="checkbox"]),
+    .network-settings-page select { min-height: 34px; border-radius: .375rem; }
+    .network-settings-page .settings-tabs button { border-radius: .375rem; }
+    @media (max-width: 640px) {
+        .network-settings-page .settings-tabs { scrollbar-width: thin; }
+        .network-settings-page .settings-tabs button { flex: 0 0 auto; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="space-y-4" x-data="{ 
+<div class="network-settings-page space-y-3" x-data="{
     activeTab: 'router',
     showRadiusSecret: false,
     showWireguardKey: false,
@@ -38,8 +52,10 @@
     generateRadiusSecret() {
         const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+';
         let secret = '';
-        for (let i = 0; i < 32; i++) {
-            secret += chars.charAt(Math.floor(Math.random() * chars.length));
+        const values = new Uint32Array(32);
+        crypto.getRandomValues(values);
+        for (let i = 0; i < values.length; i++) {
+            secret += chars.charAt(values[i] % chars.length);
         }
         document.getElementById('radius_secret').value = secret;
         this.showRadiusSecret = true;
@@ -65,32 +81,33 @@
     }
 }">
 
-    <!-- Page-specific settings actions; page title is provided by the global Owner header. -->
-    <div class="flex justify-end items-center gap-2 flex-wrap">
-            <span class="sr-only">Global Network Infrastructure</span>
-            <a href="{{ route('owner.network-engines.index') }}" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition flex-shrink-0" aria-label="Back to network engines">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <a href="{{ route('owner.network-engines.index') }}" class="h-[34px] px-3 rounded-sm border border-slate-200 bg-white hover:bg-slate-50 flex items-center gap-1.5 text-slate-700 text-xs font-semibold transition w-fit" aria-label="Back to network overview">
                 <i class="fas fa-arrow-left text-xs"></i>
-            </a>
-            <a href="{{ route('owner.network-engines.audit-logs') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs shadow-xs transition">
+                <span>Back to Overview</span>
+        </a>
+        <div class="flex items-center gap-1.5">
+            <a href="{{ route('owner.network-engines.audit-logs') }}" class="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs transition">
                 <i class="fas fa-shield-halved text-slate-500 text-[10px]"></i>
                 <span>Audit Logs</span>
             </a>
-            <button type="submit" form="networkSettingsForm" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition cursor-pointer">
+            <button type="submit" form="networkSettingsForm" class="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-sm bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition cursor-pointer">
                 <i class="fas fa-floppy-disk text-[10px]"></i>
-                <span>Save All Engine Policies</span>
+                <span>Save Settings</span>
             </button>
+        </div>
     </div>
 
     <!-- Alert / Feedback Banner -->
     @if(session('success'))
-        <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2 shadow-xs">
+        <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-md text-emerald-800 text-xs flex items-center gap-2 shadow-xs">
             <i class="fas fa-check-circle text-emerald-600 text-sm"></i>
             <span>{{ session('success') }}</span>
         </div>
     @endif
 
     @if($errors->any())
-        <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs space-y-1 shadow-xs">
+        <div class="p-3 bg-rose-50 border border-rose-200 rounded-md text-rose-800 text-xs space-y-1 shadow-xs">
             <div class="font-bold flex items-center gap-1.5">
                 <i class="fas fa-circle-exclamation text-rose-600"></i> Please correct the validation errors below:
             </div>
@@ -103,10 +120,10 @@
     @endif
 
     <!-- Navigation Tabs (Sleek Compact, Matching General Settings) -->
-    <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-xs overflow-x-auto">
+    <div class="settings-tabs flex items-center gap-1 bg-white p-1 rounded-md border border-slate-200 shadow-xs overflow-x-auto">
         <button type="button" @click="activeTab = 'router'" 
                 :class="activeTab === 'router' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <i class="fas fa-server text-[11px]"></i>
             <span>RouterOS Engine</span>
             <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-blue-100/70 text-blue-800">API & REST</span>
@@ -114,7 +131,7 @@
 
         <button type="button" @click="activeTab = 'radius'" 
                 :class="activeTab === 'radius' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <i class="fas fa-key text-[11px]"></i>
             <span>FreeRADIUS AAA</span>
             <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-emerald-100/70 text-emerald-800">RFC 3576 CoA</span>
@@ -122,7 +139,7 @@
 
         <button type="button" @click="activeTab = 'olt'" 
                 :class="activeTab === 'olt' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <i class="fas fa-microchip text-[11px]"></i>
             <span>OLT PON Hardware</span>
             <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-purple-100/70 text-purple-800">Multi-Vendor</span>
@@ -130,7 +147,7 @@
 
         <button type="button" @click="activeTab = 'wireguard'" 
                 :class="activeTab === 'wireguard' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <i class="fas fa-shield-halved text-[11px]"></i>
             <span>WireGuard Mesh</span>
             <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-amber-100/70 text-amber-800">NAT Traversal</span>
@@ -138,7 +155,7 @@
 
         <button type="button" @click="activeTab = 'automation'" 
                 :class="activeTab === 'automation' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <i class="fas fa-bolt text-[11px]"></i>
             <span>Queue & Automation</span>
             <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-slate-100 text-slate-700">Async Loop</span>
@@ -146,7 +163,7 @@
 
         <button type="button" @click="activeTab = 'diagnostics'; if(readinessChecks.length === 0) runReadinessCheck();" 
                 :class="activeTab === 'diagnostics' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <i class="fas fa-stethoscope text-[11px]"></i>
             <span>Engine Readiness Probe</span>
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -531,7 +548,7 @@
 
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1">Server Public Key</label>
-                                <input type="text" id="wg_pubkey" name="network_wireguard_server_pubkey" value="{{ old('network_wireguard_server_pubkey', $settings['network_wireguard_server_pubkey'] ?? 'k+8NqfRj5v7pW9sL1xZ0yT4uA2bC3dE4fG5hI6jK7lM=') }}" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                <input type="text" id="wg_pubkey" name="network_wireguard_server_pubkey" value="{{ old('network_wireguard_server_pubkey', $settings['network_wireguard_server_pubkey'] ?? '') }}" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                 <p class="text-[10px] text-slate-400 mt-1">Embedded into tenant 1-click bootstrap scripts.</p>
                             </div>
 
