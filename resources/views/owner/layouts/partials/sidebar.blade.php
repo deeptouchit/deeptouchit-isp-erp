@@ -297,7 +297,7 @@
 
         <!-- 8. Main Menu: System & Settings (Collapsible Sub-menu) -->
         @php
-            $isSystemActive = request()->routeIs('owner.automation*', 'owner.security-backup*', 'owner.settings*');
+            $isSystemActive = request()->routeIs('owner.automation*', 'owner.security*', 'owner.security-backup*', 'owner.settings*');
         @endphp
         <div x-data="{ open: {{ $isSystemActive ? 'true' : 'false' }} }" 
              x-show="!filterQuery || 'system settings automation cron security backup'.includes(filterQuery.toLowerCase())"
@@ -325,19 +325,19 @@
                     Automation Logs
                 </a>
 
-                <a href="{{ route('owner.security-backup.index') }}" 
+                <a href="{{ route('owner.security.index') }}"
                    x-show="!filterQuery || 'security backup database dump 2fa ip whitelist sql'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security-backup*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security*', 'owner.security-backup*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Security & Backup
                 </a>
-                <a href="{{ route('owner.security-backup.archives') }}"
+                <a href="{{ route('owner.security.archives') }}"
                    x-show="!filterQuery || 'backup archives snapshots disaster recovery'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security-backup.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Backup Archives
                 </a>
-                <a href="{{ route('owner.security-backup.audit-logs') }}"
+                <a href="{{ route('owner.security.audit-logs') }}"
                    x-show="!filterQuery || 'security audit logs incidents threats'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security-backup.audit-logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.audit-logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Security Audit Logs
                 </a>
 

@@ -255,7 +255,7 @@
                         <i class="fas fa-envelope text-slate-400 text-xs w-4 text-center"></i>
                         <span>Mail & SMTP</span>
                     </a>
-                    <a href="{{ route('owner.security-backup.index') }}" 
+                    <a href="{{ route('owner.security.index') }}"
                        class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition font-medium">
                         <i class="fas fa-shield-halved text-slate-400 text-xs w-4 text-center"></i>
                         <span>Security & Backup</span>

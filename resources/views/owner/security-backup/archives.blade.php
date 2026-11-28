@@ -14,7 +14,7 @@
     </div>
 
     <div class="flex items-center justify-end gap-2">
-        <a href="{{ route('owner.security-backup.index') }}" class="h-[34px] px-3 rounded-sm border border-slate-200 bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-arrow-left text-[10px]"></i> Security Settings</a>
+        <a href="{{ route('owner.security.index') }}" class="h-[34px] px-3 rounded-sm border border-slate-200 bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-arrow-left text-[10px]"></i> Security Settings</a>
         <form action="{{ route('owner.security-backup.trigger') }}" method="POST">@csrf<input type="hidden" name="backup_type" value="database"><button class="h-[34px] px-3 rounded-sm bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-plus text-[10px]"></i> Create Snapshot</button></form>
     </div>
 

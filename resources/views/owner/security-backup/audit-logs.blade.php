@@ -12,7 +12,7 @@
         <x-owner.kpi-card title="Log Integrity" value="Tracked" icon="fa-fingerprint" theme="cyan" />
         <x-owner.kpi-card title="Access Scope" value="Owner Only" icon="fa-user-shield" theme="slate" />
     </div>
-    <x-owner.filter-toolbar action="{{ route('owner.security-backup.audit-logs') }}" reset-url="{{ route('owner.security-backup.audit-logs') }}" form-id="owner-security-audit-filter" :show-more-button="false" :search-value="request('search', '')">
+    <x-owner.filter-toolbar action="{{ route('owner.security.audit-logs') }}" reset-url="{{ route('owner.security.audit-logs') }}" form-id="owner-security-audit-filter" :show-more-button="false" :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400"></i><input type="search" name="search" value="{{ request('search') }}" placeholder="Search event, description or IP..." class="w-full h-[34px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-sm text-xs"></div>
             <select name="per_page" class="w-full md:w-28 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs">@foreach([15,20,30,50,100,250,500] as $size)<option value="{{ $size }}" @selected(request('per_page', 15) == $size)>{{ $size }} / page</option>@endforeach</select>
