@@ -4,6 +4,22 @@
 
 @push('styles')
 <style>
+    .network-settings-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
+    .network-settings-page > *,
+    .network-settings-page form,
+    .network-settings-page form > *,
+    .network-settings-page .grid,
+    .network-settings-page .grid > *,
+    .network-settings-page .bg-white,
+    .network-settings-page .bg-slate-50 { min-width: 0; max-width: 100%; }
+    .network-settings-page .flex > * { min-width: 0; }
+    .network-settings-page h1,
+    .network-settings-page h2,
+    .network-settings-page h3,
+    .network-settings-page h4,
+    .network-settings-page p,
+    .network-settings-page label { overflow-wrap: anywhere; }
+    .network-settings-page .font-mono { overflow-wrap: anywhere; word-break: break-word; }
     .network-settings-page .bg-white.rounded-xl { border-radius: .5rem; }
     .network-settings-page .bg-slate-50.rounded-xl { border-radius: .5rem; }
     .network-settings-page form > .space-y-4 > .grid { align-items: start; }
