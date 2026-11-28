@@ -10,6 +10,7 @@ return [
     'automation.view', 'automation.dispatch',
     'gateways.view', 'gateways.manage', 'gateways.test',
     'sms.view', 'sms.manage', 'sms.test', 'mail.view', 'mail.manage', 'mail.test',
+    'security.view', 'security.manage',
     'backups.view', 'backups.manage',
     'network.view', 'network.manage',
     'reports.view', 'activity-logs.view', 'tickets.view', 'tickets.manage', 'settings.manage',

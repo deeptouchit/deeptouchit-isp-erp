@@ -89,7 +89,40 @@ class OwnerSecurityBackupController extends Controller
 
     public function update(Request $request)
     {
-        $inputs = $request->except(['_token']);
+        $validated = $request->validate([
+            'max_login_attempts' => ['required', 'integer', 'min:3', 'max:20'],
+            'lockout_duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
+            'session_lifetime_minutes' => ['required', 'in:15,30,60,120'],
+            'single_session_enforce' => ['required', 'boolean'],
+            'owner_ip_whitelist' => ['nullable', 'string', 'max:4000'],
+            'banned_ip_list' => ['nullable', 'string', 'max:4000'],
+            'primary_2fa_method' => ['required', 'in:totp,sms,email'],
+            'trusted_device_days' => ['required', 'integer', 'min:0', 'max:365'],
+            'min_password_length' => ['required', 'in:8,10,12'],
+            'captcha_provider' => ['required', 'in:disabled,recaptcha_v3,cloudflare_turnstile,internal_math'],
+            'recaptcha_min_score' => ['required', 'in:0.3,0.5,0.7'],
+            'recaptcha_site_key' => ['nullable', 'string', 'max:255'],
+            'recaptcha_secret_key' => ['nullable', 'string', 'max:255'],
+            'backup_frequency' => ['required', 'in:daily,twice_daily,weekly,disabled'],
+            'backup_storage_disk' => ['required', 'in:local,s3,wasabi,digitalocean'],
+            'backup_retention_days' => ['required', 'integer', 'min:1', 'max:3650'],
+            'backup_s3_bucket' => ['nullable', 'string', 'max:255'],
+            'backup_s3_region' => ['nullable', 'string', 'max:100'],
+            'backup_s3_endpoint' => ['nullable', 'url', 'max:500'],
+            'backup_s3_key' => ['nullable', 'string', 'max:255'],
+            'backup_s3_secret' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        foreach (['enforce_2fa_admins', 'require_mixed_case', 'require_numbers_symbols', 'force_password_expiry', 'captcha_on_login', 'captcha_on_register', 'captcha_on_password_reset', 'backup_encryption_aes'] as $checkbox) {
+            $validated[$checkbox] = $request->boolean($checkbox) ? '1' : '0';
+        }
+
+        $inputs = $validated;
+        foreach (['recaptcha_secret_key', 'backup_s3_secret'] as $secretKey) {
+            if (blank($inputs[$secretKey] ?? null)) {
+                unset($inputs[$secretKey]);
+            }
+        }
 
         foreach ($inputs as $key => $value) {
             Setting::set($key, (string)$value, 'security', null);

@@ -226,8 +226,10 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:mail.manage')->name('mail-settings.test-history.clear');
 
         // 13. Security & Backup - Dedicated Menu
-        Route::get('/security-backup', [OwnerSecurityBackupController::class, 'index'])->name('security-backup.index');
-        Route::post('/security-backup', [OwnerSecurityBackupController::class, 'update'])->name('security-backup.update');
+        Route::get('/security-backup', [OwnerSecurityBackupController::class, 'index'])
+            ->middleware('owner.capability:security.view')->name('security-backup.index');
+        Route::post('/security-backup', [OwnerSecurityBackupController::class, 'update'])
+            ->middleware('owner.capability:security.manage')->name('security-backup.update');
         Route::post('/security-backup/trigger', [OwnerSecurityBackupController::class, 'triggerBackup'])
             ->middleware(['owner.capability:backups.manage', 'throttle:5,1'])
             ->name('security-backup.trigger');
