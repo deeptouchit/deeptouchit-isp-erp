@@ -30,14 +30,14 @@
     </div>
 
     <!-- Filter Control Bar -->
-    <x-owner.filter-toolbar action="{{ route('owner.reports.revenue') }}" reset-url="{{ route('owner.reports.revenue') }}" form-id="owner-revenue-filter" :search-value="''">
+    <x-owner.filter-toolbar action="{{ route('owner.reports.revenue') }}" reset-url="{{ route('owner.reports.revenue') }}" form-id="owner-revenue-filter" :show-more-open="request()->filled('start_date') || request()->filled('end_date')" :active-more-count="request()->filled('start_date') || request()->filled('end_date') ? 2 : 0" :search-value="''">
         <x-slot:primary>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 items-end flex-1">
                 
                 <!-- Date Preset -->
                 <div>
                     <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Time Period</label>
-                    <select name="date_preset" class="w-full text-[11px] rounded border border-slate-200 bg-white py-1 px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <select name="date_preset" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                         <option value="today" {{ $preset === 'today' ? 'selected' : '' }}>Today</option>
                         <option value="yesterday" {{ $preset === 'yesterday' ? 'selected' : '' }}>Yesterday</option>
                         <option value="this_week" {{ $preset === 'this_week' ? 'selected' : '' }}>This Week</option>
@@ -60,7 +60,7 @@
                 <!-- Tenant Filter -->
                 <div>
                     <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">ISP Tenant</label>
-                    <select name="tenant_id" class="w-full text-[11px] rounded border border-slate-200 bg-white py-1 px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <select name="tenant_id" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                         <option value="">All Tenants</option>
                         @foreach($tenantsList as $t)
                             <option value="{{ $t->id }}" {{ $tenantId == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>
@@ -71,7 +71,7 @@
                 <!-- Payment Method -->
                 <div>
                     <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Payment Channel</label>
-                    <select name="payment_method" class="w-full text-[11px] rounded border border-slate-200 bg-white py-1 px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <select name="payment_method" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                         <option value="">All Methods</option>
                         <option value="bkash" {{ $method === 'bkash' ? 'selected' : '' }}>bKash Online</option>
                         <option value="nagad" {{ $method === 'nagad' ? 'selected' : '' }}>Nagad Online</option>
@@ -84,32 +84,25 @@
                 <!-- Invoice Status -->
                 <div>
                     <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Payment Status</label>
-                    <select name="status" class="w-full text-[11px] rounded border border-slate-200 bg-white py-1 px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <select name="status" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                         <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Paid Only</option>
                         <option value="unpaid" {{ $status === 'unpaid' ? 'selected' : '' }}>Unpaid / Due</option>
                         <option value="all" {{ $status === 'all' ? 'selected' : '' }}>All Statuses</option>
                     </select>
                 </div>
 
-                <!-- Start Date -->
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">From Date</label>
-                    <input type="date" name="start_date" value="{{ request('start_date', $from ? $from->format('Y-m-d') : '') }}" 
-                           class="w-full text-[11px] rounded border border-slate-200 bg-white py-1 px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                </div>
-
-                <!-- End Date & Action Buttons -->
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">To Date</label>
-                    <div class="flex items-center gap-1.5">
-                        <input type="date" name="end_date" value="{{ request('end_date', $to ? $to->format('Y-m-d') : '') }}" 
-                               class="w-full text-[11px] rounded border border-slate-200 bg-white py-1 px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                        <span></span>
-                    </div>
-                </div>
-
             </div>
         </x-slot:primary>
+        <x-slot:secondary>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">From Date</label>
+                <input type="date" name="start_date" value="{{ request('start_date', $from ? $from->format('Y-m-d') : '') }}" class="h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">To Date</label>
+                <input type="date" name="end_date" value="{{ request('end_date', $to ? $to->format('Y-m-d') : '') }}" class="h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </div>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- Analytics Chart & Channel Breakdown (2-cols) -->
