@@ -46,7 +46,7 @@
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400"></i><input type="search" name="search" value="{{ request('search') }}" placeholder="Search task, trigger or summary..." class="w-full h-[34px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-sm text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden"></div>
             <select name="per_page" aria-label="Automation logs per page" class="w-full md:w-28 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs">@foreach([15,20,30,50,100,250,500] as $size)<option value="{{ $size }}" @selected(request('per_page', 15) == $size)>{{ $size }} / page</option>@endforeach</select>
-            <select name="status" aria-label="Automation status" class="w-full md:w-32 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Statuses</option><option value="success" @selected(request('status') === 'success')>Success</option><option value="failed" @selected(request('status') === 'failed')>Failed</option></select>
+            <select name="status" aria-label="Automation status" class="w-full md:w-32 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Statuses</option><option value="success" @selected(request('status') === 'success')>Success</option><option value="warning" @selected(request('status') === 'warning')>Warning</option><option value="failed" @selected(request('status') === 'failed')>Failed</option></select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
 
@@ -407,7 +407,7 @@
                             <td class="text-left font-bold text-slate-800">{{ $log->task_name }}</td>
                             <td class="text-left text-slate-600">{{ $log->triggered_by }}</td>
                             <td class="text-center">
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-sans {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-sans {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($log->status === 'warning' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">
                                     {{ strtoupper($log->status) }}
                                 </span>
                             </td>

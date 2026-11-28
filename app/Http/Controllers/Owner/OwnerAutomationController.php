@@ -29,7 +29,7 @@ class OwnerAutomationController extends Controller
     {
         $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:success,failed'],
+            'status' => ['nullable', 'in:success,warning,failed'],
             'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);
         $policy = $this->engine->getPolicy();
