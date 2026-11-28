@@ -3,7 +3,7 @@
 @section('page-title', 'General Settings')
 
 @section('content')
-<div class="space-y-4" x-data="{ activeTab: 'branding' }">
+<div class="space-y-4" x-data="{ activeTab: @js(in_array(request('section'), ['branding', 'localization', 'footer', 'trial', 'support', 'maintenance'], true) ? request('section') : 'branding') }">
     <!-- Page-specific settings status; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
