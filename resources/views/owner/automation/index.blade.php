@@ -419,7 +419,12 @@
 
         <x-slot:pagination>
             @if($logs->hasPages())
-                {{ $logs->links() }}
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <span class="text-[11px] text-slate-500 whitespace-nowrap">
+                        Showing <span class="font-semibold text-slate-700">{{ $logs->firstItem() ?? 0 }}</span> to <span class="font-semibold text-slate-700">{{ $logs->lastItem() ?? 0 }}</span> of <span class="font-semibold text-slate-700">{{ $logs->total() }}</span> results
+                    </span>
+                    <div class="shrink-0">{{ $logs->links() }}</div>
+                </div>
             @endif
         </x-slot:pagination>
         </x-owner.table-shell>
