@@ -316,7 +316,7 @@
             <div x-show="open || (filterQuery && filterQuery.trim() !== '')" class="pl-2.5 pr-0.5 space-y-1">
                 <a href="{{ route('owner.automation.index') }}" 
                    x-show="!filterQuery || 'automation cron scheduler heartbeat worker engine'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Automation & Cron
                 </a>
                 <a href="{{ route('owner.automation.logs') }}"
@@ -328,17 +328,17 @@
                 <a href="{{ route('owner.security.index') }}"
                    x-show="!filterQuery || 'security firewall access policy 2fa password bot defense'.includes(filterQuery.toLowerCase())"
                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    <i class="fas fa-shield-halved w-4 text-center text-[10px]"></i> Security
+                    Security
                 </a>
                 <a href="{{ route('owner.security.audit-logs') }}"
                    x-show="!filterQuery || 'security audit logs incidents threats'.includes(filterQuery.toLowerCase())"
                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.audit-logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    <i class="fas fa-list-check w-4 text-center text-[10px]"></i> Security Audit Logs
+                    Security Audit Logs
                 </a>
                 <a href="{{ route('owner.security.archives') }}"
                    x-show="!filterQuery || 'backup archives snapshots disaster recovery database dump'.includes(filterQuery.toLowerCase())"
                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    <i class="fas fa-database w-4 text-center text-[10px]"></i> Backup Archives
+                     Backup Archives
                 </a>
 
                 <a href="{{ route('owner.settings.index') }}" 
