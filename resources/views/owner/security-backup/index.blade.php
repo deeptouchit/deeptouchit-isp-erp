@@ -357,7 +357,9 @@
         </div>
     </form>
 
-    <!-- Security Audit Logs & Real-Time Incident Stream -->
+    {{-- Audit logs are rendered exclusively on /owner/security/audit-logs. --}}
+    {{--
+    <!-- Legacy Security Audit Logs & Real-Time Incident Stream -->
     <div id="security-audit-log" class="space-y-4">
         <!-- Security Telemetry Badges -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -499,6 +501,7 @@
             </x-owner.table-shell>
         </div>
     </div>
+    --}}
 
 </div>
 @endsection
