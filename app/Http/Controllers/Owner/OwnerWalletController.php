@@ -43,7 +43,8 @@ class OwnerWalletController extends Controller
             });
         }
 
-        $perPage = min(max((int) $request->input('per_page', 15), 15), 100);
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = in_array($perPage, [15, 20, 30, 50, 100, 250, 500], true) ? $perPage : 15;
         $wallets = $query->orderByDesc('balance')->paginate($perPage)->withQueryString();
         $tenants = Tenant::orderBy('name')->get();
 

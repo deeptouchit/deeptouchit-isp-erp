@@ -8,13 +8,28 @@
     selectedTenantId: '',
     selectedTenantName: '',
     selectedBalance: '',
-    showMoreFilters: {{ request()->filled('status') ? 'true' : 'false' }},
+    activeMenu: null,
+    menuPos: {},
 
     openWalletAdjust(tenantId, tenantName, balance) {
         this.selectedTenantId = tenantId;
         this.selectedTenantName = tenantName;
         this.selectedBalance = balance;
         this.walletModalOpen = true;
+    },
+
+    toggleMenu(id, event) {
+        if (this.activeMenu === id) { this.activeMenu = null; return; }
+        const rect = event.currentTarget.getBoundingClientRect();
+        const top = Math.round(rect.bottom) + 2;
+        const above = top + 150 > window.innerHeight;
+        this.menuPos = {
+            top: above ? 'auto' : `${top}px`,
+            bottom: above ? `${Math.max(10, window.innerHeight - Math.round(rect.top) + 2)}px` : 'auto',
+            right: `${Math.max(10, window.innerWidth - rect.right)}px`,
+            left: 'auto'
+        };
+        this.activeMenu = id;
     }
 }">
 
@@ -28,13 +43,12 @@
         <x-owner.kpi-card title="Ledger Entries" :value="$ledgerEntriesCount" icon="fa-list-ol" theme="slate" />
     </div>
 
-    <x-owner.filter-toolbar action="{{ route('owner.wallets.index') }}" reset-url="{{ route('owner.wallets.index') }}" form-id="owner-wallets-filter" :show-more-open="request()->filled('status')" :active-more-count="request()->filled('status') ? 1 : 0" :search-value="request('search', '')">
+    <x-owner.filter-toolbar action="{{ route('owner.wallets.index') }}" reset-url="{{ route('owner.wallets.index') }}" form-id="owner-wallets-filter" :show-more-button="false" :search-value="request('search', '')">
         <x-slot:primary>
-            <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Search tenant, email or phone..." class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden"></div>
-            <select name="status" class="h-[34px] md:w-36 px-2.5 py-0 rounded-lg border border-slate-200 bg-slate-50 text-xs"><option value="">All Statuses</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="suspended" @selected(request('status') === 'suspended')>Suspended</option><option value="expired" @selected(request('status') === 'expired')>Expired</option></select>
-            <select name="per_page" class="h-[34px] md:w-28 px-2.5 py-0 rounded-lg border border-slate-200 bg-slate-50 text-xs"><option value="15">15 / page</option><option value="30" @selected(request('per_page') == 30)>30 / page</option><option value="50" @selected(request('per_page') == 50)>50 / page</option><option value="100" @selected(request('per_page') == 100)>100 / page</option></select>
+            <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Search tenant, email or phone..." class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-sm text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden"></div>
+            <select name="status" aria-label="Wallet tenant status" class="h-[34px] md:w-36 px-2.5 py-0 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Statuses</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="suspended" @selected(request('status') === 'suspended')>Suspended</option><option value="expired" @selected(request('status') === 'expired')>Expired</option></select>
+            <select name="per_page" aria-label="Wallets per page" class="h-[34px] md:w-28 px-2.5 py-0 rounded-sm border border-slate-200 bg-slate-50 text-xs">@foreach([15, 20, 30, 50, 100, 250, 500] as $size)<option value="{{ $size }}" @selected(request('per_page', 15) == $size)>{{ $size }} / page</option>@endforeach</select>
         </x-slot:primary>
-        <x-slot:secondary><span class="text-[11px] text-slate-500">Filter wallets by tenant status and balance. Use the action button to record a credit or debit.</span></x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- Wallets Table -->
@@ -51,42 +65,43 @@
 
         <x-slot:head>
                     <tr>
-                        <th class="px-3 py-2.5 border-r border-slate-200">ISP Organization</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Current Balance</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Currency</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Recent Transactions</th>
-                        <th class="px-3.5 py-2.5 text-center">Actions</th>
+                        <th class="text-center">ISP Organization</th>
+                        <th class="text-center">Current Balance</th>
+                        <th class="text-center">Currency</th>
+                        <th class="text-center">Recent Transactions</th>
+                        <th class="no-sort text-center">Actions</th>
                     </tr>
         </x-slot:head>
         <x-slot:body>
                     @foreach($wallets as $w)
                         <tr class="hover:bg-slate-50 transition">
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-bold text-slate-900">
+                            <td class="text-left font-bold text-slate-900">
                                 @if($w->tenant)
                                     <a href="{{ route('owner.tenants.show', $w->tenant) }}" class="text-blue-700 hover:underline block">
                                         {{ $w->tenant->name }}
                                     </a>
-                                    <span class="text-[10px] text-slate-400 font-mono">{{ $w->tenant->slug }}.somitysoft.com</span>
                                 @else
                                     <span class="text-slate-400 italic">Deleted Tenant</span>
                                 @endif
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono font-extrabold text-emerald-700 text-center text-sm">
+                            <td class="text-right font-mono font-extrabold text-emerald-700">
                                 @currency($w->balance)
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono text-center uppercase font-bold text-slate-500">
+                            <td class="text-center font-mono uppercase font-bold text-slate-500">
                                 {{ $w->currency ?? $currencyCode }}
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 text-xs">
+                            <td class="text-center text-xs">
                                 <span class="text-[11px] text-slate-500 font-mono">{{ $w->transactions_count }} adjustments</span>
                             </td>
-                            <td class="px-3.5 py-2.5 text-center">
-                                <button type="button" 
-                                        @click="openWalletAdjust({{ $w->tenant_id }}, '{{ addslashes($w->tenant->name ?? 'Tenant') }}', '{{ $w->balance }}')"
-                                        class="px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 border border-purple-200 font-bold text-xs transition flex items-center gap-1 mx-auto shadow-2xs">
-                                    <i class="fas fa-plus-minus text-[10px]"></i>
-                                    <span>Adjust Balance</span>
+                            <td class="text-center">
+                                <button type="button" @click="toggleMenu({{ $w->tenant_id }}, $event)" :aria-expanded="activeMenu === {{ $w->tenant_id }}" aria-label="Wallet actions for {{ $w->tenant->name ?? 'Tenant' }}" class="inline-flex w-7 h-7 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100">
+                                    <i class="fas fa-ellipsis-v text-[10px]"></i>
                                 </button>
+                                <template x-teleport="body">
+                                    <div x-show="activeMenu === {{ $w->tenant_id }}" x-cloak :style="menuPos" @click.outside="activeMenu = null" class="fixed z-50 w-40 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-lg">
+                                        <button type="button" @click="activeMenu = null; openWalletAdjust({{ $w->tenant_id }}, @js($w->tenant->name ?? 'Tenant'), '{{ $w->balance }}')" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"><i class="fas fa-plus-minus fa-fw"></i> Adjust Balance</button>
+                                    </div>
+                                </template>
                             </td>
                         </tr>
                     @endforeach
@@ -114,12 +129,12 @@
 
         <x-slot:head>
                     <tr>
-                        <th class="px-3 py-2.5 border-r border-slate-200">Date</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">ISP Tenant</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Type</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Amount</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Balance After</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Reason / Reference</th>
+                        <th class="text-center">Date</th>
+                        <th class="text-center">ISP Tenant</th>
+                        <th class="text-center">Type</th>
+                        <th class="text-center">Amount</th>
+                        <th class="text-center">Balance After</th>
+                        <th class="text-center">Reason / Reference</th>
                     </tr>
         </x-slot:head>
         <x-slot:body>
