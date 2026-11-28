@@ -51,7 +51,7 @@
     </x-owner.filter-toolbar>
 
     <!-- 1. Live Cron Heartbeat & Server Setup Card -->
-    <div class="bg-white text-slate-800 rounded-xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+    <div class="bg-white text-slate-800 rounded-lg p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div class="flex items-center gap-3">
                 <div class="w-8 h-8 rounded-lg {{ $cronStatus === 'healthy' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200' }} flex items-center justify-center text-sm flex-shrink-0">
@@ -83,7 +83,7 @@
             <!-- Host Crontab Command -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-semibold text-slate-700 block">1. Server Crontab Setup Command (Runs once per minute):</label>
-                <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-emerald-400 overflow-x-auto">
+                <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] text-emerald-400 overflow-x-auto">
                     <span class="flex-1 select-all whitespace-nowrap">{{ $cronSnippet }}</span>
                     <button type="button" 
                             @click="copyCode('{{ addslashes($cronSnippet) }}')"
@@ -97,7 +97,7 @@
             <!-- Supervisor Worker Blueprint -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-semibold text-slate-700 block">2. Supervisor Queue Worker Command:</label>
-                <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-blue-400 overflow-x-auto">
+                <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] text-blue-400 overflow-x-auto">
                     <span class="flex-1 select-all whitespace-nowrap">{{ $supervisorSnippet }}</span>
                     <button type="button" 
                             @click="copyCode('{{ addslashes($supervisorSnippet) }}')"
@@ -111,7 +111,7 @@
     </div>
 
     <!-- Webhook Ingestion Endpoints (Item 20 & Item 15) -->
-    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+    <div class="bg-white rounded-lg border border-slate-200 p-4 shadow-xs space-y-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <div class="flex items-center gap-2">
                 <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">
@@ -151,7 +151,7 @@
 
     <!-- Failed Jobs Section (Item 19) -->
     @if(count($failedJobsList) > 0)
-        <div class="bg-white rounded-xl border border-rose-200 shadow-xs p-4 space-y-3">
+        <div class="bg-white rounded-lg border border-rose-200 shadow-xs p-4 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-rose-100 pb-3">
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs">
@@ -226,7 +226,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
         <!-- Column 1 & 2: Dynamic Policy Settings Form -->
-        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="lg:col-span-2 bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
@@ -279,7 +279,7 @@
 
                 <div class="pt-3 border-t border-slate-100 space-y-2.5">
                     <!-- Auto Suspend Policy Switch -->
-                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
                         <input type="checkbox" name="automation_auto_suspend_enabled" value="1" {{ $policy['auto_suspend_enabled'] ? 'checked' : '' }} class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
                         <div class="leading-tight">
                             <span class="font-bold text-slate-800 block text-[11.5px]">Enforce Automated Non-Destructive Suspensions</span>
@@ -288,7 +288,7 @@
                     </label>
 
                     <!-- Auto Wallet Renew Switch -->
-                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
                         <input type="checkbox" name="automation_auto_wallet_renew_enabled" value="1" {{ $policy['auto_wallet_renew_enabled'] ? 'checked' : '' }} class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
                         <div class="leading-tight">
                             <span class="font-bold text-slate-800 block text-[11.5px]">Auto-Settle Renewals from Tenant Prepaid Wallets</span>
@@ -307,7 +307,7 @@
         </div>
 
         <!-- Column 3: 1-Click Manual Command Dispatchers -->
-        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xs">
                     <i class="fas fa-terminal"></i>
@@ -322,7 +322,7 @@
                 <!-- Task 1: Invoices Only -->
                 <form action="{{ route('owner.automation.dispatch', 'invoices_only') }}" method="POST">
                     @csrf
-                    <button type="submit" class="w-full p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:border-blue-200 border border-slate-200 text-left transition flex items-center justify-between group">
+                    <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 hover:border-blue-200 border border-slate-200 text-left transition flex items-center justify-between group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs">
                                 <i class="fas fa-file-invoice"></i>
@@ -339,7 +339,7 @@
                 <!-- Task 2: Suspensions Only -->
                 <form action="{{ route('owner.automation.dispatch', 'suspensions_only') }}" method="POST">
                     @csrf
-                    <button type="submit" class="w-full p-2.5 rounded-xl bg-slate-50 hover:bg-rose-50 hover:border-rose-200 border border-slate-200 text-left transition flex items-center justify-between group">
+                    <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-rose-50 hover:border-rose-200 border border-slate-200 text-left transition flex items-center justify-between group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs">
                                 <i class="fas fa-lock"></i>
@@ -356,7 +356,7 @@
                 <!-- Task 3: Reminders Only -->
                 <form action="{{ route('owner.automation.dispatch', 'reminders_only') }}" method="POST">
                     @csrf
-                    <button type="submit" class="w-full p-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 hover:border-amber-200 border border-slate-200 text-left transition flex items-center justify-between group">
+                    <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50 hover:border-amber-200 border border-slate-200 text-left transition flex items-center justify-between group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs">
                                 <i class="fas fa-bell"></i>
@@ -374,7 +374,7 @@
     </div>
 
     <!-- Execution Logs Table -->
-    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+    <div class="bg-white rounded-lg border border-slate-200 p-4 shadow-xs space-y-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <div class="flex items-center gap-2">
                 <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs">
@@ -407,7 +407,7 @@
                             <td class="text-center font-bold text-slate-800">{{ $log->task_name }}</td>
                             <td class="text-center text-slate-600">{{ $log->triggered_by }}</td>
                             <td class="text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-sans {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-sans {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
                                     {{ strtoupper($log->status) }}
                                 </span>
                             </td>
