@@ -33,9 +33,9 @@
     </x-owner.filter-toolbar>
 
     <div class="bg-white rounded-lg border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0"><span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center"><i class="fas fa-database text-[11px]"></i></span><div class="min-w-0"><h2 class="text-xs font-semibold text-slate-800 truncate">Backup Archive Registry</h2><p class="text-[10px] text-slate-500 truncate">Verified SQL snapshots available for restore and download.</p></div></div>
-            <span class="text-[10px] text-slate-500 whitespace-nowrap">{{ number_format($backupFiles->total()) }} records</span>
+        <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center"><i class="fas fa-database text-[11px]"></i></span>
+            <h2 class="text-xs font-semibold text-slate-800 truncate">Backup Archive Registry</h2>
         </div>
         <x-owner.table-shell :has-rows="$backupFiles->isNotEmpty()" empty-title="No backup archives found" empty-message="No archive matches the current filters." empty-icon="fa-folder-open">
         <x-slot:head><tr><th class="text-center">Filename</th><th class="text-center">Type</th><th class="text-center">Size</th><th class="text-center">Checksum</th><th class="text-center">Created</th><th class="text-center no-sort">Action</th></tr></x-slot:head>
