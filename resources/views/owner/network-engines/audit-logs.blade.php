@@ -64,18 +64,12 @@
         :search-value="request('search', '')"
     >
         <x-slot:primary>
-            <div class="w-full space-y-2.5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
-                <!-- Search Input -->
-                <div class="relative lg:col-span-2">
+            <div class="relative flex-1 min-w-[220px]">
                     <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <label for="network-audit-search" class="sr-only">Search audit events</label>
                     <input id="network-audit-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search device, action, IP, command..." class="w-full h-[34px] pl-8 pr-3 text-xs rounded-sm border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden shadow-2xs">
-                </div>
-
-                <!-- Device Type -->
-                <div>
-                    <select name="device_type" aria-label="Device type" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
+            </div>
+            <select name="device_type" aria-label="Device type" class="h-[34px] w-full md:w-36 py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
                         <option value="">All Device Types</option>
                         <option value="router" {{ request('device_type') == 'router' ? 'selected' : '' }}>MikroTik Router</option>
                         <option value="olt" {{ request('device_type') == 'olt' ? 'selected' : '' }}>OLT PON Device</option>
@@ -83,55 +77,39 @@
                         <option value="radius" {{ request('device_type') == 'radius' ? 'selected' : '' }}>FreeRADIUS AAA</option>
                         <option value="wireguard" {{ request('device_type') == 'wireguard' ? 'selected' : '' }}>WireGuard Gateway</option>
                         <option value="system" {{ request('device_type') == 'system' ? 'selected' : '' }}>Platform Core</option>
-                    </select>
-                </div>
-
-                <!-- Status -->
-                <div>
-                    <select name="status" aria-label="Audit status" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
+            </select>
+            <select name="status" aria-label="Audit status" class="h-[34px] w-full md:w-32 py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
                         <option value="">All Statuses</option>
                         <option value="success" {{ request('status') == 'success' ? 'selected' : '' }}>Success</option>
                         <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>Failed</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                    </select>
-                </div>
-
-                <!-- Tenant Filter -->
-                <div>
-                    <select name="tenant_id" aria-label="Tenant" class="w-full h-[34px] py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
+            </select>
+            <select name="tenant_id" aria-label="Tenant" class="h-[34px] w-full md:w-36 py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 focus:border-cyan-500 shadow-2xs">
                         <option value="">All Tenants</option>
                         @foreach($tenants as $t)
                             <option value="{{ $t->id }}" {{ request('tenant_id') == $t->id ? 'selected' : '' }}>{{ $t->company_name }}</option>
                         @endforeach
-                    </select>
-                </div>
-                </div>
-
-                <select name="per_page" aria-label="Audit events per page" class="h-[34px] w-full md:w-28 py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 shadow-2xs">
+            </select>
+            <select name="per_page" aria-label="Audit events per page" class="h-[34px] w-full md:w-28 py-0 px-2.5 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 shadow-2xs">
                     @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
                         <option value="{{ $size }}" {{ request('per_page', 20) == $size ? 'selected' : '' }}>{{ $size }} / page</option>
                     @endforeach
-                </select>
-
-                <!-- Secondary forensic filters -->
-                <div x-show="showMoreFilters" x-cloak x-transition class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
-                    <span class="text-[11px] font-semibold text-slate-500">Date Range:</span>
-                    <input type="date" name="date_from" aria-label="Audit date from" value="{{ request('date_from') }}" class="h-[34px] py-0 px-2 rounded-sm border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
-                    <span class="text-slate-400">to</span>
-                    <input type="date" name="date_to" aria-label="Audit date to" value="{{ request('date_to') }}" class="h-[34px] py-0 px-2 rounded-sm border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
-                    
-                    @if(!empty($actionTypes))
-                        <select name="action_filter" aria-label="Audit action type" class="h-[34px] py-0 px-2 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 shadow-2xs">
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <span class="text-[11px] font-semibold text-slate-500">Date Range:</span>
+            <input type="date" name="date_from" aria-label="Audit date from" value="{{ request('date_from') }}" class="h-[34px] py-0 px-2 rounded-sm border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
+            <span class="text-slate-400">to</span>
+            <input type="date" name="date_to" aria-label="Audit date to" value="{{ request('date_to') }}" class="h-[34px] py-0 px-2 rounded-sm border border-slate-200 text-xs text-slate-700 bg-slate-50 shadow-2xs">
+            @if(!empty($actionTypes))
+                <select name="action_filter" aria-label="Audit action type" class="h-[34px] py-0 px-2 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700 shadow-2xs">
                             <option value="">All Action Types</option>
                             @foreach($actionTypes as $act)
                                 <option value="{{ $act }}" {{ request('action_filter') == $act ? 'selected' : '' }}>{{ $act }}</option>
                             @endforeach
-                        </select>
-                    @endif
-
-                </div>
-            </div>
-        </x-slot:primary>
+                </select>
+            @endif
+        </x-slot:secondary>
 
         <x-slot:actions>
             <button type="submit" form="owner-network-audit-filter" class="h-[34px] py-0 px-3 rounded-sm bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs transition shadow-2xs cursor-pointer flex items-center gap-1.5">
