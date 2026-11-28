@@ -438,6 +438,9 @@ class OwnerNetworkEngineController extends Controller
         $perPage = in_array((int) $request->get('per_page'), [15, 20, 30, 50, 100, 250, 500], true)
             ? (int) $request->get('per_page')
             : 20;
+        $activeMoreCount = (int) $request->filled('date_from')
+            + (int) $request->filled('date_to')
+            + (int) $request->filled('action_filter');
         $logs = $query->latest('created_at')->paginate($perPage)->withQueryString();
 
         return view('owner.network-engines.audit-logs', compact(
@@ -447,7 +450,8 @@ class OwnerNetworkEngineController extends Controller
             'successCount',
             'failedCount',
             'distinctDevicesCount',
-            'actionTypes'
+            'actionTypes',
+            'activeMoreCount'
         ));
     }
 

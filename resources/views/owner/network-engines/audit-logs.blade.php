@@ -60,7 +60,7 @@
         reset-url="{{ route('owner.network-engines.audit-logs') }}"
         form-id="owner-network-audit-filter"
         :show-more-open="request()->filled('date_from') || request()->filled('date_to') || request()->filled('action_filter')"
-        :active-more-count="collect(['date_from', 'date_to', 'action_filter'])->filter(fn ($key) => request()->filled($key))->count()"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')"
     >
         <x-slot:primary>
