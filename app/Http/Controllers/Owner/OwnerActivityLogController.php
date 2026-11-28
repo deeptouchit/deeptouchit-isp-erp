@@ -46,12 +46,14 @@ class OwnerActivityLogController extends Controller
         $logs = $query->latest()->paginate($request->integer('per_page', 20))->withQueryString();
 
         $totalLogsCount = TenantActivityLog::count();
+        $todayLogsCount = TenantActivityLog::whereDate('created_at', today())->count();
         $tenants = Tenant::orderBy('name')->get();
 
         return view('owner.activity_logs.index', compact(
             'logs',
             'tenants',
-            'totalLogsCount'
+            'totalLogsCount',
+            'todayLogsCount'
         ));
     }
 

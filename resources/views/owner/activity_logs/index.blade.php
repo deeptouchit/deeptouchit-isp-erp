@@ -21,7 +21,7 @@
 
     <div class="owner-kpi-grid">
         <x-owner.kpi-card title="Events" :value="number_format($totalLogsCount)" icon="fa-list-check" theme="purple" />
-        <x-owner.kpi-card title="Today" :value="number_format($logs->total())" icon="fa-calendar-day" theme="blue" />
+        <x-owner.kpi-card title="Today" :value="number_format($todayLogsCount)" icon="fa-calendar-day" theme="blue" />
         <x-owner.kpi-card title="Filtered" :value="$logs->hasPages() ? 'Paged' : 'All'" icon="fa-filter" theme="cyan" />
         <x-owner.kpi-card title="Tenants" :value="number_format($tenants->count())" icon="fa-building" theme="emerald" />
         <x-owner.kpi-card title="Audit" value="Active" icon="fa-shield-halved" theme="amber" />
@@ -29,13 +29,11 @@
     </div>
 
     <!-- Filters Strip -->
-    <x-owner.filter-toolbar action="{{ route('owner.activity-logs.index') }}" reset-url="{{ route('owner.activity-logs.index') }}" form-id="owner-activity-filter" :show-more-open="request()->hasAny(['event_type', 'tenant_id'])" :active-more-count="request()->hasAny(['event_type', 'tenant_id']) ? 2 : 0" :search-value="request('search', '')">
+    <x-owner.filter-toolbar action="{{ route('owner.activity-logs.index') }}" reset-url="{{ route('owner.activity-logs.index') }}" form-id="owner-activity-filter" :show-more-button="false" :search-value="request('search', '')">
         <x-slot:primary>
-            <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input x-model="searchQuery" type="search" name="search" value="{{ request('search') }}" placeholder="Search description, actor, IP..." class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden"></div>
-            <select name="per_page" class="w-full md:w-28 h-[34px] px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs"><option value="20">20 / page</option><option value="30" @selected(request('per_page') == 30)>30 / page</option><option value="50" @selected(request('per_page') == 50)>50 / page</option><option value="100" @selected(request('per_page') == 100)>100 / page</option></select>
-        </x-slot:primary>
-        <x-slot:secondary>
-                <select name="tenant_id" class="w-full sm:w-auto sm:min-w-[180px] h-[34px] px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:ring-1 focus:ring-purple-500">
+            <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input x-model="searchQuery" type="search" name="search" value="{{ request('search') }}" placeholder="Search description, actor, IP..." class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-sm text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden"></div>
+            <select name="per_page" aria-label="Activity logs per page" class="w-full md:w-28 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="15" @selected(request('per_page', 20) == 15)>15 / page</option><option value="20" @selected(request('per_page', 20) == 20)>20 / page</option><option value="30" @selected(request('per_page') == 30)>30 / page</option><option value="50" @selected(request('per_page') == 50)>50 / page</option><option value="100" @selected(request('per_page') == 100)>100 / page</option></select>
+            <select name="tenant_id" aria-label="ISP tenant" class="w-full md:w-36 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:ring-1 focus:ring-purple-500">
                     <option value="">All ISP Tenants</option>
                     @foreach($tenants as $t)
                         <option value="{{ $t->id }}" {{ request('tenant_id') == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>
@@ -43,7 +41,7 @@
                 </select>
             <!-- Event Type -->
             <div>
-                <select name="event_type" class="w-full sm:w-auto sm:min-w-[180px] h-[34px] px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:ring-1 focus:ring-purple-500">
+                <select name="event_type" aria-label="Event type" class="w-full md:w-40 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:ring-1 focus:ring-purple-500">
                     <option value="">All Event Types</option>
                     <option value="tenant_created" {{ request('event_type') == 'tenant_created' ? 'selected' : '' }}>Tenant Created</option>
                     <option value="tenant_updated" {{ request('event_type') == 'tenant_updated' ? 'selected' : '' }}>Tenant Updated</option>
@@ -55,9 +53,7 @@
                     <option value="service_restored" {{ request('event_type') == 'service_restored' ? 'selected' : '' }}>Service Restored</option>
                 </select>
             </div>
-            </div>
-
-        </x-slot:secondary>
+        </x-slot:primary>
     </x-owner.filter-toolbar>
 
     <!-- Logs Table -->
@@ -71,7 +67,7 @@
             <table class="saas-table">
                 <x-slot:head>
                     <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        <th class="text-center">Event</th><th class="text-center">ISP Tenant</th><th class="text-center">Actor</th><th class="text-center">IP Address</th><th class="text-center">Timestamp</th>
+                        <th class="text-center">Event</th><th class="text-center">Description</th><th class="text-center">ISP Tenant</th><th class="text-center">Actor</th><th class="text-center">IP Address</th><th class="text-center">Timestamp</th>
                     </tr>
                 </x-slot:head>
                 <x-slot:body>
@@ -96,6 +92,9 @@
                                 </div>
                                 <span class="font-bold text-slate-900 truncate">{{ $log->event_type }}</span>
                             </div>
+                        </td>
+                        <td class="text-left text-slate-700 max-w-[260px] truncate">
+                            {{ $log->description ?: '—' }}
                         </td>
                         <td class="text-left font-sans font-semibold text-slate-800">
                             @if($log->tenant)
