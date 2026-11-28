@@ -340,6 +340,11 @@
                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                      Backup Archives
                 </a>
+                <a href="{{ route('owner.backup.index') }}"
+                   x-show="!filterQuery || 'backup settings schedule storage retention encryption s3'.includes(filterQuery.toLowerCase())"
+                   class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.backup.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Backup Settings
+                </a>
 
                 <a href="{{ route('owner.settings.index') }}" 
                    x-show="!filterQuery || 'platform settings general branding logo company copyright'.includes(filterQuery.toLowerCase())"

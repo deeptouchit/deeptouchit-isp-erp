@@ -88,6 +88,16 @@ class OwnerSecurityBackupController extends Controller
         ));
     }
 
+    public function backupSettings()
+    {
+        $settings = Setting::whereNull('tenant_id')->pluck('value', 'key')->toArray();
+
+        return view('owner.security-backup.settings', [
+            'settings' => $settings,
+            'offsiteEnabled' => ($settings['offsite_backup_enabled'] ?? '0') === '1',
+        ]);
+    }
+
     public function archives(Request $request)
     {
         $validated = $request->validate([
