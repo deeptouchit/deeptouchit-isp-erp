@@ -145,10 +145,10 @@
         <!-- TAB 1: MIKROTIK ROUTEROS ENGINE -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
                 
                 <!-- Left: Core Connection Ports & Timeouts -->
-                <div class="bg-white rounded-xl border border-slate-200 shadow-xs xl:col-span-2 divide-y divide-slate-100">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
                             <i class="fas fa-server text-blue-600"></i>
@@ -234,10 +234,10 @@
         <!-- TAB 2: AAA FREERADIUS CLUSTER -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
                 
                 <!-- Left: Master & Failover Nodes -->
-                <div class="bg-white rounded-xl border border-slate-200 shadow-xs xl:col-span-2 divide-y divide-slate-100">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
                             <i class="fas fa-key text-emerald-600"></i>
@@ -354,10 +354,10 @@
         <!-- TAB 3: OLT PON HARDWARE ENGINE -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
                 
                 <!-- Left: SNMP Engine Policies & Optical Thresholds -->
-                <div class="bg-white rounded-xl border border-slate-200 shadow-xs xl:col-span-2 divide-y divide-slate-100">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
                             <i class="fas fa-microchip text-purple-600"></i>
@@ -463,10 +463,10 @@
         <!-- TAB 4: WIREGUARD MESH & NAT TRAVERSAL -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
                 
                 <!-- Left: WireGuard Server Configuration -->
-                <div class="bg-white rounded-xl border border-slate-200 shadow-xs xl:col-span-2 divide-y divide-slate-100">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <div class="flex items-center gap-2">
                             <i class="fas fa-shield-halved text-amber-600"></i>
