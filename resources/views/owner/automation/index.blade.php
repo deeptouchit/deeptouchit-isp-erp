@@ -391,7 +391,7 @@
             empty-icon="fa-list-check"
         >
                 <x-slot:head>
-                    <tr class="bg-slate-50 text-slate-500 text-[10.5px] uppercase font-bold tracking-wider border-b border-slate-200">
+                    <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         <th class="text-center">Timestamp</th>
                         <th class="text-center">Task Name</th>
                         <th class="text-center">Trigger</th>
@@ -404,8 +404,8 @@
                     @foreach($logs as $log)
                         <tr class="hover:bg-slate-50/70 transition">
                             <td class="text-center text-slate-500 font-sans">{{ $log->created_at->format('d M, Y h:i A') }}</td>
-                            <td class="text-center font-bold text-slate-800">{{ $log->task_name }}</td>
-                            <td class="text-center text-slate-600">{{ $log->triggered_by }}</td>
+                            <td class="text-left font-bold text-slate-800">{{ $log->task_name }}</td>
+                            <td class="text-left text-slate-600">{{ $log->triggered_by }}</td>
                             <td class="text-center">
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-sans {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
                                     {{ strtoupper($log->status) }}
