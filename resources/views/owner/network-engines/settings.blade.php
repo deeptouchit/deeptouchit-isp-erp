@@ -18,7 +18,6 @@
 
 @section('content')
 <div class="network-settings-page space-y-3" x-data="{
-    activeTab: 'router',
     showRadiusSecret: false,
     showWireguardKey: false,
     showSnmpCommunity: false,
@@ -119,57 +118,6 @@
         </div>
     @endif
 
-    <!-- Navigation Tabs (Sleek Compact, Matching General Settings) -->
-    <div class="settings-tabs flex items-center gap-1 bg-white p-1 rounded-md border border-slate-200 shadow-xs overflow-x-auto">
-        <button type="button" @click="activeTab = 'router'" 
-                :class="activeTab === 'router' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-            <i class="fas fa-server text-[11px]"></i>
-            <span>RouterOS Engine</span>
-            <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-blue-100/70 text-blue-800">API & REST</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'radius'" 
-                :class="activeTab === 'radius' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-            <i class="fas fa-key text-[11px]"></i>
-            <span>FreeRADIUS AAA</span>
-            <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-emerald-100/70 text-emerald-800">RFC 3576 CoA</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'olt'" 
-                :class="activeTab === 'olt' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-            <i class="fas fa-microchip text-[11px]"></i>
-            <span>OLT PON Hardware</span>
-            <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-purple-100/70 text-purple-800">Multi-Vendor</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'wireguard'" 
-                :class="activeTab === 'wireguard' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-            <i class="fas fa-shield-halved text-[11px]"></i>
-            <span>WireGuard Mesh</span>
-            <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-amber-100/70 text-amber-800">NAT Traversal</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'automation'" 
-                :class="activeTab === 'automation' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-            <i class="fas fa-bolt text-[11px]"></i>
-            <span>Queue & Automation</span>
-            <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono bg-slate-100 text-slate-700">Async Loop</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'diagnostics'; if(readinessChecks.length === 0) runReadinessCheck();" 
-                :class="activeTab === 'diagnostics' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-md text-xs transition border flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-            <i class="fas fa-stethoscope text-[11px]"></i>
-            <span>Engine Readiness Probe</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        </button>
-    </div>
-
     <!-- Main Settings Form Container -->
     <form id="networkSettingsForm" action="{{ route('owner.network-engines.settings.update') }}" method="POST" class="space-y-4">
         @csrf
@@ -177,7 +125,7 @@
         <!-- ========================================================================= -->
         <!-- TAB 1: MIKROTIK ROUTEROS ENGINE -->
         <!-- ========================================================================= -->
-        <div x-show="activeTab === 'router'" class="space-y-4">
+        <div class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 
                 <!-- Left: Core Connection Ports & Timeouts -->
@@ -266,7 +214,7 @@
         <!-- ========================================================================= -->
         <!-- TAB 2: AAA FREERADIUS CLUSTER -->
         <!-- ========================================================================= -->
-        <div x-show="activeTab === 'radius'" class="space-y-4" style="display: none;">
+        <div class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 
                 <!-- Left: Master & Failover Nodes -->
@@ -386,7 +334,7 @@
         <!-- ========================================================================= -->
         <!-- TAB 3: OLT PON HARDWARE ENGINE -->
         <!-- ========================================================================= -->
-        <div x-show="activeTab === 'olt'" class="space-y-4" style="display: none;">
+        <div class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 
                 <!-- Left: SNMP Engine Policies & Optical Thresholds -->
@@ -495,7 +443,7 @@
         <!-- ========================================================================= -->
         <!-- TAB 4: WIREGUARD MESH & NAT TRAVERSAL -->
         <!-- ========================================================================= -->
-        <div x-show="activeTab === 'wireguard'" class="space-y-4" style="display: none;">
+        <div class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 
                 <!-- Left: WireGuard Server Configuration -->
@@ -612,7 +560,7 @@
         <!-- ========================================================================= -->
         <!-- TAB 5: QUEUE, WORKERS & BILLING AUTOMATION -->
         <!-- ========================================================================= -->
-        <div x-show="activeTab === 'automation'" class="space-y-4" style="display: none;">
+        <div class="space-y-4">
             <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
@@ -692,7 +640,7 @@
     <!-- ========================================================================= -->
     <!-- TAB 6: REAL ENGINE DIAGNOSTICS & READINESS PROBE (Outside Form) -->
     <!-- ========================================================================= -->
-    <div x-show="activeTab === 'diagnostics'" class="space-y-4" style="display: none;">
+        <div class="space-y-4">
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
             
             <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50 rounded-t-xl">
