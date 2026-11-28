@@ -30,14 +30,19 @@
     </div>
 
     <!-- Filter Control Bar -->
-    <x-owner.filter-toolbar action="{{ route('owner.reports.revenue') }}" reset-url="{{ route('owner.reports.revenue') }}" form-id="owner-revenue-filter" :show-more-open="request()->filled('start_date') || request()->filled('end_date')" :active-more-count="request()->filled('start_date') || request()->filled('end_date') ? 2 : 0" :search-value="''">
+    <x-owner.filter-toolbar action="{{ route('owner.reports.revenue') }}" reset-url="{{ route('owner.reports.revenue') }}" form-id="owner-revenue-filter" :show-more-open="request()->filled('start_date') || request()->filled('end_date')" :active-more-count="request()->filled('start_date') || request()->filled('end_date') ? 2 : 0" :search-value="request('search', '')">
         <x-slot:primary>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 items-end flex-1">
-                
-                <!-- Date Preset -->
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Time Period</label>
-                    <select name="date_preset" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Search invoice, tenant or transaction..." class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500">
+                <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button>
+            </div>
+            <select name="per_page" aria-label="Revenue records per page" class="h-[34px] w-full md:w-28 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                    <option value="{{ $size }}" @selected(request('per_page', 20) == $size)>{{ $size }} / page</option>
+                @endforeach
+            </select>
+            <select name="date_preset" aria-label="Time period" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                         <option value="today" {{ $preset === 'today' ? 'selected' : '' }}>Today</option>
                         <option value="yesterday" {{ $preset === 'yesterday' ? 'selected' : '' }}>Yesterday</option>
                         <option value="this_week" {{ $preset === 'this_week' ? 'selected' : '' }}>This Week</option>
@@ -45,53 +50,26 @@
                         <option value="last_month" {{ $preset === 'last_month' ? 'selected' : '' }}>Last Month</option>
                         <option value="this_year" {{ $preset === 'this_year' ? 'selected' : '' }}>This Year</option>
                         <option value="all_time" {{ $preset === 'all_time' ? 'selected' : '' }}>All Time</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Per Page</label>
-                    <select name="per_page" aria-label="Revenue records per page" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                        @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
-                            <option value="{{ $size }}" @selected(request('per_page', 20) == $size)>{{ $size }} / page</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Tenant Filter -->
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">ISP Tenant</label>
-                    <select name="tenant_id" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </select>
+            <select name="tenant_id" aria-label="ISP tenant" class="h-[34px] w-full md:w-36 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                         <option value="">All Tenants</option>
                         @foreach($tenantsList as $t)
                             <option value="{{ $t->id }}" {{ $tenantId == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>
                         @endforeach
-                    </select>
-                </div>
-
-                <!-- Payment Method -->
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Payment Channel</label>
-                    <select name="payment_method" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </select>
+            <select name="payment_method" aria-label="Payment channel" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                         <option value="">All Methods</option>
                         <option value="bkash" {{ $method === 'bkash' ? 'selected' : '' }}>bKash Online</option>
                         <option value="nagad" {{ $method === 'nagad' ? 'selected' : '' }}>Nagad Online</option>
                         <option value="rocket" {{ $method === 'rocket' ? 'selected' : '' }}>Rocket Online</option>
                         <option value="bank" {{ $method === 'bank' ? 'selected' : '' }}>Bank Transfer</option>
                         <option value="cash" {{ $method === 'cash' ? 'selected' : '' }}>Cash / Manual</option>
-                    </select>
-                </div>
-
-                <!-- Invoice Status -->
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Payment Status</label>
-                    <select name="status" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </select>
+            <select name="status" aria-label="Payment status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                         <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Paid Only</option>
                         <option value="unpaid" {{ $status === 'unpaid' ? 'selected' : '' }}>Unpaid / Due</option>
                         <option value="all" {{ $status === 'all' ? 'selected' : '' }}>All Statuses</option>
-                    </select>
-                </div>
-
-            </div>
+            </select>
         </x-slot:primary>
         <x-slot:secondary>
             <div>

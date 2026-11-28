@@ -37,6 +37,18 @@ class OwnerRevenueReportController extends Controller
             $invoiceQuery->whereBetween('created_at', [$from, $to]);
         }
 
+        if ($request->filled('search')) {
+            $search = trim($request->input('search'));
+            $invoiceQuery->where(function ($query) use ($search) {
+                $query->where('invoice_no', 'like', "%{$search}%")
+                    ->orWhere('trx_id', 'like', "%{$search}%")
+                    ->orWhereHas('tenant', function ($tenant) use ($search) {
+                        $tenant->where('name', 'like', "%{$search}%")
+                            ->orWhere('company_name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
         if ($tenantId) {
             $invoiceQuery->where('tenant_id', $tenantId);
         }
