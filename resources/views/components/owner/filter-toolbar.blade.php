@@ -57,7 +57,7 @@
              x-cloak
              x-transition
              class="owner-filter-secondary pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            {{ $secondary }}
+            {{ $secondary ?? '' }}
         </div>
         @endif
     </form>
