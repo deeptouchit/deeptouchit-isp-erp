@@ -33,8 +33,8 @@
             </select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
-    <section class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex justify-between"><div><h2 class="text-xs font-bold text-slate-800">Configured gateways</h2><span class="text-[10px] text-slate-500">Balance and delivery usage by gateway.</span></div><span class="text-[10px] text-slate-500">{{ $gateways->count() }} records</span></div>
+    <section class="bg-white rounded-lg border border-slate-200/90 shadow-xs overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200"><h2 class="text-xs font-bold text-slate-800">Configured gateways</h2></div>
         <x-owner.table-shell
             :has-rows="$gateways->isNotEmpty()"
             empty-title="No SMS gateways found"
