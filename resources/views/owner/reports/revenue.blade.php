@@ -25,6 +25,8 @@
         <x-owner.kpi-card title="Current MRR" :value="currency($currentMrr)" icon="fa-arrow-trend-up" theme="blue" meta="Monthly Subscription Run" />
         <x-owner.kpi-card title="Lifetime Collected" :value="currency($lifetimeIncome)" icon="fa-vault" theme="purple" meta="Gross Platform Income" />
         <x-owner.kpi-card title="Outstanding Due" :value="currency($totalOutstandingDue)" icon="fa-clock" theme="rose" meta="Unpaid & Overdue" />
+        <x-owner.kpi-card title="Invoices Processed" :value="number_format($totalInvoicesCount)" icon="fa-file-invoice" theme="slate" meta="Selected period" />
+        <x-owner.kpi-card title="Discount Given" :value="currency($totalDiscountGiven)" icon="fa-tag" theme="amber" meta="Selected period" />
     </div>
 
     <!-- Filter Control Bar -->
@@ -43,6 +45,15 @@
                         <option value="last_month" {{ $preset === 'last_month' ? 'selected' : '' }}>Last Month</option>
                         <option value="this_year" {{ $preset === 'this_year' ? 'selected' : '' }}>This Year</option>
                         <option value="all_time" {{ $preset === 'all_time' ? 'selected' : '' }}>All Time</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Per Page</label>
+                    <select name="per_page" aria-label="Revenue records per page" class="w-full h-[34px] text-[11px] rounded-sm border border-slate-200 bg-white px-2 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                            <option value="{{ $size }}" @selected(request('per_page', 20) == $size)>{{ $size }} / page</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -174,51 +185,43 @@
         >
             <x-slot:head>
                     <tr>
-                        <th class="px-3.5 py-2">Invoice #</th>
-                        <th class="px-3 py-2">Date & Time</th>
-                        <th class="px-3 py-2">ISP Tenant</th>
-                        <th class="px-3 py-2">SaaS Plan</th>
-                        <th class="px-3 py-2">Method / Trx</th>
-                        <th class="px-3 py-2 text-right">Gross Amount</th>
-                        <th class="px-3 py-2 text-right">Discount</th>
-                        <th class="px-3 py-2 text-center">Status</th>
+                        <th class="text-center">Invoice #</th>
+                        <th class="text-center">Date & Time</th>
+                        <th class="text-center">ISP Tenant</th>
+                        <th class="text-center">SaaS Plan</th>
+                        <th class="text-center">Method / Trx</th>
+                        <th class="text-center">Gross Amount</th>
+                        <th class="text-center no-sort">Status</th>
                     </tr>
             </x-slot:head>
             <x-slot:body>
                     @foreach ($invoices as $row)
                         <tr class="hover:bg-slate-50/70 transition font-medium">
-                            <td class="px-3.5 py-2 font-mono font-bold text-slate-800 text-[11px]">
+                            <td class="text-center font-mono font-bold text-slate-800 text-[11px]">
                                 {{ $row->invoice_no ?? '#INV-' . $row->id }}
                             </td>
-                            <td class="px-3 py-2 text-slate-500 text-[10.5px] whitespace-nowrap">
+                            <td class="text-center text-slate-500 text-[10.5px] whitespace-nowrap">
                                 {{ $row->created_at->format('d M, Y h:i A') }}
                             </td>
-                            <td class="px-3 py-2">
+                            <td class="text-left">
                                 <span class="font-bold text-slate-900 text-xs block truncate max-w-[150px]">
                                     {{ $row->tenant->name ?? 'N/A' }}
                                 </span>
                                 <span class="text-[9.5px] text-slate-400 font-mono block">{{ $row->tenant->domain ?? 'Standard' }}</span>
                             </td>
-                            <td class="px-3 py-2">
+                            <td class="text-center">
                                 <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 text-[9.5px] font-semibold border border-slate-200">
                                     {{ $row->plan->name ?? 'Standard' }}
                                 </span>
                             </td>
-                            <td class="px-3 py-2 text-slate-700 leading-tight">
+                            <td class="text-center text-slate-700 leading-tight">
                                 <span class="block font-semibold text-[10.5px] uppercase">{{ $row->payment_method ?: 'Manual' }}</span>
                                 <span class="text-[9px] text-slate-400 font-mono">{{ $row->trx_id ?: 'N/A' }}</span>
                             </td>
-                            <td class="px-3 py-2 text-right font-mono font-bold text-slate-900 text-xs whitespace-nowrap">
+                            <td class="text-right font-mono font-bold text-slate-900 text-xs whitespace-nowrap">
                                 @currency($row->amount)
                             </td>
-                            <td class="px-3 py-2 text-right font-mono text-slate-400 text-xs whitespace-nowrap">
-                                @if($row->discount > 0)
-                                    <span class="text-rose-500">-@currency($row->discount)</span>
-                                @else
-                                    <span>@currency(0)</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-2 text-center">
+                            <td class="text-center">
                                 @if ($row->status === 'paid')
                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <i class="fas fa-check text-[7.5px]"></i>

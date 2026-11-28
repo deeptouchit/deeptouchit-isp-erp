@@ -116,7 +116,10 @@ class OwnerRevenueReportController extends Controller
         }
 
         // Paginated Transactions / Invoices List
-        $invoices = $invoiceQuery->latest('created_at')->paginate(20)->withQueryString();
+        $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
+        $requestedPerPage = (int) $request->input('per_page', 20);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 20;
+        $invoices = $invoiceQuery->latest('created_at')->paginate($perPage)->withQueryString();
         $tenantsList = Tenant::select('id', 'name')->orderBy('name')->get();
 
         return view('owner.reports.revenue', compact(
