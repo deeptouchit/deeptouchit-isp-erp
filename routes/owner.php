@@ -230,6 +230,10 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:security.view')->name('security-backup.index');
         Route::post('/security-backup', [OwnerSecurityBackupController::class, 'update'])
             ->middleware('owner.capability:security.manage')->name('security-backup.update');
+        Route::get('/security-backup/archives', [OwnerSecurityBackupController::class, 'archives'])
+            ->middleware('owner.capability:backups.view')->name('security-backup.archives');
+        Route::get('/security-backup/audit-logs', [OwnerSecurityBackupController::class, 'auditLogs'])
+            ->middleware('owner.capability:security.view')->name('security-backup.audit-logs');
         Route::post('/security-backup/trigger', [OwnerSecurityBackupController::class, 'triggerBackup'])
             ->middleware(['owner.capability:backups.manage', 'throttle:5,1'])
             ->name('security-backup.trigger');

@@ -29,7 +29,7 @@ class OwnerSecurityBackupController extends Controller
         // Ensure backup directories exist
         $backupDir = storage_path('app/backups');
         if (!File::exists($backupDir)) {
-            File::makeDirectory($backupDir, 0755, true, true);
+            File::makeDirectory($backupDir, 0700, true, true);
         }
 
         // List existing backup files
@@ -85,6 +85,72 @@ class OwnerSecurityBackupController extends Controller
             'blockedCount',
             'offsiteEnabled'
         ));
+    }
+
+    public function archives()
+    {
+        $backupDir = storage_path('app/backups');
+        $backupFiles = [];
+
+        if (File::isDirectory($backupDir)) {
+            foreach (File::files($backupDir) as $file) {
+                $filename = $file->getFilename();
+                if (!preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql\z/D', $filename)) {
+                    continue;
+                }
+                $backupFiles[] = [
+                    'filename' => $filename,
+                    'size' => $this->formatSizeUnits($file->getSize()),
+                    'created_at' => date('d M Y, h:i A', $file->getMTime()),
+                    'type' => str_contains($filename, 'full') ? 'Full System' : 'Database SQL',
+                    'sha256' => substr(hash_file('sha256', $file->getPathname()), 0, 16) . '...',
+                ];
+            }
+        }
+
+        usort($backupFiles, fn (array $a, array $b) => strcmp($b['filename'], $a['filename']));
+
+        return view('owner.security-backup.archives', [
+            'backupFiles' => $backupFiles,
+            'backupCount' => count($backupFiles),
+            'offsiteEnabled' => Setting::get('offsite_backup_enabled', '0') === '1',
+        ]);
+    }
+
+    public function auditLogs(Request $request)
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'severity' => ['nullable', 'in:info,warning,critical,alert'],
+            'status' => ['nullable', 'in:success,failed,blocked'],
+            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
+        ]);
+
+        $query = SecurityAuditLog::with(['tenant', 'user'])->latest();
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
+            $query->where(function ($builder) use ($search) {
+                $builder->where('event_type', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('ip_address', 'like', "%{$search}%");
+            });
+        }
+        if (!empty($validated['severity'])) {
+            $query->where('severity', $validated['severity']);
+        }
+        if (!empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+
+        $auditLogs = $query->paginate($request->integer('per_page', 15))->withQueryString();
+
+        return view('owner.security-backup.audit-logs', [
+            'auditLogs' => $auditLogs,
+            'totalLogsCount' => SecurityAuditLog::count(),
+            'warningCount' => SecurityAuditLog::where('severity', 'warning')->count(),
+            'criticalCount' => SecurityAuditLog::whereIn('severity', ['critical', 'alert'])->count(),
+            'blockedCount' => SecurityAuditLog::where('status', 'blocked')->count(),
+        ]);
     }
 
     public function update(Request $request)
@@ -151,7 +217,7 @@ class OwnerSecurityBackupController extends Controller
         $backupDir = storage_path('app/backups');
 
         if (!File::exists($backupDir)) {
-            File::makeDirectory($backupDir, 0755, true, true);
+            File::makeDirectory($backupDir, 0700, true, true);
         }
 
         $timestamp = date('Y_m_d_His');
@@ -163,6 +229,7 @@ class OwnerSecurityBackupController extends Controller
             if (!$handle) {
                 return back()->with('error', 'Unable to create backup target file on disk.');
             }
+            chmod($filePath, 0600);
 
             $driver = DB::getDriverName();
             $dbName = config('database.connections.' . config('database.default') . '.database', 'somitysoft_db');
@@ -271,7 +338,7 @@ class OwnerSecurityBackupController extends Controller
             return back()->with('success', "Database backup '{$filename}' ({$this->formatSizeUnits($fileSize)}) created and verified successfully. SHA-256: " . substr($checksum, 0, 12) . '...');
         } catch (\Throwable $e) {
             Log::error('Database Backup Generation Failed: ' . $e->getMessage());
-            return back()->with('error', 'Backup failed: ' . $e->getMessage());
+            return back()->with('error', 'Backup failed. Check the server backup log for details.');
         }
     }
 
