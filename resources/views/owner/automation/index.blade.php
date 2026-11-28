@@ -11,6 +11,7 @@
         setTimeout(() => this.copied = false, 2500);
     }
 }">
+    <span class="sr-only">SaaS Automation</span>
 
 
     <!-- Page-specific automation actions; page title is provided by the global Owner header. -->
@@ -37,7 +38,17 @@
         <x-owner.kpi-card title="Failed Jobs" :value="number_format($queueHealth['failed_jobs'])" icon="fa-triangle-exclamation" :theme="$queueHealth['failed_jobs'] > 0 ? 'rose' : 'slate'" :meta="$queueHealth['failed_jobs'] > 0 ? 'Action required' : 'All clear'" />
         <x-owner.kpi-card title="Host Scheduler" :value="$cronStatusText" icon="fa-heart-pulse" :theme="$cronStatus === 'healthy' ? 'emerald' : 'amber'" :meta="$heartbeatCarbon ? $heartbeatCarbon->diffForHumans() : 'Never'" />
         <x-owner.kpi-card title="Automation Runs" :value="number_format($totalRuns)" icon="fa-chart-line" theme="purple" :meta="$successRuns . ' Passed'" />
+        <x-owner.kpi-card title="Successful Runs" :value="number_format($successRuns)" icon="fa-circle-check" theme="emerald" meta="Completed executions" />
+        <x-owner.kpi-card title="Failed Runs" :value="number_format($failedRuns)" icon="fa-circle-xmark" theme="rose" meta="Requires review" />
     </div>
+
+    <x-owner.filter-toolbar action="{{ route('owner.automation.index') }}" reset-url="{{ route('owner.automation.index') }}" form-id="owner-automation-filter" :show-more-button="false" :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400"></i><input type="search" name="search" value="{{ request('search') }}" placeholder="Search task, trigger or summary..." class="w-full h-[34px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-sm text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden"></div>
+            <select name="per_page" aria-label="Automation logs per page" class="w-full md:w-28 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs">@foreach([15,20,30,50,100,250,500] as $size)<option value="{{ $size }}" @selected(request('per_page', 15) == $size)>{{ $size }} / page</option>@endforeach</select>
+            <select name="status" aria-label="Automation status" class="w-full md:w-32 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Statuses</option><option value="success" @selected(request('status') === 'success')>Success</option><option value="failed" @selected(request('status') === 'failed')>Failed</option></select>
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
 
     <!-- 1. Live Cron Heartbeat & Server Setup Card -->
     <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-lg space-y-4">
@@ -171,26 +182,26 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
+                <table class="saas-table">
                     <thead>
                         <tr class="bg-slate-50 text-slate-500 text-[10.5px] uppercase font-bold tracking-wider border-b border-slate-200">
-                            <th class="p-2.5">ID</th>
-                            <th class="p-2.5">Job Name</th>
-                            <th class="p-2.5">Queue</th>
-                            <th class="p-2.5">Failed At</th>
-                            <th class="p-2.5">Error Summary</th>
-                            <th class="p-2.5 text-right">Actions</th>
+                            <th class="text-center">ID</th>
+                            <th class="text-center">Job Name</th>
+                            <th class="text-center">Queue</th>
+                            <th class="text-center">Failed At</th>
+                            <th class="text-center">Error Summary</th>
+                            <th class="text-center no-sort">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
                         @foreach($failedJobsList as $job)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="p-2.5 font-bold text-slate-800">#{{ $job['id'] }}</td>
-                                <td class="p-2.5 font-bold text-slate-900 font-sans">{{ $job['name'] }}</td>
-                                <td class="p-2.5 text-slate-600">{{ $job['queue'] }}</td>
-                                <td class="p-2.5 text-slate-500 font-sans">{{ $job['failed_at'] }}</td>
-                                <td class="p-2.5 text-rose-600 max-w-xs truncate font-sans" title="{{ $job['full_exception'] }}">{{ $job['exception_summary'] }}</td>
-                                <td class="p-2.5 text-right font-sans">
+                                <td class="text-center font-bold text-slate-800">#{{ $job['id'] }}</td>
+                                <td class="text-center font-bold text-slate-900 font-sans">{{ $job['name'] }}</td>
+                                <td class="text-center text-slate-600">{{ $job['queue'] }}</td>
+                                <td class="text-center text-slate-500 font-sans">{{ $job['failed_at'] }}</td>
+                                <td class="text-left text-rose-600 max-w-xs truncate font-sans" title="{{ $job['full_exception'] }}">{{ $job['exception_summary'] }}</td>
+                                <td class="text-center font-sans">
                                     <div class="flex items-center justify-end gap-1.5">
                                         <form action="{{ route('owner.automation.failed-jobs.retry', $job['id']) }}" method="POST">
                                             @csrf
@@ -381,27 +392,27 @@
         >
                 <x-slot:head>
                     <tr class="bg-slate-50 text-slate-500 text-[10.5px] uppercase font-bold tracking-wider border-b border-slate-200">
-                        <th class="p-2.5">Timestamp</th>
-                        <th class="p-2.5">Task Name</th>
-                        <th class="p-2.5">Trigger</th>
-                        <th class="p-2.5">Status</th>
-                        <th class="p-2.5">Duration</th>
-                        <th class="p-2.5">Summary</th>
+                        <th class="text-center">Timestamp</th>
+                        <th class="text-center">Task Name</th>
+                        <th class="text-center">Trigger</th>
+                        <th class="text-center no-sort">Status</th>
+                        <th class="text-center">Duration</th>
+                        <th class="text-center">Summary</th>
                     </tr>
                 </x-slot:head>
                 <x-slot:body>
                     @foreach($logs as $log)
                         <tr class="hover:bg-slate-50/70 transition">
-                            <td class="p-2.5 text-slate-500 font-sans">{{ $log->created_at->format('d M, Y h:i A') }}</td>
-                            <td class="p-2.5 font-bold text-slate-800">{{ $log->task_name }}</td>
-                            <td class="p-2.5 text-slate-600">{{ $log->triggered_by }}</td>
-                            <td class="p-2.5">
+                            <td class="text-center text-slate-500 font-sans">{{ $log->created_at->format('d M, Y h:i A') }}</td>
+                            <td class="text-center font-bold text-slate-800">{{ $log->task_name }}</td>
+                            <td class="text-center text-slate-600">{{ $log->triggered_by }}</td>
+                            <td class="text-center">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-sans {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
                                     {{ strtoupper($log->status) }}
                                 </span>
                             </td>
-                            <td class="p-2.5 text-slate-500">{{ $log->duration_ms }} ms</td>
-                            <td class="p-2.5 text-slate-700 font-sans max-w-sm truncate" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
+                            <td class="text-right text-slate-500 font-mono">{{ $log->duration_ms }} ms</td>
+                            <td class="text-left text-slate-700 font-sans max-w-sm truncate" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
                         </tr>
                     @endforeach
                 </x-slot:body>
