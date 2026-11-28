@@ -9,6 +9,7 @@ use App\Services\Backup\OffsiteBackupService;
 use App\Services\Backup\RestoreService;
 use App\Services\Security\SecurityLogService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -87,8 +88,14 @@ class OwnerSecurityBackupController extends Controller
         ));
     }
 
-    public function archives()
+    public function archives(Request $request)
     {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', 'in:full,database'],
+            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
+        ]);
+
         $backupDir = storage_path('app/backups');
         $backupFiles = [];
 
@@ -110,9 +117,30 @@ class OwnerSecurityBackupController extends Controller
 
         usort($backupFiles, fn (array $a, array $b) => strcmp($b['filename'], $a['filename']));
 
+        $search = trim((string) ($validated['search'] ?? ''));
+        $type = $validated['type'] ?? '';
+        $backupFiles = array_values(array_filter($backupFiles, function (array $backup) use ($search, $type): bool {
+            $matchesSearch = $search === '' || str_contains(strtolower($backup['filename']), strtolower($search));
+            $matchesType = $type === ''
+                || ($type === 'full' && $backup['type'] === 'Full System')
+                || ($type === 'database' && $backup['type'] === 'Database SQL');
+
+            return $matchesSearch && $matchesType;
+        }));
+
+        $perPage = (int) ($validated['per_page'] ?? 15);
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $backupFiles = new LengthAwarePaginator(
+            array_slice($backupFiles, ($currentPage - 1) * $perPage, $perPage),
+            count($backupFiles),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
         return view('owner.security-backup.archives', [
             'backupFiles' => $backupFiles,
-            'backupCount' => count($backupFiles),
+            'backupCount' => $backupFiles->total(),
             'offsiteEnabled' => Setting::get('offsite_backup_enabled', '0') === '1',
         ]);
     }
