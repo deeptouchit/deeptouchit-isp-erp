@@ -56,14 +56,38 @@
         <x-owner.kpi-card title="Settlement Currency" :value="($settings['currency_code'] ?? 'BDT') . ' (' . ($settings['currency_symbol'] ?? '৳') . ')'" icon="fa-coins" theme="cyan" />
         <x-owner.kpi-card title="Paid Online Invoices" :value="currency($paidInvoicesTotal)" icon="fa-receipt" theme="emerald" />
         <x-owner.kpi-card title="Environment Health" :value="$liveCount . ' Live · ' . $sandboxCount . ' Sandbox'" icon="fa-shield-halved" theme="amber" />
+        <x-owner.kpi-card title="Gateway Registry" :value="$gatewayCount" icon="fa-table-list" theme="slate" meta="Available providers" />
+        <x-owner.kpi-card title="Configured Gateways" :value="$configuredCount" icon="fa-circle-check" theme="purple" meta="API or webhook ready" />
     </div>
+
+    <x-owner.filter-toolbar action="{{ route('owner.payment-gateways.index') }}" reset-url="{{ route('owner.payment-gateways.index') }}" form-id="owner-payment-gateways-filter" :show-more-button="false" :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Search gateway or provider..." class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500">
+                <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button>
+            </div>
+            <select name="mode" aria-label="Gateway environment" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                <option value="">All Environments</option>
+                <option value="live" {{ request('mode') === 'live' ? 'selected' : '' }}>Live</option>
+                <option value="sandbox" {{ request('mode') === 'sandbox' ? 'selected' : '' }}>Sandbox</option>
+                <option value="test" {{ request('mode') === 'test' ? 'selected' : '' }}>Test</option>
+                <option value="manual" {{ request('mode') === 'manual' ? 'selected' : '' }}>Manual</option>
+            </select>
+            <select name="status" aria-label="Gateway status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                <option value="">All Statuses</option>
+                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
+                <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+            </select>
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
 
 
     <!-- Payment Gateway Registry -->
     <section class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <div class="flex items-center gap-2"><i class="fas fa-table-list text-blue-600"></i><h3 class="text-xs font-bold text-slate-800">Payment Gateway Registry</h3></div>
-            <span class="text-[10px] text-slate-500">{{ $gatewayRegistry->count() }} gateways</span>
+            <span class="text-[10px] text-slate-500">{{ $gatewayCount }} gateways</span>
         </div>
         <x-owner.table-shell
             :has-rows="!empty($gatewayRegistry)"
@@ -72,12 +96,11 @@
             empty-icon="fa-credit-card"
         >
             <x-slot:head>
-                <tr><th class="text-center">#</th><th class="text-left">Gateway</th><th class="text-center">Mode</th><th class="text-right">Fee</th><th class="text-center">Credentials</th><th class="text-center">Last Test</th><th class="text-center">Status</th><th class="text-center no-sort">Action</th></tr>
+                <tr><th class="text-left">Gateway</th><th class="text-center">Environment</th><th class="text-right">Fee</th><th class="text-center">Credentials</th><th class="text-center">Last Test</th><th class="text-center no-sort">Status</th><th class="text-center no-sort">Action</th></tr>
             </x-slot:head>
             <x-slot:body>
                 @foreach($gatewayRegistry as $gateway)
                     <tr>
-                        <td class="text-center font-mono text-slate-400">{{ $loop->iteration }}</td>
                         <td class="text-left font-semibold">{{ $gateway['name'] }}</td>
                         <td class="text-center uppercase">{{ $gateway['mode'] }}</td>
                         <td class="text-right font-mono">{{ number_format($gateway['fee'], 2) }}%</td>

@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class OwnerPaymentGatewayController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $settings = Setting::getGroup('payment_gateways');
 
@@ -98,6 +98,23 @@ class OwnerPaymentGatewayController extends Controller
             ];
         });
 
+        $allGatewayRegistry = $gatewayRegistry;
+        $gatewayCount = $allGatewayRegistry->count();
+        $configuredCount = $allGatewayRegistry->filter(fn (array $gateway) => filled($gateway['api_url'] ?? null) || filled($gateway['webhook_url'] ?? null))->count();
+
+        if ($request->filled('search')) {
+            $search = mb_strtolower(trim($request->input('search')));
+            $gatewayRegistry = $gatewayRegistry->filter(fn (array $gateway) => str_contains(mb_strtolower($gateway['name']), $search) || str_contains(mb_strtolower($gateway['key']), $search));
+        }
+        if ($request->filled('mode')) {
+            $gatewayRegistry = $gatewayRegistry->where('mode', $request->input('mode'));
+        }
+        if ($request->filled('status')) {
+            $isActive = $request->input('status') === 'active';
+            $gatewayRegistry = $gatewayRegistry->where('is_active', $isActive);
+        }
+        $gatewayRegistry = $gatewayRegistry->values();
+
         // Real gateway transaction audit data; never show fabricated production records.
         $auditLogs = PaymentTransaction::withoutWalletCheckouts()
             ->with(['tenant', 'invoice.plan'])
@@ -132,7 +149,9 @@ class OwnerPaymentGatewayController extends Controller
             'paidInvoicesTotal',
             'paidInvoicesCount',
             'auditLogs'
-            , 'gatewayRegistry'
+            , 'gatewayRegistry',
+            'gatewayCount',
+            'configuredCount'
         ));
     }
 
