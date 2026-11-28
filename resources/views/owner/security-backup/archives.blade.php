@@ -4,6 +4,17 @@
 
 @section('content')
 <div class="space-y-3" x-data="backupArchivePage()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+    <div class="owner-global-header bg-white border border-slate-200/90 rounded-lg shadow-2xs px-3 py-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center flex-shrink-0"><i class="fas fa-database text-[11px]"></i></span>
+            <h1 class="owner-global-header-title text-sm font-semibold text-slate-800">Backup Archives</h1>
+        </div>
+        <div class="owner-global-header-actions flex items-center gap-1.5">
+            <a href="{{ route('owner.security.index') }}" class="h-[34px] px-3 rounded-md border border-slate-200 bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-arrow-left text-[10px]"></i><span>Security</span></a>
+            <form action="{{ route('owner.security-backup.trigger') }}" method="POST">@csrf<input type="hidden" name="backup_type" value="database"><button class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-plus text-[10px]"></i><span>Create Snapshot</span></button></form>
+        </div>
+    </div>
+
     <div class="owner-kpi-grid">
         <x-owner.kpi-card title="Backup Archives" :value="number_format($backupFiles->total())" icon="fa-database" theme="blue" />
         <x-owner.kpi-card title="Storage Mode" :value="$offsiteEnabled ? 'Offsite Ready' : 'Local Only'" icon="fa-cloud-arrow-up" :theme="$offsiteEnabled ? 'emerald' : 'amber'" />
@@ -20,11 +31,6 @@
             <select name="type" class="w-full md:w-36 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Types</option><option value="full" @selected(request('type') === 'full')>Full System</option><option value="database" @selected(request('type') === 'database')>Database SQL</option></select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
-
-    <div class="flex items-center justify-between gap-2">
-        <a href="{{ route('owner.security.index') }}" class="h-[34px] px-3 rounded-sm border border-slate-200 bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-arrow-left text-[10px]"></i> Security</a>
-        <form action="{{ route('owner.security-backup.trigger') }}" method="POST">@csrf<input type="hidden" name="backup_type" value="database"><button class="h-[34px] px-3 rounded-sm bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-plus text-[10px]"></i> Create Snapshot</button></form>
-    </div>
 
     <div class="bg-white rounded-lg border border-slate-200/90 shadow-2xs overflow-hidden">
         <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
