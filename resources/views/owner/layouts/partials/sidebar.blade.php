@@ -297,7 +297,7 @@
 
         <!-- 8. Main Menu: System & Settings (Collapsible Sub-menu) -->
         @php
-            $isSystemActive = request()->routeIs('owner.automation*', 'owner.security*', 'owner.security-backup*', 'owner.backup*', 'owner.settings*');
+            $isSystemActive = request()->routeIs('owner.automation*', 'owner.security*', 'owner.security-backup*', 'owner.backup*');
         @endphp
         <div x-data="{ open: {{ $isSystemActive ? 'true' : 'false' }} }" 
              x-show="!filterQuery || 'system settings automation cron security backup'.includes(filterQuery.toLowerCase())"
@@ -346,20 +346,21 @@
                      Backup Archives
                 </a>
 
+            </div>
+        </div>
 
-                <div x-data="{ open: {{ request()->routeIs('owner.settings*') ? 'true' : 'false' }} }" x-show="!filterQuery || 'platform settings general branding logo company copyright date time currency footer credits trial policies helpdesk support maintenance notice'.includes(filterQuery.toLowerCase())" class="space-y-1">
-                    <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
-                        <span>Platform Settings</span><i class="fas fa-chevron-right text-[8px] text-slate-400" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
-                    </button>
-                    <div x-show="open || (filterQuery && filterQuery.trim() !== '')" x-cloak class="pl-2.5 space-y-1">
-                        <a href="{{ route('owner.settings.index', ['section' => 'branding']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Logo & Branding</a>
-                        <a href="{{ route('owner.settings.index', ['section' => 'localization']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Date, Time & Currency</a>
-                        <a href="{{ route('owner.settings.index', ['section' => 'footer']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Footer & Credits</a>
-                        <a href="{{ route('owner.settings.index', ['section' => 'trial']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">SaaS Trial & Policies</a>
-                        <a href="{{ route('owner.settings.index', ['section' => 'support']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Helpdesk & Support</a>
-                        <a href="{{ route('owner.settings.index', ['section' => 'maintenance']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Maintenance & Notice</a>
-                    </div>
-                </div>
+        <!-- 9. Main Menu: Platform Settings -->
+        <div x-data="{ open: {{ request()->routeIs('owner.settings*') ? 'true' : 'false' }} }" x-show="!filterQuery || 'platform settings general branding logo company copyright date time currency footer credits trial policies helpdesk support maintenance notice'.includes(filterQuery.toLowerCase())" class="space-y-1">
+            <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
+                <span>Platform Settings</span><i class="fas fa-chevron-right text-[8px] text-slate-400" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
+            </button>
+            <div x-show="open || (filterQuery && filterQuery.trim() !== '')" x-cloak class="pl-2.5 space-y-1">
+                <a href="{{ route('owner.settings.index', ['section' => 'branding']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Logo & Branding</a>
+                <a href="{{ route('owner.settings.index', ['section' => 'localization']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Date, Time & Currency</a>
+                <a href="{{ route('owner.settings.index', ['section' => 'footer']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Footer & Credits</a>
+                <a href="{{ route('owner.settings.index', ['section' => 'trial']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">SaaS Trial & Policies</a>
+                <a href="{{ route('owner.settings.index', ['section' => 'support']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Helpdesk & Support</a>
+                <a href="{{ route('owner.settings.index', ['section' => 'maintenance']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px]">Maintenance & Notice</a>
             </div>
         </div>
 
