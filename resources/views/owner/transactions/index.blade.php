@@ -3,7 +3,7 @@
 @section('page-title', 'Payment Gateway Transactions')
 
 @push('styles')
-<style>.owner-finance-table.saas-table td { white-space: nowrap; } .owner-finance-table.saas-table td > div { display: inline-flex; vertical-align: middle; } .owner-finance-table.saas-table td > div + div { margin-left: .35rem; } .owner-finance-table.saas-table th:nth-child(3), .owner-finance-table.saas-table td:nth-child(3) { display: none; } .owner-finance-filter select, .owner-finance-filter input, .owner-finance-filter button { height: 34px; } .owner-finance-filter > div:first-child { flex: 1 1 220px; min-width: 200px; } .owner-finance-filter > div:not(:first-child) { flex: 0 0 auto; } .owner-finance-filter select { width: auto !important; min-width: 130px; }</style>
+<style>.owner-finance-table.saas-table td { white-space: nowrap; } .owner-finance-filter select, .owner-finance-filter input, .owner-finance-filter button { height: 34px; } .owner-finance-filter > div:first-child { flex: 1 1 220px; min-width: 200px; } .owner-finance-filter > div:not(:first-child) { flex: 0 0 auto; } .owner-finance-filter select { width: auto !important; min-width: 130px; }</style>
 @endpush
 
 @section('content')
@@ -25,30 +25,35 @@
         <x-owner.kpi-card title="Pending Sessions" :value="$pendingCount" icon="fa-spinner" theme="amber" meta="Awaiting Verification" />
         <x-owner.kpi-card title="Failed / Cancelled" :value="$failedCount" icon="fa-triangle-exclamation" theme="rose" meta="Aborted Handshakes" />
         <x-owner.kpi-card title="Total Attempts" :value="$totalTransactions" icon="fa-network-wired" theme="blue" meta="Gateway Calls" />
+        <x-owner.kpi-card title="Total Volume" :value="currency($totalVolume)" icon="fa-coins" theme="slate" meta="All gateway attempts" />
+        <x-owner.kpi-card title="Successful Volume" :value="currency($successfulVolume)" icon="fa-sack-dollar" theme="cyan" meta="Completed payments" />
     </div>
 
     <!-- Filters -->
-    <x-owner.filter-toolbar action="{{ route('owner.transactions.index') }}" reset-url="{{ route('owner.transactions.index') }}" form-id="owner-transactions-filter" :show-more-open="request()->filled('gateway') || request()->filled('status')" :active-more-count="request()->filled('gateway') || request()->filled('status') ? 2 : 0" :search-value="request('search', '')">
+    <x-owner.filter-toolbar action="{{ route('owner.transactions.index') }}" reset-url="{{ route('owner.transactions.index') }}" form-id="owner-transactions-filter" :show-more-button="false" :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
-                <div class="relative"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Transaction Reference, Gateway, Tenant..." class="w-full h-[34px] pl-8 pr-7 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500"><button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button></div>
+                <div class="relative"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i><input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}" placeholder="Transaction Reference, Gateway, Tenant..." class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500"><button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button></div>
             </div>
-        </x-slot:primary>
-        <x-slot:secondary>
-                <select name="gateway" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                <select name="gateway" aria-label="Payment gateway" class="h-[34px] w-full md:w-36 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
                     <option value="">All Gateways</option>
                     <option value="bkash" {{ request('gateway') === 'bkash' ? 'selected' : '' }}>bKash Tokenized</option>
                     <option value="nagad" {{ request('gateway') === 'nagad' ? 'selected' : '' }}>Nagad Direct</option>
                     <option value="sslcommerz" {{ request('gateway') === 'sslcommerz' ? 'selected' : '' }}>SSLCommerz</option>
                     <option value="bank" {{ request('gateway') === 'bank' ? 'selected' : '' }}>Bank Wire</option>
                 </select>
-                <select name="status" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                <select name="status" aria-label="Transaction status" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
                     <option value="">All Statuses</option>
                     <option value="successful" {{ request('status') === 'successful' ? 'selected' : '' }}>Successful</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
                     <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }}>Failed</option>
                 </select>
-        </x-slot:secondary>
+                <select name="per_page" aria-label="Transactions per page" class="h-[34px] w-full md:w-28 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                    @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                        <option value="{{ $size }}" {{ request('per_page', 15) == $size ? 'selected' : '' }}>{{ $size }} / page</option>
+                    @endforeach
+                </select>
+        </x-slot:primary>
     </x-owner.filter-toolbar>
 
     <!-- Transactions Table -->
@@ -60,23 +65,22 @@
     >
         <x-slot:head>
                     <tr>
-                        <th class="px-3 py-2.5 border-r border-slate-200">Date & Time</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">ISP Tenant</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Invoice #</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Gateway</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Transaction Reference</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Amount</th>
-                        <th class="px-3.5 py-2.5 border-r border-slate-200">Status</th>
-                        <th class="px-3.5 py-2.5 text-center">Payload</th>
+                        <th class="text-center">Date & Time</th>
+                        <th class="text-center">ISP Tenant</th>
+                        <th class="text-center">Gateway</th>
+                        <th class="text-center">Transaction Reference</th>
+                        <th class="text-center">Amount</th>
+                        <th class="text-center no-sort">Status</th>
+                        <th class="text-center no-sort">Action</th>
                     </tr>
         </x-slot:head>
         <x-slot:body>
                     @foreach($transactions as $trx)
                         <tr class="hover:bg-slate-50 transition">
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono text-[10.5px] text-slate-500 text-center">
+                            <td class="font-mono text-[10.5px] text-slate-500 text-center">
                                 {{ $trx->created_at ? $trx->created_at->format('d M, Y (h:i A)') : '—' }}
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-bold text-slate-900">
+                            <td class="font-bold text-slate-900 text-left">
                                 @if($trx->tenant)
                                     <a href="{{ route('owner.tenants.show', $trx->tenant) }}" class="hover:text-blue-600 transition">
                                         {{ $trx->tenant->name }}
@@ -85,19 +89,16 @@
                                     <span class="text-slate-400 italic">Deleted Tenant</span>
                                 @endif
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono text-center text-blue-700 font-bold">
-                                {{ $trx->invoice->invoice_no ?? ('#' . $trx->saas_invoice_id) }}
-                            </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 text-center uppercase font-bold text-slate-700">
+                            <td class="text-center uppercase font-bold text-slate-700">
                                 {{ $trx->gateway ?: 'Online' }}
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono text-[11px] text-slate-700 text-center font-semibold">
+                            <td class="font-mono text-[11px] text-slate-700 text-center font-semibold">
                                 {{ $trx->transaction_reference }}
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 font-mono font-extrabold text-emerald-700 text-right">
+                            <td class="font-mono font-extrabold text-emerald-700 text-right">
                                 @currency($trx->amount)
                             </td>
-                            <td class="px-3.5 py-2.5 border-r border-slate-200 text-center">
+                            <td class="text-center">
                                 @if($trx->status === 'successful')
                                     <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[9.5px] border border-emerald-200">SUCCESSFUL</span>
                                 @elseif($trx->status === 'pending')
@@ -106,11 +107,11 @@
                                     <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[9.5px] border border-rose-200">{{ strtoupper($trx->status) }}</span>
                                 @endif
                             </td>
-                            <td class="px-3.5 py-2.5 text-center">
+                            <td class="text-center">
                                 <button type="button" 
                                         @click="viewPayload(@js($trx->transaction_reference), @js($trx->gateway_response ?? ['status' => $trx->status, 'ref' => $trx->transaction_reference]))"
-                                        class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[10px] border border-slate-200 transition">
-                                    <i class="fas fa-code mr-1"></i> JSON
+                                        aria-label="View transaction details" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-cyan-700 transition">
+                                    <i class="fas fa-ellipsis-v text-[11px]"></i>
                                 </button>
                             </td>
                         </tr>

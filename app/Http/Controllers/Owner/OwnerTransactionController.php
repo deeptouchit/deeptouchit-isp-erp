@@ -23,6 +23,7 @@ class OwnerTransactionController extends Controller
         $pendingCount = PaymentTransaction::withoutWalletCheckouts()->where('status', 'pending')->count();
         $failedCount = PaymentTransaction::withoutWalletCheckouts()->where('status', 'failed')->count();
         $successfulVolume = (float) PaymentTransaction::withoutWalletCheckouts()->where('status', 'successful')->sum('amount');
+        $totalVolume = (float) PaymentTransaction::withoutWalletCheckouts()->sum('amount');
 
         // 2. Query Builder
         $query = PaymentTransaction::withoutWalletCheckouts()->with(['tenant', 'invoice']);
@@ -51,7 +52,10 @@ class OwnerTransactionController extends Controller
             $query->where('status', $request->status);
         }
 
-        $transactions = $query->latest()->paginate(15)->withQueryString();
+        $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
+        $requestedPerPage = (int) $request->input('per_page', 15);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
+        $transactions = $query->latest()->paginate($perPage)->withQueryString();
         $tenants = Tenant::orderBy('name')->get();
 
         return view('owner.transactions.index', compact(
@@ -61,7 +65,8 @@ class OwnerTransactionController extends Controller
             'successfulCount',
             'pendingCount',
             'failedCount',
-            'successfulVolume'
+            'successfulVolume',
+            'totalVolume'
         ));
     }
 }
