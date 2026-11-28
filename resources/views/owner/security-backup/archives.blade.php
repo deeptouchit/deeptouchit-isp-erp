@@ -26,7 +26,12 @@
         <form action="{{ route('owner.security-backup.trigger') }}" method="POST">@csrf<input type="hidden" name="backup_type" value="database"><button class="h-[34px] px-3 rounded-sm bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"><i class="fas fa-plus text-[10px]"></i> Create Snapshot</button></form>
     </div>
 
-    <x-owner.table-shell :has-rows="$backupFiles->isNotEmpty()" empty-title="No backup archives found" empty-message="No archive matches the current filters." empty-icon="fa-folder-open">
+    <div class="bg-white rounded-lg border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0"><span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center"><i class="fas fa-database text-[11px]"></i></span><div class="min-w-0"><h2 class="text-xs font-semibold text-slate-800 truncate">Backup Archive Registry</h2><p class="text-[10px] text-slate-500 truncate">Verified SQL snapshots available for restore and download.</p></div></div>
+            <span class="text-[10px] text-slate-500 whitespace-nowrap">{{ number_format($backupFiles->total()) }} records</span>
+        </div>
+        <x-owner.table-shell :has-rows="$backupFiles->isNotEmpty()" empty-title="No backup archives found" empty-message="No archive matches the current filters." empty-icon="fa-folder-open">
         <x-slot:head><tr><th class="text-center">Filename</th><th class="text-center">Type</th><th class="text-center">Size</th><th class="text-center">Checksum</th><th class="text-center">Created</th><th class="text-center no-sort">Action</th></tr></x-slot:head>
         <x-slot:body>
             @foreach($backupFiles as $backup)
@@ -37,41 +42,32 @@
                     <td class="text-right font-mono">{{ $backup['size'] }}</td>
                     <td class="text-center font-mono text-[10px]" title="{{ $backup['sha256'] }}">{{ $backup['sha256'] }}</td>
                     <td class="text-center">{{ $backup['created_at'] }}</td>
-                    <td class="text-center"><button type="button" @click="toggleMenu('{{ $archiveId }}', $event)" :aria-expanded="activeMenu === '{{ $archiveId }}'" class="inline-flex w-7 h-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100" aria-label="Archive actions"><i class="fas fa-ellipsis-v text-[10px]"></i></button></td>
+                    <td class="text-center"><button type="button" @click="toggleMenu('{{ $archiveId }}', $event, '{{ route('owner.security-backup.test-restore', $backup['filename']) }}', '{{ route('owner.security-backup.download', $backup['filename']) }}', '{{ route('owner.security-backup.delete', $backup['filename']) }}')" :aria-expanded="activeMenu === '{{ $archiveId }}'" class="inline-flex w-7 h-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100" aria-label="Archive actions"><i class="fas fa-ellipsis-v text-[10px]"></i></button></td>
                 </tr>
             @endforeach
         </x-slot:body>
         <x-slot:pagination>@if($backupFiles->hasPages()){{ $backupFiles->links() }}@endif</x-slot:pagination>
-    </x-owner.table-shell>
-
-    <template x-if="activeMenu">
-        <div x-cloak :style="menuPos" @click.outside="activeMenu = null" class="fixed z-50 w-44 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-xl">
-            <form :action="menuData.test" method="POST">@csrf<button class="w-full px-2 py-1.5 text-left text-emerald-700 hover:bg-emerald-50"><i class="fas fa-vial-circle-check w-4"></i> Test Restore</button></form>
-            <a :href="menuData.download" class="block px-2 py-1.5 text-blue-700 hover:bg-blue-50"><i class="fas fa-download w-4"></i> Download</a>
-            <form :action="menuData.delete" method="POST" onsubmit="return confirm('Delete this backup permanently?')">@csrf<button class="w-full px-2 py-1.5 text-left text-rose-700 hover:bg-rose-50"><i class="fas fa-trash w-4"></i> Delete</button></form>
-        </div>
-    </template>
+        </x-owner.table-shell>
+    </div>
+    <div x-show="activeMenu" x-cloak :style="menuPos" @click.outside="activeMenu = null" class="fixed z-50 w-44 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-xl">
+        <form :action="menuData.test" method="POST">@csrf<button class="w-full px-2 py-1.5 text-left text-emerald-700 hover:bg-emerald-50"><i class="fas fa-vial-circle-check w-4"></i> Test Restore</button></form>
+        <a :href="menuData.download" class="block px-2 py-1.5 text-blue-700 hover:bg-blue-50"><i class="fas fa-download w-4"></i> Download</a>
+        <form :action="menuData.delete" method="POST" onsubmit="return confirm('Delete this backup permanently?')">@csrf<button class="w-full px-2 py-1.5 text-left text-rose-700 hover:bg-rose-50"><i class="fas fa-trash w-4"></i> Delete</button></form>
+    </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
 function backupArchivePage() {
-    const archives = @js($backupFiles->getCollection()->map(fn ($backup) => [
-        'id' => md5($backup['filename']),
-        'test' => route('owner.security-backup.test-restore', $backup['filename']),
-        'download' => route('owner.security-backup.download', $backup['filename']),
-        'delete' => route('owner.security-backup.delete', $backup['filename']),
-    ])->values());
     return {
         activeMenu: null, menuPos: {}, menuData: {},
-        toggleMenu(id, event) {
+        toggleMenu(id, event, test, download, remove) {
             if (this.activeMenu === id) { this.activeMenu = null; return; }
-            const item = archives.find(archive => archive.id === id);
             const rect = event.currentTarget.getBoundingClientRect();
             const height = 130;
             const top = rect.bottom + height > window.innerHeight ? 'auto' : `${Math.round(rect.bottom) + 2}px`;
-            this.activeMenu = id; this.menuData = item;
+            this.activeMenu = id; this.menuData = { test, download, delete: remove };
             this.menuPos = { top, bottom: top === 'auto' ? `${Math.max(10, window.innerHeight - rect.top + 2)}px` : 'auto', right: `${Math.max(10, window.innerWidth - rect.right)}px`, left: 'auto' };
         }
     };
