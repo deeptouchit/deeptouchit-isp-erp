@@ -32,6 +32,14 @@ class OwnerPaymentController extends Controller
             ->whereDate('paid_at', $today)
             ->sum('amount');
         $totalPaidCount = SaasInvoice::where('status', 'paid')->count();
+        $thisMonthPaidCount = SaasInvoice::where('status', 'paid')
+            ->where(function ($q) use ($startOfMonth, $endOfMonth) {
+                $q->whereBetween('paid_at', [$startOfMonth, $endOfMonth])
+                  ->orWhere(function ($sub) use ($startOfMonth, $endOfMonth) {
+                      $sub->whereNull('paid_at')->whereBetween('created_at', [$startOfMonth, $endOfMonth]);
+                  });
+            })->count();
+        $averagePaidAmount = $totalPaidCount > 0 ? $totalPaidAmount / $totalPaidCount : 0;
 
         // 2. Query Builder
         $query = SaasInvoice::with(['tenant', 'plan'])->where('status', 'paid');
@@ -78,7 +86,10 @@ class OwnerPaymentController extends Controller
             ]);
         }
 
-        $payments = $query->latest('paid_at')->paginate(15)->withQueryString();
+        $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
+        $requestedPerPage = (int) $request->input('per_page', 15);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
+        $payments = $query->latest('paid_at')->paginate($perPage)->withQueryString();
         $tenants = Tenant::orderBy('name')->get();
 
         return view('owner.payments.index', compact(
@@ -87,7 +98,9 @@ class OwnerPaymentController extends Controller
             'totalPaidAmount',
             'thisMonthPaidAmount',
             'todayPaidAmount',
-            'totalPaidCount'
+            'totalPaidCount',
+            'thisMonthPaidCount',
+            'averagePaidAmount'
         ));
     }
 }
