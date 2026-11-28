@@ -434,6 +434,30 @@ class OwnerSecurityBackupController extends Controller
         return back()->with('error', 'Unable to delete the backup file.');
     }
 
+    public function deleteBulkBackups(Request $request)
+    {
+        $validated = $request->validate([
+            'filenames' => ['required', 'array', 'min:1', 'max:100'],
+            'filenames.*' => ['required', 'string', 'max:255', 'regex:/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql\z/D'],
+        ]);
+
+        $deleted = 0;
+        foreach (array_unique($validated['filenames']) as $filename) {
+            $filePath = $this->approvedBackupPath($filename);
+            if (!$filePath) {
+                continue;
+            }
+
+            File::delete($filePath);
+            $this->securityLogService->logBackupEvent(basename($filePath), 'deleted_bulk');
+            $deleted++;
+        }
+
+        return back()->with($deleted ? 'success' : 'error', $deleted
+            ? "{$deleted} backup archive(s) deleted successfully."
+            : 'No valid backup archives were selected.');
+    }
+
     /**
      * Resolve a backup filename only when it is a regular SQL file inside the approved directory.
      * Rejects traversal, encoded traversal, absolute paths and symlink escapes.

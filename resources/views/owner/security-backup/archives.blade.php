@@ -36,13 +36,16 @@
         <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
             <span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center"><i class="fas fa-database text-[11px]"></i></span>
             <h2 class="text-xs font-semibold text-slate-800 truncate">Backup Archive Registry</h2>
+            <button type="button" @click="bulkDelete()" :disabled="selectedArchives.length === 0" class="ml-auto h-[30px] px-2.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"><i class="fas fa-trash text-[9px]"></i> Delete Selected</button>
         </div>
         <x-owner.table-shell :has-rows="$backupFiles->isNotEmpty()" empty-title="No backup archives found" empty-message="No archive matches the current filters." empty-icon="fa-folder-open">
-        <x-slot:head><tr><th class="text-center">Filename</th><th class="text-center">Type</th><th class="text-center">Size</th><th class="text-center">Checksum</th><th class="text-center">Created</th><th class="text-center no-sort">Action</th></tr></x-slot:head>
+        <x-slot:head><tr><th class="text-center no-sort"><input type="checkbox" @change="toggleAll($event)" :checked="pageArchiveIds.length > 0 && pageArchiveIds.every(id => selectedArchives.includes(id))" aria-label="Select all visible archives"></th><th class="text-center no-sort">#</th><th class="text-center">Filename</th><th class="text-center">Type</th><th class="text-center">Size</th><th class="text-center">Checksum</th><th class="text-center">Created</th><th class="text-center no-sort">Action</th></tr></x-slot:head>
         <x-slot:body>
             @foreach($backupFiles as $backup)
                 @php($archiveId = md5($backup['filename']))
                 <tr>
+                    <td class="text-center no-sort"><input type="checkbox" value="{{ $backup['filename'] }}" x-model="selectedArchives" aria-label="Select {{ $backup['filename'] }}"></td>
+                    <td class="text-center font-mono">{{ $backupFiles->firstItem() + $loop->index }}</td>
                     <td class="text-left font-mono font-semibold">{{ $backup['filename'] }}</td>
                     <td class="text-center"><span class="inline-flex px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px]">{{ $backup['type'] }}</span></td>
                     <td class="text-right font-mono">{{ $backup['size'] }}</td>
@@ -58,7 +61,7 @@
     <div x-show="activeMenu" x-cloak :style="menuPos" @click.outside="activeMenu = null" class="fixed z-50 w-44 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-xl">
         <form :action="menuData.test" method="POST">@csrf<button class="w-full px-2 py-1.5 text-left text-emerald-700 hover:bg-emerald-50"><i class="fas fa-vial-circle-check w-4"></i> Test Restore</button></form>
         <a :href="menuData.download" class="block px-2 py-1.5 text-blue-700 hover:bg-blue-50"><i class="fas fa-download w-4"></i> Download</a>
-        <form :action="menuData.delete" method="POST" onsubmit="return confirm('Delete this backup permanently?')">@csrf<button class="w-full px-2 py-1.5 text-left text-rose-700 hover:bg-rose-50"><i class="fas fa-trash w-4"></i> Delete</button></form>
+        <form :action="menuData.delete" method="POST" @submit.prevent="confirmDelete($event)">@csrf<button class="w-full px-2 py-1.5 text-left text-rose-700 hover:bg-rose-50"><i class="fas fa-trash w-4"></i> Delete</button></form>
     </div>
 </div>
 @endsection
@@ -67,7 +70,35 @@
 <script>
 function backupArchivePage() {
     return {
-        activeMenu: null, menuPos: {}, menuData: {},
+        activeMenu: null, menuPos: {}, menuData: {}, selectedArchives: [],
+        pageArchiveIds: @js($backupFiles->getCollection()->pluck('filename')->values()),
+        toggleAll(event) {
+            this.selectedArchives = event.target.checked
+                ? [...new Set([...this.selectedArchives, ...this.pageArchiveIds])]
+                : this.selectedArchives.filter(id => !this.pageArchiveIds.includes(id));
+        },
+        async bulkDelete() {
+            if (!this.selectedArchives.length || typeof Swal === 'undefined') return;
+            const result = await Swal.fire({
+                icon: 'warning', title: 'Delete selected archives?',
+                text: `${this.selectedArchives.length} archive(s) will be permanently deleted.`,
+                showCancelButton: true, confirmButtonText: 'Delete', cancelButtonText: 'Cancel',
+                confirmButtonColor: '#e11d48', reverseButtons: true
+            });
+            if (!result.isConfirmed) return;
+            const form = document.createElement('form');
+            form.method = 'POST'; form.action = @js(route('owner.security-backup.delete-bulk'));
+            form.innerHTML = `<input type="hidden" name="_token" value="${document.querySelector('meta[name=csrf-token]')?.content || ''}">`;
+            this.selectedArchives.forEach(filename => {
+                const input = document.createElement('input'); input.type = 'hidden'; input.name = 'filenames[]'; input.value = filename; form.appendChild(input);
+            });
+            document.body.appendChild(form); form.submit();
+        },
+        async confirmDelete(event) {
+            if (typeof Swal === 'undefined') { event.target.submit(); return; }
+            const result = await Swal.fire({ icon: 'warning', title: 'Delete this archive?', text: 'This backup file will be permanently removed.', showCancelButton: true, confirmButtonText: 'Delete', cancelButtonText: 'Cancel', confirmButtonColor: '#e11d48', reverseButtons: true });
+            if (result.isConfirmed) event.target.submit();
+        },
         toggleMenu(id, event, test, download, remove) {
             if (this.activeMenu === id) { this.activeMenu = null; return; }
             const rect = event.currentTarget.getBoundingClientRect();
