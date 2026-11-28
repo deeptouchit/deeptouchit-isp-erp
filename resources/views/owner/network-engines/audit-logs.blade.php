@@ -128,27 +128,25 @@
     >
         <x-slot:head>
                     <tr>
+                        <th class="no-sort text-center">#</th>
                         <th class="text-center">Date & Time</th>
-                        <th class="text-center">Target & Scope</th>
-                        <th class="text-center">Action Executed</th>
+                        <th class="text-center">Target</th>
+                        <th class="text-center">Action</th>
                         <th class="no-sort text-center">Status</th>
-                        <th class="text-center">Operator / Origin</th>
-                        <th class="text-center">Response / Output</th>
-                        <th class="no-sort text-center">Forensic Trace</th>
+                        <th class="text-center">Operator</th>
+                        <th class="no-sort text-center">Action</th>
                     </tr>
         </x-slot:head>
         <x-slot:body>
                     @foreach($logs as $log)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <!-- Timestamp -->
+                            <td class="text-center font-mono text-slate-500 text-[11px]">{{ $logs->firstItem() + $loop->index }}</td>
+
                             <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
-                                <div class="font-mono text-[11px] font-bold text-slate-800">{{ $log->created_at->format('Y-m-d H:i:s') }}</div>
-                                <div class="text-[10px] text-slate-400">{{ $log->created_at->diffForHumans() }}</div>
+                                {{ $log->created_at->format('Y-m-d H:i') }}
                             </td>
 
-                            <!-- Target & Scope -->
-                            <td class="px-3.5 py-2.5">
-                                <div class="flex items-center gap-1.5">
+                            <td class="px-3.5 py-2.5 text-left whitespace-nowrap">
                                     <span class="inline-block px-1.5 py-0.2 rounded text-[9.5px] font-bold uppercase font-mono
                                         {{ $log->device_type === 'router' ? 'bg-blue-50 text-blue-700 border border-blue-200' : '' }}
                                         {{ $log->device_type === 'olt' ? 'bg-purple-50 text-purple-700 border border-purple-200' : '' }}
@@ -158,22 +156,11 @@
                                         {{ $log->device_type === 'system' ? 'bg-slate-100 text-slate-700 border border-slate-200' : '' }}">
                                         {{ $log->device_type }}
                                     </span>
-                                    <span class="font-bold text-slate-900">{{ $log->device_name ?? 'Central Platform' }}</span>
-                                </div>
-                                <div class="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1">
-                                    <i class="fas fa-building text-[9px] text-slate-300"></i>
-                                    <span>{{ $log->tenant ? $log->tenant->company_name : 'Platform Core System' }}</span>
-                                </div>
+                                    {{ $log->device_name ?? 'Central Platform' }}
                             </td>
 
-                            <!-- Action -->
-                            <td class="px-3.5 py-2.5">
-                                <span class="font-mono font-bold text-blue-700 text-[11px] block">{{ $log->action }}</span>
-                                @if($log->command_executed)
-                                    <span class="text-[10px] font-mono text-slate-400 truncate max-w-[200px] block" title="{{ $log->command_executed }}">
-                                        {{ $log->command_executed }}
-                                    </span>
-                                @endif
+                            <td class="px-3.5 py-2.5 text-center font-mono font-bold text-blue-700 text-[11px] whitespace-nowrap">
+                                {{ $log->action }}
                             </td>
 
                             <!-- Status -->
@@ -193,15 +180,8 @@
                                 @endif
                             </td>
 
-                            <!-- Operator / IP -->
-                            <td class="px-3.5 py-2.5 whitespace-nowrap">
-                                <div class="text-slate-800 font-medium text-xs">{{ $log->user->name ?? 'System Daemon' }}</div>
-                                <div class="text-[10px] text-slate-400 font-mono">{{ $log->ip_address ?? '127.0.0.1' }}</div>
-                            </td>
-
-                            <!-- Response Summary -->
-                            <td class="px-3.5 py-2.5 text-[11px] text-slate-600 max-w-xs truncate" title="{{ $log->response_summary }}">
-                                {{ $log->response_summary ?? 'Executed with zero error status codes' }}
+                            <td class="px-3.5 py-2.5 text-left whitespace-nowrap text-xs text-slate-800">
+                                {{ $log->user->name ?? 'System Daemon' }}
                             </td>
 
                             <!-- Trace Details -->
