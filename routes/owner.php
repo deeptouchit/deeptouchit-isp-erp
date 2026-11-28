@@ -256,7 +256,7 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware(['owner.capability:backups.manage', 'throttle:5,1'])
             ->name('security-backup.delete');
         Route::post('/security-backup/delete-bulk', [OwnerSecurityBackupController::class, 'deleteBulkBackups'])
-            ->middleware(['owner.capability:backups.manage', 'throttle:5,1'])
+            ->middleware(['owner.capability:backups.manage', 'throttle:10,1'])
             ->name('security-backup.delete-bulk');
 
         // 14. Carrier Network Engines & Infrastructure Hub
