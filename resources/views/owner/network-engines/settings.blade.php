@@ -145,7 +145,7 @@
         <!-- TAB 1: MIKROTIK ROUTEROS ENGINE -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
+            <div class="space-y-4">
                 
                 <!-- Left: Core Connection Ports & Timeouts -->
                 <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
@@ -234,7 +234,7 @@
         <!-- TAB 2: AAA FREERADIUS CLUSTER -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
+            <div class="space-y-4">
                 
                 <!-- Left: Master & Failover Nodes -->
                 <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
@@ -354,7 +354,7 @@
         <!-- TAB 3: OLT PON HARDWARE ENGINE -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
+            <div class="space-y-4">
                 
                 <!-- Left: SNMP Engine Policies & Optical Thresholds -->
                 <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
@@ -463,7 +463,7 @@
         <!-- TAB 4: WIREGUARD MESH & NAT TRAVERSAL -->
         <!-- ========================================================================= -->
         <div class="space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-4">
+            <div class="space-y-4">
                 
                 <!-- Left: WireGuard Server Configuration -->
                 <div class="bg-white rounded-xl border border-slate-200 shadow-xs divide-y divide-slate-100">
