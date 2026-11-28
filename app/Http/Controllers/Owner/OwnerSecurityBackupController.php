@@ -98,6 +98,25 @@ class OwnerSecurityBackupController extends Controller
         ]);
     }
 
+    public function updateBackupSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'backup_frequency' => ['required', 'in:daily,twice_daily,weekly,disabled'],
+            'backup_storage_disk' => ['required', 'in:local,s3,wasabi,digitalocean'],
+            'backup_retention_days' => ['required', 'integer', 'min:1', 'max:3650'],
+            'backup_s3_bucket' => ['nullable', 'string', 'max:255'],
+            'backup_s3_region' => ['nullable', 'string', 'max:100'],
+            'backup_s3_endpoint' => ['nullable', 'url', 'max:500'],
+        ]);
+        $validated['offsite_backup_enabled'] = $request->boolean('offsite_backup_enabled') ? '1' : '0';
+        $validated['backup_encryption_aes'] = $request->boolean('backup_encryption_aes') ? '1' : '0';
+        foreach ($validated as $key => $value) {
+            Setting::set($key, (string) $value, 'backup', null);
+        }
+
+        return back()->with('success', 'Backup settings saved successfully.');
+    }
+
     public function archives(Request $request)
     {
         $validated = $request->validate([
@@ -207,9 +226,9 @@ class OwnerSecurityBackupController extends Controller
             'recaptcha_min_score' => ['required', 'in:0.3,0.5,0.7'],
             'recaptcha_site_key' => ['nullable', 'string', 'max:255'],
             'recaptcha_secret_key' => ['nullable', 'string', 'max:255'],
-            'backup_frequency' => ['required', 'in:daily,twice_daily,weekly,disabled'],
-            'backup_storage_disk' => ['required', 'in:local,s3,wasabi,digitalocean'],
-            'backup_retention_days' => ['required', 'integer', 'min:1', 'max:3650'],
+            'backup_frequency' => ['sometimes', 'required', 'in:daily,twice_daily,weekly,disabled'],
+            'backup_storage_disk' => ['sometimes', 'required', 'in:local,s3,wasabi,digitalocean'],
+            'backup_retention_days' => ['sometimes', 'required', 'integer', 'min:1', 'max:3650'],
             'backup_s3_bucket' => ['nullable', 'string', 'max:255'],
             'backup_s3_region' => ['nullable', 'string', 'max:100'],
             'backup_s3_endpoint' => ['nullable', 'url', 'max:500'],
@@ -217,8 +236,11 @@ class OwnerSecurityBackupController extends Controller
             'backup_s3_secret' => ['nullable', 'string', 'max:500'],
         ]);
 
-        foreach (['enforce_2fa_admins', 'require_mixed_case', 'require_numbers_symbols', 'force_password_expiry', 'captcha_on_login', 'captcha_on_register', 'captcha_on_password_reset', 'backup_encryption_aes'] as $checkbox) {
+        foreach (['enforce_2fa_admins', 'require_mixed_case', 'require_numbers_symbols', 'force_password_expiry', 'captcha_on_login', 'captcha_on_register', 'captcha_on_password_reset'] as $checkbox) {
             $validated[$checkbox] = $request->boolean($checkbox) ? '1' : '0';
+        }
+        if ($request->has('backup_encryption_aes')) {
+            $validated['backup_encryption_aes'] = $request->boolean('backup_encryption_aes') ? '1' : '0';
         }
 
         $inputs = $validated;

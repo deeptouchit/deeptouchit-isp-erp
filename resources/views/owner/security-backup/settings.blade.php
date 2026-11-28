@@ -17,7 +17,7 @@
         <x-owner.kpi-card title="Access" value="Owner Only" icon="fa-user-shield" theme="rose" />
     </div>
 
-    <form action="{{ route('owner.security-backup.update') }}" method="POST" class="space-y-3">
+    <form action="{{ route('owner.backup.update') }}" method="POST" class="space-y-3">
         @csrf
         <div class="bg-white rounded-lg border border-slate-200/90 shadow-2xs p-3 space-y-3">
             <h2 class="text-xs font-semibold text-slate-800 border-b border-slate-100 pb-2">Automated Backup Policy</h2>

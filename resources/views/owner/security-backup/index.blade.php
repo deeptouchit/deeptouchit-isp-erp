@@ -1,35 +1,15 @@
 @extends('owner.layouts.app')
 
-@section('page-title', 'Security & Automated Backup Hub')
+@section('page-title', 'Security Settings')
 
 @section('content')
 <div class="space-y-4">
-
-    <!-- Page-specific security actions; page title is provided by the global Owner header. -->
-    <div class="flex justify-end items-center gap-2 flex-wrap">
-            <span class="sr-only">Enterprise Security Shield</span>
-            <form action="{{ route('owner.security-backup.trigger') }}" method="POST" class="inline-flex">
-                @csrf
-                <input type="hidden" name="backup_type" value="database">
-                <button type="submit" class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition">
-                    <i class="fas fa-database text-[10px]"></i>
-                    <span>Take DB Snapshot</span>
-                </button>
-            </form>
-
-            <a href="#backup-archive" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition border border-slate-200">
-                <i class="fas fa-folder-open text-[10px]"></i>
-                <span>Backup Archive ({{ count($backupFiles) }})</span>
-            </a>
-    </div>
-
 
     <!-- Global KPI Cards -->
     <div class="owner-kpi-grid">
         <x-owner.kpi-card title="SSL / HTTPS" value="Active & Encrypted" icon="fa-lock" theme="emerald" />
         <x-owner.kpi-card title="Rate Limiter" :value="($settings['max_login_attempts'] ?? '5') . ' Attempts / 15m'" icon="fa-fire" theme="blue" />
         <x-owner.kpi-card title="2FA Authentication" :value="($settings['enforce_2fa_admins'] ?? '0') == '1' ? 'Enforced' : 'Optional'" icon="fa-key" theme="cyan" />
-        <x-owner.kpi-card title="Automated Backups" :value="ucfirst($settings['backup_frequency'] ?? 'Daily') . ' Active'" icon="fa-cloud-arrow-up" theme="amber" />
     </div>
 
     <!-- TAB 1, 2, 3, 4: Security Settings Form -->
@@ -262,7 +242,9 @@
             </div>
         </div>
 
-        <!-- TAB 4: Cloud Backup & S3 -->
+        {{-- Backup policy is managed on the dedicated /owner/backup page. --}}
+        {{--
+        <!-- Legacy TAB 4: Cloud Backup & S3 -->
         <div id="cloud-backup-policy" class="space-y-4">
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
@@ -343,8 +325,9 @@
                 </div>
             </div>
         </div>
+        --}}
 
-        <!-- Global Save Button for Tabs 1-4 -->
+        <!-- Global Save Button for Security Policies -->
         <div class="flex items-center justify-between bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs">
             <span class="text-[11px] text-slate-500">
                 <i class="fas fa-shield-halved text-blue-500 mr-1"></i>
