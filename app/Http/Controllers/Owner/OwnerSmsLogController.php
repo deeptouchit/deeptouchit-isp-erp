@@ -19,7 +19,7 @@ class OwnerSmsLogController extends Controller
             'sms_type' => ['nullable', 'string', 'max:80'],
             'status' => ['nullable', 'in:delivered,sent,failed'],
             'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
-            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100'],
+            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);
         $query = SmsLog::with('tenant');
 
@@ -48,13 +48,14 @@ class OwnerSmsLogController extends Controller
             $query->where('tenant_id', $request->tenant_id);
         }
 
-        $logs = $query->latest()->paginate($request->integer('per_page', 25))->withQueryString();
+        $logs = $query->latest()->paginate($request->integer('per_page', 15))->withQueryString();
 
         $totalSmsCount = SmsLog::count();
         $totalSmsCost = SmsLog::sum('total_cost');
         $deliveredSmsCount = SmsLog::where('status', 'delivered')->count();
         $failedSmsCount = SmsLog::where('status', 'failed')->count();
         $tenants = Tenant::orderBy('name')->get();
+        $smsTypes = SmsLog::query()->whereNotNull('sms_type')->distinct()->orderBy('sms_type')->pluck('sms_type');
 
         return view('owner.sms_logs.index', compact(
             'logs',
@@ -62,7 +63,8 @@ class OwnerSmsLogController extends Controller
             'totalSmsCount',
             'totalSmsCost',
             'deliveredSmsCount',
-            'failedSmsCount'
+            'failedSmsCount',
+            'smsTypes'
         ));
     }
 }
