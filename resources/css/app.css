@@ -184,6 +184,18 @@
         @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-slate-600;
     }
 
+    .owner-table-pagination nav {
+        @apply w-full;
+    }
+
+    .owner-table-pagination nav > div.hidden {
+        display: flex !important;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
     .owner-global-header a,
     .owner-global-header button {
         @apply min-h-9;
