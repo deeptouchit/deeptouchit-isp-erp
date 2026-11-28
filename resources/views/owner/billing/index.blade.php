@@ -91,6 +91,8 @@
         <x-owner.kpi-card title="This Month's Realized" :value="currency($thisMonthRevenue)" icon="fa-calendar-check" theme="blue" :meta="date('F Y') . ' Collection'" />
         <x-owner.kpi-card title="Pending Receivables" :value="currency($pendingRevenue)" icon="fa-hourglass-half" theme="amber" :meta="($overdueCount > 0 ? $overdueCount . ' Overdue · ' : '') . 'Uncollected Subscription Dues'" />
         <x-owner.kpi-card title="Estimated Platform MRR" :value="currency($estimatedMrr)" icon="fa-chart-line" theme="purple" meta="Active Recurring Run-Rate" />
+        <x-owner.kpi-card title="Total Invoices" :value="$totalInvoicesCount" icon="fa-file-invoice" theme="slate" meta="All invoice records" />
+        <x-owner.kpi-card title="Overdue Invoices" :value="$overdueCount" icon="fa-triangle-exclamation" theme="rose" meta="Past due and unpaid" />
     </div>
 
     <!-- Filter & Search Matrix -->
