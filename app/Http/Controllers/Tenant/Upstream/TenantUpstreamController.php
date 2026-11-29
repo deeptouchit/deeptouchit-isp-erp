@@ -9,11 +9,14 @@ use App\Models\TenantUpstreamInvoice;
 use App\Models\TenantUpstreamLink;
 use App\Models\TenantUpstreamPayment;
 use App\Models\TenantUpstreamProvider;
+use App\Models\FinancialLedgerEntry;
+use App\Services\Audit\FinancialAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TenantUpstreamController extends Controller
@@ -42,7 +45,7 @@ class TenantUpstreamController extends Controller
         $routerId = $request->input('router_id');
         $status = $request->input('status');
         $perPage = (int) $request->input('per_page', 20);
-        if ($perPage <= 0 || $perPage > 500) {
+        if (! in_array($perPage, [10, 20, 50, 100], true)) {
             $perPage = 20;
         }
 
@@ -148,7 +151,7 @@ class TenantUpstreamController extends Controller
             'notes' => 'nullable|string',
 
             // Link details
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'link_name' => 'nullable|string|max:255',
             'interface_port' => 'nullable|string|max:100',
             'circuit_id' => 'nullable|string|max:100',
@@ -167,7 +170,7 @@ class TenantUpstreamController extends Controller
             'monthly_transmission_cost' => 'nullable|numeric|min:0',
         ]);
 
-        DB::transaction(function () use ($tenant, $validated) {
+        $provider = DB::transaction(function () use ($tenant, $validated) {
             $provider = TenantUpstreamProvider::create([
                 'tenant_id' => $tenant->id,
                 'name' => $validated['name'],
@@ -210,7 +213,9 @@ class TenantUpstreamController extends Controller
             ]);
             $link->recalculateTotals();
             $link->save();
+            return $provider;
         });
+        app(FinancialAuditService::class)->record($tenant, 'upstream_provider_created', 'Upstream provider created', ['provider_id' => $provider->id, 'provider_name' => $provider->name]);
 
         return back()->with('success', __("Upstream Carrier ':name' added successfully.", ['name' => $validated['name']]));
     }
@@ -237,8 +242,8 @@ class TenantUpstreamController extends Controller
             'notes' => 'nullable|string',
 
             // Link updates
-            'link_id' => 'nullable|exists:tenant_upstream_links,id',
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'link_id' => ['nullable', Rule::exists('tenant_upstream_links', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id)->where('provider_id', $provider->id))],
+            'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'link_name' => 'nullable|string|max:255',
             'interface_port' => 'nullable|string|max:100',
             'circuit_id' => 'nullable|string|max:100',
@@ -310,6 +315,7 @@ class TenantUpstreamController extends Controller
             $link->recalculateTotals();
             $link->save();
         });
+        app(FinancialAuditService::class)->record($tenant, 'upstream_provider_updated', 'Upstream provider updated', ['provider_id' => $provider->id, 'provider_name' => $provider->name]);
 
         return back()->with('success', __("Upstream Carrier ':name' updated successfully.", ['name' => $provider->name]));
     }
@@ -347,8 +353,8 @@ class TenantUpstreamController extends Controller
         $tenant = $this->getTenant();
 
         $validated = $request->validate([
-            'provider_id' => 'required|exists:tenant_upstream_providers,id',
-            'link_id' => 'nullable|exists:tenant_upstream_links,id',
+            'provider_id' => ['required', Rule::exists('tenant_upstream_providers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
+            'link_id' => ['nullable', Rule::exists('tenant_upstream_links', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'invoice_no' => 'required|string|max:100',
             'billing_month' => 'required|date',
             'bandwidth_cost' => 'required|numeric|min:0',
@@ -366,23 +372,26 @@ class TenantUpstreamController extends Controller
 
         $totalAmount = round($bwCost + $transCost + $vatTax + $other, 2);
 
-        TenantUpstreamInvoice::create([
-            'tenant_id' => $tenant->id,
-            'provider_id' => $validated['provider_id'],
-            'link_id' => $validated['link_id'] ?? null,
-            'invoice_no' => $validated['invoice_no'],
-            'billing_month' => $validated['billing_month'],
-            'bandwidth_cost' => $bwCost,
-            'transmission_cost' => $transCost,
-            'vat_tax' => $vatTax,
-            'other_charges' => $other,
-            'total_amount' => $totalAmount,
-            'paid_amount' => 0,
-            'due_amount' => $totalAmount,
-            'payment_status' => 'UNPAID',
-            'due_date' => $validated['due_date'] ?? null,
-            'notes' => $validated['notes'] ?? null,
-        ]);
+        $invoice = DB::transaction(function () use ($tenant, $validated, $bwCost, $transCost, $vatTax, $other, $totalAmount) {
+            TenantUpstreamProvider::where('tenant_id', $tenant->id)->whereKey($validated['provider_id'])->lockForUpdate()->firstOrFail();
+            if (TenantUpstreamInvoice::where('tenant_id', $tenant->id)
+                ->where('provider_id', $validated['provider_id'])
+                ->whereDate('billing_month', $validated['billing_month'])->exists()) {
+                abort(422, __('An invoice already exists for this provider and billing month.'));
+            }
+            if (TenantUpstreamInvoice::where('tenant_id', $tenant->id)->where('invoice_no', $validated['invoice_no'])->exists()) {
+                abort(422, __('This invoice number is already in use.'));
+            }
+            return TenantUpstreamInvoice::create([
+                'tenant_id' => $tenant->id, 'provider_id' => $validated['provider_id'], 'link_id' => $validated['link_id'] ?? null,
+                'invoice_no' => $validated['invoice_no'], 'billing_month' => $validated['billing_month'],
+                'bandwidth_cost' => $bwCost, 'transmission_cost' => $transCost, 'vat_tax' => $vatTax, 'other_charges' => $other,
+                'total_amount' => $totalAmount, 'paid_amount' => 0, 'due_amount' => $totalAmount,
+                'payment_status' => TenantUpstreamInvoice::STATUS_UNPAID, 'due_date' => $validated['due_date'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+        });
+        app(FinancialAuditService::class)->record($tenant, 'upstream_invoice_created', 'Upstream invoice created', ['invoice_id' => $invoice->id, 'invoice_no' => $invoice->invoice_no, 'amount' => $invoice->total_amount, 'provider_id' => $invoice->provider_id]);
 
         return back()->with('success', __("Carrier Bill ':no' recorded successfully.", ['no' => $validated['invoice_no']]));
     }
@@ -395,8 +404,8 @@ class TenantUpstreamController extends Controller
         $tenant = $this->getTenant();
 
         $validated = $request->validate([
-            'provider_id' => 'required|exists:tenant_upstream_providers,id',
-            'invoice_id' => 'nullable|exists:tenant_upstream_invoices,id',
+            'provider_id' => ['required', Rule::exists('tenant_upstream_providers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
+            'invoice_id' => ['required', Rule::exists('tenant_upstream_invoices', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'amount' => 'required|numeric|min:1',
             'payment_method' => 'required|string|in:BANK_TRANSFER,CHEQUE,RTGS,CASH,OTHER',
             'bank_name' => 'nullable|string|max:255',
@@ -408,12 +417,21 @@ class TenantUpstreamController extends Controller
 
         $paymentAmount = (float) $validated['amount'];
 
-        DB::transaction(function () use ($tenant, $validated, $paymentAmount) {
+        $payment = DB::transaction(function () use ($tenant, $validated, $paymentAmount) {
+            $provider = TenantUpstreamProvider::where('tenant_id', $tenant->id)->whereKey($validated['provider_id'])->lockForUpdate()->firstOrFail();
+            $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->whereKey($validated['invoice_id'])->lockForUpdate()->firstOrFail();
+            if ((int) $invoice->provider_id !== (int) $provider->id) {
+                abort(422, __('The selected invoice does not belong to the selected provider.'));
+            }
+            if (! $invoice->isPayable()) {
+                abort(422, __('This invoice is already paid, cancelled, or has no outstanding due.'));
+            }
+            if ($paymentAmount > (float) $invoice->due_amount) {
+                abort(422, __('Payment amount cannot exceed the outstanding due amount.'));
+            }
             // Generate Voucher Number: UPV-YYYYMM-001
             $monthPrefix = date('Ym', strtotime($validated['paid_at']));
-            $countThisMonth = TenantUpstreamPayment::where('tenant_id', $tenant->id)
-                ->where('voucher_no', 'like', "UPV-{$monthPrefix}-%")
-                ->count();
+            $countThisMonth = TenantUpstreamPayment::where('tenant_id', $tenant->id)->where('voucher_no', 'like', "UPV-{$monthPrefix}-%")->lockForUpdate()->count();
             $voucherNo = sprintf("UPV-%s-%03d", $monthPrefix, $countThisMonth + 1);
 
             $payment = TenantUpstreamPayment::create([
@@ -431,21 +449,15 @@ class TenantUpstreamController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            // If an invoice is specified, update invoice balance
-            if (!empty($validated['invoice_id'])) {
-                $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->find($validated['invoice_id']);
-                if ($invoice) {
-                    $invoice->paid_amount = min((float) $invoice->total_amount, (float) $invoice->paid_amount + $paymentAmount);
-                    $invoice->due_amount = max(0, (float) $invoice->total_amount - (float) $invoice->paid_amount);
-                    if ($invoice->due_amount <= 0) {
-                        $invoice->payment_status = 'PAID';
-                    } elseif ($invoice->paid_amount > 0) {
-                        $invoice->payment_status = 'PARTIAL';
-                    }
-                    $invoice->save();
-                }
-            }
+            $invoice->paid_amount = round((float) $invoice->paid_amount + $paymentAmount, 2);
+            $invoice->due_amount = round((float) $invoice->total_amount - (float) $invoice->paid_amount, 2);
+            $invoice->payment_status = $invoice->due_amount <= 0 ? TenantUpstreamInvoice::STATUS_PAID : TenantUpstreamInvoice::STATUS_PARTIAL;
+            $invoice->paid_at = $invoice->payment_status === TenantUpstreamInvoice::STATUS_PAID ? now() : $invoice->paid_at;
+            $invoice->save();
+            FinancialLedgerEntry::create(['tenant_id' => $tenant->id, 'entry_type' => 'upstream_payment', 'amount' => $paymentAmount, 'currency' => $tenant->currency ?? 'BDT', 'reference' => 'UPSTREAM-'.$voucherNo, 'created_by' => Auth::id(), 'metadata' => ['payment_id' => $payment->id, 'invoice_id' => $invoice->id, 'provider_id' => $provider->id, 'invoice_no' => $invoice->invoice_no]]);
+            return $payment;
         });
+        app(FinancialAuditService::class)->record($tenant, 'upstream_payment_recorded', 'Upstream payment recorded', ['payment_id' => $payment->id, 'voucher_no' => $payment->voucher_no, 'invoice_id' => $payment->invoice_id, 'amount' => $payment->amount]);
 
         return back()->with('success', __('Payment voucher generated & recorded successfully.'));
     }
@@ -509,7 +521,7 @@ class TenantUpstreamController extends Controller
         $billingMonth = $request->input('billing_month');
         $dueOnly = $request->boolean('due_only');
         $perPage = (int) $request->input('per_page', 20);
-        if ($perPage <= 0 || $perPage > 500) {
+        if (! in_array($perPage, [10, 20, 50, 100], true)) {
             $perPage = 20;
         }
 
@@ -583,8 +595,12 @@ class TenantUpstreamController extends Controller
         $tenant = $this->getTenant();
         $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->findOrFail($id);
 
+        if ($invoice->payments()->exists() || (float) $invoice->paid_amount > 0) {
+            return back()->with('error', __('Invoices with payments cannot be deleted. Reverse the payment first.'));
+        }
         $invoiceNo = $invoice->invoice_no;
         $invoice->delete();
+        app(FinancialAuditService::class)->record($tenant, 'upstream_invoice_deleted', 'Upstream invoice deleted', ['invoice_id' => $id, 'invoice_no' => $invoiceNo]);
 
         $msg = __("Carrier Bill ':no' deleted successfully.", ['no' => $invoiceNo]);
         if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
@@ -607,7 +623,7 @@ class TenantUpstreamController extends Controller
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
         $perPage = (int) $request->input('per_page', 20);
-        if ($perPage <= 0 || $perPage > 500) {
+        if (! in_array($perPage, [10, 20, 50, 100], true)) {
             $perPage = 20;
         }
 
@@ -678,6 +694,14 @@ class TenantUpstreamController extends Controller
      */
     public function destroyPayment(Request $request, $id)
     {
+        return back()->with('error', __('Payments cannot be deleted. Use the reversal flow to preserve the audit trail.'));
+    }
+
+    /**
+     * Reverse a payment while preserving the original financial audit trail.
+     */
+    public function reversePayment(Request $request, $id)
+    {
         $tenant = $this->getTenant();
         $payment = TenantUpstreamPayment::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -687,22 +711,24 @@ class TenantUpstreamController extends Controller
 
         DB::transaction(function () use ($tenant, $payment, $amount, $invoiceId) {
             if ($invoiceId) {
-                $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->find($invoiceId);
+                $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->lockForUpdate()->find($invoiceId);
                 if ($invoice) {
                     $invoice->paid_amount = max(0, (float) $invoice->paid_amount - $amount);
                     $invoice->due_amount = max(0, (float) $invoice->total_amount - (float) $invoice->paid_amount);
                     if ($invoice->paid_amount <= 0) {
-                        $invoice->payment_status = 'UNPAID';
+                        $invoice->payment_status = TenantUpstreamInvoice::STATUS_UNPAID;
                     } elseif ($invoice->due_amount > 0) {
-                        $invoice->payment_status = 'PARTIAL';
+                        $invoice->payment_status = TenantUpstreamInvoice::STATUS_PARTIAL;
                     }
                     $invoice->save();
                 }
             }
-            $payment->delete();
+            $payment->update(['notes' => trim(($payment->notes ? $payment->notes.' ' : '').'[REVERSED '.now()->toDateTimeString().']')]);
+            FinancialLedgerEntry::where('entry_type', 'upstream_payment')->where('reference', 'UPSTREAM-'.$payment->voucher_no)->update(['metadata->reversed' => true]);
         });
+        app(FinancialAuditService::class)->record($tenant, 'upstream_payment_reversed', 'Upstream payment reversed', ['payment_id' => $payment->id, 'voucher_no' => $voucherNo, 'invoice_id' => $invoiceId, 'amount' => $amount]);
 
-        $msg = __("Payment Voucher ':no' deleted and invoice adjusted.", ['no' => $voucherNo]);
+        $msg = __("Payment Voucher ':no' reversed and invoice adjusted.", ['no' => $voucherNo]);
         if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
             return response()->json(['success' => true, 'message' => $msg]);
         }

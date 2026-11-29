@@ -125,6 +125,16 @@ class TenantRole extends Model
                     'billing.ledger' => 'General Ledger & Real-Time Profit & Loss',
                 ],
             ],
+            'Upstream Carrier Accounting' => [
+                'icon' => 'fa-tower-broadcast',
+                'color' => 'cyan',
+                'permissions' => [
+                    'upstream.view' => 'View upstream providers, links and accounting dashboards',
+                    'upstream.manage' => 'Manage upstream providers and network links',
+                    'upstream.invoices' => 'Create and manage upstream carrier invoices',
+                    'upstream.payments' => 'Record, reverse and audit upstream payments',
+                ],
+            ],
             'Sub-ISP & Reseller Network' => [
                 'icon' => 'fa-building-shield',
                 'color' => 'purple',

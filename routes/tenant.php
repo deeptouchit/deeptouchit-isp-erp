@@ -508,22 +508,23 @@ Route::middleware(['web'])->group(function () {
 
         // Upstream Bandwidth & Carrier Accounting (Prefix: admin/upstream)
         Route::prefix('admin/upstream')->name('tenant.upstream.')->group(function () {
-            Route::get('/', [TenantUpstreamController::class, 'index'])->name('index');
-            Route::post('/providers', [TenantUpstreamController::class, 'storeProvider'])->name('provider.store');
-            Route::put('/providers/{id}', [TenantUpstreamController::class, 'updateProvider'])->whereNumber('id')->name('provider.update');
-            Route::post('/providers/{id}/toggle-status', [TenantUpstreamController::class, 'toggleStatus'])->whereNumber('id')->name('provider.toggle-status');
-            Route::delete('/providers/{id}', [TenantUpstreamController::class, 'destroyProvider'])->whereNumber('id')->name('provider.destroy');
+            Route::get('/', [TenantUpstreamController::class, 'index'])->middleware('permission:upstream.view')->name('index');
+            Route::post('/providers', [TenantUpstreamController::class, 'storeProvider'])->middleware('permission:upstream.manage')->name('provider.store');
+            Route::put('/providers/{id}', [TenantUpstreamController::class, 'updateProvider'])->middleware('permission:upstream.manage')->whereNumber('id')->name('provider.update');
+            Route::post('/providers/{id}/toggle-status', [TenantUpstreamController::class, 'toggleStatus'])->middleware('permission:upstream.manage')->whereNumber('id')->name('provider.toggle-status');
+            Route::delete('/providers/{id}', [TenantUpstreamController::class, 'destroyProvider'])->middleware('permission:upstream.manage')->whereNumber('id')->name('provider.destroy');
 
             // Invoices & Bills
-            Route::get('/invoices', [TenantUpstreamController::class, 'invoices'])->name('invoices');
-            Route::post('/invoices', [TenantUpstreamController::class, 'storeInvoice'])->name('invoice.store');
-            Route::delete('/invoices/{id}', [TenantUpstreamController::class, 'destroyInvoice'])->whereNumber('id')->name('invoice.destroy');
+            Route::get('/invoices', [TenantUpstreamController::class, 'invoices'])->middleware('permission:upstream.invoices')->name('invoices');
+            Route::post('/invoices', [TenantUpstreamController::class, 'storeInvoice'])->middleware('permission:upstream.invoices')->name('invoice.store');
+            Route::delete('/invoices/{id}', [TenantUpstreamController::class, 'destroyInvoice'])->middleware('permission:upstream.invoices')->whereNumber('id')->name('invoice.destroy');
 
             // Payments & Vouchers
-            Route::get('/payments', [TenantUpstreamController::class, 'payments'])->name('payments');
-            Route::post('/payments', [TenantUpstreamController::class, 'storePayment'])->name('payment.store');
-            Route::get('/payments/{id}/voucher', [TenantUpstreamController::class, 'voucher'])->whereNumber('id')->name('payment.voucher');
-            Route::delete('/payments/{id}', [TenantUpstreamController::class, 'destroyPayment'])->whereNumber('id')->name('payment.destroy');
+            Route::get('/payments', [TenantUpstreamController::class, 'payments'])->middleware('permission:upstream.payments')->name('payments');
+            Route::post('/payments', [TenantUpstreamController::class, 'storePayment'])->middleware('permission:upstream.payments')->name('payment.store');
+            Route::get('/payments/{id}/voucher', [TenantUpstreamController::class, 'voucher'])->middleware('permission:upstream.payments')->whereNumber('id')->name('payment.voucher');
+            Route::post('/payments/{id}/reverse', [TenantUpstreamController::class, 'reversePayment'])->middleware('permission:upstream.payments')->whereNumber('id')->name('payment.reverse');
+            Route::delete('/payments/{id}', [TenantUpstreamController::class, 'destroyPayment'])->middleware('permission:upstream.payments')->whereNumber('id')->name('payment.destroy');
         });
 
         // Helpdesk & Support Tickets Routes (Prefix: admin/support)

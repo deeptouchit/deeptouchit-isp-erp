@@ -11,6 +11,11 @@ class TenantUpstreamInvoice extends Model
 {
     use HasFactory;
 
+    public const STATUS_UNPAID = 'UNPAID';
+    public const STATUS_PARTIAL = 'PARTIAL';
+    public const STATUS_PAID = 'PAID';
+    public const STATUS_CANCELLED = 'CANCELLED';
+
     protected $table = 'tenant_upstream_invoices';
 
     protected $fillable = [
@@ -63,6 +68,12 @@ class TenantUpstreamInvoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(TenantUpstreamPayment::class, 'invoice_id');
+    }
+
+    public function isPayable(): bool
+    {
+        return ! in_array($this->payment_status, [self::STATUS_PAID, self::STATUS_CANCELLED], true)
+            && (float) $this->due_amount > 0;
     }
 
     public function getStatusBadgeAttribute(): array
