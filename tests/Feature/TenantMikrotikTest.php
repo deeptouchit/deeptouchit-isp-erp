@@ -118,6 +118,11 @@ class TenantMikrotikTest extends TestCase
         $response->assertSee(__('RAM Free'));
         $response->assertSee(__('Status / Latency'));
         $response->assertSee(__('Hardware Telemetry'));
+        $response->assertSee(__('Router Information'));
+        $response->assertSee(__('Traffic (Live)'));
+        $response->assertSee(__('Quick Actions'));
+        $response->assertSee(__('Resource Usage'));
+        $response->assertSee(__('Recent Log'));
         $response->assertDontSee(__('Connected OLT Chassis'));
         $response->assertDontSee(__('Allocated IP Pools'));
         $response->assertDontSee('Real-Time Telemetry Stream');
@@ -247,5 +252,47 @@ class TenantMikrotikTest extends TestCase
             'id' => $this->router->id,
             'is_active' => true,
         ]);
+    }
+
+    public function test_mikrotik_panel_terminal_allowlist_and_tenant_isolation(): void
+    {
+        $otherTenant = Tenant::create([
+            'name' => 'Another ISP',
+            'company_name' => 'Another ISP Ltd.',
+            'slug' => 'anotherisp',
+            'status' => 'active',
+        ]);
+        $otherRouter = TenantRouter::create([
+            'tenant_id' => $otherTenant->id,
+            'name' => 'Other-Router',
+            'ip_address' => '10.10.10.25',
+            'api_port' => 8728,
+            'username' => 'admin',
+            'password' => 'secret',
+            'connection_type' => 'api',
+        ]);
+
+        $this->actingAs($this->tenantAdmin);
+
+        // Disallowed terminal command is blocked by allowlist
+        $this->postJson(route('tenant.network.mikrotik.terminal', $this->router->id), [
+            'command' => '/user/add name=evil',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+
+        // Unsupported panel returns 404
+        $this->getJson(route('tenant.network.mikrotik.panel', ['router' => $this->router->id, 'panel' => 'unknown']))
+            ->assertStatus(404);
+
+        // Logs panel falls back cleanly to database audit log when router API is unreachable
+        $this->getJson(route('tenant.network.mikrotik.panel', ['router' => $this->router->id, 'panel' => 'logs']))
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'source' => 'database']);
+
+        // Tenant isolation on new router endpoints
+        $this->getJson(route('tenant.network.mikrotik.panel', ['router' => $otherRouter->id, 'panel' => 'overview']))->assertStatus(404);
+        $this->postJson(route('tenant.network.mikrotik.terminal', $otherRouter->id), ['command' => '/system/resource/print'])->assertStatus(404);
+        $this->postJson(route('tenant.network.mikrotik.backup', $otherRouter->id))->assertStatus(404);
+        $this->get(route('tenant.network.mikrotik.export-config', $otherRouter->id))->assertStatus(404);
+        $this->postJson(route('tenant.network.mikrotik.shutdown', $otherRouter->id))->assertStatus(404);
     }
 }

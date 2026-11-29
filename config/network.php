@@ -32,4 +32,28 @@ return [
         'network_auto_coa_on_due_expired' => '1',
         'network_auto_restore_on_payment' => '1',
     ],
+
+    'mikrotik_terminal' => [
+        'timeout_seconds' => 5,
+        'max_output_lines' => 100,
+        'max_output_bytes' => 32768,
+        'allowlist' => [
+            '/system/resource/print' => 'System hardware & CPU/memory telemetry',
+            '/system/identity/print' => 'Router system identity',
+            '/system/routerboard/print' => 'RouterBOARD model & serial number',
+            '/system/license/print' => 'RouterOS license level',
+            '/system/health/print' => 'Hardware temperature & voltage sensors',
+            '/interface/print' => 'Network interface list & link state',
+            '/ppp/active/print' => 'Active PPPoE sessions',
+            '/ppp/secret/print' => 'Configured PPPoE secrets',
+            '/ip/hotspot/active/print' => 'Active Hotspot sessions',
+            '/ip/dhcp-server/lease/print' => 'DHCP server leases',
+            '/ip/firewall/filter/print' => 'Firewall filter rules',
+            '/queue/simple/print' => 'Simple bandwidth queues',
+            '/ip/address/print' => 'Assigned IPv4 addresses',
+            '/ip/route/print' => 'Routing table entries',
+            '/log/print' => 'Recent RouterOS system logs',
+            '/ping' => 'ICMP ping from router (/ping <ip>)',
+        ],
+    ],
 ];

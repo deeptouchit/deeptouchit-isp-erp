@@ -3,12 +3,18 @@
 namespace App\Http\Controllers\Tenant\Network;
 
 use App\Http\Controllers\Controller;
+use App\Models\NetworkAuditLog;
+use App\Models\Tenant;
+use App\Models\TenantCustomer;
+use App\Models\TenantInternetPackage;
+use App\Models\TenantIpPool;
+use App\Models\TenantRoute;
 use App\Models\TenantRouter;
+use App\Services\Audit\TenantAuditService;
 use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\NetworkVaultService;
 use App\Services\Network\RadiusService;
-use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +22,7 @@ use Illuminate\Support\Facades\Log;
 class MikrotikController extends Controller
 {
     protected MikrotikApiService $apiService;
+
     protected RadiusService $radiusService;
 
     public function __construct(MikrotikApiService $apiService, RadiusService $radiusService, protected TenantAuditService $auditService)
@@ -31,12 +38,13 @@ class MikrotikController extends Controller
     {
         $user = Auth::user();
         $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
+        if (! $tenant && $user?->tenant_id) {
+            $tenant = Tenant::find($user->tenant_id);
         }
-        if (!$tenant) {
+        if (! $tenant) {
             abort(404, __('ISP Tenant record not found.'));
         }
+
         return $tenant;
     }
 
@@ -46,6 +54,7 @@ class MikrotikController extends Controller
     protected function findTenantRouter($id): TenantRouter
     {
         $tenant = $this->getTenant();
+
         return TenantRouter::where('tenant_id', $tenant->id)->findOrFail($id);
     }
 
@@ -55,9 +64,10 @@ class MikrotikController extends Controller
     protected function resolveServerPublicIp(): string
     {
         $host = request()->getHost();
-        if ($host && !in_array($host, ['127.0.0.1', 'localhost', '10.70.0.1', '10.70.0.2'])) {
+        if ($host && ! in_array($host, ['127.0.0.1', 'localhost', '10.70.0.1', '10.70.0.2'])) {
             return $host;
         }
+
         return '103.59.177.136';
     }
 
@@ -74,8 +84,8 @@ class MikrotikController extends Controller
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('ip_address', 'like', "%{$search}%")
-                  ->orWhere('model', 'like', "%{$search}%");
+                    ->orWhere('ip_address', 'like', "%{$search}%")
+                    ->orWhere('model', 'like', "%{$search}%");
             });
         }
 
@@ -98,7 +108,7 @@ class MikrotikController extends Controller
             $query->where('connection_type', $request->connection_type);
         }
 
-        $perPage = (int)$request->input('per_page', 20);
+        $perPage = (int) $request->input('per_page', 20);
         if (! in_array($perPage, [10, 20, 50, 100], true)) {
             $perPage = 20;
         }
@@ -117,7 +127,7 @@ class MikrotikController extends Controller
         // Plan Quota Resolution
         $tenant->loadMissing('plan');
         $plan = $tenant->plan;
-        $mikrotikQuota = $plan ? (int)$plan->mikrotik_limit : 2;
+        $mikrotikQuota = $plan ? (int) $plan->mikrotik_limit : 2;
         $quotaRemaining = max(0, $mikrotikQuota - $totalRouters);
         $isQuotaReached = ($mikrotikQuota > 0 && $totalRouters >= $mikrotikQuota);
 
@@ -146,7 +156,7 @@ class MikrotikController extends Controller
         $tenant = $this->getTenant();
         $tenant->loadMissing('plan');
         $plan = $tenant->plan;
-        $mikrotikQuota = $plan ? (int)$plan->mikrotik_limit : 2;
+        $mikrotikQuota = $plan ? (int) $plan->mikrotik_limit : 2;
         $totalRouters = TenantRouter::where('tenant_id', $tenant->id)->count();
         $isQuotaReached = ($mikrotikQuota > 0 && $totalRouters >= $mikrotikQuota);
 
@@ -173,12 +183,12 @@ class MikrotikController extends Controller
 
         // Enforce ISP Tenant Plan MikroTik Quota & RADIUS Feature Gate via PlanQuotaService
         $mikrotikQuotaCheck = PlanQuotaService::checkQuota($tenant, 'mikrotik');
-        if (!$mikrotikQuotaCheck['allowed']) {
+        if (! $mikrotikQuotaCheck['allowed']) {
             return PlanQuotaService::denyResponse($request, $mikrotikQuotaCheck['message']);
         }
 
         $mode = $request->input('connection_type', 'radius');
-        if (in_array($mode, ['radius', 'hybrid'], true) && !PlanQuotaService::hasFeature($tenant, 'radius')) {
+        if (in_array($mode, ['radius', 'hybrid'], true) && ! PlanQuotaService::hasFeature($tenant, 'radius')) {
             return PlanQuotaService::denyResponse(
                 $request,
                 PlanQuotaService::featureLockedMessage($tenant, 'radius')
@@ -212,8 +222,8 @@ class MikrotikController extends Controller
 
         $validated = $request->validate($rules);
 
-        $hasApi = !empty($validated['api_port']) && !empty($validated['username']);
-        $hasRadius = !empty($validated['radius_secret']);
+        $hasApi = ! empty($validated['api_port']) && ! empty($validated['username']);
+        $hasRadius = ! empty($validated['radius_secret']);
 
         if ($hasApi && $hasRadius) {
             $validated['connection_type'] = 'hybrid';
@@ -267,14 +277,55 @@ class MikrotikController extends Controller
         );
 
         $serverIp = $this->resolveServerPublicIp();
-        $radiusCliScript = $router->generateMikrotikRadiusScript($serverIp);
+        try {
+            $radiusCliScript = $router->generateMikrotikRadiusScript($serverIp);
+        } catch (\Throwable $e) {
+            $radiusCliScript = '';
+        }
+
+        $pppoeBaseQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->where('router_id', $router->id)
+            ->where('connection_type', 'pppoe');
+        $hotspotBaseQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->where('router_id', $router->id)
+            ->where('connection_type', 'hotspot');
+
+        $dbCounts = [
+            'pppoe_total' => (clone $pppoeBaseQuery)->count(),
+            'pppoe_online' => (clone $pppoeBaseQuery)->where('online_status', 'online')->count(),
+            'hotspot_total' => (clone $hotspotBaseQuery)->count(),
+            'hotspot_online' => (clone $hotspotBaseQuery)->where('online_status', 'online')->count(),
+            'ip_pools' => TenantIpPool::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
+            'routes_static' => TenantRoute::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
+        ];
+
+        $recentLogs = NetworkAuditLog::where('tenant_id', $tenant->id)
+            ->where('device_type', 'mikrotik')
+            ->where('device_id', $router->id)
+            ->latest('id')
+            ->limit(8)
+            ->get()
+            ->map(function (NetworkAuditLog $log) {
+                return [
+                    'time' => $log->created_at ? $log->created_at->format('Y-m-d H:i:s') : '--',
+                    'level' => $log->status === 'failed' || $log->status === 'error' ? 'error' : ($log->status === 'warning' ? 'warning' : 'info'),
+                    'topics' => $log->action,
+                    'message' => $log->response_summary ?: $log->action,
+                ];
+            })
+            ->values();
+
+        $terminalAllowlist = config('network.mikrotik_terminal.allowlist', []);
 
         return view('tenant.network.mikrotik_show', compact(
-            'tenant', 
-            'router', 
-            'bootstrapScript', 
+            'tenant',
+            'router',
+            'bootstrapScript',
             'radiusCliScript',
-            'serverIp'
+            'serverIp',
+            'dbCounts',
+            'recentLogs',
+            'terminalAllowlist'
         ));
     }
 
@@ -332,10 +383,10 @@ class MikrotikController extends Controller
             $router->password = trim($request->input('password'));
         }
 
-        $hasApi = !empty($validated['api_port']) && !empty($validated['username']);
-        $hasRadius = !empty($router->decrypted_radius_secret) || !empty($validated['radius_secret']);
+        $hasApi = ! empty($validated['api_port']) && ! empty($validated['username']);
+        $hasRadius = ! empty($router->decrypted_radius_secret) || ! empty($validated['radius_secret']);
 
-        if ($hasRadius && !PlanQuotaService::hasFeature($tenant, 'radius')) {
+        if ($hasRadius && ! PlanQuotaService::hasFeature($tenant, 'radius')) {
             return PlanQuotaService::denyResponse(
                 $request,
                 PlanQuotaService::featureLockedMessage($tenant, 'radius')
@@ -360,7 +411,7 @@ class MikrotikController extends Controller
 
         if ($request->has('is_active')) {
             $router->is_active = $request->boolean('is_active');
-            if (!$router->is_active) {
+            if (! $router->is_active) {
                 $router->status = 'offline';
             }
         }
@@ -380,9 +431,9 @@ class MikrotikController extends Controller
     public function toggleStatus($id)
     {
         $router = $this->findTenantRouter($id);
-        $router->is_active = !$router->is_active;
+        $router->is_active = ! $router->is_active;
 
-        if (!$router->is_active) {
+        if (! $router->is_active) {
             $router->status = 'offline';
             $router->last_error = __('Router disabled by administrator.');
         } else {
@@ -421,12 +472,13 @@ class MikrotikController extends Controller
             'customers' => $router->customers()->count(),
             'nas_clients' => $router->nasClients()->count(),
             'olts' => $router->olts()->count(),
-            'ip_pools' => \App\Models\TenantIpPool::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
-            'packages' => \App\Models\TenantInternetPackage::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
+            'ip_pools' => TenantIpPool::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
+            'packages' => TenantInternetPackage::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
         ];
         $linked = array_filter($dependencies);
         if ($linked !== []) {
             $this->auditService->log($tenant, 'router_delete_blocked', 'Router deletion blocked because dependent resources exist.', ['router_id' => $router->id, 'dependencies' => $dependencies]);
+
             return back()->with('error', __('This router has dependent customers, NAS, OLT, IP pool or package records. Remove or reassign them before deletion.'));
         }
         $name = $router->name;
@@ -497,7 +549,7 @@ class MikrotikController extends Controller
         $tenant = $this->getTenant();
         $router = $this->findTenantRouter($id);
 
-        if (!$router->is_active) {
+        if (! $router->is_active) {
             return back()->with('error', __("Cannot sync disabled router ':name'. Please enable it first.", ['name' => $router->name]));
         }
 
@@ -508,6 +560,7 @@ class MikrotikController extends Controller
             if ($res['success']) {
                 return back()->with('success', __("RADIUS Gateway ':name' synchronized with FreeRADIUS NAS table & RouterOS API.", ['name' => $router->name]));
             }
+
             return back()->with('warning', __('FreeRADIUS NAS synchronized, but router is unreachable via API: :message', ['message' => $res['message']]));
         }
 
@@ -550,11 +603,12 @@ class MikrotikController extends Controller
     {
         $router = $this->findTenantRouter($id);
 
-        if (!$router->is_active) {
+        if (! $router->is_active) {
             $msg = __("Cannot reboot disabled router ':name'.", ['name' => $router->name]);
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
+
             return back()->with('error', $msg);
         }
 
@@ -567,6 +621,7 @@ class MikrotikController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => true, 'message' => $msg]);
             }
+
             return back()->with('success', $msg);
         }
 
@@ -576,6 +631,7 @@ class MikrotikController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['success' => false, 'message' => $err], 400);
         }
+
         return back()->with('error', $err);
     }
 
@@ -586,7 +642,7 @@ class MikrotikController extends Controller
     {
         $router = $this->findTenantRouter($id);
 
-        if (!$router->is_active) {
+        if (! $router->is_active) {
             return response()->json([
                 'success' => false,
                 'is_active' => false,
@@ -608,6 +664,19 @@ class MikrotikController extends Controller
 
         $res = $this->apiService->syncRouter($router);
 
+        $traffic = null;
+        if (($res['success'] ?? false) && request()->filled('traffic_interface')) {
+            $trafficRes = $this->apiService->getInterfaceTraffic($router, (string) request('traffic_interface'));
+            if ($trafficRes['success'] ?? false) {
+                $traffic = [
+                    'interface' => $trafficRes['interface'],
+                    'rx_bps' => $trafficRes['rx_bps'] ?? 0,
+                    'tx_bps' => $trafficRes['tx_bps'] ?? 0,
+                    'timestamp' => now()->format('H:i:s'),
+                ];
+            }
+        }
+
         return response()->json([
             'success' => $res['success'],
             'message' => $res['message'] ?? '',
@@ -619,15 +688,231 @@ class MikrotikController extends Controller
             'total_memory' => $router->total_memory,
             'uptime' => $router->uptime,
             'model' => $router->model,
+            'board_name' => $res['board_name'] ?? $router->model,
+            'serial_number' => $res['serial_number'] ?? null,
+            'license_level' => $res['license_level'] ?? null,
+            'temperature' => $res['temperature'] ?? null,
             'ros_version' => $router->ros_version,
             'architecture' => $res['architecture'] ?? null,
             'cpu_count' => $res['cpu_count'] ?? 1,
             'cpu_frequency' => $res['cpu_frequency'] ?? null,
             'free_hdd' => $res['free_hdd'] ?? null,
             'total_hdd' => $res['total_hdd'] ?? null,
+            'traffic' => $traffic,
             'last_sync_at' => $router->last_sync_at ? $router->last_sync_at->format('H:i:s') : __('Just now'),
             'last_sync_human' => $router->last_sync_at ? $router->last_sync_at->diffForHumans() : __('Just now'),
             'last_error' => $router->last_error,
         ]);
+    }
+
+    /**
+     * Fetch live overview snapshot or panel tab data from RouterOS API with safe DB audit log fallback.
+     */
+    public function panelData(Request $request, $id, string $panel)
+    {
+        $tenant = $this->getTenant();
+        $router = $this->findTenantRouter($id);
+
+        $allowedPanels = ['overview', 'interfaces', 'sessions', 'hotspot', 'dhcp', 'firewall', 'queues', 'ip_routes', 'logs'];
+        if (! in_array($panel, $allowedPanels, true)) {
+            return response()->json(['success' => false, 'message' => __('Unsupported router panel.')], 404);
+        }
+
+        if ($panel === 'overview') {
+            $snapshot = $this->apiService->getOverviewSnapshot($router, $request->query('interface'));
+            if ($snapshot['success'] ?? false) {
+                return response()->json(array_merge($snapshot, ['source' => 'router_api']));
+            }
+
+            $auditLogs = NetworkAuditLog::where('tenant_id', $tenant->id)
+                ->where('device_type', 'mikrotik')
+                ->where('device_id', $router->id)
+                ->latest('id')
+                ->limit(6)
+                ->get()
+                ->map(fn (NetworkAuditLog $log) => [
+                    'time' => $log->created_at ? $log->created_at->format('Y-m-d H:i:s') : '--',
+                    'level' => $log->status === 'failed' || $log->status === 'error' ? 'error' : ($log->status === 'warning' ? 'warning' : 'info'),
+                    'topics' => $log->action,
+                    'message' => $log->response_summary ?: $log->action,
+                ])
+                ->values()
+                ->all();
+
+            return response()->json([
+                'success' => false,
+                'source' => 'database',
+                'message' => $snapshot['message'] ?? __('RouterOS API unreachable.'),
+                'logs' => $auditLogs,
+            ]);
+        }
+
+        $result = $this->apiService->getPanelRecords($router, $panel);
+
+        if ($panel === 'logs' && ! ($result['success'] ?? false)) {
+            $auditLogs = NetworkAuditLog::where('tenant_id', $tenant->id)
+                ->where('device_type', 'mikrotik')
+                ->where('device_id', $router->id)
+                ->latest('id')
+                ->limit(50)
+                ->get()
+                ->map(fn (NetworkAuditLog $log) => [
+                    'time' => $log->created_at ? $log->created_at->format('Y-m-d H:i:s') : '--',
+                    'level' => $log->status === 'failed' || $log->status === 'error' ? 'error' : ($log->status === 'warning' ? 'warning' : 'info'),
+                    'topics' => $log->action,
+                    'message' => $log->response_summary ?: $log->action,
+                ])
+                ->values()
+                ->all();
+
+            return response()->json([
+                'success' => true,
+                'source' => 'database',
+                'data' => $auditLogs,
+            ]);
+        }
+
+        return response()->json(array_merge($result, ['source' => 'router_api']));
+    }
+
+    /**
+     * Execute strictly allowlisted read-only RouterOS diagnostic command.
+     */
+    public function terminal(Request $request, $id)
+    {
+        $tenant = $this->getTenant();
+        $router = $this->findTenantRouter($id);
+
+        if (! $router->is_active) {
+            return response()->json(['success' => false, 'message' => __('Cannot run diagnostics on a disabled router.')], 422);
+        }
+
+        $validated = $request->validate([
+            'command' => 'required|string|max:120',
+        ]);
+
+        $command = trim($validated['command']);
+        $res = $this->apiService->executeAllowlistedTerminal($router, $command);
+
+        NetworkAuditLog::record(
+            'router_terminal_diagnostic',
+            'mikrotik',
+            $router->name,
+            ($res['success'] ?? false) ? 'success' : 'failed',
+            $command,
+            ($res['success'] ?? false) ? 'Allowlisted diagnostic command executed' : ($res['message'] ?? 'Diagnostic command rejected'),
+            $tenant->id,
+            $router->id
+        );
+        $this->auditService->log($tenant, 'router_terminal_diagnostic', 'MikroTik diagnostic terminal command executed.', [
+            'router_id' => $router->id,
+            'command' => $command,
+            'success' => (bool) ($res['success'] ?? false),
+        ]);
+
+        if (! ($res['success'] ?? false) && str_contains(strtolower($res['message'] ?? ''), 'allowlist')) {
+            return response()->json($res, 422);
+        }
+
+        return response()->json($res);
+    }
+
+    /**
+     * Trigger a RouterOS backup save on the device.
+     */
+    public function backup($id)
+    {
+        $tenant = $this->getTenant();
+        $router = $this->findTenantRouter($id);
+
+        if (! $router->is_active) {
+            return response()->json(['success' => false, 'message' => __('Cannot backup disabled router.')], 422);
+        }
+
+        $res = $this->apiService->createBackup($router);
+        NetworkAuditLog::record(
+            'router_backup',
+            'mikrotik',
+            $router->name,
+            ($res['success'] ?? false) ? 'success' : 'failed',
+            '/system/backup/save',
+            $res['message'] ?? 'Backup triggered',
+            $tenant->id,
+            $router->id
+        );
+        $this->auditService->log($tenant, 'router_backup', 'MikroTik router backup requested.', [
+            'router_id' => $router->id,
+            'success' => (bool) ($res['success'] ?? false),
+        ]);
+
+        return response()->json($res, ($res['success'] ?? false) ? 200 : 400);
+    }
+
+    /**
+     * Export non-secret RouterOS configuration snapshot (.rsc).
+     */
+    public function exportConfig($id)
+    {
+        $tenant = $this->getTenant();
+        $router = $this->findTenantRouter($id);
+
+        $res = $this->apiService->exportConfiguration($router);
+        $this->auditService->log($tenant, 'router_config_export', 'MikroTik router configuration exported.', [
+            'router_id' => $router->id,
+            'success' => (bool) ($res['success'] ?? false),
+        ]);
+
+        if (! ($res['success'] ?? false)) {
+            return back()->with('error', $res['message'] ?? __('Unable to export configuration from RouterOS API.'));
+        }
+
+        $safeSlug = preg_replace('/[^a-zA-Z0-9_-]/', '-', strtolower($router->name)) ?: 'router';
+        $filename = "{$safeSlug}-config-".now()->format('Ymd-His').'.rsc';
+
+        return response($res['content'], 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    /**
+     * Shutdown router safely.
+     */
+    public function shutdown(Request $request, $id)
+    {
+        $tenant = $this->getTenant();
+        $router = $this->findTenantRouter($id);
+
+        if (! $router->is_active) {
+            $msg = __("Cannot shutdown disabled router ':name'.", ['name' => $router->name]);
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
+        $success = $this->apiService->shutdown($router);
+        if ($success) {
+            $router->update(['status' => 'offline', 'last_error' => __('Shutdown command initiated.')]);
+            $msg = __("Shutdown signal sent to router ':name'.", ['name' => $router->name]);
+            NetworkAuditLog::record('router_shutdown', 'mikrotik', $router->name, 'warning', '/system/shutdown', $msg, $tenant->id, $router->id);
+            $this->auditService->log($tenant, 'router_shutdown_requested', 'MikroTik router shutdown requested.', ['router_id' => $router->id]);
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => true, 'message' => $msg]);
+            }
+
+            return back()->with('success', $msg);
+        }
+
+        $err = __('Failed to send shutdown signal: :error', [
+            'error' => $this->apiService->getLastError() ?: __('Check router API connection and credentials'),
+        ]);
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => false, 'message' => $err], 400);
+        }
+
+        return back()->with('error', $err);
     }
 }

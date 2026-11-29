@@ -274,15 +274,22 @@ class MikrotikApiService
         $this->writeCommand('/system/identity/print');
         $identityResult = $this->readAll();
 
+        // Query /system/routerboard/print, /system/license/print, /system/health/print
+        $this->writeCommand('/system/routerboard/print');
+        $routerboardResult = $this->readAll();
+
+        $this->writeCommand('/system/license/print');
+        $licenseResult = $this->readAll();
+
+        $this->writeCommand('/system/health/print');
+        $healthResult = $this->readAll();
+
         $this->disconnect();
 
-        $resource = [];
-        foreach ($resourceResult as $row) {
-            if (isset($row['!re'])) {
-                $resource = $row['!re'];
-                break;
-            }
-        }
+        $resource = $this->firstReRow($resourceResult);
+        $routerboard = $this->firstReRow($routerboardResult);
+        $license = $this->firstReRow($licenseResult);
+        $temperature = $this->extractTemperature($healthResult);
 
         $identity = 'MikroTik';
         foreach ($identityResult as $row) {
@@ -292,13 +299,24 @@ class MikrotikApiService
             }
         }
 
+        $licenseLevel = null;
+        if (isset($license['nlevel']) && $license['nlevel'] !== '') {
+            $licenseLevel = 'Level ' . $license['nlevel'];
+        } elseif (!empty($license['level'])) {
+            $licenseLevel = (string) $license['level'];
+        }
+
         return [
             'success' => true,
             'message' => "Successfully connected to {$identity} via RouterOS API ({$latency}ms).",
             'latency_ms' => $latency,
             'identity' => $identity,
             'ros_version' => $resource['version'] ?? 'Unknown',
-            'model' => $resource['board-name'] ?? ($resource['platform'] ?? 'RouterBOARD'),
+            'model' => $routerboard['model'] ?? ($resource['board-name'] ?? ($resource['platform'] ?? 'RouterBOARD')),
+            'board_name' => $resource['board-name'] ?? ($routerboard['board-name'] ?? null),
+            'serial_number' => $routerboard['serial-number'] ?? null,
+            'license_level' => $licenseLevel,
+            'temperature' => $temperature,
             'cpu_load' => isset($resource['cpu-load']) ? (int) $resource['cpu-load'] : null,
             'uptime' => $resource['uptime'] ?? null,
             'free_memory' => isset($resource['free-memory']) ? (int) $resource['free-memory'] : null,
@@ -2039,5 +2057,563 @@ class MikrotikApiService
         }
 
         return $res;
+    }
+
+    /**
+     * Connect using stored TenantRouter credentials.
+     */
+    protected function connectRouter(TenantRouter $router, int $timeout = 4): bool
+    {
+        $password = $router->decrypted_password ?: '';
+        if (empty($router->ip_address) || empty($router->username)) {
+            $this->lastError = 'RouterOS API credentials are not configured for this router.';
+            return false;
+        }
+
+        return $this->connect(
+            $router->ip_address,
+            (int) ($router->api_port ?: 8728),
+            $router->username ?: 'admin',
+            $password,
+            (bool) $router->use_ssl,
+            $timeout
+        );
+    }
+
+    protected function firstReRow(array $results): array
+    {
+        foreach ($results as $row) {
+            if (isset($row['!re']) && is_array($row['!re'])) {
+                return $row['!re'];
+            }
+        }
+        return [];
+    }
+
+    protected function extractReRows(array $results, int $limit = 250): array
+    {
+        $rows = [];
+        foreach ($results as $row) {
+            if (isset($row['!re']) && is_array($row['!re'])) {
+                $rows[] = $row['!re'];
+                if (count($rows) >= $limit) {
+                    break;
+                }
+            }
+        }
+        return $rows;
+    }
+
+    protected function extractTemperature(array $healthResults): ?float
+    {
+        foreach ($healthResults as $row) {
+            $d = $row['!re'] ?? null;
+            if (!is_array($d)) {
+                continue;
+            }
+            if (isset($d['temperature']) && is_numeric($d['temperature'])) {
+                return (float) $d['temperature'];
+            }
+            $name = strtolower((string) ($d['name'] ?? ''));
+            if ($name !== '' && str_contains($name, 'temp') && isset($d['value']) && is_numeric($d['value'])) {
+                return (float) $d['value'];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Fetch unified overview counts, interface list, live traffic sample, and recent logs over one API session.
+     */
+    public function getOverviewSnapshot(TenantRouter $router, ?string $trafficInterface = null): array
+    {
+        if (!$this->connectRouter($router, 4)) {
+            return [
+                'success' => false,
+                'message' => $this->getLastError() ?: 'RouterOS API connection unavailable.',
+            ];
+        }
+
+        try {
+            $this->writeCommand('/interface/print');
+            $ifaces = $this->extractReRows($this->readAll(), 500);
+
+            $ifTotal = count($ifaces);
+            $ifUp = 0;
+            $ifDown = 0;
+            $runningIfNames = [];
+            foreach ($ifaces as $iface) {
+                $isDisabled = ($iface['disabled'] ?? 'false') === 'true';
+                $isRunning = ($iface['running'] ?? 'false') === 'true';
+                if ($isRunning && !$isDisabled) {
+                    $ifUp++;
+                    if (!empty($iface['name']) && ($iface['type'] ?? '') !== 'pppoe-in') {
+                        $runningIfNames[] = $iface['name'];
+                    }
+                } else {
+                    $ifDown++;
+                }
+            }
+
+            $this->writeCommand('/ppp/active/print');
+            $pppActive = $this->extractReRows($this->readAll(), 5000);
+
+            $this->writeCommand('/ppp/secret/print');
+            $pppSecrets = $this->extractReRows($this->readAll(), 5000);
+
+            $this->writeCommand('/ip/hotspot/active/print');
+            $hotspotActive = $this->extractReRows($this->readAll(), 2000);
+
+            $this->writeCommand('/ip/hotspot/user/print');
+            $hotspotUsers = $this->extractReRows($this->readAll(), 2000);
+
+            $this->writeCommand('/queue/simple/print');
+            $queues = $this->extractReRows($this->readAll(), 2000);
+            $activeQueues = 0;
+            foreach ($queues as $q) {
+                if (($q['disabled'] ?? 'false') !== 'true') {
+                    $activeQueues++;
+                }
+            }
+
+            $this->writeCommand('/ip/address/print');
+            $ipv4 = $this->extractReRows($this->readAll(), 1000);
+
+            $this->writeCommand('/ipv6/address/print');
+            $ipv6 = $this->extractReRows($this->readAll(), 1000);
+
+            $this->writeCommand('/ip/route/print');
+            $routes = $this->extractReRows($this->readAll(), 2000);
+            $staticRoutes = 0;
+            $dynamicRoutes = 0;
+            foreach ($routes as $r) {
+                $isDyn = in_array(strtolower($r['dynamic'] ?? 'false'), ['true', 'yes', '1'], true)
+                    || in_array(strtolower($r['connect'] ?? 'false'), ['true', 'yes', '1'], true)
+                    || in_array(strtolower($r['bgp'] ?? 'false'), ['true', 'yes', '1'], true)
+                    || in_array(strtolower($r['ospf'] ?? 'false'), ['true', 'yes', '1'], true);
+                if ($isDyn) {
+                    $dynamicRoutes++;
+                } else {
+                    $staticRoutes++;
+                }
+            }
+
+            $this->writeCommand('/log/print');
+            $rawLogs = $this->extractReRows($this->readAll(), 500);
+            $recentLogs = [];
+            foreach (array_slice(array_reverse($rawLogs), 0, 6) as $log) {
+                $topics = strtolower((string) ($log['topics'] ?? 'info'));
+                $level = str_contains($topics, 'error') || str_contains($topics, 'critical')
+                    ? 'error'
+                    : (str_contains($topics, 'warning') ? 'warning' : 'info');
+                $recentLogs[] = [
+                    'time' => $log['time'] ?? '--',
+                    'level' => $level,
+                    'topics' => $log['topics'] ?? 'system',
+                    'message' => $log['message'] ?? '',
+                ];
+            }
+
+            $selectedInterface = ($trafficInterface && in_array($trafficInterface, $runningIfNames, true))
+                ? $trafficInterface
+                : ($runningIfNames[0] ?? null);
+
+            $traffic = [
+                'interface' => $selectedInterface,
+                'interfaces' => array_slice($runningIfNames, 0, 20),
+                'rx_bps' => 0,
+                'tx_bps' => 0,
+                'timestamp' => now()->format('H:i:s'),
+            ];
+
+            if ($selectedInterface) {
+                $this->writeCommand('/interface/monitor-traffic', [
+                    '=interface=' . $selectedInterface,
+                    '=once=',
+                ]);
+                $monRow = $this->firstReRow($this->readAll());
+                $traffic['rx_bps'] = (int) ($monRow['rx-bits-per-second'] ?? 0);
+                $traffic['tx_bps'] = (int) ($monRow['tx-bits-per-second'] ?? 0);
+            }
+
+            return [
+                'success' => true,
+                'counts' => [
+                    'interfaces_total' => $ifTotal,
+                    'interfaces_up' => $ifUp,
+                    'interfaces_down' => $ifDown,
+                    'pppoe_total' => count($pppSecrets),
+                    'pppoe_online' => count($pppActive),
+                    'hotspot_total' => count($hotspotUsers),
+                    'hotspot_online' => count($hotspotActive),
+                    'queues_active' => $activeQueues,
+                    'ip_total' => count($ipv4) + count($ipv6),
+                    'ipv4_count' => count($ipv4),
+                    'ipv6_count' => count($ipv6),
+                    'routes_total' => count($routes),
+                    'routes_static' => $staticRoutes,
+                    'routes_dynamic' => $dynamicRoutes,
+                ],
+                'traffic' => $traffic,
+                'logs' => $recentLogs,
+            ];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Fetch normalized rows for a specific MikroTik router panel tab.
+     */
+    public function getPanelRecords(TenantRouter $router, string $panel): array
+    {
+        if (!$this->connectRouter($router, 4)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection unavailable.', 'data' => []];
+        }
+
+        try {
+            $data = [];
+            switch ($panel) {
+                case 'interfaces':
+                    $this->writeCommand('/interface/print');
+                    foreach ($this->extractReRows($this->readAll(), 250) as $d) {
+                        $data[] = [
+                            'name' => $d['name'] ?? 'unknown',
+                            'type' => $d['type'] ?? 'ether',
+                            'mac_address' => $d['mac-address'] ?? '—',
+                            'mtu' => $d['actual-mtu'] ?? ($d['mtu'] ?? '1500'),
+                            'rx_bytes' => $this->formatBytes((int) ($d['rx-byte'] ?? 0)),
+                            'tx_bytes' => $this->formatBytes((int) ($d['tx-byte'] ?? 0)),
+                            'status' => ($d['disabled'] ?? 'false') === 'true' ? 'disabled' : (($d['running'] ?? 'false') === 'true' ? 'up' : 'down'),
+                        ];
+                    }
+                    break;
+
+                case 'sessions':
+                    $this->writeCommand('/ppp/active/print');
+                    foreach ($this->extractReRows($this->readAll(), 250) as $d) {
+                        $data[] = [
+                            'name' => $d['name'] ?? '',
+                            'service' => $d['service'] ?? 'pppoe',
+                            'caller_id' => $d['caller-id'] ?? '—',
+                            'address' => $d['address'] ?? '—',
+                            'uptime' => $d['uptime'] ?? '—',
+                            'status' => 'online',
+                        ];
+                    }
+                    break;
+
+                case 'hotspot':
+                    $this->writeCommand('/ip/hotspot/active/print');
+                    foreach ($this->extractReRows($this->readAll(), 250) as $d) {
+                        $data[] = [
+                            'user' => $d['user'] ?? ($d['name'] ?? '—'),
+                            'address' => $d['address'] ?? '—',
+                            'mac_address' => $d['mac-address'] ?? '—',
+                            'uptime' => $d['uptime'] ?? '—',
+                            'rx_tx' => $this->formatBytes((int) ($d['bytes-in'] ?? 0)) . ' / ' . $this->formatBytes((int) ($d['bytes-out'] ?? 0)),
+                            'status' => 'active',
+                        ];
+                    }
+                    break;
+
+                case 'dhcp':
+                    $this->writeCommand('/ip/dhcp-server/lease/print');
+                    foreach ($this->extractReRows($this->readAll(), 250) as $d) {
+                        $data[] = [
+                            'address' => $d['address'] ?? '—',
+                            'mac_address' => $d['mac-address'] ?? '—',
+                            'host_name' => $d['host-name'] ?? ($d['comment'] ?? '—'),
+                            'server' => $d['server'] ?? '—',
+                            'expires_after' => $d['expires-after'] ?? '—',
+                            'status' => $d['status'] ?? (($d['disabled'] ?? 'false') === 'true' ? 'disabled' : 'bound'),
+                        ];
+                    }
+                    break;
+
+                case 'firewall':
+                    $this->writeCommand('/ip/firewall/filter/print');
+                    foreach ($this->extractReRows($this->readAll(), 250) as $d) {
+                        $data[] = [
+                            'chain' => $d['chain'] ?? '—',
+                            'action' => $d['action'] ?? '—',
+                            'protocol' => $d['protocol'] ?? 'any',
+                            'src_dst' => trim(($d['src-address'] ?? '') . ' -> ' . ($d['dst-address'] ?? ''), ' ->') ?: 'any',
+                            'comment' => $d['comment'] ?? '—',
+                            'status' => ($d['disabled'] ?? 'false') === 'true' ? 'disabled' : 'active',
+                        ];
+                    }
+                    break;
+
+                case 'queues':
+                    $this->writeCommand('/queue/simple/print');
+                    foreach ($this->extractReRows($this->readAll(), 250) as $d) {
+                        $data[] = [
+                            'name' => $d['name'] ?? '—',
+                            'target' => $d['target'] ?? '—',
+                            'max_limit' => $d['max-limit'] ?? 'unlimited',
+                            'rate' => $d['rate'] ?? '0/0',
+                            'bytes' => $d['bytes'] ?? '0/0',
+                            'status' => ($d['disabled'] ?? 'false') === 'true' ? 'disabled' : 'active',
+                        ];
+                    }
+                    break;
+
+                case 'ip_routes':
+                    $this->writeCommand('/ip/address/print');
+                    foreach ($this->extractReRows($this->readAll(), 125) as $d) {
+                        $data[] = [
+                            'kind' => 'IP Address',
+                            'target' => $d['address'] ?? '—',
+                            'gateway' => $d['network'] ?? '—',
+                            'interface' => $d['interface'] ?? '—',
+                            'comment' => $d['comment'] ?? '—',
+                            'status' => ($d['disabled'] ?? 'false') === 'true' ? 'disabled' : 'active',
+                        ];
+                    }
+                    $this->writeCommand('/ip/route/print');
+                    foreach ($this->extractReRows($this->readAll(), 125) as $d) {
+                        $isDyn = in_array(strtolower($d['dynamic'] ?? 'false'), ['true', 'yes', '1'], true);
+                        $data[] = [
+                            'kind' => $isDyn ? 'Dynamic Route' : 'Static Route',
+                            'target' => $d['dst-address'] ?? '—',
+                            'gateway' => $d['gateway'] ?? ($d['immediate-gw'] ?? '—'),
+                            'interface' => $d['routing-table'] ?? ($d['routing-mark'] ?? 'main'),
+                            'comment' => $d['comment'] ?? '—',
+                            'status' => ($d['active'] ?? 'true') === 'true' ? 'active' : 'inactive',
+                        ];
+                    }
+                    break;
+
+                case 'logs':
+                    $this->writeCommand('/log/print');
+                    foreach (array_slice(array_reverse($this->extractReRows($this->readAll(), 400)), 0, 100) as $d) {
+                        $topics = strtolower((string) ($d['topics'] ?? 'info'));
+                        $level = str_contains($topics, 'error') || str_contains($topics, 'critical')
+                            ? 'error'
+                            : (str_contains($topics, 'warning') ? 'warning' : 'info');
+                        $data[] = [
+                            'time' => $d['time'] ?? '—',
+                            'level' => $level,
+                            'topics' => $d['topics'] ?? 'system',
+                            'message' => $d['message'] ?? '',
+                        ];
+                    }
+                    break;
+
+                default:
+                    return ['success' => false, 'message' => 'Unsupported panel requested.', 'data' => []];
+            }
+
+            return ['success' => true, 'data' => $data];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Execute a strictly allowlisted diagnostic command against RouterOS API.
+     */
+    public function executeAllowlistedTerminal(TenantRouter $router, string $rawCommand): array
+    {
+        $command = trim($rawCommand);
+        $allowlist = array_keys(config('network.mikrotik_terminal.allowlist', []));
+        $maxLines = (int) config('network.mikrotik_terminal.max_output_lines', 100);
+        $maxBytes = (int) config('network.mikrotik_terminal.max_output_bytes', 32768);
+        $timeout = (int) config('network.mikrotik_terminal.timeout_seconds', 5);
+
+        if (str_starts_with($command, '/ping ')) {
+            if (!in_array('/ping', $allowlist, true)) {
+                return ['success' => false, 'message' => 'Ping command is disabled by allowlist policy.'];
+            }
+            $target = trim(substr($command, 6));
+            if (!filter_var($target, FILTER_VALIDATE_IP)) {
+                return ['success' => false, 'message' => 'Ping command requires a valid IPv4/IPv6 address.'];
+            }
+            $pingResult = $this->pingHost($router, $target, 4);
+            $output = implode("\n", $pingResult['lines'] ?? [])
+                . "\n--- {$target} ping statistics ---\n"
+                . "sent={$pingResult['sent']} received={$pingResult['received']} loss={$pingResult['loss_percent']}% avg={$pingResult['rtt_avg']}";
+
+            return ['success' => (bool) ($pingResult['success'] ?? false), 'output' => $output];
+        }
+
+        if (!in_array($command, $allowlist, true) || $command === '/ping') {
+            return ['success' => false, 'message' => 'Command is not in the configured diagnostic allowlist.'];
+        }
+
+        if (!$this->connectRouter($router, $timeout)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'Unable to connect to RouterOS API.'];
+        }
+
+        try {
+            $this->writeCommand($command);
+            $rows = $this->extractReRows($this->readAll(), $maxLines);
+            if ($rows === []) {
+                return ['success' => true, 'output' => '(empty response)'];
+            }
+
+            $lines = [];
+            foreach ($rows as $idx => $row) {
+                $pairs = [];
+                foreach ($row as $k => $v) {
+                    $pairs[] = "{$k}={$v}";
+                }
+                $lines[] = sprintf('[%d] %s', $idx, implode('  ', $pairs));
+                if (count($lines) >= $maxLines) {
+                    break;
+                }
+            }
+
+            $output = implode("\n", $lines);
+            if (strlen($output) > $maxBytes) {
+                $output = substr($output, 0, $maxBytes) . "\n... (output truncated)";
+            }
+
+            return ['success' => true, 'output' => $output];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Trigger a RouterOS binary backup save on the device.
+     */
+    public function createBackup(TenantRouter $router): array
+    {
+        if (!$this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection unavailable.'];
+        }
+
+        $backupName = 'somitysoft-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', $router->name) . '-' . now()->format('Ymd-His');
+        try {
+            $this->writeCommand('/system/backup/save', ['=name=' . $backupName]);
+            $rows = $this->readAll();
+            foreach ($rows as $row) {
+                if (isset($row['!trap'])) {
+                    return ['success' => false, 'message' => $row['!trap']['message'] ?? 'RouterOS backup failed.'];
+                }
+            }
+
+            return [
+                'success' => true,
+                'filename' => $backupName . '.backup',
+                'message' => "Backup '{$backupName}.backup' saved on router storage.",
+            ];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Generate a clean RouterOS configuration export script from live API state or router setup.
+     */
+    public function exportConfiguration(TenantRouter $router): array
+    {
+        $sections = [
+            '# DeepTouch ISP-ERP Router Configuration Snapshot',
+            '# Router: ' . $router->name . ' (' . $router->ip_address . ')',
+            '# Exported At: ' . now()->toIso8601String(),
+            '',
+        ];
+
+        if (!$this->connectRouter($router, 4)) {
+            return [
+                'success' => false,
+                'message' => $this->getLastError() ?: 'RouterOS API connection unavailable.',
+                'content' => '',
+            ];
+        }
+
+        try {
+            $this->writeCommand('/system/identity/print');
+            $identity = $this->firstReRow($this->readAll());
+            if (!empty($identity['name'])) {
+                $sections[] = '/system identity set name="' . addslashes($identity['name']) . '"';
+            }
+
+            $this->writeCommand('/ip/address/print');
+            $addresses = $this->extractReRows($this->readAll(), 200);
+            if ($addresses !== []) {
+                $sections[] = "\n# IP Addresses";
+                foreach ($addresses as $addr) {
+                    if (($addr['dynamic'] ?? 'false') === 'true') {
+                        continue;
+                    }
+                    $sections[] = sprintf(
+                        '/ip address add address=%s interface="%s"%s',
+                        $addr['address'] ?? '',
+                        addslashes($addr['interface'] ?? ''),
+                        !empty($addr['comment']) ? ' comment="' . addslashes($addr['comment']) . '"' : ''
+                    );
+                }
+            }
+
+            $this->writeCommand('/ip/route/print');
+            $routes = $this->extractReRows($this->readAll(), 200);
+            if ($routes !== []) {
+                $sections[] = "\n# Static Routes";
+                foreach ($routes as $route) {
+                    if (($route['dynamic'] ?? 'false') === 'true' || ($route['connect'] ?? 'false') === 'true') {
+                        continue;
+                    }
+                    $sections[] = sprintf(
+                        '/ip route add dst-address=%s gateway=%s distance=%s',
+                        $route['dst-address'] ?? '0.0.0.0/0',
+                        $route['gateway'] ?? '',
+                        $route['distance'] ?? '1'
+                    );
+                }
+            }
+
+            $this->writeCommand('/ppp/profile/print');
+            $profiles = $this->extractReRows($this->readAll(), 200);
+            if ($profiles !== []) {
+                $sections[] = "\n# PPP Profiles";
+                foreach ($profiles as $profile) {
+                    if (($profile['default'] ?? 'false') === 'true') {
+                        continue;
+                    }
+                    $sections[] = sprintf(
+                        '/ppp profile add name="%s"%s',
+                        addslashes($profile['name'] ?? 'profile'),
+                        !empty($profile['rate-limit']) ? ' rate-limit="' . addslashes($profile['rate-limit']) . '"' : ''
+                    );
+                }
+            }
+
+            return [
+                'success' => true,
+                'content' => implode("\n", $sections) . "\n",
+            ];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Shutdown router safely via RouterOS API.
+     */
+    public function shutdown(TenantRouter $router): bool
+    {
+        if (!$this->connectRouter($router, 4)) {
+            return false;
+        }
+
+        try {
+            $this->writeCommand('/system/shutdown');
+            $this->writeCommand('/system/script/add', [
+                '=name=__shutdown_trigger',
+                '=source=/system shutdown',
+                '=policy=reboot,read,write,policy,test',
+            ]);
+            $this->writeCommand('/system/script/run', ['=.id=__shutdown_trigger']);
+            $this->disconnect();
+            return true;
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+            $this->disconnect();
+            return false;
+        }
     }
 }
