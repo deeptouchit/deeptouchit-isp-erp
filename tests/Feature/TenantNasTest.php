@@ -72,7 +72,7 @@ class TenantNasTest extends TestCase
         $response = $this->actingAs($this->tenantAdmin)->get(route('tenant.network.nas'));
 
         $response->assertStatus(200);
-        $response->assertSee(__('NAS / Network Access Servers'));
+        $response->assertSee(__('NAS & RADIUS Clients'));
         $response->assertSee('CORE-BRAS-01');
         $response->assertSee('103.150.10.1');
         $response->assertSee('MikroTik RouterOS');
