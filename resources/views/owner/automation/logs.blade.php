@@ -24,7 +24,7 @@
     <x-owner.table-shell :has-rows="$logs->isNotEmpty()" empty-title="No automation logs found" empty-message="No automation execution records match the current filters." empty-icon="fa-list-check">
         <x-slot:head>
             <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                <th class="w-10 text-center">#</th><th class="w-36 text-center">Timestamp</th><th class="min-w-[220px] text-center">Task Name</th><th class="min-w-[150px] text-center">Trigger</th><th class="w-24 text-center no-sort">Status</th><th class="w-24 text-center">Duration</th><th class="min-w-[260px] text-center">Summary</th>
+                <th class="w-10 text-center">#</th><th class="w-36 text-center">Timestamp</th><th class="min-w-[220px] text-center">Task Name</th><th class="min-w-[150px] text-center">Trigger</th><th class="w-24 text-center no-sort">Status</th><th class="w-24 text-center">Duration</th><th class="w-[180px] text-center">Summary</th>
             </tr>
         </x-slot:head>
         <x-slot:body>
@@ -36,7 +36,7 @@
                     <td class="min-w-[150px] text-center text-slate-600">{{ $log->triggered_by }}</td>
                     <td class="w-24 text-center"><span class="inline-flex min-w-[62px] justify-center px-2 py-0.5 rounded-md text-[10px] font-bold {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($log->status === 'warning' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">{{ strtoupper($log->status) }}</span></td>
                     <td class="w-24 text-right font-mono text-slate-500">{{ $log->duration_ms }} ms</td>
-                    <td class="min-w-[260px] max-w-[420px] text-left truncate text-slate-700" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
+                    <td class="w-[180px] max-w-[300px] text-left truncate text-slate-700" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
                 </tr>
             @endforeach
         </x-slot:body>
