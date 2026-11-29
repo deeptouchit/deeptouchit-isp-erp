@@ -92,14 +92,11 @@
                 <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">
                     <i class="fas fa-network-wired"></i>
                 </div>
-                <div>
-                    <h3 class="font-bold text-slate-900 text-xs">Payment Gateway Webhook / IPN Endpoints (Tenant-Isolated & HMAC Verified)</h3>
-                    <p class="text-[10.5px] text-slate-500">Provide these URLs in payment gateway developer dashboards</p>
-                </div>
+                <h3 class="font-bold text-slate-900 text-xs">Payment Gateway Webhook / IPN Endpoints</h3>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="space-y-3 text-xs">
             <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
                 <div class="flex items-center justify-between">
                     <span class="font-bold text-slate-700 text-[11px] flex items-center gap-1.5">
