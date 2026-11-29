@@ -27,7 +27,7 @@
             @foreach($logs as $log)
                 <tr>
                     <td class="w-10 text-center font-mono text-slate-500">{{ ($logs->firstItem() ?? 1) + $loop->index }}</td>
-                    <td class="w-36 text-center text-slate-500">{{ $log->created_at?->format('d M, Y h:i A') ?: '—' }}</td>
+                    <td class="w-36 text-center text-slate-500">{{ $log->created_at ? platform_date($log->created_at, true) : '—' }}</td>
                     <td class="min-w-[220px] text-left font-bold text-slate-800">{{ $log->task_name }}</td>
                     <td class="min-w-[150px] text-center text-slate-600">{{ $log->triggered_by }}</td>
                     <td class="w-24 text-center"><span class="inline-flex min-w-[62px] justify-center px-2 py-0.5 rounded-md text-[10px] font-bold {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($log->status === 'warning' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">{{ strtoupper($log->status) }}</span></td>

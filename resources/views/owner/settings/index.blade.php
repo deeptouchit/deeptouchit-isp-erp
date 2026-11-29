@@ -14,10 +14,18 @@
 
 
     <!-- Main Settings Form -->
-    <form action="{{ route('owner.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    <form action="{{ route($section === 'localization' ? 'owner.settings.localization.update' : 'owner.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
         @csrf
+        @if ($section === 'localization' && $errors->any())
+            <ul role="alert" class="list-disc rounded-md border border-rose-200 bg-rose-50 py-2 pl-7 text-xs text-rose-800">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        @endif
         <input type="hidden" name="group" value="general">
 
+        @if ($section !== 'localization')
         <!-- TAB 1: Logo & Branding -->
         <div x-show="activeTab === 'branding'" class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -114,6 +122,7 @@
             </div>
         </div>
 
+        @else
         <!-- TAB 2: Date, Time & Currency -->
         <div x-show="activeTab === 'localization'" class="space-y-4" x-cloak>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -230,6 +239,8 @@
             </div>
         </div>
 
+        @endif
+        @if ($section !== 'localization')
         <!-- TAB 3: Footer & Development Credits -->
         <div x-show="activeTab === 'footer'" class="space-y-4" x-cloak>
             <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
@@ -431,11 +442,12 @@
             </div>
         </div>
 
+        @endif
         <!-- Global Submit Button -->
         <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200/80 shadow-xs">
             <span class="text-[11px] text-slate-500">
                 <i class="fas fa-info-circle text-blue-500 mr-1"></i>
-                All settings updates take effect immediately platform-wide.
+                {{ __('Changes apply where the platform settings are used.') }}
             </span>
             <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
                 <i class="fas fa-save text-[11px]"></i>

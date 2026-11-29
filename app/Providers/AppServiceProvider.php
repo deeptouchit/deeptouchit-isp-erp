@@ -41,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
         try {
             if (Schema::hasTable('settings')) {
                 $timezone = Setting::get('app_timezone');
-                if ($timezone) {
+                if (is_string($timezone) && in_array($timezone, timezone_identifiers_list(), true)) {
                     config(['app.timezone' => $timezone]);
                     date_default_timezone_set($timezone);
                 }
@@ -90,41 +90,8 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // 3. Custom Blade directive for unified dynamic currency formatting
-        Blade::directive('currency', function ($expression) {
-            return "<?php 
-                \$currSym = \$currencySymbol ?? '৳';
-                \$currPos = \$currencyPosition ?? 'left';
-                \$currDec = \$currencyDecimals ?? 2;
-                \$thSep = \$thousandSeparator ?? ',';
-                \$decSep = \$decimalSeparator ?? '.';
-                \$_val = ($expression);
-                \$amt = is_numeric(\$_val) ? number_format((float)\$_val, \$currDec, \$decSep, \$thSep) : \$_val;
-                echo (\$currPos === 'right') ? (\$amt . '&nbsp;' . \$currSym) : (\$currSym . '&nbsp;' . \$amt);
-            ?>";
-        });
-
-        // 4. Custom Blade directive for date formatting from settings
-        Blade::directive('date', function ($expression) {
-            return "<?php 
-                \$_rawDt = ($expression);
-                if (\$_rawDt) {
-                    \$dFmt = \$globalSettings['date_format'] ?? 'd M Y';
-                    echo \Carbon\Carbon::parse(\$_rawDt)->format(\$dFmt);
-                }
-            ?>";
-        });
-
-        // 5. Custom Blade directive for datetime formatting from settings
-        Blade::directive('datetime', function ($expression) {
-            return "<?php 
-                \$_rawDt = ($expression);
-                if (\$_rawDt) {
-                    \$dFmt = \$globalSettings['date_format'] ?? 'd M Y';
-                    \$tFmt = \$globalSettings['time_format'] ?? 'h:i A';
-                    echo \Carbon\Carbon::parse(\$_rawDt)->format(\$dFmt . ' ' . \$tFmt);
-                }
-            ?>";
-        });
+        Blade::directive('currency', fn ($expression) => "<?php echo e(currency({$expression})); ?>");
+        Blade::directive('date', fn ($expression) => "<?php echo e(platform_date({$expression})); ?>");
+        Blade::directive('datetime', fn ($expression) => "<?php echo e(platform_date({$expression}, true)); ?>");
     }
 }

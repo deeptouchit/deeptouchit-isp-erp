@@ -112,7 +112,7 @@
                         </td>
                         <td class="text-center font-mono text-slate-600">{{ $log->ip_address ?: 'Unknown' }}</td>
                         <td class="text-center text-slate-400 font-mono">
-                            {{ $log->created_at ? $log->created_at->format('d M, h:i A') : '—' }}
+                            {{ $log->created_at ? platform_date($log->created_at, true) : '—' }}
                         </td>
                     </tr>
                     @endforeach

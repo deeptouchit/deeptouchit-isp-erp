@@ -5,10 +5,37 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class OwnerSettingController extends Controller
 {
+    private const LOCALIZATION_RULES = [
+        'app_timezone' => ['required', 'timezone'],
+        'app_locale' => ['required', 'in:en,bn'],
+        'date_format' => ['required', 'in:d M Y,d/m/Y,Y-m-d,"M d, Y",d-m-Y'],
+        'time_format' => ['required', 'in:h:i A,H:i,h:i:s A'],
+        'currency_code' => ['required', 'regex:/\A[A-Z]{3}\z/'],
+        'currency_symbol' => ['required', 'string', 'max:12', 'not_regex:/[\p{C}<>]/u'],
+        'currency_position' => ['required', 'in:left,right'],
+        'currency_decimals' => ['required', 'integer', 'in:0,2'],
+        'thousand_separator' => ['required', 'in:",",.,space', 'different:decimal_separator'],
+        'decimal_separator' => ['required', 'in:",",.'],
+    ];
+
+    public function updateLocalization(Request $request)
+    {
+        $values = $request->validate(self::LOCALIZATION_RULES);
+
+        DB::transaction(function () use ($values): void {
+            foreach ($values as $key => $value) {
+                Setting::set($key, (string) $value, 'localization', null);
+            }
+        });
+
+        return redirect()->route('owner.settings.localization')->with('success', __('Localization settings saved.'));
+    }
+
     public function index(string $section = 'branding')
     {
         $sections = ['branding', 'localization', 'footer', 'saas_policy', 'support', 'system_notice'];
@@ -31,7 +58,7 @@ class OwnerSettingController extends Controller
             'app_login_banner' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
         ]);
         $group = $request->input('group', 'general');
-        $inputs = $request->except(['_token', 'group', 'app_logo', 'app_favicon', 'app_login_banner']);
+        $inputs = $request->except(['_token', 'group', 'app_logo', 'app_favicon', 'app_login_banner', ...array_keys(self::LOCALIZATION_RULES)]);
 
         // Checkbox keys to ensure 0 is saved when unchecked
         $checkboxKeys = [

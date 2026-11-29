@@ -1,6 +1,23 @@
 <?php
 
 use App\Models\Setting;
+use Carbon\CarbonImmutable;
+
+if (! function_exists('platform_date')) {
+    function platform_date(mixed $value, bool $withTime = false): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        $format = Setting::get('date_format', 'd M Y');
+        if ($withTime) {
+            $format .= ' '.Setting::get('time_format', 'h:i A');
+        }
+
+        return CarbonImmutable::parse($value)->setTimezone(config('app.timezone'))->format($format);
+    }
+}
 
 if (! function_exists('currency')) {
     /**

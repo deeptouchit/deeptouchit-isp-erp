@@ -310,6 +310,8 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/settings/support', [OwnerSettingController::class, 'index'])->defaults('section', 'support')->name('settings.support');
         Route::get('/settings/system-notice', [OwnerSettingController::class, 'index'])->defaults('section', 'system_notice')->name('settings.system-notice');
         Route::post('/settings', [OwnerSettingController::class, 'update'])->name('settings.update');
+        Route::post('/settings/localization', [OwnerSettingController::class, 'updateLocalization'])
+            ->middleware('owner.capability:settings.manage')->name('settings.localization.update');
 
         // 16. System Cache, Diagnostic Commands & Storage Logs
         Route::get('/cache-management', [OwnerSystemToolsController::class, 'cacheIndex'])
