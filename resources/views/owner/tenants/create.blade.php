@@ -118,9 +118,9 @@
                         </select>
                     </div>
 
-                    <div class="flex items-center min-h-[34px] border border-slate-200 bg-slate-50 p-3 rounded-lg">
-                        <div class="w-full">
-                            <span class="block text-[11px] font-semibold text-slate-600 mb-1">SMS Service</span>
+                    <div>
+                        <span class="block text-[11px] font-semibold text-slate-600 mb-1">SMS Service</span>
+                        <div class="flex items-center h-[34px] border border-slate-200 bg-slate-50 px-3 rounded-lg">
                             <label for="platform_sms_enabled" class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                                 <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled')) class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                 <span>Enable platform SMS service</span>
