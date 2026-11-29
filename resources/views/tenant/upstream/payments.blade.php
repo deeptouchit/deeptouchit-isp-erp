@@ -29,19 +29,6 @@
                 <span>{{ __('Disburse Payment') }}</span>
             </button>
 
-            <a href="{{ route('tenant.upstream.invoices') }}"
-               class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
-               title="{{ __('Carrier Bills') }}">
-                <i class="fas fa-file-invoice-dollar text-[11px] text-slate-500"></i>
-                <span>{{ __('Carrier Bills') }}</span>
-            </a>
-
-            <a href="{{ route('tenant.upstream.index') }}"
-               class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
-               title="{{ __('Carriers & Links') }}">
-                <i class="fas fa-tower-broadcast text-[11px] text-slate-500"></i>
-                <span>{{ __('Carriers & Links') }}</span>
-            </a>
         </div>
     </div>
 
