@@ -14,24 +14,6 @@
     <span class="sr-only">SaaS Automation</span>
 
 
-    <!-- Page-specific automation actions; page title is provided by the global Owner header. -->
-    <div class="flex justify-end items-center gap-2 flex-wrap">
-            <form action="{{ route('owner.automation.dispatch', 'heartbeat_now') }}" method="POST">
-                @csrf
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1.5 shadow-2xs">
-                    <i class="fas fa-heartbeat text-rose-500 text-[11px]"></i>
-                    <span>Ping Heartbeat</span>
-                </button>
-            </form>
-            <form action="{{ route('owner.automation.dispatch', 'full_engine') }}" method="POST" onsubmit="return confirm('Run Master Billing Engine right now?');">
-                @csrf
-                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
-                    <i class="fas fa-bolt text-[11px]"></i>
-                    <span>Run Master Engine</span>
-                </button>
-            </form>
-    </div>
-
     <!-- Global KPI Cards -->
     <div class="owner-kpi-grid">
         <x-owner.kpi-card title="Pending Jobs" :value="number_format($queueHealth['pending_jobs'])" icon="fa-layer-group" theme="blue" :meta="$queueHealth['worker_status']" />
@@ -66,12 +48,13 @@
                     </h3>
                 </div>
             </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+                <form action="{{ route('owner.automation.dispatch', 'heartbeat_now') }}" method="POST">@csrf<button type="submit" class="h-[32px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] inline-flex items-center gap-1.5"><i class="fas fa-heartbeat text-rose-500"></i><span>Ping Heartbeat</span></button></form>
+                <form action="{{ route('owner.automation.dispatch', 'full_engine') }}" method="POST" onsubmit="return confirm('Run Master Billing Engine right now?');">@csrf<button type="submit" class="h-[32px] px-2.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[10px] inline-flex items-center gap-1.5"><i class="fas fa-bolt"></i><span>Run Master Engine</span></button></form>
+            </div>
         </div>
 
         <div class="space-y-3">
-            <div class="text-[10px] text-slate-500 font-mono">
-                Last Heartbeat: {{ $heartbeatCarbon ? $heartbeatCarbon->format('d M, Y h:i:s A') . ' (' . $heartbeatCarbon->diffForHumans() . ')' : 'No heartbeats recorded yet' }}
-            </div>
             <!-- Host Crontab Command -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-semibold text-slate-700 block">1. Server Crontab Setup Command (Runs once per minute):</label>
