@@ -214,6 +214,40 @@ class TenantBillingArchitectureTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_tenant_payment_history_excludes_reseller_wallet_checkouts(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'Wallet Filter ISP',
+            'company_name' => 'Wallet Filter ISP',
+            'slug' => 'wallet-filter-isp',
+            'status' => 'active',
+        ]);
+        $user = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Wallet Filter Admin',
+            'email' => 'wallet-filter@example.com',
+            'password' => bcrypt('password'),
+            'role' => 'isp_admin',
+            'status' => 'active',
+        ]);
+
+        PaymentTransaction::create([
+            'tenant_id' => $tenant->id,
+            'payment_method' => 'reseller_wallet',
+            'gateway' => 'reseller_wallet',
+            'transaction_reference' => 'TRX-WALLET-10',
+            'amount' => 1000,
+            'currency' => 'BDT',
+            'status' => PaymentTransaction::STATUS_PENDING,
+            'initiated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tenant.billing.payments'));
+
+        $response->assertOk()
+            ->assertDontSee('TRX-WALLET-10');
+    }
+
     public function test_real_database_backup_generation(): void
     {
         $owner = User::create([

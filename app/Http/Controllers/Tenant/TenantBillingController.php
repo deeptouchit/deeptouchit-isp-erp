@@ -195,7 +195,9 @@ class TenantBillingController extends Controller
             $perPage = 15;
         }
 
-        $query = $tenant->payments()->with('invoice');
+        $query = $tenant->payments()
+            ->withoutWalletCheckouts()
+            ->with('invoice');
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -226,7 +228,7 @@ class TenantBillingController extends Controller
         $payments = $query->latest('id')->paginate($perPage)->withQueryString();
 
         // 6 KPI Financial Summary Metrics
-        $baseQuery = $tenant->payments();
+        $baseQuery = $tenant->payments()->withoutWalletCheckouts();
         $totalTransactionsCount = (clone $baseQuery)->count();
         $totalPaidAmount = (float) (clone $baseQuery)->sum('amount');
         $bkashCount = (clone $baseQuery)->where('payment_method', 'bkash')->count();
