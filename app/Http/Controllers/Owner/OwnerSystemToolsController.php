@@ -17,9 +17,9 @@ class OwnerSystemToolsController extends Controller
         'application' => 'cache:clear',
     ];
 
-    public function cacheIndex()
+    public function cacheIndex(Request $request)
     {
-        return view('owner.system-tools.cache');
+        return view('owner.system-tools.cache', $this->terminalViewData($request));
     }
 
     public function clearCache(Request $request)
@@ -37,30 +37,7 @@ class OwnerSystemToolsController extends Controller
 
     public function terminalIndex(Request $request)
     {
-        $logs = $this->availableLogs();
-        $selectedLog = $request->query('log', $logs[0] ?? null);
-        if ($selectedLog && ! in_array($selectedLog, $logs, true)) {
-            $selectedLog = $logs[0] ?? null;
-        }
-
-        $path = $selectedLog ? storage_path('logs/'.$selectedLog) : null;
-        $contents = $path && File::exists($path)
-            ? implode("\n", array_slice(file($path, FILE_IGNORE_NEW_LINES), -250))
-            : '';
-        $logMeta = $path && File::exists($path) ? [
-            'size' => File::size($path),
-            'modified_at' => File::lastModified($path),
-        ] : null;
-
-        return view('owner.system-tools.terminal', [
-            'logs' => $logs,
-            'selectedLog' => $selectedLog,
-            'logContents' => $contents,
-            'logMeta' => $logMeta,
-            'diagnosticCommands' => $this->diagnosticCommands(),
-            'commandOutput' => session('command_output'),
-            'lastCommand' => session('last_command'),
-        ]);
+        return redirect()->route('owner.cache-management.index', $request->query());
     }
 
     public function runDiagnostic(Request $request)
@@ -75,7 +52,7 @@ class OwnerSystemToolsController extends Controller
                 ->with('terminal_error', "Command '{$commandName}' is not available or approved.");
         }
         Artisan::call($commandName);
-        return back()
+        return redirect()->route('owner.cache-management.index')
             ->with('command_output', Artisan::output())
             ->with('last_command', $command)
             ->with('success', 'Diagnostic command completed.');
@@ -87,7 +64,7 @@ class OwnerSystemToolsController extends Controller
         $path = storage_path('logs/'.$validated['log']);
         abort_unless(File::exists($path) && File::isFile($path), 404);
         File::put($path, '');
-        return back()->with('success', 'Selected storage log cleared successfully.');
+        return redirect()->route('owner.cache-management.index')->with('success', 'Selected storage log cleared successfully.');
     }
 
     private function availableLogs(): array
@@ -95,6 +72,24 @@ class OwnerSystemToolsController extends Controller
         $directory = storage_path('logs');
         if (!File::isDirectory($directory)) return [];
         return collect(File::files($directory))->filter(fn ($file) => str_ends_with($file->getFilename(), '.log'))->map(fn ($file) => $file->getFilename())->sort()->values()->all();
+    }
+
+    private function terminalViewData(Request $request): array
+    {
+        $logs = $this->availableLogs();
+        $selectedLog = $request->query('log', $logs[0] ?? null);
+        if ($selectedLog && ! in_array($selectedLog, $logs, true)) $selectedLog = $logs[0] ?? null;
+        $path = $selectedLog ? storage_path('logs/'.$selectedLog) : null;
+
+        return [
+            'logs' => $logs,
+            'selectedLog' => $selectedLog,
+            'logContents' => $path && File::exists($path) ? implode("\n", array_slice(file($path, FILE_IGNORE_NEW_LINES), -250)) : '',
+            'logMeta' => $path && File::exists($path) ? ['size' => File::size($path), 'modified_at' => File::lastModified($path)] : null,
+            'diagnosticCommands' => $this->diagnosticCommands(),
+            'commandOutput' => session('command_output'),
+            'lastCommand' => session('last_command'),
+        ];
     }
 
     private function diagnosticCommands(): array

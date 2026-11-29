@@ -346,16 +346,10 @@
                      Backup Archives
                 </a>
                 <a href="{{ route('owner.cache-management.index') }}"
-                   x-show="!filterQuery || 'cache management clear application config route view event'.includes(filterQuery.toLowerCase())"
+                   x-show="!filterQuery || 'cache management terminal artisan commands storage logs clear application config route view event'.includes(filterQuery.toLowerCase())"
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.cache-management*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Cache Management
                 </a>
-                <a href="{{ route('owner.terminal-logs.index') }}"
-                   x-show="!filterQuery || 'terminal commands storage logs diagnostics system logs'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.terminal-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Terminal & Storage Logs
-                </a>
-
             </div>
         </div>
 
