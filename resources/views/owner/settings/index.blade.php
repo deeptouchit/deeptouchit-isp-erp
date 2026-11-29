@@ -23,7 +23,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 
                 <!-- Logo & Assets Upload Card -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 lg:col-span-1">
+                <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100 lg:col-span-1">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <i class="fas fa-image text-blue-600"></i>
@@ -72,7 +72,7 @@
                 </div>
 
                 <!-- Brand Details & Typography -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 lg:col-span-2">
+                <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100 lg:col-span-2">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <i class="fas fa-id-card text-indigo-600"></i>
@@ -119,7 +119,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 
                 <!-- Date & Time Formats -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+                <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <i class="fas fa-clock text-blue-600"></i>
@@ -169,7 +169,7 @@
                 </div>
 
                 <!-- Currency & Financial Formatting -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+                <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                     <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                         <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <i class="fas fa-coins text-amber-500"></i>
@@ -232,7 +232,7 @@
 
         <!-- TAB 3: Footer & Development Credits -->
         <div x-show="activeTab === 'footer'" class="space-y-4" x-cloak>
-            <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+            <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-copyright text-blue-600"></i>
@@ -281,7 +281,7 @@
 
         <!-- TAB 4: SaaS Trial & Subscription Policies -->
         <div x-show="activeTab === 'saas_policy'" class="space-y-4" x-cloak>
-            <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+            <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-hand-holding-usd text-emerald-600"></i>
@@ -339,7 +339,7 @@
 
         <!-- TAB 5: Helpdesk & Support Contacts -->
         <div x-show="activeTab === 'support'" class="space-y-4" x-cloak>
-            <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+            <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-headset text-indigo-600"></i>
@@ -386,7 +386,7 @@
 
         <!-- TAB 6: Maintenance & System Broadcast -->
         <div x-show="activeTab === 'system_notice'" class="space-y-4" x-cloak>
-            <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+            <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-bullhorn text-rose-600"></i>
@@ -432,7 +432,7 @@
         </div>
 
         <!-- Global Submit Button -->
-        <div class="flex items-center justify-between bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200/80 shadow-xs">
             <span class="text-[11px] text-slate-500">
                 <i class="fas fa-info-circle text-blue-500 mr-1"></i>
                 All settings updates take effect immediately platform-wide.
