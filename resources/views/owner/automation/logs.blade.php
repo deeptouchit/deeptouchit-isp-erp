@@ -22,11 +22,7 @@
     </x-owner.filter-toolbar>
 
     <x-owner.table-shell :has-rows="$logs->isNotEmpty()" empty-title="No automation logs found" empty-message="No automation execution records match the current filters." empty-icon="fa-list-check">
-        <x-slot:head>
-            <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                <th class="w-10 text-center">#</th><th class="w-36 text-center">Timestamp</th><th class="min-w-[220px] text-center">Task Name</th><th class="min-w-[150px] text-center">Trigger</th><th class="w-24 text-center no-sort">Status</th><th class="w-24 text-center">Duration</th><th class="w-[180px] text-center">Summary</th>
-            </tr>
-        </x-slot:head>
+        <x-slot:head><tr><th class="w-10 text-center">#</th><th class="w-36 text-center">Timestamp</th><th class="min-w-[220px] text-center">Task Name</th><th class="min-w-[150px] text-center">Trigger</th><th class="w-24 text-center no-sort">Status</th><th class="w-24 text-center">Duration</th><th class="w-[180px] text-center">Summary</th></tr></x-slot:head>
         <x-slot:body>
             @foreach($logs as $log)
                 <tr>
@@ -40,20 +36,7 @@
                 </tr>
             @endforeach
         </x-slot:body>
-        <x-slot:pagination>
-            <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <span class="text-[11px] text-slate-600 whitespace-nowrap">Showing <strong class="font-semibold text-slate-800">{{ $logs->firstItem() ?? 0 }}</strong> to <strong class="font-semibold text-slate-800">{{ $logs->lastItem() ?? 0 }}</strong> of <strong class="font-semibold text-slate-800">{{ $logs->total() }}</strong> results</span>
-                @if($logs->hasPages())
-                    <nav aria-label="Automation logs pagination" class="flex items-center gap-1">
-                        @if($logs->onFirstPage())<span aria-disabled="true" class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2 text-[11px] text-slate-300"><i class="fas fa-chevron-left"></i></span>@else<a href="{{ $logs->previousPageUrl() }}" class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-600 hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-700" aria-label="Previous page"><i class="fas fa-chevron-left"></i></a>@endif
-                        @foreach($logs->getUrlRange(max(1, $logs->currentPage() - 2), min($logs->lastPage(), $logs->currentPage() + 2)) as $page => $url)
-                            @if($page == $logs->currentPage())<span aria-current="page" class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-cyan-600 bg-cyan-600 px-2 text-[11px] font-semibold text-white">{{ $page }}</span>@else<a href="{{ $url }}" class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-600 hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-700">{{ $page }}</a>@endif
-                        @endforeach
-                        @if($logs->hasMorePages())<a href="{{ $logs->nextPageUrl() }}" class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-600 hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-700" aria-label="Next page"><i class="fas fa-chevron-right"></i></a>@else<span aria-disabled="true" class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2 text-[11px] text-slate-300"><i class="fas fa-chevron-right"></i></span>@endif
-                    </nav>
-                @endif
-            </div>
-        </x-slot:pagination>
+        <x-slot:pagination>@if($logs->hasPages()){{ $logs->links() }}@endif</x-slot:pagination>
     </x-owner.table-shell>
 </div>
 @endsection
