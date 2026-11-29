@@ -45,7 +45,8 @@ class SmsService
         $apiSecret = $gatewayCredentials['api_secret'] ?? ($settings['sms_api_secret'] ?? '');
 
         $responseBody = '';
-        $isSuccess = false;
+        $status = 'pending';
+        $httpStatus = 0;
 
         try {
             switch ($provider) {
@@ -67,7 +68,8 @@ class SmsService
                     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
                     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
                     curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-                    $responseBody = curl_exec($ch);
+                    $responseBody = (string) curl_exec($ch);
+                    $httpStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                     $curlError = curl_error($ch);
                     curl_close($ch);
 
@@ -75,16 +77,6 @@ class SmsService
                         throw new \Exception("cURL Error: " . $curlError);
                     }
 
-                    // BulkSMS BD response code 202 is success
-                    $resJson = json_decode($responseBody, true);
-                    if (is_array($resJson) && isset($resJson['response_code']) && (int)$resJson['response_code'] === 202) {
-                        $isSuccess = true;
-                    } elseif (is_string($responseBody) && str_contains(strtolower($responseBody), 'success')) {
-                        $isSuccess = true;
-                    } elseif (empty($apiKey)) {
-                        $isSuccess = false;
-                        $responseBody = 'SMS API key is not configured.';
-                    }
                     break;
 
                 case 'greenweb':
@@ -95,7 +87,7 @@ class SmsService
                         'message' => $message,
                     ]);
                     $responseBody = $response->body();
-                    $isSuccess = str_contains($responseBody, 'Ok') || str_contains($responseBody, '100');
+                    $httpStatus = $response->status();
                     break;
 
                 case 'mim_sms':
@@ -108,7 +100,7 @@ class SmsService
                         'msg' => $message,
                     ]);
                     $responseBody = $response->body();
-                    $isSuccess = str_contains(strtolower($responseBody), 'success') || str_contains($responseBody, '200');
+                    $httpStatus = $response->status();
                     break;
 
                 case 'onnorokom':
@@ -121,7 +113,7 @@ class SmsService
                         'message' => $message,
                     ]);
                     $responseBody = $response->body();
-                    $isSuccess = $response->successful();
+                    $httpStatus = $response->status();
                     break;
 
                 case 'elitbuzz':
@@ -134,7 +126,7 @@ class SmsService
                         'msg' => $message,
                     ]);
                     $responseBody = $response->body();
-                    $isSuccess = $response->successful();
+                    $httpStatus = $response->status();
                     break;
 
                 case 'custom_http':
@@ -148,17 +140,27 @@ class SmsService
                         );
                         $response = Http::timeout(15)->get($parsedUrl);
                         $responseBody = $response->body();
-                        $isSuccess = $response->successful();
+                        $httpStatus = $response->status();
                     } else {
                         $responseBody = 'Custom SMS provider URL is not configured.';
-                        $isSuccess = false;
+                        $status = 'failed';
                     }
                     break;
             }
         } catch (\Throwable $e) {
-            $responseBody = $e->getMessage();
-            $isSuccess = false;
+            $responseBody = 'SMS gateway request could not be confirmed.';
         }
+
+        if ($httpStatus >= 400 && $httpStatus < 500 && $httpStatus !== 408) {
+            $status = 'failed';
+        } elseif ($provider === 'bulksmsbd' && $httpStatus >= 200 && $httpStatus < 300) {
+            $payload = json_decode($responseBody, true);
+            $code = is_array($payload) ? ($payload['response_code'] ?? null) : null;
+            if (in_array($code, [202, '202'], true)) {
+                $status = 'sent';
+            }
+        }
+        $isSuccess = $status === 'sent';
 
         $latency = round((microtime(true) - $startTime) * 1000);
         $msgLength = mb_strlen($message);
@@ -172,7 +174,7 @@ class SmsService
                 $message,
                 'system_sms',
                 $gateway?->name ?: strtoupper(str_replace('_', ' ', $provider)),
-                $isSuccess ? 'sent' : 'failed',
+                $status,
                 (float) ($gateway?->rate_per_part ?? ($settings['sms_rate_per_part'] ?? 0)),
                 $responseBody,
                 $isSuccess ? null : $responseBody,
@@ -189,6 +191,7 @@ class SmsService
 
         return [
             'success' => $isSuccess,
+            'status' => $status,
             'response' => $responseBody,
             'latency' => $latency,
             'parts' => max(1, $smsParts),
@@ -206,65 +209,18 @@ class SmsService
      */
     public static function sendMany(array $messages, ?string $provider = null): array
     {
-        $settings = Setting::whereNull('tenant_id')->pluck('value', 'key')->toArray();
-        $gateway = self::activeGateway();
-        $provider = $provider ?: ($gateway?->provider ?? ($settings['sms_provider'] ?? 'bulksmsbd'));
-        $credentials = $gateway?->credentials ?? [];
-        $apiKey = $credentials['api_key'] ?? ($settings['sms_api_key'] ?? '');
-        $senderId = $gateway?->sender_id ?: ($settings['sms_sender_id'] ?? 'SomitySoft');
-
         $startTime = microtime(true);
-
-        if ($provider === 'bulksmsbd') {
-            // Official BulkSMS BD Bulk Many API
-            $url = "https://bulksmsbd.net/api/smsapimany";
-            $formattedMessages = array_map(function ($item) {
-                return [
-                    'to' => self::formatNumber($item['to']),
-                    'message' => $item['message'] ?? '',
-                ];
-            }, $messages);
-
-            $data = [
-                "api_key" => $apiKey,
-                "senderid" => $senderId,
-                "messages" => json_encode($formattedMessages)
-            ];
-
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_URL, $url);
-            curl_setopt($ch, CURLOPT_POST, 1);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-            $response = curl_exec($ch);
-            curl_close($ch);
-
-            $latency = round((microtime(true) - $startTime) * 1000);
-            return [
-                'success' => true,
-                'response' => $response,
-                'latency' => $latency,
-                'provider' => 'bulksmsbd',
-                'count' => count($messages),
-            ];
-        }
-
-        // Fallback iterate send
         $count = 0;
         foreach ($messages as $item) {
-            self::send($item['to'], $item['message'], $provider);
-            $count++;
+            $result = self::send($item['to'], $item['message'], $provider);
+            $count += (int) $result['success'];
         }
 
-        $latency = round((microtime(true) - $startTime) * 1000);
         return [
-            'success' => true,
-            'response' => 'Batch sent successfully',
-            'latency' => $latency,
-            'provider' => $provider,
+            'success' => $messages !== [] && $count === count($messages),
+            'response' => 'Gateway acceptance confirmed for '.$count.' of '.count($messages).' messages.',
+            'latency' => round((microtime(true) - $startTime) * 1000),
+            'provider' => $provider ?? ($result['provider'] ?? null),
             'count' => $count,
         ];
     }

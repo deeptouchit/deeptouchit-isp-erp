@@ -28,7 +28,7 @@ class OwnerSmsLogController extends Controller
         $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'sms_type' => ['nullable', 'string', 'max:80'],
-            'status' => ['nullable', 'in:delivered,sent,failed'],
+            'status' => ['nullable', 'in:delivered,sent,failed,pending'],
             'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
             'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);

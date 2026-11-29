@@ -42,6 +42,7 @@
                     <option value="">All Statuses</option>
                     <option value="delivered" {{ request('status') == 'delivered' ? 'selected' : '' }}>Delivered</option>
                     <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>Sent</option>
+                    <option value="pending" @selected(request('status') === 'pending')>Unverified</option>
                     <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>Failed</option>
                 </select>
                 <select name="sms_type" aria-label="SMS type" class="w-full md:w-32 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:ring-1 focus:ring-emerald-500">
@@ -97,10 +98,12 @@
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                     <i class="fas fa-paper-plane text-[8px] mr-1"></i> Sent
                                 </span>
-                            @else
+                            @elseif($log->status === 'failed')
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                                     <i class="fas fa-times-circle text-[8px] mr-1"></i> Failed
                                 </span>
+                            @else
+                                <span class="inline-flex rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9.5px] font-semibold text-amber-800">Unverified</span>
                             @endif
                         </td>
                         <td class="text-center">

@@ -73,7 +73,7 @@ class SmsTrackerService
 
         $defaultRate = (float) Setting::get('sms_rate_per_part', 0.35); // Default ৳0.35
         $rate = $ratePerPart !== null ? $ratePerPart : $defaultRate;
-        $totalCost = ($status === 'failed') ? 0.0000 : ($partsCount * $rate);
+        $totalCost = in_array($status, ['sent', 'delivered'], true) ? $partsCount * $rate : 0.0;
 
         return SmsLog::create([
             'tenant_id' => $tenantId,
