@@ -115,8 +115,8 @@
                     <span>SaaS Subscription & Account Status</span>
                 </span>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="md:col-span-2 border border-slate-200 bg-slate-50 p-3 rounded-lg">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="border border-slate-200 bg-slate-50 p-3 rounded-lg">
                         <label for="platform_sms_enabled" class="flex items-start gap-2 cursor-pointer">
                             <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled', $tenant->platform_sms_enabled)) class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                             <span>
