@@ -49,8 +49,8 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 flex-shrink-0">
-                <form action="{{ route('owner.automation.dispatch', 'heartbeat_now') }}" method="POST">@csrf<button type="submit" class="h-[32px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] inline-flex items-center gap-1.5"><i class="fas fa-heartbeat text-rose-500"></i><span>Ping Heartbeat</span></button></form>
-                <form action="{{ route('owner.automation.dispatch', 'full_engine') }}" method="POST" onsubmit="return confirm('Run Master Billing Engine right now?');">@csrf<button type="submit" class="h-[32px] px-2.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[10px] inline-flex items-center gap-1.5"><i class="fas fa-bolt"></i><span>Run Master Engine</span></button></form>
+                <form action="{{ route('owner.automation.dispatch', 'heartbeat_now') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Ping scheduler heartbeat?', 'The current scheduler heartbeat will be checked now.')">@csrf<button type="submit" class="h-[32px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] inline-flex items-center gap-1.5"><i class="fas fa-heartbeat text-rose-500"></i><span>Ping Heartbeat</span></button></form>
+                <form action="{{ route('owner.automation.dispatch', 'full_engine') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Run master engine?', 'Billing, renewal and related automation tasks will run immediately.')">@csrf<button type="submit" class="h-[32px] px-2.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[10px] inline-flex items-center gap-1.5"><i class="fas fa-bolt"></i><span>Run Master Engine</span></button></form>
             </div>
         </div>
 
@@ -350,3 +350,30 @@
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    function confirmAutomationAction(event, form, title, text) {
+        event.preventDefault();
+        if (typeof Swal === 'undefined') {
+            if (window.confirm(text)) form.submit();
+            return false;
+        }
+
+        Swal.fire({
+            title,
+            text,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Continue',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#7c3aed',
+            reverseButtons: true,
+        }).then((result) => {
+            if (result.isConfirmed) form.submit();
+        });
+
+        return false;
+    }
+</script>
+@endpush
