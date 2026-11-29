@@ -195,10 +195,10 @@
     @endif
 
     <!-- 2-Column Grid: Policy Settings & Manual Dispatchers -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="space-y-4">
 
         <!-- Column 1 & 2: Dynamic Policy Settings Form -->
-        <div class="lg:col-span-2 bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
