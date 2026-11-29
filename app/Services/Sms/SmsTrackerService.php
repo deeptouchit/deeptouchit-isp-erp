@@ -57,7 +57,7 @@ class SmsTrackerService
         string $messageBody,
         string $smsType = 'general',
         string $gatewayName = 'Greenweb',
-        string $status = 'delivered',
+        string $status = 'pending',
         ?float $ratePerPart = null,
         ?string $apiResponse = null,
         ?string $errorMessage = null,

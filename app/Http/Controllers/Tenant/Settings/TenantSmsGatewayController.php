@@ -316,40 +316,11 @@ class TenantSmsGatewayController extends Controller
             'channel' => 'nullable|in:sms,whatsapp',
         ]);
 
-        $channel = $request->get('channel', 'sms');
-        $charCount = mb_strlen($request->test_message);
-        $partsCount = ceil($charCount / 160) ?: 1;
-        $cost = $partsCount * 0.35; // Standard 0.35 / part
+        $message = __('Test message was not sent. Live test dispatch is not configured on this page.');
 
-        // Log the test dispatch
-        $smsLog = SmsLog::create([
-            'tenant_id' => $tenant->id,
-            'gateway_name' => $tenant->sms_sender_id ?: __('Platform SMS Gateway'),
-            'recipient_phone' => $request->recipient_phone,
-            'sms_type' => $channel === 'whatsapp' ? 'whatsapp' : 'test_sms',
-            'message_body' => $request->test_message,
-            'character_count' => $charCount,
-            'parts_count' => $partsCount,
-            'cost_per_part' => 0.35,
-            'total_cost' => $cost,
-            'status' => 'delivered',
-            'api_response' => json_encode([
-                'status' => 'SUCCESS',
-                'message_id' => 'MSG-' . strtoupper(uniqid()),
-                'sender_id' => $tenant->sms_sender_id ?? 'SpeedNet',
-                'dispatched_at' => now()->toIso8601String(),
-            ]),
-        ]);
-
-        if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
-            return response()->json([
-                'success' => true,
-                'message' => __('Test message sent to :phone successfully.', ['phone' => $request->recipient_phone]),
-                'log' => $smsLog,
-            ]);
-        }
-
-        return back()->with('success', __('Test message sent to :phone successfully.', ['phone' => $request->recipient_phone]));
+        return $request->expectsJson()
+            ? response()->json(['success' => false, 'message' => $message], 422)
+            : back()->with('error', $message);
     }
 
     /**

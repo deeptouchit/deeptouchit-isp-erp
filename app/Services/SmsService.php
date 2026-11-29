@@ -172,7 +172,7 @@ class SmsService
                 $message,
                 'system_sms',
                 $gateway?->name ?: strtoupper(str_replace('_', ' ', $provider)),
-                $isSuccess ? 'delivered' : 'failed',
+                $isSuccess ? 'sent' : 'failed',
                 (float) ($gateway?->rate_per_part ?? ($settings['sms_rate_per_part'] ?? 0)),
                 $responseBody,
                 $isSuccess ? null : $responseBody,

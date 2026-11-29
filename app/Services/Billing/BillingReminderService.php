@@ -44,7 +44,8 @@ class BillingReminderService
                     $msg,
                     'billing_reminder',
                     'Greenweb',
-                    'delivered'
+                    'failed',
+                    errorMessage: 'No SMS gateway request was made.'
                 );
             }
 
@@ -68,7 +69,8 @@ class BillingReminderService
                     $msg,
                     'due_notice',
                     'Greenweb',
-                    'delivered'
+                    'failed',
+                    errorMessage: 'No SMS gateway request was made.'
                 );
             }
 
