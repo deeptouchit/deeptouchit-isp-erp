@@ -42,16 +42,6 @@
                 <i class="fas fa-money-bill-transfer text-xs"></i>
                 <span>{{ __('Disburse Payment') }}</span>
             </button>
-            <a href="{{ route('tenant.upstream.invoices') }}"
-               class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-file-invoice text-xs text-blue-600"></i>
-                <span>{{ __('Carrier Bills') }}</span>
-            </a>
-            <a href="{{ route('tenant.upstream.payments') }}"
-               class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-receipt text-xs text-emerald-600"></i>
-                <span>{{ __('Payment Vouchers') }}</span>
-            </a>
         </div>
     </div>
 
@@ -907,6 +897,19 @@
                     </select>
                 </div>
 
+                <div>
+                    <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">{{ __('Outstanding Invoice') }} <span class="text-rose-500">*</span></label>
+                    <select name="invoice_id" x-model="paymentData.invoice_id" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                        <option value="">{{ __('Select an outstanding invoice') }}</option>
+                        @foreach($providers as $p)
+                            @foreach($p->invoices->where('due_amount', '>', 0)->whereNotIn('payment_status', ['PAID', 'CANCELLED']) as $invoice)
+                                <option value="{{ $invoice->id }}" data-provider-id="{{ $p->id }}">{{ $p->name }} - {{ $invoice->invoice_no }} - {{ __('Due') }}: @currency($invoice->due_amount)</option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-[10px] text-slate-500">{{ __('Payment cannot exceed the selected invoice due.') }}</p>
+                </div>
+
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">{{ __('Paid Amount') }} ({{ $currencySymbol }}) <span class="text-rose-500">*</span></label>
@@ -1109,6 +1112,7 @@
 
             paymentData: {
                 provider_id: '',
+                invoice_id: '',
                 amount: 0,
                 payment_method: 'BANK_TRANSFER',
                 bank_name: '',
@@ -1254,6 +1258,7 @@
                 this.activeMenu = null;
                 this.paymentData = {
                     provider_id: item?.id || '',
+                    invoice_id: '',
                     amount: item?.due_balance || item?.est_bill || 0,
                     payment_method: 'BANK_TRANSFER',
                     bank_name: item?.bank_name || '',
