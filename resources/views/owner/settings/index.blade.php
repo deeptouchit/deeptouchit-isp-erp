@@ -13,51 +13,6 @@
     </div>
 
 
-    <!-- Navigation Tabs (Sleek Compact) -->
-    <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200/80 shadow-xs overflow-x-auto">
-        <button type="button" @click="activeTab = 'branding'" 
-                :class="activeTab === 'branding' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-palette text-[11px]"></i>
-            <span>Logo & Branding</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'localization'" 
-                :class="activeTab === 'localization' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-calendar-alt text-[11px]"></i>
-            <span>Date, Time & Currency</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'footer'" 
-                :class="activeTab === 'footer' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-code text-[11px]"></i>
-            <span>Footer & Credits</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'saas_policy'" 
-                :class="activeTab === 'saas_policy' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-hand-holding-usd text-[11px]"></i>
-            <span>SaaS Trial & Policies</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'support'" 
-                :class="activeTab === 'support' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-headset text-[11px]"></i>
-            <span>Helpdesk & Support</span>
-        </button>
-
-        <button type="button" @click="activeTab = 'system_notice'" 
-                :class="activeTab === 'system_notice' ? 'bg-blue-50 text-blue-700 font-bold border-blue-200' : 'text-slate-600 hover:bg-slate-50 border-transparent'"
-                class="px-3 py-1.5 rounded-lg text-xs transition border flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fas fa-bullhorn text-[11px]"></i>
-            <span>Maintenance & Notice</span>
-        </button>
-    </div>
-
     <!-- Main Settings Form -->
     <form action="{{ route('owner.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
         @csrf
