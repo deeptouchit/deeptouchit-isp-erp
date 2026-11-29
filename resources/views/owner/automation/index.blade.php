@@ -285,13 +285,12 @@
                 </div>
                 <div>
                     <h3 class="font-bold text-slate-900 text-xs">Manual Dispatchers</h3>
-                    <p class="text-[11px] text-slate-500">Trigger individual engine tasks</p>
                 </div>
             </div>
 
             <div class="space-y-2 text-xs">
                 <!-- Task 1: Invoices Only -->
-                <form action="{{ route('owner.automation.dispatch', 'invoices_only') }}" method="POST">
+                <form action="{{ route('owner.automation.dispatch', 'invoices_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Generate invoices?', 'The invoice generation task will run now.')">
                     @csrf
                     <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 hover:border-blue-200 border border-slate-200 text-left transition flex items-center justify-between group">
                         <div class="flex items-center gap-2.5">
@@ -308,7 +307,7 @@
                 </form>
 
                 <!-- Task 2: Suspensions Only -->
-                <form action="{{ route('owner.automation.dispatch', 'suspensions_only') }}" method="POST">
+                <form action="{{ route('owner.automation.dispatch', 'suspensions_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Enforce suspensions?', 'The overdue account suspension task will run now.')">
                     @csrf
                     <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-rose-50 hover:border-rose-200 border border-slate-200 text-left transition flex items-center justify-between group">
                         <div class="flex items-center gap-2.5">
@@ -325,7 +324,7 @@
                 </form>
 
                 <!-- Task 3: Reminders Only -->
-                <form action="{{ route('owner.automation.dispatch', 'reminders_only') }}" method="POST">
+                <form action="{{ route('owner.automation.dispatch', 'reminders_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Dispatch reminders?', 'The reminder notification task will run now.')">
                     @csrf
                     <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50 hover:border-amber-200 border border-slate-200 text-left transition flex items-center justify-between group">
                         <div class="flex items-center gap-2.5">
