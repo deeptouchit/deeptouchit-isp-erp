@@ -6,12 +6,16 @@
     <div class="w-full max-w-5xl mx-auto space-y-3" x-data="{ showAdminPassword: false }">
 
     <!-- Top Navigation Header -->
-    <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div>
-            <h2 class="text-sm font-bold text-slate-900 tracking-tight">Add New ISP Organization</h2>
-            <p class="text-[11px] text-slate-500">Provision a multi-tenant workspace, assign SaaS subscription plan, and create root ISP admin credentials</p>
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600">
+                <i class="fas fa-building text-xs" aria-hidden="true"></i>
+            </span>
+            <div class="min-w-0">
+                <h2 class="truncate text-sm font-bold text-slate-900 tracking-tight">Add New ISP Organization</h2>
+            </div>
         </div>
-        <a href="{{ route('owner.tenants.index') }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+        <a href="{{ route('owner.tenants.index') }}" class="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
             <i class="fas fa-arrow-left text-[10px]"></i>
             <span>Back to List</span>
         </a>

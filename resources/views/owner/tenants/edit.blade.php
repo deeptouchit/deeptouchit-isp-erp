@@ -6,26 +6,25 @@
     <div class="w-full max-w-5xl mx-auto space-y-3">
 
     <!-- Top Bar -->
-    <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm border border-blue-100 flex-shrink-0">
-                {{ strtoupper(substr($tenant->name, 0, 1)) }}
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600">
+                <i class="fas fa-pen-to-square text-xs" aria-hidden="true"></i>
             </div>
-            <div>
+            <div class="min-w-0">
                 <h2 class="text-sm font-bold text-slate-900 tracking-tight">Edit ISP Tenant Settings</h2>
-                <p class="text-[11px] text-slate-500 font-mono">{{ $tenant->slug }}.somitysoft.com • ID: #{{ $tenant->id }}</p>
             </div>
         </div>
         
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <form method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="inline">
                 @csrf
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
+                <button type="submit" class="inline-flex h-[34px] items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700">
                 <i class="fas fa-sign-in-alt text-[10px]"></i>
                 <span>Login as Admin</span>
                 </button>
             </form>
-            <a href="{{ route('owner.tenants.index') }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+            <a href="{{ route('owner.tenants.index') }}" class="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
                 <i class="fas fa-arrow-left text-[10px]"></i>
                 <span>Back</span>
             </a>
