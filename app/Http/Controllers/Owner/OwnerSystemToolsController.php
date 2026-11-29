@@ -39,14 +39,24 @@ class OwnerSystemToolsController extends Controller
     {
         $logs = $this->availableLogs();
         $selectedLog = $request->query('log', $logs[0] ?? null);
-        abort_unless($selectedLog && in_array($selectedLog, $logs, true), 404);
+        if ($selectedLog && ! in_array($selectedLog, $logs, true)) {
+            $selectedLog = $logs[0] ?? null;
+        }
 
-        $path = storage_path('logs/'.$selectedLog);
-        $contents = File::exists($path) ? implode("\n", array_slice(file($path, FILE_IGNORE_NEW_LINES), -250)) : '';
+        $path = $selectedLog ? storage_path('logs/'.$selectedLog) : null;
+        $contents = $path && File::exists($path)
+            ? implode("\n", array_slice(file($path, FILE_IGNORE_NEW_LINES), -250))
+            : '';
+        $logMeta = $path && File::exists($path) ? [
+            'size' => File::size($path),
+            'modified_at' => File::lastModified($path),
+        ] : null;
+
         return view('owner.system-tools.terminal', [
             'logs' => $logs,
             'selectedLog' => $selectedLog,
             'logContents' => $contents,
+            'logMeta' => $logMeta,
             'diagnosticCommands' => config('system_tools.diagnostic_commands', []),
             'commandOutput' => session('command_output'),
         ]);
