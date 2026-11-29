@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Mail;
 
 class OwnerSettingController extends Controller
 {
-    public function index()
+    public function index(string $section = 'branding')
     {
+        $sections = ['branding', 'localization', 'footer', 'saas_policy', 'support', 'system_notice'];
+        abort_unless(in_array($section, $sections, true), 404);
         $settings = Setting::whereNull('tenant_id')
             ->get(['key', 'value'])
             ->mapWithKeys(fn (Setting $setting) => [
@@ -18,7 +20,7 @@ class OwnerSettingController extends Controller
             ])
             ->toArray();
 
-        return view('owner.settings.index', compact('settings'));
+        return view('owner.settings.index', compact('settings', 'section'));
     }
 
     public function update(Request $request)

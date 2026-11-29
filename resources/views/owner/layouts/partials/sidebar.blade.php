@@ -355,12 +355,12 @@
                 <div class="flex items-center gap-2"><i class="fas fa-sliders w-4 text-center text-xs {{ request()->routeIs('owner.settings*') ? 'text-blue-600' : 'text-slate-500' }}"></i><span>Platform Settings</span></div><i class="fas fa-chevron-right text-[8.5px] text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
             </button>
             <div x-show="open || (filterQuery && filterQuery.trim() !== '')" x-cloak class="pl-2.5 space-y-1">
-                <a href="{{ route('owner.settings.index', ['section' => 'branding']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Logo & Branding</a>
-                <a href="{{ route('owner.settings.index', ['section' => 'localization']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Date, Time & Currency</a>
-                <a href="{{ route('owner.settings.index', ['section' => 'footer']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Footer & Credits</a>
-                <a href="{{ route('owner.settings.index', ['section' => 'trial']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">SaaS Trial & Policies</a>
-                <a href="{{ route('owner.settings.index', ['section' => 'support']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Helpdesk & Support</a>
-                <a href="{{ route('owner.settings.index', ['section' => 'maintenance']) }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Maintenance & Notice</a>
+                <a href="{{ route('owner.settings.branding') }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Logo & Branding</a>
+                <a href="{{ route('owner.settings.localization') }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Date, Time & Currency</a>
+                <a href="{{ route('owner.settings.footer') }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Footer & Credits</a>
+                <a href="{{ route('owner.settings.saas-policy') }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">SaaS Trial & Policies</a>
+                <a href="{{ route('owner.settings.support') }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Helpdesk & Support</a>
+                <a href="{{ route('owner.settings.system-notice') }}" class="block px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 text-[11px] shadow-2xs transition font-medium">Maintenance & Notice</a>
             </div>
         </div>
 

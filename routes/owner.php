@@ -300,6 +300,12 @@ Route::prefix('owner')->name('owner.')->group(function () {
 
         // 16. General Platform Settings
         Route::get('/settings', [OwnerSettingController::class, 'index'])->name('settings.index');
+        Route::get('/settings/branding', [OwnerSettingController::class, 'index'])->defaults('section', 'branding')->name('settings.branding');
+        Route::get('/settings/localization', [OwnerSettingController::class, 'index'])->defaults('section', 'localization')->name('settings.localization');
+        Route::get('/settings/footer', [OwnerSettingController::class, 'index'])->defaults('section', 'footer')->name('settings.footer');
+        Route::get('/settings/saas-policy', [OwnerSettingController::class, 'index'])->defaults('section', 'saas_policy')->name('settings.saas-policy');
+        Route::get('/settings/support', [OwnerSettingController::class, 'index'])->defaults('section', 'support')->name('settings.support');
+        Route::get('/settings/system-notice', [OwnerSettingController::class, 'index'])->defaults('section', 'system_notice')->name('settings.system-notice');
         Route::post('/settings', [OwnerSettingController::class, 'update'])->name('settings.update');
 
         // 17. Helpdesk & Support Tickets
