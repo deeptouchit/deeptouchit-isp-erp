@@ -419,6 +419,9 @@ class TenantUpstreamController extends Controller
         $paymentAmount = (float) $validated['amount'];
 
         $payment = DB::transaction(function () use ($tenant, $validated, $paymentAmount) {
+            $paymentTable = (new TenantUpstreamPayment())->getTable();
+            $hasVoucher = Schema::hasColumn($paymentTable, 'voucher_no');
+            $hasPaidAt = Schema::hasColumn($paymentTable, 'paid_at');
             $provider = TenantUpstreamProvider::where('tenant_id', $tenant->id)->whereKey($validated['provider_id'])->lockForUpdate()->firstOrFail();
             $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->whereKey($validated['invoice_id'])->lockForUpdate()->firstOrFail();
             if ((int) $invoice->provider_id !== (int) $provider->id) {
@@ -432,33 +435,37 @@ class TenantUpstreamController extends Controller
             }
             // Generate Voucher Number: UPV-YYYYMM-001
             $monthPrefix = date('Ym', strtotime($validated['paid_at']));
-            $countThisMonth = TenantUpstreamPayment::where('tenant_id', $tenant->id)->where('voucher_no', 'like', "UPV-{$monthPrefix}-%")->lockForUpdate()->count();
+            $voucherColumn = $hasVoucher ? 'voucher_no' : 'reference_no';
+            $countThisMonth = TenantUpstreamPayment::where('tenant_id', $tenant->id)->where($voucherColumn, 'like', "UPV-{$monthPrefix}-%")->lockForUpdate()->count();
             $voucherNo = sprintf("UPV-%s-%03d", $monthPrefix, $countThisMonth + 1);
 
-            $payment = TenantUpstreamPayment::create([
+            $paymentAttributes = [
                 'tenant_id' => $tenant->id,
                 'provider_id' => $validated['provider_id'],
                 'invoice_id' => $validated['invoice_id'] ?? null,
-                'voucher_no' => $voucherNo,
                 'amount' => $paymentAmount,
                 'payment_method' => $validated['payment_method'],
-                'bank_name' => $validated['bank_name'] ?? null,
-                'cheque_no' => $validated['cheque_no'] ?? null,
-                'transaction_ref' => $validated['transaction_ref'] ?? null,
-                'paid_at' => $validated['paid_at'],
                 'created_by' => Auth::id(),
                 'notes' => $validated['notes'] ?? null,
-            ]);
+            ];
+            $paymentAttributes[$voucherColumn] = $voucherNo;
+            if (Schema::hasColumn($paymentTable, 'bank_name')) $paymentAttributes['bank_name'] = $validated['bank_name'] ?? null;
+            if (Schema::hasColumn($paymentTable, 'cheque_no')) $paymentAttributes['cheque_no'] = $validated['cheque_no'] ?? null;
+            $paymentAttributes[Schema::hasColumn($paymentTable, 'transaction_ref') ? 'transaction_ref' : 'reference_no'] = $validated['transaction_ref'] ?? null;
+            $paymentAttributes[$hasPaidAt ? 'paid_at' : 'payment_date'] = $validated['paid_at'];
+            $payment = TenantUpstreamPayment::create($paymentAttributes);
 
+            $invoiceTable = (new TenantUpstreamInvoice())->getTable();
             $invoice->paid_amount = round((float) $invoice->paid_amount + $paymentAmount, 2);
             $invoice->due_amount = round((float) $invoice->total_amount - (float) $invoice->paid_amount, 2);
-            $invoice->payment_status = $invoice->due_amount <= 0 ? TenantUpstreamInvoice::STATUS_PAID : TenantUpstreamInvoice::STATUS_PARTIAL;
-            $invoice->paid_at = $invoice->payment_status === TenantUpstreamInvoice::STATUS_PAID ? now() : $invoice->paid_at;
+            $invoiceStatus = $invoice->due_amount <= 0 ? TenantUpstreamInvoice::STATUS_PAID : TenantUpstreamInvoice::STATUS_PARTIAL;
+            $invoice->{Schema::hasColumn($invoiceTable, 'payment_status') ? 'payment_status' : 'status'} = Schema::hasColumn($invoiceTable, 'payment_status') ? $invoiceStatus : strtolower($invoiceStatus);
+            if (Schema::hasColumn($invoiceTable, 'paid_at') && $invoiceStatus === TenantUpstreamInvoice::STATUS_PAID) $invoice->paid_at = now();
             $invoice->save();
             FinancialLedgerEntry::create(['tenant_id' => $tenant->id, 'entry_type' => 'upstream_payment', 'amount' => $paymentAmount, 'currency' => $tenant->currency ?? 'BDT', 'reference' => 'UPSTREAM-'.$voucherNo, 'created_by' => Auth::id(), 'metadata' => ['payment_id' => $payment->id, 'invoice_id' => $invoice->id, 'provider_id' => $provider->id, 'invoice_no' => $invoice->invoice_no]]);
             return $payment;
         });
-        app(FinancialAuditService::class)->record($tenant, 'upstream_payment_recorded', 'Upstream payment recorded', ['payment_id' => $payment->id, 'voucher_no' => $payment->voucher_no, 'invoice_id' => $payment->invoice_id, 'amount' => $payment->amount]);
+        app(FinancialAuditService::class)->record($tenant, 'upstream_payment_recorded', 'Upstream payment recorded', ['payment_id' => $payment->id, 'voucher_no' => $payment->voucher_no ?: $payment->reference_no, 'invoice_id' => $payment->invoice_id, 'amount' => $payment->amount]);
 
         return back()->with('success', __('Payment voucher generated & recorded successfully.'));
     }
