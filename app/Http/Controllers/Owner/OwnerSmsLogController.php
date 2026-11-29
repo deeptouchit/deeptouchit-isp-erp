@@ -9,6 +9,17 @@ use Illuminate\Http\Request;
 
 class OwnerSmsLogController extends Controller
 {
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:sms_logs,id'],
+        ]);
+        $count = SmsLog::whereIn('id', $validated['ids'])->delete();
+
+        return back()->with('success', "{$count} SMS logs deleted.");
+    }
+
     /**
      * Display a listing of all system & tenant SMS transmission and consumption audit logs.
      */

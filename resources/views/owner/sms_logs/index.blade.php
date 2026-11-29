@@ -53,6 +53,11 @@
         </x-slot:primary>
     </x-owner.filter-toolbar>
 
+    <form id="sms-bulk-delete" method="POST" action="{{ route('owner.sms-logs.bulk-destroy') }}">
+        @csrf
+        @method('DELETE')
+        <button type="submit" class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">Delete selected logs</button>
+    </form>
     <!-- Logs Table -->
     <x-owner.table-shell
         :has-rows="$logs->isNotEmpty()"
@@ -72,13 +77,13 @@
             <table class="saas-table">
                 <x-slot:head>
                     <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        <th class="text-center">ID</th><th class="text-center">Recipient</th><th class="text-center">Message</th><th class="text-center">SMS Count</th><th class="text-center">SMS Rate</th><th class="text-center no-sort">Status</th><th class="text-center no-sort">Action</th>
+                        <th class="text-center no-sort"><input type="checkbox" id="sms-select-all" aria-label="Select all logs on this page"> #</th><th class="text-center">Recipient</th><th class="text-center">Message</th><th class="text-center">SMS Count</th><th class="text-center">SMS Rate</th><th class="text-center no-sort">Status</th><th class="text-center no-sort">Action</th>
                     </tr>
                 </x-slot:head>
                 <x-slot:body>
                     @foreach($logs as $log)
                     <tr>
-                        <td class="text-center">{{ $log->id }}</td>
+                        <td class="text-center"><input type="checkbox" name="ids[]" value="{{ $log->id }}" form="sms-bulk-delete" aria-label="Select SMS log {{ $log->id }}"> {{ ($logs->firstItem() ?? 1) + $loop->index }}</td>
                         <td class="text-center font-bold text-slate-900">{{ $log->recipient_phone }}</td>
                         <td class="text-left font-sans max-w-[260px] truncate" title="{{ $log->message_body }}">{{ $log->message_body }}</td>
                         <td class="text-center">{{ number_format((int) ($log->parts_count ?: 1)) }}</td>
@@ -133,3 +138,25 @@
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('sms-select-all')?.addEventListener('change', function () {
+    document.querySelectorAll('input[form="sms-bulk-delete"]').forEach(input => { input.checked = this.checked; });
+});
+document.getElementById('sms-bulk-delete')?.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const count = document.querySelectorAll('input[form="sms-bulk-delete"]:checked').length;
+    if (!window.Swal) return;
+    if (!count) {
+        await Swal.fire({ icon: 'info', title: 'Select logs first', text: 'Choose the SMS logs you want to delete.' });
+        return;
+    }
+    const result = await Swal.fire({ icon: 'warning', title: 'Delete selected logs?', text: `${count} SMS logs will be permanently deleted.`, showCancelButton: true, confirmButtonText: 'Delete logs', cancelButtonText: 'Cancel', confirmButtonColor: '#e11d48', reverseButtons: true });
+    if (result.isConfirmed) {
+        this.querySelector('button[type="submit"]').disabled = true;
+        this.submit();
+    }
+});
+</script>
+@endpush

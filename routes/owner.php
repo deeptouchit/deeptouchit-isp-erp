@@ -298,6 +298,8 @@ Route::prefix('owner')->name('owner.')->group(function () {
         // 16. SMS Consumption & Delivery Logs
         Route::get('/sms-logs', [OwnerSmsLogController::class, 'index'])
             ->middleware('owner.capability:sms.view')->name('sms-logs.index');
+        Route::delete('/sms-logs/bulk', [OwnerSmsLogController::class, 'bulkDestroy'])
+            ->middleware(['owner.capability:sms.manage', 'throttle:10,1'])->name('sms-logs.bulk-destroy');
 
         // 16. General Platform Settings
         Route::get('/settings', [OwnerSettingController::class, 'index'])->name('settings.index');
