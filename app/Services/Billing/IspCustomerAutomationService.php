@@ -289,7 +289,7 @@ class IspCustomerAutomationService
                     try {
                         $companyName = $tenant->company_name ?: ($tenant->name ?: 'ISP');
                         $cutMsg = "Dear {$customer->name}, your {$companyName} internet line is suspended due to unpaid bill. Please pay to restore connection instantly.";
-                        SmsService::send($customer->phone, $cutMsg);
+                        DB::afterCommit(fn () => rescue(fn () => SmsService::send($customer->phone, $cutMsg, tenantId: $tenant->id)));
                     } catch (\Throwable $smsErr) {
                         Log::warning("IspAutomation: Cut SMS error for {$customer->phone}: " . $smsErr->getMessage());
                     }
@@ -386,7 +386,7 @@ class IspCustomerAutomationService
                 
                 $smsMessage = "Dear {$customer->name}, your {$companyName} internet bill of BDT {$dueFormatted} is due on {$dueDateFormatted}. Please pay to avoid line suspension. Thank you.";
 
-                $smsResult = SmsService::send($customer->phone, $smsMessage);
+                $smsResult = SmsService::send($customer->phone, $smsMessage, tenantId: $tenant->id);
 
                 if (!empty($smsResult['success'])) {
                     $smsSent++;
@@ -561,7 +561,7 @@ class IspCustomerAutomationService
                         $tenant = $lockedCustomer->tenant;
                         $companyName = $tenant?->company_name ?: ($tenant?->name ?: 'ISP');
                         $restoreMsg = "Dear {$lockedCustomer->name}, payment of BDT {$amountPaid} received. Your {$companyName} line is active until {$newExpiry->format('d M Y')}. Thank you!";
-                        SmsService::send($lockedCustomer->phone, $restoreMsg);
+                        DB::afterCommit(fn () => rescue(fn () => SmsService::send($lockedCustomer->phone, $restoreMsg, tenantId: $lockedCustomer->tenant_id)));
                     } catch (\Throwable $smsErr) {
                         Log::warning("IspAutomation: Restore SMS error for {$lockedCustomer->phone}: " . $smsErr->getMessage());
                     }

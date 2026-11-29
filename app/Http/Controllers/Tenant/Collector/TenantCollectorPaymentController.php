@@ -212,7 +212,7 @@ class TenantCollectorPaymentController extends Controller
                     $smsMsg = "Dear {$customer->name}, Tk " . number_format($amount, 2) . " received for bill. Rem Due: Tk " . number_format($customer->due_amount, 2) . ". Expiry: {$expiryStr}. Thank you, {$companyName}";
                     
                     if (class_exists(SmsService::class)) {
-                        SmsService::send($customer->phone, $smsMsg);
+                        DB::afterCommit(fn () => rescue(fn () => SmsService::send($customer->phone, $smsMsg, tenantId: $tenantId)));
                     }
                 } catch (\Throwable $smsEx) {
                     Log::warning("SMS dispatch failed: " . $smsEx->getMessage());

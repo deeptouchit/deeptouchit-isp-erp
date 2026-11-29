@@ -451,6 +451,12 @@
                     <div class="flex items-center gap-2">
                         <i class="fas fa-comment-dots text-blue-600"></i>
                         <h3 class="font-bold text-slate-900 text-xs">SMS Consumption & Cost Ledger</h3>
+                        <p class="mt-1 text-xs text-slate-600">
+                            {{ $smsQuota['enabled'] ? __('Platform SMS on') : __('Platform SMS off') }}
+                            · {{ __('Used :used / :limit parts', ['used' => $smsQuota['used'], 'limit' => $smsQuota['limit']]) }}
+                            · {{ __('Remaining :parts', ['parts' => $smsQuota['remaining']]) }}
+                            · {{ $smsQuota['current'] ? $smsQuota['start'].' – '.$smsQuota['end'] : __('No active billing cycle') }}
+                        </p>
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold text-[10.5px] border border-blue-200 font-mono">

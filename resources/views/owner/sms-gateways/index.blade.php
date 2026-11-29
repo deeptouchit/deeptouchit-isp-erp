@@ -2,6 +2,10 @@
 @section('page-title', 'SMS Gateway Registry')
 @section('content')
 <div class="space-y-3" x-data="gatewayPage()">
+    <nav aria-label="{{ __('SMS access settings') }}" class="flex flex-wrap items-center gap-3 text-xs">
+        <a href="{{ route('owner.plans.index') }}" class="font-semibold text-cyan-700 hover:underline">{{ __('Manage plan SMS quotas') }}</a>
+        <a href="{{ route('owner.tenants.index') }}" class="font-semibold text-cyan-700 hover:underline">{{ __('Manage tenant SMS access') }}</a>
+    </nav>
     <div class="flex justify-end items-center gap-1.5 flex-wrap">
         <button type="button" @click="showTestModal=true" class="h-[34px] px-3 rounded-lg bg-emerald-600 text-white text-xs font-semibold"><i class="fas fa-paper-plane mr-1"></i>Live Test SMS</button><a href="{{ route('owner.sms-gateways.balance') }}" class="h-[34px] px-3 rounded-lg bg-amber-500 text-white text-xs font-semibold flex items-center"><i class="fas fa-wallet mr-1"></i>Refresh Balance</a><button type="button" @click="openCreate()" class="h-[34px] px-3 rounded-lg bg-cyan-600 text-white text-xs font-semibold"><i class="fas fa-plus mr-1"></i>Add Gateway</button>
     </div>

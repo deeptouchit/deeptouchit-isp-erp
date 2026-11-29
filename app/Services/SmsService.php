@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Setting;
 use App\Models\OwnerSmsGateway;
 use App\Services\Sms\SmsTrackerService;
+use App\Services\Sms\TenantSmsQuota;
 use App\Services\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -24,7 +25,7 @@ class SmsService
      * @param string|null $provider Optional provider override
      * @return array
      */
-    public static function send($to, string $message, ?string $provider = null): array
+    public static function send($to, string $message, ?string $provider = null, ?int $tenantId = null, bool $platform = false): array
     {
         $settings = Setting::whereNull('tenant_id')->pluck('value', 'key')->toArray();
         $gateway = self::activeGateway();
@@ -47,6 +48,22 @@ class SmsService
         $responseBody = '';
         $status = 'pending';
         $httpStatus = 0;
+        $tenantId ??= TenantContext::getTenantId();
+        $parts = app(SmsTrackerService::class)->calculateParts($message)['parts_count']
+            * count(array_filter(explode(',', $formattedNumbers)));
+        $quota = app(TenantSmsQuota::class);
+        $cycleStart = $tenantId && $parts > 0 ? $quota->reserve($tenantId, $parts) : null;
+        if ($parts === 0 || ($cycleStart === null && ($tenantId || !$platform))) {
+            return [
+                'success' => false,
+                'status' => 'blocked',
+                'response' => 'SMS is disabled, no active quota is available, or the recipient is missing.',
+                'latency' => 0,
+                'parts' => $parts,
+                'provider' => $provider,
+                'numbers' => $formattedNumbers,
+            ];
+        }
 
         try {
             switch ($provider) {
@@ -161,6 +178,9 @@ class SmsService
             }
         }
         $isSuccess = $status === 'sent';
+        if ($cycleStart !== null && $status === 'failed') {
+            $quota->release($tenantId, $cycleStart, $parts);
+        }
 
         $latency = round((microtime(true) - $startTime) * 1000);
         $msgLength = mb_strlen($message);
@@ -169,7 +189,7 @@ class SmsService
 
         try {
             app(SmsTrackerService::class)->recordSms(
-                TenantContext::getTenantId(),
+                $tenantId,
                 $formattedNumbers,
                 $message,
                 'system_sms',

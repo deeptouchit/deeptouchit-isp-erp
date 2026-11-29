@@ -312,7 +312,7 @@ class OwnerSmsGatewayController extends Controller
         $phone = $request->test_phone;
         $message = $request->test_message;
 
-        $result = SmsService::send($phone, $message, $provider);
+        $result = SmsService::send($phone, $message, $provider, platform: true);
 
         $providerName = strtoupper(str_replace('_', ' ', $result['provider']));
         $formattedNum = $result['numbers'];

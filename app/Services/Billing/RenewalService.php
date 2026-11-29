@@ -21,7 +21,7 @@ class RenewalService
             $currentEnd = $lockedSubscription->current_period_end ? Carbon::parse($lockedSubscription->current_period_end) : now();
             
             // If subscription was already expired/past, start from today, else extend from current period end
-            if ($currentEnd->isPast()) {
+            if ($currentEnd->toDateString() < now()->toDateString()) {
                 $newStart = now();
             } else {
                 $newStart = $currentEnd->copy()->addDay();
@@ -37,7 +37,17 @@ class RenewalService
             $newEnd = $newStart->copy()->addMonths($durationMonths)->subDay();
             $nextBilling = $newEnd->copy()->addDay();
 
+            $previousStart = $lockedSubscription->current_period_start;
+            $previousCycle = [];
+            if ($previousStart && $previousStart->toDateString() <= now()->toDateString() && $newStart->isAfter(now())) {
+                $previousCycle = [
+                    'previous_sms_cycle_start' => $previousStart->toDateString(),
+                    'previous_sms_cycle_end' => $currentEnd->toDateString(),
+                ];
+            }
+
             $subscription->update([
+                ...$previousCycle,
                 'current_period_start' => $newStart->format('Y-m-d'),
                 'current_period_end' => $newEnd->format('Y-m-d'),
                 'next_billing_date' => $nextBilling->format('Y-m-d'),

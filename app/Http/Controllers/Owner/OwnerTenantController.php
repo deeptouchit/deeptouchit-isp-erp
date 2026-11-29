@@ -279,8 +279,11 @@ class OwnerTenantController extends Controller
         $totalOnus = TenantOnu::where('tenant_id', $tenant->id)->count();
         $plans = SaasPlan::where('is_active', true)->orderBy('sort_order')->get();
 
+        $smsQuota = app(\App\Services\Sms\TenantSmsQuota::class)->snapshot($tenant);
+
         return view('owner.tenants.show', compact(
             'tenant',
+            'smsQuota',
             'plans',
             'customerCount',
             'totalRouters',
@@ -318,12 +321,17 @@ class OwnerTenantController extends Controller
             'address' => ['nullable', 'string'],
             'saas_plan_id' => ['required', 'exists:saas_plans,id'],
             'status' => ['required', 'in:active,suspended,pending,cancelled'],
+            'platform_sms_enabled' => ['sometimes', 'boolean'],
             'subscription_expires_at' => ['nullable', 'date'],
             'wallet_balance' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $oldStatus = $tenant->status;
         $oldPlanId = $tenant->saas_plan_id;
+        $oldSmsAccess = (bool) $tenant->platform_sms_enabled;
+        if (array_key_exists('platform_sms_enabled', $validated)) {
+            $tenant->platform_sms_enabled = $request->boolean('platform_sms_enabled');
+        }
         $customDomain = $validated['custom_domain'] ?? $validated['domain'] ?? null;
         $before = $tenant->only(['name', 'company_name', 'slug', 'domain', 'custom_domain', 'domain_mode', 'primary_domain', 'domain_status', 'status', 'saas_plan_id', 'subscription_expires_at']);
 
@@ -344,6 +352,12 @@ class OwnerTenantController extends Controller
             'subscription_expires_at' => $validated['subscription_expires_at'] ?? null,
             'wallet_balance' => $validated['wallet_balance'] ?? $tenant->wallet_balance,
         ]);
+
+        if ($oldSmsAccess !== (bool) $tenant->platform_sms_enabled) {
+            $this->auditService->log($tenant, 'tenant_sms_access_updated', 'Platform SMS access updated.', [
+                'enabled' => (bool) $tenant->platform_sms_enabled,
+            ]);
+        }
 
         // Record Audit Log
         $this->auditService->log(

@@ -273,6 +273,7 @@
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
                             <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Customer Limit</span>
                             <span class="text-xs font-extrabold text-blue-700 font-mono" x-text="Number(selectedPlan.customer_limit).toLocaleString() + ' Users'"></span>
+                            <span class="block text-[11px] text-slate-600" x-text="(2 * Number(selectedPlan.customer_limit || 0) + 50).toLocaleString() + ' SMS parts per cycle'"></span>
                         </div>
 
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
@@ -465,6 +466,7 @@
 
                     <div class="sm:col-span-3">
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Features (Comma Separated)</label>
+                        <p class="mb-2 text-xs text-slate-600">{{ __('SMS quota per cycle: 2 parts per allowed customer plus 50.') }}</p>
                         <input type="text" name="features" placeholder="15 OLT Devices, 25 MikroTik Routers, SMS Routing, White-label" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50">
                     </div>
                 </div>
@@ -588,6 +590,7 @@
 
                     <div class="sm:col-span-3">
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Features List (Comma Separated)</label>
+                        <p class="mb-2 text-xs text-slate-600">{{ __('SMS parts per cycle') }} <strong x-text="(2 * Number(editData.customer_limit || 0) + 50).toLocaleString()"></strong></p>
                         <input type="text" name="features" x-model="editData.features_str" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50">
                     </div>
                 </div>

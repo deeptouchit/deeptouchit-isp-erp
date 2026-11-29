@@ -117,6 +117,12 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
+                        <label class="mb-3 block text-xs">{{ __('Platform SMS access') }}
+                            <select name="platform_sms_enabled" class="block w-full rounded-md border border-slate-200 px-3 py-1.5">
+                                <option value="0" @selected(!old('platform_sms_enabled', $tenant->platform_sms_enabled))>{{ __('Off') }}</option>
+                                <option value="1" @selected(old('platform_sms_enabled', $tenant->platform_sms_enabled))>{{ __('On — use assigned plan quota') }}</option>
+                            </select>
+                        </label>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Assigned Plan *</label>
                         <select name="saas_plan_id" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
                             @foreach ($plans as $plan)

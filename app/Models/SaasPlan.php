@@ -11,6 +11,11 @@ class SaasPlan extends Model
 
     protected $guarded = ['id'];
 
+    public function getSmsPartsPerCycleAttribute(): int
+    {
+        return (2 * (int) $this->customer_limit) + 50;
+    }
+
     protected $casts = [
         'features' => 'array',
         'is_active' => 'boolean',
