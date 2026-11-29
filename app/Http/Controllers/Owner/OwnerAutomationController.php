@@ -122,14 +122,16 @@ class OwnerAutomationController extends Controller
             'automation_grace_period_days' => ['required', 'integer', 'min:0', 'max:30'],
             'automation_auto_suspend_enabled' => ['nullable', 'boolean'],
             'automation_auto_wallet_renew_enabled' => ['nullable', 'boolean'],
-            'automation_cron_run_hour' => ['required', 'string', 'max:10'],
+            'automation_cron_run_hour' => ['required', 'date_format:H:i'],
         ]);
 
-        Setting::set('automation_invoice_lead_days', $validated['automation_invoice_lead_days']);
-        Setting::set('automation_grace_period_days', $validated['automation_grace_period_days']);
-        Setting::set('automation_auto_suspend_enabled', $request->has('automation_auto_suspend_enabled') ? '1' : '0');
-        Setting::set('automation_auto_wallet_renew_enabled', $request->has('automation_auto_wallet_renew_enabled') ? '1' : '0');
-        Setting::set('automation_cron_run_hour', $validated['automation_cron_run_hour']);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request): void {
+            Setting::set('invoice_generate_days_before', (string) $validated['automation_invoice_lead_days'], 'saas_policy');
+            Setting::set('billing_grace_days', (string) $validated['automation_grace_period_days'], 'saas_policy');
+            Setting::set('auto_suspend_tenant', $request->boolean('automation_auto_suspend_enabled') ? '1' : '0', 'saas_policy');
+            Setting::set('automation_auto_wallet_renew_enabled', $request->boolean('automation_auto_wallet_renew_enabled') ? '1' : '0');
+            Setting::set('automation_cron_run_hour', $validated['automation_cron_run_hour']);
+        });
 
         return back()->with('success', 'Automation policies updated successfully.');
     }

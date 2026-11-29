@@ -3,7 +3,7 @@
 @section('page-title', 'General Settings')
 
 @section('content')
-<div class="space-y-4" x-data="{ activeTab: @js($section ?? 'branding') }">
+<div class="space-y-4">
     <!-- Page-specific settings status; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -14,20 +14,19 @@
 
 
     <!-- Main Settings Form -->
-    <form action="{{ route($section === 'localization' ? 'owner.settings.localization.update' : 'owner.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    <form action="{{ route($section === 'localization' ? 'owner.settings.localization.update' : 'owner.settings.update', $section === 'localization' ? [] : ['section' => str_replace('_', '-', $section)]) }}" method="POST" @if ($section === 'system_notice') id="system-notice-form" @endif enctype="multipart/form-data" class="space-y-4">
         @csrf
-        @if ($section === 'localization' && $errors->any())
+        @if ($errors->any())
             <ul role="alert" class="list-disc rounded-md border border-rose-200 bg-rose-50 py-2 pl-7 text-xs text-rose-800">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
         @endif
-        <input type="hidden" name="group" value="general">
 
-        @if ($section !== 'localization')
         <!-- TAB 1: Logo & Branding -->
-        <div x-show="activeTab === 'branding'" class="space-y-4">
+        @if ($section === 'branding')
+        <div class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 
                 <!-- Logo & Assets Upload Card -->
@@ -122,9 +121,11 @@
             </div>
         </div>
 
-        @else
+        @endif
+
         <!-- TAB 2: Date, Time & Currency -->
-        <div x-show="activeTab === 'localization'" class="space-y-4" x-cloak>
+        @if ($section === 'localization')
+        <div class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 
                 <!-- Date & Time Formats -->
@@ -240,9 +241,10 @@
         </div>
 
         @endif
-        @if ($section !== 'localization')
+
         <!-- TAB 3: Footer & Development Credits -->
-        <div x-show="activeTab === 'footer'" class="space-y-4" x-cloak>
+        @if ($section === 'footer')
+        <div class="space-y-4">
             <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -276,7 +278,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Customer Portal & Payment Receipt Footer Notice</label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Printed Invoice Footer</label>
                         <input type="text" name="customer_portal_footer" value="{{ $settings['customer_portal_footer'] ?? 'Powered by SomitySoft Cloud ISP Automation Platform' }}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
                     </div>
 
@@ -290,8 +292,11 @@
             </div>
         </div>
 
+        @endif
+
         <!-- TAB 4: SaaS Trial & Subscription Policies -->
-        <div x-show="activeTab === 'saas_policy'" class="space-y-4" x-cloak>
+        @if ($section === 'saas_policy')
+        <div class="space-y-4">
             <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -334,22 +339,15 @@
                         </div>
                     </div>
 
-                    <div class="space-y-2 pt-1 border-t border-slate-100">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="allow_self_registration" value="1" {{ ($settings['allow_self_registration'] ?? '1') == '1' ? 'checked' : '' }} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                            <span class="text-[11px] font-semibold text-slate-700">Allow self registration for new ISP tenants on website landing page</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="require_email_verification" value="1" {{ ($settings['require_email_verification'] ?? '0') == '1' ? 'checked' : '' }} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                            <span class="text-[11px] font-semibold text-slate-700">Enforce email verification upon new tenant sign-up</span>
-                        </label>
-                    </div>
                 </div>
             </div>
         </div>
 
+        @endif
+
         <!-- TAB 5: Helpdesk & Support Contacts -->
-        <div x-show="activeTab === 'support'" class="space-y-4" x-cloak>
+        @if ($section === 'support')
+        <div class="space-y-4">
             <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -371,14 +369,11 @@
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Official Support Email</label>
                             <input type="email" name="support_email" value="{{ $settings['support_email'] ?? 'support@somitysoft.com' }}" placeholder="support@somitysoft.com" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
+                            <a href="{{ route('owner.mail-settings.index') }}" class="mt-1 inline-block text-[11px] text-blue-700">{{ __('Manage billing email in Mail & SMTP') }}</a>
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Support Hotline / Phone</label>
                             <input type="text" name="support_phone" value="{{ $settings['support_phone'] ?? '+880 1700-000000' }}" placeholder="+880 1700-000000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">WhatsApp Support Number</label>
-                            <input type="text" name="support_whatsapp" value="{{ $settings['support_whatsapp'] ?? '+880 1700-000000' }}" placeholder="+880 1700-000000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
                         </div>
                     </div>
 
@@ -387,16 +382,15 @@
                         <input type="text" name="company_address" value="{{ $settings['company_address'] ?? 'Dhaka, Bangladesh' }}" placeholder="Road #1, Block #A, Dhaka" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
                     </div>
 
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Knowledgebase / Documentation Portal URL</label>
-                        <input type="url" name="support_docs_url" value="{{ $settings['support_docs_url'] ?? 'https://somitysoft.com/docs' }}" placeholder="https://somitysoft.com/docs" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                    </div>
                 </div>
             </div>
         </div>
 
+        @endif
+
         <!-- TAB 6: Maintenance & System Broadcast -->
-        <div x-show="activeTab === 'system_notice'" class="space-y-4" x-cloak>
+        @if ($section === 'system_notice')
+        <div class="space-y-4">
             <div class="bg-white rounded-lg border border-slate-200/80 shadow-xs divide-y divide-slate-100">
                 <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -443,6 +437,7 @@
         </div>
 
         @endif
+
         <!-- Global Submit Button -->
         <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200/80 shadow-xs">
             <span class="text-[11px] text-slate-500">
@@ -458,3 +453,23 @@
     </form>
 </div>
 @endsection
+
+@if ($section === 'system_notice')
+@push('scripts')
+<script>
+document.getElementById('system-notice-form')?.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const confirmed = window.Swal
+        ? (await window.Swal.fire({
+            title: @js(__('Save system notice settings?')),
+            text: @js(__('Maintenance mode can restrict access to the platform.')),
+            icon: 'warning',
+            showCancelButton: true,
+        })).isConfirmed
+        : window.confirm(@js(__('Save system notice settings?')));
+
+    if (confirmed) this.submit();
+});
+</script>
+@endpush
+@endif

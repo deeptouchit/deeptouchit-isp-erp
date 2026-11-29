@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Models\Setting;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckSaasMaintenanceMode
@@ -27,7 +26,7 @@ class CheckSaasMaintenanceMode
             return $next($request);
         }
 
-        // Always allow Platform Owner routes, API, and login console
+        // Keep the owner console accessible for recovery. API routes use a separate middleware group.
         if ($request->is('owner') || $request->is('owner/*') || $request->routeIs('owner.*') || $request->is('up')) {
             return $next($request);
         }

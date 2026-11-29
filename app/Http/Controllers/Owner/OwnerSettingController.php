@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 class OwnerSettingController extends Controller
 {
@@ -47,74 +48,94 @@ class OwnerSettingController extends Controller
             ])
             ->toArray();
 
+        if ($section === 'saas_policy') {
+            $policy = app(\App\Services\Billing\AutomationEngineService::class)->getPolicy();
+            $settings['invoice_generate_days_before'] = $policy['invoice_lead_days'];
+            $settings['billing_grace_days'] = $policy['grace_period_days'];
+            $settings['auto_suspend_tenant'] = $policy['auto_suspend_enabled'] ? '1' : '0';
+        }
+
         return view('owner.settings.index', compact('settings', 'section'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, string $section)
     {
-        $request->validate([
-            'app_logo' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
-            'app_favicon' => ['nullable', 'image', 'mimes:jpeg,png,webp,ico', 'max:1024'],
-            'app_login_banner' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+        $rules = match ($section) {
+            'branding' => [
+                'app_name' => 'required|string|max:120',
+                'app_short_name' => 'required|string|max:40',
+                'app_tagline' => 'nullable|string|max:255',
+                'app_website_url' => 'nullable|url:http,https|max:255',
+                'login_screen_title' => 'nullable|string|max:120',
+                'app_logo' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
+                'app_favicon' => 'nullable|file|mimes:ico,png|max:1024',
+            ],
+            'footer' => [
+                'footer_copyright_text' => 'nullable|string|max:255',
+                'app_version' => 'nullable|string|max:60',
+                'footer_developed_by' => 'nullable|string|max:255',
+                'footer_developer_url' => 'nullable|url:http,https|max:255',
+                'customer_portal_footer' => 'nullable|string|max:255',
+                'show_developer_credit' => 'nullable|boolean',
+            ],
+            'saas-policy' => [
+                'default_trial_days' => 'required|integer|between:1,365',
+                'billing_grace_days' => 'required|integer|between:0,30',
+                'invoice_generate_days_before' => 'required|integer|between:1,30',
+                'invoice_prefix' => 'required|string|max:20|regex:/\A[A-Za-z0-9_-]+\z/',
+                'auto_suspend_tenant' => 'required|boolean',
+            ],
+            'support' => [
+                'support_email' => 'required|email|max:255',
+                'support_phone' => 'nullable|string|max:32|regex:/\A[+0-9(). -]+\z/',
+                'company_address' => 'nullable|string|max:255',
+            ],
+            'system-notice' => [
+                'maintenance_mode' => 'nullable|boolean',
+                'maintenance_message' => 'required_if:maintenance_mode,1|nullable|string|max:1000',
+                'announcement_enabled' => 'nullable|boolean',
+                'announcement_text' => 'required_if:announcement_enabled,1|nullable|string|max:500',
+            ],
+            default => abort(404),
+        };
+        $values = $request->validate($rules);
+        $checkboxes = array_intersect(array_keys($rules), [
+            'show_developer_credit', 'maintenance_mode', 'announcement_enabled',
         ]);
-        $group = $request->input('group', 'general');
-        $inputs = $request->except(['_token', 'group', 'app_logo', 'app_favicon', 'app_login_banner', ...array_keys(self::LOCALIZATION_RULES)]);
-
-        // Checkbox keys to ensure 0 is saved when unchecked
-        $checkboxKeys = [
-            'show_developer_credit',
-            'allow_self_registration',
-            'require_email_verification',
-            'maintenance_mode',
-            'announcement_enabled',
-        ];
-
-        foreach ($checkboxKeys as $key) {
-            $inputs[$key] = $request->has($key) ? '1' : '0';
+        foreach ($checkboxes as $key) {
+            $values[$key] = $request->boolean($key) ? '1' : '0';
         }
 
-        // Handle file uploads for branding
-        $fileKeys = ['app_logo', 'app_favicon', 'app_login_banner'];
-        $uploadDir = public_path('uploads/branding');
-        if (!file_exists($uploadDir)) {
-            @mkdir($uploadDir, 0755, true);
-        }
-        @chmod($uploadDir, 0755);
-
-        foreach ($fileKeys as $fileKey) {
-            if ($request->hasFile($fileKey)) {
-                $file = $request->file($fileKey);
-                $filename = (string) \Illuminate\Support\Str::uuid().'.'.$file->extension();
-                $file->move($uploadDir, $filename);
-                @chmod($uploadDir . '/' . $filename, 0644);
-                Setting::set($fileKey, '/uploads/branding/' . $filename, 'branding', null);
+        $newFiles = [];
+        try {
+            foreach (['app_logo', 'app_favicon'] as $key) {
+                if (!isset($values[$key])) {
+                    unset($values[$key]);
+                    continue;
+                }
+                $file = $values[$key];
+                $filename = Str::uuid().'.'.$file->extension();
+                $file->move(public_path('uploads/branding'), $filename);
+                $values[$key] = '/uploads/branding/'.$filename;
+                $newFiles[] = public_path(ltrim($values[$key], '/'));
             }
+
+            DB::transaction(function () use ($values, $section): void {
+                foreach ($values as $key => $value) {
+                    Setting::set($key, (string) $value, str_replace('-', '_', $section), null);
+                }
+                app(\App\Services\Audit\TenantAuditService::class)->log(
+                    null, 'platform_settings_updated', 'Updated platform '.$section.' settings.',
+                    ['section' => $section, 'keys' => array_keys($values)]
+                );
+            });
+        } catch (\Throwable $exception) {
+            File::delete($newFiles);
+            report($exception);
+
+            return back()->withInput()->withErrors(['settings' => __('Settings could not be saved.')]);
         }
 
-        foreach ($inputs as $key => $value) {
-            Setting::set($key, is_array($value) ? json_encode($value) : (string)$value, $group, null);
-        }
-
-        return back()->with('success', 'Platform branding & configuration saved successfully.');
-    }
-
-    public function testSms(Request $request)
-    {
-        $request->validate([
-            'test_phone' => ['required', 'string'],
-            'test_message' => ['required', 'string'],
-        ]);
-
-        // Simulating or dispatching SMS test response
-        return back()->with('success', "Test SMS sent successfully to '{$request->test_phone}'.");
-    }
-
-    public function testEmail(Request $request)
-    {
-        $request->validate([
-            'test_email' => ['required', 'email'],
-        ]);
-
-        return back()->with('success', "Test email sent successfully to '{$request->test_email}'.");
+        return redirect()->route('owner.settings.'.$section)->with('success', __('Platform settings saved.'));
     }
 }

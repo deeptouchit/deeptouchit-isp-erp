@@ -163,7 +163,8 @@ Route::prefix('owner')->name('owner.')->group(function () {
         // 9. Dedicated Automation & Cron Control Hub
         Route::get('/automation', [OwnerAutomationController::class, 'index'])->name('automation.index');
         Route::get('/automation/logs', [OwnerAutomationController::class, 'logs'])->name('automation.logs');
-        Route::post('/automation/policy', [OwnerAutomationController::class, 'updatePolicy'])->name('automation.policy.update');
+        Route::post('/automation/policy', [OwnerAutomationController::class, 'updatePolicy'])
+            ->middleware('owner.capability:settings.manage')->name('automation.policy.update');
         Route::post('/automation/dispatch/{task}', [OwnerAutomationController::class, 'dispatchTask'])
             ->middleware(['owner.capability:automation.dispatch', 'throttle:10,1'])
             ->name('automation.dispatch');
@@ -309,7 +310,9 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/settings/saas-policy', [OwnerSettingController::class, 'index'])->defaults('section', 'saas_policy')->name('settings.saas-policy');
         Route::get('/settings/support', [OwnerSettingController::class, 'index'])->defaults('section', 'support')->name('settings.support');
         Route::get('/settings/system-notice', [OwnerSettingController::class, 'index'])->defaults('section', 'system_notice')->name('settings.system-notice');
-        Route::post('/settings', [OwnerSettingController::class, 'update'])->name('settings.update');
+        Route::post('/settings/{section}', [OwnerSettingController::class, 'update'])
+            ->whereIn('section', ['branding', 'footer', 'saas-policy', 'support', 'system-notice'])
+            ->middleware('owner.capability:settings.manage')->name('settings.update');
         Route::post('/settings/localization', [OwnerSettingController::class, 'updateLocalization'])
             ->middleware('owner.capability:settings.manage')->name('settings.localization.update');
 
