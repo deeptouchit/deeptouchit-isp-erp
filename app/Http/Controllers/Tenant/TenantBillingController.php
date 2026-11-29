@@ -12,6 +12,9 @@ use App\Services\Payment\PaymentGatewayManager;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 class TenantBillingController extends Controller
 {
@@ -40,7 +43,9 @@ class TenantBillingController extends Controller
         // Financial totals
         $totalInvoiced = (float) $tenant->invoices()->sum('amount');
         $totalPaid = (float) $tenant->invoices()->where('status', 'paid')->sum('amount');
-        $totalOutstanding = (float) $tenant->invoices()->where('status', '!=', 'paid')->sum('amount');
+        $totalOutstanding = (float) $tenant->invoices()
+            ->where('status', '!=', 'paid')
+            ->sum(DB::raw('MAX(0, COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0))'));
 
         // Accurate live ISP tenant usage counts via PlanQuotaService
         $usage = PlanQuotaService::getUsageSummary($tenant);
@@ -95,14 +100,19 @@ class TenantBillingController extends Controller
             return redirect('/login');
         }
 
-        $search = $request->input('search');
-        $status = $request->input('status');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
-        $perPage = (int) $request->input('per_page', 15);
-        if (!in_array($perPage, [10, 15, 20, 30, 50, 100], true)) {
-            $perPage = 15;
-        }
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:paid,unpaid,pending,partially_paid,cancelled'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'per_page' => ['nullable', 'integer', 'in:10,15,20,30,50,100'],
+        ]);
+
+        $search = isset($validated['search']) ? trim($validated['search']) : null;
+        $status = $validated['status'] ?? null;
+        $dateFrom = $validated['date_from'] ?? null;
+        $dateTo = $validated['date_to'] ?? null;
+        $perPage = (int) ($validated['per_page'] ?? 15);
 
         $query = $tenant->invoices()->with(['plan', 'payments']);
 
@@ -140,10 +150,9 @@ class TenantBillingController extends Controller
         $unpaidInvoicesCount = (clone $baseQuery)->whereIn('status', ['unpaid', 'pending'])->count();
         $totalInvoicedAmount = (float) (clone $baseQuery)->sum('amount');
         $totalPaidAmount = (float) (clone $baseQuery)->sum('paid_amount');
-        $totalDueAmount = (float) (clone $baseQuery)->where('status', '!=', 'paid')->sum('amount') - $totalPaidAmount;
-        if ($totalDueAmount < 0) {
-            $totalDueAmount = 0;
-        }
+        $totalDueAmount = (float) (clone $baseQuery)
+            ->where('status', '!=', 'paid')
+            ->sum(DB::raw('MAX(0, COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0))'));
 
         // Current outstanding due invoice if any
         $latestDueInvoice = $tenant->invoices()->where('status', '!=', 'paid')->latest()->first();
@@ -249,9 +258,10 @@ class TenantBillingController extends Controller
     public function showInvoice(SaasInvoice $invoice)
     {
         $tenant = $this->currentTenant();
-        if ($invoice->tenant_id !== $tenant->id) {
+        if (!$tenant || (int) $invoice->tenant_id !== (int) $tenant->id) {
             abort(403);
         }
+        Gate::authorize('view', $invoice);
 
         $invoice->load(['items', 'plan', 'payments']);
         return view('tenant.billing.invoice_show', compact('tenant', 'invoice'));
@@ -263,21 +273,30 @@ class TenantBillingController extends Controller
     public function initiatePayment(Request $request, SaasInvoice $invoice)
     {
         $tenant = $this->currentTenant();
-        if ($invoice->tenant_id !== $tenant->id) {
+        if (!$tenant || (int) $invoice->tenant_id !== (int) $tenant->id) {
             abort(403);
         }
+        Gate::authorize('pay', $invoice);
 
-        $request->validate([
+        $validated = $request->validate([
             'gateway' => ['required', 'in:bkash,nagad,bank,wallet'],
-            'amount' => ['nullable', 'numeric', 'min:1'],
+            'amount' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
-        $gateway = $request->gateway;
-        $amount = (float)($request->amount ?: $invoice->due_amount ?: $invoice->amount);
+        $invoice = DB::transaction(function () use ($invoice) {
+            $lockedInvoice = SaasInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            if ($lockedInvoice->isPaid() || $lockedInvoice->calculated_due <= 0) {
+                abort(422, __('This invoice has no outstanding balance.'));
+            }
+            return $lockedInvoice;
+        });
 
-        // Disallow overpayment beyond due
-        $due = (float)($invoice->due_amount ?: $invoice->amount);
-        $amount = min($amount, $due);
+        $gateway = $validated['gateway'];
+        $due = $invoice->calculated_due;
+        $amount = min((float) ($validated['amount'] ?? $due), $due);
+        if ($amount <= 0) {
+            return back()->with('error', __('This invoice has no outstanding balance.'));
+        }
 
         $callbackUrl = route('tenant.billing.payment.callback');
 
@@ -287,8 +306,15 @@ class TenantBillingController extends Controller
                 return redirect($response['redirect_url']);
             }
             return back()->with('error', $response['message'] ?? __('Failed to initiate payment gateway session.'));
-        } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::error('Tenant billing payment initiation failed.', [
+                'invoice_id' => $invoice->id,
+                'tenant_id' => $tenant->id,
+                'gateway' => $gateway,
+                'exception' => $e,
+            ]);
+
+            return back()->with('error', __('Unable to start the payment session. Please try again or contact support.'));
         }
     }
 

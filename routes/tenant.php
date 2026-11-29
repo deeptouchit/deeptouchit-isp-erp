@@ -497,11 +497,11 @@ Route::middleware(['web'])->group(function () {
 
         // Subscription & Billing Routes (Prefix: admin/billing)
         Route::prefix('admin/billing')->name('tenant.billing.')->middleware('role:isp_admin,admin,super_admin,owner')->group(function () {
-            Route::get('/', [TenantBillingController::class, 'dashboard'])->name('dashboard');
-            Route::get('/invoices', [TenantBillingController::class, 'invoices'])->name('invoices');
-            Route::get('/payments', [TenantBillingController::class, 'payments'])->name('payments');
-            Route::get('/invoices/{invoice}', [TenantBillingController::class, 'showInvoice'])->name('invoice.show');
-            Route::post('/invoices/{invoice}/pay', [TenantBillingController::class, 'initiatePayment'])->name('pay');
+            Route::get('/', [TenantBillingController::class, 'dashboard'])->middleware('permission:billing.invoices')->name('dashboard');
+            Route::get('/invoices', [TenantBillingController::class, 'invoices'])->middleware('permission:billing.invoices')->name('invoices');
+            Route::get('/payments', [TenantBillingController::class, 'payments'])->middleware('permission:billing.invoices')->name('payments');
+            Route::get('/invoices/{invoice}', [TenantBillingController::class, 'showInvoice'])->middleware('permission:billing.invoices')->name('invoice.show');
+            Route::post('/invoices/{invoice}/pay', [TenantBillingController::class, 'initiatePayment'])->middleware('permission:billing.collect')->name('pay');
             Route::get('/payment/callback', [TenantBillingController::class, 'paymentCallback'])->name('payment.callback');
             Route::get('/suspended', [TenantBillingController::class, 'suspended'])->name('suspended');
         });

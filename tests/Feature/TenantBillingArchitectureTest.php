@@ -158,6 +158,62 @@ class TenantBillingArchitectureTest extends TestCase
         $response->assertSessionHas('error');
     }
 
+    public function test_invoice_due_calculation_includes_paid_and_credit_amounts(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'Due Test ISP',
+            'company_name' => 'Due Test ISP',
+            'slug' => 'due-test-isp',
+            'status' => 'active',
+        ]);
+
+        $invoice = SaasInvoice::create([
+            'tenant_id' => $tenant->id,
+            'invoice_no' => 'DUE-CALC-001',
+            'amount' => 1000,
+            'paid_amount' => 350,
+            'credit_amount' => 150,
+            'due_amount' => 500,
+            'status' => 'unpaid',
+        ]);
+
+        $this->assertSame(500.0, $invoice->calculated_due);
+        $this->assertSame(500.0, $invoice->outstanding_amount);
+    }
+
+    public function test_paid_invoice_payment_is_rejected(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'Paid Guard ISP',
+            'company_name' => 'Paid Guard ISP',
+            'slug' => 'paid-guard-isp',
+            'status' => 'active',
+        ]);
+        $user = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Paid Guard Admin',
+            'email' => 'paid-guard@example.com',
+            'password' => bcrypt('password'),
+            'role' => 'isp_admin',
+            'status' => 'active',
+        ]);
+        $invoice = SaasInvoice::create([
+            'tenant_id' => $tenant->id,
+            'invoice_no' => 'PAID-GUARD-001',
+            'amount' => 500,
+            'paid_amount' => 500,
+            'due_amount' => 0,
+            'status' => 'paid',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('tenant.billing.pay', $invoice), [
+                'gateway' => 'bkash',
+                'amount' => 500,
+            ])
+            ->assertStatus(422);
+    }
+
     public function test_real_database_backup_generation(): void
     {
         $owner = User::create([

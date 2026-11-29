@@ -274,8 +274,7 @@
                 <tbody>
                     @forelse($invoices as $index => $inv)
                         @php
-                            $calculatedDue = (float) $inv->amount - (float) $inv->paid_amount;
-                            if ($calculatedDue < 0) $calculatedDue = 0;
+                            $calculatedDue = $inv->calculated_due;
                         @endphp
                         <tr>
                             <td class="text-center font-mono text-slate-400 text-xs w-10">

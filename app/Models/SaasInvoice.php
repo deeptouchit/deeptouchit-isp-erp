@@ -57,8 +57,16 @@ class SaasInvoice extends Model
      */
     public function getCalculatedDueAttribute(): float
     {
-        $due = (float)$this->amount - (float)$this->paid_amount - (float)$this->credit_amount;
-        return max(0, $due);
+        $due = (float) ($this->amount ?? 0)
+            - (float) ($this->paid_amount ?? 0)
+            - (float) ($this->credit_amount ?? 0);
+
+        return max(0, round($due, 2));
+    }
+
+    public function getOutstandingAmountAttribute(): float
+    {
+        return $this->calculated_due;
     }
 
     public function isPaid(): bool
