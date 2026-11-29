@@ -3,7 +3,7 @@
 @section('page-title', 'SMS Delivery & Cost Logs')
 
 @section('content')
-<div class="space-y-3" x-data="{ searchQuery: @js(request('search', '')) }">
+<div class="space-y-3" x-data="{ searchQuery: @js(request('search', '')), showDetails: false, selectedLog: {}, openDetails(log) { this.selectedLog = log; this.showDetails = true; } }" @keydown.escape.window="showDetails = false">
 
     <!-- Page-specific SMS log actions; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
@@ -72,14 +72,13 @@
             <table class="saas-table">
                 <x-slot:head>
                     <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        <th class="text-center">ID</th><th class="text-center">Sender</th><th class="text-center">Recipient</th><th class="text-center">Message</th><th class="text-center">SMS Count</th><th class="text-center">SMS Rate</th><th class="text-center no-sort">Status</th>
+                        <th class="text-center">ID</th><th class="text-center">Recipient</th><th class="text-center">Message</th><th class="text-center">SMS Count</th><th class="text-center">SMS Rate</th><th class="text-center no-sort">Status</th><th class="text-center no-sort">Action</th>
                     </tr>
                 </x-slot:head>
                 <x-slot:body>
                     @foreach($logs as $log)
                     <tr>
                         <td class="text-center">{{ $log->id }}</td>
-                        <td class="text-center font-sans font-semibold">{{ $log->sender_id ?: $log->gateway_name ?: '—' }}</td>
                         <td class="text-center font-bold text-slate-900">{{ $log->recipient_phone }}</td>
                         <td class="text-left font-sans max-w-[260px] truncate" title="{{ $log->message_body }}">{{ $log->message_body }}</td>
                         <td class="text-center">{{ number_format((int) ($log->parts_count ?: 1)) }}</td>
@@ -99,6 +98,9 @@
                                 </span>
                             @endif
                         </td>
+                        <td class="text-center">
+                            <button type="button" @click="openDetails(@js(['id' => $log->id, 'sender' => $log->sender_id ?: $log->gateway_name, 'recipient' => $log->recipient_phone, 'message' => $log->message_body, 'gateway' => $log->gateway_name, 'type' => $log->sms_type, 'parts' => (int) ($log->parts_count ?: 1), 'rate' => $log->cost_per_part, 'total' => $log->total_cost, 'status' => $log->status, 'source' => $log->source ?? null, 'ip' => $log->ip_address ?? null, 'created_at' => optional($log->created_at)->format('d M, Y h:i A')]))" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-700" aria-label="View SMS log details"><i class="fas fa-ellipsis-vertical text-[10px]"></i></button>
+                        </td>
                     </tr>
                     @endforeach
                 </x-slot:body>
@@ -111,6 +113,15 @@
             @endif
         </x-slot:pagination>
     </x-owner.table-shell>
+
+    <div x-show="showDetails" x-cloak x-transition class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" @click.self="showDetails = false">
+        <div class="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="SMS log details">
+            <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-3"><div class="flex items-center gap-2"><span class="flex h-7 w-7 items-center justify-center rounded-lg border border-cyan-100 bg-cyan-50 text-cyan-700"><i class="fas fa-message text-xs"></i></span><h2 class="text-xs font-semibold text-slate-800">SMS Log Details</h2></div><button type="button" @click="showDetails = false" class="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-700"><i class="fas fa-xmark text-xs"></i></button></div>
+            <div class="grid grid-cols-2 gap-2 p-4 text-[11px] sm:grid-cols-3"><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Sender</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.sender || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Recipient</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.recipient || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Gateway</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.gateway || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">SMS Type</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.type || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Status</span><strong class="mt-0.5 block capitalize text-slate-800" x-text="selectedLog.status || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Sent At</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.created_at || '—'"></strong></div></div>
+            <div class="space-y-2 px-4 pb-4 text-[11px]"><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="mb-1 block text-slate-500">Message</span><p class="whitespace-pre-wrap break-words text-slate-800" x-text="selectedLog.message || '—'"></p></div><div class="grid grid-cols-2 gap-2 sm:grid-cols-4"><div><span class="block text-slate-500">SMS Count</span><strong x-text="selectedLog.parts || 1"></strong></div><div><span class="block text-slate-500">SMS Rate</span><strong x-text="selectedLog.rate ?? '—'"></strong></div><div><span class="block text-slate-500">Total Cost</span><strong x-text="selectedLog.total ?? '—'"></strong></div><div><span class="block text-slate-500">IP Address</span><strong class="truncate" x-text="selectedLog.ip || '—'"></strong></div></div></div>
+            <div class="flex justify-end border-t border-slate-200 bg-slate-50/80 px-4 py-2.5"><button type="button" @click="showDetails = false" class="rounded-lg border border-slate-300 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Close</button></div>
+        </div>
+    </div>
 
 </div>
 @endsection
