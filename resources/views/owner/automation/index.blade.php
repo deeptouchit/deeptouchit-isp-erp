@@ -64,9 +64,6 @@
                             </span>
                         @endif
                     </h3>
-                    <p class="text-[11px] text-slate-500 mt-0.5 font-mono">
-                        Last Heartbeat: {{ $heartbeatCarbon ? $heartbeatCarbon->format('d M, Y h:i:s A') . ' (' . $heartbeatCarbon->diffForHumans() . ')' : 'No heartbeats recorded yet' }}
-                    </p>
                 </div>
             </div>
         </div>
