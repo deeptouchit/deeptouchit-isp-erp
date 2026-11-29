@@ -75,12 +75,12 @@
             <!-- Host Crontab Command -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-semibold text-slate-700 block">1. Server Crontab Setup Command (Runs once per minute):</label>
-                <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] text-emerald-400 overflow-x-auto">
-                    <span class="flex-1 select-all whitespace-nowrap">{{ $cronSnippet }}</span>
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-md border border-slate-200 font-mono text-[11px] text-slate-700">
+                    <input type="text" readonly value="{{ $cronSnippet }}" class="min-w-0 flex-1 h-[30px] border-0 bg-transparent p-0 text-[11px] text-emerald-700 font-mono focus:outline-none focus:ring-0" aria-label="Server crontab setup command">
                     <button type="button" 
                             @click="copyCode('{{ addslashes($cronSnippet) }}')"
-                            class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-sans text-xs font-semibold flex items-center gap-1 transition flex-shrink-0">
-                        <i class="fas" :class="copied ? 'fa-check text-emerald-400' : 'fa-copy'"></i>
+                            class="h-[30px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-sans text-[10px] font-semibold flex items-center gap-1 transition flex-shrink-0">
+                        <i class="fas" :class="copied ? 'fa-check text-emerald-600' : 'fa-copy'"></i>
                         <span x-text="copied ? 'Copied!' : 'Copy'"></span>
                     </button>
                 </div>
@@ -89,12 +89,12 @@
             <!-- Supervisor Worker Blueprint -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-semibold text-slate-700 block">2. Supervisor Queue Worker Command:</label>
-                <div class="flex items-center gap-2 bg-slate-950 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] text-blue-400 overflow-x-auto">
-                    <span class="flex-1 select-all whitespace-nowrap">{{ $supervisorSnippet }}</span>
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-md border border-slate-200 font-mono text-[11px] text-slate-700">
+                    <input type="text" readonly value="{{ $supervisorSnippet }}" class="min-w-0 flex-1 h-[30px] border-0 bg-transparent p-0 text-[11px] text-blue-700 font-mono focus:outline-none focus:ring-0" aria-label="Supervisor queue worker command">
                     <button type="button" 
                             @click="copyCode('{{ addslashes($supervisorSnippet) }}')"
-                            class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-sans text-xs font-semibold flex items-center gap-1 transition flex-shrink-0">
-                        <i class="fas" :class="copied ? 'fa-check text-blue-400' : 'fa-copy'"></i>
+                            class="h-[30px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-sans text-[10px] font-semibold flex items-center gap-1 transition flex-shrink-0">
+                        <i class="fas" :class="copied ? 'fa-check text-blue-600' : 'fa-copy'"></i>
                         <span x-text="copied ? 'Copied!' : 'Copy'"></span>
                     </button>
                 </div>
