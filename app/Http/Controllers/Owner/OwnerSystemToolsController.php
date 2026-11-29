@@ -24,8 +24,10 @@ class OwnerSystemToolsController extends Controller
 
     public function clearCache(Request $request)
     {
-        $validated = $request->validate(['action' => ['required', 'in:config,route,view,event,application,all']]);
-        $actions = $validated['action'] === 'all' ? self::CACHE_ACTIONS : [$validated['action'] => self::CACHE_ACTIONS[$validated['action']]];
+        $maintenance = config('system_tools.maintenance_commands', []);
+        $validated = $request->validate(['action' => ['required', 'string', 'max:80']]);
+        abort_unless($validated['action'] === 'all' || array_key_exists($validated['action'], $maintenance), 404);
+        $actions = $validated['action'] === 'all' ? $maintenance : [$validated['action'] => $validated['action']];
         $output = [];
         foreach ($actions as $label => $command) {
             Artisan::call($command);

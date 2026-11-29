@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'maintenance_commands' => [
+        'optimize:clear' => 'Clear everything (cache, config, route, view, compiled)',
+        'cache:clear' => 'Application cache clear',
+        'config:clear' => 'Configuration cache clear',
+        'route:clear' => 'Route cache clear',
+        'view:clear' => 'Compiled view clear',
+        'event:clear' => 'Event cache clear',
+        'clear-compiled' => 'Compiled class clear',
+    ],
     // All registered Laravel Artisan commands are discovered dynamically.
     // These high-risk commands are never exposed through the owner terminal.
     'blocked_commands' => [
