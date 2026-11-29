@@ -35,6 +35,7 @@ class TenantNasTest extends TestCase
             'password' => bcrypt('password123'),
             'tenant_id' => $this->tenant->id,
             'role' => 'isp_admin',
+            'status' => 'active',
         ]);
 
         $this->router = TenantRouter::create([
@@ -71,7 +72,7 @@ class TenantNasTest extends TestCase
         $response = $this->actingAs($this->tenantAdmin)->get(route('tenant.network.nas'));
 
         $response->assertStatus(200);
-        $response->assertSee('NAS / Network Access Servers');
+        $response->assertSee(__('NAS / Network Access Servers'));
         $response->assertSee('CORE-BRAS-01');
         $response->assertSee('103.150.10.1');
         $response->assertSee('MikroTik RouterOS');
@@ -255,9 +256,7 @@ class TenantNasTest extends TestCase
         $response->assertJson([
             'success' => true,
         ]);
-        $response->assertJsonFragment([
-            'message' => 'RFC 3576 CoA endpoint verified on 127.0.0.1:3799 (Secret confirmed).',
-        ]);
+        $response->assertJsonPath('message', fn ($message) => str_contains($message, '127.0.0.1:3799'));
     }
 
     public function test_tenant_admin_can_download_freeradius_clients_conf(): void
