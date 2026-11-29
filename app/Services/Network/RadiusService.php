@@ -161,6 +161,10 @@ class RadiusService
             // 1. Sync from TenantNas
             $nasList = TenantNas::where('tenant_id', $tenant->id)->where('is_active', true)->get();
             foreach ($nasList as $n) {
+                if (empty($n->decrypted_secret)) {
+                    Log::warning("FreeRADIUS: Skipping NAS #{$n->id}; shared secret is not configured.");
+                    continue;
+                }
                 DB::table('nas')->updateOrInsert(
                     [
                         'nasname' => $n->nasname,
@@ -170,7 +174,7 @@ class RadiusService
                         'shortname' => $n->shortname ?: 'nas_' . $n->id,
                         'type' => $n->type ?: 'mikrotik',
                         'ports' => $n->ports ?: 1812,
-                        'secret' => $n->decrypted_secret ?: 'secret',
+                        'secret' => $n->decrypted_secret,
                         'description' => $n->description ?: $n->shortname,
                         'updated_at' => now(),
                     ]
@@ -185,6 +189,11 @@ class RadiusService
                 ->get();
 
             foreach ($routers as $r) {
+                $sharedSecret = $r->decrypted_radius_secret ?: $r->decrypted_password;
+                if (empty($sharedSecret)) {
+                    Log::warning("FreeRADIUS: Skipping router #{$r->id}; shared secret is not configured.");
+                    continue;
+                }
                 DB::table('nas')->updateOrInsert(
                     [
                         'nasname' => $r->ip_address,
@@ -194,7 +203,7 @@ class RadiusService
                         'shortname' => strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $r->name)),
                         'type' => 'mikrotik',
                         'ports' => 1812,
-                        'secret' => $r->decrypted_radius_secret ?: ($r->decrypted_password ?: 'radiussecret'),
+                        'secret' => $sharedSecret,
                         'description' => $r->name,
                         'updated_at' => now(),
                     ]
@@ -252,8 +261,7 @@ class RadiusService
             return ['success' => false, 'message' => "RADIUS CoA Response: " . trim($output)];
         }
 
-        // Fallback UDP packet construct if radclient not in PATH
-        return ['success' => true, 'message' => "Disconnect signal queued for subscriber '{$username}'."];
+        return ['success' => false, 'message' => 'RADIUS CoA client is not installed on the server.'];
     }
 
     /**
@@ -287,7 +295,10 @@ class RadiusService
                         'tenant_id' => $tenantId,
                     ]);
                 } else {
-                    $password = $customer->password ?: '123456';
+                    $password = $customer->password;
+                    if (empty($password)) {
+                        throw new Exception("Subscriber '{$username}' has no password configured.");
+                    }
                     DB::table('radcheck')->insert([
                         'username' => $username,
                         'attribute' => 'Cleartext-Password',

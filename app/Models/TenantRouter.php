@@ -76,7 +76,10 @@ class TenantRouter extends Model
         if (empty($serverIp) || in_array($serverIp, ['127.0.0.1', 'localhost', '10.70.0.1', '10.70.0.2', 'somitysoft.com'])) {
             $serverIp = '103.59.177.138';
         }
-        $secret = $this->decrypted_radius_secret ?: ($this->decrypted_password ?: 'radius@123');
+        $secret = $this->decrypted_radius_secret ?: $this->decrypted_password;
+        if (empty($secret)) {
+            throw new \RuntimeException('A RADIUS shared secret must be configured before generating the script.');
+        }
         $name = addslashes($this->name);
 
         return <<<SCRIPT

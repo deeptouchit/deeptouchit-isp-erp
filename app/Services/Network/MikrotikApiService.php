@@ -23,9 +23,9 @@ class MikrotikApiService
         $transport = $useSsl ? 'ssl://' : 'tcp://';
         $context = stream_context_create([
             'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false,
-                'allow_self_signed' => true,
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                'allow_self_signed' => false,
             ],
         ]);
 
@@ -186,7 +186,12 @@ class MikrotikApiService
             return '';
         }
 
-        $byte = ord(fread($this->socket, 1));
+        $firstByte = fread($this->socket, 1);
+        if ($firstByte === false || $firstByte === '') {
+            $this->error = 'RouterOS API response timed out or ended unexpectedly.';
+            return '';
+        }
+        $byte = ord($firstByte);
         $len = 0;
 
         if ($byte & 0x80) {
@@ -211,6 +216,11 @@ class MikrotikApiService
             $chunk = fread($this->socket, $len);
             $word .= $chunk;
             $len -= strlen($chunk);
+        }
+
+        if ($len > 0) {
+            $this->error = 'RouterOS API response timed out or ended unexpectedly.';
+            return '';
         }
 
         return $word;

@@ -98,7 +98,7 @@ class MikrotikController extends Controller
         }
 
         $perPage = (int)$request->input('per_page', 20);
-        if ($perPage <= 0 || $perPage > 500) {
+        if (! in_array($perPage, [10, 20, 50, 100], true)) {
             $perPage = 20;
         }
 
@@ -230,7 +230,9 @@ class MikrotikController extends Controller
         $validated['model'] = $request->input('model');
         $validated['coa_port'] = $request->input('coa_port', 3799);
         $validated['use_ssl'] = $request->boolean('use_ssl');
-        $validated['status'] = $validated['is_active'] ? 'online' : 'offline';
+        $isActive = $request->boolean('is_active', true);
+        $validated['is_active'] = $isActive;
+        $validated['status'] = $isActive ? 'pending' : 'offline';
 
         $router = TenantRouter::create($validated);
 
@@ -238,7 +240,7 @@ class MikrotikController extends Controller
         $this->radiusService->syncNasClients($tenant);
 
         // Attempt immediate background / instant test if requested and active
-        if ($validated['is_active'] && $request->boolean('test_immediately') && $router->connection_type !== 'radius') {
+        if ($isActive && $request->boolean('test_immediately') && $router->connection_type !== 'radius') {
             $this->apiService->syncRouter($router);
         }
 
@@ -435,12 +437,26 @@ class MikrotikController extends Controller
     public function testConnection(Request $request)
     {
         $request->validate([
-            'ip_address' => 'required|string',
-            'api_port' => 'required|integer',
-            'username' => 'required|string',
+            'ip_address' => 'required|ip',
+            'api_port' => 'required|integer|min:1|max:65535',
+            'username' => 'required|string|max:100',
             'password' => 'nullable|string',
             'router_id' => 'nullable|integer',
         ]);
+
+        $ip = $request->ip_address;
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_RES_RANGE) === false
+            || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE) !== false) {
+            // Private router IPs are valid for ISP deployments; explicitly reject
+            // loopback, link-local, multicast and unspecified addresses only.
+            $packed = inet_pton($ip);
+            $isUnsafe = $packed === false || $ip === '0.0.0.0' || $ip === '::'
+                || str_starts_with($ip, '127.') || str_starts_with($ip, '169.254.')
+                || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_RES_RANGE) === false;
+            if ($isUnsafe) {
+                return response()->json(['success' => false, 'message' => __('The supplied router address is not allowed.')], 422);
+            }
+        }
 
         $password = $request->input('password');
 
@@ -451,7 +467,7 @@ class MikrotikController extends Controller
         }
 
         $result = $this->apiService->testConnection(
-            $request->ip_address,
+            $ip,
             (int) $request->api_port,
             $request->username,
             $password ?: '',
