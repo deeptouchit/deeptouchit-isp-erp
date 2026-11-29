@@ -29,7 +29,7 @@
             <div class="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-700 border border-cyan-100 inline-flex items-center justify-center flex-shrink-0"><i class="fas fa-terminal text-[11px]"></i></span>
-                    <h2 class="text-xs font-semibold text-slate-800 truncate">Approved Diagnostic Commands</h2>
+                    <h2 class="text-xs font-semibold text-slate-800 truncate">Custom Command Terminal</h2>
                 </div>
                 <span class="text-[10px] text-slate-500 whitespace-nowrap">Laravel Artisan</span>
             </div>
@@ -37,22 +37,29 @@
                 <div class="overflow-hidden rounded-md border border-slate-700 bg-slate-950 shadow-inner">
                     <div class="flex items-center gap-1.5 border-b border-slate-800 bg-slate-900 px-3 py-2">
                         <span class="h-2 w-2 rounded-full bg-rose-400"></span><span class="h-2 w-2 rounded-full bg-amber-400"></span><span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-                        <span class="ml-2 text-[10px] text-slate-400">owner@{{ app()->environment() }} · allowlisted shell</span>
+                        <span class="ml-2 text-[10px] text-slate-400">Artisan Runner | shell style input</span>
                     </div>
                     <form method="POST" action="{{ route('owner.terminal-logs.command') }}" class="p-3">
                             @csrf
-                            <label for="diagnostic-command" class="mb-1.5 block text-[10px] font-medium text-slate-400">Laravel command</label>
-                            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                <div class="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 h-[36px]">
+                            <div class="flex flex-col gap-2">
+                                <div class="flex min-w-0 flex-1 items-center gap-2 border-b border-slate-800 bg-slate-900 px-1 h-[36px]">
                                     <span class="text-cyan-400 font-mono text-xs">$</span>
-                                    <input id="diagnostic-command" name="command" type="text" required autocomplete="off" spellcheck="false" placeholder="php artisan about" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[11px] text-cyan-300 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-0">
+                                    <input id="diagnostic-command" name="command" type="text" required autocomplete="off" spellcheck="false" placeholder="php artisan migrate:status" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[11px] text-emerald-300 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-0">
                                 </div>
-                                <button type="submit" class="h-[36px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-semibold inline-flex items-center justify-center gap-1.5 sm:w-auto">
+                                <button type="submit" class="h-[32px] w-fit px-3 rounded-md bg-green-600 hover:bg-green-500 text-white text-[10px] font-semibold inline-flex items-center justify-center gap-1.5">
                                     <i class="fas fa-play text-[9px]"></i><span>Run</span>
                                 </button>
                             </div>
-                            <div class="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><i class="fas fa-lock text-emerald-400"></i><span>Only registered non-destructive Artisan commands are accepted.</span></div>
+                            <div class="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><i class="fas fa-lock text-emerald-400"></i><span>Registered Laravel Artisan commands only.</span></div>
                         </form>
+                        <div class="border-t border-slate-800 bg-slate-950 px-3 py-3 text-[10px] font-mono leading-relaxed text-cyan-200">
+                            @if($lastCommand)
+                                <div class="mb-1 text-blue-300">Last Command: {{ $lastCommand }}</div>
+                                <pre class="max-h-[260px] overflow-auto whitespace-pre-wrap">{{ $commandOutput ?: 'Command completed without output.' }}</pre>
+                            @else
+                                <div class="text-slate-500">Last Command: No command has been executed in this session.</div>
+                            @endif
+                        </div>
                 </div>
             </div>
     </section>
@@ -94,11 +101,5 @@
         </div>
     </section>
 
-    @if($commandOutput !== null)
-        <section class="bg-white border border-slate-200/90 rounded-lg shadow-2xs overflow-hidden">
-            <div class="px-3 py-2.5 border-b border-slate-100 flex items-center gap-2"><span class="w-7 h-7 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 inline-flex items-center justify-center"><i class="fas fa-square-terminal text-[11px]"></i></span><h2 class="text-xs font-semibold text-slate-800">Latest Command Output</h2></div>
-            <pre class="m-3 max-h-[360px] overflow-auto rounded-md border border-slate-800 bg-slate-950 p-3 text-[10px] leading-relaxed text-cyan-200 whitespace-pre-wrap">{{ $commandOutput ?: 'Command completed without output.' }}</pre>
-        </section>
-    @endif
 </div>
 @endsection

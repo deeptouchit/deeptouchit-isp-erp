@@ -59,6 +59,7 @@ class OwnerSystemToolsController extends Controller
             'logMeta' => $logMeta,
             'diagnosticCommands' => $this->diagnosticCommands(),
             'commandOutput' => session('command_output'),
+            'lastCommand' => session('last_command'),
         ]);
     }
 
@@ -71,7 +72,10 @@ class OwnerSystemToolsController extends Controller
         $commands = $this->diagnosticCommands();
         abort_unless(array_key_exists($commandName, $commands), 422, 'This Artisan command is not approved for the owner terminal.');
         Artisan::call($commandName);
-        return back()->with('command_output', Artisan::output())->with('success', 'Diagnostic command completed.');
+        return back()
+            ->with('command_output', Artisan::output())
+            ->with('last_command', $command)
+            ->with('success', 'Diagnostic command completed.');
     }
 
     public function clearLog(Request $request)
