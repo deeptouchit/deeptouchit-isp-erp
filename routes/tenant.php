@@ -102,15 +102,15 @@ Route::middleware(['web'])->group(function () {
             Route::get('/mikrotik', [MikrotikController::class, 'index'])->middleware('permission:network.routers')->name('mikrotik');
             Route::get('/mikrotik/create', [MikrotikController::class, 'create'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('mikrotik.create');
             Route::post('/mikrotik', [MikrotikController::class, 'store'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('mikrotik.store');
-            Route::post('/mikrotik/test-connection', [MikrotikController::class, 'testConnection'])->middleware('permission:network.routers')->name('mikrotik.test');
+            Route::post('/mikrotik/test-connection', [MikrotikController::class, 'testConnection'])->middleware(['permission:network.routers', 'throttle:10,1'])->name('mikrotik.test');
             Route::get('/mikrotik/{router}', [MikrotikController::class, 'show'])->middleware('permission:network.routers')->name('mikrotik.show');
             Route::get('/mikrotik/{router}/edit', [MikrotikController::class, 'edit'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('mikrotik.edit');
             Route::put('/mikrotik/{router}', [MikrotikController::class, 'update'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('mikrotik.update');
             Route::delete('/mikrotik/{router}', [MikrotikController::class, 'destroy'])->middleware('permission:network.routers')->middleware('permission:network.delete')->name('mikrotik.destroy');
-            Route::post('/mikrotik/{router}/sync', [MikrotikController::class, 'sync'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('mikrotik.sync');
+            Route::post('/mikrotik/{router}/sync', [MikrotikController::class, 'sync'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:20,1'])->name('mikrotik.sync');
             Route::get('/mikrotik/{router}/interfaces', [MikrotikController::class, 'interfaces'])->middleware('permission:network.routers')->name('mikrotik.interfaces');
             Route::get('/mikrotik/{router}/sessions', [MikrotikController::class, 'sessions'])->middleware('permission:network.routers')->name('mikrotik.sessions');
-            Route::post('/mikrotik/{router}/reboot', [MikrotikController::class, 'reboot'])->middleware('permission:network.routers')->middleware('permission:network.reboot')->name('mikrotik.reboot');
+            Route::post('/mikrotik/{router}/reboot', [MikrotikController::class, 'reboot'])->middleware(['permission:network.routers', 'permission:network.reboot', 'throttle:3,1'])->name('mikrotik.reboot');
             Route::patch('/mikrotik/{router}/toggle-status', [MikrotikController::class, 'toggleStatus'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('mikrotik.toggle-status');
             Route::get('/mikrotik/{router}/telemetry', [MikrotikController::class, 'telemetry'])->middleware('permission:network.routers')->name('mikrotik.telemetry');
             Route::get('/nas', [NasController::class, 'index'])->middleware('permission:network.radius')->name('nas');

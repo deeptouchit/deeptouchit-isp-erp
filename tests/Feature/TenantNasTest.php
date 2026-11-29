@@ -34,7 +34,7 @@ class TenantNasTest extends TestCase
             'email' => 'admin@speednet.com',
             'password' => bcrypt('password123'),
             'tenant_id' => $this->tenant->id,
-            'role' => 'admin',
+            'role' => 'isp_admin',
         ]);
 
         $this->router = TenantRouter::create([

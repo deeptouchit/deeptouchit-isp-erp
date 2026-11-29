@@ -8,6 +8,7 @@ use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\NetworkVaultService;
 use App\Services\Network\RadiusService;
+use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +18,7 @@ class MikrotikController extends Controller
     protected MikrotikApiService $apiService;
     protected RadiusService $radiusService;
 
-    public function __construct(MikrotikApiService $apiService, RadiusService $radiusService)
+    public function __construct(MikrotikApiService $apiService, RadiusService $radiusService, protected TenantAuditService $auditService)
     {
         $this->apiService = $apiService;
         $this->radiusService = $radiusService;
@@ -421,11 +422,24 @@ class MikrotikController extends Controller
     {
         $tenant = $this->getTenant();
         $router = $this->findTenantRouter($id);
+        $dependencies = [
+            'customers' => $router->customers()->count(),
+            'nas_clients' => $router->nasClients()->count(),
+            'olts' => $router->olts()->count(),
+            'ip_pools' => \App\Models\TenantIpPool::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
+            'packages' => \App\Models\TenantInternetPackage::where('tenant_id', $tenant->id)->where('router_id', $router->id)->count(),
+        ];
+        $linked = array_filter($dependencies);
+        if ($linked !== []) {
+            $this->auditService->log($tenant, 'router_delete_blocked', 'Router deletion blocked because dependent resources exist.', ['router_id' => $router->id, 'dependencies' => $dependencies]);
+            return back()->with('error', __('This router has dependent customers, NAS, OLT, IP pool or package records. Remove or reassign them before deletion.'));
+        }
         $name = $router->name;
         $router->delete();
 
         // Synchronize FreeRADIUS NAS table
         $this->radiusService->syncNasClients($tenant);
+        $this->auditService->log($tenant, 'router_deleted', 'MikroTik router deleted.', ['router_id' => $id, 'router_name' => $name]);
 
         return redirect()->route('tenant.network.mikrotik')
             ->with('success', __("MikroTik Gateway ':name' deleted successfully.", ['name' => $name]));
@@ -475,6 +489,8 @@ class MikrotikController extends Controller
             4
         );
 
+        $this->auditService->log($this->getTenant(), 'router_api_tested', 'MikroTik API connection test executed.', ['router_id' => $request->input('router_id'), 'ip_address' => $ip, 'success' => (bool) ($result['success'] ?? false)]);
+
         return response()->json($result);
     }
 
@@ -493,6 +509,7 @@ class MikrotikController extends Controller
         if ($router->connection_type === 'radius') {
             $this->radiusService->syncNasClients($tenant);
             $res = $this->apiService->syncRouter($router);
+            $this->auditService->log($tenant, 'router_radius_sync', 'Router and FreeRADIUS synchronization executed.', ['router_id' => $router->id, 'success' => (bool) ($res['success'] ?? false)]);
             if ($res['success']) {
                 return back()->with('success', __("RADIUS Gateway ':name' synchronized with FreeRADIUS NAS table & RouterOS API.", ['name' => $router->name]));
             }
@@ -500,6 +517,7 @@ class MikrotikController extends Controller
         }
 
         $result = $this->apiService->syncRouter($router);
+        $this->auditService->log($tenant, 'router_api_sync', 'MikroTik API synchronization executed.', ['router_id' => $router->id, 'success' => (bool) ($result['success'] ?? false)]);
 
         if ($result['success']) {
             return back()->with('success', __('Live sync completed: :message', ['message' => $result['message']]));
@@ -550,6 +568,7 @@ class MikrotikController extends Controller
         if ($success) {
             $router->update(['status' => 'offline', 'last_error' => __('Reboot command initiated.')]);
             $msg = __("Reboot signal sent to router ':name'. System is restarting.", ['name' => $router->name]);
+            $this->auditService->log($this->getTenant(), 'router_reboot_requested', 'MikroTik router reboot requested.', ['router_id' => $router->id]);
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => true, 'message' => $msg]);
             }
