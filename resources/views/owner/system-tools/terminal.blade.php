@@ -41,12 +41,10 @@
                     </div>
                     <form method="POST" action="{{ route('owner.terminal-logs.command') }}" class="p-3">
                             @csrf
-                            <div class="flex flex-col gap-2">
-                                <div class="flex min-w-0 flex-1 items-center gap-2 border-b border-slate-800 bg-slate-900 px-1 h-[36px]">
-                                    <span class="text-cyan-400 font-mono text-xs">$</span>
-                                    <input id="diagnostic-command" name="command" type="text" required autocomplete="off" spellcheck="false" placeholder="php artisan migrate:status" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[11px] text-emerald-300 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-0">
-                                </div>
-                                <button type="submit" class="h-[32px] w-fit px-3 rounded-md bg-green-600 hover:bg-green-500 text-white text-[10px] font-semibold inline-flex items-center justify-center gap-1.5">
+                            <div class="flex items-center gap-2 border-b border-slate-800 bg-slate-900 px-1 h-[38px]">
+                                <span class="text-cyan-400 font-mono text-xs flex-shrink-0">$ php artisan</span>
+                                <input id="diagnostic-command" name="command" type="text" required autocomplete="off" spellcheck="false" placeholder="optimize:clear" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[11px] text-emerald-300 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-0">
+                                <button type="submit" class="h-[30px] px-3 rounded-md bg-green-600 hover:bg-green-500 text-white text-[10px] font-semibold inline-flex items-center justify-center gap-1.5 flex-shrink-0">
                                     <i class="fas fa-play text-[9px]"></i><span>Run</span>
                                 </button>
                             </div>
