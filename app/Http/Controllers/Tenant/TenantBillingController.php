@@ -45,7 +45,7 @@ class TenantBillingController extends Controller
         $totalPaid = (float) $tenant->invoices()->where('status', 'paid')->sum('amount');
         $totalOutstanding = (float) $tenant->invoices()
             ->where('status', '!=', 'paid')
-            ->sum(DB::raw('MAX(0, COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0))'));
+            ->sum(DB::raw('CASE WHEN COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0) > 0 THEN COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0) ELSE 0 END'));
 
         // Accurate live ISP tenant usage counts via PlanQuotaService
         $usage = PlanQuotaService::getUsageSummary($tenant);
@@ -152,7 +152,7 @@ class TenantBillingController extends Controller
         $totalPaidAmount = (float) (clone $baseQuery)->sum('paid_amount');
         $totalDueAmount = (float) (clone $baseQuery)
             ->where('status', '!=', 'paid')
-            ->sum(DB::raw('MAX(0, COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0))'));
+            ->sum(DB::raw('CASE WHEN COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0) > 0 THEN COALESCE(amount, 0) - COALESCE(paid_amount, 0) - COALESCE(credit_amount, 0) ELSE 0 END'));
 
         // Current outstanding due invoice if any
         $latestDueInvoice = $tenant->invoices()->where('status', '!=', 'paid')->latest()->first();
