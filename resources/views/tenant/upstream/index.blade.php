@@ -30,18 +30,6 @@
                 <i class="fas fa-plus text-xs"></i>
                 <span>{{ __('Add Carrier') }}</span>
             </button>
-            <button type="button"
-                    @click="openInvoiceModal()"
-                    class="h-[34px] px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-file-invoice-dollar text-xs"></i>
-                <span>{{ __('Record Bill') }}</span>
-            </button>
-            <button type="button"
-                    @click="openPaymentModal()"
-                    class="h-[34px] px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-money-bill-transfer text-xs"></i>
-                <span>{{ __('Disburse Payment') }}</span>
-            </button>
         </div>
     </div>
 
