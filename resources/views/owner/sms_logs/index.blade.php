@@ -120,7 +120,8 @@
         </div>
     </template>
 
-    <div x-show="showDetails" x-cloak x-transition class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" @click.self="showDetails = false">
+    <template x-teleport="body">
+    <div x-show="showDetails" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/20 p-4" @click.self="showDetails = false" @keydown.escape.window="showDetails = false">
         <div class="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="SMS log details">
             <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-3"><div class="flex items-center gap-2"><span class="flex h-7 w-7 items-center justify-center rounded-lg border border-cyan-100 bg-cyan-50 text-cyan-700"><i class="fas fa-message text-xs"></i></span><h2 class="text-xs font-semibold text-slate-800">SMS Log Details</h2></div><button type="button" @click="showDetails = false" class="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-700"><i class="fas fa-xmark text-xs"></i></button></div>
             <div class="grid grid-cols-2 gap-2 p-4 text-[11px] sm:grid-cols-3"><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Sender</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.sender || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Recipient</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.recipient || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Gateway</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.gateway || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">SMS Type</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.type || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Status</span><strong class="mt-0.5 block capitalize text-slate-800" x-text="selectedLog.status || '—'"></strong></div><div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><span class="block text-slate-500">Sent At</span><strong class="mt-0.5 block truncate text-slate-800" x-text="selectedLog.created_at || '—'"></strong></div></div>
@@ -128,6 +129,7 @@
             <div class="flex justify-end border-t border-slate-200 bg-slate-50/80 px-4 py-2.5"><button type="button" @click="showDetails = false" class="rounded-lg border border-slate-300 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Close</button></div>
         </div>
     </div>
+    </template>
 
 </div>
 @endsection
