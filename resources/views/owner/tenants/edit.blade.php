@@ -3,7 +3,7 @@
 @section('page-title', 'Edit Tenant: ' . $tenant->name)
 
 @section('content')
-<div class="w-full max-w-7xl mx-auto space-y-4">
+    <div class="w-full max-w-6xl mx-auto space-y-4">
 
     <!-- Top Bar -->
     <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
@@ -33,8 +33,8 @@
     </div>
 
     <!-- Edit Form Card -->
-    <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-xs">
-        <form action="{{ route('owner.tenants.update', $tenant) }}" method="POST" class="space-y-5">
+    <div class="rounded-lg bg-white border border-slate-200 p-4 md:p-5 shadow-xs">
+        <form action="{{ route('owner.tenants.update', $tenant) }}" method="POST" class="space-y-6">
             @csrf
             @method('PUT')
 
@@ -45,7 +45,7 @@
                     <span>ISP Organization Profile</span>
                 </span>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Organization / Brand Name *</label>
                         <input type="text" name="name" value="{{ old('name', $tenant->name) }}" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
@@ -101,7 +101,7 @@
                         @error('email')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="sm:col-span-2">
+                    <div class="md:col-span-2">
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Office / Billing Address</label>
                         <input type="text" name="address" value="{{ old('address', $tenant->address) }}" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                     </div>
@@ -115,8 +115,8 @@
                     <span>SaaS Subscription & Account Status</span>
                 </span>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div class="sm:col-span-3 border border-slate-200 bg-slate-50 p-3 rounded-lg">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="md:col-span-2 border border-slate-200 bg-slate-50 p-3 rounded-lg">
                         <label for="platform_sms_enabled" class="flex items-start gap-2 cursor-pointer">
                             <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled', $tenant->platform_sms_enabled)) class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                             <span>

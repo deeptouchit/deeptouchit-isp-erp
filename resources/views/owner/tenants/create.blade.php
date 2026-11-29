@@ -3,7 +3,7 @@
 @section('page-title', 'Provision New ISP Tenant')
 
 @section('content')
-<div class="w-full max-w-7xl mx-auto space-y-4" x-data="{ showAdminPassword: false }">
+    <div class="w-full max-w-6xl mx-auto space-y-4" x-data="{ showAdminPassword: false }">
 
     <!-- Top Navigation Header -->
     <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
@@ -18,8 +18,8 @@
     </div>
 
     <!-- Create Tenant Form Card -->
-    <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-xs">
-        <form action="{{ route('owner.tenants.store') }}" method="POST" class="space-y-5">
+    <div class="rounded-lg bg-white border border-slate-200 p-4 md:p-5 shadow-xs">
+        <form action="{{ route('owner.tenants.store') }}" method="POST" class="space-y-6">
             @csrf
 
             <!-- Section 1: ISP Company Details -->
@@ -29,7 +29,7 @@
                     <span>ISP Organization Profile</span>
                 </span>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Organization / Brand Name *</label>
                         <input type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. SpeedNet ISP" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 transition">
@@ -79,7 +79,7 @@
                         @error('email')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="sm:col-span-2">
+                    <div class="md:col-span-2">
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Office / Billing Address</label>
                         <input type="text" name="address" value="{{ old('address') }}" placeholder="House #, Road #, City..." class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                     </div>
@@ -93,8 +93,8 @@
                     <span>SaaS Subscription Plan & Initial Validity</span>
                 </span>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div class="sm:col-span-2">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Select SaaS Subscription Plan *</label>
                         <select name="saas_plan_id" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
                             <option value="">Choose a plan...</option>
@@ -118,7 +118,7 @@
                         </select>
                     </div>
 
-                    <div class="sm:col-span-3 border border-slate-200 bg-slate-50 p-3 rounded-lg">
+                    <div class="md:col-span-2 border border-slate-200 bg-slate-50 p-3 rounded-lg">
                         <label for="platform_sms_enabled" class="flex items-start gap-2 cursor-pointer">
                             <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled')) class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                             <span>
@@ -137,7 +137,7 @@
                     <span>Primary ISP Administrator Account</span>
                 </span>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Admin Full Name *</label>
                         <input type="text" name="admin_name" value="{{ old('admin_name') }}" required placeholder="e.g. Tanvir Ahmed" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
