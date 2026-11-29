@@ -815,10 +815,15 @@
                 @csrf
                 <div>
                     <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">{{ __('Carrier Provider') }} <span class="text-rose-500">*</span></label>
-                    <select name="provider_id" x-model="invoiceData.provider_id" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                    <select name="provider_id" x-model="invoiceData.provider_id" @change="setInvoiceProviderCosts($event.target.selectedOptions[0])" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
                         <option value="">{{ __('Select Carrier') }}</option>
                         @foreach($providers as $p)
-                            <option value="{{ $p->id }}">{{ $p->name }} ({{ __($p->carrier_type ?: 'Upstream Carrier') }})</option>
+                            @php
+                                $providerTransmission = (float) $p->links->sum('monthly_transmission_cost');
+                                $providerEstimatedBill = (float) $p->links->sum('est_monthly_bill');
+                                $providerBandwidth = max(0, $providerEstimatedBill - $providerTransmission);
+                            @endphp
+                            <option value="{{ $p->id }}" data-bandwidth-cost="{{ number_format($providerBandwidth, 2, '.', '') }}" data-transmission-cost="{{ number_format($providerTransmission, 2, '.', '') }}">{{ $p->name }} ({{ __($p->carrier_type ?: 'Upstream Carrier') }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -837,11 +842,11 @@
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">{{ __('Bandwidth Cost') }} <span class="text-rose-500">*</span></label>
-                        <input type="number" step="0.01" min="0" name="bandwidth_cost" x-model.number="invoiceData.bandwidth_cost" required placeholder="0.00" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono text-right focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <input type="number" step="0.01" min="0" name="bandwidth_cost" x-model.number="invoiceData.bandwidth_cost" readonly required class="h-[34px] w-full bg-slate-100 border border-slate-200 rounded-lg text-xs px-2.5 font-mono text-right text-slate-600 cursor-not-allowed">
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">{{ __('Transmission / NTTN') }}</label>
-                        <input type="number" step="0.01" min="0" name="transmission_cost" x-model.number="invoiceData.transmission_cost" placeholder="0.00" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono text-right focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <input type="number" step="0.01" min="0" name="transmission_cost" x-model.number="invoiceData.transmission_cost" readonly class="h-[34px] w-full bg-slate-100 border border-slate-200 rounded-lg text-xs px-2.5 font-mono text-right text-slate-600 cursor-not-allowed">
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">{{ __('Govt VAT / Tax') }}</label>
@@ -1252,6 +1257,16 @@
                     vat_tax: 0
                 };
                 this.showInvoiceModal = true;
+            },
+
+            setInvoiceProviderCosts(option) {
+                if (!option?.value) {
+                    this.invoiceData.bandwidth_cost = 0;
+                    this.invoiceData.transmission_cost = 0;
+                    return;
+                }
+                this.invoiceData.bandwidth_cost = Number(option.dataset.bandwidthCost || 0);
+                this.invoiceData.transmission_cost = Number(option.dataset.transmissionCost || 0);
             },
 
             openPaymentModal(item = null) {
