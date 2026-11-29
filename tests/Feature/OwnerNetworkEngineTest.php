@@ -61,11 +61,11 @@ class OwnerNetworkEngineTest extends TestCase
 
         $response = $this->get(route('owner.network-engines.index'));
         $response->assertStatus(200);
-        $response->assertSee('Carrier Network Engines Hub');
+        $response->assertSee('Network Overview');
         $response->assertSee('MikroTik Routers');
-        $response->assertSee('OLT PON Hardware');
-        $response->assertSee('FreeRADIUS AAA');
-        $response->assertSee('WireGuard Tunnel');
+        $response->assertSee('OLT Devices');
+        $response->assertSee('Fleet Health');
+        $response->assertSee('Quick Access');
     }
 
     public function test_owner_can_view_and_update_global_network_settings(): void
@@ -74,7 +74,7 @@ class OwnerNetworkEngineTest extends TestCase
 
         $settingsPage = $this->get(route('owner.network-engines.settings'));
         $settingsPage->assertStatus(200);
-        $settingsPage->assertSee('Global Network Infrastructure', false);
+        $settingsPage->assertSee('name="network_default_api_port"', false);
 
         $payload = [
             'network_default_api_port' => 8728,
@@ -113,6 +113,9 @@ class OwnerNetworkEngineTest extends TestCase
         $encryptedSecret = Setting::where('key', 'network_radius_default_secret')->value('value');
         $this->assertNotEquals('super_secret_radius_key', $encryptedSecret);
         $this->assertEquals('super_secret_radius_key', Crypt::decryptString($encryptedSecret));
+        $this->get(route('owner.network-engines.settings'))->assertOk()
+            ->assertDontSee('super_secret_radius_key')
+            ->assertDontSee('SERVER_PRIVKEY_TEST');
 
         // Verify that an immutable Network Audit Log was recorded
         $this->assertDatabaseHas('network_audit_logs', [

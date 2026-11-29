@@ -132,19 +132,21 @@ class WalletService
     public function settleInvoiceWithWallet(Tenant $tenant, SaasInvoice $invoice): array
     {
         return DB::transaction(function () use ($tenant, $invoice) {
-            // Lock invoice and wallet simultaneously
-            $lockedInvoice = SaasInvoice::where('id', $invoice->id)->lockForUpdate()->first();
-            $wallet = $this->getOrCreateWallet($tenant, lock: true);
+            $lockedInvoice = SaasInvoice::where('tenant_id', $tenant->id)->lockForUpdate()->find($invoice->id);
 
             if (!$lockedInvoice) {
                 return ['success' => false, 'message' => 'Invoice not found'];
             }
+            if ($lockedInvoice->status === 'cancelled') {
+                return ['success' => false, 'message' => 'Cancelled invoices cannot be settled'];
+            }
 
             $dueAmount = (float)$lockedInvoice->calculated_due;
-            if ($dueAmount <= 0) {
+            if ($lockedInvoice->status === 'paid' || $dueAmount <= 0) {
                 return ['success' => true, 'message' => 'Invoice is already settled', 'paid_amount' => 0];
             }
 
+            $wallet = $this->getOrCreateWallet($tenant, lock: true);
             $availableBalance = (float)$wallet->balance;
             if ($availableBalance <= 0) {
                 return ['success' => false, 'message' => 'Wallet balance is ৳0.00. Please top up your wallet.'];
@@ -158,8 +160,8 @@ class WalletService
                 tenant: $tenant,
                 amount: $payableAmount,
                 reason: 'invoice_settlement',
-                reference: $lockedInvoice->invoice_number,
-                description: "Paid invoice #{$lockedInvoice->invoice_number} via prepaid wallet balance"
+                reference: $lockedInvoice->invoice_no,
+                description: "Paid invoice #{$lockedInvoice->invoice_no} via prepaid wallet balance"
             );
 
             // 2. Record payment on invoice
@@ -167,7 +169,7 @@ class WalletService
                 invoice: $lockedInvoice,
                 amount: $payableAmount,
                 paymentMethod: 'wallet',
-                transactionId: 'WAL-' . strtoupper(substr(md5((string)$walletTx->id . microtime()), 0, 10)),
+                trxId: 'WAL-' . $walletTx->id,
                 notes: 'Settled via Tenant Prepaid Wallet'
             );
 

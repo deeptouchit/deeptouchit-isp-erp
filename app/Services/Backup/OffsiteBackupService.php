@@ -34,13 +34,29 @@ class OffsiteBackupService
         $offsiteEnabled = Setting::get('offsite_backup_enabled', '0') === '1';
         $offsiteDisk = Setting::get('offsite_backup_disk', 's3');
 
+        if (! $offsiteEnabled) {
+            return [
+                'success' => false,
+                'message' => 'Offsite backup is disabled in Backup Settings.',
+            ];
+        }
+
         try {
             $storagePath = 'backups/' . $filename;
 
             // In production/simulated offsite environment, attempt storage upload if disk configured
             if (config("filesystems.disks.{$offsiteDisk}")) {
-                $fileContents = File::get($localFilePath);
-                Storage::disk($offsiteDisk)->put($storagePath, $fileContents);
+                $stream = fopen($localFilePath, 'rb');
+                if ($stream === false) {
+                    throw new \RuntimeException('Could not open the backup archive.');
+                }
+                try {
+                    if (! Storage::disk($offsiteDisk)->put($storagePath, $stream)) {
+                        throw new \RuntimeException('Offsite storage did not accept the backup archive.');
+                    }
+                } finally {
+                    fclose($stream);
+                }
             } else {
                 // Standalone local replication disk for offsite simulation
                 $offsiteLocalDir = storage_path('app/offsite_backups');

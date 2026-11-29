@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\SaasPlan;
+use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -159,21 +160,33 @@ class OwnerPlanController extends Controller
         return back()->with('success', "Plan '{$plan->name}' updated successfully.");
     }
 
-    public function toggle(SaasPlan $plan)
+    public function toggle(SaasPlan $plan, TenantAuditService $auditService)
     {
+        $previousStatus = (bool) $plan->is_active;
         $plan->update(['is_active' => !$plan->is_active]);
         $statusText = $plan->is_active ? 'activated' : 'deactivated';
+        $auditService->log(null, 'plan_status_toggled', "Plan '{$plan->name}' {$statusText}.", [
+            'plan_id' => $plan->id,
+            'previous_status' => $previousStatus,
+            'new_status' => (bool) $plan->is_active,
+        ]);
         return back()->with('success', "Plan '{$plan->name}' {$statusText} successfully.");
     }
 
-    public function destroy(SaasPlan $plan)
+    public function destroy(SaasPlan $plan, TenantAuditService $auditService)
     {
         if ($plan->tenants()->count() > 0) {
             return back()->with('error', "Cannot delete plan '{$plan->name}' because {$plan->tenants()->count()} ISP tenants are currently subscribed to it.");
         }
 
+        $planId = $plan->id;
+        $planName = $plan->name;
         $plan->delete();
-        return back()->with('success', "Plan '{$plan->name}' deleted successfully.");
+        $auditService->log(null, 'plan_deleted', "Plan '{$planName}' deleted.", [
+            'plan_id' => $planId,
+            'result' => 'deleted',
+        ]);
+        return back()->with('success', "Plan '{$planName}' deleted successfully.");
     }
 
     public function seedDefaults()

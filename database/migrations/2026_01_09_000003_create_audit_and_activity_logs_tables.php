@@ -37,7 +37,7 @@ return new class extends Migration
                 $table->string('recipient', 50);
                 $table->text('message');
                 $table->string('gateway')->default('default');
-                $table->enum('status', ['sent', 'failed', 'pending'])->default('sent');
+                $table->enum('status', ['sent', 'delivered', 'failed', 'pending'])->default('pending');
                 $table->text('response')->nullable();
                 $table->timestamps();
                 $table->index(['tenant_id', 'status']);

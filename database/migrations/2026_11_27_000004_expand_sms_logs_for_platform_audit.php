@@ -14,10 +14,10 @@ return new class extends Migration
 
         Schema::table('sms_logs', function (Blueprint $table): void {
             if (! Schema::hasColumn('sms_logs', 'sender_id')) {
-                $table->string('sender_id', 100)->nullable()->after('recipient_phone');
+                $table->string('sender_id', 100)->nullable();
             }
             if (! Schema::hasColumn('sms_logs', 'source')) {
-                $table->string('source', 100)->nullable()->after('sms_type');
+                $table->string('source', 100)->nullable();
             }
             if (! Schema::hasColumn('sms_logs', 'ip_address')) {
                 $table->string('ip_address', 45)->nullable()->after('source');

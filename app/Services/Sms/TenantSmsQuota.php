@@ -36,6 +36,10 @@ class TenantSmsQuota
 
     public function reserve(int $tenantId, int $parts): ?string
     {
+        if ($parts < 1) {
+            return null;
+        }
+
         return DB::transaction(function () use ($tenantId, $parts): ?string {
             $tenant = Tenant::query()->lockForUpdate()->find($tenantId);
             if (!$tenant || !$tenant->platform_sms_enabled || $tenant->status !== 'active') {
@@ -57,6 +61,10 @@ class TenantSmsQuota
 
     public function release(int $tenantId, string $cycleStart, int $parts): void
     {
+        if ($parts < 1) {
+            return;
+        }
+
         DB::transaction(function () use ($tenantId, $cycleStart, $parts): void {
             Tenant::query()->lockForUpdate()->find($tenantId);
             DB::table('tenant_sms_cycle_usage')->where('tenant_id', $tenantId)

@@ -8,7 +8,6 @@ use App\Models\Setting;
 use App\Models\OwnerMailTestLog;
 use App\Models\OwnerMailConfigAudit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
@@ -135,25 +134,6 @@ class OwnerMailSettingController extends Controller
             ? 'deeptouchcloud'
             : $host;
 
-        // Override Laravel Mail configuration dynamically
-        Config::set('mail.default', $mailer);
-        Config::set('mail.mailers.smtp.host', $connectHost);
-        Config::set('mail.mailers.smtp.port', $port);
-        Config::set('mail.mailers.smtp.encryption', $encryption === 'none' ? null : $encryption);
-        Config::set('mail.mailers.smtp.username', !empty($username) ? $username : null);
-        Config::set('mail.mailers.smtp.password', !empty($password) ? $password : null);
-        Config::set('mail.mailers.smtp.timeout', (int)($settings['mail_timeout'] ?? 15));
-        $verifyPeer = ($settings['mail_verify_peer'] ?? '1') === '1';
-        Config::set('mail.mailers.smtp.stream', [
-            'ssl' => [
-                'allow_self_signed' => ! $verifyPeer,
-                'verify_peer' => $verifyPeer,
-                'verify_peer_name' => $verifyPeer,
-            ],
-        ]);
-        Config::set('mail.from.address', $fromAddress);
-        Config::set('mail.from.name', $fromName);
-
         $details = [
             'host' => $host,
             'port' => $port,
@@ -164,11 +144,30 @@ class OwnerMailSettingController extends Controller
         ];
 
         try {
-            Mail::to($request->test_email)->send(new SystemTestMail($details));
+            $transport = $mailer === 'sendmail'
+                ? config('mail.mailers.sendmail')
+                : [
+                    'transport' => 'smtp',
+                    'scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp',
+                    'host' => $connectHost,
+                    'port' => $port,
+                    'username' => $username ?: null,
+                    'password' => $password ?: null,
+                    'timeout' => max(1, min(120, (int) ($settings['mail_timeout'] ?? 15))),
+                    'verify_peer' => ($settings['mail_verify_peer'] ?? '1') === '1',
+                    'auto_tls' => $encryption !== 'none',
+                    'require_tls' => $encryption === 'tls',
+                ];
+            $testMailer = Mail::build($transport);
+            $testMailer->alwaysFrom($fromAddress, $fromName);
+            $sent = $testMailer->to($request->test_email)->send(new SystemTestMail($details));
+            if ($sent === null) {
+                throw new \RuntimeException('Test email was not handed to the mail transport.');
+            }
             $latency = round((microtime(true) - $startTime) * 1000);
             OwnerMailTestLog::create(['recipient' => $request->test_email, 'host' => $host, 'port' => $port, 'encryption' => $encryption, 'latency_ms' => $latency, 'success' => true, 'ip_address' => $request->ip(), 'tested_at' => now()]);
 
-            return back()->with('success', "Test email successfully delivered to '{$request->test_email}'.")
+            return back()->with('success', "Mail transport accepted the test email for '{$request->test_email}'.")
                 ->with('mail_test_result', array_merge($details, ['success' => true, 'latency' => $latency . ' ms']));
         } catch (\Throwable $e) {
             $latency = round((microtime(true) - $startTime) * 1000);

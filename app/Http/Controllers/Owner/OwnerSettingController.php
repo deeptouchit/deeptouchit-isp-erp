@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class OwnerSettingController extends Controller
@@ -115,9 +115,12 @@ class OwnerSettingController extends Controller
                 }
                 $file = $values[$key];
                 $filename = Str::uuid().'.'.$file->extension();
-                $file->move(public_path('uploads/branding'), $filename);
-                $values[$key] = '/uploads/branding/'.$filename;
-                $newFiles[] = public_path(ltrim($values[$key], '/'));
+                $storedPath = Storage::disk('public')->putFileAs('branding', $file, $filename);
+                if (! $storedPath) {
+                    throw new \RuntimeException("Unable to store {$key}.");
+                }
+                $values[$key] = Storage::disk('public')->url($storedPath);
+                $newFiles[] = $storedPath;
             }
 
             DB::transaction(function () use ($values, $section): void {
@@ -130,7 +133,9 @@ class OwnerSettingController extends Controller
                 );
             });
         } catch (\Throwable $exception) {
-            File::delete($newFiles);
+            foreach ($newFiles as $newFile) {
+                Storage::disk('public')->delete($newFile);
+            }
             report($exception);
 
             return back()->withInput()->withErrors(['settings' => __('Settings could not be saved.')]);

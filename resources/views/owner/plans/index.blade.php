@@ -86,6 +86,7 @@
 
     <!-- Page-specific plan actions; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
+            @if (auth()->user()?->owner_capabilities === null || in_array('plans.manage', auth()->user()->owner_capabilities ?? [], true))
             <form action="{{ route('owner.plans.seed-defaults') }}" method="POST" onsubmit="return confirm('Restore/Sync standard P1 to P12 ISP pricing matrix?');">
                 @csrf
                 <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border border-slate-200 flex items-center gap-1.5" title="Reset standard P1-P12 Plans">
@@ -98,6 +99,7 @@
                 <i class="fas fa-plus text-[10px]"></i>
                 <span>Add Pricing Plan</span>
             </button>
+            @endif
     </div>
 
     <!-- Global KPI Cards -->
@@ -228,12 +230,14 @@
                                 <template x-teleport="body">
                                     <div x-show="activeMenu === {{ $plan->id }}" x-cloak :style="menuPos" @click.outside="activeMenu = null" class="fixed z-50 w-48 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-lg">
                                         <button type="button" @click="activeMenu = null; openDetailsModal(@js($plan))" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"><i class="fas fa-eye fa-fw"></i> View Details</button>
+                                        @if (auth()->user()?->owner_capabilities === null || in_array('plans.manage', auth()->user()->owner_capabilities ?? [], true))
                                         <button type="button" @click="activeMenu = null; openEditModal(@js($plan))" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"><i class="fas fa-edit fa-fw"></i> Edit Configuration</button>
                                         <form action="{{ route('owner.plans.toggle', $plan) }}" method="POST" class="block">
                                             @csrf
                                             <button type="submit" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-amber-700 hover:bg-amber-50"><i class="fas fa-power-off fa-fw"></i> {{ $plan->is_active ? 'Disable Plan' : 'Enable Plan' }}</button>
                                         </form>
                                         <button type="button" @click="activeMenu = null; confirmDeletePlan(@js($plan))" class="flex w-full items-center gap-2 rounded-md border-t border-slate-100 px-2 py-1.5 text-rose-700 hover:bg-rose-50"><i class="fas fa-trash-alt fa-fw"></i> Delete Plan</button>
+                                        @endif
                                     </div>
                                 </template>
                             </td>

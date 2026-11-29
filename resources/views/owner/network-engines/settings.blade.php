@@ -299,7 +299,7 @@
                                     </button>
                                 </div>
                                 <div class="relative">
-                                    <input :type="showRadiusSecret ? 'text' : 'password'" id="radius_secret" name="network_radius_default_secret" value="{{ old('network_radius_default_secret', $settings['network_radius_default_secret'] ?? '') }}" placeholder="Enter or keep existing secret" class="w-full py-1.5 pl-2.5 pr-8 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                    <input :type="showRadiusSecret ? 'text' : 'password'" id="radius_secret" name="network_radius_default_secret" autocomplete="new-password" placeholder="Enter or keep existing secret" class="w-full py-1.5 pl-2.5 pr-8 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                     <button type="button" @click="showRadiusSecret = !showRadiusSecret" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
                                         <i :class="showRadiusSecret ? 'fas fa-eye-slash' : 'fas fa-eye'" class="text-[11px]"></i>
                                     </button>
@@ -378,7 +378,7 @@
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1">Default SNMP Read Community</label>
                                 <div class="relative">
-                                    <input :type="showSnmpCommunity ? 'text' : 'password'" name="network_olt_default_snmp_community" value="{{ old('network_olt_default_snmp_community', $settings['network_olt_default_snmp_community'] ?? '') }}" placeholder="Enter or keep existing community" class="w-full py-1.5 pl-2.5 pr-8 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                    <input :type="showSnmpCommunity ? 'text' : 'password'" name="network_olt_default_snmp_community" autocomplete="new-password" placeholder="Enter or keep existing community" class="w-full py-1.5 pl-2.5 pr-8 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                     <button type="button" @click="showSnmpCommunity = !showSnmpCommunity" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
                                         <i :class="showSnmpCommunity ? 'fas fa-eye-slash' : 'fas fa-eye'" class="text-[11px]"></i>
                                     </button>
@@ -522,7 +522,7 @@
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1">Server Private Key (Vault)</label>
                                 <div class="relative">
-                                    <input :type="showWireguardKey ? 'text' : 'password'" id="wg_privkey" name="network_wireguard_server_privkey" value="{{ old('network_wireguard_server_privkey', $settings['network_wireguard_server_privkey'] ?? '') }}" placeholder="Enter or keep existing private key" class="w-full py-1.5 pl-2.5 pr-8 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                    <input :type="showWireguardKey ? 'text' : 'password'" id="wg_privkey" name="network_wireguard_server_privkey" autocomplete="new-password" placeholder="Enter or keep existing private key" class="w-full py-1.5 pl-2.5 pr-8 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                     <button type="button" @click="showWireguardKey = !showWireguardKey" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
                                         <i :class="showWireguardKey ? 'fas fa-eye-slash' : 'fas fa-eye'" class="text-[11px]"></i>
                                     </button>

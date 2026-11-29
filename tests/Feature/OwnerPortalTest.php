@@ -40,6 +40,118 @@ class OwnerPortalTest extends TestCase
         $dashboard->assertSee('Overview Dashboard');
     }
 
+    public function test_dashboard_tenant_and_sms_kpis_match_source_records(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'owner', 'status' => 'active']));
+
+        foreach (['active', 'suspended'] as $status) {
+            \App\Models\Tenant::create([
+                'name' => "ISP $status",
+                'company_name' => "ISP $status",
+                'slug' => "isp-$status",
+                'status' => $status,
+            ]);
+        }
+
+        foreach (['sent', 'failed', 'pending'] as $status) {
+            \App\Models\SmsLog::create([
+                'recipient_phone' => '8801700000000',
+                'message_body' => 'Test SMS',
+                'status' => $status,
+            ]);
+        }
+
+        $this->get(route('owner.dashboard'))->assertOk()
+            ->assertViewHas('totalTenants', 2)
+            ->assertViewHas('activeTenants', 1)
+            ->assertViewHas('suspendedTenants', 1)
+            ->assertViewHas('totalSmsSent', 1);
+
+        $this->get(route('owner.sms-logs.index', ['search' => 'Test SMS', 'status' => 'sent']))
+            ->assertOk()
+            ->assertSee('View SMS log details')
+            ->assertViewHas('logs', fn ($logs) => $logs->total() === 1);
+    }
+
+    public function test_tenant_listing_preserves_filters_on_the_next_page(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'owner', 'status' => 'active']));
+
+        foreach (range(1, 13) as $index) {
+            $name = $index === 13 ? 'Other ISP' : "Fiber Match $index";
+            \App\Models\Tenant::create([
+                'name' => $name,
+                'company_name' => $name,
+                'slug' => "pagination-test-$index",
+                'status' => $index === 12 ? 'suspended' : 'active',
+            ]);
+        }
+
+        $filters = ['search' => 'Fiber Match', 'status' => 'active', 'per_page' => 10];
+        $first = $this->get(route('owner.tenants.index', $filters))->assertOk()->viewData('tenants');
+        $this->assertSame(11, $first->total());
+        $this->assertCount(10, $first->items());
+
+        $nextUrl = $first->nextPageUrl();
+        parse_str(parse_url($nextUrl, PHP_URL_QUERY), $query);
+        $this->assertSame($filters + ['page' => 2], array_merge($query, [
+            'per_page' => (int) ($query['per_page'] ?? 0),
+            'page' => (int) ($query['page'] ?? 0),
+        ]));
+
+        $second = $this->get($nextUrl)->assertOk()->viewData('tenants');
+        $this->assertSame(11, $second->total());
+        $this->assertCount(1, $second->items());
+        $this->assertEmpty($first->pluck('id')->intersect($second->pluck('id')));
+        $this->assertSame('active', $second->items()[0]->status);
+        $this->assertStringContainsString('Fiber Match', $second->items()[0]->company_name);
+    }
+
+    public function test_owner_can_open_every_sidebar_page(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'owner', 'status' => 'active']));
+
+        $sidebar = file_get_contents(resource_path('views/owner/layouts/partials/sidebar.blade.php'));
+        preg_match_all("/route\('([^']+)'\)/", $sidebar, $matches);
+        $pages = array_diff(array_unique($matches[1]), ['owner.logout']);
+
+        $this->assertNotEmpty($pages);
+
+        $failures = [];
+        foreach ($pages as $name) {
+            $status = $this->get(route($name))->getStatusCode();
+            if ($status !== 200) {
+                $failures[$name] = $status;
+            }
+        }
+
+        $this->assertSame([], $failures, 'Every sidebar page should return HTTP 200 for an Owner.');
+    }
+
+    public function test_system_sidebar_only_highlights_the_current_link(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'owner', 'status' => 'active']));
+        $routes = [
+            'owner.automation.index', 'owner.automation.logs',
+            'owner.security.index', 'owner.security.audit-logs',
+            'owner.backup.index', 'owner.security.archives',
+        ];
+
+        foreach ($routes as $current) {
+            $response = $this->get(route($current))->assertOk();
+            $dom = new \DOMDocument();
+            $dom->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+            $xpath = new \DOMXPath($dom);
+
+            foreach ($routes as $candidate) {
+                $links = $xpath->query('//aside//a[@href="'.route($candidate).'"]');
+                $this->assertSame(1, $links->length, $candidate);
+                $classes = explode(' ', $links->item(0)->getAttribute('class'));
+                $this->assertSame($candidate === $current, in_array('border-l-blue-600', $classes, true), "$current / $candidate");
+            }
+        }
+    }
+
     public function test_owner_can_access_all_dedicated_menus(): void
     {
         $owner = User::create([
@@ -70,7 +182,7 @@ class OwnerPortalTest extends TestCase
         // 4. Security & Backup
         $sec = $this->get('/owner/security-backup');
         $sec->assertStatus(200);
-        $sec->assertSee('Enterprise Security Shield');
+        $sec->assertSee('Save Security Configuration');
 
         // 5. General Settings
         $gen = $this->get('/owner/settings');

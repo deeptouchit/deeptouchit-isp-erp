@@ -83,11 +83,13 @@ class TenantSmsGatewayController extends Controller
 
         // 3. Compute 6 KPI Stats
         $totalSmsCount = SmsLog::where('tenant_id', $tenantId)->count();
-        $deliveredCount = SmsLog::where('tenant_id', $tenantId)->whereIn('status', ['delivered', 'success', 'sent'])->count();
+        // A provider HTTP acceptance is not delivery confirmation. Only a verified
+        // delivery receipt may contribute to the delivered KPI.
+        $deliveredCount = SmsLog::where('tenant_id', $tenantId)->where('status', 'delivered')->count();
         $failedCount = SmsLog::where('tenant_id', $tenantId)->where('status', 'failed')->count();
         $activeTemplatesCount = $templates->where('is_active', true)->count();
         $activeGatewaysCount = $gateways->where('is_active', true)->count();
-        $deliveryRate = $totalSmsCount > 0 ? round(($deliveredCount / $totalSmsCount) * 100, 1) : 99.2;
+        $deliveryRate = $totalSmsCount > 0 ? round(($deliveredCount / $totalSmsCount) * 100, 1) : 0.0;
         
         $defaultGateway = $gateways->where('is_default', true)->first();
         $senderMasking = $defaultGateway?->sender_id ?: ($tenant->sms_sender_id ?: ($tenant->name ?: __('Non-Masking')));

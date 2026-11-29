@@ -47,9 +47,9 @@ class AutomationEngineTest extends TestCase
         $updateRes->assertRedirect();
         $updateRes->assertSessionHas('success');
 
-        $this->assertEquals('5', Setting::get('automation_invoice_lead_days'));
-        $this->assertEquals('4', Setting::get('automation_grace_period_days'));
-        $this->assertEquals('1', Setting::get('automation_auto_suspend_enabled'));
+        $this->assertEquals('5', Setting::get('invoice_generate_days_before'));
+        $this->assertEquals('4', Setting::get('billing_grace_days'));
+        $this->assertEquals('1', Setting::get('auto_suspend_tenant'));
         $this->assertEquals('01:00', Setting::get('automation_cron_run_hour'));
     }
 

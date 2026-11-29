@@ -6,17 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\SecurityAuditLog;
 use App\Models\Setting;
 use App\Services\Backup\OffsiteBackupService;
+use App\Services\Backup\OwnerBackupService;
 use App\Services\Backup\RestoreService;
 use App\Services\Security\SecurityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Response;
 
 class OwnerSecurityBackupController extends Controller
 {
+    private const ARCHIVE_PATTERN = '/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql(?:\.enc)?\z/D';
+
     public function __construct(
         protected SecurityLogService $securityLogService,
         protected OffsiteBackupService $offsiteBackupService,
@@ -131,7 +131,7 @@ class OwnerSecurityBackupController extends Controller
         if (File::isDirectory($backupDir)) {
             foreach (File::files($backupDir) as $file) {
                 $filename = $file->getFilename();
-                if (!preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql\z/D', $filename)) {
+                if (!preg_match(self::ARCHIVE_PATTERN, $filename)) {
                     continue;
                 }
                 $backupFiles[] = [
@@ -269,135 +269,18 @@ class OwnerSecurityBackupController extends Controller
      */
     public function triggerBackup(?Request $request = null)
     {
-        $request = $request ?? request();
-        $type = $request->input('backup_type', 'database');
-        if (!in_array($type, ['database', 'full'], true)) {
+        $type = ($request ?? request())->input('backup_type', 'database');
+        if (! in_array($type, ['database', 'full'], true)) {
             return back()->with('error', 'Unsupported backup type requested.');
         }
-        $backupDir = storage_path('app/backups');
-
-        if (!File::exists($backupDir)) {
-            File::makeDirectory($backupDir, 0700, true, true);
-        }
-
-        $timestamp = date('Y_m_d_His');
-        $filename = "somitysoft_{$type}_backup_{$timestamp}.sql";
-        $filePath = $backupDir . '/' . $filename;
 
         try {
-            $handle = fopen($filePath, 'w+');
-            if (!$handle) {
-                return back()->with('error', 'Unable to create backup target file on disk.');
-            }
-            chmod($filePath, 0600);
+            $archive = app(OwnerBackupService::class)->create($type);
 
-            $driver = DB::getDriverName();
-            $dbName = config('database.connections.' . config('database.default') . '.database', 'somitysoft_db');
+            return back()->with('success', "Database backup '{$archive['filename']}' ({$this->formatSizeUnits($archive['bytes'])}) created and verified successfully. SHA-256: ".substr($archive['checksum'], 0, 12).'...');
+        } catch (\Throwable $exception) {
+            report($exception);
 
-            // Write Standard Backup Header
-            fwrite($handle, "-- ========================================================\n");
-            fwrite($handle, "-- SomitySoft SaaS Enterprise Automated Database Dump\n");
-            fwrite($handle, "-- Generated: " . date('Y-m-d H:i:s') . "\n");
-            fwrite($handle, "-- Database: {$dbName} (Driver: {$driver})\n");
-            fwrite($handle, "-- ========================================================\n\n");
-
-            if ($driver === 'mysql') {
-                fwrite($handle, "/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;\n");
-                fwrite($handle, "/*!40101 SET NAMES utf8mb4 */;\n");
-                fwrite($handle, "/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;\n");
-                fwrite($handle, "/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;\n\n");
-
-                $tables = DB::select('SHOW TABLES');
-                $dbProp = 'Tables_in_' . $dbName;
-
-                foreach ($tables as $tableRow) {
-                    $tableName = $tableRow->$dbProp ?? array_values((array)$tableRow)[0];
-                    
-                    fwrite($handle, "-- --------------------------------------------------------\n");
-                    fwrite($handle, "-- Table structure for table `{$tableName}`\n");
-                    fwrite($handle, "-- --------------------------------------------------------\n");
-                    fwrite($handle, "DROP TABLE IF EXISTS `{$tableName}`;\n");
-
-                    $createTableRes = DB::select("SHOW CREATE TABLE `{$tableName}`");
-                    $createSql = $createTableRes[0]->{'Create Table'} ?? null;
-                    if ($createSql) {
-                        fwrite($handle, $createSql . ";\n\n");
-                    }
-
-                    // Table Data
-                    $rows = DB::table($tableName)->get();
-                    if ($rows->count() > 0) {
-                        fwrite($handle, "-- Dumping data for table `{$tableName}`\n");
-                        foreach ($rows->chunk(100) as $chunk) {
-                            foreach ($chunk as $row) {
-                                $rowArray = (array)$row;
-                                $columns = array_keys($rowArray);
-                                $escapedValues = array_map(function ($val) {
-                                    if (is_null($val)) return "NULL";
-                                    return "'" . addslashes((string)$val) . "'";
-                                }, array_values($rowArray));
-
-                                $colNames = implode('`, `', $columns);
-                                $valString = implode(', ', $escapedValues);
-                                fwrite($handle, "INSERT INTO `{$tableName}` (`{$colNames}`) VALUES ({$valString});\n");
-                            }
-                        }
-                        fwrite($handle, "\n");
-                    }
-                }
-
-                fwrite($handle, "/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;\n");
-                fwrite($handle, "/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;\n");
-            } else {
-                // SQLite Driver fallback for testing
-                $tables = DB::select("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
-                foreach ($tables as $t) {
-                    fwrite($handle, "DROP TABLE IF EXISTS \"{$t->name}\";\n");
-                    fwrite($handle, "{$t->sql};\n\n");
-
-                    $rows = DB::table($t->name)->get();
-                    foreach ($rows as $row) {
-                        $rowArray = (array)$row;
-                        $columns = array_keys($rowArray);
-                        $escapedValues = array_map(function ($val) {
-                            if (is_null($val)) return "NULL";
-                            return "'" . addslashes((string)$val) . "'";
-                        }, array_values($rowArray));
-
-                        $colNames = implode('", "', $columns);
-                        $valString = implode(', ', $escapedValues);
-                        fwrite($handle, "INSERT INTO \"{$t->name}\" (\"{$colNames}\") VALUES ({$valString});\n");
-                    }
-                    fwrite($handle, "\n");
-                }
-            }
-
-            fwrite($handle, "-- Dump completed successfully.\n");
-            fclose($handle);
-
-            // BACKUP INTEGRITY VERIFICATION
-            $fileSize = File::size($filePath);
-            if ($fileSize < 500) {
-                File::delete($filePath);
-                return back()->with('error', 'Backup verification failed: generated file is empty.');
-            }
-
-            $checksum = hash_file('sha256', $filePath);
-
-            // Log security audit event
-            $this->securityLogService->logBackupEvent($filename, 'created', [
-                'size' => $fileSize,
-                'sha256' => $checksum,
-            ]);
-
-            // Auto-sync offsite if enabled
-            if (Setting::get('offsite_backup_enabled', '0') === '1') {
-                $this->offsiteBackupService->uploadToOffsite($filePath);
-            }
-
-            return back()->with('success', "Database backup '{$filename}' ({$this->formatSizeUnits($fileSize)}) created and verified successfully. SHA-256: " . substr($checksum, 0, 12) . '...');
-        } catch (\Throwable $e) {
-            Log::error('Database Backup Generation Failed: ' . $e->getMessage());
             return back()->with('error', 'Backup failed. Check the server backup log for details.');
         }
     }
@@ -413,10 +296,17 @@ class OwnerSecurityBackupController extends Controller
             return back()->with('error', 'Target backup file not found.');
         }
 
-        $result = $this->restoreService->testRestore($filePath);
+        $creation = \App\Models\SecurityAuditLog::query()
+            ->where('event_type', 'backup_created')
+            ->latest('id')->cursor()
+            ->first(fn (SecurityAuditLog $entry) => ($entry->details['filename'] ?? null) === basename($filePath));
+        $expectedChecksum = $creation?->details['sha256'] ?? null;
+        $result = $this->restoreService->testRestore($filePath, $expectedChecksum);
 
         if ($result['passed']) {
-            return back()->with('success', "✅ [Integrity PASSED] {$result['filename']}: Validated {$result['table_count']} tables & {$result['insert_statements']} queries in {$result['duration_ms']}ms. Ready for instant recovery.");
+            $checksumStatus = $expectedChecksum !== null ? 'Stored checksum matched.' : 'No stored checksum available.';
+
+            return back()->with('success', "{$result['message']} {$checksumStatus} No database restore was performed.");
         } else {
             return back()->with('error', "❌ [Integrity FAILED] {$result['filename']}: " . implode(', ', $result['errors'] ?? [$result['message']]));
         }
@@ -470,7 +360,7 @@ class OwnerSecurityBackupController extends Controller
     {
         $validated = $request->validate([
             'filenames' => ['required', 'array', 'min:1', 'max:100'],
-            'filenames.*' => ['required', 'string', 'max:255', 'regex:/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql\z/D'],
+            'filenames.*' => ['required', 'string', 'max:255', 'regex:'.self::ARCHIVE_PATTERN],
         ]);
 
         $deleted = 0;
@@ -497,7 +387,7 @@ class OwnerSecurityBackupController extends Controller
     private function approvedBackupPath(string $filename): ?string
     {
         $decoded = rawurldecode($filename);
-        if ($decoded !== $filename || !preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql\z/D', $filename)) {
+        if ($decoded !== $filename || !preg_match(self::ARCHIVE_PATTERN, $filename)) {
             return null;
         }
 
@@ -506,7 +396,11 @@ class OwnerSecurityBackupController extends Controller
             return null;
         }
 
-        $candidate = realpath($backupDir . DIRECTORY_SEPARATOR . $filename);
+        $path = $backupDir . DIRECTORY_SEPARATOR . $filename;
+        if (is_link($path)) {
+            return null;
+        }
+        $candidate = realpath($path);
         if (!$candidate || !is_file($candidate)) {
             return null;
         }

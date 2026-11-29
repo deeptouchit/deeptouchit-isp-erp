@@ -19,12 +19,21 @@ class TestBackupRestoreCommand extends Command
 
         $backupDir = storage_path('app/backups');
         $fileName = $this->argument('file');
+        $archivePattern = '/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql(?:\.enc)?\z/D';
 
         if ($fileName) {
-            $filePath = $backupDir . '/' . basename($fileName);
+            if (!preg_match($archivePattern, $fileName)) {
+                $this->error('Invalid SQL archive filename.');
+
+                return self::FAILURE;
+            }
+            $filePath = $backupDir . '/' . $fileName;
         } else {
             // Find most recent backup
-            $files = File::files($backupDir);
+            $files = File::isDirectory($backupDir) ? array_filter(
+                File::files($backupDir),
+                fn ($file) => !$file->isLink() && preg_match($archivePattern, $file->getFilename())
+            ) : [];
             if (empty($files)) {
                 $this->error("No backup files found in {$backupDir}. Take a snapshot first.");
                 return 1;
@@ -32,6 +41,12 @@ class TestBackupRestoreCommand extends Command
 
             usort($files, fn($a, $b) => $b->getMTime() <=> $a->getMTime());
             $filePath = $files[0]->getPathname();
+        }
+
+        if (is_link($filePath)) {
+            $this->error('Backup archive symlinks are not supported.');
+
+            return self::FAILURE;
         }
 
         $this->line("Target Backup File: <comment>" . basename($filePath) . "</comment>");

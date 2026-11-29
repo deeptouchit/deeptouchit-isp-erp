@@ -1,3 +1,14 @@
+@php
+    $ownerCan = static function (string ...$capabilities): bool {
+        $user = auth()->user();
+        if (!$user || $user->owner_capabilities === null) {
+            return true;
+        }
+
+        return collect($capabilities)->contains(fn (string $capability) => in_array($capability, $user->owner_capabilities ?? [], true));
+    };
+@endphp
+
 <!-- Mobile Off-Canvas Sidebar Backdrop -->
 <div x-show="mobileSidebar" 
      x-transition:enter="transition-opacity ease-linear duration-150"
@@ -72,6 +83,7 @@
             <span>Dashboard</span>
         </a>
 
+        @if($ownerCan('plans.view', 'tenants.view', 'wallets.view', 'users.view'))
         <!-- 2. Main Menu: Tenants & Plans (Collapsible Sub-menu) -->
         @php
             $isTenantsActive = request()->routeIs('owner.tenants*', 'owner.users*', 'owner.plans*', 'owner.wallets*');
@@ -121,9 +133,10 @@
    
             </div>
         </div>
+        @endif
 
         <!-- 3. Main Menu: Carrier Network Engines (Collapsible Sub-menu) -->
-        @if(in_array('network.view', config('owner_capabilities', []), true))
+        @if($ownerCan('network.view'))
         @php
             $isNetworkActive = request()->routeIs('owner.network-engines*');
         @endphp
@@ -164,6 +177,7 @@
         </div>
         @endif
 
+        @if($ownerCan('billing.view', 'subscriptions.view', 'payments.view', 'transactions.view', 'wallets.view'))
         <!-- 4. Main Menu: Billing & Finance (Collapsible Sub-menu) -->
         @php
             $isBillingActive = request()->routeIs('owner.billing*', 'owner.invoices*', 'owner.subscriptions*', 'owner.payments*', 'owner.transactions*');
@@ -208,7 +222,9 @@
                 </a>
             </div>
         </div>
+        @endif
 
+        @if($ownerCan('tickets.view'))
         <!-- 5. Standalone Menu: Support Tickets -->
         <a href="{{ route('owner.tickets.index') }}" 
            x-show="!filterQuery || 'tickets support helpdesk issues inquiries reports'.includes(filterQuery.toLowerCase())"
@@ -216,7 +232,9 @@
             <i class="fas fa-headset w-4 text-center text-xs {{ request()->routeIs('owner.tickets*') ? 'text-blue-600' : 'text-slate-500' }}"></i>
             <span>Support Tickets</span>
         </a>
+        @endif
 
+        @if($ownerCan('gateways.view', 'sms.view', 'mail.view'))
         <!-- 6. Main Menu: Gateways & Channels (Collapsible Sub-menu) -->
         @php
             $isGatewaysActive = request()->routeIs('owner.payment-gateways*', 'owner.sms-gateways*', 'owner.mail-settings*');
@@ -255,7 +273,9 @@
                 </a>
             </div>
         </div>
+        @endif
 
+        @if($ownerCan('reports.view', 'activity-logs.view', 'sms.view'))
         <!-- 7. Main Menu: Reports & Logs (Collapsible Sub-menu) -->
         @php
             $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*');
@@ -294,7 +314,9 @@
                 </a>
             </div>
         </div>
+        @endif
 
+        @if($ownerCan('automation.view', 'security.view', 'backups.view', 'system-tools.view'))
         <!-- 8. Main Menu: System & Settings (Collapsible Sub-menu) -->
         @php
             $isSystemActive = request()->routeIs('owner.automation*', 'owner.security*', 'owner.security-backup*', 'owner.backup*', 'owner.cache-management*', 'owner.terminal-logs*');
@@ -352,7 +374,9 @@
                 </a>
             </div>
         </div>
+        @endif
 
+        @if($ownerCan('settings.manage'))
         <!-- 9. Main Menu: Platform Settings (Collapsible Sub-menu) -->
         <div x-data="{ open: {{ request()->routeIs('owner.settings*') ? 'true' : 'false' }} }" x-show="!filterQuery || 'platform settings general branding logo company copyright date time currency footer credits trial policies helpdesk support maintenance notice'.includes(filterQuery.toLowerCase())" class="space-y-1">
             <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11.5px] font-semibold shadow-2xs cursor-pointer {{ request()->routeIs('owner.settings*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
@@ -367,6 +391,7 @@
                 <a href="{{ route('owner.settings.system-notice') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.system-notice') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">Maintenance & Notice</a>
             </div>
         </div>
+        @endif
 
     </div>
 

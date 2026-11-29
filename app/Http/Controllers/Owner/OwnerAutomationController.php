@@ -168,12 +168,26 @@ class OwnerAutomationController extends Controller
      */
     public function dispatchTask(Request $request, string $task)
     {
+        $lock = \Illuminate\Support\Facades\Cache::lock('owner:automation:dispatch', 900);
+        if (!$lock->get()) {
+            return back()->with('error', __('An automation action is already running.'));
+        }
+
+        try {
+            return $this->runManualTask($task);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function runManualTask(string $task)
+    {
         $adminName = auth()->user()->name ?? 'Owner';
 
         switch ($task) {
             case 'full_engine':
                 $result = $this->engine->runFullEngine("manual ({$adminName})");
-                return back()->with('success', "Master Billing Engine executed: {$result['summary']}");
+                return back()->with($result['status'] === 'success' ? 'success' : 'error', $result['summary']);
 
             case 'invoices_only':
                 $policy = $this->engine->getPolicy();
@@ -214,8 +228,9 @@ class OwnerAutomationController extends Controller
                 return back()->with('success', "Billing reminder notifications dispatched.");
 
             case 'heartbeat_now':
-                Artisan::call('system:heartbeat');
-                return back()->with('success', 'Heartbeat ping updated successfully.');
+                $success = Artisan::call('system:heartbeat') === 0;
+
+                return back()->with($success ? 'success' : 'error', $success ? 'Heartbeat ping updated successfully.' : 'Heartbeat update failed.');
 
             default:
                 return back()->with('error', 'Unknown automation task.');

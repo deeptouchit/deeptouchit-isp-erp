@@ -2,9 +2,13 @@
 
 namespace Tests\Security;
 
+use App\Models\PaymentGateway;
 use App\Models\PaymentTransaction;
 use App\Models\Setting;
+use App\Models\SaasInvoice;
 use App\Models\Tenant;
+use App\Models\FinancialLedgerEntry;
+use App\Services\Billing\InvoiceSettlementService;
 use App\Services\Payment\NagadPaymentService;
 use App\Services\Payment\PaymentWebhookService;
 use Illuminate\Database\Schema\Blueprint;
@@ -28,6 +32,18 @@ class PaymentSettlementSecurityTest extends TestCase
     {
         $tenant = Tenant::create(['name' => 'Audit', 'company_name' => 'Audit', 'slug' => 'audit', 'status' => 'active']);
         return PaymentTransaction::create(['tenant_id' => $tenant->id, 'transaction_reference' => 'audit-reference', 'gateway' => $gateway, 'amount' => 100, 'currency' => 'BDT', 'status' => 'initiated']);
+    }
+
+    public function test_gateway_credentials_round_trip_without_plaintext_storage(): void
+    {
+        $gateway = PaymentGateway::create([
+            'slug' => 'encrypted-fixture',
+            'name' => 'Encrypted Fixture',
+            'credentials' => ['app_secret' => 'fixture-secret-value'],
+        ])->fresh();
+
+        $this->assertStringNotContainsString('fixture-secret-value', $gateway->getRawOriginal('credentials'));
+        $this->assertSame(['app_secret' => 'fixture-secret-value'], $gateway->credentials);
     }
 
     public function test_webhook_cannot_settle_different_gateway_transaction(): void
@@ -104,5 +120,27 @@ class PaymentSettlementSecurityTest extends TestCase
         $this->assertTrue($result['success'], json_encode($result));
         $this->assertSame('provider-id', $result['trx_id']);
         $this->assertSame('successful', $transaction->fresh()->status);
+    }
+
+    public function test_manual_settlement_is_idempotent_and_revenue_ledger_is_not_duplicated(): void
+    {
+        $tenant = Tenant::create(['name' => 'Settlement', 'company_name' => 'Settlement', 'slug' => 'settlement', 'status' => 'active']);
+        $invoice = SaasInvoice::create([
+            'tenant_id' => $tenant->id,
+            'invoice_no' => 'INV-SETTLEMENT-1',
+            'amount' => 250,
+            'subtotal' => 250,
+            'due_amount' => 250,
+            'status' => 'unpaid',
+        ]);
+
+        $service = app(InvoiceSettlementService::class);
+        $service->settle($invoice);
+        $service->settle($invoice->fresh());
+
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame(1, PaymentTransaction::where('saas_invoice_id', $invoice->id)->count());
+        $this->assertSame(1, FinancialLedgerEntry::where('saas_invoice_id', $invoice->id)->where('entry_type', 'invoice_settlement')->count());
+        $this->assertSame(250.0, (float) FinancialLedgerEntry::where('saas_invoice_id', $invoice->id)->sum('amount'));
     }
 }

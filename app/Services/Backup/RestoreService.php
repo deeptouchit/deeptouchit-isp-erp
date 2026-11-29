@@ -16,7 +16,47 @@ class RestoreService
     /**
      * Perform an isolated, non-destructive sandbox dry-run restore test of a backup SQL file.
      */
-    public function testRestore(string $filePath): array
+    public function testRestore(string $filePath, ?string $expectedChecksum = null): array
+    {
+        if (!str_ends_with($filePath, '.enc') || !File::exists($filePath)) {
+            return $this->inspectSql($filePath, $expectedChecksum);
+        }
+
+        $filename = basename($filePath);
+        $source = null;
+        $temporary = null;
+        try {
+            $checksum = hash_file('sha256', $filePath);
+            if ($checksum === false || ($expectedChecksum !== null && !hash_equals($expectedChecksum, $checksum))) {
+                throw new \RuntimeException('Encrypted archive failed checksum verification.');
+            }
+            $source = fopen($filePath, 'rb');
+            $temporary = tmpfile();
+            if ($source === false || $temporary === false) {
+                throw new \RuntimeException('Could not prepare SQL validation streams.');
+            }
+            app(BackupArchiveCipher::class)->decrypt($source, $temporary);
+            if (!fflush($temporary)) {
+                throw new \RuntimeException('Could not flush SQL validation stream.');
+            }
+
+            return $this->inspectSql(stream_get_meta_data($temporary)['uri'], $expectedChecksum, $filename, $checksum);
+        } catch (Throwable) {
+            $message = 'Encrypted archive could not be opened or validated.';
+            $this->securityLogService->logRestoreTestEvent($filename, false, ['reason' => $message]);
+
+            return ['passed' => false, 'filename' => $filename, 'message' => $message, 'errors' => [$message]];
+        } finally {
+            if (is_resource($source)) {
+                fclose($source);
+            }
+            if (is_resource($temporary)) {
+                fclose($temporary);
+            }
+        }
+    }
+
+    private function inspectSql(string $filePath, ?string $expectedChecksum, ?string $archiveName = null, ?string $archiveChecksum = null): array
     {
         $startTime = microtime(true);
 
@@ -29,9 +69,20 @@ class RestoreService
             ];
         }
 
-        $filename = basename($filePath);
+        $filename = $archiveName ?? basename($filePath);
         $fileSize = File::size($filePath);
-        $checksum = hash_file('sha256', $filePath);
+        $checksum = $archiveChecksum ?? hash_file('sha256', $filePath);
+        if ($checksum === false || ($expectedChecksum !== null && !hash_equals($expectedChecksum, $checksum))) {
+            $report = [
+                'passed' => false,
+                'filename' => $filename,
+                'message' => 'Backup checksum verification failed.',
+                'errors' => ['Backup checksum verification failed.'],
+            ];
+            $this->securityLogService->logRestoreTestEvent($filename, false, $report);
+
+            return $report;
+        }
 
         // Sanity Check: empty or corrupt file
         if ($fileSize < 200) {
@@ -41,6 +92,7 @@ class RestoreService
                 'filename' => $filename,
                 'message' => 'Backup integrity test failed: file is empty or too small (<200 bytes).',
                 'checksum' => $checksum,
+                'checksum_verified' => $expectedChecksum !== null,
                 'errors' => ['Empty dump payload'],
             ];
         }
@@ -106,7 +158,7 @@ class RestoreService
                 'tested_at' => now()->toDateTimeString(),
                 'errors' => $errors,
                 'message' => $passed
-                    ? "Sandbox restore validation PASSED. Verified {$tableCreates} tables & {$insertStatements} data chunks in {$duration}ms."
+                    ? "SQL structure check passed. Found {$tableCreates} tables and {$insertStatements} data chunks in {$duration}ms."
                     : "Sandbox restore validation FAILED with " . count($errors) . " error(s).",
             ];
 

@@ -143,7 +143,7 @@
                             <span>Retry All Failed</span>
                         </button>
                     </form>
-                    <form action="{{ route('owner.automation.failed-jobs.flush') }}" method="POST" onsubmit="return confirm('Flush all failed jobs permanently?');">
+                    <form action="{{ route('owner.automation.failed-jobs.flush') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Flush failed jobs?', 'All failed jobs will be permanently removed.')">
                         @csrf
                         <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] transition flex items-center gap-1">
                             <i class="fas fa-trash-can"></i>
@@ -179,7 +179,7 @@
                                             @csrf
                                             <button type="submit" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-[10.5px]">Retry</button>
                                         </form>
-                                        <form action="{{ route('owner.automation.failed-jobs.delete', $job['id']) }}" method="POST">
+                                        <form action="{{ route('owner.automation.failed-jobs.delete', $job['id']) }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Delete failed job?', 'This failed job will be permanently removed.')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-[10.5px]">Delete</button>

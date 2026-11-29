@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\SmsLog;
 use App\Models\Tenant;
+use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OwnerSmsLogController extends Controller
 {
@@ -15,7 +17,18 @@ class OwnerSmsLogController extends Controller
             'ids' => ['required', 'array', 'min:1', 'max:500'],
             'ids.*' => ['required', 'integer', 'distinct', 'exists:sms_logs,id'],
         ]);
-        $count = SmsLog::whereIn('id', $validated['ids'])->delete();
+        $count = DB::transaction(function () use ($validated): int {
+            $ids = SmsLog::whereIn('id', $validated['ids'])->orderBy('id')->lockForUpdate()->pluck('id');
+            $count = SmsLog::whereIn('id', $ids)->delete();
+            if ($count > 0) {
+                app(TenantAuditService::class)->log(null, 'sms_logs_bulk_deleted', 'Deleted selected SMS logs.', [
+                    'count' => $count,
+                    'log_ids' => $ids->all(),
+                ]);
+            }
+
+            return $count;
+        });
 
         return back()->with('success', "{$count} SMS logs deleted.");
     }
@@ -62,6 +75,8 @@ class OwnerSmsLogController extends Controller
         $logs = $query->latest()->paginate($request->integer('per_page', 15))->withQueryString();
 
         $totalSmsCount = SmsLog::count();
+        $acceptedSmsCount = SmsLog::accepted()->count();
+        $unverifiedSmsCount = SmsLog::where('status', 'pending')->count();
         $totalSmsCost = SmsLog::sum('total_cost');
         $deliveredSmsCount = SmsLog::where('status', 'delivered')->count();
         $failedSmsCount = SmsLog::where('status', 'failed')->count();
@@ -72,6 +87,8 @@ class OwnerSmsLogController extends Controller
             'logs',
             'tenants',
             'totalSmsCount',
+            'acceptedSmsCount',
+            'unverifiedSmsCount',
             'totalSmsCost',
             'deliveredSmsCount',
             'failedSmsCount',

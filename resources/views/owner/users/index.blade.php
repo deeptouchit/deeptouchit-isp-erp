@@ -17,10 +17,12 @@
 
     <!-- Page-specific user action; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
+        @if (auth()->user()?->owner_capabilities === null || in_array('users.create', auth()->user()->owner_capabilities ?? [], true))
             <button type="button" @click="openCreate()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition flex items-center gap-1.5">
                 <i class="fas fa-plus text-[10px]"></i>
                 <span>Add User</span>
             </button>
+        @endif
     </div>
 
     <!-- Global KPI Cards -->
@@ -204,6 +206,7 @@
                 <span>View User Details</span>
             </button>
 
+            @if (auth()->user()?->owner_capabilities === null || in_array('users.impersonate', auth()->user()->owner_capabilities ?? [], true))
             <template x-if="!activeMenu?.is_self">
                 <form method="POST" :action="'{{ url('owner/users') }}/' + activeMenu?.id + '/impersonate'"
                    class="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 transition">
@@ -214,27 +217,33 @@
                     </button>
                 </form>
             </template>
+            @endif
         </div>
 
         <!-- Group 2: Security & Configuration -->
         <div class="py-1">
             <!-- Reset Password Modal Trigger -->
+            @if (auth()->user()?->owner_capabilities === null || in_array('users.reset-password', auth()->user()->owner_capabilities ?? [], true))
             <button type="button" 
                     @click="openResetPassword(activeMenu)" 
                     class="w-full px-3 py-1.5 text-left text-amber-700 hover:bg-amber-50 flex items-center gap-2 transition">
                 <i class="fas fa-key w-4 text-amber-500 text-[11px]"></i>
                 <span>Reset Password</span>
             </button>
+            @endif
 
             <!-- Edit User Trigger -->
+            @if (auth()->user()?->owner_capabilities === null || in_array('users.update', auth()->user()->owner_capabilities ?? [], true))
             <button type="button" 
                     @click="openEdit(activeMenu)" 
                     class="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2 transition">
                 <i class="fas fa-user-pen w-4 text-slate-400 text-[11px]"></i>
                 <span>Edit Account</span>
             </button>
+            @endif
 
             <!-- Toggle Active/Inactive Status -->
+            @if (auth()->user()?->owner_capabilities === null || in_array('users.update', auth()->user()->owner_capabilities ?? [], true))
             <template x-if="!activeMenu?.is_self">
                 <form :action="'{{ url('owner/users') }}/' + activeMenu?.id + '/toggle-status'" method="POST">
                     @csrf
@@ -245,8 +254,10 @@
                     </button>
                 </form>
             </template>
+            @endif
 
             <!-- Delete User -->
+            @if (auth()->user()?->owner_capabilities === null || in_array('users.delete', auth()->user()->owner_capabilities ?? [], true))
             <template x-if="!activeMenu?.is_self">
                 <button type="button" 
                         @click="confirmDelete(activeMenu)" 
@@ -255,6 +266,7 @@
                     <span>Delete User</span>
                 </button>
             </template>
+            @endif
         </div>
 
     </div>

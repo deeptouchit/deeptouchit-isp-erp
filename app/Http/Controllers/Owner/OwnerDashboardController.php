@@ -62,7 +62,7 @@ class OwnerDashboardController extends Controller
 
         // 4. Wallet & SMS Metrics
         $totalWalletBalance = TenantWallet::sum('balance') ?? 0;
-        $totalSmsSent = \App\Models\SmsLog::where('status', '!=', 'failed')->count();
+        $totalSmsSent = \App\Models\SmsLog::accepted()->count();
         $smsBalanceInfo = Cache::remember('owner.dashboard.sms_balance', 120, fn () => \App\Services\SmsService::getBalance());
 
         // 5. Recent Tenants & Invoices

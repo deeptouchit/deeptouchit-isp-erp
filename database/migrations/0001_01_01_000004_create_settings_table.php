@@ -23,7 +23,6 @@ return new class extends Migration
                 $table->index(['group'], 'settings_group_index');
                 $table->index(['key'], 'settings_key_index');
                 $table->unique(['tenant_id', 'key'], 'settings_tenant_id_key_unique');
-                $table->foreign(['tenant_id'], 'settings_tenant_id_foreign')->references(['id'])->on('tenants')->onUpdate('no action')->onDelete('cascade');
             });
         }
     }

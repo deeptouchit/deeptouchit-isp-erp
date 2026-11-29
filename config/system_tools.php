@@ -10,13 +10,6 @@ return [
         'event:clear' => 'Event cache clear',
         'clear-compiled' => 'Compiled class clear',
     ],
-    // All registered Laravel Artisan commands are discovered dynamically.
-    // These high-risk commands are never exposed through the owner terminal.
-    'blocked_commands' => [
-        'migrate:fresh', 'migrate:refresh', 'migrate:reset', 'migrate:rollback',
-        'db:wipe', 'db:seed', 'db:monitor', 'queue:clear', 'queue:flush',
-        'queue:restart', 'horizon:terminate', 'config:clear',
-        'route:clear', 'view:clear', 'event:clear', 'optimize:clear',
-        'storage:link', 'down', 'up', 'key:generate', 'schedule:clear-cache',
-    ],
+    'diagnostic_commands' => ['env', 'migrate:status'],
+    'php_cli_binary' => env('SYSTEM_TOOLS_PHP_CLI', PHP_BINDIR.DIRECTORY_SEPARATOR.(PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php')),
 ];

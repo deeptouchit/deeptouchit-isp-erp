@@ -54,14 +54,19 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->name('dashboard');
 
         // 2. SaaS Subscription Plans
-        Route::get('/plans', [OwnerPlanController::class, 'index'])->name('plans.index');
-        Route::post('/plans', [OwnerPlanController::class, 'store'])->name('plans.store');
-        Route::put('/plans/{plan}', [OwnerPlanController::class, 'update'])->name('plans.update');
+        Route::get('/plans', [OwnerPlanController::class, 'index'])->middleware('owner.capability:plans.view')
+            ->name('plans.index');
+        Route::post('/plans', [OwnerPlanController::class, 'store'])->middleware('owner.capability:plans.manage')
+            ->name('plans.store');
+        Route::put('/plans/{plan}', [OwnerPlanController::class, 'update'])->middleware('owner.capability:plans.manage')
+            ->name('plans.update');
         Route::delete('/plans/{plan}', [OwnerPlanController::class, 'destroy'])
-            ->middleware('owner.capability:subscriptions.manage')
+              ->middleware('owner.capability:plans.manage')
             ->name('plans.destroy');
-        Route::post('/plans/{plan}/toggle', [OwnerPlanController::class, 'toggle'])->name('plans.toggle');
-        Route::post('/plans/seed-defaults', [OwnerPlanController::class, 'seedDefaults'])->name('plans.seed-defaults');
+        Route::post('/plans/{plan}/toggle', [OwnerPlanController::class, 'toggle'])->middleware('owner.capability:plans.manage')
+            ->name('plans.toggle');
+        Route::post('/plans/seed-defaults', [OwnerPlanController::class, 'seedDefaults'])->middleware('owner.capability:plans.manage')
+            ->name('plans.seed-defaults');
 
         // 3. Tenant Management
         Route::get('/tenants/create', [OwnerTenantController::class, 'create'])
@@ -96,13 +101,17 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->name('tenants.impersonate');
 
         // 3.1 Global User Management & Password Control
-        Route::get('/users', [OwnerUserController::class, 'index'])->name('users.index');
-        Route::post('/users', [OwnerUserController::class, 'store'])->name('users.store');
-        Route::put('/users/{user}', [OwnerUserController::class, 'update'])->name('users.update');
+        Route::get('/users', [OwnerUserController::class, 'index'])->middleware('owner.capability:users.view')
+            ->name('users.index');
+        Route::post('/users', [OwnerUserController::class, 'store'])->middleware('owner.capability:users.create')
+            ->name('users.store');
+        Route::put('/users/{user}', [OwnerUserController::class, 'update'])->middleware('owner.capability:users.update')
+            ->name('users.update');
         Route::delete('/users/{user}', [OwnerUserController::class, 'destroy'])
             ->middleware('owner.capability:users.delete')
             ->name('users.destroy');
-        Route::post('/users/{user}/toggle-status', [OwnerUserController::class, 'toggleStatus'])->name('users.toggle-status');
+        Route::post('/users/{user}/toggle-status', [OwnerUserController::class, 'toggleStatus'])->middleware('owner.capability:users.update')
+            ->name('users.toggle-status');
         Route::post('/users/{user}/reset-password', [OwnerUserController::class, 'resetPassword'])
             ->middleware(['owner.capability:users.reset-password', 'throttle:10,1'])
             ->name('users.reset-password');
@@ -156,9 +165,12 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:transactions.view')->name('transactions.index');
 
         // 8. Dedicated Tenant Wallets
-        Route::get('/wallets', [OwnerWalletController::class, 'index'])->name('wallets.index');
-        Route::post('/wallets/{tenant}/adjust', [OwnerWalletController::class, 'adjust'])->name('wallets.adjust');
-        Route::post('/billing/wallets/{tenant}/adjust', [OwnerWalletController::class, 'adjust'])->name('billing.wallets.adjust');
+        Route::get('/wallets', [OwnerWalletController::class, 'index'])->middleware('owner.capability:wallets.view')
+            ->name('wallets.index');
+        Route::post('/wallets/{tenant}/adjust', [OwnerWalletController::class, 'adjust'])->middleware('owner.capability:wallets.manage')
+            ->name('wallets.adjust');
+        Route::post('/billing/wallets/{tenant}/adjust', [OwnerWalletController::class, 'adjust'])->middleware('owner.capability:wallets.manage')
+            ->name('billing.wallets.adjust');
 
         // 9. Dedicated Automation & Cron Control Hub
         Route::get('/automation', [OwnerAutomationController::class, 'index'])->name('automation.index');
@@ -168,8 +180,10 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::post('/automation/dispatch/{task}', [OwnerAutomationController::class, 'dispatchTask'])
             ->middleware(['owner.capability:automation.dispatch', 'throttle:10,1'])
             ->name('automation.dispatch');
-        Route::post('/automation/failed-jobs/{id}/retry', [OwnerAutomationController::class, 'retryFailedJob'])->name('automation.failed-jobs.retry');
-        Route::post('/automation/failed-jobs/retry-all', [OwnerAutomationController::class, 'retryAllFailedJobs'])->name('automation.failed-jobs.retry-all');
+        Route::post('/automation/failed-jobs/{id}/retry', [OwnerAutomationController::class, 'retryFailedJob'])->middleware('owner.capability:automation.dispatch')
+            ->name('automation.failed-jobs.retry');
+        Route::post('/automation/failed-jobs/retry-all', [OwnerAutomationController::class, 'retryAllFailedJobs'])->middleware('owner.capability:automation.dispatch')
+            ->name('automation.failed-jobs.retry-all');
         Route::delete('/automation/failed-jobs/{id}', [OwnerAutomationController::class, 'deleteFailedJob'])
             ->middleware('owner.capability:automation.dispatch')
             ->name('automation.failed-jobs.delete');
@@ -294,7 +308,9 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/activity-logs', [OwnerActivityLogController::class, 'index'])
             ->middleware('owner.capability:activity-logs.view')->name('activity-logs.index');
         Route::delete('/activity-logs', [OwnerActivityLogController::class, 'clear'])
-            ->middleware('owner.capability:activity-logs.view')->name('activity-logs.clear');
+            ->middleware(['owner.capability:activity-logs.manage', 'throttle:5,1'])->name('activity-logs.clear');
+        Route::get('/activity-logs/export', [OwnerActivityLogController::class, 'export'])
+            ->middleware(['owner.capability:activity-logs.view', 'throttle:10,1'])->name('activity-logs.export');
 
         // 16. SMS Consumption & Delivery Logs
         Route::get('/sms-logs', [OwnerSmsLogController::class, 'index'])
@@ -333,6 +349,8 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:tickets.view')->name('tickets.index');
         Route::get('/tickets/{ticket}', [OwnerTicketController::class, 'show'])
             ->middleware('owner.capability:tickets.view')->name('tickets.show');
+        Route::get('/tickets/{ticket}/attachments/{attachment}', [OwnerTicketController::class, 'downloadAttachment'])
+            ->middleware('owner.capability:tickets.view')->name('tickets.attachments.download');
         Route::post('/tickets/{ticket}/reply', [OwnerTicketController::class, 'reply'])
             ->middleware(['owner.capability:tickets.manage', 'throttle:20,1'])->name('tickets.reply');
         Route::post('/tickets/{ticket}/status', [OwnerTicketController::class, 'updateStatus'])

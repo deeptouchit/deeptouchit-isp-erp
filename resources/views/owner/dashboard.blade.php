@@ -60,7 +60,7 @@
                         <i class="fas fa-comment-dots text-indigo-600 text-[10px]"></i>
                         <div>
                             <span class="font-semibold text-slate-800 text-[11px] block leading-tight">SMS Gateway</span>
-                            <span class="text-[9px] text-slate-500">{{ $smsBalanceInfo['provider'] ?? 'Provider' }} • {{ $totalSmsSent }} Sent</span>
+                            <span class="text-[9px] text-slate-500">{{ $smsBalanceInfo['provider'] ?? 'Provider' }} • {{ number_format($totalSmsSent) }} {{ __('Accepted') }}</span>
                         </div>
                     </div>
                     <div class="text-right">

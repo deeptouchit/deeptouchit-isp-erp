@@ -10,6 +10,7 @@ use App\Models\TenantActivityLog;
 use App\Models\User;
 use App\Services\Sms\SmsTrackerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
 class TenantActivityAndSmsLogTest extends TestCase
@@ -168,5 +169,46 @@ class TenantActivityAndSmsLogTest extends TestCase
             'sms_type' => 'billing_reminder',
             'status' => 'delivered',
         ]);
+    }
+
+    public function test_sms_retention_command_removes_only_expired_logs(): void
+    {
+        $tracker = app(SmsTrackerService::class);
+        $tenant = Tenant::create([
+            'name' => 'Retention Test ISP',
+            'company_name' => 'Retention Test ISP Ltd',
+            'slug' => 'retention-test-isp',
+            'phone' => '01700000000',
+            'email' => 'retention@example.com',
+            'saas_plan_id' => $this->plan->id,
+            'status' => 'active',
+        ]);
+
+        $expired = $tracker->recordSms($tenant, '01700000001', 'Expired message', 'test_sms', 'BulkSMS BD', 'failed');
+        $expired->forceFill(['created_at' => now()->subDays(366), 'updated_at' => now()->subDays(366)])->save();
+        $current = $tracker->recordSms($tenant, '01700000002', 'Current message', 'test_sms', 'BulkSMS BD', 'pending');
+
+        Artisan::call('sms:prune-logs');
+
+        $this->assertDatabaseMissing('sms_logs', ['id' => $expired->id]);
+        $this->assertDatabaseHas('sms_logs', ['id' => $current->id]);
+    }
+
+    public function test_provider_acceptance_is_not_reported_as_delivery(): void
+    {
+        $tracker = app(SmsTrackerService::class);
+        $tenant = Tenant::create([
+            'name' => 'Delivery Status Test ISP',
+            'company_name' => 'Delivery Status Test ISP Ltd',
+            'slug' => 'delivery-status-test-isp',
+            'phone' => '01700000003',
+            'email' => 'delivery@example.com',
+            'saas_plan_id' => $this->plan->id,
+            'status' => 'active',
+        ]);
+
+        $accepted = $tracker->recordSms($tenant, '01700000004', 'Provider accepted', 'test_sms', 'BulkSMS BD', 'sent', 0.35, '{"response_code":202}');
+        $this->assertSame('sent', $accepted->status);
+        $this->assertSame(0, SmsLog::where('tenant_id', $tenant->id)->where('status', 'delivered')->count());
     }
 }

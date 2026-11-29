@@ -31,7 +31,7 @@ class PaymentGateway extends Model
     ];
 
     protected $casts = [
-        'credentials' => 'array',
+        'credentials' => 'encrypted:array',
         'fee_value' => 'decimal:2',
         'min_amount' => 'decimal:2',
         'max_amount' => 'decimal:2',

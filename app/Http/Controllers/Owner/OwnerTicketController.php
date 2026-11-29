@@ -108,6 +108,9 @@ class OwnerTicketController extends Controller
 
         $isInternal = $request->boolean('is_internal_note');
 
+        $storedPaths = [];
+        $tenantUsers = collect();
+
         DB::beginTransaction();
         try {
             $message = TicketMessage::create([
@@ -121,7 +124,8 @@ class OwnerTicketController extends Controller
             // Handle Attachments
             if ($request->hasFile('attachments')) {
                 foreach ($request->file('attachments') as $file) {
-                    $path = $file->store("tickets/{$ticket->id}", 'public');
+                    $path = $file->store("private-ticket-attachments/{$ticket->id}", 'local');
+                    $storedPaths[] = $path;
                     TicketAttachment::create([
                         'ticket_message_id' => $message->id,
                         'file_name' => $file->getClientOriginalName(),
@@ -147,19 +151,36 @@ class OwnerTicketController extends Controller
 
             }
 
+            app(\App\Services\Audit\TenantAuditService::class)->log(
+                $ticket->tenant_id,
+                $isInternal ? 'owner_ticket_internal_note_added' : 'owner_ticket_reply_sent',
+                $isInternal ? 'Owner added an internal ticket note.' : 'Owner sent a ticket reply.',
+                ['ticket_id' => $ticket->id, 'message_id' => $message->id, 'attachment_count' => count($storedPaths)]
+            );
+
             DB::commit();
-
-            if (!$isInternal && $tenantUsers->isNotEmpty()) {
-                Notification::send($tenantUsers, new TicketReplyNotification($ticket, $message, 'tenant'));
-            }
-
-            $msgText = $isInternal ? 'Internal note added successfully.' : 'Reply sent to tenant successfully.';
-            return back()->with('success', $msgText);
         } catch (\Throwable $e) {
             DB::rollBack();
+            foreach ($storedPaths as $path) {
+                Storage::disk('local')->delete($path);
+            }
             Log::error('Owner ticket reply failed', ['ticket_id' => $ticket->id, 'user_id' => auth()->id(), 'exception' => $e]);
             return back()->with('error', 'Failed to submit response. Please try again.');
         }
+        if (!$isInternal && $tenantUsers->isNotEmpty()) {
+            try {
+                Notification::send($tenantUsers, new TicketReplyNotification($ticket, $message, 'tenant'));
+            } catch (\Throwable $notificationException) {
+                Log::warning('Owner ticket reply notification failed after commit', [
+                    'ticket_id' => $ticket->id,
+                    'message_id' => $message->id,
+                    'exception' => $notificationException,
+                ]);
+            }
+        }
+
+        $msgText = $isInternal ? 'Internal note added successfully.' : 'Reply sent to tenant successfully.';
+        return back()->with('success', $msgText);
     }
 
     public function updateStatus(Request $request, SupportTicket $ticket)
@@ -175,9 +196,16 @@ class OwnerTicketController extends Controller
             $data['closed_at'] = now();
         }
 
-        DB::transaction(function () use ($ticket, $data): void {
+        DB::transaction(function () use ($ticket, $data, $request): void {
             $ticket = SupportTicket::query()->lockForUpdate()->findOrFail($ticket->id);
+            $previousStatus = $ticket->status;
             $ticket->update($data + ['last_reply_at' => now()]);
+            app(\App\Services\Audit\TenantAuditService::class)->log(
+                $ticket->tenant_id,
+                'owner_ticket_status_changed',
+                'Owner changed support ticket status.',
+                ['ticket_id' => $ticket->id, 'from' => $previousStatus, 'to' => $request->status]
+            );
         });
 
         return back()->with('success', "Ticket status updated to " . ucfirst(str_replace('_', ' ', $request->status)));
@@ -191,7 +219,14 @@ class OwnerTicketController extends Controller
 
         DB::transaction(function () use ($ticket, $validated): void {
             $ticket = SupportTicket::query()->lockForUpdate()->findOrFail($ticket->id);
+            $previousPriority = $ticket->priority;
             $ticket->update(['priority' => $validated['priority']]);
+            app(\App\Services\Audit\TenantAuditService::class)->log(
+                $ticket->tenant_id,
+                'owner_ticket_priority_changed',
+                'Owner changed support ticket priority.',
+                ['ticket_id' => $ticket->id, 'from' => $previousPriority, 'to' => $validated['priority']]
+            );
         });
 
         return back()->with('success', "Priority updated to " . ucfirst($request->priority));
@@ -199,7 +234,20 @@ class OwnerTicketController extends Controller
 
     public function destroy(SupportTicket $ticket)
     {
+        app(\App\Services\Audit\TenantAuditService::class)->log(
+            $ticket->tenant_id,
+            'owner_ticket_deleted',
+            'Owner deleted a support ticket.',
+            ['ticket_id' => $ticket->id, 'ticket_number' => $ticket->ticket_number]
+        );
         $ticket->delete();
         return redirect()->route('owner.tickets.index')->with('success', "Ticket #{$ticket->ticket_number} deleted successfully.");
+    }
+
+    public function downloadAttachment(SupportTicket $ticket, TicketAttachment $attachment)
+    {
+        abort_unless($attachment->message()->where('support_ticket_id', $ticket->id)->exists(), 404);
+
+        return $attachment->download();
     }
 }

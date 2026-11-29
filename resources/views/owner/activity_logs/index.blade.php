@@ -7,12 +7,15 @@
 
     <!-- Page-specific activity actions; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
+            @if (auth()->user()?->owner_capabilities === null || in_array('activity-logs.manage', auth()->user()->owner_capabilities, true))
             <form method="POST" action="{{ route('owner.activity-logs.clear') }}" onsubmit="return confirmActivityLogClear(event, this)">
                 @csrf @method('DELETE')
                 <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition shadow-xs flex items-center gap-1.5">
                     <i class="fas fa-trash-can text-[10px]"></i><span>Clear Logs</span>
                 </button>
             </form>
+            @endif
+            <a href="{{ route('owner.activity-logs.export', request()->only(['search', 'event_type', 'tenant_id'])) }}" class="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">{{ __('Export CSV') }}</a>
             <a href="{{ route('owner.activity-logs.index') }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition border border-slate-200 flex items-center gap-1.5">
                 <i class="fas fa-arrows-rotate text-[10px]"></i>
                 <span>Refresh Logs</span>
@@ -138,7 +141,7 @@ function confirmActivityLogClear(event, form) {
     if (window.Swal) {
         Swal.fire({
             title: 'Clear all activity logs?',
-            text: 'This will permanently remove the complete activity history.',
+            text: 'This permanently removes activity entries and preserves log-clearing audit records.',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#e11d48',

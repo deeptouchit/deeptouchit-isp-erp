@@ -124,8 +124,8 @@ class SecurityLogService
     {
         return $this->log(
             eventType: 'restore_test_' . ($passed ? 'passed' : 'failed'),
-            description: "Sandbox restore integrity test for '{$filename}' " . ($passed ? 'PASSED with 100% integrity.' : 'FAILED.'),
-            severity: $passed ? 'info' : 'critical',
+            description: "Backup integrity check for '{$filename}' " . ($passed ? 'passed.' : 'failed.'),
+            severity: $passed ? 'info' : 'warning',
             details: $report,
             actorType: auth()->check() ? 'owner' : 'system',
             status: $passed ? 'resolved' : 'alerted'

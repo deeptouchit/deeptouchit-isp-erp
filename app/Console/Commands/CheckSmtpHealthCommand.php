@@ -8,7 +8,9 @@ use Illuminate\Console\Command;
 
 class CheckSmtpHealthCommand extends Command
 {
-    protected $signature = 'mail:check-health';
+    protected $signature = 'mail:check-health
+        {--attempts=3 : Maximum connection attempts for transient SMTP failures}
+        {--timeout=10 : Socket timeout in seconds per attempt}';
     protected $description = 'Check the configured SMTP endpoint and record its health';
 
     public function handle(): int
@@ -18,10 +20,20 @@ class CheckSmtpHealthCommand extends Command
         $port = (int) ($settings['mail_port'] ?? 0);
         $started = microtime(true);
         $success = false;
+        $attempts = max(1, min(5, (int) $this->option('attempts')));
+        $timeout = max(1, min(30, (int) $this->option('timeout')));
         if ($host !== '' && $port > 0) {
-            $socket = @fsockopen($host, $port, $errno, $error, 10);
-            $success = is_resource($socket);
-            if ($success) fclose($socket);
+            for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+                $socket = @fsockopen($host, $port, $errno, $error, $timeout);
+                $success = is_resource($socket);
+                if ($success) {
+                    fclose($socket);
+                    break;
+                }
+                if ($attempt < $attempts) {
+                    usleep(250000);
+                }
+            }
         }
         OwnerMailTestLog::create([
             'recipient' => 'scheduled-health-check', 'host' => $host ?: 'not-configured',

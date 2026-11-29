@@ -66,7 +66,19 @@ class InvoiceService
     public function recordPayment(SaasInvoice $invoice, float $amount, string $paymentMethod, string $trxId, ?array $gatewayResponse = null, ?string $notes = null): SaasInvoice
     {
         return DB::transaction(function () use ($invoice, $amount, $paymentMethod, $trxId, $gatewayResponse, $notes) {
-            $lockedInvoice = SaasInvoice::where('id', $invoice->id)->lockForUpdate()->first() ?: $invoice;
+            $lockedInvoice = SaasInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            if (in_array($lockedInvoice->status, ['paid', 'cancelled'], true)) {
+                if ($lockedInvoice->trx_id !== $trxId) {
+                    \Illuminate\Support\Facades\Log::warning('Payment requires reconciliation for a closed invoice.', [
+                        'invoice_id' => $lockedInvoice->id,
+                        'invoice_status' => $lockedInvoice->status,
+                        'transaction_id' => $trxId,
+                        'amount' => $amount,
+                    ]);
+                }
+
+                return $lockedInvoice;
+            }
 
             $newPaidAmount = (float)$lockedInvoice->paid_amount + $amount;
             $totalAmount = (float)$lockedInvoice->amount;

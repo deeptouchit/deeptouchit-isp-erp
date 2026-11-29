@@ -64,7 +64,11 @@ class HardeningIntegrationTest extends TestCase
     {
         $owner = User::factory()->create(['role' => 'owner', 'status' => 'active']);
         $file = UploadedFile::fake()->createWithContent('audit.php', '<?php echo "not executable";');
-        $this->actingAs($owner)->postJson(route('owner.settings.update'), ['app_logo' => $file])->assertUnprocessable()->assertJsonValidationErrors('app_logo');
+        $this->actingAs($owner)->postJson(route('owner.settings.update', ['section' => 'branding']), [
+            'app_name' => 'Test Platform',
+            'app_short_name' => 'Test',
+            'app_logo' => $file,
+        ])->assertUnprocessable()->assertJsonValidationErrors('app_logo');
         $this->assertFileDoesNotExist(public_path('uploads/branding/audit.php'));
     }
 }

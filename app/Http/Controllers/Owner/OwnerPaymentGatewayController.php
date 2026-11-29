@@ -141,6 +141,8 @@ class OwnerPaymentGatewayController extends Controller
             ->values()
             ->all();
 
+        $settings = array_filter($settings, fn (string $key): bool => !$this->isGatewayCredential($key), ARRAY_FILTER_USE_KEY);
+
         return view('owner.payment-gateways.index', compact(
             'settings',
             'activeGatewaysCount',
@@ -204,7 +206,7 @@ class OwnerPaymentGatewayController extends Controller
         }
 
         foreach ($inputs as $key => $value) {
-            if (Setting::isSecureKey($key) && ($value === '' || $value === '••••••••••••')) {
+            if ($this->isGatewayCredential($key) && blank($value)) {
                 unset($inputs[$key]);
                 continue;
             }
@@ -212,6 +214,14 @@ class OwnerPaymentGatewayController extends Controller
         }
 
         return back()->with('success', 'Payment gateway configurations and policies saved successfully.');
+    }
+
+    private function isGatewayCredential(string $key): bool
+    {
+        return Setting::isSecureKey($key) || in_array($key, [
+            'bkash_app_key', 'bkash_username', 'nagad_merchant_id', 'ssl_store_id',
+            'aamarpay_store_id', 'shurjopay_username',
+        ], true);
     }
 
     public function saveRegistryGateway(Request $request)
@@ -231,10 +241,11 @@ class OwnerPaymentGatewayController extends Controller
         $key = $data['gateway'];
         $prefix = $key === 'sslcommerz' ? 'ssl' : ($key === 'bank_qr' ? 'bank' : $key);
         $credentialKeys = ['app_key', 'app_secret', 'username', 'password', 'merchant_id', 'public_key', 'private_key', 'store_id', 'store_password', 'signature_key', 'prefix', 'publishable_key', 'secret_key', 'webhook_secret', 'account_name', 'account_number', 'instructions'];
-        $credentials = collect($credentialKeys)->mapWithKeys(fn ($credential) => [$credential => $request->input($credential)])->filter(fn ($value) => filled($value))->all();
+        $credentialRules = array_fill_keys($credentialKeys, ['nullable', 'string', 'max:10000']);
+        $credentials = array_filter($request->validate($credentialRules), fn ($value) => filled($value));
         $gateway = PaymentGateway::firstOrNew(['slug' => $key]);
         $gateway->fill([
-            'name' => $data['name'] ?: ($gateway->name ?: ucfirst($key)),
+            'name' => ($data['name'] ?? null) ?: ($gateway->name ?: ucfirst($key)),
             'mode' => $data['mode'] ?? ($gateway->mode ?: 'sandbox'),
             'fee_type' => 'percentage',
             'fee_value' => $data['fee'] ?? ($gateway->fee_value ?? 0),

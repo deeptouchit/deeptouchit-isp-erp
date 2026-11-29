@@ -193,7 +193,10 @@ class AutomationEngineService
                 if (!$tenant) continue;
 
                 DB::transaction(function () use ($invoice, $tenant, &$count) {
-                    // Lock wallet row for update
+                    $invoice = SaasInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
+                    if (in_array($invoice->status, ['paid', 'cancelled'], true)) {
+                        return;
+                    }
                     $wallet = TenantWallet::where('tenant_id', $tenant->id)->lockForUpdate()->first();
                     $due = (float) $invoice->calculated_due;
 

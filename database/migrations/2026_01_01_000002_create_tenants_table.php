@@ -50,10 +50,19 @@ return new class extends Migration
                 $table->timestamps();
             });
         }
+
+        if (Schema::hasTable('settings') && ! Schema::hasForeignKey('settings', 'settings_tenant_id_foreign')) {
+            Schema::table('settings', function (Blueprint $table): void {
+                $table->foreign('tenant_id', 'settings_tenant_id_foreign')->references('id')->on('tenants')->cascadeOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
+        if (Schema::hasTable('settings') && Schema::hasForeignKey('settings', 'settings_tenant_id_foreign')) {
+            Schema::table('settings', fn (Blueprint $table) => $table->dropForeign(['tenant_id']));
+        }
         Schema::dropIfExists('tenants');
     }
 };
