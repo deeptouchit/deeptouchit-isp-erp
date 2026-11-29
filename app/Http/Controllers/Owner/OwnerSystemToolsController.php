@@ -17,12 +17,6 @@ class OwnerSystemToolsController extends Controller
         'application' => 'cache:clear',
     ];
 
-    private const DIAGNOSTIC_COMMANDS = [
-        'about' => 'about',
-        'routes' => 'route:list',
-        'environment' => 'env',
-    ];
-
     public function cacheIndex()
     {
         return view('owner.system-tools.cache');
@@ -53,15 +47,17 @@ class OwnerSystemToolsController extends Controller
             'logs' => $logs,
             'selectedLog' => $selectedLog,
             'logContents' => $contents,
-            'diagnosticCommands' => self::DIAGNOSTIC_COMMANDS,
+            'diagnosticCommands' => config('system_tools.diagnostic_commands', []),
             'commandOutput' => session('command_output'),
         ]);
     }
 
     public function runDiagnostic(Request $request)
     {
-        $validated = $request->validate(['command' => ['required', 'in:about,routes,environment']]);
-        Artisan::call(self::DIAGNOSTIC_COMMANDS[$validated['command']]);
+        $validated = $request->validate(['command' => ['required', 'string', 'max:80']]);
+        $commands = config('system_tools.diagnostic_commands', []);
+        abort_unless(array_key_exists($validated['command'], $commands), 404);
+        Artisan::call($commands[$validated['command']]);
         return back()->with('command_output', Artisan::output())->with('success', 'Diagnostic command completed.');
     }
 
