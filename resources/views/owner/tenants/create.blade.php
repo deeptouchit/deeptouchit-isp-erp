@@ -3,7 +3,7 @@
 @section('page-title', 'Provision New ISP Tenant')
 
 @section('content')
-    <div class="w-full max-w-6xl mx-auto space-y-4" x-data="{ showAdminPassword: false }">
+    <div class="w-full max-w-5xl mx-auto space-y-3" x-data="{ showAdminPassword: false }">
 
     <!-- Top Navigation Header -->
     <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
@@ -79,7 +79,7 @@
                         @error('email')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Office / Billing Address</label>
                         <input type="text" name="address" value="{{ old('address') }}" placeholder="House #, Road #, City..." class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                     </div>
