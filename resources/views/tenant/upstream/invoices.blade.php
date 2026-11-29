@@ -29,26 +29,6 @@
                 <span>{{ __('Record Bill') }}</span>
             </button>
 
-            <button type="button"
-                    @click="openPaymentModalDirect()"
-                    class="h-[34px] px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-money-bill-transfer text-xs"></i>
-                <span>{{ __('Disburse Payment') }}</span>
-            </button>
-
-            <a href="{{ route('tenant.upstream.index') }}"
-               class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
-               title="{{ __('Carriers & Links') }}">
-                <i class="fas fa-tower-broadcast text-[11px] text-slate-500"></i>
-                <span>{{ __('Carriers & Links') }}</span>
-            </a>
-
-            <a href="{{ route('tenant.upstream.payments') }}"
-               class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
-               title="{{ __('Payment Vouchers') }}">
-                <i class="fas fa-receipt text-[11px] text-slate-500"></i>
-                <span>{{ __('Payment Vouchers') }}</span>
-            </a>
         </div>
     </div>
 
