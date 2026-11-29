@@ -206,7 +206,6 @@
                     </div>
                     <div>
                         <h3 class="font-bold text-slate-900 text-xs">Dynamic Automation Policies</h3>
-                        <p class="text-[11px] text-slate-500">Configure business rules without changing codebase</p>
                     </div>
                 </div>
             </div>
@@ -214,7 +213,7 @@
             <form action="{{ route('owner.automation.policy.update') }}" method="POST" class="space-y-4 text-xs">
                 @csrf
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <!-- Invoice Generation Lead Days -->
                     <div class="space-y-1">
                         <label class="font-semibold text-slate-700 block text-[11px]">
@@ -249,7 +248,7 @@
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div class="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     <!-- Auto Suspend Policy Switch -->
                         <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
                         <input type="checkbox" name="automation_auto_suspend_enabled" value="1" {{ $policy['auto_suspend_enabled'] ? 'checked' : '' }} class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
