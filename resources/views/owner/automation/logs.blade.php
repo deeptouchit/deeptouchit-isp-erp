@@ -24,19 +24,19 @@
     <x-owner.table-shell :has-rows="$logs->isNotEmpty()" empty-title="No automation logs found" empty-message="No automation execution records match the current filters." empty-icon="fa-list-check">
         <x-slot:head>
             <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                <th class="text-center">#</th><th class="text-center">Timestamp</th><th class="text-center">Task Name</th><th class="text-center">Trigger</th><th class="text-center no-sort">Status</th><th class="text-center">Duration</th><th class="text-center">Summary</th>
+                <th class="w-10 text-center">#</th><th class="w-36 text-center">Timestamp</th><th class="min-w-[220px] text-center">Task Name</th><th class="min-w-[150px] text-center">Trigger</th><th class="w-24 text-center no-sort">Status</th><th class="w-24 text-center">Duration</th><th class="min-w-[360px] text-center">Summary</th>
             </tr>
         </x-slot:head>
         <x-slot:body>
             @foreach($logs as $log)
                 <tr>
-                    <td class="text-center font-mono text-slate-500">{{ ($logs->firstItem() ?? 1) + $loop->index }}</td>
-                    <td class="text-center text-slate-500">{{ $log->created_at?->format('d M, Y h:i A') ?: '—' }}</td>
-                    <td class="text-left font-bold text-slate-800">{{ $log->task_name }}</td>
-                    <td class="text-center text-slate-600">{{ $log->triggered_by }}</td>
-                    <td class="text-center"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($log->status === 'warning' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">{{ strtoupper($log->status) }}</span></td>
-                    <td class="text-right font-mono text-slate-500">{{ $log->duration_ms }} ms</td>
-                    <td class="text-left max-w-sm truncate text-slate-700" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
+                    <td class="w-10 text-center font-mono text-slate-500">{{ ($logs->firstItem() ?? 1) + $loop->index }}</td>
+                    <td class="w-36 text-center text-slate-500">{{ $log->created_at?->format('d M, Y h:i A') ?: '—' }}</td>
+                    <td class="min-w-[220px] text-left font-bold text-slate-800">{{ $log->task_name }}</td>
+                    <td class="min-w-[150px] text-center text-slate-600">{{ $log->triggered_by }}</td>
+                    <td class="w-24 text-center"><span class="inline-flex min-w-[62px] justify-center px-2 py-0.5 rounded-md text-[10px] font-bold {{ $log->status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($log->status === 'warning' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">{{ strtoupper($log->status) }}</span></td>
+                    <td class="w-24 text-right font-mono text-slate-500">{{ $log->duration_ms }} ms</td>
+                    <td class="min-w-[360px] text-left truncate text-slate-700" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
                 </tr>
             @endforeach
         </x-slot:body>

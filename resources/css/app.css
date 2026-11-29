@@ -185,15 +185,22 @@
     }
 
     .owner-table-pagination nav {
-        @apply w-full;
+        @apply w-auto;
     }
 
     .owner-table-pagination nav > div.hidden {
         display: flex !important;
-        width: 100%;
+        width: auto;
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
+    }
+
+    @media (max-width: 639px) {
+        .owner-table-pagination nav,
+        .owner-table-pagination nav > div.hidden {
+            width: 100%;
+        }
     }
 
     .owner-table-pagination nav a,
