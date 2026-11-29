@@ -6,7 +6,7 @@ return [
     'blocked_commands' => [
         'migrate:fresh', 'migrate:refresh', 'migrate:reset', 'migrate:rollback',
         'db:wipe', 'db:seed', 'db:monitor', 'queue:clear', 'queue:flush',
-        'queue:restart', 'horizon:terminate', 'cache:clear', 'config:clear',
+        'queue:restart', 'horizon:terminate', 'config:clear',
         'route:clear', 'view:clear', 'event:clear', 'optimize:clear',
         'storage:link', 'down', 'up', 'key:generate', 'schedule:clear-cache',
     ],

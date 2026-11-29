@@ -69,7 +69,11 @@ class OwnerSystemToolsController extends Controller
         $commandName = strtolower(trim($validated['command']));
         $command = 'php artisan '.$commandName;
         $commands = $this->diagnosticCommands();
-        abort_unless(array_key_exists($commandName, $commands), 422, 'This Artisan command is not approved for the owner terminal.');
+        if (! array_key_exists($commandName, $commands)) {
+            return back()
+                ->withInput()
+                ->with('terminal_error', "Command '{$commandName}' is not available or approved.");
+        }
         Artisan::call($commandName);
         return back()
             ->with('command_output', Artisan::output())

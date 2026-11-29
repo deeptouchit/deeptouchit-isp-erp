@@ -49,6 +49,9 @@
                                 </button>
                             </div>
                             <div class="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><i class="fas fa-lock text-emerald-400"></i><span>Registered Laravel Artisan commands only.</span></div>
+                            @if(session('terminal_error'))
+                                <div class="mt-2 rounded-md border border-rose-900/70 bg-rose-950/60 px-2.5 py-2 text-[10px] text-rose-200"><i class="fas fa-circle-exclamation mr-1"></i>{{ session('terminal_error') }}</div>
+                            @endif
                         </form>
                         <div class="border-t border-slate-800 bg-slate-950 px-3 py-3 text-[10px] font-mono leading-relaxed text-cyan-200">
                             @if($lastCommand)
