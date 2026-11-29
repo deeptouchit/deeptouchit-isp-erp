@@ -39,28 +39,20 @@
                         <span class="h-2 w-2 rounded-full bg-rose-400"></span><span class="h-2 w-2 rounded-full bg-amber-400"></span><span class="h-2 w-2 rounded-full bg-emerald-400"></span>
                         <span class="ml-2 text-[10px] text-slate-400">owner@{{ app()->environment() }} · allowlisted shell</span>
                     </div>
-                    @if($diagnosticCommands)
-                        <form method="POST" action="{{ route('owner.terminal-logs.command') }}" class="p-3" x-data="{ command: @js(array_key_first($diagnosticCommands)), commands: @js($diagnosticCommands) }">
+                    <form method="POST" action="{{ route('owner.terminal-logs.command') }}" class="p-3">
                             @csrf
-                            <label for="diagnostic-command" class="mb-1.5 block text-[10px] font-medium text-slate-400">Approved command</label>
+                            <label for="diagnostic-command" class="mb-1.5 block text-[10px] font-medium text-slate-400">Laravel command</label>
                             <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                                 <div class="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 h-[36px]">
                                     <span class="text-cyan-400 font-mono text-xs">$</span>
-                                    <select id="diagnostic-command" name="command" x-model="command" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[11px] text-cyan-300 font-mono focus:outline-none focus:ring-0">
-                                        @foreach($diagnosticCommands as $key => $command)
-                                            <option value="{{ $key }}">php artisan {{ $command }}</option>
-                                        @endforeach
-                                    </select>
+                                    <input id="diagnostic-command" name="command" type="text" required autocomplete="off" spellcheck="false" placeholder="php artisan about" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-[11px] text-cyan-300 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-0">
                                 </div>
                                 <button type="submit" class="h-[36px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-semibold inline-flex items-center justify-center gap-1.5 sm:w-auto">
-                                    <i class="fas fa-play text-[9px]"></i><span>Run command</span>
+                                    <i class="fas fa-play text-[9px]"></i><span>Run</span>
                                 </button>
                             </div>
-                            <div class="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><i class="fas fa-lock text-emerald-400"></i><span>Commands are selected from the server-side allowlist.</span></div>
+                            <div class="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><i class="fas fa-lock text-emerald-400"></i><span>Only registered non-destructive Artisan commands are accepted.</span></div>
                         </form>
-                    @else
-                        <div class="p-8 text-center text-xs text-slate-500">No approved diagnostic commands are configured.</div>
-                    @endif
                 </div>
             </div>
     </section>

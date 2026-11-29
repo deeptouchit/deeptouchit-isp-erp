@@ -64,10 +64,13 @@ class OwnerSystemToolsController extends Controller
 
     public function runDiagnostic(Request $request)
     {
-        $validated = $request->validate(['command' => ['required', 'string', 'max:80']]);
+        $validated = $request->validate(['command' => ['required', 'string', 'max:120', 'regex:/\Aphp artisan\s+[a-z0-9:_-]+\z/i']]);
+        $command = preg_replace('/\s+/', ' ', trim($validated['command']));
+        preg_match('/\Aphp artisan\s+([a-z0-9:_-]+)\z/i', $command, $matches);
+        $commandName = strtolower($matches[1] ?? '');
         $commands = $this->diagnosticCommands();
-        abort_unless(array_key_exists($validated['command'], $commands), 404);
-        Artisan::call($commands[$validated['command']]);
+        abort_unless(array_key_exists($commandName, $commands), 422, 'This Artisan command is not approved for the owner terminal.');
+        Artisan::call($commandName);
         return back()->with('command_output', Artisan::output())->with('success', 'Diagnostic command completed.');
     }
 
