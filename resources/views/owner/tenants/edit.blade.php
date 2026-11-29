@@ -116,13 +116,10 @@
                 </span>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div class="border border-slate-200 bg-slate-50 p-3 rounded-lg">
-                        <label for="platform_sms_enabled" class="flex items-start gap-2 cursor-pointer">
-                            <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled', $tenant->platform_sms_enabled)) class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                            <span>
-                                <span class="block text-xs font-semibold text-slate-800">Enable platform SMS service</span>
-                                <span class="block mt-0.5 text-[10px] text-slate-500">{{ __('Tenant may send SMS within the assigned plan quota.') }}</span>
-                            </span>
+                    <div class="flex items-center min-h-[34px]">
+                        <label for="platform_sms_enabled" class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                            <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled', $tenant->platform_sms_enabled)) class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span>Enable platform SMS service</span>
                         </label>
                     </div>
                     <div>
