@@ -69,6 +69,9 @@
         </div>
 
         <div class="space-y-3">
+            <div class="text-[10px] text-slate-500 font-mono">
+                Last Heartbeat: {{ $heartbeatCarbon ? $heartbeatCarbon->format('d M, Y h:i:s A') . ' (' . $heartbeatCarbon->diffForHumans() . ')' : 'No heartbeats recorded yet' }}
+            </div>
             <!-- Host Crontab Command -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-semibold text-slate-700 block">1. Server Crontab Setup Command (Runs once per minute):</label>
