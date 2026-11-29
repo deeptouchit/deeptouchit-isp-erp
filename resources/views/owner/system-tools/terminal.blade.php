@@ -65,6 +65,43 @@
             </div>
     </section>
 
+    <section class="bg-white border border-slate-200/90 rounded-lg shadow-2xs overflow-hidden">
+        <div class="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-md bg-violet-50 text-violet-700 border border-violet-100 inline-flex items-center justify-center flex-shrink-0"><i class="fas fa-file-lines text-[11px]"></i></span>
+                <h2 class="text-xs font-semibold text-slate-800 truncate">Storage Logs</h2>
+            </div>
+            @if($selectedLog)
+                <form method="POST" action="{{ route('owner.terminal-logs.clear') }}" onsubmit="return confirm('Clear the selected log file? This cannot be undone.')">
+                    @csrf
+                    <input type="hidden" name="log" value="{{ $selectedLog }}">
+                    <button type="submit" class="h-[30px] px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-[10px] font-semibold inline-flex items-center gap-1">
+                        <i class="fas fa-trash-can text-[9px]"></i><span>Clear selected log</span>
+                    </button>
+                </form>
+            @endif
+        </div>
+        <div class="p-3 space-y-2">
+            @if($logs)
+                <form method="GET" action="{{ route('owner.terminal-logs.index') }}">
+                    <label for="terminal-log" class="mb-1.5 block text-[10px] font-medium text-slate-600">Log file</label>
+                    <select id="terminal-log" name="log" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-none">
+                        @foreach($logs as $log)
+                            <option value="{{ $log }}" @selected($log === $selectedLog)>{{ $log }}</option>
+                        @endforeach
+                    </select>
+                </form>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+                    <div class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2"><span class="block text-slate-500">Selected file</span><strong class="block mt-0.5 truncate text-slate-800" title="{{ $selectedLog }}">{{ $selectedLog }}</strong></div>
+                    <div class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2"><span class="block text-slate-500">File size</span><strong class="block mt-0.5 text-slate-800">{{ $logMeta ? number_format($logMeta['size'] / 1024, 1).' KB' : '—' }}</strong></div>
+                </div>
+                <pre class="h-[300px] overflow-auto rounded-md border border-slate-800 bg-slate-950 p-3 text-[10px] leading-relaxed text-cyan-200 whitespace-pre-wrap">{{ $logContents ?: 'No log entries found.' }}</pre>
+            @else
+                <div class="py-10 text-center rounded-md border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500"><i class="fas fa-file-circle-xmark mb-2 block text-lg text-slate-400"></i>No storage log files found.</div>
+            @endif
+        </div>
+    </section>
+
     @if($commandOutput !== null)
         <section class="bg-white border border-slate-200/90 rounded-lg shadow-2xs overflow-hidden">
             <div class="px-3 py-2.5 border-b border-slate-100 flex items-center gap-2"><span class="w-7 h-7 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 inline-flex items-center justify-center"><i class="fas fa-square-terminal text-[11px]"></i></span><h2 class="text-xs font-semibold text-slate-800">Latest Command Output</h2></div>
