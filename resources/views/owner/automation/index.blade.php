@@ -26,7 +26,7 @@
 
     <!-- 1. Live Cron Heartbeat & Server Setup Card -->
     <div class="bg-white text-slate-800 rounded-lg p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div class="flex items-center gap-3">
                 <div class="w-8 h-8 rounded-lg {{ $cronStatus === 'healthy' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200' }} flex items-center justify-center text-sm flex-shrink-0">
                     <i class="fas fa-clock"></i>
