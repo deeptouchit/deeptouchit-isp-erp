@@ -3,7 +3,7 @@
 @section('page-title', 'SMS Delivery & Cost Logs')
 
 @section('content')
-<div class="space-y-3" x-data="{ searchQuery: @js(request('search', '')), showDetails: false, selectedLog: {}, openDetails(log) { this.selectedLog = log; this.showDetails = true; } }" @keydown.escape.window="showDetails = false">
+<div class="space-y-3" x-data="{ searchQuery: @js(request('search', '')), showDetails: false, activeMenu: null, menuRect: null, menuPos: {}, selectedLog: {}, openDetails(log) { if (this.activeMenu === log.id) { this.activeMenu = null; return; } this.selectedLog = log; const rect = this.menuRect; if (!rect) return; this.menuPos = { right: Math.max(10, window.innerWidth - rect.right) + 'px', left: 'auto', top: rect.bottom + 70 > window.innerHeight ? 'auto' : Math.round(rect.bottom) + 2 + 'px', bottom: rect.bottom + 70 > window.innerHeight ? Math.max(10, window.innerHeight - rect.top + 2) + 'px' : 'auto' }; this.activeMenu = log.id; } }" @click.capture="if ($event.target.closest('td button')) menuRect = $event.target.closest('button').getBoundingClientRect()" @keydown.escape.window="showDetails = false; activeMenu = null" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
     <!-- Page-specific SMS log actions; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
@@ -113,6 +113,12 @@
             @endif
         </x-slot:pagination>
     </x-owner.table-shell>
+
+    <template x-teleport="body">
+        <div x-show="activeMenu !== null" x-cloak :style="menuPos" @click.outside="activeMenu = null" class="fixed z-50 w-40 rounded-md border border-slate-200 bg-white p-1 shadow-lg" role="menu" aria-label="SMS log actions">
+            <button type="button" role="menuitem" @click="activeMenu = null; showDetails = true" class="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-[11px] text-slate-700 hover:bg-slate-50 focus:bg-slate-50"><i class="fas fa-circle-info text-blue-600"></i><span>View Details</span></button>
+        </div>
+    </template>
 
     <div x-show="showDetails" x-cloak x-transition class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" @click.self="showDetails = false">
         <div class="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="SMS log details">
