@@ -14,6 +14,7 @@ class Tenant extends Model
 
     protected $casts = [
         'mail_enabled' => 'boolean',
+        'platform_sms_enabled' => 'boolean',
         'subscription_expires_at' => 'datetime',
         'domain_verified_at' => 'datetime',
         'ssl_expires_at' => 'datetime',

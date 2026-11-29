@@ -135,6 +135,13 @@
                                         <a href="{{ route('owner.tenants.edit', $tenant) }}" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50">
                                             <i class="fas fa-pencil-alt fa-fw" aria-hidden="true"></i> Edit Tenant
                                         </a>
+                                        <form method="POST" action="{{ route('owner.tenants.toggle-sms-access', $tenant) }}" onsubmit="return confirm('{{ $tenant->platform_sms_enabled ? 'Disable' : 'Enable' }} SMS service for this tenant?');">
+                                            @csrf
+                                            <button type="submit" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50">
+                                                <i class="fas fa-comment-sms fa-fw" aria-hidden="true"></i>
+                                                {{ $tenant->platform_sms_enabled ? 'Disable SMS Service' : 'Enable SMS Service' }}
+                                            </button>
+                                        </form>
                                         <form method="POST" action="{{ route('owner.tenants.toggle-status', $tenant) }}">
                                             @csrf
                                             <button type="submit" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50">

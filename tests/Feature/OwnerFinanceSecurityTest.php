@@ -129,6 +129,23 @@ class OwnerFinanceSecurityTest extends TestCase
         $this->assertSame(400, $plan->fresh()->sms_parts_per_cycle);
     }
 
+    public function test_owner_can_toggle_tenant_sms_service_and_audit_it(): void
+    {
+        $owner = \App\Models\User::factory()->create(['role' => 'owner', 'status' => 'active']);
+        $tenant = \App\Models\Tenant::create([
+            'name' => 'SMS Toggle ISP', 'company_name' => 'SMS Toggle ISP Ltd',
+            'slug' => 'sms-toggle-isp', 'status' => 'active', 'platform_sms_enabled' => false,
+        ]);
+
+        $this->actingAs($owner)->post(route('owner.tenants.toggle-sms-access', $tenant))->assertRedirect();
+
+        $this->assertTrue((bool) $tenant->fresh()->platform_sms_enabled);
+        $this->assertDatabaseHas('tenant_activity_logs', [
+            'tenant_id' => $tenant->id,
+            'event_type' => 'tenant_sms_access_toggled',
+        ]);
+    }
+
     private function assertRouteMiddleware(string $name, string $expected): void
     {
         $route = Route::getRoutes()->getByName($name);

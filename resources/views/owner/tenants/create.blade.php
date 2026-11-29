@@ -117,6 +117,16 @@
                             <option value="12" {{ old('duration_months') === '12' ? 'selected' : '' }}>1 Year (12 Months)</option>
                         </select>
                     </div>
+
+                    <div class="sm:col-span-3 border border-slate-200 bg-slate-50 p-3 rounded-lg">
+                        <label for="platform_sms_enabled" class="flex items-start gap-2 cursor-pointer">
+                            <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled')) class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-xs font-semibold text-slate-800">Enable platform SMS service</span>
+                                <span class="block mt-0.5 text-[10px] text-slate-500">Tenant will use the SMS parts limit configured on the assigned plan.</span>
+                            </span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

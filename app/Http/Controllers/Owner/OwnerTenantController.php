@@ -157,6 +157,7 @@ class OwnerTenantController extends Controller
             'admin_email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'admin_password' => ['required', 'string', 'min:6'],
             'duration_months' => ['nullable'],
+            'platform_sms_enabled' => ['nullable', 'boolean'],
         ]);
 
         $isTrial = ($request->duration_months === 'trial');
@@ -167,7 +168,7 @@ class OwnerTenantController extends Controller
 
         $customDomain = $validated['custom_domain'] ?? $validated['domain'] ?? null;
 
-        DB::transaction(function () use ($validated, $customDomain, $expiresAt, $durationMonths, $isTrial, $trialDays, $initialStatus) {
+        DB::transaction(function () use ($validated, $request, $customDomain, $expiresAt, $durationMonths, $isTrial, $trialDays, $initialStatus) {
             $tenant = Tenant::create([
                 'name' => $validated['name'],
                 'company_name' => $validated['company_name'],
@@ -184,6 +185,7 @@ class OwnerTenantController extends Controller
                 'status' => $initialStatus,
                 'subscription_expires_at' => $expiresAt,
                 'wallet_balance' => 0.00,
+                'platform_sms_enabled' => $request->boolean('platform_sms_enabled'),
             ]);
 
             User::create([
@@ -333,7 +335,7 @@ class OwnerTenantController extends Controller
             $tenant->platform_sms_enabled = $request->boolean('platform_sms_enabled');
         }
         $customDomain = $validated['custom_domain'] ?? $validated['domain'] ?? null;
-        $before = $tenant->only(['name', 'company_name', 'slug', 'domain', 'custom_domain', 'domain_mode', 'primary_domain', 'domain_status', 'status', 'saas_plan_id', 'subscription_expires_at']);
+        $before = $tenant->only(['name', 'company_name', 'slug', 'domain', 'custom_domain', 'domain_mode', 'primary_domain', 'domain_status', 'status', 'saas_plan_id', 'subscription_expires_at', 'platform_sms_enabled']);
 
         $tenant->update([
             'name' => $validated['name'],
@@ -351,6 +353,7 @@ class OwnerTenantController extends Controller
             'status' => $validated['status'],
             'subscription_expires_at' => $validated['subscription_expires_at'] ?? null,
             'wallet_balance' => $validated['wallet_balance'] ?? $tenant->wallet_balance,
+            'platform_sms_enabled' => $request->boolean('platform_sms_enabled'),
         ]);
 
         if ($oldSmsAccess !== (bool) $tenant->platform_sms_enabled) {
@@ -364,7 +367,7 @@ class OwnerTenantController extends Controller
             $tenant,
             'tenant_updated',
             "Updated profile information for '{$tenant->name}'.",
-            ['before' => $before, 'after' => $tenant->only(['name', 'company_name', 'slug', 'domain', 'custom_domain', 'domain_mode', 'primary_domain', 'domain_status', 'status', 'saas_plan_id', 'subscription_expires_at']), 'old_status' => $oldStatus, 'new_status' => $validated['status'], 'plan_changed' => ($oldPlanId != $validated['saas_plan_id'])]
+            ['before' => $before, 'after' => $tenant->only(['name', 'company_name', 'slug', 'domain', 'custom_domain', 'domain_mode', 'primary_domain', 'domain_status', 'status', 'saas_plan_id', 'subscription_expires_at', 'platform_sms_enabled']), 'old_status' => $oldStatus, 'new_status' => $validated['status'], 'plan_changed' => ($oldPlanId != $validated['saas_plan_id'])]
         );
 
         return redirect()->route('owner.tenants.index')->with('success', "Tenant '{$tenant->name}' profile updated successfully.");
@@ -501,6 +504,20 @@ class OwnerTenantController extends Controller
 
         $msg = $newStatus === 'active' ? "Tenant '{$tenant->name}' is now active." : "Tenant '{$tenant->name}' has been suspended.";
         return back()->with('success', $msg);
+    }
+
+    public function toggleSmsAccess(Tenant $tenant)
+    {
+        $previous = (bool) $tenant->platform_sms_enabled;
+        $tenant->update(['platform_sms_enabled' => ! $previous]);
+        $this->auditService->log($tenant, 'tenant_sms_access_toggled', 'Platform SMS service access toggled.', [
+            'previous_enabled' => $previous,
+            'enabled' => (bool) $tenant->fresh()->platform_sms_enabled,
+        ]);
+
+        return back()->with('success', $tenant->platform_sms_enabled
+            ? "SMS service enabled for '{$tenant->name}'."
+            : "SMS service disabled for '{$tenant->name}'.");
     }
 
     /**

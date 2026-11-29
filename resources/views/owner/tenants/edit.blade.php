@@ -116,13 +116,16 @@
                 </span>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div>
-                        <label class="mb-3 block text-xs">{{ __('Platform SMS access') }}
-                            <select name="platform_sms_enabled" class="block w-full rounded-md border border-slate-200 px-3 py-1.5">
-                                <option value="0" @selected(!old('platform_sms_enabled', $tenant->platform_sms_enabled))>{{ __('Off') }}</option>
-                                <option value="1" @selected(old('platform_sms_enabled', $tenant->platform_sms_enabled))>{{ __('On — use assigned plan quota') }}</option>
-                            </select>
+                    <div class="sm:col-span-3 border border-slate-200 bg-slate-50 p-3 rounded-lg">
+                        <label for="platform_sms_enabled" class="flex items-start gap-2 cursor-pointer">
+                            <input id="platform_sms_enabled" type="checkbox" name="platform_sms_enabled" value="1" @checked(old('platform_sms_enabled', $tenant->platform_sms_enabled)) class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span>
+                                <span class="block text-xs font-semibold text-slate-800">Enable platform SMS service</span>
+                                <span class="block mt-0.5 text-[10px] text-slate-500">{{ __('Tenant may send SMS within the assigned plan quota.') }}</span>
+                            </span>
                         </label>
+                    </div>
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Assigned Plan *</label>
                         <select name="saas_plan_id" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
                             @foreach ($plans as $plan)
