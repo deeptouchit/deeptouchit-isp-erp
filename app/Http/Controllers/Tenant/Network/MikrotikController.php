@@ -266,9 +266,6 @@ class MikrotikController extends Controller
             $router->decrypted_radius_secret ?: null
         );
 
-        $router->load(['olts', 'nasClients']);
-        $ipPools = \App\Models\TenantIpPool::where('tenant_id', $tenant->id)->where('router_id', $router->id)->get();
-        $packages = \App\Models\TenantInternetPackage::where('tenant_id', $tenant->id)->where('router_id', $router->id)->get();
         $serverIp = $this->resolveServerPublicIp();
         $radiusCliScript = $router->generateMikrotikRadiusScript($serverIp);
 
@@ -277,8 +274,6 @@ class MikrotikController extends Controller
             'router', 
             'bootstrapScript', 
             'radiusCliScript',
-            'ipPools',
-            'packages',
             'serverIp'
         ));
     }

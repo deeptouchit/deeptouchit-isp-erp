@@ -33,7 +33,8 @@ class TenantMikrotikTest extends TestCase
             'email' => 'admin@speednet.com',
             'password' => bcrypt('password123'),
             'tenant_id' => $this->tenant->id,
-            'role' => 'admin',
+            'role' => 'isp_admin',
+            'status' => 'active',
         ]);
 
         $this->router = TenantRouter::create([
@@ -113,10 +114,12 @@ class TenantMikrotikTest extends TestCase
         $response = $this->get(route('tenant.network.mikrotik.show', $this->router->id));
         $response->assertStatus(200);
         $response->assertSee('Core-BNG-CCR2004');
-        $response->assertSee('CPU Utilization');
-        $response->assertSee('RAM Available');
-        $response->assertSee('API Latency (RTT)');
-        $response->assertSee('Hardware & RouterOS Specifications', false);
+        $response->assertSee(__('CPU Utilization'));
+        $response->assertSee(__('RAM Free'));
+        $response->assertSee(__('Status / Latency'));
+        $response->assertSee(__('Hardware Telemetry'));
+        $response->assertDontSee(__('Connected OLT Chassis'));
+        $response->assertDontSee(__('Allocated IP Pools'));
         $response->assertDontSee('Real-Time Telemetry Stream');
         $response->assertDontSee('Heartbeat buffer');
         // Assert that the sidebar menu for MikroTik Routers is active

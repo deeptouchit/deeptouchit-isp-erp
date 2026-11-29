@@ -1,6 +1,6 @@
 @extends('tenant.layouts.app')
 
-@section('title', ($router->name ?? __('MikroTik Gateway')) . ' - ' . __('NOC Monitor'))
+@section('title', ($router->name ?? __('MikroTik Gateway')) . ' - ' . __('Overview'))
 
 @section('content')
 <div class="space-y-3" x-data="mikrotikShowManager()" x-init="init()">
@@ -99,8 +99,8 @@
         </div>
     </div>
 
-    <!-- 2. Real-Time 5-Card Metric Strip -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+    <!-- 2. Real-Time 4-Card Metric Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
         
         <!-- Metric 1: Health State & Latency -->
         <div class="px-3 py-2 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
@@ -153,16 +153,6 @@
             </div>
         </div>
 
-        <!-- Metric 5: Connected OLTs -->
-        <div class="px-3 py-2 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5 min-w-0">
-                <span class="text-[10px] font-medium text-indigo-700 uppercase tracking-wider block truncate">{{ __('Connected OLTs') }}</span>
-                <span class="text-sm font-extrabold text-indigo-700 tracking-tight font-mono leading-none block">{{ $router->olts->count() }} {{ __('Chassis') }}</span>
-            </div>
-            <div class="w-7 h-7 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs border border-indigo-100 flex-shrink-0">
-                <i class="fas fa-sitemap"></i>
-            </div>
-        </div>
 
     </div>
 
@@ -324,109 +314,6 @@
             <div class="px-3.5 py-1.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[10.5px] text-slate-500 font-mono">
                 <span>{{ __('AAA Service:') }} <strong>{{ __('PPP & Hotspot') }}</strong></span>
                 <span>{{ __('CoA Listen:') }} <strong class="text-emerald-700">{{ __('Port') }} 3799</strong></span>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- 4. Lower Tables: Connected OLTs & IP Pools -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        
-        <!-- Connected OLT Chassis Table -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <i class="fas fa-sitemap text-indigo-600 text-xs"></i>
-                    <span>{{ __('Connected OLT Chassis') }} ({{ $router->olts->count() }})</span>
-                </span>
-                <a href="{{ route('tenant.network.olt.create') }}" class="text-[11px] font-bold text-cyan-600 hover:text-cyan-800">
-                    {{ __('+ Add OLT') }}
-                </a>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="saas-table">
-                    <thead>
-                        <tr>
-                            <th class="w-10">#</th>
-                            <th>{{ __('OLT Name') }}</th>
-                            <th class="text-center">{{ __('IP Address') }}</th>
-                            <th class="text-center">{{ __('Status') }}</th>
-                            <th class="w-16 text-center no-sort">{{ __('Action') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-slate-700">
-                        @forelse($router->olts as $olt)
-                            <tr>
-                                <td class="font-mono text-slate-400">{{ $loop->iteration }}</td>
-                                <td class="font-semibold text-slate-900">
-                                    <a href="{{ route('tenant.network.olt.show', $olt->id) }}" class="text-cyan-800 hover:underline">
-                                        {{ $olt->name }}
-                                    </a>
-                                </td>
-                                <td class="text-center font-mono text-slate-700">{{ $olt->ip_address }}</td>
-                                <td class="text-center">
-                                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold {{ $olt->status === 'online' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                                        {{ __(strtoupper($olt->status)) }}
-                                    </span>
-                                </td>
-                                <td class="text-center">
-                                    <a href="{{ route('tenant.network.olt.show', $olt->id) }}" class="px-2 py-0.5 rounded bg-cyan-50 text-cyan-700 text-[10.5px] font-semibold hover:bg-cyan-100 border border-cyan-200">
-                                        {{ __('View') }}
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="p-3 text-center text-slate-400 text-xs">{{ __('No OLT chassis linked to this router gateway yet.') }}</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Allocated IP Pools Table -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <i class="fas fa-network-wired text-purple-600 text-xs"></i>
-                    <span>{{ __('Allocated IP Pools') }} ({{ $ipPools->count() }})</span>
-                </span>
-                <a href="{{ route('tenant.network.ip-pools') }}" class="text-[11px] font-bold text-cyan-600 hover:text-cyan-800">
-                    {{ __('Manage Pools') }}
-                </a>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="saas-table">
-                    <thead>
-                        <tr>
-                            <th class="w-10">#</th>
-                            <th>{{ __('Pool Name') }}</th>
-                            <th class="text-center">{{ __('Subnet CIDR / Range') }}</th>
-                            <th class="text-center">{{ __('Type') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-slate-700">
-                        @forelse($ipPools as $pool)
-                            <tr>
-                                <td class="font-mono text-slate-400">{{ $loop->iteration }}</td>
-                                <td class="font-semibold text-slate-900">{{ $pool->name }}</td>
-                                <td class="text-center font-mono text-slate-700">{{ $pool->subnet_cidr ?: $pool->range_start . ' - ' . $pool->range_end }}</td>
-                                <td class="text-center">
-                                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                        {{ strtoupper($pool->pool_type) }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="p-3 text-center text-slate-400 text-xs">{{ __('No IP Pools allocated to this router yet.') }}</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
             </div>
         </div>
 
