@@ -67,12 +67,14 @@
             <table class="saas-table">
                 <x-slot:head>
                     <tr class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        <th scope="col" class="w-10 text-center no-sort">#</th>
                         <th class="text-center">Event</th><th class="text-center">Description</th><th class="text-center">ISP Tenant</th><th class="text-center">Actor</th><th class="text-center">IP Address</th><th class="text-center">Timestamp</th>
                     </tr>
                 </x-slot:head>
                 <x-slot:body>
                     @foreach($logs as $log)
                     <tr class="hover:bg-slate-50/80 transition">
+                        <td class="text-center font-mono">{{ $logs->firstItem() + $loop->index }}</td>
                         <td class="text-left">
                             <div class="flex items-center gap-2 flex-nowrap whitespace-nowrap">
                                 <div class="w-6 h-6 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0 text-[10px] mt-0.5 border border-purple-100">
