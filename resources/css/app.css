@@ -196,6 +196,28 @@
         gap: 0.5rem;
     }
 
+    .owner-table-pagination nav a,
+    .owner-table-pagination nav span[aria-disabled="true"],
+    .owner-table-pagination nav span[aria-current="page"] span {
+        @apply inline-flex min-w-8 h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-600 transition;
+    }
+
+    .owner-table-pagination nav a:hover {
+        @apply border-cyan-300 bg-cyan-50 text-cyan-700;
+    }
+
+    .owner-table-pagination nav span[aria-current="page"] span {
+        @apply border-cyan-600 bg-cyan-600 text-white shadow-xs;
+    }
+
+    .owner-table-pagination nav span[aria-disabled="true"] {
+        @apply cursor-not-allowed bg-slate-50 text-slate-300;
+    }
+
+    .owner-table-pagination nav svg {
+        @apply h-3.5 w-3.5;
+    }
+
     .owner-global-header a,
     .owner-global-header button {
         @apply min-h-9;
