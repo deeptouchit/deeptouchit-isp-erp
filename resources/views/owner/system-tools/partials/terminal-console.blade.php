@@ -12,6 +12,33 @@
 </section>
 
 <section class="bg-white border border-slate-200/90 rounded-lg shadow-2xs overflow-hidden">
-    <div class="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="w-7 h-7 rounded-md bg-violet-50 text-violet-700 border border-violet-100 inline-flex items-center justify-center"><i class="fas fa-file-lines text-[11px]"></i></span><h2 class="text-xs font-semibold text-slate-800">Storage Logs</h2></div>@if($selectedLog)<form method="POST" action="{{ route('owner.terminal-logs.clear') }}" onsubmit="return confirm('Clear the selected log file? This cannot be undone.')">@csrf<input type="hidden" name="log" value="{{ $selectedLog }}"><button type="submit" class="h-[30px] px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-[10px] font-semibold"><i class="fas fa-trash-can mr-1"></i>Clear selected log</button></form>@endif</div>
+    <div class="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="w-7 h-7 rounded-md bg-violet-50 text-violet-700 border border-violet-100 inline-flex items-center justify-center"><i class="fas fa-file-lines text-[11px]"></i></span><h2 class="text-xs font-semibold text-slate-800">Storage Logs</h2></div>@if($selectedLog)<form method="POST" action="{{ route('owner.terminal-logs.clear') }}" onsubmit="return confirmClearLog(event, this)">@csrf<input type="hidden" name="log" value="{{ $selectedLog }}"><button type="submit" class="h-[30px] px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-[10px] font-semibold"><i class="fas fa-trash-can mr-1"></i>Clear selected log</button></form>@endif</div>
     <div class="p-3">@if($logs)<form method="GET" action="{{ route('owner.cache-management.index') }}"><label for="terminal-log" class="sr-only">Log file</label><select id="terminal-log" name="log" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs">@foreach($logs as $log)<option value="{{ $log }}" @selected($log === $selectedLog)>{{ $log }}</option>@endforeach</select></form><pre class="mt-2 h-[260px] overflow-auto rounded-md border border-slate-800 bg-slate-950 p-3 text-[10px] leading-relaxed text-cyan-200 whitespace-pre-wrap">{{ $logContents ?: 'No log entries found.' }}</pre>@else<div class="py-8 text-center text-xs text-slate-500">No storage log files found.</div>@endif</div>
 </section>
+
+@push('scripts')
+<script>
+    function confirmClearLog(event, form) {
+        event.preventDefault();
+        if (typeof Swal === 'undefined') {
+            if (window.confirm('Clear the selected log file? This cannot be undone.')) form.submit();
+            return false;
+        }
+
+        Swal.fire({
+            title: 'Clear selected log?',
+            text: 'The selected log file will be emptied. This cannot be undone.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Clear log',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#e11d48',
+            reverseButtons: true,
+        }).then((result) => {
+            if (result.isConfirmed) form.submit();
+        });
+
+        return false;
+    }
+</script>
+@endpush
