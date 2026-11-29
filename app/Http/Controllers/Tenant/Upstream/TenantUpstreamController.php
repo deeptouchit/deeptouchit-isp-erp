@@ -16,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -617,6 +618,15 @@ class TenantUpstreamController extends Controller
     {
         $tenant = $this->getTenant();
 
+        // Support installations that still have the original upstream schema
+        // until the compatibility migration has completed.
+        $paymentTable = (new TenantUpstreamPayment())->getTable();
+        $voucherColumn = Schema::hasColumn($paymentTable, 'voucher_no') ? 'voucher_no' : 'reference_no';
+        $paidAtColumn = Schema::hasColumn($paymentTable, 'paid_at') ? 'paid_at' : 'payment_date';
+        $bankColumn = Schema::hasColumn($paymentTable, 'bank_name') ? 'bank_name' : null;
+        $chequeColumn = Schema::hasColumn($paymentTable, 'cheque_no') ? 'cheque_no' : null;
+        $referenceColumn = Schema::hasColumn($paymentTable, 'transaction_ref') ? 'transaction_ref' : 'reference_no';
+
         $search = $request->input('search');
         $providerId = $request->input('provider_id');
         $method = $request->input('payment_method');
@@ -627,15 +637,22 @@ class TenantUpstreamController extends Controller
             $perPage = 20;
         }
 
-        $query = TenantUpstreamPayment::where('tenant_id', $tenant->id)
+        $query = TenantUpstreamPayment::query()
+            ->select('*')
+            ->addSelect(DB::raw("{$voucherColumn} as voucher_no"))
+            ->addSelect(DB::raw("{$paidAtColumn} as paid_at"))
+            ->when($bankColumn, fn ($q) => $q->addSelect(DB::raw("{$bankColumn} as bank_name")))
+            ->when($chequeColumn, fn ($q) => $q->addSelect(DB::raw("{$chequeColumn} as cheque_no")))
+            ->addSelect(DB::raw("{$referenceColumn} as transaction_ref"))
+            ->where('tenant_id', $tenant->id)
             ->with(['provider', 'invoice', 'creator']);
 
         if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('voucher_no', 'like', "%{$search}%")
-                  ->orWhere('cheque_no', 'like', "%{$search}%")
-                  ->orWhere('bank_name', 'like', "%{$search}%")
-                  ->orWhere('transaction_ref', 'like', "%{$search}%")
+            $query->where(function ($q) use ($search, $voucherColumn, $chequeColumn, $bankColumn, $referenceColumn) {
+                $q->where($voucherColumn, 'like', "%{$search}%")
+                  ->when($chequeColumn, fn ($query) => $query->orWhere($chequeColumn, 'like', "%{$search}%"))
+                  ->when($bankColumn, fn ($query) => $query->orWhere($bankColumn, 'like', "%{$search}%"))
+                  ->orWhere($referenceColumn, 'like', "%{$search}%")
                   ->orWhereHas('provider', function ($pq) use ($search) {
                       $pq->where('name', 'like', "%{$search}%");
                   });
@@ -651,11 +668,11 @@ class TenantUpstreamController extends Controller
         }
 
         if ($startDate) {
-            $query->whereDate('paid_at', '>=', $startDate);
+            $query->whereDate($paidAtColumn, '>=', $startDate);
         }
 
         if ($endDate) {
-            $query->whereDate('paid_at', '<=', $endDate);
+            $query->whereDate($paidAtColumn, '<=', $endDate);
         }
 
         $payments = $query->latest('id')->paginate($perPage)->withQueryString();
@@ -671,7 +688,7 @@ class TenantUpstreamController extends Controller
         $bankTransferTotal = (float) $allPayments->where('payment_method', 'BANK_TRANSFER')->sum('amount');
         $chequeRtgsTotal = (float) $allPayments->whereIn('payment_method', ['CHEQUE', 'RTGS'])->sum('amount');
         $cashTotal = (float) $allPayments->where('payment_method', 'CASH')->sum('amount');
-        $thisMonthTotal = (float) $allPayments->where('paid_at', '>=', now()->startOfMonth())->sum('amount');
+        $thisMonthTotal = (float) $allPayments->filter(fn ($payment) => ($payment->{$paidAtColumn} ?? null) && $payment->{$paidAtColumn} >= now()->startOfMonth())->sum('amount');
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
