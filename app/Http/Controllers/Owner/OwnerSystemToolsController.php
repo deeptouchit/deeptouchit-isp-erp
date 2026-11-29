@@ -57,7 +57,7 @@ class OwnerSystemToolsController extends Controller
             'selectedLog' => $selectedLog,
             'logContents' => $contents,
             'logMeta' => $logMeta,
-            'diagnosticCommands' => config('system_tools.diagnostic_commands', []),
+            'diagnosticCommands' => $this->diagnosticCommands(),
             'commandOutput' => session('command_output'),
         ]);
     }
@@ -65,7 +65,7 @@ class OwnerSystemToolsController extends Controller
     public function runDiagnostic(Request $request)
     {
         $validated = $request->validate(['command' => ['required', 'string', 'max:80']]);
-        $commands = config('system_tools.diagnostic_commands', []);
+        $commands = $this->diagnosticCommands();
         abort_unless(array_key_exists($validated['command'], $commands), 404);
         Artisan::call($commands[$validated['command']]);
         return back()->with('command_output', Artisan::output())->with('success', 'Diagnostic command completed.');
@@ -85,5 +85,18 @@ class OwnerSystemToolsController extends Controller
         $directory = storage_path('logs');
         if (!File::isDirectory($directory)) return [];
         return collect(File::files($directory))->filter(fn ($file) => str_ends_with($file->getFilename(), '.log'))->map(fn ($file) => $file->getFilename())->sort()->values()->all();
+    }
+
+    private function diagnosticCommands(): array
+    {
+        $blocked = config('system_tools.blocked_commands', []);
+
+        return collect(Artisan::all())
+            ->keys()
+            ->filter(fn (string $command) => ! in_array($command, $blocked, true))
+            ->filter(fn (string $command) => ! str_contains($command, ':') || ! in_array(strtok($command, ':'), ['migrate', 'db', 'queue', 'schedule'], true))
+            ->sort()
+            ->mapWithKeys(fn (string $command) => [$command => $command])
+            ->all();
     }
 }
