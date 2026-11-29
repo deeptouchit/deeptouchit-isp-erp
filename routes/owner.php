@@ -17,6 +17,7 @@ use App\Http\Controllers\Owner\OwnerSettingController;
 use App\Http\Controllers\Owner\OwnerSmsGatewayController;
 use App\Http\Controllers\Owner\OwnerSmsLogController;
 use App\Http\Controllers\Owner\OwnerSubscriptionController;
+use App\Http\Controllers\Owner\OwnerSystemToolsController;
 use App\Http\Controllers\Owner\OwnerTenantController;
 use App\Http\Controllers\Owner\OwnerTicketController;
 use App\Http\Controllers\Owner\OwnerTransactionController;
@@ -307,6 +308,18 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/settings/support', [OwnerSettingController::class, 'index'])->defaults('section', 'support')->name('settings.support');
         Route::get('/settings/system-notice', [OwnerSettingController::class, 'index'])->defaults('section', 'system_notice')->name('settings.system-notice');
         Route::post('/settings', [OwnerSettingController::class, 'update'])->name('settings.update');
+
+        // 16. System Cache, Diagnostic Commands & Storage Logs
+        Route::get('/cache-management', [OwnerSystemToolsController::class, 'cacheIndex'])
+            ->middleware('owner.capability:system-tools.view')->name('cache-management.index');
+        Route::post('/cache-management/clear', [OwnerSystemToolsController::class, 'clearCache'])
+            ->middleware(['owner.capability:system-tools.manage', 'throttle:10,1'])->name('cache-management.clear');
+        Route::get('/terminal-logs', [OwnerSystemToolsController::class, 'terminalIndex'])
+            ->middleware('owner.capability:system-tools.view')->name('terminal-logs.index');
+        Route::post('/terminal-logs/command', [OwnerSystemToolsController::class, 'runDiagnostic'])
+            ->middleware(['owner.capability:system-tools.manage', 'throttle:10,1'])->name('terminal-logs.command');
+        Route::post('/terminal-logs/clear', [OwnerSystemToolsController::class, 'clearLog'])
+            ->middleware(['owner.capability:system-tools.manage', 'throttle:10,1'])->name('terminal-logs.clear');
 
         // 17. Helpdesk & Support Tickets
         Route::get('/tickets', [OwnerTicketController::class, 'index'])

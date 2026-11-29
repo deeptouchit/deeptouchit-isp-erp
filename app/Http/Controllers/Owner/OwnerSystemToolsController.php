@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Http\Controllers\Owner;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
+
+class OwnerSystemToolsController extends Controller
+{
+    private const CACHE_ACTIONS = [
+        'config' => 'config:clear',
+        'route' => 'route:clear',
+        'view' => 'view:clear',
+        'event' => 'event:clear',
+        'application' => 'cache:clear',
+    ];
+
+    private const DIAGNOSTIC_COMMANDS = [
+        'about' => 'about',
+        'routes' => 'route:list',
+        'environment' => 'env',
+    ];
+
+    public function cacheIndex()
+    {
+        return view('owner.system-tools.cache');
+    }
+
+    public function clearCache(Request $request)
+    {
+        $validated = $request->validate(['action' => ['required', 'in:config,route,view,event,application,all']]);
+        $actions = $validated['action'] === 'all' ? self::CACHE_ACTIONS : [$validated['action'] => self::CACHE_ACTIONS[$validated['action']]];
+        $output = [];
+        foreach ($actions as $label => $command) {
+            Artisan::call($command);
+            $output[] = $label;
+        }
+
+        return back()->with('success', 'Cache cleared: '.implode(', ', $output).'.');
+    }
+
+    public function terminalIndex(Request $request)
+    {
+        $logs = $this->availableLogs();
+        $selectedLog = $request->query('log', $logs[0] ?? null);
+        abort_unless($selectedLog && in_array($selectedLog, $logs, true), 404);
+
+        $path = storage_path('logs/'.$selectedLog);
+        $contents = File::exists($path) ? implode("\n", array_slice(file($path, FILE_IGNORE_NEW_LINES), -250)) : '';
+        return view('owner.system-tools.terminal', [
+            'logs' => $logs,
+            'selectedLog' => $selectedLog,
+            'logContents' => $contents,
+            'diagnosticCommands' => self::DIAGNOSTIC_COMMANDS,
+            'commandOutput' => session('command_output'),
+        ]);
+    }
+
+    public function runDiagnostic(Request $request)
+    {
+        $validated = $request->validate(['command' => ['required', 'in:about,routes,environment']]);
+        Artisan::call(self::DIAGNOSTIC_COMMANDS[$validated['command']]);
+        return back()->with('command_output', Artisan::output())->with('success', 'Diagnostic command completed.');
+    }
+
+    public function clearLog(Request $request)
+    {
+        $validated = $request->validate(['log' => ['required', 'string', 'max:120', 'regex:/\A[a-zA-Z0-9._-]+\.log\z/']]);
+        $path = storage_path('logs/'.$validated['log']);
+        abort_unless(File::exists($path) && File::isFile($path), 404);
+        File::put($path, '');
+        return back()->with('success', 'Selected storage log cleared successfully.');
+    }
+
+    private function availableLogs(): array
+    {
+        $directory = storage_path('logs');
+        if (!File::isDirectory($directory)) return [];
+        return collect(File::files($directory))->filter(fn ($file) => str_ends_with($file->getFilename(), '.log'))->map(fn ($file) => $file->getFilename())->sort()->values()->all();
+    }
+}
