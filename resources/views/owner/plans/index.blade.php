@@ -43,6 +43,7 @@
         code: '',
         name: '',
         customer_limit: 500,
+        sms_parts_per_cycle: 1050,
         otc_charge: 6000,
         monthly_price: 2000,
         premium_monthly_price: 2100,
@@ -65,6 +66,7 @@
         this.editData.code = plan.code || '';
         this.editData.name = plan.name;
         this.editData.customer_limit = plan.customer_limit;
+        this.editData.sms_parts_per_cycle = plan.sms_parts_per_cycle ?? ((2 * Number(plan.customer_limit || 0)) + 50);
         this.editData.otc_charge = plan.otc_charge || 0;
         this.editData.monthly_price = plan.monthly_price;
         this.editData.premium_monthly_price = plan.premium_monthly_price || (plan.monthly_price * 1.2);
@@ -166,6 +168,10 @@
                             <span>Customer Cap</span>
                         </th>
 
+                        <th class="text-center">
+                            <span>SMS Limit</span>
+                        </th>
+
                         <!-- Sortable Standard Monthly -->
                         <th class="text-center">
                             <span>Standard / Mo</span>
@@ -203,6 +209,10 @@
                             <!-- Customer Capacity Cell -->
                             <td class="text-right font-mono font-extrabold text-blue-700">
                                 {{ number_format($plan->customer_limit) }} Users
+                            </td>
+
+                            <td class="text-right font-mono font-extrabold text-violet-700">
+                                {{ number_format($plan->sms_parts_per_cycle) }}
                             </td>
 
                             <!-- Standard Monthly Price Cell -->
@@ -277,7 +287,7 @@
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
                             <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Customer Limit</span>
                             <span class="text-xs font-extrabold text-blue-700 font-mono" x-text="Number(selectedPlan.customer_limit).toLocaleString() + ' Users'"></span>
-                            <span class="block text-[11px] text-slate-600" x-text="(2 * Number(selectedPlan.customer_limit || 0) + 50).toLocaleString() + ' SMS parts per cycle'"></span>
+                            <span class="block text-[11px] text-slate-600" x-text="Number(selectedPlan.sms_parts_per_cycle || 0).toLocaleString() + ' SMS parts per cycle'"></span>
                         </div>
 
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
@@ -400,6 +410,11 @@
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Customer Capacity *</label>
                         <input type="number" name="customer_limit" required value="6000" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono font-bold text-blue-700">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">SMS Limit (Parts/Cycle) *</label>
+                        <input type="number" name="sms_parts_per_cycle" required min="0" value="12050" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono font-bold text-violet-700">
                     </div>
 
                     <div>
@@ -527,6 +542,11 @@
                     </div>
 
                     <div>
+                        <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">SMS Limit (Parts/Cycle) *</label>
+                        <input type="number" name="sms_parts_per_cycle" required min="0" x-model="editData.sms_parts_per_cycle" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono font-bold text-violet-700">
+                    </div>
+
+                    <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">OTC Setup Charge (BDT) *</label>
                         <input type="number" name="otc_charge" required x-model="editData.otc_charge" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono font-bold">
                     </div>
@@ -594,7 +614,7 @@
 
                     <div class="sm:col-span-3">
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Features List (Comma Separated)</label>
-                        <p class="mb-2 text-xs text-slate-600">{{ __('SMS parts per cycle') }} <strong x-text="(2 * Number(editData.customer_limit || 0) + 50).toLocaleString()"></strong></p>
+                        <p class="mb-2 text-xs text-slate-600">{{ __('SMS parts per cycle') }} <strong x-text="Number(editData.sms_parts_per_cycle || 0).toLocaleString()"></strong></p>
                         <input type="text" name="features" x-model="editData.features_str" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50">
                     </div>
                 </div>

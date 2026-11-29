@@ -11,11 +11,6 @@ class SaasPlan extends Model
 
     protected $guarded = ['id'];
 
-    public function getSmsPartsPerCycleAttribute(): int
-    {
-        return (2 * (int) $this->customer_limit) + 50;
-    }
-
     protected $casts = [
         'features' => 'array',
         'is_active' => 'boolean',
@@ -24,6 +19,7 @@ class SaasPlan extends Model
         'yearly_price' => 'decimal:2',
         'otc_charge' => 'decimal:2',
         'premium_monthly_price' => 'decimal:2',
+        'sms_parts_per_cycle' => 'integer',
         'allow_radius' => 'boolean',
         'allow_wireguard' => 'boolean',
         'allow_snmp_monitoring' => 'boolean',

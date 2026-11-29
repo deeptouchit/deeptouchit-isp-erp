@@ -97,6 +97,38 @@ class OwnerFinanceSecurityTest extends TestCase
         ]);
     }
 
+    public function test_plan_sms_limit_is_saved_and_updated(): void
+    {
+        $owner = \App\Models\User::factory()->create(['role' => 'owner', 'status' => 'active']);
+
+        $this->actingAs($owner)->post(route('owner.plans.store'), [
+            'name' => 'SMS Limit Plan',
+            'customer_limit' => 100,
+            'sms_parts_per_cycle' => 275,
+            'otc_charge' => 0,
+            'monthly_price' => 1000,
+            'olt_limit' => 1,
+            'mikrotik_limit' => 1,
+            'reseller_limit' => 0,
+        ])->assertRedirect();
+
+        $plan = \App\Models\SaasPlan::where('name', 'SMS Limit Plan')->firstOrFail();
+        $this->assertSame(275, $plan->sms_parts_per_cycle);
+
+        $this->actingAs($owner)->put(route('owner.plans.update', $plan), [
+            'name' => $plan->name,
+            'customer_limit' => 100,
+            'sms_parts_per_cycle' => 400,
+            'otc_charge' => 0,
+            'monthly_price' => 1000,
+            'olt_limit' => 1,
+            'mikrotik_limit' => 1,
+            'reseller_limit' => 0,
+        ])->assertRedirect();
+
+        $this->assertSame(400, $plan->fresh()->sms_parts_per_cycle);
+    }
+
     private function assertRouteMiddleware(string $name, string $expected): void
     {
         $route = Route::getRoutes()->getByName($name);
