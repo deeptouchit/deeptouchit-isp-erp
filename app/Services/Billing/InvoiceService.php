@@ -3,6 +3,8 @@
 namespace App\Services\Billing;
 
 use App\Models\SaasInvoice;
+use App\Models\FinancialLedgerEntry;
+use App\Models\PaymentTransaction;
 use App\Models\SubscriptionInvoiceItem;
 use App\Models\TenantSubscription;
 use App\Models\Setting;
@@ -84,6 +86,10 @@ class InvoiceService
             $totalAmount = (float)$lockedInvoice->amount;
             $creditAmount = (float)$lockedInvoice->credit_amount;
 
+            if ($amount <= 0 || $amount > max(0, $totalAmount - (float) $lockedInvoice->paid_amount - $creditAmount)) {
+                throw new \RuntimeException('Payment amount exceeds the invoice outstanding balance.');
+            }
+
             // Strict Due Amount Formula:
             // due_amount = total_amount - paid_amount - credit_amount
             $remainingDue = max(0, $totalAmount - $newPaidAmount - $creditAmount);
@@ -102,6 +108,24 @@ class InvoiceService
                 'paid_at' => $isFullyPaid ? now() : $lockedInvoice->paid_at,
                 'notes' => $notes ?: $lockedInvoice->notes,
             ]);
+
+            $paymentTransaction = PaymentTransaction::query()
+                ->where('transaction_reference', $trxId)
+                ->where('saas_invoice_id', $lockedInvoice->id)
+                ->first();
+
+            FinancialLedgerEntry::firstOrCreate(
+                ['entry_type' => 'invoice_payment', 'reference' => $trxId],
+                [
+                    'tenant_id' => $lockedInvoice->tenant_id,
+                    'saas_invoice_id' => $lockedInvoice->id,
+                    'payment_transaction_id' => $paymentTransaction?->id,
+                    'amount' => $amount,
+                    'currency' => $lockedInvoice->currency ?? config('app.currency', 'BDT'),
+                    'metadata' => ['payment_method' => $paymentMethod, 'gateway_response' => $gatewayResponse],
+                    'created_by' => auth()->id(),
+                ]
+            );
 
             // If subscription exists and invoice is now fully settled, renew subscription!
             if ($isFullyPaid && $lockedInvoice->subscription) {

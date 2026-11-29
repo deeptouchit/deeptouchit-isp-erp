@@ -5,6 +5,10 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use App\Models\PaymentTransaction;
+use App\Models\SaasInvoice;
+use App\Models\Tenant;
+use App\Models\User;
 
 class OwnerFinanceSecurityTest extends TestCase
 {
@@ -127,6 +131,60 @@ class OwnerFinanceSecurityTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(400, $plan->fresh()->sms_parts_per_cycle);
+    }
+
+    public function test_successful_tenant_payment_appears_in_owner_settlements(): void
+    {
+        $owner = User::factory()->create([
+            'role' => 'owner',
+            'status' => 'active',
+            'owner_capabilities' => ['payments.view'],
+        ]);
+        $tenant = Tenant::create([
+            'name' => 'Cross Panel ISP',
+            'company_name' => 'Cross Panel ISP Ltd',
+            'slug' => 'cross-panel-isp',
+            'status' => 'active',
+        ]);
+        $invoice = SaasInvoice::create([
+            'tenant_id' => $tenant->id,
+            'invoice_no' => 'CROSS-PANEL-001',
+            'amount' => 500,
+            'paid_amount' => 500,
+            'due_amount' => 0,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+        $successful = PaymentTransaction::create([
+            'tenant_id' => $tenant->id,
+            'saas_invoice_id' => $invoice->id,
+            'payment_method' => 'bkash',
+            'gateway' => 'bkash',
+            'transaction_reference' => 'CROSS-TRX-001',
+            'amount' => 500,
+            'currency' => 'BDT',
+            'status' => PaymentTransaction::STATUS_SUCCESSFUL,
+            'initiated_at' => now(),
+            'completed_at' => now(),
+        ]);
+        PaymentTransaction::create([
+            'tenant_id' => $tenant->id,
+            'saas_invoice_id' => $invoice->id,
+            'payment_method' => 'bkash',
+            'gateway' => 'bkash',
+            'transaction_reference' => 'CROSS-TRX-PENDING',
+            'amount' => 500,
+            'currency' => 'BDT',
+            'status' => PaymentTransaction::STATUS_PENDING,
+            'initiated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($owner)->get(route('owner.payments.index'));
+
+        $response->assertOk()
+            ->assertSee($successful->transaction_reference)
+            ->assertSee($invoice->invoice_no)
+            ->assertDontSee('CROSS-TRX-PENDING');
     }
 
     public function test_owner_can_toggle_tenant_sms_service_and_audit_it(): void

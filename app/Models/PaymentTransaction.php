@@ -10,6 +10,11 @@ class PaymentTransaction extends Model
 {
     use HasFactory;
 
+    public const STATUS_INITIATED = 'initiated';
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_SUCCESSFUL = 'successful';
+    public const STATUS_FAILED = 'failed';
+
     protected $guarded = ['id'];
 
     protected $casts = [
@@ -21,6 +26,11 @@ class PaymentTransaction extends Model
     public function scopeWithoutWalletCheckouts(Builder $query): Builder
     {
         return $query->where('payment_method', '!=', 'reseller_wallet');
+    }
+
+    public function scopeSuccessful(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_SUCCESSFUL);
     }
 
     public function tenant()
@@ -35,6 +45,16 @@ class PaymentTransaction extends Model
 
     public function isSuccessful(): bool
     {
-        return $this->status === 'successful';
+        return $this->status === self::STATUS_SUCCESSFUL;
+    }
+
+    public function getPaidAtAttribute()
+    {
+        return $this->completed_at;
+    }
+
+    public function getTrxIdAttribute(): ?string
+    {
+        return $this->transaction_reference;
     }
 }

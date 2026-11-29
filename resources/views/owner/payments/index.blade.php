@@ -61,16 +61,16 @@
     <x-owner.table-shell
         :has-rows="$payments->isNotEmpty()"
         empty-title="No settled payments found"
-        empty-message="Settled payment records will appear here."
+        empty-message="Successful payment transactions will appear here."
         empty-icon="fa-money-check-dollar"
     >
         <x-slot:head>
                     <tr>
-                        <th class="text-center">Payment Date</th>
+                        <th class="text-center">Settlement Date</th>
                         <th class="text-center">Invoice #</th>
                         <th class="text-center">ISP Tenant</th>
-                        <th class="text-center">Method</th>
-                        <th class="text-center">Transaction ID</th>
+                        <th class="text-center">Gateway</th>
+                        <th class="text-center">Transaction Reference</th>
                         <th class="text-center">Settled Amount</th>
                         <th class="text-center no-sort">Status</th>
                     </tr>
@@ -82,8 +82,8 @@
                                 {{ $p->paid_at ? \Carbon\Carbon::parse($p->paid_at)->format('d M, Y (h:i A)') : ($p->created_at ? $p->created_at->format('d M, Y') : '—') }}
                             </td>
                             <td class="font-mono font-bold text-blue-700 text-center">
-                                <a href="{{ route('owner.billing.index', ['search' => $p->invoice_no]) }}" class="hover:underline">
-                                    {{ $p->invoice_no }}
+                                <a href="{{ $p->invoice ? route('owner.invoices.show', $p->invoice) : route('owner.transactions.index', ['search' => $p->transaction_reference]) }}" class="hover:underline">
+                                    {{ $p->invoice?->invoice_no ?: 'Unlinked' }}
                                 </a>
                             </td>
                             <td class="font-bold text-slate-900 text-left">
@@ -96,7 +96,7 @@
                                 @endif
                             </td>
                             <td class="text-center uppercase font-bold text-slate-700">
-                                {{ $p->payment_method ?: 'Online' }}
+                                {{ $p->gateway ?: ($p->payment_method ?: 'Online') }}
                             </td>
                             <td class="font-mono text-[10.5px] text-slate-600 text-center">
                                 {{ $p->trx_id ?: '—' }}
