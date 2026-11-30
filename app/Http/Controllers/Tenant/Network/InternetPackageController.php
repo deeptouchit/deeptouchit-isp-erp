@@ -98,29 +98,7 @@ class InternetPackageController extends Controller
             $perPage = 20;
         }
 
-        // Dynamic Column Sorting
-        $allowedSorts = [
-            'id' => 'id',
-            'package' => 'package_name',
-            'price' => 'price',
-            'name' => 'name',
-            'local_address' => 'local_address',
-            'remote_address' => 'remote_address',
-            'only_one' => 'only_one',
-            'status' => 'is_active',
-            'created_at' => 'created_at',
-        ];
-
-        $sortBy = $request->input('sort', 'id');
-        $direction = strtolower($request->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
-
-        if (array_key_exists($sortBy, $allowedSorts)) {
-            $query->orderBy($allowedSorts[$sortBy], $direction);
-        } else {
-            $query->orderBy('id', 'asc');
-        }
-
-        $packages = $query->paginate($perPage)->withQueryString();
+        $packages = $query->orderBy('id', 'asc')->paginate($perPage)->withQueryString();
 
         // 6-Card Summary Metrics
         $metricBase = TenantInternetPackage::where('tenant_id', $tenant->id);

@@ -301,7 +301,7 @@
                         <th class="text-center font-semibold">{{ __('Monthly Price') }}</th>
                         <th class="text-center font-semibold">{{ __('Service Type') }}</th>
                         <th class="text-center font-semibold">{{ __('Fleet Router / IP Pool') }}</th>
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -724,7 +724,7 @@ function packagesIndexManager() {
         activeMenuPkg: null,
         menuPos: { top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
         syncingPkgId: null,
-        currencySymbol: @js($currencySymbol ?? '৳'),
+        currencySymbol: @js($currencySymbol ?? ($tenant->currency_symbol ?? config('app.currency_symbol', ''))),
         currencyPosition: @js($currencyPosition ?? 'left'),
         currencyDecimals: @js((int)($currencyDecimals ?? 2)),
         i18n: {
