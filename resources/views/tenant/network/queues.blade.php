@@ -609,8 +609,8 @@ function queueManager() {
                 priority:                 queue.priority ?? 8,
                 parent_queue:             queue.parent_queue ?? '',
                 comment:                  queue.comment ?? '',
-                queue_type_up:            (queue.queue_type ?? '').split('/')[0] || '',
-                queue_type_down:          (queue.queue_type ?? '').split('/')[1] || '',
+                queue_type_up:            String(queue.queue_type ?? '').split('/')[0].trim() || '',
+                queue_type_down:          String(queue.queue_type ?? '').split('/')[1]?.trim() || '',
             };
             this.loadQueueTypes();
             this.showModal = true;
@@ -629,15 +629,21 @@ function queueManager() {
                 if (data.success) {
                     this.queueTypes = data.queue_types || [];
                     await this.$nextTick();
-                    this.form.queue_type_up = selectedUpload || '';
-                    this.form.queue_type_down = selectedDownload || '';
-                    await this.$nextTick();
-                    this.form.queue_type_up = selectedUpload || '';
-                    this.form.queue_type_down = selectedDownload || '';
+                    this.form.queue_type_up = this.matchQueueType(selectedUpload);
+                    this.form.queue_type_down = this.matchQueueType(selectedDownload);
                 }
             } catch (error) {
                 this.formError = '{{ __('Unable to load Queue Types from MikroTik.') }}';
             }
+        },
+
+        matchQueueType(value) {
+            const requested = String(value || '').trim();
+            if (!requested) return '';
+            const match = this.queueTypes.find(type =>
+                String(type.name || '').trim().toLowerCase() === requested.toLowerCase()
+            );
+            return match ? String(match.name) : '';
         },
 
         applyQueueType(direction) {
