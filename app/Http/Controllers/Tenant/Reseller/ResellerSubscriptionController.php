@@ -31,8 +31,8 @@ class ResellerSubscriptionController extends Controller
         $billingType = $request->input('billing_type');
         $perPage = (int) $request->input('per_page', 20);
 
-        // 1. Fetch All Resellers for filter dropdown & KPI sums
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        // 1. Fetch All Resellers for filter dropdown & KPI sums (lightweight columns)
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code', 'panel_billing_status', 'monthly_panel_charge']);
 
         // 2. Query Resellers for Licenses Grid
         $resellerQuery = TenantReseller::where('tenant_id', $tenant->id);
@@ -354,6 +354,18 @@ class ResellerSubscriptionController extends Controller
             'panel_billing_status' => $validated['panel_billing_status'] ?? $reseller->panel_billing_status,
         ]);
 
+        \App\Models\TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => \App\Models\User::class,
+            'actor_id' => Auth::id(),
+            'actor_name' => Auth::user()?->name,
+            'event_type' => 'reseller.subscription.updated',
+            'description' => "Updated panel subscription settings for reseller {$reseller->name}",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'metadata' => ['reseller_id' => $reseller->id, 'monthly_panel_charge' => $validated['monthly_panel_charge']],
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => __("Panel subscription settings updated for ':name'!", ['name' => $reseller->name]),
@@ -378,6 +390,18 @@ class ResellerSubscriptionController extends Controller
         }
 
         $reseller->update(['panel_billing_status' => $newStatus]);
+
+        \App\Models\TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => \App\Models\User::class,
+            'actor_id' => Auth::id(),
+            'actor_name' => Auth::user()?->name,
+            'event_type' => 'reseller.subscription.status_toggled',
+            'description' => "Set panel billing status to {$newStatus} for reseller {$reseller->name}",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'metadata' => ['reseller_id' => $reseller->id, 'new_status' => $newStatus],
+        ]);
 
         $message = match ($newStatus) {
             'ACTIVE' => __("Reseller ':name' panel status set to Active.", ['name' => $reseller->name]),
