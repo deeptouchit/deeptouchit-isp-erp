@@ -341,29 +341,6 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Upload Queue Type') }}</label>
-                        <select x-model="form.queue_type_up" :disabled="!queueTypes.length"
-                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="">{{ __('Router default') }}</option>
-                            <template x-for="type in queueTypes" :key="'up-' + type.name">
-                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
-                            </template>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Download Queue Type') }}</label>
-                        <select x-model="form.queue_type_down" :disabled="!queueTypes.length"
-                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="">{{ __('Router default') }}</option>
-                            <template x-for="type in queueTypes" :key="'down-' + type.name">
-                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
-                            </template>
-                        </select>
-                    </div>
-                </div>
-
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Target (IP/Subnet)') }} <span class="text-rose-500">*</span></label>
                     <input type="text" x-model="form.target" required maxlength="200" placeholder="10.10.0.0/16"
@@ -374,14 +351,27 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Upload Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
-                        <input type="number" x-model="form.upload_limit_kbps" min="0" required placeholder="10240"
-                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <p class="text-[11px] text-slate-400 mt-0.5">{{ __('10M=10240 · 50M=51200') }}</p>
+                        <select x-model="form.queue_type_up" @change="applyQueueType('up')" :disabled="!queueTypes.length" required
+                                class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">{{ __('Select from MikroTik Queue Types') }}</option>
+                            <template x-for="type in queueTypes" :key="'up-' + type.name">
+                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
+                            </template>
+                        </select>
+                        <input type="hidden" x-model="form.upload_limit_kbps">
+                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="form.upload_limit_kbps ? form.upload_limit_kbps + ' Kbps' : '{{ __('Select a router first') }}'"></p>
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Download Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
-                        <input type="number" x-model="form.download_limit_kbps" min="0" required placeholder="51200"
-                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <select x-model="form.queue_type_down" @change="applyQueueType('down')" :disabled="!queueTypes.length" required
+                                class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">{{ __('Select from MikroTik Queue Types') }}</option>
+                            <template x-for="type in queueTypes" :key="'down-' + type.name">
+                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
+                            </template>
+                        </select>
+                        <input type="hidden" x-model="form.download_limit_kbps">
+                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="form.download_limit_kbps ? form.download_limit_kbps + ' Kbps' : '{{ __('Select a router first') }}'"></p>
                     </div>
                 </div>
 
@@ -596,6 +586,16 @@ function queueManager() {
             } catch (error) {
                 this.formError = '{{ __('Unable to load Queue Types from MikroTik.') }}';
             }
+        },
+
+        applyQueueType(direction) {
+            const name = direction === 'up' ? this.form.queue_type_up : this.form.queue_type_down;
+            const match = String(name || '').match(/(?:^|[_-])(\d+(?:\.\d+)?)([KMG])(?:BPS)?$/i);
+            if (!match) return;
+            const multiplier = { k: 1, m: 1024, g: 1024 * 1024 }[match[2].toLowerCase()];
+            const kbps = Math.round(Number(match[1]) * multiplier);
+            if (direction === 'up') this.form.upload_limit_kbps = kbps;
+            else this.form.download_limit_kbps = kbps;
         },
 
         openImportModal() {
