@@ -1086,7 +1086,8 @@ class OltApiService
                     ->delete();
             }
 
-            $offlineCount = max(0, $syncedCount - $onlineCount);
+            $totalOnuCount = TenantOnu::where('olt_id', $olt->id)->count();
+            $offlineCount = max(0, $totalOnuCount - $onlineCount);
 
             $olt->update([
                 'status' => 'online',

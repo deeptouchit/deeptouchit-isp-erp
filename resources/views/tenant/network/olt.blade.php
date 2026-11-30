@@ -214,6 +214,8 @@
                 <!-- More Filters Toggle Button -->
                 <button type="button" 
                         @click="showMoreFilters = !showMoreFilters"
+                        :aria-expanded="showMoreFilters.toString()"
+                        aria-controls="oltMoreFiltersDrawer"
                         class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
                         :class="showMoreFilters ? 'bg-cyan-50 text-cyan-700 border-cyan-200' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'">
                     <i class="fas fa-sliders text-[10px]"></i>
@@ -240,7 +242,8 @@
             </div>
 
             <!-- Tier 2: Secondary Filter Drawer -->
-            <div x-show="showMoreFilters" 
+            <div id="oltMoreFiltersDrawer"
+                 x-show="showMoreFilters"
                  x-cloak 
                  x-transition:enter="transition ease-out duration-150"
                  x-transition:enter-start="opacity-0 -translate-y-1"
@@ -303,7 +306,7 @@
                         <th class="text-center font-semibold">{{ __('PON Ports') }}</th>
                         <th class="text-center font-semibold">{{ __('Total ONUs') }}</th>
                         <th class="text-center font-semibold">{{ __('Online ONUs') }}</th>
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
