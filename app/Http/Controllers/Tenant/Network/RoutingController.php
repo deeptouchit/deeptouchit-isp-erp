@@ -485,9 +485,11 @@ class RoutingController extends Controller
 
         $imported = 0;
         $updated = 0;
+        $syncedDestinations = [];
 
         foreach ($res['routes'] as $routeData) {
             $dst = $routeData['dst_address'] ?? '0.0.0.0/0';
+            $syncedDestinations[] = $dst;
             $gateway = !empty($routeData['gateway']) ? $routeData['gateway'] : 'connected';
             $distance = (int) ($routeData['distance'] ?? 1);
             $table = !empty($routeData['routing_table']) ? $routeData['routing_table'] : 'main';
@@ -534,15 +536,29 @@ class RoutingController extends Controller
             }
         }
 
+        // Remove stale or dynamic MikroTik-synced routes that are no longer static on this router
+        $removed = TenantRoute::where('tenant_id', $tenant->id)
+            ->where('router_id', $router->id)
+            ->where('is_sync_mikrotik', true)
+            ->where(function ($q) use ($syncedDestinations) {
+                $q->where('type', '!=', 'static');
+                if (!empty($syncedDestinations)) {
+                    $q->orWhereNotIn('dst_address', $syncedDestinations);
+                }
+            })
+            ->delete();
+
         return response()->json([
             'success' => true,
-            'message' => __('Successfully synchronized with MikroTik (:router): :imported new Routes imported, :updated existing Routes updated.', [
+            'message' => __('Successfully synchronized static routes with MikroTik (:router): :imported new, :updated updated, :removed removed.', [
                 'router' => $router->name,
                 'imported' => $imported,
                 'updated' => $updated,
+                'removed' => $removed,
             ]),
             'imported_count' => $imported,
             'updated_count' => $updated,
+            'removed_count' => $removed,
             'total_from_mikrotik' => count($res['routes']),
         ]);
     }
