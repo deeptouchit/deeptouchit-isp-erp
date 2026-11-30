@@ -145,8 +145,7 @@
         :action="route('tenant.network.vlans')"
         :reset-url="route('tenant.network.vlans')"
         form-id="vlan-filter-form"
-        :show-more-open="$isMoreOpen"
-        :active-more-count="$activeMoreCount"
+        :show-more-button="false"
         :search-value="request('search', '')">
         <x-slot:primary>
             {{-- Search Box --}}
@@ -186,19 +185,15 @@
                 </select>
             </div>
 
-            {{-- Primary Dropdown: Type --}}
+            {{-- Primary Dropdown: Status --}}
             <div class="w-full md:w-40 flex-shrink-0">
-                <select name="type"
-                        aria-label="{{ __('Filter by Type') }}"
+                <select name="status"
+                        aria-label="{{ __('Filter by Status') }}"
                         onchange="this.form.submit()"
                         class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal">
-                    <option value="">{{ __('All Types') }}</option>
-                    <option value="service" {{ request('type') === 'service' ? 'selected' : '' }}>{{ __('Service (PPPoE)') }}</option>
-                    <option value="management" {{ request('type') === 'management' ? 'selected' : '' }}>{{ __('Management (OLT/SW)') }}</option>
-                    <option value="corporate" {{ request('type') === 'corporate' ? 'selected' : '' }}>{{ __('Corporate Trunk') }}</option>
-                    <option value="cgnat" {{ request('type') === 'cgnat' ? 'selected' : '' }}>{{ __('CGNAT Trunk') }}</option>
-                    <option value="voice" {{ request('type') === 'voice' ? 'selected' : '' }}>{{ __('VoIP Voice') }}</option>
-                    <option value="tr069" {{ request('type') === 'tr069' ? 'selected' : '' }}>{{ __('TR-069 ACS') }}</option>
+                    <option value="">{{ __('All Statuses') }}</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                    <option value="disabled" {{ request('status') === 'disabled' ? 'selected' : '' }}>{{ __('Disabled') }}</option>
                 </select>
             </div>
 
@@ -217,47 +212,6 @@
                 </select>
             </div>
         </x-slot:primary>
-
-        <x-slot:secondary>
-            {{-- Status Filter --}}
-            <div class="w-full sm:w-44">
-                <select name="status"
-                        aria-label="{{ __('Filter by Status') }}"
-                        onchange="this.form.submit()"
-                        class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal">
-                    <option value="">{{ __('All Statuses') }}</option>
-                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="disabled" {{ request('status') === 'disabled' ? 'selected' : '' }}>{{ __('Disabled') }}</option>
-                </select>
-            </div>
-
-            {{-- MikroTik Sync State Filter --}}
-            <div class="w-full sm:w-48">
-                <select name="is_sync"
-                        aria-label="{{ __('Filter by MikroTik Sync') }}"
-                        onchange="this.form.submit()"
-                        class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal">
-                    <option value="">{{ __('All Sync States') }}</option>
-                    <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced to MikroTik') }}</option>
-                    <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Local / Unsynced') }}</option>
-                </select>
-            </div>
-
-            {{-- OLT Filter --}}
-            <div class="w-full sm:w-48">
-                <select name="olt_id"
-                        aria-label="{{ __('Filter by OLT') }}"
-                        onchange="this.form.submit()"
-                        class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal">
-                    <option value="">{{ __('All Associated OLTs') }}</option>
-                    @foreach($olts as $o)
-                        <option value="{{ $o->id }}" {{ (string)request('olt_id') === (string)$o->id ? 'selected' : '' }}>
-                            {{ $o->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strict AGENTS.md Rule 2.D - Centered Headers, Single Line, Natural Empty State) -->
