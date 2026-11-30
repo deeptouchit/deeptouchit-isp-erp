@@ -7,10 +7,6 @@
 @endpush
 
 @section('content')
-@php
-    $isMoreOpen      = request()->filled('is_active') || request()->filled('is_sync');
-    $activeMoreCount = (request()->filled('is_active') ? 1 : 0) + (request()->filled('is_sync') ? 1 : 0);
-@endphp
 
 <div class="space-y-3"
      x-data="queueManager()"
@@ -90,19 +86,16 @@
         @endforeach
     </div>
 
-    {{-- ── 3. Filter Toolbar (AGENTS.md Rule 2.C — 2-tier, h-[34px], Filter→Reset) ── --}}
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{
-             showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }},
-             searchQuery: '{{ addslashes(request('search', '')) }}'
-         }">
+    {{-- ── 3. Filter Toolbar (AGENTS.md — ৪টি filter, সব একই রোতে, More নেই) ── --}}
+    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs"
+         x-data="{ searchQuery: '{{ addslashes(request('search', '')) }}' }">
         <form action="{{ route('tenant.network.queues') }}" method="GET">
-            {{-- Row 1: Primary Filters --}}
             <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+
                 {{-- Search --}}
-                <div class="relative flex-1 min-w-[200px]">
+                <div class="relative flex-1 min-w-[180px]">
                     <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                       :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
                     <input type="text" name="search" x-model="searchQuery"
                            aria-label="{{ __('Search queues') }}"
                            placeholder="{{ __('Search name, target, comment…') }}"
@@ -117,7 +110,7 @@
                 </div>
 
                 {{-- Router Filter --}}
-                <div class="w-full md:w-52 flex-shrink-0">
+                <div class="w-full md:w-44 flex-shrink-0">
                     <select name="router_id"
                             aria-label="{{ __('Filter by Router') }}"
                             onchange="this.form.submit()"
@@ -125,9 +118,33 @@
                         <option value="">{{ __('All Routers') }}</option>
                         @foreach($routers as $r)
                             <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>
-                                {{ $r->name }} ({{ $r->ip_address }})
+                                {{ $r->name }}
                             </option>
                         @endforeach
+                    </select>
+                </div>
+
+                {{-- Status Filter --}}
+                <div class="w-full md:w-36 flex-shrink-0">
+                    <select name="is_active"
+                            aria-label="{{ __('Filter by Status') }}"
+                            onchange="this.form.submit()"
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <option value="">{{ __('All Statuses') }}</option>
+                        <option value="1" {{ request('is_active') === '1' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
+                        <option value="0" {{ request('is_active') === '0' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
+                    </select>
+                </div>
+
+                {{-- MikroTik Sync Filter --}}
+                <div class="w-full md:w-36 flex-shrink-0">
+                    <select name="is_sync"
+                            aria-label="{{ __('Filter by Sync State') }}"
+                            onchange="this.form.submit()"
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <option value="">{{ __('MT Sync: All') }}</option>
+                        <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced') }}</option>
+                        <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Not Synced') }}</option>
                     </select>
                 </div>
 
@@ -142,22 +159,7 @@
                     </select>
                 </div>
 
-                {{-- More Filters toggle (only because we have 2 secondary filters) --}}
-                <button type="button"
-                        @click="showMoreFilters = !showMoreFilters"
-                        aria-expanded="showMoreFilters"
-                        aria-controls="queueMoreFiltersDrawer"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
-                        :class="showMoreFilters ? 'bg-cyan-50 text-cyan-700 border-cyan-200' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'">
-                    <i class="fas fa-sliders-h text-[10px]"></i>
-                    {{ __('More') }}
-                    @if($activeMoreCount > 0)
-                        <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas fa-chevron-down text-[9px] transition-transform duration-150" :class="showMoreFilters && 'rotate-180'"></i>
-                </button>
-
-                {{-- Filter → Reset (always visible, never hidden) --}}
+                {{-- Filter → Reset (সবসময় দৃশ্যমান) --}}
                 <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
                     <button type="submit"
                             class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
@@ -170,38 +172,6 @@
                         <i class="fas fa-rotate-left text-[10px]"></i>
                         <span>{{ __('Reset') }}</span>
                     </a>
-                </div>
-            </div>
-
-            {{-- Row 2: Secondary Filters Drawer --}}
-            <div id="queueMoreFiltersDrawer"
-                 x-show="showMoreFilters"
-                 x-cloak
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-
-                {{-- Status filter --}}
-                <div class="w-full sm:w-44 flex-shrink-0">
-                    <label for="q-active-filter" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('Status') }}</label>
-                    <select id="q-active-filter" name="is_active" onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Statuses') }}</option>
-                        <option value="1" {{ request('is_active') === '1' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
-                        <option value="0" {{ request('is_active') === '0' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
-                    </select>
-                </div>
-
-                {{-- Sync state filter --}}
-                <div class="w-full sm:w-44 flex-shrink-0">
-                    <label for="q-sync-filter" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('MikroTik Sync') }}</label>
-                    <select id="q-sync-filter" name="is_sync" onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All') }}</option>
-                        <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced') }}</option>
-                        <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Not Synced') }}</option>
-                    </select>
                 </div>
             </div>
         </form>
