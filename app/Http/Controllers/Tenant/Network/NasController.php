@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Tenant\Network;
 
 use App\Http\Controllers\Controller;
+use App\Models\NetworkAuditLog;
+use App\Models\TenantCustomer;
 use App\Models\TenantNas;
 use App\Models\TenantRouter;
 use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\RadiusService;
 use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -204,11 +207,120 @@ class NasController extends Controller
             ->where('nasname', $nas->nasname)
             ->exists();
 
+        $activeSessionsQuery = DB::table('radacct')
+            ->where('tenant_id', $tenant->id)
+            ->where('nasipaddress', $nas->nasname)
+            ->whereNull('acctstoptime');
+
+        $activeSessionsCount = (clone $activeSessionsQuery)->count();
+        $activeSessions = (clone $activeSessionsQuery)
+            ->select([
+                'username',
+                'framedipaddress',
+                'callingstationid',
+                'acctstarttime',
+                'acctsessiontime',
+                'acctinputoctets',
+                'acctoutputoctets',
+            ])
+            ->orderByDesc('acctstarttime')
+            ->limit(15)
+            ->get();
+
+        $trafficAggregate = (clone $activeSessionsQuery)
+            ->selectRaw('COALESCE(SUM(acctinputoctets), 0) as total_in, COALESCE(SUM(acctoutputoctets), 0) as total_out')
+            ->first();
+        $activeUploadBytes = (int) ($trafficAggregate->total_in ?? 0);
+        $activeDownloadBytes = (int) ($trafficAggregate->total_out ?? 0);
+
+        $latestAcctRaw = DB::table('radacct')
+            ->where('tenant_id', $tenant->id)
+            ->where('nasipaddress', $nas->nasname)
+            ->selectRaw('MAX(COALESCE(acctupdatetime, acctstarttime)) as last_pkt')
+            ->value('last_pkt');
+        $lastAccountingAt = $latestAcctRaw ? Carbon::parse($latestAcctRaw) : $nas->last_accounting_at;
+
+        $since24h = now()->subDay();
+        $auth24hAccept = DB::table('radpostauth')
+            ->where('tenant_id', $tenant->id)
+            ->where('reply', 'Access-Accept')
+            ->where('authdate', '>=', $since24h)
+            ->count();
+        $auth24hReject = DB::table('radpostauth')
+            ->where('tenant_id', $tenant->id)
+            ->where('reply', 'Access-Reject')
+            ->where('authdate', '>=', $since24h)
+            ->count();
+        $recentAuthLogs = DB::table('radpostauth')
+            ->where('tenant_id', $tenant->id)
+            ->select(['username', 'reply', 'authdate'])
+            ->orderByDesc('authdate')
+            ->limit(10)
+            ->get();
+
+        $radiusSubscribersActive = DB::table('radcheck')
+            ->where('tenant_id', $tenant->id)
+            ->where('attribute', 'Cleartext-Password')
+            ->distinct()
+            ->count('username');
+        $radiusSubscribersRejected = DB::table('radcheck')
+            ->where('tenant_id', $tenant->id)
+            ->where('attribute', 'Auth-Type')
+            ->where('value', 'Reject')
+            ->distinct()
+            ->count('username');
+        $radiusPackageGroups = DB::table('radgroupreply')
+            ->where('tenant_id', $tenant->id)
+            ->distinct()
+            ->count('groupname');
+
+        $linkedRouterStats = null;
+        if ($nas->router_id) {
+            $linkedRouterStats = [
+                'total' => TenantCustomer::where('tenant_id', $tenant->id)->where('router_id', $nas->router_id)->count(),
+                'active' => TenantCustomer::where('tenant_id', $tenant->id)->where('router_id', $nas->router_id)->where('status', 'active')->count(),
+                'expired' => TenantCustomer::where('tenant_id', $tenant->id)->where('router_id', $nas->router_id)->where('status', 'expired')->count(),
+                'suspended' => TenantCustomer::where('tenant_id', $tenant->id)->where('router_id', $nas->router_id)->where('status', 'suspended')->count(),
+            ];
+        }
+
+        $recentNasAudits = NetworkAuditLog::where('tenant_id', $tenant->id)
+            ->where(function ($q) use ($nas) {
+                $q->where(function ($sub) use ($nas) {
+                    $sub->where('device_type', 'nas')
+                        ->where(function ($d) use ($nas) {
+                            $d->where('device_id', $nas->id)
+                                ->orWhere('device_name', $nas->shortname);
+                        });
+                })->orWhere('action', 'like', '%nas%');
+            })
+            ->orderByDesc('created_at')
+            ->limit(8)
+            ->get();
+
+        $radiusServerHost = request()->getHost();
+        $resolvedIp = @gethostbyname($radiusServerHost);
+        $radiusServerIp = ($resolvedIp && filter_var($resolvedIp, FILTER_VALIDATE_IP)) ? $resolvedIp : $radiusServerHost;
+
         return view('tenant.network.nas_show', compact(
             'tenant',
             'nas',
             'radiusAllowed',
-            'isSyncedInRadiusSql'
+            'isSyncedInRadiusSql',
+            'activeSessionsCount',
+            'activeSessions',
+            'activeUploadBytes',
+            'activeDownloadBytes',
+            'lastAccountingAt',
+            'auth24hAccept',
+            'auth24hReject',
+            'recentAuthLogs',
+            'radiusSubscribersActive',
+            'radiusSubscribersRejected',
+            'radiusPackageGroups',
+            'linkedRouterStats',
+            'recentNasAudits',
+            'radiusServerIp'
         ));
     }
 
