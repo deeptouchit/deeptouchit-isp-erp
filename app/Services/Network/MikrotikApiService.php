@@ -1595,7 +1595,7 @@ class MikrotikApiService
             ];
         }
 
-        $this->writeCommand("/ip/route/print", $staticOnly ? ["?static=true"] : []);
+        $this->writeCommand("/ip/route/print");
         $results = $this->readAll();
         $this->disconnect();
 
