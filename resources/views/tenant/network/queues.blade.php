@@ -1,178 +1,291 @@
 @extends('tenant.layouts.app')
 
-@section('title', __('Simple Queues'))
+@section('title', __('Simple Queues') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
 @push('styles')
-<style>
-.saas-table th, .saas-table td { white-space: nowrap; }
-.badge-green  { @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800; }
-.badge-red    { @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100   text-red-800;   }
-.badge-yellow { @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800; }
-.badge-gray   { @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100  text-gray-700;  }
-</style>
+    {{-- Page-specific CSS --}}
 @endpush
 
 @section('content')
-<div class="space-y-4" x-data="queuePage()">
+@php
+    $isMoreOpen      = request()->filled('is_active') || request()->filled('is_sync');
+    $activeMoreCount = (request()->filled('is_active') ? 1 : 0) + (request()->filled('is_sync') ? 1 : 0);
+@endphp
 
-    {{-- ── Page Header ────────────────────────────────────────────────────── --}}
+<div class="space-y-3"
+     x-data="queueManager()"
+     @scroll.window="activeMenu = null"
+     @resize.window="activeMenu = null"
+     @keydown.escape.window="activeMenu = null">
+
+    {{-- ── Toast ─────────────────────────────────────────────────────────── --}}
+    <div x-show="toast.show" x-cloak
+         x-transition:enter="transition ease-out duration-300 transform"
+         x-transition:enter-start="opacity-0 -translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200 transform"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 -translate-y-2"
+         class="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium"
+         :class="{
+             'bg-emerald-50 text-emerald-800 border-emerald-200': toast.type === 'success',
+             'bg-rose-50 text-rose-800 border-rose-200':          toast.type === 'error',
+             'bg-blue-50 text-blue-800 border-blue-200':          toast.type === 'info'
+         }">
+        <i class="fas text-sm" :class="{
+            'fa-check-circle text-emerald-600': toast.type === 'success',
+            'fa-times-circle text-rose-600':    toast.type === 'error',
+            'fa-info-circle text-blue-600':     toast.type === 'info'
+        }"></i>
+        <span x-text="toast.message"></span>
+    </div>
+
+    {{-- ── 1. Page Header ─────────────────────────────────────────────────── --}}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 text-sm">
-                <i class="fas fa-sliders-h"></i>
-            </span>
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-cyan-100 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-sliders-h text-cyan-700 text-sm"></i>
+            </div>
             <div>
-                <h1 class="text-base font-semibold text-gray-800">{{ __('Simple Queues') }}</h1>
-                <p class="text-xs text-gray-500">{{ __('MikroTik bandwidth queue management') }}</p>
+                <h1 class="text-sm font-semibold text-slate-800 leading-tight">{{ __('Simple Queues') }}</h1>
+                <p class="text-xs text-slate-400">{{ __('MikroTik bandwidth queue management') }}</p>
             </div>
         </div>
-        <div class="flex items-center gap-2">
-            <button @click="openImportModal()" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">
-                <i class="fas fa-cloud-download-alt"></i> {{ __('Import from MikroTik') }}
+        <div class="flex items-center gap-2 flex-wrap">
+            <button @click="openImportModal()"
+                    class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fas fa-cloud-download-alt text-slate-400 text-xs"></i>
+                {{ __('Import from MikroTik') }}
             </button>
-            <button @click="openCreateModal()" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-cyan-600 text-white text-xs font-medium hover:bg-cyan-700">
-                <i class="fas fa-plus"></i> {{ __('Add Queue') }}
+            <button @click="syncAll()"
+                    class="h-[34px] px-3 rounded-lg border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fas fa-sync text-cyan-500 text-xs" :class="syncing && 'fa-spin'"></i>
+                {{ __('Sync All to MikroTik') }}
+            </button>
+            <button @click="openCreateModal()"
+                    class="h-[34px] px-3.5 rounded-lg text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer bg-cyan-600 hover:bg-cyan-700">
+                <i class="fas fa-plus text-[10px]"></i>
+                {{ __('Add Queue') }}
             </button>
         </div>
     </div>
 
-    {{-- ── KPI Strip ───────────────────────────────────────────────────────── --}}
+    {{-- ── 2. KPI Strip ──────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         @foreach([
-            ['label'=>'Total Queues',     'value'=>$totalCount,  'icon'=>'fas fa-list',           'color'=>'blue'],
-            ['label'=>'Active',           'value'=>$activeCount, 'icon'=>'fas fa-check-circle',   'color'=>'green'],
-            ['label'=>'Synced to MT',     'value'=>$syncCount,   'icon'=>'fas fa-sync',           'color'=>'cyan'],
-            ['label'=>'MT Disabled',      'value'=>$disabledMt,  'icon'=>'fas fa-ban',            'color'=>'red'],
+            ['label' => 'Total Queues',  'value' => $totalCount,  'icon' => 'fas fa-list',          'color' => 'blue'],
+            ['label' => 'Active',        'value' => $activeCount, 'icon' => 'fas fa-check-circle',  'color' => 'emerald'],
+            ['label' => 'Synced to MT',  'value' => $syncCount,   'icon' => 'fas fa-sync',          'color' => 'cyan'],
+            ['label' => 'MT Disabled',   'value' => $disabledMt,  'icon' => 'fas fa-ban',           'color' => 'rose'],
         ] as $kpi)
-        <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-3 flex items-center gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-3 flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-{{ $kpi['color'] }}-100 flex items-center justify-center flex-shrink-0">
                 <i class="{{ $kpi['icon'] }} text-{{ $kpi['color'] }}-600 text-sm"></i>
             </div>
             <div class="min-w-0">
-                <p class="text-xs text-gray-500 uppercase tracking-wide truncate">{{ __($kpi['label']) }}</p>
-                <p class="text-lg font-bold text-gray-800 leading-none">{{ number_format($kpi['value']) }}</p>
+                <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __($kpi['label']) }}</p>
+                <p class="text-xl font-bold text-slate-800 leading-none font-mono">{{ number_format($kpi['value']) }}</p>
             </div>
         </div>
         @endforeach
     </div>
 
-    {{-- ── Filter Toolbar ───────────────────────────────────────────────────── --}}
-    <form method="GET" action="{{ route('tenant.network.queues') }}" class="bg-white rounded-lg border border-gray-200 shadow-sm p-2.5">
-        <div class="flex flex-wrap items-center gap-2">
-            <input type="text" name="search" value="{{ request('search') }}"
-                   placeholder="{{ __('Search name, target, comment…') }}"
-                   class="h-[34px] px-3 rounded-lg border border-gray-300 text-xs flex-1 min-w-[180px] focus:ring-cyan-500 focus:border-cyan-500">
+    {{-- ── 3. Filter Toolbar (AGENTS.md Rule 2.C — 2-tier, h-[34px], Filter→Reset) ── --}}
+    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
+         x-data="{
+             showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }},
+             searchQuery: '{{ addslashes(request('search', '')) }}'
+         }">
+        <form action="{{ route('tenant.network.queues') }}" method="GET">
+            {{-- Row 1: Primary Filters --}}
+            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                {{-- Search --}}
+                <div class="relative flex-1 min-w-[200px]">
+                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
+                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                    <input type="text" name="search" x-model="searchQuery"
+                           aria-label="{{ __('Search queues') }}"
+                           placeholder="{{ __('Search name, target, comment…') }}"
+                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
+                    <button type="button"
+                            x-show="searchQuery && searchQuery.length > 0"
+                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                            title="{{ __('Clear search') }}">
+                        <i class="fas fa-xmark text-xs"></i>
+                    </button>
+                </div>
 
-            <select name="router_id" class="h-[34px] px-2 rounded-lg border border-gray-300 text-xs focus:ring-cyan-500 focus:border-cyan-500">
-                <option value="">{{ __('All Routers') }}</option>
-                @foreach($routers as $r)
-                    <option value="{{ $r->id }}" @selected(request('router_id') == $r->id)>{{ $r->name }}</option>
-                @endforeach
-            </select>
+                {{-- Router Filter --}}
+                <div class="w-full md:w-52 flex-shrink-0">
+                    <select name="router_id"
+                            aria-label="{{ __('Filter by Router') }}"
+                            onchange="this.form.submit()"
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <option value="">{{ __('All Routers') }}</option>
+                        @foreach($routers as $r)
+                            <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>
+                                {{ $r->name }} ({{ $r->ip_address }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
 
-            {{-- More Filters --}}
-            @php $activeMoreCount = ($activeMoreCount ?? 0); $isMoreOpen = ($isMoreOpen ?? false); @endphp
-            @if($activeMoreCount > 0 || true)
-            <div x-data="{ open: {{ $isMoreOpen ? 'true' : 'false' }} }" class="flex items-center gap-1">
-                <button type="button" @click="open=!open" aria-expanded="open" aria-controls="more-filters"
-                        class="h-[34px] px-2 rounded-lg border border-gray-300 text-xs text-gray-600 hover:bg-gray-50 flex items-center gap-1">
+                {{-- per_page --}}
+                <div class="w-full md:w-28 flex-shrink-0">
+                    <select name="per_page"
+                            onchange="this.form.submit()"
+                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-mono">
+                        @foreach([15, 25, 50, 100] as $pp)
+                            <option value="{{ $pp }}" {{ request('per_page', 25) == $pp ? 'selected' : '' }}>{{ $pp }} / {{ __('page') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- More Filters toggle (only because we have 2 secondary filters) --}}
+                <button type="button"
+                        @click="showMoreFilters = !showMoreFilters"
+                        aria-expanded="showMoreFilters"
+                        aria-controls="queueMoreFiltersDrawer"
+                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
+                        :class="showMoreFilters ? 'bg-cyan-50 text-cyan-700 border-cyan-200' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'">
+                    <i class="fas fa-sliders-h text-[10px]"></i>
                     {{ __('More') }}
                     @if($activeMoreCount > 0)
-                        <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-cyan-600 text-white text-[10px]">{{ $activeMoreCount }}</span>
+                        <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold">{{ $activeMoreCount }}</span>
                     @endif
-                    <i class="fas fa-chevron-down text-[10px]" :class="open && 'rotate-180'" style="transition:.15s"></i>
+                    <i class="fas fa-chevron-down text-[9px] transition-transform duration-150" :class="showMoreFilters && 'rotate-180'"></i>
                 </button>
-                <div id="more-filters" x-show="open" x-collapse x-cloak class="flex flex-wrap items-center gap-2">
-                    <select name="is_active" class="h-[34px] px-2 rounded-lg border border-gray-300 text-xs focus:ring-cyan-500 focus:border-cyan-500">
-                        <option value="">{{ __('Any Status') }}</option>
-                        <option value="1" @selected(request('is_active')==='1')>{{ __('Active') }}</option>
-                        <option value="0" @selected(request('is_active')==='0')>{{ __('Disabled') }}</option>
+
+                {{-- Filter → Reset (always visible, never hidden) --}}
+                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
+                    <button type="submit"
+                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fas fa-filter text-[10px]"></i>
+                        <span>{{ __('Filter') }}</span>
+                    </button>
+                    <a href="{{ route('tenant.network.queues') }}"
+                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer"
+                       title="{{ __('Reset All Filters') }}">
+                        <i class="fas fa-rotate-left text-[10px]"></i>
+                        <span>{{ __('Reset') }}</span>
+                    </a>
+                </div>
+            </div>
+
+            {{-- Row 2: Secondary Filters Drawer --}}
+            <div id="queueMoreFiltersDrawer"
+                 x-show="showMoreFilters"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0 -translate-y-1"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+
+                {{-- Status filter --}}
+                <div class="w-full sm:w-44 flex-shrink-0">
+                    <label for="q-active-filter" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('Status') }}</label>
+                    <select id="q-active-filter" name="is_active" onchange="this.form.submit()"
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <option value="">{{ __('All Statuses') }}</option>
+                        <option value="1" {{ request('is_active') === '1' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
+                        <option value="0" {{ request('is_active') === '0' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
                     </select>
-                    <select name="is_sync" class="h-[34px] px-2 rounded-lg border border-gray-300 text-xs focus:ring-cyan-500 focus:border-cyan-500">
-                        <option value="">{{ __('Sync: All') }}</option>
-                        <option value="1" @selected(request('is_sync')==='1')>{{ __('Synced') }}</option>
-                        <option value="0" @selected(request('is_sync')==='0')>{{ __('Not Synced') }}</option>
+                </div>
+
+                {{-- Sync state filter --}}
+                <div class="w-full sm:w-44 flex-shrink-0">
+                    <label for="q-sync-filter" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('MikroTik Sync') }}</label>
+                    <select id="q-sync-filter" name="is_sync" onchange="this.form.submit()"
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <option value="">{{ __('All') }}</option>
+                        <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced') }}</option>
+                        <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Not Synced') }}</option>
                     </select>
                 </div>
             </div>
-            @endif
+        </form>
+    </div>
 
-            <select name="per_page" class="h-[34px] px-2 rounded-lg border border-gray-300 text-xs focus:ring-cyan-500 focus:border-cyan-500">
-                @foreach([10,25,50,100] as $pp)
-                    <option value="{{ $pp }}" @selected(request('per_page', 25)==$pp)>{{ $pp }}</option>
-                @endforeach
-            </select>
-
-            <button type="submit" class="h-[34px] px-4 rounded-lg bg-cyan-600 text-white text-xs font-medium hover:bg-cyan-700">{{ __('Filter') }}</button>
-            <a href="{{ route('tenant.network.queues') }}" class="h-[34px] px-4 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 inline-flex items-center">{{ __('Reset') }}</a>
-        </div>
-    </form>
-
-    {{-- ── Table ────────────────────────────────────────────────────────────── --}}
-    <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+    {{-- ── 4. Table ──────────────────────────────────────────────────────── --}}
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="saas-table w-full text-sm">
+            <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="text-center w-10">#</th>
-                        <th class="text-left" data-sort="name">{{ __('Queue Name') }}</th>
-                        <th class="text-left">{{ __('Target') }}</th>
-                        <th class="text-center">{{ __('Router') }}</th>
-                        <th class="text-center">{{ __('Upload Limit') }}</th>
-                        <th class="text-center">{{ __('Download Limit') }}</th>
-                        <th class="text-center no-sort">{{ __('Status') }}</th>
-                        <th class="text-center no-sort">{{ __('Action') }}</th>
+                        <th class="w-10 text-center font-semibold">#</th>
+                        <th class="text-left font-semibold" data-sort="name">{{ __('Queue Name') }}</th>
+                        <th class="text-left font-semibold">{{ __('Target / Subnet') }}</th>
+                        <th class="text-center font-semibold">{{ __('Router') }}</th>
+                        <th class="text-center font-semibold">{{ __('Upload') }}</th>
+                        <th class="text-center font-semibold">{{ __('Download') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('MT Sync') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
+                        <th class="w-12 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($queues as $i => $queue)
-                    <tr x-data="queueRow({{ $queue->id }})" :class="deleted && 'hidden'">
-                        <td class="text-center text-gray-400 text-xs">{{ $queues->firstItem() + $i }}</td>
+                    <tr>
+                        <td class="text-center text-slate-400 text-xs">{{ $queues->firstItem() + $i }}</td>
                         <td>
-                            <div class="font-medium text-gray-800">{{ $queue->name }}</div>
+                            <span class="font-medium text-slate-800 text-xs">{{ $queue->name }}</span>
                             @if($queue->comment)
-                                <div class="text-xs text-gray-400">{{ Str::limit($queue->comment, 40) }}</div>
+                                <div class="text-[11px] text-slate-400 truncate max-w-[180px]">{{ $queue->comment }}</div>
                             @endif
                         </td>
-                        <td class="font-mono text-xs text-gray-700">{{ $queue->target ?: '—' }}</td>
-                        <td class="text-center text-xs text-gray-600">{{ $queue->router?->name ?? '—' }}</td>
-                        <td class="text-center font-mono text-xs text-blue-700">{{ $queue->upload_limit_human }}</td>
-                        <td class="text-center font-mono text-xs text-green-700">{{ $queue->download_limit_human }}</td>
+                        <td class="font-mono text-xs text-slate-600">{{ $queue->target ?: '—' }}</td>
+                        <td class="text-center text-xs text-slate-600">{{ $queue->router?->name ?? '—' }}</td>
+                        <td class="text-center font-mono text-xs text-blue-700 font-semibold">{{ $queue->upload_limit_human }}</td>
+                        <td class="text-center font-mono text-xs text-emerald-700 font-semibold">{{ $queue->download_limit_human }}</td>
+                        <td class="text-center">
+                            @if($queue->is_sync_mikrotik)
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700">
+                                    <i class="fas fa-check text-[9px]"></i>Synced
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700">
+                                    <i class="fas fa-exclamation text-[9px]"></i>Pending
+                                </span>
+                            @endif
+                        </td>
                         <td class="text-center">
                             @if(!$queue->is_active)
-                                <span class="badge-red">{{ __('Disabled') }}</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">{{ __('Disabled') }}</span>
                             @elseif($queue->is_disabled_on_mikrotik)
-                                <span class="badge-yellow">{{ __('MT Disabled') }}</span>
-                            @elseif($queue->is_sync_mikrotik)
-                                <span class="badge-green">{{ __('Active') }}</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-orange-100 text-orange-700">{{ __('MT Off') }}</span>
                             @else
-                                <span class="badge-gray">{{ __('Not Synced') }}</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700">{{ __('Active') }}</span>
                             @endif
                         </td>
                         <td class="text-center">
                             <div class="relative inline-block" x-data="{ open: false }">
-                                <button @click.stop="open=!open" @keydown.escape.window="open=false"
-                                        class="w-7 h-7 rounded flex items-center justify-center hover:bg-gray-100 text-gray-500 hover:text-gray-700">
+                                <button @click.stop="open = !open"
+                                        @keydown.escape.window="open = false"
+                                        class="w-7 h-7 rounded flex items-center justify-center hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition cursor-pointer">
                                     <i class="fas fa-ellipsis-v text-xs"></i>
                                 </button>
-                                <div x-show="open" @click.outside="open=false" x-cloak
-                                     class="absolute right-0 z-50 mt-1 w-44 bg-white rounded-lg border border-gray-200 shadow-lg py-1 text-xs">
-                                    <button @click="open=false; $dispatch('edit-queue', {{ $queue->toJson() }})"
-                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-gray-50 text-gray-700">
-                                        <i class="fas fa-edit w-4"></i> {{ __('Edit') }}
+                                <div x-show="open"
+                                     @click.outside="open = false"
+                                     x-cloak
+                                     class="absolute right-0 z-50 mt-1 w-48 bg-white rounded-xl border border-slate-200 shadow-lg py-1 text-xs"
+                                     style="min-width:170px">
+                                    <button @click="open=false; openEditModal({{ $queue->toJson() }})"
+                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 cursor-pointer">
+                                        <i class="fas fa-edit w-4 text-slate-400"></i> {{ __('Edit') }}
                                     </button>
-                                    <button @click="open=false; syncQueue({{ $queue->id }})"
-                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-gray-50 text-cyan-700">
-                                        <i class="fas fa-sync w-4"></i> {{ __('Sync to MikroTik') }}
+                                    <button @click="open=false; syncQueue({{ $queue->id }}, '{{ addslashes($queue->name) }}')"
+                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-cyan-50 text-cyan-700 cursor-pointer">
+                                        <i class="fas fa-sync w-4 text-cyan-400"></i> {{ __('Sync to MikroTik') }}
                                     </button>
-                                    <button @click="open=false; toggleQueue({{ $queue->id }}, {{ $queue->is_active ? 'true' : 'false' }})"
-                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-gray-50 {{ $queue->is_active ? 'text-orange-700' : 'text-green-700' }}">
-                                        <i class="fas fa-{{ $queue->is_active ? 'ban' : 'check' }} w-4"></i>
+                                    <button @click="open=false; toggleQueue({{ $queue->id }}, {{ $queue->is_active ? 'true' : 'false' }}, '{{ addslashes($queue->name) }}')"
+                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-slate-50 cursor-pointer {{ $queue->is_active ? 'text-orange-700' : 'text-emerald-700' }}">
+                                        <i class="fas fa-{{ $queue->is_active ? 'ban' : 'check-circle' }} w-4"></i>
                                         {{ $queue->is_active ? __('Disable') : __('Enable') }}
                                     </button>
-                                    <div class="border-t border-gray-100 my-1"></div>
+                                    <div class="border-t border-slate-100 my-1"></div>
                                     <button @click="open=false; deleteQueue({{ $queue->id }}, '{{ addslashes($queue->name) }}')"
-                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-red-50 text-red-600">
+                                            class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 cursor-pointer">
                                         <i class="fas fa-trash w-4"></i> {{ __('Delete') }}
                                     </button>
                                 </div>
@@ -181,9 +294,10 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="py-10 text-center text-gray-400">
-                            <i class="fas fa-sliders-h text-2xl mb-2 block"></i>
-                            {{ __('No queues found. Add or import from MikroTik.') }}
+                        <td colspan="9" class="py-12 text-center">
+                            <i class="fas fa-sliders-h text-3xl text-slate-200 mb-3 block"></i>
+                            <p class="text-sm text-slate-400 font-medium">{{ __('No queues found.') }}</p>
+                            <p class="text-xs text-slate-300 mt-1">{{ __('Add a queue or import from MikroTik.') }}</p>
                         </td>
                     </tr>
                     @endforelse
@@ -191,30 +305,34 @@
             </table>
         </div>
         @if($queues->hasPages())
-        <div class="px-4 py-3 border-t border-gray-100">{{ $queues->links() }}</div>
+        <div class="px-4 py-3 border-t border-slate-100">{{ $queues->links() }}</div>
         @endif
     </div>
 
-    {{-- ── Create / Edit Modal ──────────────────────────────────────────────── --}}
-    <div x-show="showModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4"
-         @keydown.escape.window="showModal=false">
-        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="showModal=false"></div>
-        <div class="relative bg-white rounded-xl shadow-xl w-full max-w-lg" @click.stop>
-            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-                <h3 class="font-semibold text-gray-800 text-sm" x-text="editingId ? '{{ __('Edit Queue') }}' : '{{ __('Add Simple Queue') }}'"></h3>
-                <button @click="showModal=false" class="text-gray-400 hover:text-gray-600 text-lg leading-none">&times;</button>
+    {{-- ── Create / Edit Modal ─────────────────────────────────────────────── --}}
+    <div x-show="showModal" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         @keydown.escape.window="showModal = false">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="showModal = false"></div>
+        <div class="relative bg-white rounded-xl shadow-xl w-full max-w-lg overflow-y-auto max-h-[90vh]" @click.stop>
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <h3 class="font-semibold text-slate-800 text-sm"
+                    x-text="editingId ? '{{ __('Edit Queue') }}' : '{{ __('Add Simple Queue') }}'"></h3>
+                <button @click="showModal = false" class="text-slate-400 hover:text-slate-600 w-6 h-6 flex items-center justify-center rounded">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
             </div>
             <form @submit.prevent="saveQueue" class="p-5 space-y-3">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('Queue Name') }} *</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Queue Name') }} <span class="text-rose-500">*</span></label>
                         <input type="text" x-model="form.name" required maxlength="100" placeholder="IIG_10M"
-                               class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm focus:ring-cyan-500 focus:border-cyan-500">
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('Router') }} *</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Router') }} <span class="text-rose-500">*</span></label>
                         <select x-model="form.router_id" required
-                                class="w-full h-9 px-2 border border-gray-300 rounded-lg text-sm focus:ring-cyan-500 focus:border-cyan-500">
+                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('Select Router') }}</option>
                             @foreach($routers as $r)
                             <option value="{{ $r->id }}">{{ $r->name }}</option>
@@ -224,124 +342,140 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('Target (IP/Subnet)') }} *</label>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Target (IP/Subnet)') }} <span class="text-rose-500">*</span></label>
                     <input type="text" x-model="form.target" required maxlength="200" placeholder="10.10.0.0/16"
-                           class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm font-mono focus:ring-cyan-500 focus:border-cyan-500">
-                    <p class="text-xs text-gray-400 mt-0.5">{{ __('e.g. 10.10.0.0/16 for IP pool, or 192.168.1.5/32 for single customer') }}</p>
+                           class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <p class="text-[11px] text-slate-400 mt-0.5">{{ __('Pool subnet (10.10.0.0/16) or single IP (192.168.1.5/32)') }}</p>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('Upload Limit (Kbps)') }} *</label>
-                        <input type="number" x-model="form.upload_limit_kbps" min="0" required
-                               class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm focus:ring-cyan-500 focus:border-cyan-500">
-                        <p class="text-xs text-gray-400 mt-0.5">{{ __('10M = 10240, 512k = 512') }}</p>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Upload Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
+                        <input type="number" x-model="form.upload_limit_kbps" min="0" required placeholder="10240"
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <p class="text-[11px] text-slate-400 mt-0.5">{{ __('10M=10240 · 50M=51200') }}</p>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('Download Limit (Kbps)') }} *</label>
-                        <input type="number" x-model="form.download_limit_kbps" min="0" required
-                               class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm focus:ring-cyan-500 focus:border-cyan-500">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Download Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
+                        <input type="number" x-model="form.download_limit_kbps" min="0" required placeholder="51200"
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                 </div>
 
-                <details class="border border-gray-200 rounded-lg p-3">
-                    <summary class="text-xs font-medium text-gray-600 cursor-pointer">{{ __('Burst Settings (optional)') }}</summary>
-                    <div class="grid grid-cols-2 gap-3 mt-3">
+                {{-- Burst settings collapsible --}}
+                <details class="border border-slate-200 rounded-lg">
+                    <summary class="px-3 py-2 text-[11px] font-semibold text-slate-600 cursor-pointer select-none hover:bg-slate-50">
+                        {{ __('Burst Settings') }} <span class="text-slate-400 font-normal">({{ __('optional') }})</span>
+                    </summary>
+                    <div class="p-3 grid grid-cols-2 gap-3 border-t border-slate-100">
                         <div>
-                            <label class="block text-xs text-gray-500 mb-1">{{ __('Burst Limit Up (Kbps)') }}</label>
+                            <label class="block text-[11px] text-slate-500 mb-1">{{ __('Burst Limit Up (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_limit_up_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm">
+                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-500 mb-1">{{ __('Burst Limit Down (Kbps)') }}</label>
+                            <label class="block text-[11px] text-slate-500 mb-1">{{ __('Burst Limit Down (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_limit_down_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm">
+                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-500 mb-1">{{ __('Threshold Up (Kbps)') }}</label>
+                            <label class="block text-[11px] text-slate-500 mb-1">{{ __('Threshold Up (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_threshold_up_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm">
+                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-500 mb-1">{{ __('Threshold Down (Kbps)') }}</label>
+                            <label class="block text-[11px] text-slate-500 mb-1">{{ __('Threshold Down (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_threshold_down_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm">
+                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-500 mb-1">{{ __('Burst Time (sec)') }}</label>
+                            <label class="block text-[11px] text-slate-500 mb-1">{{ __('Burst Time (sec)') }}</label>
                             <input type="number" x-model="form.burst_time_seconds" min="0"
-                                   class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm">
+                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-500 mb-1">{{ __('Priority (1=high, 8=low)') }}</label>
+                            <label class="block text-[11px] text-slate-500 mb-1">{{ __('Priority (1=high, 8=low)') }}</label>
                             <input type="number" x-model="form.priority" min="1" max="8"
-                                   class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm">
+                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                     </div>
                 </details>
 
-                <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('IP Pool (optional)') }}</label>
-                    <select x-model="form.ip_pool_id"
-                            class="w-full h-9 px-2 border border-gray-300 rounded-lg text-sm focus:ring-cyan-500 focus:border-cyan-500">
-                        <option value="">{{ __('None') }}</option>
-                        @foreach($ipPools as $pool)
-                        <option value="{{ $pool->id }}">{{ $pool->name }}</option>
-                        @endforeach
-                    </select>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('IP Pool (optional)') }}</label>
+                        <select x-model="form.ip_pool_id"
+                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">{{ __('None') }}</option>
+                            @foreach($ipPools as $pool)
+                            <option value="{{ $pool->id }}">{{ $pool->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Parent Queue') }}</label>
+                        <input type="text" x-model="form.parent_queue" maxlength="100" placeholder="none"
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('Comment') }}</label>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Comment') }}</label>
                     <input type="text" x-model="form.comment" maxlength="255"
-                           class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm focus:ring-cyan-500 focus:border-cyan-500">
+                           class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 </div>
 
-                <div x-show="formError" class="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2" x-text="formError"></div>
-                <div x-show="formSuccess" class="text-xs text-green-700 bg-green-50 rounded-lg px-3 py-2" x-text="formSuccess"></div>
+                <div x-show="formError" class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" x-text="formError"></div>
+                <div x-show="formSuccess" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2" x-text="formSuccess"></div>
 
-                <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
-                    <button type="button" @click="showModal=false"
-                            class="h-9 px-4 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50">{{ __('Cancel') }}</button>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="showModal = false"
+                            class="h-9 px-4 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition">{{ __('Cancel') }}</button>
                     <button type="submit" :disabled="saving"
-                            class="h-9 px-5 rounded-lg bg-cyan-600 text-white text-sm font-medium hover:bg-cyan-700 disabled:opacity-60">
-                        <span x-show="!saving">{{ __('Save') }}</span>
-                        <span x-show="saving"><i class="fas fa-spinner fa-spin"></i></span>
+                            class="h-9 px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold transition disabled:opacity-60 flex items-center gap-2">
+                        <i class="fas fa-spinner fa-spin text-xs" x-show="saving"></i>
+                        <span x-text="saving ? '{{ __('Saving…') }}' : (editingId ? '{{ __('Update') }}' : '{{ __('Save') }}')"></span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    {{-- ── Import Modal ──────────────────────────────────────────────────────── --}}
-    <div x-show="showImport" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4"
-         @keydown.escape.window="showImport=false">
-        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="showImport=false"></div>
+    {{-- ── Import Modal ─────────────────────────────────────────────────────── --}}
+    <div x-show="showImport" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         @keydown.escape.window="showImport = false">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="showImport = false"></div>
         <div class="relative bg-white rounded-xl shadow-xl w-full max-w-sm" @click.stop>
-            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-                <h3 class="font-semibold text-gray-800 text-sm">{{ __('Import Queues from MikroTik') }}</h3>
-                <button @click="showImport=false" class="text-gray-400 hover:text-gray-600 text-lg">&times;</button>
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <h3 class="font-semibold text-slate-800 text-sm">{{ __('Import Queues from MikroTik') }}</h3>
+                <button @click="showImport = false" class="text-slate-400 hover:text-slate-600">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
             </div>
             <div class="p-5 space-y-3">
+                <p class="text-xs text-slate-500">{{ __('Pull all Simple Queues from the selected MikroTik router and sync them into the database.') }}</p>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">{{ __('Select Router') }}</label>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Select Router') }} <span class="text-rose-500">*</span></label>
                     <select x-model="importRouterId"
-                            class="w-full h-9 px-2 border border-gray-300 rounded-lg text-sm focus:ring-cyan-500 focus:border-cyan-500">
+                            class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="">{{ __('Choose router…') }}</option>
                         @foreach($routers as $r)
-                        <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->ip_address }})</option>
+                        <option value="{{ $r->id }}">{{ $r->name }} — {{ $r->ip_address }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div x-show="importError" class="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2" x-text="importError"></div>
-                <div x-show="importSuccess" class="text-xs text-green-700 bg-green-50 rounded-lg px-3 py-2" x-text="importSuccess"></div>
-                <div class="flex justify-end gap-2 pt-1">
-                    <button @click="showImport=false"
-                            class="h-9 px-4 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50">{{ __('Cancel') }}</button>
-                    <button @click="runImport()" :disabled="importing || !importRouterId"
-                            class="h-9 px-5 rounded-lg bg-cyan-600 text-white text-sm font-medium hover:bg-cyan-700 disabled:opacity-60">
-                        <span x-show="!importing"><i class="fas fa-cloud-download-alt mr-1"></i>{{ __('Import') }}</span>
-                        <span x-show="importing"><i class="fas fa-spinner fa-spin"></i></span>
+                <div x-show="importError"   class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" x-text="importError"></div>
+                <div x-show="importSuccess" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2" x-text="importSuccess"></div>
+                <div class="flex justify-end gap-2 pt-1 border-t border-slate-100">
+                    <button @click="showImport = false"
+                            class="h-9 px-4 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition">{{ __('Cancel') }}</button>
+                    <button @click="runImport()"
+                            :disabled="importing || !importRouterId"
+                            class="h-9 px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold transition disabled:opacity-60 flex items-center gap-2">
+                        <i class="fas fa-spinner fa-spin text-xs" x-show="importing"></i>
+                        <i class="fas fa-cloud-download-alt text-xs" x-show="!importing"></i>
+                        <span>{{ __('Import') }}</span>
                     </button>
                 </div>
             </div>
@@ -353,76 +487,94 @@
 
 @push('scripts')
 <script>
-function queuePage() {
+function queueManager() {
     return {
-        showModal:    false,
-        showImport:   false,
-        editingId:    null,
-        saving:       false,
-        importing:    false,
-        importRouterId: '',
-        formError:    '',
-        formSuccess:  '',
-        importError:  '',
-        importSuccess:'',
+        // State
+        activeMenu:    null,
+        showModal:     false,
+        showImport:    false,
+        editingId:     null,
+        saving:        false,
+        syncing:       false,
+        importing:     false,
+        importRouterId:'',
+        formError:     '',
+        formSuccess:   '',
+        importError:   '',
+        importSuccess: '',
+        toast:         { show: false, type: 'success', message: '' },
         form: {
             name: '', router_id: '', ip_pool_id: '', target: '',
             upload_limit_kbps: 0, download_limit_kbps: 0,
             burst_limit_up_kbps: 0, burst_limit_down_kbps: 0,
             burst_threshold_up_kbps: 0, burst_threshold_down_kbps: 0,
-            burst_time_seconds: 0, priority: 8, comment: '',
+            burst_time_seconds: 0, priority: 8, parent_queue: '', comment: '',
         },
 
-        init() {
-            window.addEventListener('edit-queue', e => this.openEditModal(e.detail));
+        showToast(type, message) {
+            this.toast = { show: true, type, message };
+            setTimeout(() => this.toast.show = false, 3500);
         },
 
+        csrfToken() {
+            return document.querySelector('meta[name="csrf-token"]').content;
+        },
+
+        // ─── Modals ─────────────────────────────────────────────────────────
         openCreateModal() {
-            this.editingId = null;
-            this.formError = this.formSuccess = '';
+            this.editingId   = null;
+            this.formError   = '';
+            this.formSuccess = '';
             this.form = { name:'', router_id:'', ip_pool_id:'', target:'',
                 upload_limit_kbps:0, download_limit_kbps:0,
                 burst_limit_up_kbps:0, burst_limit_down_kbps:0,
                 burst_threshold_up_kbps:0, burst_threshold_down_kbps:0,
-                burst_time_seconds:0, priority:8, comment:'' };
+                burst_time_seconds:0, priority:8, parent_queue:'', comment:'' };
             this.showModal = true;
         },
 
         openEditModal(queue) {
-            this.editingId = queue.id;
-            this.formError = this.formSuccess = '';
+            this.editingId   = queue.id;
+            this.formError   = '';
+            this.formSuccess = '';
             this.form = {
-                name: queue.name, router_id: queue.router_id, ip_pool_id: queue.ip_pool_id ?? '',
-                target: queue.target ?? '',
-                upload_limit_kbps:   queue.upload_limit_kbps   ?? 0,
-                download_limit_kbps: queue.download_limit_kbps ?? 0,
-                burst_limit_up_kbps:    queue.burst_limit_up_kbps    ?? 0,
-                burst_limit_down_kbps:  queue.burst_limit_down_kbps  ?? 0,
-                burst_threshold_up_kbps:  queue.burst_threshold_up_kbps   ?? 0,
+                name:                     queue.name ?? '',
+                router_id:                queue.router_id ?? '',
+                ip_pool_id:               queue.ip_pool_id ?? '',
+                target:                   queue.target ?? '',
+                upload_limit_kbps:        queue.upload_limit_kbps ?? 0,
+                download_limit_kbps:      queue.download_limit_kbps ?? 0,
+                burst_limit_up_kbps:      queue.burst_limit_up_kbps ?? 0,
+                burst_limit_down_kbps:    queue.burst_limit_down_kbps ?? 0,
+                burst_threshold_up_kbps:  queue.burst_threshold_up_kbps ?? 0,
                 burst_threshold_down_kbps:queue.burst_threshold_down_kbps ?? 0,
-                burst_time_seconds: queue.burst_time_seconds ?? 0,
-                priority: queue.priority ?? 8,
-                comment: queue.comment ?? '',
+                burst_time_seconds:       queue.burst_time_seconds ?? 0,
+                priority:                 queue.priority ?? 8,
+                parent_queue:             queue.parent_queue ?? '',
+                comment:                  queue.comment ?? '',
             };
             this.showModal = true;
         },
 
         openImportModal() {
             this.importRouterId = '';
-            this.importError = this.importSuccess = '';
-            this.showImport = true;
+            this.importError    = '';
+            this.importSuccess  = '';
+            this.showImport     = true;
         },
 
+        // ─── CRUD ────────────────────────────────────────────────────────────
         async saveQueue() {
-            this.saving = true; this.formError = ''; this.formSuccess = '';
-            const url = this.editingId
-                ? `/admin/network/queues/${this.editingId}`
-                : `/admin/network/queues`;
+            this.saving      = true;
+            this.formError   = '';
+            this.formSuccess = '';
+            const url    = this.editingId ? `/admin/network/queues/${this.editingId}` : `/admin/network/queues`;
             const method = this.editingId ? 'PUT' : 'POST';
             try {
-                const r = await fetch(url, {
-                    method, headers: {'Content-Type':'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept':'application/json'},
-                    body: JSON.stringify(this.form)
+                const r    = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type':'application/json', 'X-CSRF-TOKEN': this.csrfToken(), 'Accept':'application/json' },
+                    body: JSON.stringify(this.form),
                 });
                 const data = await r.json();
                 if (data.success) {
@@ -431,63 +583,119 @@ function queuePage() {
                 } else {
                     this.formError = data.message || Object.values(data.errors ?? {}).flat().join(' ');
                 }
-            } catch(e) { this.formError = 'Request failed.'; }
+            } catch (e) {
+                this.formError = 'Request failed. Please try again.';
+            }
             this.saving = false;
         },
 
-        async syncQueue(id) {
-            if (!confirm('{{ __('Sync this queue to MikroTik?') }}')) return;
-            const r = await fetch(`/admin/network/queues/${id}/sync`, {
-                method: 'POST', headers: {'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept':'application/json'}
+        async syncQueue(id, name) {
+            const confirmed = await Swal.fire({
+                icon: 'question',
+                title: `{{ __('Sync to MikroTik?') }}`,
+                text: `"${name}" {{ __('will be pushed to the router.') }}`,
+                showCancelButton: true,
+                confirmButtonColor: '#0891b2',
+                confirmButtonText: '{{ __('Sync Now') }}',
+                cancelButtonText: '{{ __('Cancel') }}',
+            });
+            if (!confirmed.isConfirmed) return;
+
+            const r    = await fetch(`/admin/network/queues/${id}/sync`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': this.csrfToken(), 'Accept': 'application/json' },
             });
             const data = await r.json();
-            Swal.fire({ icon: data.success ? 'success' : 'error', title: data.message, timer: 2500, showConfirmButton: false });
-            if (data.success) setTimeout(() => location.reload(), 2600);
+            this.showToast(data.success ? 'success' : 'error', data.message);
+            if (data.success) setTimeout(() => location.reload(), 2000);
         },
 
-        async toggleQueue(id, isActive) {
-            const label = isActive ? '{{ __('Disable') }}' : '{{ __('Enable') }}';
-            if (!confirm(`${label} this queue?`)) return;
-            const r = await fetch(`/admin/network/queues/${id}/toggle`, {
-                method: 'PATCH', headers: {'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept':'application/json'}
+        async syncAll() {
+            if (this.syncing) return;
+            const confirmed = await Swal.fire({
+                icon: 'question',
+                title: '{{ __('Sync All Queues?') }}',
+                text: '{{ __('All unsynced queues will be pushed to their respective MikroTik routers.') }}',
+                showCancelButton: true,
+                confirmButtonColor: '#0891b2',
+                confirmButtonText: '{{ __('Sync All') }}',
+                cancelButtonText: '{{ __('Cancel') }}',
+            });
+            if (!confirmed.isConfirmed) return;
+
+            this.syncing = true;
+            try {
+                const r    = await fetch('/admin/network/queues/sync-all', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': this.csrfToken(), 'Accept': 'application/json' },
+                });
+                const data = await r.json();
+                this.showToast(data.success ? 'success' : 'error', data.message);
+                if (data.success) setTimeout(() => location.reload(), 2000);
+            } catch(e) {
+                this.showToast('error', 'Sync failed. Please try again.');
+            }
+            this.syncing = false;
+        },
+
+        async toggleQueue(id, isActive, name) {
+            const r    = await fetch(`/admin/network/queues/${id}/toggle`, {
+                method: 'PATCH',
+                headers: { 'X-CSRF-TOKEN': this.csrfToken(), 'Accept': 'application/json' },
             });
             const data = await r.json();
-            if (data.success) location.reload();
-            else alert(data.message);
+            this.showToast(data.success ? 'success' : 'error', data.message);
+            if (data.success) setTimeout(() => location.reload(), 1500);
         },
 
         async deleteQueue(id, name) {
             const confirmed = await Swal.fire({
-                icon:'warning', title:`{{ __('Delete') }} "${name}"?`,
-                text:'{{ __('This will also remove it from MikroTik if synced.') }}',
-                showCancelButton:true, confirmButtonColor:'#dc2626',
-                confirmButtonText:'{{ __('Delete') }}', cancelButtonText:'{{ __('Cancel') }}'
+                icon: 'warning',
+                title: `{{ __('Delete') }} "${name}"?`,
+                text: '{{ __('This will also remove it from MikroTik if synced.') }}',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: '{{ __('Yes, Delete') }}',
+                cancelButtonText: '{{ __('Cancel') }}',
             });
             if (!confirmed.isConfirmed) return;
-            const r = await fetch(`/admin/network/queues/${id}`, {
-                method:'DELETE', headers:{'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept':'application/json'}
+
+            const r    = await fetch(`/admin/network/queues/${id}`, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': this.csrfToken(), 'Accept': 'application/json' },
             });
             const data = await r.json();
-            if (data.success) location.reload();
-            else Swal.fire({ icon:'error', title: data.message });
+            if (data.success) {
+                this.showToast('success', data.message);
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                Swal.fire({ icon: 'error', title: data.message });
+            }
         },
 
         async runImport() {
-            this.importing = true; this.importError = ''; this.importSuccess = '';
-            const r = await fetch('/admin/network/queues/import-mikrotik', {
-                method:'POST', headers:{'Content-Type':'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept':'application/json'},
-                body: JSON.stringify({ router_id: this.importRouterId })
-            });
-            const data = await r.json();
-            if (data.success) { this.importSuccess = data.message; setTimeout(() => { this.showImport = false; location.reload(); }, 1500); }
-            else this.importError = data.message || 'Import failed.';
+            this.importing    = true;
+            this.importError  = '';
+            this.importSuccess= '';
+            try {
+                const r    = await fetch('/admin/network/queues/import-mikrotik', {
+                    method: 'POST',
+                    headers: { 'Content-Type':'application/json', 'X-CSRF-TOKEN': this.csrfToken(), 'Accept':'application/json' },
+                    body: JSON.stringify({ router_id: this.importRouterId }),
+                });
+                const data = await r.json();
+                if (data.success) {
+                    this.importSuccess = data.message;
+                    setTimeout(() => { this.showImport = false; location.reload(); }, 1500);
+                } else {
+                    this.importError = data.message || 'Import failed.';
+                }
+            } catch(e) {
+                this.importError = 'Request failed.';
+            }
             this.importing = false;
         },
-    }
-}
-
-function queueRow(id) {
-    return { id, deleted: false }
+    };
 }
 
 // In-memory table sorting
@@ -496,11 +704,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!table) return;
     table.querySelectorAll('th[data-sort]').forEach(th => {
         th.style.cursor = 'pointer';
+        const icon = document.createElement('i');
+        icon.className = 'fas fa-sort text-slate-300 ml-1 text-[9px]';
+        th.appendChild(icon);
         th.addEventListener('click', () => {
-            const col = [...th.parentNode.children].indexOf(th);
-            const tbody = table.querySelector('tbody');
-            const rows  = [...tbody.querySelectorAll('tr')].filter(r => r.cells.length > 1);
-            const asc   = th.dataset.dir !== 'asc';
+            const col  = [...th.parentNode.children].indexOf(th);
+            const tbody= table.querySelector('tbody');
+            const rows = [...tbody.querySelectorAll('tr')].filter(r => r.cells.length > 1);
+            const asc  = th.dataset.dir !== 'asc';
+            table.querySelectorAll('th[data-sort] i').forEach(i => i.className = 'fas fa-sort text-slate-300 ml-1 text-[9px]');
+            icon.className = `fas fa-sort-${asc ? 'up' : 'down'} text-cyan-600 ml-1 text-[9px]`;
             th.dataset.dir = asc ? 'asc' : 'desc';
             rows.sort((a, b) => {
                 const av = a.cells[col]?.innerText.trim() ?? '';

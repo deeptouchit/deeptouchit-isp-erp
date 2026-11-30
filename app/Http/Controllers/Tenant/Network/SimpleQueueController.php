@@ -258,6 +258,82 @@ class SimpleQueueController extends Controller
         ]);
     }
 
+    // ─── Sync All (batch push all un-synced to MikroTik) ─────────────────────
+
+    public function syncAll(Request $request)
+    {
+        $tenant = $this->getTenant();
+
+        $queues = TenantSimpleQueue::where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->with('router')
+            ->get();
+
+        if ($queues->isEmpty()) {
+            return response()->json(['success' => false, 'message' => __('No active queues to sync.')]);
+        }
+
+        $synced = $failed = 0;
+        $errors = [];
+
+        foreach ($queues as $queue) {
+            if (!$queue->router_id || !$queue->router) {
+                continue;
+            }
+
+            $upLimit   = TenantSimpleQueue::kbpsToHuman($queue->upload_limit_kbps);
+            $downLimit = TenantSimpleQueue::kbpsToHuman($queue->download_limit_kbps);
+
+            $burstLimit = $burstThreshold = $burstTime = null;
+            if ($queue->burst_limit_up_kbps > 0 || $queue->burst_limit_down_kbps > 0) {
+                $burstLimit     = TenantSimpleQueue::kbpsToHuman($queue->burst_limit_up_kbps) . '/' . TenantSimpleQueue::kbpsToHuman($queue->burst_limit_down_kbps);
+                $burstThreshold = TenantSimpleQueue::kbpsToHuman($queue->burst_threshold_up_kbps) . '/' . TenantSimpleQueue::kbpsToHuman($queue->burst_threshold_down_kbps);
+                $burstTime      = $queue->burst_time_seconds . 's/' . $queue->burst_time_seconds . 's';
+            }
+
+            $result = $this->mikrotik->pushSimpleQueue(
+                $queue->router,
+                $queue->name,
+                $queue->target,
+                $upLimit,
+                $downLimit,
+                $burstLimit,
+                $burstThreshold,
+                $burstTime,
+                $queue->priority ?? 8,
+                $queue->parent_queue ?: null,
+                $queue->comment ?: null,
+                false
+            );
+
+            if ($result['success']) {
+                $queue->update([
+                    'is_sync_mikrotik'        => true,
+                    'mikrotik_id'             => $result['mikrotik_id'] ?? $queue->mikrotik_id,
+                    'is_disabled_on_mikrotik' => false,
+                ]);
+                $synced++;
+            } else {
+                $failed++;
+                $errors[] = "{$queue->name}: {$result['message']}";
+                Log::warning("SimpleQueue syncAll failed for #{$queue->id} ({$queue->name}): " . $result['message']);
+            }
+        }
+
+        $message = __(':synced queue(s) synced to MikroTik.', ['synced' => $synced]);
+        if ($failed > 0) {
+            $message .= ' ' . __(':failed failed.', ['failed' => $failed]);
+        }
+
+        return response()->json([
+            'success' => $synced > 0,
+            'message' => $message,
+            'synced'  => $synced,
+            'failed'  => $failed,
+            'errors'  => $errors,
+        ]);
+    }
+
     // ─── Import from MikroTik ────────────────────────────────────────────────
 
     public function importFromMikrotik(Request $request)
