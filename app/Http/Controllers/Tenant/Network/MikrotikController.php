@@ -13,7 +13,6 @@ use App\Models\TenantRouter;
 use App\Services\Audit\TenantAuditService;
 use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\MikrotikApiService;
-use App\Services\Network\NetworkVaultService;
 use App\Services\Network\RadiusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -267,22 +266,6 @@ class MikrotikController extends Controller
         $tenant = $this->getTenant();
         $router = $this->findTenantRouter($id);
 
-        $bootstrapScript = NetworkVaultService::generateMikrotikBootstrapScript(
-            $tenant->slug,
-            $router->name,
-            $router->username ?: 'somitysoft_api',
-            $router->decrypted_password ?: 'API_PASSWORD',
-            $router->api_port ?: 8728,
-            $router->decrypted_radius_secret ?: null
-        );
-
-        $serverIp = $this->resolveServerPublicIp();
-        try {
-            $radiusCliScript = $router->generateMikrotikRadiusScript($serverIp);
-        } catch (\Throwable $e) {
-            $radiusCliScript = '';
-        }
-
         $pppoeBaseQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->where('router_id', $router->id)
             ->where('connection_type', 'pppoe');
@@ -320,9 +303,6 @@ class MikrotikController extends Controller
         return view('tenant.network.mikrotik_show', compact(
             'tenant',
             'router',
-            'bootstrapScript',
-            'radiusCliScript',
-            'serverIp',
             'dbCounts',
             'recentLogs',
             'terminalAllowlist'
@@ -706,73 +686,39 @@ class MikrotikController extends Controller
     }
 
     /**
-     * Fetch live overview snapshot or panel tab data from RouterOS API with safe DB audit log fallback.
+     * Fetch live overview snapshot (counts, traffic, recent logs) from RouterOS API with safe DB audit log fallback.
      */
-    public function panelData(Request $request, $id, string $panel)
+    public function overviewSnapshot(Request $request, $id)
     {
         $tenant = $this->getTenant();
         $router = $this->findTenantRouter($id);
 
-        $allowedPanels = ['overview', 'interfaces', 'sessions', 'hotspot', 'dhcp', 'firewall', 'queues', 'ip_routes', 'logs'];
-        if (! in_array($panel, $allowedPanels, true)) {
-            return response()->json(['success' => false, 'message' => __('Unsupported router panel.')], 404);
+        $snapshot = $this->apiService->getOverviewSnapshot($router, $request->query('interface'));
+        if ($snapshot['success'] ?? false) {
+            return response()->json(array_merge($snapshot, ['source' => 'router_api']));
         }
 
-        if ($panel === 'overview') {
-            $snapshot = $this->apiService->getOverviewSnapshot($router, $request->query('interface'));
-            if ($snapshot['success'] ?? false) {
-                return response()->json(array_merge($snapshot, ['source' => 'router_api']));
-            }
+        $auditLogs = NetworkAuditLog::where('tenant_id', $tenant->id)
+            ->where('device_type', 'mikrotik')
+            ->where('device_id', $router->id)
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (NetworkAuditLog $log) => [
+                'time' => $log->created_at ? $log->created_at->format('Y-m-d H:i:s') : '--',
+                'level' => $log->status === 'failed' || $log->status === 'error' ? 'error' : ($log->status === 'warning' ? 'warning' : 'info'),
+                'topics' => $log->action,
+                'message' => $log->response_summary ?: $log->action,
+            ])
+            ->values()
+            ->all();
 
-            $auditLogs = NetworkAuditLog::where('tenant_id', $tenant->id)
-                ->where('device_type', 'mikrotik')
-                ->where('device_id', $router->id)
-                ->latest('id')
-                ->limit(6)
-                ->get()
-                ->map(fn (NetworkAuditLog $log) => [
-                    'time' => $log->created_at ? $log->created_at->format('Y-m-d H:i:s') : '--',
-                    'level' => $log->status === 'failed' || $log->status === 'error' ? 'error' : ($log->status === 'warning' ? 'warning' : 'info'),
-                    'topics' => $log->action,
-                    'message' => $log->response_summary ?: $log->action,
-                ])
-                ->values()
-                ->all();
-
-            return response()->json([
-                'success' => false,
-                'source' => 'database',
-                'message' => $snapshot['message'] ?? __('RouterOS API unreachable.'),
-                'logs' => $auditLogs,
-            ]);
-        }
-
-        $result = $this->apiService->getPanelRecords($router, $panel);
-
-        if ($panel === 'logs' && ! ($result['success'] ?? false)) {
-            $auditLogs = NetworkAuditLog::where('tenant_id', $tenant->id)
-                ->where('device_type', 'mikrotik')
-                ->where('device_id', $router->id)
-                ->latest('id')
-                ->limit(50)
-                ->get()
-                ->map(fn (NetworkAuditLog $log) => [
-                    'time' => $log->created_at ? $log->created_at->format('Y-m-d H:i:s') : '--',
-                    'level' => $log->status === 'failed' || $log->status === 'error' ? 'error' : ($log->status === 'warning' ? 'warning' : 'info'),
-                    'topics' => $log->action,
-                    'message' => $log->response_summary ?: $log->action,
-                ])
-                ->values()
-                ->all();
-
-            return response()->json([
-                'success' => true,
-                'source' => 'database',
-                'data' => $auditLogs,
-            ]);
-        }
-
-        return response()->json(array_merge($result, ['source' => 'router_api']));
+        return response()->json([
+            'success' => false,
+            'source' => 'database',
+            'message' => $snapshot['message'] ?? __('RouterOS API unreachable.'),
+            'logs' => $auditLogs,
+        ]);
     }
 
     /**

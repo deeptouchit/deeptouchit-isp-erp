@@ -254,7 +254,7 @@ class TenantMikrotikTest extends TestCase
         ]);
     }
 
-    public function test_mikrotik_panel_terminal_allowlist_and_tenant_isolation(): void
+    public function test_mikrotik_overview_terminal_allowlist_and_tenant_isolation(): void
     {
         $otherTenant = Tenant::create([
             'name' => 'Another ISP',
@@ -279,17 +279,13 @@ class TenantMikrotikTest extends TestCase
             'command' => '/user/add name=evil',
         ])->assertStatus(422)->assertJson(['success' => false]);
 
-        // Unsupported panel returns 404
-        $this->getJson(route('tenant.network.mikrotik.panel', ['router' => $this->router->id, 'panel' => 'unknown']))
-            ->assertStatus(404);
-
-        // Logs panel falls back cleanly to database audit log when router API is unreachable
-        $this->getJson(route('tenant.network.mikrotik.panel', ['router' => $this->router->id, 'panel' => 'logs']))
+        // Overview snapshot falls back cleanly to database audit log when router API is unreachable
+        $this->getJson(route('tenant.network.mikrotik.overview', $this->router->id))
             ->assertStatus(200)
-            ->assertJson(['success' => true, 'source' => 'database']);
+            ->assertJson(['success' => false, 'source' => 'database']);
 
-        // Tenant isolation on new router endpoints
-        $this->getJson(route('tenant.network.mikrotik.panel', ['router' => $otherRouter->id, 'panel' => 'overview']))->assertStatus(404);
+        // Tenant isolation on router endpoints
+        $this->getJson(route('tenant.network.mikrotik.overview', $otherRouter->id))->assertStatus(404);
         $this->postJson(route('tenant.network.mikrotik.terminal', $otherRouter->id), ['command' => '/system/resource/print'])->assertStatus(404);
         $this->postJson(route('tenant.network.mikrotik.backup', $otherRouter->id))->assertStatus(404);
         $this->get(route('tenant.network.mikrotik.export-config', $otherRouter->id))->assertStatus(404);

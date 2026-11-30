@@ -2,13 +2,6 @@
 
 @section('title', ($router->name ?? __('MikroTik Gateway')) . ' - ' . __('Overview'))
 
-@push('styles')
-<style>
-    .mikrotik-tabs-scroll::-webkit-scrollbar { height: 4px; }
-    .mikrotik-tabs-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-</style>
-@endpush
-
 @section('content')
 <div class="space-y-3" x-data="mikrotikShowManager()" x-init="init()">
 
@@ -275,158 +268,8 @@
         </div>
     </div>
 
-    <!-- 3. Tab Navigation Strip -->
-    <nav aria-label="{{ __('Router Modules') }}" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-1.5 flex items-center gap-1 overflow-x-auto mikrotik-tabs-scroll">
-        @php
-            $tabs = [
-                'overview'   => ['label' => 'Overview',    'icon' => 'fa-house'],
-                'interfaces' => ['label' => 'Interfaces',  'icon' => 'fa-ethernet'],
-                'sessions'   => ['label' => 'PPPoE',       'icon' => 'fa-users'],
-                'hotspot'    => ['label' => 'Hotspot',     'icon' => 'fa-wifi'],
-                'dhcp'       => ['label' => 'DHCP',        'icon' => 'fa-network-wired'],
-                'firewall'   => ['label' => 'Firewall',    'icon' => 'fa-shield-halved'],
-                'queues'     => ['label' => 'Queues',      'icon' => 'fa-layer-group'],
-                'ip_routes'  => ['label' => 'IP / Routes', 'icon' => 'fa-route'],
-                'logs'       => ['label' => 'Logs',        'icon' => 'fa-file-lines'],
-                'settings'   => ['label' => 'Settings',    'icon' => 'fa-gear'],
-            ];
-        @endphp
-        @foreach($tabs as $key => $tab)
-            <button type="button"
-                    @click="openPanel('{{ $key }}')"
-                    :aria-pressed="panel === '{{ $key }}'"
-                    :class="panel === '{{ $key }}' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
-                    class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition cursor-pointer flex-shrink-0">
-                <i class="fas {{ $tab['icon'] }} text-[11px]"></i>
-                <span>{{ __($tab['label']) }}</span>
-            </button>
-        @endforeach
-    </nav>
-
-    <!-- 4. Dynamic Tab Panel View (Interfaces, PPPoE, Hotspot, DHCP, Firewall, Queues, IP/Routes, Logs) -->
-    <section x-show="panel !== 'overview' && panel !== 'settings'" x-cloak class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 space-y-3" aria-live="polite">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div class="flex items-center gap-2">
-                <h2 class="text-xs font-bold text-slate-800" x-text="panelTitle()"></h2>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 font-mono" x-text="filteredRows().length"></span>
-                <span x-show="panelSource" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200" x-text="panelSource === 'router_api' ? i18n.liveRouterApi : i18n.databaseRecords"></span>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <div class="relative">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
-                    <input type="text"
-                           x-model="panelSearch"
-                           placeholder="{{ __('Search records...') }}"
-                           class="h-[34px] pl-7 pr-3 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500">
-                </div>
-                <button type="button"
-                        @click="openPanel(panel, true)"
-                        :disabled="panelState === 'loading'"
-                        class="h-[34px] px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50">
-                    <i class="fas fa-rotate text-[10px]" :class="{ 'fa-spin': panelState === 'loading' }"></i>
-                    <span>{{ __('Refresh') }}</span>
-                </button>
-            </div>
-        </div>
-
-        <div x-show="panelState === 'loading'" class="py-6 text-center text-xs text-slate-500">
-            <i class="fas fa-spinner fa-spin text-indigo-500 mr-1.5"></i>
-            <span>{{ __('Fetching live data from MikroTik RouterOS...') }}</span>
-        </div>
-
-        <div x-show="panelState === 'error'" class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <i class="fas fa-circle-exclamation text-rose-600"></i>
-                <span x-text="panelError || i18n.panelLoadFailed"></span>
-            </div>
-            <button type="button" @click="openPanel(panel, true)" class="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-semibold cursor-pointer">{{ __('Retry') }}</button>
-        </div>
-
-        <div x-show="panelState === 'ready' && filteredRows().length === 0" class="py-6 text-center text-xs text-slate-500">
-            <i class="fas fa-inbox text-slate-300 text-lg block mb-1"></i>
-            <span>{{ __('No records found for this module.') }}</span>
-        </div>
-
-        <div x-show="panelState === 'ready' && filteredRows().length > 0" class="overflow-x-auto">
-            <table class="saas-table">
-                <thead>
-                    <tr>
-                        <th class="text-center w-10">#</th>
-                        <template x-for="col in panelColumns()" :key="col.key">
-                            <th class="text-center" :class="col.noSort ? 'no-sort' : ''" x-text="col.label"></th>
-                        </template>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template x-for="(row, idx) in filteredRows()" :key="idx">
-                        <tr>
-                            <td class="text-center font-mono text-slate-500 whitespace-nowrap" x-text="idx + 1"></td>
-                            <template x-for="col in panelColumns()" :key="col.key">
-                                <td class="whitespace-nowrap"
-                                    :class="col.align === 'center' ? 'text-center' : (col.align === 'right' ? 'text-right font-mono' : 'text-left')">
-                                    <template x-if="col.badge">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
-                                              :class="badgeClass(row[col.key])"
-                                              x-text="row[col.key] || '—'"></span>
-                                    </template>
-                                    <template x-if="!col.badge">
-                                        <span :class="col.mono ? 'font-mono' : ''" x-text="row[col.key] ?? '—'"></span>
-                                    </template>
-                                </td>
-                            </template>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- 5. Settings Tab View -->
-    <section x-show="panel === 'settings'" x-cloak class="space-y-3">
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-                <h2 class="text-xs font-bold text-slate-800">{{ __('Gateway Configuration & Credentials') }}</h2>
-                <p class="text-[11px] text-slate-500 mt-0.5">
-                    {{ __('Manage API port, FreeRADIUS shared secret, CoA port, and gateway activation status.') }}
-                </p>
-            </div>
-            @if(auth()->user()->hasPermission('network.configure'))
-                <a href="{{ route('tenant.network.mikrotik.edit', $router->id) }}"
-                   class="h-[34px] px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition flex-shrink-0">
-                    <i class="fas fa-pen-to-square text-[11px]"></i>
-                    <span>{{ __('Edit Router Settings') }}</span>
-                </a>
-            @endif
-        </div>
-
-        @if(auth()->user()->hasPermission('network.configure') && !empty($radiusCliScript))
-            <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <i class="fas fa-terminal text-cyan-600 text-xs"></i>
-                        <span>{{ __('FreeRADIUS Terminal Setup Script') }}</span>
-                    </span>
-                    <button type="button"
-                            @click="copyToClipboard(radiusScript, i18n.radiusTerminalScript)"
-                            class="px-2.5 py-1 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] transition inline-flex items-center gap-1 cursor-pointer">
-                        <i class="fas fa-copy text-[10px]"></i>
-                        <span>{{ __('Copy') }}</span>
-                    </button>
-                </div>
-                <div class="p-3 bg-slate-900">
-                    <pre class="text-[11px] font-mono text-cyan-200 whitespace-pre-wrap leading-relaxed overflow-y-auto max-h-48 p-2.5 bg-slate-950 rounded-lg border border-slate-800" x-text="radiusScript"></pre>
-                </div>
-                <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-                    <span>{{ __('AAA Service:') }} <strong class="text-slate-700">{{ __('PPP & Hotspot') }}</strong></span>
-                    <span>{{ __('CoA Listen:') }} <strong class="text-emerald-700">{{ __('Port') }} {{ $router->coa_port ?: 3799 }}</strong></span>
-                </div>
-            </div>
-        @endif
-    </section>
-
-    <!-- 6. Overview Main Content -->
-    <div x-show="panel === 'overview'" class="space-y-3">
+    <!-- 3. Overview Main Content -->
+    <div class="space-y-3">
 
         <!-- Middle 3-Column Row: Router Information + Traffic (Live) + Quick Actions -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
@@ -624,49 +467,44 @@
                             <span class="text-[11.5px] font-semibold text-slate-800">{{ __('Export Config') }}</span>
                         </a>
                     @else
-                        <button type="button"
-                                @click="openPanel('interfaces')"
-                                class="rounded-lg bg-indigo-50/80 hover:bg-indigo-100/90 border border-indigo-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition cursor-pointer">
-                            <i class="fas fa-ethernet text-indigo-600 text-base"></i>
-                            <span class="text-[11.5px] font-semibold text-slate-800">{{ __('Interfaces') }}</span>
-                        </button>
+                        <a href="{{ route('tenant.network.ip-pools') }}"
+                           class="rounded-lg bg-indigo-50/80 hover:bg-indigo-100/90 border border-indigo-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition">
+                            <i class="fas fa-network-wired text-indigo-600 text-base"></i>
+                            <span class="text-[11.5px] font-semibold text-slate-800">{{ __('IP Pools') }}</span>
+                        </a>
 
-                        <button type="button"
-                                @click="openPanel('ip_routes')"
-                                class="rounded-lg bg-amber-50/80 hover:bg-amber-100/90 border border-amber-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition cursor-pointer">
+                        <a href="{{ route('tenant.network.routing') }}"
+                           class="rounded-lg bg-amber-50/80 hover:bg-amber-100/90 border border-amber-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition">
                             <i class="fas fa-route text-amber-600 text-base"></i>
-                            <span class="text-[11.5px] font-semibold text-slate-800">{{ __('IP / Routes') }}</span>
-                        </button>
+                            <span class="text-[11.5px] font-semibold text-slate-800">{{ __('Routes') }}</span>
+                        </a>
 
-                        <button type="button"
-                                @click="openPanel('logs')"
-                                class="rounded-lg bg-emerald-50/80 hover:bg-emerald-100/90 border border-emerald-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition cursor-pointer">
-                            <i class="fas fa-file-lines text-emerald-600 text-base"></i>
-                            <span class="text-[11.5px] font-semibold text-slate-800">{{ __('Logs') }}</span>
-                        </button>
+                        <a href="{{ route('tenant.network.mikrotik') }}"
+                           class="rounded-lg bg-emerald-50/80 hover:bg-emerald-100/90 border border-emerald-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition">
+                            <i class="fas fa-server text-emerald-600 text-base"></i>
+                            <span class="text-[11.5px] font-semibold text-slate-800">{{ __('Routers Fleet') }}</span>
+                        </a>
                     @endif
 
-                    <button type="button"
-                            @click="openPanel('sessions')"
-                            class="rounded-lg bg-blue-50/80 hover:bg-blue-100/90 border border-blue-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition cursor-pointer">
+                    <a href="{{ route('tenant.customers.index', ['router_id' => $router->id]) }}"
+                       class="rounded-lg bg-blue-50/80 hover:bg-blue-100/90 border border-blue-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition">
                         <i class="fas fa-users text-blue-600 text-base"></i>
                         <span class="text-[11.5px] font-semibold text-slate-800">{{ __('Users (PPPoE)') }}</span>
-                    </button>
+                    </a>
 
-                    <button type="button"
-                            @click="openPanel('queues')"
-                            class="rounded-lg bg-purple-50/80 hover:bg-purple-100/90 border border-purple-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition cursor-pointer">
+                    <a href="{{ route('tenant.network.packages') }}"
+                       class="rounded-lg bg-purple-50/80 hover:bg-purple-100/90 border border-purple-100 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition">
                         <i class="fas fa-layer-group text-purple-600 text-base"></i>
                         <span class="text-[11.5px] font-semibold text-slate-800">{{ __('Queues') }}</span>
-                    </button>
+                    </a>
                 </div>
             </section>
         </div>
 
-        <!-- 7. Secondary 6-Card Operational Strip -->
+        <!-- Secondary 6-Card Operational Strip -->
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
             <!-- Interfaces -->
-            <button type="button" @click="openPanel('interfaces')" class="text-left rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs hover:border-sky-300 transition cursor-pointer">
+            <div class="rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs">
                 <div class="flex items-start gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-ethernet"></i>
@@ -682,10 +520,10 @@
                         </div>
                     </div>
                 </div>
-            </button>
+            </div>
 
             <!-- PPPoE Users -->
-            <button type="button" @click="openPanel('sessions')" class="text-left rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs hover:border-blue-300 transition cursor-pointer">
+            <div class="rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs">
                 <div class="flex items-start gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-users"></i>
@@ -700,10 +538,10 @@
                         </div>
                     </div>
                 </div>
-            </button>
+            </div>
 
             <!-- Hotspot Users -->
-            <button type="button" @click="openPanel('hotspot')" class="text-left rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs hover:border-purple-300 transition cursor-pointer">
+            <div class="rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs">
                 <div class="flex items-start gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-wifi"></i>
@@ -718,10 +556,10 @@
                         </div>
                     </div>
                 </div>
-            </button>
+            </div>
 
             <!-- Queues -->
-            <button type="button" @click="openPanel('queues')" class="text-left rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs hover:border-indigo-300 transition cursor-pointer">
+            <div class="rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs">
                 <div class="flex items-start gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-layer-group"></i>
@@ -733,10 +571,10 @@
                         <div class="text-[10.5px] text-slate-500 font-medium mt-1 truncate">{{ __('Active') }}</div>
                     </div>
                 </div>
-            </button>
+            </div>
 
             <!-- IP Addresses -->
-            <button type="button" @click="openPanel('ip_routes')" class="text-left rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs hover:border-sky-300 transition cursor-pointer">
+            <div class="rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs">
                 <div class="flex items-start gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center text-xs font-extrabold flex-shrink-0">
                         IP
@@ -749,10 +587,10 @@
                              x-text="'IPv4: ' + (counts.ipv4_count ?? '--') + '  IPv6: ' + (counts.ipv6_count ?? '--')"></div>
                     </div>
                 </div>
-            </button>
+            </div>
 
             <!-- Routes -->
-            <button type="button" @click="openPanel('ip_routes')" class="text-left rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs hover:border-indigo-300 transition cursor-pointer">
+            <div class="rounded-lg bg-white border border-slate-200/90 p-3 shadow-2xs">
                 <div class="flex items-start gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-right-left"></i>
@@ -765,7 +603,7 @@
                              x-text="'Static: ' + (counts.routes_static ?? 0) + '  Dynamic: ' + (counts.routes_dynamic ?? 0)"></div>
                     </div>
                 </div>
-            </button>
+            </div>
         </div>
 
         <!-- 8. Bottom Row: Resource Usage + Recent Log -->
@@ -840,11 +678,6 @@
                         <i class="fas fa-file-lines text-slate-500"></i>
                         <span>{{ __('Recent Log') }}</span>
                     </h2>
-                    <button type="button"
-                            @click="openPanel('logs')"
-                            class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer">
-                        {{ __('View All') }}
-                    </button>
                 </div>
 
                 <div class="mt-2.5 overflow-x-auto">
@@ -1021,15 +854,6 @@ function mikrotikShowManager() {
         terminalPingIp: '',
         terminalRunning: false,
         terminalOutput: '',
-        radiusScript: @js(auth()->user()->hasPermission('network.configure') ? $radiusCliScript : ''),
-
-        panel: 'overview',
-        panelState: 'ready',
-        panelSource: '',
-        panelError: '',
-        panelSearch: '',
-        rows: [],
-        panelRequest: 0,
 
         counts: {
             interfaces_total: null,
@@ -1073,12 +897,6 @@ function mikrotikShowManager() {
             sensorUnavailable: @js(__('Sensor telemetry unavailable')),
             collectingTraffic: @js(__('Sampling live interface traffic...')),
             trafficUnavailable: @js(__('Live traffic graph requires active RouterOS API telemetry.')),
-            liveRouterApi: @js(__('Live RouterOS API')),
-            databaseRecords: @js(__('Database Audit Log')),
-            panelLoadFailed: @js(__('Unable to load router module data.')),
-            radiusTerminalScript: @js(__('FreeRADIUS Terminal Script')),
-            copiedToClipboard: @js(__('copied to clipboard!')),
-            copyFailed: @js(__('Could not copy to clipboard.')),
             telemetrySynced: @js(__('Live telemetry synchronized successfully!')),
             routerUnreachableApi: @js(__('Router unreachable via API.')),
             routerProbeFailed: @js(__('Router probe failed.')),
@@ -1268,7 +1086,7 @@ function mikrotikShowManager() {
 
         fetchOverviewSnapshot: async function() {
             try {
-                var url = @js(route('tenant.network.mikrotik.panel', ['router' => $router->id, 'panel' => 'overview']));
+                var url = @js(route('tenant.network.mikrotik.overview', $router->id));
                 if (this.trafficInterface) {
                     url += '?interface=' + encodeURIComponent(this.trafficInterface);
                 }
@@ -1348,147 +1166,6 @@ function mikrotikShowManager() {
             }
         },
 
-        openPanel: async function(panelName) {
-            var requestId = ++this.panelRequest;
-            this.panel = panelName;
-            this.panelSearch = '';
-            this.panelError = '';
-            this.panelSource = '';
-            this.rows = [];
-
-            if (panelName === 'overview' || panelName === 'settings') {
-                return;
-            }
-
-            this.panelState = 'loading';
-            try {
-                var base = @js(route('tenant.network.mikrotik.panel', ['router' => $router->id, 'panel' => '__PANEL__']));
-                var url = base.replace('__PANEL__', encodeURIComponent(panelName));
-                var response = await fetch(url, { headers: { Accept: 'application/json' } });
-                var result = await response.json();
-                if (!response.ok || !result.success || !Array.isArray(result.data)) {
-                    throw new Error(result.message || this.i18n.panelLoadFailed);
-                }
-                if (requestId === this.panelRequest) {
-                    this.rows = result.data;
-                    this.panelSource = result.source || 'router_api';
-                    this.panelState = 'ready';
-                }
-            } catch (err) {
-                if (requestId === this.panelRequest) {
-                    this.panelError = err.message || this.i18n.panelLoadFailed;
-                    this.panelState = 'error';
-                }
-            }
-        },
-
-        panelTitle: function() {
-            var map = {
-                interfaces: @js(__('Interfaces')),
-                sessions: @js(__('Active PPPoE Sessions')),
-                hotspot: @js(__('Active Hotspot Users')),
-                dhcp: @js(__('DHCP Server Leases')),
-                firewall: @js(__('Firewall Filter Rules')),
-                queues: @js(__('Simple Bandwidth Queues')),
-                ip_routes: @js(__('IP Addresses & Routes')),
-                logs: @js(__('Router System Logs')),
-            };
-            return map[this.panel] || this.panel;
-        },
-
-        panelColumns: function() {
-            var schemas = {
-                interfaces: [
-                    { key: 'name', label: @js(__('Name')), align: 'left', mono: true },
-                    { key: 'type', label: @js(__('Type')), align: 'center' },
-                    { key: 'mac_address', label: @js(__('MAC Address')), align: 'center', mono: true },
-                    { key: 'mtu', label: @js(__('MTU')), align: 'center', mono: true },
-                    { key: 'rx_bytes', label: @js(__('RX')), align: 'right', mono: true },
-                    { key: 'tx_bytes', label: @js(__('TX')), align: 'right', mono: true },
-                    { key: 'status', label: @js(__('Status')), align: 'center', badge: true, noSort: true },
-                ],
-                sessions: [
-                    { key: 'name', label: @js(__('Username')), align: 'left', mono: true },
-                    { key: 'service', label: @js(__('Service')), align: 'center' },
-                    { key: 'address', label: @js(__('IP Address')), align: 'center', mono: true },
-                    { key: 'caller_id', label: @js(__('Caller ID / MAC')), align: 'center', mono: true },
-                    { key: 'uptime', label: @js(__('Uptime')), align: 'center', mono: true },
-                    { key: 'status', label: @js(__('Status')), align: 'center', badge: true, noSort: true },
-                ],
-                hotspot: [
-                    { key: 'user', label: @js(__('User')), align: 'left', mono: true },
-                    { key: 'address', label: @js(__('IP Address')), align: 'center', mono: true },
-                    { key: 'mac_address', label: @js(__('MAC Address')), align: 'center', mono: true },
-                    { key: 'uptime', label: @js(__('Uptime')), align: 'center', mono: true },
-                    { key: 'rx_tx', label: @js(__('Traffic (In / Out)')), align: 'right', mono: true },
-                    { key: 'status', label: @js(__('Status')), align: 'center', badge: true, noSort: true },
-                ],
-                dhcp: [
-                    { key: 'address', label: @js(__('IP Address')), align: 'center', mono: true },
-                    { key: 'mac_address', label: @js(__('MAC Address')), align: 'center', mono: true },
-                    { key: 'host_name', label: @js(__('Host / Comment')), align: 'left' },
-                    { key: 'server', label: @js(__('Server')), align: 'center' },
-                    { key: 'expires_after', label: @js(__('Expires')), align: 'center', mono: true },
-                    { key: 'status', label: @js(__('Status')), align: 'center', badge: true, noSort: true },
-                ],
-                firewall: [
-                    { key: 'chain', label: @js(__('Chain')), align: 'center', mono: true },
-                    { key: 'action', label: @js(__('Action')), align: 'center', mono: true },
-                    { key: 'protocol', label: @js(__('Protocol')), align: 'center' },
-                    { key: 'src_dst', label: @js(__('Source -> Dest')), align: 'left', mono: true },
-                    { key: 'comment', label: @js(__('Comment')), align: 'left' },
-                    { key: 'status', label: @js(__('Status')), align: 'center', badge: true, noSort: true },
-                ],
-                queues: [
-                    { key: 'name', label: @js(__('Queue Name')), align: 'left', mono: true },
-                    { key: 'target', label: @js(__('Target')), align: 'center', mono: true },
-                    { key: 'max_limit', label: @js(__('Max Limit')), align: 'center', mono: true },
-                    { key: 'rate', label: @js(__('Current Rate')), align: 'right', mono: true },
-                    { key: 'bytes', label: @js(__('Bytes')), align: 'right', mono: true },
-                    { key: 'status', label: @js(__('Status')), align: 'center', badge: true, noSort: true },
-                ],
-                ip_routes: [
-                    { key: 'kind', label: @js(__('Type')), align: 'center' },
-                    { key: 'target', label: @js(__('Address / Destination')), align: 'left', mono: true },
-                    { key: 'gateway', label: @js(__('Network / Gateway')), align: 'center', mono: true },
-                    { key: 'interface', label: @js(__('Interface / Table')), align: 'center', mono: true },
-                    { key: 'comment', label: @js(__('Comment')), align: 'left' },
-                    { key: 'status', label: @js(__('Status')), align: 'center', badge: true, noSort: true },
-                ],
-                logs: [
-                    { key: 'time', label: @js(__('Time')), align: 'center', mono: true },
-                    { key: 'level', label: @js(__('Level')), align: 'center', badge: true, noSort: true },
-                    { key: 'topics', label: @js(__('Topics')), align: 'center', mono: true },
-                    { key: 'message', label: @js(__('Message')), align: 'left' },
-                ],
-            };
-            return schemas[this.panel] || [];
-        },
-
-        filteredRows: function() {
-            if (!this.panelSearch.trim()) return this.rows;
-            var q = this.panelSearch.trim().toLowerCase();
-            return this.rows.filter(function(row) {
-                return Object.values(row).some(function(val) {
-                    return String(val ?? '').toLowerCase().includes(q);
-                });
-            });
-        },
-
-        badgeClass: function(val) {
-            var v = String(val || '').toLowerCase();
-            if (['online', 'up', 'active', 'bound', 'info'].includes(v)) {
-                return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-            }
-            if (['warning'].includes(v)) {
-                return 'bg-amber-50 text-amber-700 border border-amber-200';
-            }
-            if (['down', 'offline', 'error', 'inactive'].includes(v)) {
-                return 'bg-rose-50 text-rose-700 border border-rose-200';
-            }
-            return 'bg-slate-100 text-slate-600 border border-slate-200';
-        },
-
         logLevelBadge: function(level) {
             if (level === 'error') return 'bg-rose-50 text-rose-700 border border-rose-200';
             if (level === 'warning') return 'bg-amber-50 text-amber-700 border border-amber-200';
@@ -1554,16 +1231,6 @@ function mikrotikShowManager() {
             setTimeout(function() {
                 self.toast.show = false;
             }, 3200);
-        },
-
-        copyToClipboard: function(text, label) {
-            if (!text) return;
-            var self = this;
-            navigator.clipboard.writeText(text).then(function() {
-                self.showToast((label || 'Script') + ' ' + self.i18n.copiedToClipboard, 'success');
-            }).catch(function() {
-                self.showToast(self.i18n.copyFailed, 'error');
-            });
         },
 
         confirmPowerAction: function(actionUrl, title, warning, confirmBtn, sendingTitle, doneTitle, failTitle) {
