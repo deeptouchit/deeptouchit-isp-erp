@@ -297,7 +297,7 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Router') }} <span class="text-rose-500">*</span></label>
-                        <select x-model="form.router_id" required
+                        <select x-model="form.router_id" @change="loadQueueTypes()" required
                                 class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('Select Router') }}</option>
                             @foreach($routers as $r)
@@ -314,20 +314,60 @@
                     <p class="text-[11px] text-slate-400 mt-0.5">{{ __('Pool subnet (10.10.0.0/16) or single IP (192.168.1.5/32)') }}</p>
                 </div>
 
+                {{-- Queue Type (from MikroTik) → auto-fills speed --}}
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Upload Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
-                        <input type="number" x-model="form.upload_limit_kbps" min="0" required placeholder="10240"
-                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">
+                            {{ __('Upload Queue Type') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <div x-show="queueTypesLoading" class="h-9 flex items-center px-3 text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg">
+                            <i class="fas fa-spinner fa-spin mr-1.5 text-cyan-500"></i> {{ __('Loading…') }}
+                        </div>
+                        <select x-show="!queueTypesLoading" x-cloak
+                                x-model="form.queue_type_up"
+                                @change="applyQueueType('up')"
+                                required
+                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">{{ __('— select type —') }}</option>
+                            <template x-for="qt in queueTypes" :key="qt.name">
+                                <option :value="qt.name" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
+                            </template>
+                        </select>
                         <p class="text-[11px] text-slate-400 mt-0.5"
-                           x-text="form.upload_limit_kbps > 0 ? kbpsToHuman(form.upload_limit_kbps) + ' — ' + form.upload_limit_kbps + ' Kbps' : '{{ __('e.g. 10240 = 10M, 51200 = 50M') }}'"></p>
+                           x-text="form.upload_limit_kbps > 0 ? '→ ' + kbpsToHuman(form.upload_limit_kbps) + ' (' + form.upload_limit_kbps + ' Kbps)' : '{{ __('Select router first') }}'"></p>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Download Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
-                        <input type="number" x-model="form.download_limit_kbps" min="0" required placeholder="51200"
-                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">
+                            {{ __('Download Queue Type') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <div x-show="queueTypesLoading" class="h-9 flex items-center px-3 text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg">
+                            <i class="fas fa-spinner fa-spin mr-1.5 text-cyan-500"></i> {{ __('Loading…') }}
+                        </div>
+                        <select x-show="!queueTypesLoading" x-cloak
+                                x-model="form.queue_type_down"
+                                @change="applyQueueType('down')"
+                                required
+                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">{{ __('— select type —') }}</option>
+                            <template x-for="qt in queueTypes" :key="qt.name">
+                                <option :value="qt.name" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
+                            </template>
+                        </select>
                         <p class="text-[11px] text-slate-400 mt-0.5"
-                           x-text="form.download_limit_kbps > 0 ? kbpsToHuman(form.download_limit_kbps) + ' — ' + form.download_limit_kbps + ' Kbps' : '{{ __('e.g. 51200 = 50M, 102400 = 100M') }}'"></p>
+                           x-text="form.download_limit_kbps > 0 ? '→ ' + kbpsToHuman(form.download_limit_kbps) + ' (' + form.download_limit_kbps + ' Kbps)' : '{{ __('Select router first') }}'"></p>
+                    </div>
+                </div>
+                {{-- Manual override Kbps (editable fallback) --}}
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] text-slate-500 mb-1">{{ __('Upload Limit (Kbps)') }} <span class="text-rose-400 text-[10px]">{{ __('manual override') }}</span></label>
+                        <input type="number" x-model="form.upload_limit_kbps" min="0" required placeholder="10240"
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-400 focus:outline-hidden transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-500 mb-1">{{ __('Download Limit (Kbps)') }} <span class="text-rose-400 text-[10px]">{{ __('manual override') }}</span></label>
+                        <input type="number" x-model="form.download_limit_kbps" min="0" required placeholder="51200"
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-400 focus:outline-hidden transition">
                     </div>
                 </div>
 
@@ -467,6 +507,8 @@ function queueManager() {
         saving:        false,
         syncing:       false,
         importing:     false,
+        queueTypes:    [],
+        queueTypesLoading: false,
         importRouterId:'',
         formError:     '',
         formSuccess:   '',
@@ -554,7 +596,9 @@ function queueManager() {
                 upload_limit_kbps:0, download_limit_kbps:0,
                 burst_limit_up_kbps:0, burst_limit_down_kbps:0,
                 burst_threshold_up_kbps:0, burst_threshold_down_kbps:0,
-                burst_time_seconds:0, priority:8, parent_queue:'', comment:'' };
+                burst_time_seconds:0, priority:8, parent_queue:'', comment:'',
+                queue_type_up:'', queue_type_down:'' };
+            this.queueTypes = [];
             this.showModal = true;
         },
 
@@ -562,6 +606,8 @@ function queueManager() {
             this.editingId   = queue.id;
             this.formError   = '';
             this.formSuccess = '';
+            // Parse saved queue_type string "pcq-up/pcq-down" into two halves
+            const qParts = String(queue.queue_type ?? '').split('/');
             this.form = {
                 name:                     queue.name ?? '',
                 router_id:                queue.router_id ?? '',
@@ -577,15 +623,20 @@ function queueManager() {
                 priority:                 queue.priority ?? 8,
                 parent_queue:             queue.parent_queue ?? '',
                 comment:                  queue.comment ?? '',
+                queue_type_up:            (qParts[0] ?? '').trim(),
+                queue_type_down:          (qParts[1] ?? '').trim(),
             };
+            // Load queue types from MikroTik then pre-select saved values
+            this.loadQueueTypes();
             this.showModal = true;
         },
 
         async loadQueueTypes() {
-            const selectedUpload = this.form.queue_type_up;
+            const selectedUpload   = this.form.queue_type_up;
             const selectedDownload = this.form.queue_type_down;
             this.queueTypes = [];
             if (!this.form.router_id) return;
+            this.queueTypesLoading = true;
             try {
                 const response = await fetch(`/admin/network/queues/queue-types/${this.form.router_id}`, {
                     headers: { 'Accept': 'application/json' }
@@ -593,18 +644,23 @@ function queueManager() {
                 const data = await response.json();
                 if (data.success) {
                     this.queueTypes = data.queue_types || [];
+                    // Ensure saved values appear even if MikroTik list differs
                     this.ensureSelectedQueueTypes(selectedUpload, selectedDownload);
                     await this.$nextTick();
-                    this.form.queue_type_up = this.matchQueueType(selectedUpload);
-                    this.form.queue_type_down = this.matchQueueType(selectedDownload);
+                    // Pre-select the saved queue types (case-insensitive match)
+                    this.form.queue_type_up   = this.matchQueueType(selectedUpload)   || selectedUpload;
+                    this.form.queue_type_down = this.matchQueueType(selectedDownload) || selectedDownload;
                 } else {
                     this.ensureSelectedQueueTypes(selectedUpload, selectedDownload);
-                    this.formError = data.message || '{{ __('Unable to load Queue Types from MikroTik.') }}';
+                    this.form.queue_type_up   = selectedUpload;
+                    this.form.queue_type_down = selectedDownload;
                 }
             } catch (error) {
                 this.ensureSelectedQueueTypes(selectedUpload, selectedDownload);
-                this.formError = '{{ __('Unable to load Queue Types from MikroTik.') }}';
+                this.form.queue_type_up   = selectedUpload;
+                this.form.queue_type_down = selectedDownload;
             }
+            this.queueTypesLoading = false;
         },
 
         ensureSelectedQueueTypes(upload, download) {
@@ -647,6 +703,12 @@ function queueManager() {
             this.saving      = true;
             this.formError   = '';
             this.formSuccess = '';
+            // Build queue_type from selected up/down types
+            if (this.form.queue_type_up && this.form.queue_type_down) {
+                this.form.queue_type = `${this.form.queue_type_up}/${this.form.queue_type_down}`;
+            } else {
+                this.form.queue_type = this.form.queue_type_up || this.form.queue_type_down || null;
+            }
             const url    = this.editingId ? `/admin/network/queues/${this.editingId}` : `/admin/network/queues`;
             const method = this.editingId ? 'PUT' : 'POST';
             try {
