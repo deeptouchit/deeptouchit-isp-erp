@@ -113,6 +113,7 @@ Route::middleware(['web'])->group(function () {
             Route::post('/mikrotik/{router}/reboot', [MikrotikController::class, 'reboot'])->middleware(['permission:network.routers', 'permission:network.reboot', 'throttle:3,1,mikrotik_reboot'])->name('mikrotik.reboot');
             Route::post('/mikrotik/{router}/shutdown', [MikrotikController::class, 'shutdown'])->middleware(['permission:network.routers', 'permission:network.reboot', 'throttle:3,1,mikrotik_shutdown'])->name('mikrotik.shutdown');
             Route::patch('/mikrotik/{router}/toggle-status', [MikrotikController::class, 'toggleStatus'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('mikrotik.toggle-status');
+            Route::get('/mikrotik/{router}/traffic-stream', [MikrotikController::class, 'trafficStream'])->middleware(['permission:network.routers', 'throttle:20,1'])->name('mikrotik.traffic-stream');
             Route::get('/mikrotik/{router}/telemetry', [MikrotikController::class, 'telemetry'])->middleware('permission:network.routers')->name('mikrotik.telemetry');
             Route::get('/mikrotik/{router}/overview', [MikrotikController::class, 'overviewSnapshot'])->middleware('permission:network.routers')->name('mikrotik.overview');
             Route::post('/mikrotik/{router}/terminal', [MikrotikController::class, 'terminal'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:20,1,mikrotik_terminal'])->name('mikrotik.terminal');

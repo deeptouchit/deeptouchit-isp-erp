@@ -348,7 +348,6 @@
 
                     <div class="flex items-center gap-2">
                         <select x-model="trafficInterface"
-                                @change="trafficSeries = []; pollTelemetry(false)"
                                 aria-label="{{ __('Select Interface') }}"
                                 class="h-[30px] px-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-indigo-500">
                             <template x-if="trafficInterfaces.length === 0">
@@ -918,6 +917,8 @@ function mikrotikShowManager() {
         },
 
         init: function() {
+            this.$watch('trafficInterface', () => { this.trafficSeries = []; this.openTrafficStream(); });
+            this.$watch('autoRefresh', () => this.openTrafficStream());
             if (this.status !== 'disabled') {
                 this.fetchOverviewSnapshot();
                 if (this.autoRefresh) {
@@ -927,6 +928,20 @@ function mikrotikShowManager() {
             }
         },
 
+        trafficSource: null,
+        openTrafficStream() {
+            this.trafficSource?.close();
+            if (!this.autoRefresh || !this.trafficInterface) return;
+            const url = new URL(@js(route('tenant.network.mikrotik.traffic-stream', $router->id)));
+            url.searchParams.set('interface', this.trafficInterface);
+            const source = new EventSource(url);
+            this.trafficSource = source;
+            source.onmessage = event => this.pushTrafficPoint(...JSON.parse(event.data));
+        },
+        destroy() {
+            this.trafficSource?.close();
+            clearInterval(this.pollInterval);
+        },
         formatStatusLabel: function(st) {
             if (st === 'online') return this.i18n.online;
             if (st === 'disabled') return this.i18n.disabled;
@@ -1122,9 +1137,6 @@ function mikrotikShowManager() {
             this.isPolling = true;
             try {
                 var url = @js(route('tenant.network.mikrotik.telemetry', $router->id));
-                if (this.trafficInterface) {
-                    url += '?traffic_interface=' + encodeURIComponent(this.trafficInterface);
-                }
                 var response = await fetch(url, { headers: { Accept: 'application/json' } });
                 var data = await response.json();
                 if (data.success) {

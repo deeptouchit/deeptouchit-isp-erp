@@ -701,6 +701,29 @@ class MikrotikApiService
     /**
      * Get real-time live traffic metrics for a specific interface (WAN, LAN, Trunk, VLAN).
      */
+    public function trafficSamples(TenantRouter $router, string $interface): \Generator
+    {
+        try {
+            if (!$this->connectRouter($router)) {
+                return;
+            }
+            $this->writeCommand('/interface/monitor-traffic', ['=interface='.$interface, '=interval=1s']);
+            $until = microtime(true) + 20;
+            while (!connection_aborted() && microtime(true) < $until) {
+                $reply = $this->readSentence();
+                $row = $reply['!re'] ?? null;
+                if (!$row) {
+                    break;
+                }
+                if (is_numeric($row['rx-bits-per-second'] ?? null) && is_numeric($row['tx-bits-per-second'] ?? null)) {
+                    yield [(int) $row['rx-bits-per-second'], (int) $row['tx-bits-per-second'], now()->format('H:i:s')];
+                }
+            }
+        } finally {
+            $this->disconnect();
+        }
+    }
+
     public function getInterfaceTraffic(TenantRouter $router, string $interfaceName): array
     {
         $password = $router->decrypted_password ?: '';

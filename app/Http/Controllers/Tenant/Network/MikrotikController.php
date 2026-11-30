@@ -618,6 +618,23 @@ class MikrotikController extends Controller
     /**
      * Real-time live telemetry stream for router deep-dive dashboard.
      */
+    public function trafficStream(Request $request, $id)
+    {
+        $router = $this->findTenantRouter($id);
+        abort_unless($router->is_active && $router->connection_type !== 'radius', 409);
+        $interface = $request->validate(['interface' => ['required', 'string', 'max:128', 'regex:/^[^\r\n\x00]+$/u']])['interface'];
+
+        return response()->stream(function () use ($router, $interface) {
+            foreach ($this->apiService->trafficSamples($router, $interface) as $sample) {
+                echo 'data: '.json_encode($sample)."\n\n";
+                if (ob_get_level()) {
+                    ob_flush();
+                }
+                flush();
+            }
+        }, 200, ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-store', 'X-Accel-Buffering' => 'no']);
+    }
+
     public function telemetry($id)
     {
         $router = $this->findTenantRouter($id);
