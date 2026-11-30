@@ -320,6 +320,9 @@
                         <select x-model="form.queue_type_up" @change="applyQueueType('up')" :disabled="!queueTypes.length" required
                                 class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('Select from MikroTik Queue Types') }}</option>
+                            <template x-if="form.queue_type_up && !queueTypes.some(type => String(type.name || '').toLowerCase() === String(form.queue_type_up).toLowerCase())">
+                                <option :value="form.queue_type_up" x-text="form.queue_type_up"></option>
+                            </template>
                             <template x-for="type in queueTypes" :key="'up-' + type.name">
                                 <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
                             </template>
@@ -332,6 +335,9 @@
                         <select x-model="form.queue_type_down" @change="applyQueueType('down')" :disabled="!queueTypes.length" required
                                 class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('Select from MikroTik Queue Types') }}</option>
+                            <template x-if="form.queue_type_down && !queueTypes.some(type => String(type.name || '').toLowerCase() === String(form.queue_type_down).toLowerCase())">
+                                <option :value="form.queue_type_down" x-text="form.queue_type_down"></option>
+                            </template>
                             <template x-for="type in queueTypes" :key="'down-' + type.name">
                                 <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
                             </template>
