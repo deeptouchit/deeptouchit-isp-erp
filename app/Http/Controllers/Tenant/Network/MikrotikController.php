@@ -419,6 +419,9 @@ class MikrotikController extends Controller
 
         $router->save();
 
+        $tenant = $this->getTenant();
+        $this->radiusService->syncNasClients($tenant);
+
         $jsonMessage = $router->is_active
             ? __("Router ':name' is now enabled.", ['name' => $router->name])
             : __("Router ':name' is now disabled.", ['name' => $router->name]);
