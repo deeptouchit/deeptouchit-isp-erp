@@ -55,11 +55,17 @@ class OnuController extends Controller
             } elseif ($status === 'unknown') {
                 $query->where('status', 'unknown');
             } elseif ($status === 'good') {
-                $query->where('status', 'online')->where('rx_power_dbm', '!=', 0)->where('rx_power_dbm', '>=', config('onu.signal.good_min_dbm'));
+                $query->where('status', 'online')
+                    ->where(fn ($q) => $q->where('optical_observed_at', '>=', now()->subHours(24))->orWhereNull('optical_observed_at'))
+                    ->where('rx_power_dbm', '!=', 0)->where('rx_power_dbm', '>=', config('onu.signal.good_min_dbm'));
             } elseif ($status === 'warning') {
-                $query->where('status', 'online')->where('rx_power_dbm', '>=', config('onu.signal.warning_min_dbm'))->where('rx_power_dbm', '<', config('onu.signal.good_min_dbm'));
+                $query->where('status', 'online')
+                    ->where(fn ($q) => $q->where('optical_observed_at', '>=', now()->subHours(24))->orWhereNull('optical_observed_at'))
+                    ->where('rx_power_dbm', '>=', config('onu.signal.warning_min_dbm'))->where('rx_power_dbm', '<', config('onu.signal.good_min_dbm'));
             } elseif ($status === 'critical') {
-                $query->where('status', 'online')->where('rx_power_dbm', '<', config('onu.signal.warning_min_dbm'));
+                $query->where('status', 'online')
+                    ->where(fn ($q) => $q->where('optical_observed_at', '>=', now()->subHours(24))->orWhereNull('optical_observed_at'))
+                    ->where('rx_power_dbm', '<', config('onu.signal.warning_min_dbm'));
             }
         }
 
@@ -273,6 +279,18 @@ class OnuController extends Controller
             'bandwidth_profile' => 'nullable|string|max:100',
         ]);
 
+        // Create persistent operation record for atomic/reconcilable tracking
+        $operation = \App\Models\TenantOnuOperation::create([
+            'tenant_id' => $tenant->id,
+            'olt_id' => $onu->olt_id,
+            'onu_id' => $onu->id,
+            'actor_id' => Auth::id(),
+            'operation_uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'operation_type' => 'configure',
+            'state' => 'pending',
+            'started_at' => now(),
+        ]);
+
         // Push configuration changes to the OLT device
         $oltResult = ['success' => false, 'pushed_to_olt' => false];
         $validated = array_filter($validated, fn ($value, $key) => $onu->getAttribute($key) != $value, ARRAY_FILTER_USE_BOTH);
@@ -281,7 +299,13 @@ class OnuController extends Controller
         }
         $this->audit($request, $onu, 'ONU_CONFIGURE', (bool) $oltResult['success']);
         if (!$oltResult['success']) {
-            return response()->json(['success' => false, 'message' => __('Device changes were not confirmed. Refresh device data before trying again.')], 422);
+            $operation->update([
+                'state' => 'failed',
+                'command_results' => $oltResult['commands'] ?? null,
+                'error_message' => $oltResult['message'] ?? __('Device changes were not confirmed.'),
+                'completed_at' => now(),
+            ]);
+            return response()->json(['success' => false, 'operation_uuid' => $operation->operation_uuid, 'message' => __('Device changes were not confirmed. Refresh device data before trying again.')], 422);
         }
         $saved = $validated;
         foreach (['name', 'desc'] as $field) {
@@ -291,6 +315,12 @@ class OnuController extends Controller
             }
         }
         $onu->update($saved);
+        $operation->update([
+            'state' => 'applied',
+            'command_results' => $oltResult['commands'] ?? null,
+            'verification_result' => ['pushed_to_olt' => (bool) ($oltResult['pushed_to_olt'] ?? false), 'verified_at' => now()->toIso8601String()],
+            'completed_at' => now(),
+        ]);
 
         $onu->unsetRelations();
         $onu->append(['signal_quality', 'display_router_mac']);
