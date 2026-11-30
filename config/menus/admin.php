@@ -83,7 +83,7 @@ return [
         'color'       => 'blue',
         'active'      => ['tenant.network*'],
         'permissions' => ['network.routers', 'network.radius', 'network.packages', 'network.olts_onus', 'network.ip_pools'],
-        'keywords'    => 'network mikrotik olt onu ont ip pools vlans routing map',
+        'keywords'    => 'network mikrotik olt onu ont ip pools vlans map',
         'children'    => [
             ['title' => 'MikroTik Routers',  'route' => 'tenant.network.mikrotik', 'active' => ['tenant.network.mikrotik*'], 'keywords' => 'mikrotik routers gateway ros rb pppoe queues'],
             ['title' => 'NAS & RADIUS',      'route' => 'tenant.network.nas',      'active' => ['tenant.network.nas*'],      'keywords' => 'nas network access servers radius aaa coa bras gateway'],
@@ -93,7 +93,6 @@ return [
             ['title' => 'IP Pools',          'route' => 'tenant.network.ip-pools', 'active' => ['tenant.network.ip-pools*'], 'keywords' => 'ip pools subnets ipv4 ipv6 cgnat dhcp'],
             ['title' => 'Simple Queues',     'route' => 'tenant.network.queues',   'active' => ['tenant.network.queues*'],   'keywords' => 'simple queues bandwidth qos rate limit mikrotik iig bdix'],
             ['title' => 'VLANs',             'route' => 'tenant.network.vlans',    'active' => ['tenant.network.vlans*'],    'keywords' => 'vlans 802.1q trunk access qinq broadcast'],
-            ['title' => 'Routing & BGP',     'route' => 'tenant.network.routing',  'active' => ['tenant.network.routing*'],  'keywords' => 'networks routing bgp ospf static gateway transit'],
             ['title' => 'Network Map',       'route' => 'tenant.network.map',      'active' => ['tenant.network.map*'],      'keywords' => 'network map topology gis fiber pop location'],
         ],
     ],

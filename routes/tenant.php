@@ -13,7 +13,6 @@ use App\Http\Controllers\Tenant\Network\OltController;
 use App\Http\Controllers\Tenant\Network\OnuController;
 use App\Http\Controllers\Tenant\Network\IpPoolController;
 use App\Http\Controllers\Tenant\Network\VlanController;
-use App\Http\Controllers\Tenant\Network\RoutingController;
 use App\Http\Controllers\Tenant\Network\NetworkMapController;
 use App\Http\Controllers\Tenant\Reseller\ResellerDirectoryController;
 use App\Http\Controllers\Tenant\Reseller\ResellerSubscriptionController;
@@ -197,16 +196,6 @@ Route::middleware(['web'])->group(function () {
             Route::delete('/vlans/{vlan}', [VlanController::class, 'destroy'])->middleware('permission:network.routers')->middleware('permission:network.delete')->name('vlans.destroy');
             Route::patch('/vlans/{vlan}/toggle-status', [VlanController::class, 'toggleStatus'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('vlans.toggle-status');
             Route::post('/vlans/{vlan}/sync', [VlanController::class, 'syncMikrotik'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('vlans.sync');
-            Route::get('/routing', [RoutingController::class, 'index'])->middleware('permission:network.ip_pools')->name('routing');
-            Route::get('/routing/create', [RoutingController::class, 'create'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('routing.create');
-            Route::post('/routing', [RoutingController::class, 'store'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('routing.store');
-            Route::post('/routing/import-mikrotik', [RoutingController::class, 'importFromMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('routing.import-mikrotik');
-            Route::get('/routing/{route}/edit', [RoutingController::class, 'edit'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('routing.edit');
-            Route::get('/routing/{route}', [RoutingController::class, 'show'])->middleware('permission:network.ip_pools')->name('routing.show');
-            Route::put('/routing/{route}', [RoutingController::class, 'update'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('routing.update');
-            Route::delete('/routing/{route}', [RoutingController::class, 'destroy'])->middleware('permission:network.ip_pools')->middleware('permission:network.delete')->name('routing.destroy');
-            Route::patch('/routing/{route}/toggle-status', [RoutingController::class, 'toggleStatus'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('routing.toggle-status');
-            Route::post('/routing/{route}/sync', [RoutingController::class, 'syncMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('routing.sync');
             Route::get('/map', [NetworkMapController::class, 'index'])->middleware('permission:network.olts_onus')->name('map');
         });
 
