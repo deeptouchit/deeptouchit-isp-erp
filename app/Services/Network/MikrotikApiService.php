@@ -1587,7 +1587,7 @@ class MikrotikApiService
     public function pullRoutes(TenantRouter $router, bool $staticOnly = true): array
     {
         $password = $router->decrypted_password ?: "";
-        if (!$this->connect($router->ip_address, $router->api_port ?: 8728, $router->username ?: "admin", $password, (bool) $router->use_ssl, 4)) {
+        if (!$this->connect($router->ip_address, $router->api_port ?: 8728, $router->username ?: "admin", $password, (bool) $router->use_ssl, 15)) {
             return [
                 "success" => false,
                 "message" => "Router connection failed: " . ($this->getLastError() ?: "Timeout or invalid credentials"),
@@ -1595,7 +1595,9 @@ class MikrotikApiService
             ];
         }
 
-        $this->writeCommand("/ip/route/print");
+        $this->writeCommand("/ip/route/print", [
+            "=.proplist=dst-address,gateway,immediate-gw,interface,distance,routing-table,routing-mark,type,comment,disabled,active,dynamic,connect,bgp,ospf",
+        ]);
         $results = $this->readAll();
         $this->disconnect();
 
