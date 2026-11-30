@@ -7864,5 +7864,21 @@
     "Yes, Shutdown Router": "হ্যাঁ, রাউটার শাটডাউন করুন",
     "Sending Shutdown Signal...": "শাটডাউন সিগন্যাল পাঠানো হচ্ছে...",
     "Shutdown Initiated!": "শাটডাউন শুরু হয়েছে!",
-    "Shutdown Failed": "শাটডাউন ব্যর্থ হয়েছে"
+    "Shutdown Failed": "শাটডাউন ব্যর্থ হয়েছে",
+    "Download FreeRADIUS clients.conf": "FreeRADIUS clients.conf ডাউনলোড করুন",
+    "Search NAS clients": "NAS ক্লায়েন্ট খুঁজুন",
+    "Filter by Fleet Router": "রাউটার অনুযায়ী ফিল্টার",
+    "Filter by Platform": "প্ল্যাটফর্ম অনুযায়ী ফিল্টার",
+    "Rows per page": "প্রতি পৃষ্ঠায় সারি",
+    "NAS Actions": "NAS অ্যাকশন",
+    "Disable NAS Client": "NAS ক্লায়েন্ট নিষ্ক্রিয় করুন",
+    "Enable NAS Client": "NAS ক্লায়েন্ট সক্রিয় করুন",
+    "Edit NAS Client": "NAS ক্লায়েন্ট সম্পাদনা",
+    "Delete NAS Client": "NAS ক্লায়েন্ট মুছুন",
+    "Disable NAS Client?": "NAS ক্লায়েন্ট নিষ্ক্রিয় করবেন?",
+    "Disabling this NAS client removes it from the active FreeRADIUS clients list.": "এই NAS ক্লায়েন্ট নিষ্ক্রিয় করলে এটি সক্রিয় FreeRADIUS তালিকা থেকে সরে যাবে।",
+    "Yes, Disable": "হ্যাঁ, নিষ্ক্রিয় করুন",
+    "Deleting NAS Client...": "NAS ক্লায়েন্ট মুছে ফেলা হচ্ছে...",
+    "Failed to delete NAS client.": "NAS ক্লায়েন্ট মুছে ফেলা যায়নি।",
+    "Rate limit exceeded. Please wait a moment before retrying.": "অনুরোধের সীমা অতিক্রম করেছে। কিছুক্ষণ পর আবার চেষ্টা করুন।"
 }

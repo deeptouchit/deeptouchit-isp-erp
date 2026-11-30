@@ -49,7 +49,6 @@ class NasController extends Controller
         $tenant = $this->getTenant();
         $request->validate([
             'search' => 'nullable|string|max:150', 'router_id' => 'nullable|integer',
-            'sort' => 'nullable|string|max:32', 'direction' => 'nullable|in:asc,desc',
             'active' => 'nullable|in:1,0,active,disabled', 'type' => 'nullable|string|max:30',
             'per_page' => 'nullable|integer|in:10,20,50,100',
         ]);
@@ -85,29 +84,7 @@ class NasController extends Controller
         }
 
         $perPage = (int)$request->input('per_page', 20);
-
-        // Dynamic Column Sorting
-        $allowedSorts = [
-            'id' => 'id',
-            'shortname' => 'shortname',
-            'nasname' => 'nasname',
-            'type' => 'type',
-            'auth_port' => 'ports',
-            'coa_port' => 'coa_port',
-            'status' => 'is_active',
-            'created_at' => 'created_at',
-        ];
-
-        $sortBy = $request->input('sort', 'id');
-        $direction = strtolower($request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
-
-        if (array_key_exists($sortBy, $allowedSorts)) {
-            $query->orderBy($allowedSorts[$sortBy], $direction);
-        } else {
-            $query->latest('id');
-        }
-
-        $nasList = $query->paginate($perPage)->withQueryString();
+        $nasList = $query->latest('id')->paginate($perPage)->withQueryString();
 
         // Executive Metrics
         $totalNas = TenantNas::where('tenant_id', $tenant->id)->count();
@@ -285,7 +262,7 @@ class NasController extends Controller
     /**
      * Remove a NAS client.
      */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $nas = $this->findTenantNas($id);
         $name = $nas->shortname;
@@ -300,8 +277,12 @@ class NasController extends Controller
             return $nas;
         });
 
-        return redirect()->route('tenant.network.nas')
-            ->with('success', __("NAS Client ':name' removed from RADIUS database.", ['name' => $name]));
+        $message = __("NAS Client ':name' removed from RADIUS database.", ['name' => $name]);
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $message]);
+        }
+
+        return redirect()->route('tenant.network.nas')->with('success', $message);
     }
 
     /**

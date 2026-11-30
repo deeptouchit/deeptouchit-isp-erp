@@ -37,7 +37,8 @@
 <div class="space-y-3" 
      x-data="nasManager()"
      @scroll.window="activeMenuNas = null" 
-     @resize.window="activeMenuNas = null">
+     @resize.window="activeMenuNas = null"
+     @keydown.escape.window="activeMenuNas = null; showDetailsModal = false">
 
     <!-- Toast Notification -->
     <div x-show="toast.show" 
@@ -76,22 +77,31 @@
 
         <div class="flex items-center gap-1.5 flex-wrap">
             @if(auth()->user()->hasPermission('network.radius_export'))
-                <a href="{{ route('tenant.network.nas.config') }}" class="h-[34px] px-3 inline-flex items-center rounded-lg border text-xs">clients.conf</a>
+                <a href="{{ route('tenant.network.nas.config') }}"
+                   class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/90 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5 cursor-pointer"
+                   title="{{ __('Download FreeRADIUS clients.conf') }}">
+                    <i class="fas fa-file-arrow-down text-violet-600 text-[11px]"></i>
+                    <span>{{ __('clients.conf') }}</span>
+                </a>
             @endif
 
-            <a href="{{ route('tenant.network.mikrotik') }}" 
-               class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
-               title="{{ __('MikroTik Routers') }}">
-                <i class="fas fa-server text-cyan-600 text-[11px]"></i>
-                <span>{{ __('Routers') }}</span>
-            </a>
+            @if(auth()->user()->hasPermission('network.routers'))
+                <a href="{{ route('tenant.network.mikrotik') }}"
+                   class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition inline-flex items-center gap-1 cursor-pointer"
+                   title="{{ __('MikroTik Routers') }}">
+                    <i class="fas fa-server text-cyan-600 text-[11px]"></i>
+                    <span>{{ __('Routers') }}</span>
+                </a>
+            @endif
 
-            <!-- Dedicated Add Page -->
-            <a href="{{ route('tenant.network.nas.create') }}"
-               class="h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-plus text-[10px]"></i>
-                <span>{{ __('+ Add NAS Gateway') }}</span>
-            </a>
+            @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
+                <!-- Dedicated Add Page -->
+                <a href="{{ route('tenant.network.nas.create') }}"
+                   class="h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    <i class="fas fa-plus text-[10px]"></i>
+                    <span>{{ __('+ Add NAS Gateway') }}</span>
+                </a>
+            @endif
         </div>
     </div>
 
@@ -180,6 +190,7 @@
                     <input type="text" 
                            name="search" 
                            x-model="searchQuery"
+                           aria-label="{{ __('Search NAS clients') }}"
                            placeholder="{{ __('Search identifier, host IP, description...') }}" 
                            class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
                     <button type="button" 
@@ -194,6 +205,7 @@
                 <!-- Linked MikroTik Router Filter -->
                 <div class="w-full md:w-52 flex-shrink-0">
                     <select name="router_id" 
+                            aria-label="{{ __('Filter by Fleet Router') }}"
                             onchange="this.form.submit()" 
                             class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="">{{ __('All Fleet Routers') }}</option>
@@ -208,6 +220,7 @@
                 <!-- Vendor / Platform Filter -->
                 <div class="w-full md:w-44 flex-shrink-0">
                     <select name="type" 
+                            aria-label="{{ __('Filter by Platform') }}"
                             onchange="this.form.submit()" 
                             class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="">{{ __('All Platforms') }}</option>
@@ -224,6 +237,7 @@
                 <div class="w-full md:w-28 flex-shrink-0">
                     @php $perPageVal = (int)request('per_page', 20); @endphp
                     <select name="per_page" 
+                            aria-label="{{ __('Rows per page') }}"
                             onchange="this.form.submit()" 
                             class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="10" {{ $perPageVal === 10 ? 'selected' : '' }}>10 / {{ __('page') }}</option>
@@ -236,6 +250,8 @@
                 <!-- More Filters Toggle Button -->
                 <button type="button" 
                         @click="showMoreFilters = !showMoreFilters"
+                        :aria-expanded="showMoreFilters ? 'true' : 'false'"
+                        aria-controls="nas-more-filters"
                         class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
                         :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 border-cyan-200 text-cyan-700' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'">
                     <i class="fas fa-sliders text-[11px]"></i>
@@ -267,8 +283,9 @@
             </div>
 
             <!-- Row 2: Secondary Filters Drawer -->
-            <div x-show="showMoreFilters" 
-                 x-cloak 
+            <div id="nas-more-filters"
+                 x-show="showMoreFilters"
+                 x-cloak
                  x-transition:enter="transition ease-out duration-150"
                  x-transition:enter-start="opacity-0 -translate-y-1"
                  x-transition:enter-end="opacity-100 translate-y-0"
@@ -276,8 +293,9 @@
                 
                 <!-- Status Filter -->
                 <div class="w-full sm:w-48 flex-shrink-0">
-                    <label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('Gateway State') }}</label>
-                    <select name="active" 
+                    <label for="nas-active-filter" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('Gateway State') }}</label>
+                    <select id="nas-active-filter"
+                            name="active"
                             onchange="this.form.submit()" 
                             class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="">{{ __('All States') }}</option>
@@ -291,7 +309,7 @@
 
     <!-- 4. Master Compact Table (Strict Minimal Core Columns - AGENTS.md Rule 2.D) -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" @scroll.passive="activeMenuNas = null">
             <table class="saas-table">
                 <thead>
                     <tr>
@@ -381,6 +399,8 @@
                             <!-- 7. Action (3-Dot Floating Trigger) -->
                             <td class="text-center">
                                 <button type="button" 
+                                        aria-label="{{ __('NAS Actions') }}"
+                                        :aria-expanded="activeMenuNas?.id === {{ $nas->id }} ? 'true' : 'false'"
                                         @click="toggleMenu({{ json_encode([
                                             'id' => $nas->id,
                                             'shortname' => $nas->shortname,
@@ -395,7 +415,7 @@
                                             'is_active' => (bool)$nas->is_active,
                                             'description' => $nas->description ?? '',
                                         ]) }}, $event)"
-                                        class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition cursor-pointer">
+                                        class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center transition cursor-pointer">
                                     <i class="fas fa-ellipsis-v text-[10px]"></i>
                                 </button>
                             </td>
@@ -409,11 +429,13 @@
                                     </div>
                                     <span class="text-xs font-semibold text-slate-700">{{ __('No FreeRADIUS Gateways Found') }}</span>
                                     <p class="text-[11px] text-slate-400 max-w-sm">{{ __('No NAS clients match your filter criteria or no gateways have been configured yet.') }}</p>
+                                    @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
                                     <a href="{{ route('tenant.network.nas.create') }}" 
                                        class="mt-2 h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                                         <i class="fas fa-plus text-xs"></i>
                                         <span>{{ __('Register NAS Gateway') }}</span>
                                     </a>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -458,12 +480,12 @@
         @if(auth()->user()->hasPermission('network.radius_diagnose'))
         <button type="button" 
                 @click="testCoaFromMenu()" 
-                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
-            <i class="fas fa-bolt w-4 text-purple-600 text-[11px]"></i>
+                :disabled="isTestingCoa"
+                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer disabled:opacity-50">
+            <i class="fas w-4 text-[11px]" :class="isTestingCoa ? 'fa-spinner fa-spin text-purple-600' : 'fa-bolt text-purple-600'"></i>
             <span>{{ __('Test CoA Socket') }}</span>
         </button>
         @endif
-
 
         <button type="button" 
                 @click="copyToClipboard(activeMenuNas?.nasname || '', i18n.nasIpAddress)" 
@@ -472,30 +494,34 @@
             <span>{{ __('Copy Host IP') }}</span>
         </button>
 
+        @if(($radiusAllowed && auth()->user()->hasPermission('network.configure')) || auth()->user()->hasPermission('network.delete'))
         <div class="border-t border-slate-100 my-0.5"></div>
+        @endif
 
         @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
         <button type="button" 
                 @click="toggleStatusFromMenu()" 
-                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+                :disabled="isTogglingStatus"
+                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer disabled:opacity-50">
             <i class="fas w-4 text-center text-[11px]" 
                :class="activeMenuNas?.is_active ? 'fa-toggle-on text-emerald-600' : 'fa-toggle-off text-slate-400'"></i>
-            <span x-text="activeMenuNas?.is_active ? i18n.disableGateway : i18n.enableGateway"></span>
+            <span x-text="activeMenuNas?.is_active ? i18n.disableNasClient : i18n.enableNasClient"></span>
         </button>
 
-        <a :href="'/admin/network/nas/' + activeMenuNas?.id + '/edit'" 
+        <a :href="editNasUrl(activeMenuNas?.id)"
            class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
             <i class="fas fa-pen-to-square w-4 text-amber-500 text-[11px]"></i>
-            <span>{{ __('Edit Gateway') }}</span>
+            <span>{{ __('Edit NAS Client') }}</span>
         </a>
-
         @endif
+
         @if(auth()->user()->hasPermission('network.delete'))
         <button type="button" 
                 @click="deleteFromMenu()" 
-                class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
+                :disabled="isDeleting"
+                class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer disabled:opacity-50">
             <i class="fas fa-trash-can w-4 text-rose-400 text-[11px]"></i>
-            <span>{{ __('Delete Gateway') }}</span>
+            <span>{{ __('Delete NAS Client') }}</span>
         </button>
         @endif
     </div>
@@ -503,6 +529,9 @@
     <!-- MODAL 1: VIEW NAS DETAILS MODAL (Rule 3) -->
     <div x-show="showDetailsModal" 
          x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-label="{{ __('NAS Gateway Details') }}"
          class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
         <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-150"
              @click.away="showDetailsModal = false">
@@ -556,7 +585,11 @@
                         </div>
                         <div class="flex items-center justify-between" x-show="viewNas?.router_name">
                             <span class="text-slate-500">{{ __('Linked Fleet Router:') }}</span>
-                            <span class="font-semibold text-indigo-700" x-text="viewNas?.router_name"></span>
+                            <a :href="routerShowUrl(viewNas?.router_id)"
+                               class="font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1">
+                                <span x-text="viewNas?.router_name"></span>
+                                <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -572,18 +605,19 @@
                     @if(auth()->user()->hasPermission('network.radius_diagnose'))
                     <button type="button"
                             @click="triggerCoaTest(viewNas?.id)" 
-                            class="h-[34px] px-3 bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-bolt text-xs"></i>
+                            :disabled="isTestingCoa"
+                            class="h-[34px] px-3 bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                        <i class="fas text-xs" :class="isTestingCoa ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
                         <span>{{ __('Test CoA Socket') }}</span>
                     </button>
                     @endif
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 ml-auto">
                         @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
-                        <a :href="'/admin/network/nas/' + viewNas?.id + '/edit'" 
+                        <a :href="editNasUrl(viewNas?.id)"
                            class="h-[34px] px-3.5 bg-amber-500 hover:bg-amber-600 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                             <i class="fas fa-pen-to-square text-xs"></i>
-                            <span>{{ __('Edit Gateway') }}</span>
+                            <span>{{ __('Edit NAS Client') }}</span>
                         </a>
                         @endif
 
@@ -615,12 +649,15 @@ function nasManager() {
         },
         showDetailsModal: false,
         viewNas: null,
+        isTestingCoa: false,
+        isTogglingStatus: false,
+        isDeleting: false,
         nasList: @json($nasCollection),
 
         i18n: {
             nasIpAddress: @js(__('NAS IP Address')),
-            disableGateway: @js(__('Disable Gateway')),
-            enableGateway: @js(__('Enable Gateway')),
+            disableNasClient: @js(__('Disable NAS Client')),
+            enableNasClient: @js(__('Enable NAS Client')),
             nasDetailsTitle: @js(__('NAS Gateway Details')),
             hostLabel: @js(__('Host')),
             statusActive: @js(__('ACTIVE')),
@@ -630,15 +667,31 @@ function nasManager() {
             coaResponseTitle: @js(__('CoA Socket Response')),
             coaNoAckFallback: @js(__('No ACK received from NAS on port 3799')),
             coaNetworkError: @js(__('Network error testing CoA socket.')),
+            disableConfirmTitle: @js(__('Disable NAS Client?')),
+            disableConfirmText: @js(__('Disabling this NAS client removes it from the active FreeRADIUS clients list.')),
+            disableConfirmBtn: @js(__('Yes, Disable')),
             statusUpdateFailed: @js(__('Failed to update NAS status.')),
             statusUpdateNetworkError: @js(__('Network error while updating NAS status.')),
             deleteTitle: @js(__('Delete NAS Gateway?')),
             deleteConfirmPrefix: @js(__('Are you sure you want to delete NAS client')),
             deleteConfirmBtn: @js(__('Yes, Delete Gateway')),
+            deletingNas: @js(__('Deleting NAS Client...')),
+            deleteFailed: @js(__('Failed to delete NAS client.')),
+            rateLimitExceeded: @js(__('Rate limit exceeded. Please wait a moment before retrying.')),
             cancelBtn: @js(__('Cancel')),
             copiedDefault: @js(__('Copied')),
             copiedSuffix: @js(__('copied to clipboard!')),
             copyFailed: @js(__('Failed to copy to clipboard.')),
+        },
+
+        editNasUrl(nasId) {
+            if (!nasId) return '#';
+            return @js(route('tenant.network.nas.edit', '__NAS_ID__')).replace('__NAS_ID__', encodeURIComponent(nasId));
+        },
+
+        routerShowUrl(routerId) {
+            if (!routerId) return '#';
+            return @js(route('tenant.network.mikrotik.show', '__ROUTER_ID__')).replace('__ROUTER_ID__', encodeURIComponent(routerId));
         },
 
         openDetailsModal(nasId) {
@@ -685,18 +738,25 @@ function nasManager() {
         },
 
         async triggerCoaTest(nasId) {
+            if (!nasId || this.isTestingCoa) return;
+            this.isTestingCoa = true;
             try {
                 this.showToast(this.i18n.sendingCoaToast, 'info');
-                const res = await fetch(`/admin/network/nas/${nasId}/test-coa`, {
+                const url = @js(route('tenant.network.nas.test-coa', '__NAS_ID__')).replace('__NAS_ID__', encodeURIComponent(nasId));
+                const res = await fetch(url, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'X-CSRF-TOKEN': @js(csrf_token()),
                         'Accept': 'application/json'
                     }
                 });
-                const data = await res.json();
-                if (data.success) {
+                if (res.status === 429) {
+                    this.showToast(this.i18n.rateLimitExceeded, 'error');
+                    return;
+                }
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
                     Swal.fire({
                         icon: 'success',
                         title: this.i18n.coaCompletedTitle,
@@ -713,30 +773,59 @@ function nasManager() {
                 }
             } catch (e) {
                 this.showToast(this.i18n.coaNetworkError, 'error');
+            } finally {
+                this.isTestingCoa = false;
             }
         },
 
         toggleStatusFromMenu() {
-            if (!this.activeMenuNas) return;
+            if (!this.activeMenuNas || this.isTogglingStatus) return;
             const nasId = this.activeMenuNas.id;
             const desiredState = !this.activeMenuNas.is_active;
             this.activeMenuNas = null;
+
+            if (!desiredState && typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: this.i18n.disableConfirmTitle,
+                    text: this.i18n.disableConfirmText,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d97706',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: this.i18n.disableConfirmBtn,
+                    cancelButtonText: this.i18n.cancelBtn,
+                    reverseButtons: true,
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        this.toggleNasStatus(nasId, desiredState);
+                    }
+                });
+                return;
+            }
+
             this.toggleNasStatus(nasId, desiredState);
         },
 
         async toggleNasStatus(nasId, desiredState) {
+            if (this.isTogglingStatus) return;
+            this.isTogglingStatus = true;
             try {
-                const res = await fetch(`/admin/network/nas/${nasId}/toggle-status`, {
+                const url = @js(route('tenant.network.nas.toggle-status', '__NAS_ID__')).replace('__NAS_ID__', encodeURIComponent(nasId));
+                const res = await fetch(url, {
                     method: 'PATCH',
                     body: JSON.stringify({ is_active: desiredState }),
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'X-CSRF-TOKEN': @js(csrf_token()),
                         'Accept': 'application/json'
                     }
                 });
-                const data = await res.json();
-                if (data.success) {
+                if (res.status === 429) {
+                    this.showToast(this.i18n.rateLimitExceeded, 'error');
+                    return;
+                }
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
                     this.showToast(data.message, data.is_active ? 'success' : 'info');
                     setTimeout(() => window.location.reload(), 400);
                 } else {
@@ -744,11 +833,13 @@ function nasManager() {
                 }
             } catch (e) {
                 this.showToast(this.i18n.statusUpdateNetworkError, 'error');
+            } finally {
+                this.isTogglingStatus = false;
             }
         },
 
         deleteFromMenu() {
-            if (!this.activeMenuNas) return;
+            if (!this.activeMenuNas || this.isDeleting) return;
             const nasId = this.activeMenuNas.id;
             const nasName = this.activeMenuNas.shortname;
             this.activeMenuNas = null;
@@ -756,6 +847,7 @@ function nasManager() {
         },
 
         confirmDeleteNas(nasId, nasName) {
+            if (this.isDeleting) return;
             this.activeMenuNas = null;
             Swal.fire({
                 title: this.i18n.deleteTitle,
@@ -765,20 +857,51 @@ function nasManager() {
                 confirmButtonColor: '#e11d48',
                 cancelButtonColor: '#64748b',
                 confirmButtonText: this.i18n.deleteConfirmBtn,
-                cancelButtonText: this.i18n.cancelBtn
+                cancelButtonText: this.i18n.cancelBtn,
+                reverseButtons: true,
             }).then((result) => {
                 if (result.isConfirmed) {
-                    const form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = `/admin/network/nas/${nasId}`;
-                    form.innerHTML = `
-                        <input type="hidden" name="_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="_method" value="DELETE">
-                    `;
-                    document.body.appendChild(form);
-                    form.submit();
+                    this.executeDeleteNas(nasId);
                 }
             });
+        },
+
+        async executeDeleteNas(nasId) {
+            if (this.isDeleting) return;
+            this.isDeleting = true;
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ title: this.i18n.deletingNas, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            }
+            try {
+                const url = @js(route('tenant.network.nas.destroy', '__NAS_ID__')).replace('__NAS_ID__', encodeURIComponent(nasId));
+                const res = await fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': @js(csrf_token()),
+                        'Accept': 'application/json'
+                    }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: data.message, timer: 1600, showConfirmButton: false });
+                    } else {
+                        this.showToast(data.message, 'success');
+                    }
+                    setTimeout(() => window.location.reload(), 600);
+                } else {
+                    const errMsg = data.errors?.nas?.[0] || data.message || this.i18n.deleteFailed;
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'error', title: this.i18n.deleteFailed, text: errMsg, confirmButtonColor: '#e11d48' });
+                    } else {
+                        this.showToast(errMsg, 'error');
+                    }
+                }
+            } catch (e) {
+                this.showToast(this.i18n.deleteFailed, 'error');
+            } finally {
+                this.isDeleting = false;
+            }
         },
 
         showToast(message, type = 'success') {
@@ -797,20 +920,30 @@ function nasManager() {
             if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(text).then(() => {
                     this.showToast(`${lbl} ${this.i18n.copiedSuffix}`, 'success');
+                }).catch(() => {
+                    this.fallbackCopy(text, lbl);
                 });
             } else {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                try {
-                    document.execCommand('copy');
+                this.fallbackCopy(text, lbl);
+            }
+        },
+
+        fallbackCopy(text, lbl) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                if (document.execCommand('copy')) {
                     this.showToast(`${lbl} ${this.i18n.copiedSuffix}`, 'success');
-                } catch (e) {
-                    alert(this.i18n.copyFailed);
+                } else {
+                    this.showToast(this.i18n.copyFailed, 'error');
                 }
+            } catch (e) {
+                this.showToast(this.i18n.copyFailed, 'error');
+            } finally {
                 document.body.removeChild(ta);
             }
         }

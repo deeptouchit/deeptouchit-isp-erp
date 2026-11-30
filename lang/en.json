@@ -7868,5 +7868,21 @@
     "Yes, Shutdown Router": "Yes, Shutdown Router",
     "Sending Shutdown Signal...": "Sending Shutdown Signal...",
     "Shutdown Initiated!": "Shutdown Initiated!",
-    "Shutdown Failed": "Shutdown Failed"
+    "Shutdown Failed": "Shutdown Failed",
+    "Download FreeRADIUS clients.conf": "Download FreeRADIUS clients.conf",
+    "Search NAS clients": "Search NAS clients",
+    "Filter by Fleet Router": "Filter by Fleet Router",
+    "Filter by Platform": "Filter by Platform",
+    "Rows per page": "Rows per page",
+    "NAS Actions": "NAS Actions",
+    "Disable NAS Client": "Disable NAS Client",
+    "Enable NAS Client": "Enable NAS Client",
+    "Edit NAS Client": "Edit NAS Client",
+    "Delete NAS Client": "Delete NAS Client",
+    "Disable NAS Client?": "Disable NAS Client?",
+    "Disabling this NAS client removes it from the active FreeRADIUS clients list.": "Disabling this NAS client removes it from the active FreeRADIUS clients list.",
+    "Yes, Disable": "Yes, Disable",
+    "Deleting NAS Client...": "Deleting NAS Client...",
+    "Failed to delete NAS client.": "Failed to delete NAS client.",
+    "Rate limit exceeded. Please wait a moment before retrying.": "Rate limit exceeded. Please wait a moment before retrying."
 }

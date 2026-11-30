@@ -414,4 +414,42 @@ class TenantNasTest extends TestCase
         $response->assertRedirect(route('tenant.network.nas'));
         $this->assertDatabaseMissing('tenant_nas', ['id' => $nas->id]);
     }
+
+    public function test_nas_index_hides_unauthorized_action_buttons_and_supports_json_delete_guards(): void
+    {
+        $nas = TenantNas::create([
+            'tenant_id' => $this->tenant->id,
+            'nasname' => $this->router->ip_address,
+            'shortname' => 'LINKED-NAS',
+            'type' => 'mikrotik',
+            'ports' => 1812,
+            'secret' => 'linked_secret_123',
+            'coa_port' => 3799,
+            'is_active' => true,
+        ]);
+
+        // Deleting a NAS linked to an active RADIUS/Hybrid router returns 422 JSON validation error
+        $this->actingAs($this->tenantAdmin)
+            ->deleteJson(route('tenant.network.nas.destroy', $nas->id))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('nas');
+
+        // Read-only role should not see Add / Export / Diagnose / Edit / Delete action controls
+        \App\Models\TenantRole::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'nas_viewer',
+            'display_name' => 'NAS Viewer',
+            'permissions' => ['network.radius'],
+            'status' => 'active',
+        ]);
+        $this->tenantAdmin->update(['role' => 'nas_viewer']);
+
+        $page = $this->actingAs($this->tenantAdmin)->get(route('tenant.network.nas'));
+        $page->assertOk();
+        $page->assertDontSee(route('tenant.network.nas.create'));
+        $page->assertDontSee(route('tenant.network.nas.config'));
+        $page->assertDontSee(__('Test CoA Socket'));
+        $page->assertDontSee(__('Edit NAS Client'));
+        $page->assertDontSee(__('Delete NAS Client'));
+    }
 }
