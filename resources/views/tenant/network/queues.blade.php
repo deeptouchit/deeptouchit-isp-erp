@@ -259,36 +259,34 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            <div class="relative inline-block" x-data="{ open: false }">
-                                <button @click.stop="open = !open"
-                                        @keydown.escape.window="open = false"
+                            <div class="inline-block">
+                                <button @click.stop="toggleActionMenu({{ $queue->toJson() }}, $event)"
                                         class="w-7 h-7 rounded flex items-center justify-center hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition cursor-pointer">
                                     <i class="fas fa-ellipsis-v text-xs"></i>
                                 </button>
-                                <div x-show="open"
-                                     @click.outside="open = false"
-                                     x-cloak
-                                     class="absolute right-0 z-50 mt-1 w-48 bg-white rounded-xl border border-slate-200 shadow-lg py-1 text-xs"
-                                     style="min-width:170px">
-                                    <button @click="open=false; openEditModal({{ $queue->toJson() }})"
+                                <!-- The action menu is rendered once as a fixed overlay below the table. -->
+                                <template x-if="false">
+                                    <div>
+                                    <button @click="openEditModal({{ $queue->toJson() }})"
                                             class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 cursor-pointer">
                                         <i class="fas fa-edit w-4 text-slate-400"></i> {{ __('Edit') }}
                                     </button>
-                                    <button @click="open=false; syncQueue({{ $queue->id }}, '{{ addslashes($queue->name) }}')"
+                                    <button @click="syncQueue({{ $queue->id }}, '{{ addslashes($queue->name) }}')"
                                             class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-cyan-50 text-cyan-700 cursor-pointer">
                                         <i class="fas fa-sync w-4 text-cyan-400"></i> {{ __('Sync to MikroTik') }}
                                     </button>
-                                    <button @click="open=false; toggleQueue({{ $queue->id }}, {{ $queue->is_active ? 'true' : 'false' }}, '{{ addslashes($queue->name) }}')"
+                                    <button @click="toggleQueue({{ $queue->id }}, {{ $queue->is_active ? 'true' : 'false' }}, '{{ addslashes($queue->name) }}')"
                                             class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-slate-50 cursor-pointer {{ $queue->is_active ? 'text-orange-700' : 'text-emerald-700' }}">
                                         <i class="fas fa-{{ $queue->is_active ? 'ban' : 'check-circle' }} w-4"></i>
                                         {{ $queue->is_active ? __('Disable') : __('Enable') }}
                                     </button>
                                     <div class="border-t border-slate-100 my-1"></div>
-                                    <button @click="open=false; deleteQueue({{ $queue->id }}, '{{ addslashes($queue->name) }}')"
+                                    <button @click="deleteQueue({{ $queue->id }}, '{{ addslashes($queue->name) }}')"
                                             class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 cursor-pointer">
                                         <i class="fas fa-trash w-4"></i> {{ __('Delete') }}
                                     </button>
-                                </div>
+                                </div></div>
+                                </template>
                             </div>
                         </td>
                     </tr>
@@ -307,6 +305,25 @@
         @if($queues->hasPages())
         <div class="px-4 py-3 border-t border-slate-100">{{ $queues->links() }}</div>
         @endif
+    </div>
+
+    <div x-show="activeMenu" x-cloak @click.outside="activeMenu = null"
+         class="fixed z-[60] w-48 bg-white rounded-lg border border-slate-200 shadow-xl py-1 text-xs"
+         :style="`top: ${activeMenu?.top || 0}px; left: ${activeMenu?.left || 0}px`">
+        <button @click="const queue = activeMenu.queue; activeMenu = null; openEditModal(queue)" class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 cursor-pointer">
+            <i class="fas fa-edit w-4 text-slate-400"></i> {{ __('Edit') }}
+        </button>
+        <button @click="const queue = activeMenu.queue; activeMenu = null; syncQueue(queue.id, queue.name)" class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-cyan-50 text-cyan-700 cursor-pointer">
+            <i class="fas fa-sync w-4 text-cyan-400"></i> {{ __('Sync to MikroTik') }}
+        </button>
+        <button @click="const queue = activeMenu.queue; activeMenu = null; toggleQueue(queue.id, queue.is_active, queue.name)" class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 cursor-pointer">
+            <i class="fas fa-toggle-on w-4"></i>
+            <span x-text="activeMenu?.queue?.is_active ? '{{ __('Disable') }}' : '{{ __('Enable') }}'"></span>
+        </button>
+        <div class="border-t border-slate-100 my-1"></div>
+        <button @click="const queue = activeMenu.queue; activeMenu = null; deleteQueue(queue.id, queue.name)" class="flex items-center gap-2 w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 cursor-pointer">
+            <i class="fas fa-trash w-4"></i> {{ __('Delete') }}
+        </button>
     </div>
 
     {{-- ── Create / Edit Modal ─────────────────────────────────────────────── --}}
@@ -525,6 +542,19 @@ function queueManager() {
             queue_type_up: '', queue_type_down: '',
         },
         queueTypes: [],
+
+        toggleActionMenu(queue, event) {
+            if (this.activeMenu?.queue?.id === queue.id) {
+                this.activeMenu = null;
+                return;
+            }
+            const rect = event.currentTarget.getBoundingClientRect();
+            const menuWidth = 192;
+            const menuHeight = 170;
+            const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+            const top = rect.bottom + menuHeight > window.innerHeight ? rect.top - menuHeight - 4 : rect.bottom + 4;
+            this.activeMenu = { queue, top: Math.max(8, top), left };
+        },
 
         showToast(type, message) {
             this.toast = { show: true, type, message };
