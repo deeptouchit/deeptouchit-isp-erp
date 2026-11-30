@@ -1376,7 +1376,7 @@ class OltApiService
                 'onumgmt?form=online&t=' . now()->timestamp,
                 'onu_status?form=table&t=' . now()->timestamp,
             ];
-            if ($reportedOnlineCount === null) {
+            if ($stateResponse === null) {
                 foreach ($stateEndpoints as $stateEndpoint) {
                     $candidate = $this->getHsgqEndpoint($ip, $port, $username, $password, $stateEndpoint);
                     $candidateRows = is_array($candidate) && is_array($candidate['data'] ?? null)

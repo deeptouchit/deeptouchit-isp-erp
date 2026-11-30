@@ -510,7 +510,7 @@
                                     <span>{{ $onu->mac_address ?: '--' }}</span>
                                     @if($onu->mac_address)
                                         <button type="button"
-                                                @click="copyToClipboard('{{ $onu->mac_address }}', i18n.onuMac)"
+                                                @click="copyToClipboard({{ \Illuminate\Support\Js::from($onu->mac_address) }}, i18n.onuMac)"
                                                 class="text-slate-400 hover:text-cyan-600 text-[10px] cursor-pointer"
                                                 title="{{ __('Copy ONU MAC') }}">
                                             <i class="fas fa-copy"></i>
@@ -525,7 +525,7 @@
                                     <span class="inline-flex items-center gap-1 flex-nowrap whitespace-nowrap text-slate-800">
                                         <span>{{ $routerMacDisplay }}</span>
                                         <button type="button"
-                                                @click="copyToClipboard('{{ $routerMacDisplay }}', i18n.routerMac)"
+                                                @click="copyToClipboard({{ \Illuminate\Support\Js::from($routerMacDisplay) }}, i18n.routerMac)"
                                                 class="text-slate-400 hover:text-cyan-600 text-[10px] cursor-pointer"
                                                 title="{{ __('Copy Router MAC') }}">
                                             <i class="fas fa-copy"></i>

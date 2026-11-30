@@ -444,16 +444,37 @@ class OnuController extends Controller
         }
 
         $validated = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
             'ids.*' => ['integer', 'distinct'],
         ]);
 
-        $query = TenantOnu::where('tenant_id', $tenant->id)
-            ->whereIn('id', $validated['ids'])
-            ->where('status', '!=', 'online');
+        $deleted = \Illuminate\Support\Facades\DB::transaction(function () use ($tenant, $validated, $request) {
+            $query = TenantOnu::where('tenant_id', $tenant->id)
+                ->whereIn('id', $validated['ids'])
+                ->where('status', '!=', 'online')
+                ->whereNull('customer_id');
 
-        $deleted = $query->count();
-        $query->delete();
+            $deletedIds = $query->pluck('id')->all();
+            $count = count($deletedIds);
+
+            if ($count > 0) {
+                TenantOnu::where('tenant_id', $tenant->id)->whereIn('id', $deletedIds)->delete();
+
+                \App\Models\TenantActivityLog::create([
+                    'tenant_id' => $tenant->id,
+                    'actor_type' => \App\Models\User::class,
+                    'actor_id' => Auth::id(),
+                    'actor_name' => Auth::user()?->name,
+                    'event_type' => 'onu.bulk_delete_offline',
+                    'description' => "Bulk deleted {$count} unlinked offline/stale ONU records",
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'metadata' => ['deleted_ids' => $deletedIds, 'count' => $count],
+                ]);
+            }
+
+            return $count;
+        });
 
         return response()->json([
             'success' => true,
