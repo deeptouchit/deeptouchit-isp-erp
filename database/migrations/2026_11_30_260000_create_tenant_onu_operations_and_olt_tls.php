@@ -31,7 +31,7 @@ return new class extends Migration
 
         if (Schema::hasTable('tenant_olts') && !Schema::hasColumn('tenant_olts', 'verify_tls')) {
             Schema::table('tenant_olts', function (Blueprint $table): void {
-                $table->boolean('verify_tls')->default(false)->after('api_port');
+                $table->boolean('verify_tls')->default(false);
             });
         }
     }
