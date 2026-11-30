@@ -575,6 +575,8 @@ function queueManager() {
         },
 
         async loadQueueTypes() {
+            const selectedUpload = this.form.queue_type_up;
+            const selectedDownload = this.form.queue_type_down;
             this.queueTypes = [];
             if (!this.form.router_id) return;
             try {
@@ -582,7 +584,13 @@ function queueManager() {
                     headers: { 'Accept': 'application/json' }
                 });
                 const data = await response.json();
-                if (data.success) this.queueTypes = data.queue_types || [];
+                if (data.success) {
+                    this.queueTypes = data.queue_types || [];
+                    this.$nextTick(() => {
+                        this.form.queue_type_up = selectedUpload || this.form.queue_type_up;
+                        this.form.queue_type_down = selectedDownload || this.form.queue_type_down;
+                    });
+                }
             } catch (error) {
                 this.formError = '{{ __('Unable to load Queue Types from MikroTik.') }}';
             }

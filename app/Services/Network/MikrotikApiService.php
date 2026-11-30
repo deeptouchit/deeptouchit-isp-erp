@@ -735,7 +735,9 @@ class MikrotikApiService
             return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection failed.'];
         }
         try {
-            $maxLimit = $maxLimitUp . '/' . $maxLimitDown;
+            // When explicit queue types are selected, RouterOS must apply the
+            // speed profile through `queue`, not through Simple Queue max-limit.
+            $maxLimit = $queueType ? '0/0' : $maxLimitUp . '/' . $maxLimitDown;
 
             // Check if queue already exists by name
             $this->writeCommand('/queue/simple/print', ['?name=' . $name]);
