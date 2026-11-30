@@ -362,34 +362,12 @@
                                 @endif
                             </td>
 
-                            <!-- 3. Router Name (Clickable to View Details) -->
+                            <!-- 3. Router Name (Clickable to Router Overview) -->
                             <td class="text-left font-bold">
-                                <button type="button" 
-                                        @click="viewRouterDetails({{ json_encode([
-                                            'id' => $router->id,
-                                            'name' => $router->name,
-                                            'ip_address' => $router->ip_address,
-                                            'connection_type' => $router->connection_type ?: 'radius',
-                                            'radius_secret' => $router->decrypted_radius_secret ?: ($router->decrypted_password ?: 'radius@123'),
-                                            'password' => $router->decrypted_password ?: '',
-                                            'coa_port' => $router->coa_port ?: 3799,
-                                            'api_port' => $router->api_port ?: 8728,
-                                            'username' => $router->username ?: 'admin',
-                                            'use_ssl' => (bool)$router->use_ssl,
-                                            'model' => $router->model ?: 'MikroTik RouterBOARD',
-                                            'ros_version' => $router->ros_version ?: 'v7.x',
-                                            'cpu_load' => $router->cpu_load ?? 0,
-                                            'uptime' => $router->uptime ?: '--',
-                                            'free_memory' => $router->free_memory ? round($router->free_memory / (1024*1024)) . ' MB' : '--',
-                                            'total_memory' => $router->total_memory ? round($router->total_memory / (1024*1024)) . ' MB' : '--',
-                                            'is_active' => (bool)$router->is_active,
-                                            'status' => $router->status,
-                                            'olts_count' => $router->olts_count ?? 0,
-                                            'nas_count' => $router->nas_clients_count ?? 0,
-                                        ]) }})"
-                                        class="text-slate-800 hover:text-cyan-700 hover:underline cursor-pointer">
+                                <a href="{{ route('tenant.network.mikrotik.show', $router->id) }}"
+                                   class="text-slate-800 hover:text-cyan-700 hover:underline">
                                     {{ $router->name }}
-                                </button>
+                                </a>
                             </td>
 
                             <!-- 4. Host IP & Port -->
@@ -513,17 +491,10 @@
          class="fixed z-50 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1 text-xs text-slate-700 space-y-0.5">
         
         <!-- Group 1: Diagnostics & Telemetry -->
-        <button type="button" 
-                @click="viewRouterDetails(activeMenuRouter)" 
-                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+        <a :href="'/admin/network/mikrotik/' + activeMenuRouter?.id"
+           class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left">
             <i class="fas fa-circle-info w-4 text-cyan-600 text-[11px]"></i>
             <span>{{ __('View Details') }}</span>
-        </button>
-
-        <a :href="'/admin/network/mikrotik/' + activeMenuRouter?.id" 
-           class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left">
-            <i class="fas fa-chart-line w-4 text-indigo-500 text-[11px]"></i>
-            <span>{{ __('Live Telemetry & Traffic') }}</span>
         </a>
 
         <button type="button" 
@@ -579,114 +550,7 @@
         </button>
     </div>
 
-    <!-- MODAL 1: VIEW GATEWAY DETAILS MODAL (Rule 3) -->
-    <div x-show="detailsModal.open" 
-         x-cloak
-         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-150"
-             @click.away="detailsModal.open = false">
-            
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-server"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-xs font-semibold text-slate-800" x-text="detailsModal.data?.name || i18n.gatewayDetailsTitle"></h2>
-                        <p class="text-[10.5px] text-slate-500 font-normal" x-text="`${detailsModal.data?.model || 'RouterBOARD'} • ROS ${detailsModal.data?.ros_version || 'v7.x'}`"></p>
-                    </div>
-                </div>
-                <button type="button" @click="detailsModal.open = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-xmark text-xs"></i>
-                </button>
-            </div>
-
-            <div class="p-4 space-y-3.5 text-xs text-slate-700 max-h-[75vh] overflow-y-auto">
-                <!-- Status & Telemetry 3 Metric Cards -->
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('Fleet Status') }}</span>
-                        <span class="text-sm font-bold block mt-0.5" 
-                              :class="detailsModal.data?.status === 'online' ? 'text-emerald-600' : 'text-rose-600'" 
-                              x-text="detailsModal.data?.is_active ? (detailsModal.data?.status === 'online' ? i18n.statusOnline : (detailsModal.data?.status === 'pending' ? i18n.statusPending : i18n.statusOffline)) : i18n.statusDisabled">
-                        </span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('CPU Load') }}</span>
-                        <span class="text-sm font-mono font-bold text-slate-800 block mt-0.5" x-text="`${detailsModal.data?.cpu_load || 0}%`"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('System Uptime') }}</span>
-                        <span class="text-sm font-mono font-bold text-slate-800 block mt-0.5 truncate" x-text="detailsModal.data?.uptime || '--'"></span>
-                    </div>
-                </div>
-
-                <!-- Network Properties Grid -->
-                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2 text-[11.5px]">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{{ __('Gateway Network Configuration') }}</span>
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-500">{{ __('Host IP Address:') }}</span>
-                            <span class="font-mono font-bold text-slate-800" x-text="detailsModal.data?.ip_address"></span>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-500">{{ __('Architecture Mode:') }}</span>
-                            <span class="font-semibold text-slate-800 uppercase" x-text="detailsModal.data?.connection_type"></span>
-                        </div>
-                        <div class="flex items-center justify-between" x-show="detailsModal.data?.connection_type === 'api' || detailsModal.data?.connection_type === 'hybrid'">
-                            <span class="text-slate-500">{{ __('RouterOS API Port:') }}</span>
-                            <span class="font-mono font-semibold text-slate-800" x-text="detailsModal.data?.api_port || 8728"></span>
-                        </div>
-                        <div class="flex items-center justify-between" x-show="detailsModal.data?.coa_port">
-                            <span class="text-slate-500">{{ __('CoA / Disconnect Port:') }}</span>
-                            <span class="font-mono font-semibold text-slate-800" x-text="detailsModal.data?.coa_port"></span>
-                        </div>
-                        <div class="flex items-center justify-between" x-show="detailsModal.data?.free_memory">
-                            <span class="text-slate-500">{{ __('Free / Total Memory:') }}</span>
-                            <span class="font-mono font-semibold text-slate-800" x-text="`${detailsModal.data?.free_memory} / ${detailsModal.data?.total_memory}`"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Associated Downstream Devices -->
-                <div class="grid grid-cols-2 gap-2 text-[11.5px] p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                    <div>
-                        <span class="text-slate-400 block font-medium">{{ __('Associated OLTs:') }}</span>
-                        <span class="font-bold text-slate-800" x-text="`${detailsModal.data?.olts_count || 0} ${i18n.devices}`"></span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-medium">{{ __('RADIUS NAS Clients:') }}</span>
-                        <span class="font-bold text-slate-800" x-text="`${detailsModal.data?.nas_count || 0} ${i18n.clients}`"></span>
-                    </div>
-                </div>
-
-                <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                    <button type="button" 
-                            @click="testRouterConnection(detailsModal.data?.id)" 
-                            class="h-[34px] px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-bolt text-xs"></i>
-                        <span>{{ __('Test Socket') }}</span>
-                    </button>
-
-                    <div class="flex items-center gap-2">
-                        <a :href="'/admin/network/mikrotik/' + detailsModal.data?.id + '/edit'" 
-                           class="h-[34px] px-3.5 bg-amber-500 hover:bg-amber-600 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-pen-to-square text-xs"></i>
-                            <span>{{ __('Edit Gateway') }}</span>
-                        </a>
-
-                        <button type="button" 
-                                @click="detailsModal.open = false" 
-                                class="h-[34px] px-3.5 border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg transition cursor-pointer">
-                            {{ __('Close') }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL 2: SOCKET TEST / PROBE MODAL (Rule 3) -->
+    <!-- MODAL: SOCKET TEST / PROBE MODAL (Rule 3) -->
     <div x-show="probeModal.open" 
          x-cloak
          class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
@@ -828,13 +692,6 @@ function mikrotikManager() {
             radiusScript: @js(__('RADIUS Script')),
             disableGateway: @js(__('Disable Gateway')),
             enableGateway: @js(__('Enable Gateway')),
-            gatewayDetailsTitle: @js(__('MikroTik Gateway Details')),
-            statusOnline: @js(__('ONLINE')),
-            statusOffline: @js(__('OFFLINE')),
-            statusPending: @js(__('PENDING')),
-            statusDisabled: @js(__('DISABLED')),
-            devices: @js(__('Devices')),
-            clients: @js(__('Clients')),
             socketEstablished: @js(__('Socket Handshake Established!')),
             socketFailed: @js(__('Connection Socket Failed')),
             copiedDefault: @js(__('Copied')),
@@ -854,23 +711,12 @@ function mikrotikManager() {
             deleteConfirmPlainPrefix: @js(__('Are you sure you want to delete router')),
         },
 
-        detailsModal: {
-            open: false,
-            data: null
-        },
-
         probeModal: {
             open: false,
             loading: false,
             routerId: null,
             routerName: '',
             result: null
-        },
-
-        viewRouterDetails(router) {
-            this.activeMenuRouter = null;
-            this.detailsModal.data = router;
-            this.detailsModal.open = true;
         },
 
         getMikrotikScript(ip, secret) {

@@ -231,10 +231,10 @@ class TenantMikrotikTest extends TestCase
             'status' => 'offline',
         ]);
 
-        // 2. Disabled router shows DISABLED badge on index
+        // 2. Disabled router shows Disabled badge on index
         $indexResponse = $this->get(route('tenant.network.mikrotik'));
         $indexResponse->assertStatus(200);
-        $indexResponse->assertSee('DISABLED');
+        $indexResponse->assertSee('Disabled');
 
         // 3. Telemetry on disabled router returns disabled response
         $telemetryResponse = $this->get(route('tenant.network.mikrotik.telemetry', $this->router->id));
