@@ -349,8 +349,14 @@
                         </th>
                         <th class="w-10 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">{{ __('Client / ONU Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('OLT / PON') }}</th>
+                        <th class="text-center font-semibold">{{ __('Area') }}</th>
+                        <th class="text-center font-semibold">{{ __('OLT Gateway') }}</th>
+                        <th class="text-center font-semibold">{{ __('PON:ONU ID') }}</th>
+                        <th class="text-center font-semibold">{{ __('ONU MAC') }}</th>
+                        <th class="text-center font-semibold">{{ __('Router MAC') }}</th>
+                        <th class="text-center font-semibold">{{ __('Type') }}</th>
                         <th class="text-center font-semibold">{{ __('Optical Power') }}</th>
+                        <th class="text-center font-semibold">{{ __('Distance') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -447,28 +453,72 @@
                                 @endif
                             </td>
 
-                            <!-- 4. OLT / PON (Left Align, single-line) -->
+                            <!-- 4. OLT Gateway (Left Align) -->
                             <td class="text-left whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5">
-                                    @if($onu->olt)
-                                        <a href="{{ route('tenant.network.olt.show', $onu->olt_id) }}"
-                                           class="inline-flex items-center gap-1 text-slate-700 hover:text-cyan-600 font-medium transition"
-                                           title="{{ __('View OLT Chassis Panel') }}">
-                                            <i class="fas fa-network-wired text-[9px] text-slate-400"></i>
-                                            <span>{{ $onu->olt->name }}</span>
-                                        </a>
-                                    @else
-                                        <span class="text-slate-400 text-xs">--</span>
-                                    @endif
-                                    <a href="{{ route('tenant.network.olt.show', ['olt' => $onu->olt_id, 'pon_port' => $onu->pon_port]) }}"
-                                       class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition"
-                                       title="{{ __('View PON Port :port', ['port' => $onu->pon_port]) }}">
-                                        {{ $onu->pon_port }}:#{{ $onu->onu_id }}
+                                @if($onu->olt)
+                                    <a href="{{ route('tenant.network.olt.show', $onu->olt_id) }}" 
+                                       class="inline-flex items-center gap-1 text-slate-700 hover:text-cyan-600 font-medium transition"
+                                       title="{{ __('View OLT Chassis Panel') }}">
+                                        <i class="fas fa-network-wired text-[9px] text-slate-400"></i>
+                                        <span>{{ $onu->olt->name }}</span>
                                     </a>
+                                @else
+                                    <span class="text-slate-400 text-xs">--</span>
+                                @endif
+                            </td>
+
+                            <!-- 5. PON:ONU ID (Center Align, font-mono) -->
+                            <td class="text-center font-mono whitespace-nowrap">
+                                <a href="{{ route('tenant.network.olt.show', ['olt' => $onu->olt_id, 'pon_port' => $onu->pon_port]) }}" 
+                                   class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition"
+                                   title="{{ __('View PON Port :port', ['port' => $onu->pon_port]) }}">
+                                    {{ $onu->pon_port }}:#{{ $onu->onu_id }}
+                                </a>
+                            </td>
+
+
+
+
+                            <!-- 6. ONU MAC (Center Align, font-mono) -->
+                            <td class="text-center font-mono text-slate-800 whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 flex-nowrap whitespace-nowrap">
+                                    <span>{{ $onu->mac_address ?: '--' }}</span>
+                                    @if($onu->mac_address)
+                                        <button type="button"
+                                                @click="copyToClipboard({{ \Illuminate\Support\Js::from($onu->mac_address) }}, i18n.onuMac)"
+                                                class="text-slate-400 hover:text-cyan-600 text-[10px] cursor-pointer"
+                                                title="{{ __('Copy ONU MAC') }}">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                    @endif
                                 </span>
                             </td>
 
-                            <!-- 5. Optical Power (Center Align, font-mono) -->
+                            <!-- 7. Router MAC (Center Align, font-mono) -->
+                            <td class="text-center font-mono whitespace-nowrap">
+                                @if($routerMacDisplay)
+                                    <span class="inline-flex items-center gap-1 flex-nowrap whitespace-nowrap text-slate-800">
+                                        <span>{{ $routerMacDisplay }}</span>
+                                        <button type="button"
+                                                @click="copyToClipboard({{ \Illuminate\Support\Js::from($routerMacDisplay) }}, i18n.routerMac)"
+                                                class="text-slate-400 hover:text-cyan-600 text-[10px] cursor-pointer"
+                                                title="{{ __('Copy Router MAC') }}">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 text-xs">--</span>
+                                @endif
+                            </td>
+
+                            <!-- 8. Type (Center Align) -->
+                            <td class="text-center font-mono whitespace-nowrap">
+                                <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] border {{ $typeBadge }}">
+                                    {{ $onuType }}
+                                </span>
+                            </td>
+
+                            <!-- 9. Optical Power (Center Align, font-mono) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 @if($onu->rx_power_dbm !== null)
                                     <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] border font-bold {{ $sig['badge'] }}">
@@ -490,7 +540,12 @@
                             </td>
 
 
-                            <!-- 6. Status (Center Align) -->
+                            <!-- 10. Distance (Center Align, font-mono) -->
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                {{ $onu->distance_m !== null ? $onu->distance_m . 'm' : '--' }}
+                            </td>
+
+                            <!-- 11. Status (Center Align) -->
                             <td class="text-center whitespace-nowrap">
                                 @if($onu->status === 'online')
                                     <span class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
