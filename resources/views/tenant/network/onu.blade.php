@@ -522,7 +522,7 @@
                             <td class="text-center font-mono whitespace-nowrap">
                                 @if($onu->rx_power_dbm !== null)
                                     <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] border font-bold {{ $sig['badge'] }}">
-                                        {{ $onu->rx_power_dbm }} dBm
+                                        {{ number_format((float) $onu->rx_power_dbm, 2) }} dBm
                                     </span>
                                 @else
                                     <span class="text-slate-400 text-xs inline-flex items-center gap-1">
