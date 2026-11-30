@@ -118,4 +118,15 @@ class TenantSimpleQueue extends Model
             'download_limit_kbps' => self::humanToKbps($parts[1] ?? $parts[0] ?? '0'),
         ];
     }
+
+    /** Resolve the speed encoded in a MikroTik queue type name such as UP_80M. */
+    public static function speedFromQueueType(string $queueType): int
+    {
+        if (!preg_match('/(?:^|[_-])(\d+(?:\.\d+)?)([KMG])(?:BPS)?$/i', trim($queueType), $match)) {
+            return 0;
+        }
+
+        $multiplier = ['K' => 1, 'M' => 1024, 'G' => 1024 * 1024][strtoupper($match[2])] ?? 1;
+        return (int) round((float) $match[1] * $multiplier);
+    }
 }

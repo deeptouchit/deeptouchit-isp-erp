@@ -376,6 +376,9 @@ class SimpleQueueController extends Controller
             $downStr = $q['download_limit'] ?? '0';
             $upKbps   = TenantSimpleQueue::humanToKbps($upStr);
             $downKbps = TenantSimpleQueue::humanToKbps($downStr);
+            [$queueTypeUp, $queueTypeDown] = array_pad(explode('/', $q['queue_type'] ?? '', 2), 2, '');
+            $upKbps = $upKbps > 0 ? $upKbps : TenantSimpleQueue::speedFromQueueType($queueTypeUp);
+            $downKbps = $downKbps > 0 ? $downKbps : TenantSimpleQueue::speedFromQueueType($queueTypeDown);
 
             $existing = TenantSimpleQueue::where('tenant_id', $tenant->id)
                 ->where('router_id', $router->id)
