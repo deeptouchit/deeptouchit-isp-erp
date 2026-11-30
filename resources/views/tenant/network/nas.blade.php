@@ -13,23 +13,6 @@
     </div>
 @endif
 @php
-    $nasCollection = $nasList->getCollection()->map(function($n) {
-        return [
-            'id' => $n->id,
-            'shortname' => $n->shortname,
-            'nasname' => $n->nasname,
-            'type' => $n->type,
-            'ports' => $n->ports ?: 1812,
-            'coa_port' => $n->coa_port ?: 3799,
-            'server' => $n->server ?? '',
-            'router_id' => $n->router_id ?? '',
-            'router_name' => $n->router ? $n->router->name : '',
-            'router_ip' => $n->router ? $n->router->ip_address : '',
-            'is_active' => (bool)$n->is_active,
-            'description' => $n->description ?? '',
-        ];
-    })->values();
-
     $isMoreOpen = request()->filled('active');
     $activeMoreCount = request()->filled('active') ? 1 : 0;
 @endphp
@@ -38,7 +21,7 @@
      x-data="nasManager()"
      @scroll.window="activeMenuNas = null" 
      @resize.window="activeMenuNas = null"
-     @keydown.escape.window="activeMenuNas = null; showDetailsModal = false">
+     @keydown.escape.window="activeMenuNas = null">
 
     <!-- Toast Notification -->
     <div x-show="toast.show" 
@@ -341,13 +324,12 @@
                                 {{ $nasList->firstItem() + $index }}
                             </td>
 
-                            <!-- 2. Shortname / Identifier (Click to View Details) -->
+                            <!-- 2. Shortname / Identifier (Link to Details Page) -->
                             <td class="text-left font-bold">
-                                <button type="button" 
-                                        @click="openDetailsModal({{ $nas->id }})" 
-                                        class="text-slate-800 hover:text-cyan-700 hover:underline cursor-pointer">
+                                <a href="{{ route('tenant.network.nas.show', $nas->id) }}"
+                                   class="text-slate-800 hover:text-cyan-700 hover:underline">
                                     {{ $nas->shortname }}
-                                </button>
+                                </a>
                             </td>
 
                             <!-- 3. NAS IP & Ports -->
@@ -470,12 +452,11 @@
          class="fixed z-50 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1 text-xs text-slate-700 space-y-0.5">
         
         <!-- Group 1: Diagnostics & Telemetry -->
-        <button type="button" 
-                @click="openDetailsModal(activeMenuNas?.id)" 
-                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+        <a :href="showNasUrl(activeMenuNas?.id)"
+           class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left">
             <i class="fas fa-circle-info w-4 text-cyan-600 text-[11px]"></i>
             <span>{{ __('View Details') }}</span>
-        </button>
+        </a>
 
         @if(auth()->user()->hasPermission('network.radius_diagnose'))
         <button type="button" 
@@ -526,113 +507,6 @@
         @endif
     </div>
 
-    <!-- MODAL 1: VIEW NAS DETAILS MODAL (Rule 3) -->
-    <div x-show="showDetailsModal" 
-         x-cloak
-         role="dialog"
-         aria-modal="true"
-         aria-label="{{ __('NAS Gateway Details') }}"
-         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-150"
-             @click.away="showDetailsModal = false">
-            
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-shield-alt"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-xs font-semibold text-slate-800" x-text="viewNas?.shortname || i18n.nasDetailsTitle"></h2>
-                        <p class="text-[10.5px] text-slate-500 font-normal" x-text="`${i18n.hostLabel}: ${viewNas?.nasname || ''}`"></p>
-                    </div>
-                </div>
-                <button type="button" @click="showDetailsModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-xmark text-xs"></i>
-                </button>
-            </div>
-
-            <div class="p-4 space-y-3.5 text-xs text-slate-700 max-h-[75vh] overflow-y-auto" x-show="viewNas">
-                <!-- Status & Architecture 3 Metric Cards -->
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('Gateway State') }}</span>
-                        <span class="text-sm font-bold block mt-0.5" 
-                              :class="viewNas?.is_active ? 'text-emerald-600' : 'text-slate-500'" 
-                              x-text="viewNas?.is_active ? i18n.statusActive : i18n.statusDisabled">
-                        </span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('Auth Port') }}</span>
-                        <span class="text-sm font-mono font-bold text-blue-700 block mt-0.5" x-text="viewNas?.ports || 1812"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('CoA Port') }}</span>
-                        <span class="text-sm font-mono font-bold text-purple-700 block mt-0.5" x-text="viewNas?.coa_port || 3799"></span>
-                    </div>
-                </div>
-
-                <!-- Network Properties Grid -->
-                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2 text-[11.5px]">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{{ __('FreeRADIUS Client Properties') }}</span>
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-500">{{ __('NAS IP Address:') }}</span>
-                            <span class="font-mono font-bold text-slate-800" x-text="viewNas?.nasname"></span>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-500">{{ __('Platform Type:') }}</span>
-                            <span class="font-semibold text-slate-800 uppercase" x-text="viewNas?.type"></span>
-                        </div>
-                        <div class="flex items-center justify-between" x-show="viewNas?.router_name">
-                            <span class="text-slate-500">{{ __('Linked Fleet Router:') }}</span>
-                            <a :href="routerShowUrl(viewNas?.router_id)"
-                               class="font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1">
-                                <span x-text="viewNas?.router_name"></span>
-                                <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <template x-if="viewNas?.description">
-                    <div class="p-2.5 bg-amber-50/50 rounded-lg border border-amber-200 text-[11px] text-amber-900">
-                        <span class="font-bold block mb-0.5">{{ __('Notes / Description:') }}</span>
-                        <span x-text="viewNas?.description"></span>
-                    </div>
-                </template>
-
-                <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                    @if(auth()->user()->hasPermission('network.radius_diagnose'))
-                    <button type="button"
-                            @click="triggerCoaTest(viewNas?.id)" 
-                            :disabled="isTestingCoa"
-                            class="h-[34px] px-3 bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
-                        <i class="fas text-xs" :class="isTestingCoa ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
-                        <span>{{ __('Test CoA Socket') }}</span>
-                    </button>
-                    @endif
-
-                    <div class="flex items-center gap-2 ml-auto">
-                        @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
-                        <a :href="editNasUrl(viewNas?.id)"
-                           class="h-[34px] px-3.5 bg-amber-500 hover:bg-amber-600 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-pen-to-square text-xs"></i>
-                            <span>{{ __('Edit NAS Client') }}</span>
-                        </a>
-                        @endif
-
-                        <button type="button" 
-                                @click="showDetailsModal = false" 
-                                class="h-[34px] px-3.5 border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg transition cursor-pointer">
-                            {{ __('Close') }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
 </div>
 @endsection
 
@@ -647,21 +521,14 @@ function nasManager() {
             message: '',
             type: 'success'
         },
-        showDetailsModal: false,
-        viewNas: null,
         isTestingCoa: false,
         isTogglingStatus: false,
         isDeleting: false,
-        nasList: @json($nasCollection),
 
         i18n: {
             nasIpAddress: @js(__('NAS IP Address')),
             disableNasClient: @js(__('Disable NAS Client')),
             enableNasClient: @js(__('Enable NAS Client')),
-            nasDetailsTitle: @js(__('NAS Gateway Details')),
-            hostLabel: @js(__('Host')),
-            statusActive: @js(__('ACTIVE')),
-            statusDisabled: @js(__('DISABLED')),
             sendingCoaToast: @js(__('Sending CoA / PoD packet test...')),
             coaCompletedTitle: @js(__('CoA Test Completed')),
             coaResponseTitle: @js(__('CoA Socket Response')),
@@ -684,23 +551,14 @@ function nasManager() {
             copyFailed: @js(__('Failed to copy to clipboard.')),
         },
 
+        showNasUrl(nasId) {
+            if (!nasId) return '#';
+            return @js(route('tenant.network.nas.show', '__NAS_ID__')).replace('__NAS_ID__', encodeURIComponent(nasId));
+        },
+
         editNasUrl(nasId) {
             if (!nasId) return '#';
             return @js(route('tenant.network.nas.edit', '__NAS_ID__')).replace('__NAS_ID__', encodeURIComponent(nasId));
-        },
-
-        routerShowUrl(routerId) {
-            if (!routerId) return '#';
-            return @js(route('tenant.network.mikrotik.show', '__ROUTER_ID__')).replace('__ROUTER_ID__', encodeURIComponent(routerId));
-        },
-
-        openDetailsModal(nasId) {
-            this.activeMenuNas = null;
-            const nas = this.nasList.find(n => n.id == nasId);
-            if (nas) {
-                this.viewNas = nas;
-                this.showDetailsModal = true;
-            }
         },
 
         toggleMenu(nas, event) {

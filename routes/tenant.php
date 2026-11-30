@@ -121,12 +121,13 @@ Route::middleware(['web'])->group(function () {
             Route::get('/nas', [NasController::class, 'index'])->middleware('permission:network.radius')->name('nas');
             Route::get('/nas/create', [NasController::class, 'create'])->middleware('permission:network.radius')->middleware('permission:network.configure')->name('nas.create');
             Route::post('/nas', [NasController::class, 'store'])->middleware('permission:network.radius')->middleware('permission:network.configure')->name('nas.store');
+            Route::get('/nas/freeradius-config', [NasController::class, 'downloadClientsConf'])->middleware('permission:network.radius')->middleware(['permission:network.radius_export', 'throttle:6,1'])->name('nas.config');
+            Route::get('/nas/{nas}', [NasController::class, 'show'])->whereNumber('nas')->middleware('permission:network.radius')->name('nas.show');
             Route::get('/nas/{nas}/edit', [NasController::class, 'edit'])->middleware('permission:network.radius')->middleware('permission:network.configure')->name('nas.edit');
             Route::put('/nas/{nas}', [NasController::class, 'update'])->middleware('permission:network.radius')->middleware('permission:network.configure')->name('nas.update');
             Route::delete('/nas/{nas}', [NasController::class, 'destroy'])->middleware('permission:network.radius')->middleware('permission:network.delete')->name('nas.destroy');
             Route::patch('/nas/{nas}/toggle-status', [NasController::class, 'toggleStatus'])->middleware('permission:network.radius')->middleware('permission:network.configure')->name('nas.toggle-status');
             Route::post('/nas/{nas}/test-coa', [NasController::class, 'testCoA'])->middleware('permission:network.radius')->middleware(['permission:network.radius_diagnose', 'throttle:6,1'])->name('nas.test-coa');
-            Route::get('/nas/freeradius-config', [NasController::class, 'downloadClientsConf'])->middleware('permission:network.radius')->middleware(['permission:network.radius_export', 'throttle:6,1'])->name('nas.config');
 
             // Bandwidth & Internet Packages Management
             Route::get('/packages', [InternetPackageController::class, 'index'])->middleware('permission:network.packages')->name('packages');

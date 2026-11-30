@@ -189,6 +189,30 @@ class NasController extends Controller
     }
 
     /**
+     * Display dedicated NAS client details page.
+     */
+    public function show($id)
+    {
+        $tenant = $this->getTenant();
+        $nas = TenantNas::with('router')
+            ->where('tenant_id', $tenant->id)
+            ->findOrFail($id);
+
+        $radiusAllowed = PlanQuotaService::hasFeature($tenant, 'radius');
+        $isSyncedInRadiusSql = DB::table('nas')
+            ->where('tenant_id', $tenant->id)
+            ->where('nasname', $nas->nasname)
+            ->exists();
+
+        return view('tenant.network.nas_show', compact(
+            'tenant',
+            'nas',
+            'radiusAllowed',
+            'isSyncedInRadiusSql'
+        ));
+    }
+
+    /**
      * Show the form for editing an existing NAS client.
      */
     public function edit($id)

@@ -452,4 +452,45 @@ class TenantNasTest extends TestCase
         $page->assertDontSee(__('Edit NAS Client'));
         $page->assertDontSee(__('Delete NAS Client'));
     }
+
+    public function test_tenant_admin_can_view_nas_details_page_without_leaking_secret_and_respects_tenant_isolation(): void
+    {
+        $nas = TenantNas::create([
+            'tenant_id' => $this->tenant->id,
+            'router_id' => $this->router->id,
+            'nasname' => $this->router->ip_address,
+            'shortname' => 'DETAIL-NAS-01',
+            'type' => 'mikrotik',
+            'ports' => 1812,
+            'secret' => 'top_secret_nas_key_99',
+            'coa_port' => 3799,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($this->tenantAdmin)->get(route('tenant.network.nas.show', $nas->id));
+        $response->assertOk();
+        $response->assertSee('DETAIL-NAS-01');
+        $response->assertSee($this->router->ip_address);
+        $response->assertSee($this->router->name);
+        $response->assertDontSee('top_secret_nas_key_99');
+
+        $otherTenant = Tenant::create([
+            'name' => 'Other ISP 2',
+            'company_name' => 'Other ISP 2 Ltd',
+            'slug' => 'otherisp2',
+            'status' => 'active',
+        ]);
+        $otherNas = TenantNas::create([
+            'tenant_id' => $otherTenant->id,
+            'nasname' => '10.88.88.1',
+            'shortname' => 'OTHER-DETAIL-NAS',
+            'type' => 'mikrotik',
+            'ports' => 1812,
+            'secret' => 'other_secret',
+            'coa_port' => 3799,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->tenantAdmin)->get(route('tenant.network.nas.show', $otherNas->id))->assertNotFound();
+    }
 }
