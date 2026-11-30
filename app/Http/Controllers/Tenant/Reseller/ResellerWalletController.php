@@ -27,9 +27,6 @@ class ResellerWalletController extends Controller
             $tenant = Tenant::find($user->tenant_id);
         }
         if (!$tenant) {
-            $tenant = Tenant::first();
-        }
-        if (!$tenant) {
             abort(404, __('ISP Tenant record not found.'));
         }
         return $tenant;
@@ -247,7 +244,11 @@ class ResellerWalletController extends Controller
             return redirect()->route('tenant.resellers.wallets')->with('success', $msg);
         } catch (\Throwable $e) {
             DB::rollBack();
-            $errorMsg = __('Transaction failed: :error', ['error' => $e->getMessage()]);
+            \Illuminate\Support\Facades\Log::error('Reseller wallet adjustment failed', [
+                'tenant_id' => $tenant->id,
+                'error' => $e->getMessage(),
+            ]);
+            $errorMsg = __('Transaction failed. Please try again or contact support.');
             if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
                 return response()->json(['success' => false, 'message' => $errorMsg], 500);
             }
@@ -269,8 +270,21 @@ class ResellerWalletController extends Controller
         ]);
 
         $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($validated['reseller_id']);
+        $oldLimit = (float) $reseller->credit_limit;
         $reseller->credit_limit = (float) $validated['credit_limit'];
         $reseller->save();
+
+        \App\Models\TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => \App\Models\User::class,
+            'actor_id' => Auth::id(),
+            'actor_name' => Auth::user()?->name,
+            'event_type' => 'reseller.wallet.credit_limit_updated',
+            'description' => "Updated credit limit for {$reseller->name} from {$oldLimit} to {$reseller->credit_limit}",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'metadata' => ['reseller_id' => $reseller->id, 'old_limit' => $oldLimit, 'new_limit' => $reseller->credit_limit],
+        ]);
 
         $msg = __("Credit limit for ':name' updated to :currency:amount!", [
             'name' => $reseller->name,
