@@ -175,6 +175,15 @@ Route::middleware(['web'])->group(function () {
             Route::delete('/ip-pools/{ipPool}', [IpPoolController::class, 'destroy'])->middleware('permission:network.ip_pools')->middleware('permission:network.delete')->name('ip-pools.destroy');
             Route::patch('/ip-pools/{ipPool}/toggle-status', [IpPoolController::class, 'toggleStatus'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('ip-pools.toggle-status');
             Route::post('/ip-pools/{ipPool}/sync', [IpPoolController::class, 'syncMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('ip-pools.sync');
+
+            // ── Simple Queues ─────────────────────────────────────────────────────
+            Route::get('/queues',                        [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'index'])            ->middleware('permission:network.ip_pools')->name('queues');
+            Route::post('/queues',                       [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'store'])            ->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.store');
+            Route::put('/queues/{simpleQueue}',          [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'update'])           ->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.update');
+            Route::delete('/queues/{simpleQueue}',       [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'destroy'])          ->middleware('permission:network.ip_pools')->middleware('permission:network.delete')->name('queues.destroy');
+            Route::post('/queues/{simpleQueue}/sync',    [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'sync'])             ->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.sync');
+            Route::patch('/queues/{simpleQueue}/toggle', [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'toggleStatus'])     ->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.toggle');
+            Route::post('/queues/import-mikrotik',       [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'importFromMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.import-mikrotik');
             Route::get('/vlans', [VlanController::class, 'index'])->middleware('permission:network.routers')->name('vlans');
             Route::get('/vlans/create', [VlanController::class, 'create'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('vlans.create');
             Route::post('/vlans', [VlanController::class, 'store'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('vlans.store');

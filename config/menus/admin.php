@@ -91,6 +91,7 @@ return [
             ['title' => 'OLT Devices',       'route' => 'tenant.network.olt',      'active' => ['tenant.network.olt*'],      'keywords' => 'olt devices optical gpon epon bdcom zte huawei'],
             ['title' => 'ONU / ONT',         'route' => 'tenant.network.onu',      'active' => ['tenant.network.onu*'],      'keywords' => 'onu ont terminals signal optical dbm client'],
             ['title' => 'IP Pools',          'route' => 'tenant.network.ip-pools', 'active' => ['tenant.network.ip-pools*'], 'keywords' => 'ip pools subnets ipv4 ipv6 cgnat dhcp'],
+            ['title' => 'Simple Queues',     'route' => 'tenant.network.queues',   'active' => ['tenant.network.queues*'],   'keywords' => 'simple queues bandwidth qos rate limit mikrotik iig bdix'],
             ['title' => 'VLANs',             'route' => 'tenant.network.vlans',    'active' => ['tenant.network.vlans*'],    'keywords' => 'vlans 802.1q trunk access qinq broadcast'],
             ['title' => 'Routing & BGP',     'route' => 'tenant.network.routing',  'active' => ['tenant.network.routing*'],  'keywords' => 'networks routing bgp ospf static gateway transit'],
             ['title' => 'Network Map',       'route' => 'tenant.network.map',      'active' => ['tenant.network.map*'],      'keywords' => 'network map topology gis fiber pop location'],

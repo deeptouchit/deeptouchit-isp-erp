@@ -1,0 +1,324 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\Network;
+
+use App\Http\Controllers\Controller;
+use App\Models\TenantInternetPackage;
+use App\Models\TenantIpPool;
+use App\Models\TenantRouter;
+use App\Models\TenantSimpleQueue;
+use App\Services\Network\MikrotikApiService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+
+class SimpleQueueController extends Controller
+{
+    protected MikrotikApiService $mikrotik;
+
+    public function __construct(MikrotikApiService $mikrotik)
+    {
+        $this->mikrotik = $mikrotik;
+    }
+
+    protected function getTenant()
+    {
+        $user   = Auth::user();
+        $tenant = $user?->tenant;
+        if (!$tenant && $user?->tenant_id) {
+            $tenant = \App\Models\Tenant::find($user->tenant_id);
+        }
+        if (!$tenant) abort(404, __('ISP Tenant record not found.'));
+        return $tenant;
+    }
+
+    // ─── Listing ─────────────────────────────────────────────────────────────
+
+    public function index(Request $request)
+    {
+        $tenant  = $this->getTenant();
+        $routers = TenantRouter::where('tenant_id', $tenant->id)->get(['id', 'name', 'ip_address', 'is_active']);
+        $ipPools = TenantIpPool::where('tenant_id', $tenant->id)->where('status', '!=', 'disabled')->get(['id', 'name', 'pool_type', 'router_id']);
+
+        $query = TenantSimpleQueue::where('tenant_id', $tenant->id)->with(['router', 'ipPool']);
+
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name',    'like', "%{$search}%")
+                  ->orWhere('target', 'like', "%{$search}%")
+                  ->orWhere('comment','like', "%{$search}%");
+            });
+        }
+        if ($routerId = $request->input('router_id')) {
+            $query->where('router_id', $routerId);
+        }
+        if ($request->filled('is_active')) {
+            $query->where('is_active', (bool) $request->input('is_active'));
+        }
+        if ($request->filled('is_sync')) {
+            $query->where('is_sync_mikrotik', (bool) $request->input('is_sync'));
+        }
+
+        $perPage = max(10, min(200, (int) $request->input('per_page', 25)));
+        $queues  = $query->orderBy('name')->paginate($perPage)->withQueryString();
+
+        // KPI strip
+        $base       = TenantSimpleQueue::where('tenant_id', $tenant->id);
+        $totalCount = (clone $base)->count();
+        $activeCount= (clone $base)->where('is_active', true)->count();
+        $syncCount  = (clone $base)->where('is_sync_mikrotik', true)->count();
+        $disabledMt = (clone $base)->where('is_disabled_on_mikrotik', true)->count();
+
+        $activeMoreCount = ($request->filled('is_active') ? 1 : 0) + ($request->filled('is_sync') ? 1 : 0);
+        $isMoreOpen      = $activeMoreCount > 0;
+
+        return view('tenant.network.queues', compact(
+            'tenant', 'queues', 'routers', 'ipPools',
+            'totalCount', 'activeCount', 'syncCount', 'disabledMt',
+            'activeMoreCount', 'isMoreOpen'
+        ));
+    }
+
+    // ─── Create ───────────────────────────────────────────────────────────────
+
+    public function store(Request $request)
+    {
+        $tenant = $this->getTenant();
+
+        $validated = $request->validate([
+            'router_id'            => 'required|exists:tenant_routers,id',
+            'ip_pool_id'           => 'nullable|exists:tenant_ip_pools,id',
+            'name'                 => 'required|string|max:100',
+            'target'               => 'required|string|max:200',
+            'upload_limit_kbps'    => 'required|integer|min:0',
+            'download_limit_kbps'  => 'required|integer|min:0',
+            'burst_limit_up_kbps'  => 'nullable|integer|min:0',
+            'burst_limit_down_kbps'=> 'nullable|integer|min:0',
+            'burst_threshold_up_kbps'  => 'nullable|integer|min:0',
+            'burst_threshold_down_kbps'=> 'nullable|integer|min:0',
+            'burst_time_seconds'   => 'nullable|integer|min:0',
+            'priority'             => 'nullable|integer|between:1,8',
+            'parent_queue'         => 'nullable|string|max:100',
+            'comment'              => 'nullable|string|max:255',
+        ]);
+
+        // Ensure router belongs to tenant
+        $router = TenantRouter::where('tenant_id', $tenant->id)->findOrFail($validated['router_id']);
+
+        // Check unique name per tenant+router
+        if (TenantSimpleQueue::where('tenant_id', $tenant->id)
+                ->where('router_id', $router->id)
+                ->where('name', $validated['name'])->exists()) {
+            return response()->json(['success' => false, 'message' => __("Queue ':name' already exists on this router.", ['name' => $validated['name']])], 422);
+        }
+
+        $queue = TenantSimpleQueue::create([
+            'tenant_id'                 => $tenant->id,
+            'router_id'                 => $router->id,
+            'ip_pool_id'                => $validated['ip_pool_id'] ?? null,
+            'name'                      => $validated['name'],
+            'target'                    => $validated['target'],
+            'upload_limit_kbps'         => $validated['upload_limit_kbps'] ?? 0,
+            'download_limit_kbps'       => $validated['download_limit_kbps'] ?? 0,
+            'burst_limit_up_kbps'       => $validated['burst_limit_up_kbps'] ?? 0,
+            'burst_limit_down_kbps'     => $validated['burst_limit_down_kbps'] ?? 0,
+            'burst_threshold_up_kbps'   => $validated['burst_threshold_up_kbps'] ?? 0,
+            'burst_threshold_down_kbps' => $validated['burst_threshold_down_kbps'] ?? 0,
+            'burst_time_seconds'        => $validated['burst_time_seconds'] ?? 0,
+            'priority'                  => $validated['priority'] ?? 8,
+            'parent_queue'              => $validated['parent_queue'] ?? null,
+            'comment'                   => $validated['comment'] ?? null,
+            'is_active'                 => true,
+            'is_sync_mikrotik'          => false,
+        ]);
+
+        return response()->json(['success' => true, 'message' => __('Queue created. Click Sync to push to MikroTik.'), 'queue' => $queue->load('router', 'ipPool')]);
+    }
+
+    // ─── Update ───────────────────────────────────────────────────────────────
+
+    public function update(Request $request, TenantSimpleQueue $simpleQueue)
+    {
+        $tenant = $this->getTenant();
+        if ($simpleQueue->tenant_id !== $tenant->id) abort(403);
+
+        $validated = $request->validate([
+            'name'                 => 'required|string|max:100',
+            'target'               => 'required|string|max:200',
+            'upload_limit_kbps'    => 'required|integer|min:0',
+            'download_limit_kbps'  => 'required|integer|min:0',
+            'burst_limit_up_kbps'  => 'nullable|integer|min:0',
+            'burst_limit_down_kbps'=> 'nullable|integer|min:0',
+            'burst_threshold_up_kbps'  => 'nullable|integer|min:0',
+            'burst_threshold_down_kbps'=> 'nullable|integer|min:0',
+            'burst_time_seconds'   => 'nullable|integer|min:0',
+            'priority'             => 'nullable|integer|between:1,8',
+            'parent_queue'         => 'nullable|string|max:100',
+            'comment'              => 'nullable|string|max:255',
+            'ip_pool_id'           => 'nullable|exists:tenant_ip_pools,id',
+        ]);
+
+        $simpleQueue->update(array_merge($validated, ['is_sync_mikrotik' => false]));
+
+        return response()->json(['success' => true, 'message' => __('Queue updated. Sync to apply on MikroTik.'), 'queue' => $simpleQueue->fresh()->load('router', 'ipPool')]);
+    }
+
+    // ─── Delete ───────────────────────────────────────────────────────────────
+
+    public function destroy(Request $request, TenantSimpleQueue $simpleQueue)
+    {
+        $tenant = $this->getTenant();
+        if ($simpleQueue->tenant_id !== $tenant->id) abort(403);
+
+        // If synced, also remove from MikroTik
+        if ($simpleQueue->is_sync_mikrotik && $simpleQueue->router) {
+            $res = $this->mikrotik->deleteSimpleQueue($simpleQueue->router, $simpleQueue->mikrotik_id ?: $simpleQueue->name);
+            if (!$res['success']) {
+                return response()->json(['success' => false, 'message' => __('MikroTik delete failed: :err', ['err' => $res['message']])], 500);
+            }
+        }
+
+        $simpleQueue->delete();
+
+        return response()->json(['success' => true, 'message' => __('Queue deleted.')]);
+    }
+
+    // ─── Sync single queue to MikroTik ───────────────────────────────────────
+
+    public function sync(Request $request, TenantSimpleQueue $simpleQueue)
+    {
+        $tenant = $this->getTenant();
+        if ($simpleQueue->tenant_id !== $tenant->id) abort(403);
+
+        if (!$simpleQueue->router_id || !$simpleQueue->router) {
+            return response()->json(['success' => false, 'message' => __('No MikroTik router assigned.')], 422);
+        }
+
+        $upLimit   = TenantSimpleQueue::kbpsToHuman($simpleQueue->upload_limit_kbps);
+        $downLimit = TenantSimpleQueue::kbpsToHuman($simpleQueue->download_limit_kbps);
+
+        // Build burst strings
+        $burstLimit = $burstThreshold = $burstTime = null;
+        if ($simpleQueue->burst_limit_up_kbps > 0 || $simpleQueue->burst_limit_down_kbps > 0) {
+            $burstLimit     = TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_limit_up_kbps) . '/' . TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_limit_down_kbps);
+            $burstThreshold = TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_threshold_up_kbps) . '/' . TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_threshold_down_kbps);
+            $burstTime      = $simpleQueue->burst_time_seconds . 's/' . $simpleQueue->burst_time_seconds . 's';
+        }
+
+        $result = $this->mikrotik->pushSimpleQueue(
+            $simpleQueue->router,
+            $simpleQueue->name,
+            $simpleQueue->target,
+            $upLimit,
+            $downLimit,
+            $burstLimit,
+            $burstThreshold,
+            $burstTime,
+            $simpleQueue->priority ?? 8,
+            $simpleQueue->parent_queue ?: null,
+            $simpleQueue->comment ?: null,
+            !$simpleQueue->is_active
+        );
+
+        if ($result['success']) {
+            $simpleQueue->update([
+                'is_sync_mikrotik'    => true,
+                'mikrotik_id'         => $result['mikrotik_id'] ?? $simpleQueue->mikrotik_id,
+                'is_disabled_on_mikrotik' => !$simpleQueue->is_active,
+            ]);
+        }
+
+        return response()->json(['success' => $result['success'], 'message' => $result['message'], 'queue' => $simpleQueue->fresh()->load('router')]);
+    }
+
+    // ─── Toggle active / disable ─────────────────────────────────────────────
+
+    public function toggleStatus(Request $request, TenantSimpleQueue $simpleQueue)
+    {
+        $tenant = $this->getTenant();
+        if ($simpleQueue->tenant_id !== $tenant->id) abort(403);
+
+        $newActive = !$simpleQueue->is_active;
+        $simpleQueue->update(['is_active' => $newActive, 'is_sync_mikrotik' => false]);
+
+        // Push disable/enable to MikroTik if previously synced
+        $mtMsg = '';
+        if ($simpleQueue->is_sync_mikrotik && $simpleQueue->router) {
+            $res   = $this->mikrotik->toggleSimpleQueue($simpleQueue->router, $simpleQueue->mikrotik_id ?: $simpleQueue->name, !$newActive);
+            $mtMsg = ' ' . ($res['success'] ? __('Applied on MikroTik.') : __('MikroTik update failed: :err', ['err' => $res['message']]));
+            if ($res['success']) {
+                $simpleQueue->update(['is_disabled_on_mikrotik' => !$newActive]);
+            }
+        }
+
+        return response()->json([
+            'success'   => true,
+            'is_active' => $newActive,
+            'message'   => ($newActive ? __('Queue enabled.') : __('Queue disabled.')) . $mtMsg,
+        ]);
+    }
+
+    // ─── Import from MikroTik ────────────────────────────────────────────────
+
+    public function importFromMikrotik(Request $request)
+    {
+        $tenant = $this->getTenant();
+        $validated = $request->validate(['router_id' => 'required|exists:tenant_routers,id']);
+        $router    = TenantRouter::where('tenant_id', $tenant->id)->findOrFail($validated['router_id']);
+
+        $res = $this->mikrotik->pullSimpleQueues($router);
+        if (!$res['success']) {
+            return response()->json(['success' => false, 'message' => $res['message'] ?? __('Failed to pull queues from MikroTik.')], 500);
+        }
+
+        $imported = $updated = 0;
+
+        foreach ($res['queues'] as $q) {
+            $name = $q['name'];
+            if (empty($name)) continue;
+
+            // Parse max-limit
+            $upStr   = $q['upload_limit'] ?? '0';
+            $downStr = $q['download_limit'] ?? '0';
+            $upKbps   = TenantSimpleQueue::humanToKbps($upStr);
+            $downKbps = TenantSimpleQueue::humanToKbps($downStr);
+
+            $existing = TenantSimpleQueue::where('tenant_id', $tenant->id)
+                ->where('router_id', $router->id)
+                ->where('name', $name)
+                ->first();
+
+            $data = [
+                'target'              => $q['target'] ?? '',
+                'upload_limit_kbps'   => $upKbps,
+                'download_limit_kbps' => $downKbps,
+                'priority'            => $q['priority'] ?? 8,
+                'parent_queue'        => $q['parent'] ?? null,
+                'comment'             => $q['comment'] ?? null,
+                'mikrotik_id'         => $q['mikrotik_id'] ?? null,
+                'is_sync_mikrotik'    => true,
+                'is_active'           => !($q['disabled'] ?? false),
+                'is_disabled_on_mikrotik' => $q['disabled'] ?? false,
+            ];
+
+            if ($existing) {
+                $existing->update($data);
+                $updated++;
+            } else {
+                TenantSimpleQueue::create(array_merge($data, [
+                    'tenant_id' => $tenant->id,
+                    'router_id' => $router->id,
+                    'name'      => $name,
+                ]));
+                $imported++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Import complete from :router: :i new, :u updated.', ['router' => $router->name, 'i' => $imported, 'u' => $updated]),
+            'imported' => $imported,
+            'updated'  => $updated,
+        ]);
+    }
+}

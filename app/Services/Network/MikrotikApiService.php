@@ -671,6 +671,186 @@ class MikrotikApiService
         ];
     }
 
+    // ─── Simple Queue Management ─────────────────────────────────────────────
+
+    /**
+     * Pull all Simple Queues from MikroTik router.
+     */
+    public function pullSimpleQueues(TenantRouter $router): array
+    {
+        if (!$this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection failed.', 'queues' => []];
+        }
+        try {
+            $this->writeCommand('/queue/simple/print');
+            $rows = $this->extractReRows($this->readAll(), 2000);
+
+            $queues = [];
+            foreach ($rows as $row) {
+                $queues[] = [
+                    'mikrotik_id'          => $row['.id'] ?? null,
+                    'name'                 => $row['name'] ?? '',
+                    'target'               => $row['target'] ?? ($row['dst-address'] ?? null),
+                    'upload_limit'         => $row['max-limit'] ? explode('/', $row['max-limit'])[0] ?? '0' : '0',
+                    'download_limit'       => $row['max-limit'] ? (explode('/', $row['max-limit'])[1] ?? '0') : '0',
+                    'burst_limit'          => $row['burst-limit'] ?? '0/0',
+                    'burst_threshold'      => $row['burst-threshold'] ?? '0/0',
+                    'burst_time'           => $row['burst-time'] ?? '0s/0s',
+                    'priority'             => isset($row['priority']) ? (int)$row['priority'] : 8,
+                    'queue_type'           => $row['queue'] ?? 'default/default',
+                    'parent'               => $row['parent'] ?? null,
+                    'comment'              => $row['comment'] ?? null,
+                    'disabled'             => ($row['disabled'] ?? 'false') === 'true',
+                    'bytes'                => $row['bytes'] ?? '0/0',
+                    'packets'              => $row['packets'] ?? '0/0',
+                ];
+            }
+
+            return ['success' => true, 'queues' => $queues, 'count' => count($queues)];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Push (create or update) a Simple Queue on MikroTik.
+     * Rate limits in RouterOS format: "10M/50M" (upload/download)
+     */
+    public function pushSimpleQueue(
+        TenantRouter $router,
+        string $name,
+        string $target,
+        string $maxLimitUp   = '0',
+        string $maxLimitDown = '0',
+        ?string $burstLimit  = null,
+        ?string $burstThreshold = null,
+        ?string $burstTime   = null,
+        int $priority        = 8,
+        ?string $parent      = null,
+        ?string $comment     = null,
+        bool $disabled       = false
+    ): array {
+        if (!$this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection failed.'];
+        }
+        try {
+            $maxLimit = $maxLimitUp . '/' . $maxLimitDown;
+
+            // Check if queue already exists by name
+            $this->writeCommand('/queue/simple/print', ['?name=' . $name]);
+            $rows = $this->extractReRows($this->readAll(), 10);
+            $existingId = $rows[0]['.id'] ?? null;
+
+            $params = [
+                '=name='     . $name,
+                '=target='   . $target,
+                '=max-limit=' . $maxLimit,
+                '=priority=' . $priority,
+                '=disabled=' . ($disabled ? 'true' : 'false'),
+            ];
+            if ($parent)         $params[] = '=parent=' . $parent;
+            if ($comment)        $params[] = '=comment=' . $comment;
+            if ($burstLimit)     $params[] = '=burst-limit=' . $burstLimit;
+            if ($burstThreshold) $params[] = '=burst-threshold=' . $burstThreshold;
+            if ($burstTime)      $params[] = '=burst-time=' . $burstTime;
+
+            if ($existingId) {
+                $this->writeCommand('/queue/simple/set', array_merge(['=.id=' . $existingId], $params));
+            } else {
+                $this->writeCommand('/queue/simple/add', $params);
+            }
+
+            $res = $this->readAll();
+            if (isset($res[array_key_last($res)]['!trap'])) {
+                $msg = $res[array_key_last($res)]['!trap']['message'] ?? 'RouterOS error.';
+                return ['success' => false, 'message' => $msg];
+            }
+
+            // Fetch .id if newly created
+            if (!$existingId) {
+                $this->writeCommand('/queue/simple/print', ['?name=' . $name, '=.proplist=.id']);
+                $newRows   = $this->extractReRows($this->readAll(), 5);
+                $existingId = $newRows[0]['.id'] ?? null;
+            }
+
+            return [
+                'success'     => true,
+                'mikrotik_id' => $existingId,
+                'message'     => $existingId ? "Queue '{$name}' synced ({$maxLimit})." : "Queue '{$name}' created ({$maxLimit}).",
+            ];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Delete a Simple Queue by name or RouterOS .id
+     */
+    public function deleteSimpleQueue(TenantRouter $router, string $nameOrId): array
+    {
+        if (!$this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection failed.'];
+        }
+        try {
+            // Resolve .id if name given
+            $rosId = $nameOrId;
+            if (!str_starts_with($nameOrId, '*')) {
+                $this->writeCommand('/queue/simple/print', ['?name=' . $nameOrId, '=.proplist=.id']);
+                $rows  = $this->extractReRows($this->readAll(), 5);
+                $rosId = $rows[0]['.id'] ?? null;
+            }
+
+            if (!$rosId) {
+                return ['success' => true, 'message' => "Queue '{$nameOrId}' not found on router (already deleted)."];
+            }
+
+            $this->writeCommand('/queue/simple/remove', ['=.id=' . $rosId]);
+            $res = $this->readAll();
+            if (isset($res[array_key_last($res)]['!trap'])) {
+                return ['success' => false, 'message' => $res[array_key_last($res)]['!trap']['message'] ?? 'Delete failed.'];
+            }
+
+            return ['success' => true, 'message' => "Queue '{$nameOrId}' removed from router."];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Enable or disable a Simple Queue on MikroTik.
+     */
+    public function toggleSimpleQueue(TenantRouter $router, string $nameOrId, bool $disable): array
+    {
+        if (!$this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection failed.'];
+        }
+        try {
+            $rosId = $nameOrId;
+            if (!str_starts_with($nameOrId, '*')) {
+                $this->writeCommand('/queue/simple/print', ['?name=' . $nameOrId, '=.proplist=.id']);
+                $rows  = $this->extractReRows($this->readAll(), 5);
+                $rosId = $rows[0]['.id'] ?? null;
+            }
+            if (!$rosId) {
+                return ['success' => false, 'message' => "Queue '{$nameOrId}' not found on router."];
+            }
+
+            $cmd = $disable ? '/queue/simple/disable' : '/queue/simple/enable';
+            $this->writeCommand($cmd, ['=.id=' . $rosId]);
+            $res = $this->readAll();
+            if (isset($res[array_key_last($res)]['!trap'])) {
+                return ['success' => false, 'message' => $res[array_key_last($res)]['!trap']['message'] ?? 'Toggle failed.'];
+            }
+
+            return ['success' => true, 'message' => "Queue '{$nameOrId}' " . ($disable ? 'disabled' : 'enabled') . ' on router.'];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
+     * Get live byte/packet stats for a single queue by name.
+     */
     public function getSimpleQueueBytes(TenantRouter $router, string $queueName): ?array
     {
         try {
