@@ -28,7 +28,7 @@ class OnuController extends Controller
             'onu_type' => 'nullable|string|max:30', 'pon_port' => 'nullable|string|max:20',
             'vendor' => 'nullable|string|max:100', 'binding' => 'nullable|in:linked,unlinked',
             'distance_range' => 'nullable|in:under_500,500_1000,1000_2000,over_2000',
-            'per_page' => 'nullable|integer|min:1|max:500',
+            'per_page' => 'nullable|integer|min:1|max:100',
         ]);
         $tenant = Auth::user()?->tenant;
         if (!$tenant) {
@@ -55,11 +55,11 @@ class OnuController extends Controller
             } elseif ($status === 'unknown') {
                 $query->where('status', 'unknown');
             } elseif ($status === 'good') {
-                $query->where('rx_power_dbm', '!=', 0)->where('rx_power_dbm', '>=', config('onu.signal.good_min_dbm'));
+                $query->where('status', 'online')->where('rx_power_dbm', '!=', 0)->where('rx_power_dbm', '>=', config('onu.signal.good_min_dbm'));
             } elseif ($status === 'warning') {
-                $query->where('rx_power_dbm', '>=', config('onu.signal.warning_min_dbm'))->where('rx_power_dbm', '<', config('onu.signal.good_min_dbm'));
+                $query->where('status', 'online')->where('rx_power_dbm', '>=', config('onu.signal.warning_min_dbm'))->where('rx_power_dbm', '<', config('onu.signal.good_min_dbm'));
             } elseif ($status === 'critical') {
-                $query->where('rx_power_dbm', '<', config('onu.signal.warning_min_dbm'));
+                $query->where('status', 'online')->where('rx_power_dbm', '<', config('onu.signal.warning_min_dbm'));
             }
         }
 

@@ -257,8 +257,6 @@
                         <option value="30" {{ $perPageVal === 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
                         <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                         <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                        <option value="250" {{ $perPageVal === 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
-                        <option value="500" {{ $perPageVal === 500 ? 'selected' : '' }}>500 / {{ __('page') }}</option>
                     </select>
                 </div>
 
@@ -382,7 +380,7 @@
                         <th class="text-center font-semibold">{{ __('Type') }}</th>
                         <th class="text-center font-semibold">{{ __('Optical Power') }}</th>
                         <th class="text-center font-semibold">{{ __('Distance') }}</th>
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
