@@ -348,7 +348,7 @@
 
                     <div class="flex items-center gap-2">
                         <select x-model="trafficInterface"
-                                @change="pollTelemetry(false)"
+                                @change="trafficSeries = []; pollTelemetry(false)"
                                 aria-label="{{ __('Select Interface') }}"
                                 class="h-[30px] px-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-indigo-500">
                             <template x-if="trafficInterfaces.length === 0">
@@ -362,7 +362,7 @@
                 </div>
 
                 <!-- Legend -->
-                <div class="flex items-center justify-end gap-4 py-2 text-[11px] font-semibold text-slate-600">
+                <div class="my-2 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
                     <div class="flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
                         <span>{{ __('Download') }}:</span>
@@ -398,12 +398,10 @@
                             </defs>
 
                             <!-- Horizontal Grid Lines & Y-Axis Labels -->
-                            <template x-for="tick in chartTicks()" :key="tick.y">
-                                <g>
-                                    <line x1="52" :y1="tick.y" x2="590" :y2="tick.y" stroke="#e2e8f0" stroke-width="1"/>
-                                    <text x="46" :y="tick.y + 3" text-anchor="end" font-size="9.5" fill="#64748b" x-text="tick.label"></text>
-                                </g>
-                            </template>
+                            @foreach([0,1,2,3,4] as $i)
+                                <line x1="55" y1="{{ 165-$i*36.25 }}" x2="585" y2="{{ 165-$i*36.25 }}" stroke="#cbd5e1" stroke-dasharray="3 4"/>
+                                <text x="51" y="{{ 168-$i*36.25 }}" text-anchor="end" font-size="10" fill="#475569" x-text="chartTicks()[{{ $i }}].label"></text>
+                            @endforeach
 
                             <!-- Download Area + Line -->
                             <path :d="areaPath('rx')" fill="url(#rxAreaGrad)"/>
@@ -414,15 +412,14 @@
                             <path :d="linePath('tx')" fill="none" stroke="#10b981" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 
                             <!-- X-Axis Time Labels -->
-                            <template x-for="lbl in xAxisLabels()" :key="lbl.x">
-                                <text :x="lbl.x" y="183" text-anchor="middle" font-size="9.5" fill="#64748b" x-text="lbl.label"></text>
-                            </template>
+                            <text x="55" y="184" font-size="11" fill="#475569" x-text="trafficSeries[0]?.t"></text>
+                            <text x="585" y="184" text-anchor="end" font-size="11" fill="#475569" x-text="trafficSeries.at(-1)?.t"></text>
                         </svg>
                     </template>
                 </div>
 
                 <div class="pt-2 flex items-center justify-between text-[10.5px] text-slate-400">
-                    <span>{{ __('Sampled:') }} <strong class="text-slate-600 font-mono" x-text="lastSyncAt"></strong></span>
+                    <span>{{ __('Sampled:') }} <strong class="text-slate-600 font-mono" x-text="trafficSeries.at(-1)?.t || '—'"></strong></span>
                     <span x-show="lastError && status !== 'online'" class="text-rose-600 font-mono truncate max-w-[65%]" x-text="lastError"></span>
                 </div>
             </section>
@@ -1000,6 +997,8 @@ function mikrotikShowManager() {
         },
 
         pushTrafficPoint: function(rx, tx, timestamp) {
+            if (![rx, tx].every(v => v != null && Number.isFinite(Number(v)) && Number(v) >= 0) || !timestamp) return;
+            if (this.trafficSeries.at(-1)?.t === timestamp) return;
             this.trafficSeries.push({
                 rx: Math.max(0, Number(rx || 0)),
                 tx: Math.max(0, Number(tx || 0)),
@@ -1103,7 +1102,7 @@ function mikrotikShowManager() {
                         if (!this.trafficInterface && data.traffic.interface) {
                             this.trafficInterface = data.traffic.interface;
                         }
-                        if (data.traffic.interface) {
+                        if (data.traffic.interface === this.trafficInterface) {
                             this.pushTrafficPoint(data.traffic.rx_bps, data.traffic.tx_bps, data.traffic.timestamp);
                         }
                     }
@@ -1147,7 +1146,7 @@ function mikrotikShowManager() {
                     if (data.latency_ms !== undefined) this.latency = data.latency_ms;
                     if (data.uptime) this.uptimeStr = data.uptime;
                     if (data.last_sync_at) this.lastSyncAt = data.last_sync_at;
-                    if (data.traffic) {
+                    if (data.traffic && data.traffic.interface === this.trafficInterface) {
                         this.pushTrafficPoint(data.traffic.rx_bps, data.traffic.tx_bps, data.traffic.timestamp);
                     }
                     this.lastError = '';
