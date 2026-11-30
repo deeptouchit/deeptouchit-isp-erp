@@ -54,6 +54,7 @@
 - header label সবসময় centered; descriptive text left, financial value right + monospace, code/status/date/action centered।
 - Status ও Action sortable নয়; header-এ `no-sort` থাকবে। action column-এ duplicate inline button রাখা যাবে না।
 - row action একক floating 3-dot menu-তে থাকবে: View Details, Test/diagnostic, Enable/Disable, Edit, Delete—প্রাসঙ্গিক অপশন অনুযায়ী। menu fixed `z-50`, viewport-aware এবং scroll/resize-এ close হবে।
+- Action drawer implementation must follow the shared listing pattern used by `resources/views/tenant/network/ip_pools.blade.php`: keep only the 3-dot trigger in the row, render one global `fixed z-50` drawer outside the table, position it from `getBoundingClientRect()` using top/bottom/right/left, and close it on outside click, scroll, resize, and Escape. Do not render an action drawer inside the table row or overflow wrapper.
 - sorting in-memory shared engine-এ হবে; সাধারণ Blade table-এ jQuery DataTables বা URL `sort`/`direction` query ব্যবহার করা যাবে না।
 - empty table natural compact empty state দেখাবে; forced min-height, বিশাল blank area বা fake record count নিষিদ্ধ। pagination standard Laravel pagination component-এ হবে।
 
