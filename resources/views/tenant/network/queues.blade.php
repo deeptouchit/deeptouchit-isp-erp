@@ -598,13 +598,27 @@ function queueManager() {
                 const data = await response.json();
                 if (data.success) {
                     this.queueTypes = data.queue_types || [];
+                    this.ensureSelectedQueueTypes(selectedUpload, selectedDownload);
                     await this.$nextTick();
                     this.form.queue_type_up = this.matchQueueType(selectedUpload);
                     this.form.queue_type_down = this.matchQueueType(selectedDownload);
+                } else {
+                    this.ensureSelectedQueueTypes(selectedUpload, selectedDownload);
+                    this.formError = data.message || '{{ __('Unable to load Queue Types from MikroTik.') }}';
                 }
             } catch (error) {
+                this.ensureSelectedQueueTypes(selectedUpload, selectedDownload);
                 this.formError = '{{ __('Unable to load Queue Types from MikroTik.') }}';
             }
+        },
+
+        ensureSelectedQueueTypes(upload, download) {
+            [upload, download].forEach(name => {
+                const value = String(name || '').trim();
+                if (value && !this.queueTypes.some(type => String(type.name || '').toLowerCase() === value.toLowerCase())) {
+                    this.queueTypes.push({ name: value, kind: '{{ __('Saved') }}' });
+                }
+            });
         },
 
         matchQueueType(value) {
