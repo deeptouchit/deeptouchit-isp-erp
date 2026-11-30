@@ -19,6 +19,12 @@ class ResellerBandwidthTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->setLocale('en');
+    }
+
     public function test_router_interface_counters_are_mapped_from_router_to_customer_direction(): void
     {
         $router = new TenantRouter(['ip_address' => '192.0.2.5']);
