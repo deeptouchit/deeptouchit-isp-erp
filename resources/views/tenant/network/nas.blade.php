@@ -7,16 +7,12 @@
 @endpush
 
 @section('content')
+@if($errors->any())
+    <div role="alert" class="mb-2 rounded-lg border border-rose-200 p-2 text-sm text-rose-800">
+        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+    </div>
+@endif
 @php
-    $routersJson = $tenantRouters->map(function($r) {
-        return [
-            'id' => $r->id,
-            'name' => $r->name,
-            'ip' => $r->ip_address,
-            'radius_secret' => $r->decrypted_radius_secret ?? '',
-        ];
-    })->values();
-
     $nasCollection = $nasList->getCollection()->map(function($n) {
         return [
             'id' => $n->id,
@@ -26,12 +22,10 @@
             'ports' => $n->ports ?: 1812,
             'coa_port' => $n->coa_port ?: 3799,
             'server' => $n->server ?? '',
-            'community' => $n->community ?? '',
             'router_id' => $n->router_id ?? '',
             'router_name' => $n->router ? $n->router->name : '',
             'router_ip' => $n->router ? $n->router->ip_address : '',
             'is_active' => (bool)$n->is_active,
-            'secret' => $n->decrypted_secret ?: '',
             'description' => $n->description ?? '',
         ];
     })->values();
@@ -81,13 +75,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" 
-                    @click="showConfigModal = true"
-                    class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
-                    title="{{ __('View FreeRADIUS clients.conf') }}">
-                <i class="fas fa-file-code text-violet-600 text-[11px]"></i>
-                <span>clients.conf</span>
-            </button>
+            @if(auth()->user()->hasPermission('network.radius_export'))
+                <a href="{{ route('tenant.network.nas.config') }}" class="h-[34px] px-3 inline-flex items-center rounded-lg border text-xs">clients.conf</a>
+            @endif
 
             <a href="{{ route('tenant.network.mikrotik') }}" 
                class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
@@ -240,7 +230,6 @@
                         <option value="20" {{ $perPageVal === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                         <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                         <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                        <option value="250" {{ $perPageVal === 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
                     </select>
                 </div>
 
@@ -326,7 +315,6 @@
                                 'accel-ppp' => ['class' => 'bg-amber-50 text-amber-700 border-amber-200', 'icon' => 'fa-bolt', 'label' => 'Accel-PPP'],
                                 default => ['class' => 'bg-slate-100 text-slate-700 border-slate-200', 'icon' => 'fa-terminal', 'label' => 'Generic'],
                             };
-                            $decryptedSecret = $nas->decrypted_secret ?: 'radius@123';
                         @endphp
                         <tr class="{{ !$nas->is_active ? 'opacity-70' : '' }}">
                             
@@ -401,12 +389,10 @@
                                             'ports' => $nas->ports ?: 1812,
                                             'coa_port' => $nas->coa_port ?: 3799,
                                             'server' => $nas->server ?? '',
-                                            'community' => $nas->community ?? '',
                                             'router_id' => $nas->router_id ?? '',
                                             'router_name' => $nas->router ? $nas->router->name : '',
                                             'router_ip' => $nas->router ? $nas->router->ip_address : '',
                                             'is_active' => (bool)$nas->is_active,
-                                            'secret' => $decryptedSecret,
                                             'description' => $nas->description ?? '',
                                         ]) }}, $event)"
                                         class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition cursor-pointer">
@@ -469,19 +455,15 @@
             <span>{{ __('View Details') }}</span>
         </button>
 
+        @if(auth()->user()->hasPermission('network.radius_diagnose'))
         <button type="button" 
                 @click="testCoaFromMenu()" 
                 class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
             <i class="fas fa-bolt w-4 text-purple-600 text-[11px]"></i>
             <span>{{ __('Test CoA Socket') }}</span>
         </button>
+        @endif
 
-        <button type="button" 
-                @click="copyToClipboard(activeMenuNas?.secret || '', i18n.sharedSecret)" 
-                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
-            <i class="fas fa-key w-4 text-amber-500 text-[11px]"></i>
-            <span>{{ __('Copy Shared Secret') }}</span>
-        </button>
 
         <button type="button" 
                 @click="copyToClipboard(activeMenuNas?.nasname || '', i18n.nasIpAddress)" 
@@ -492,7 +474,7 @@
 
         <div class="border-t border-slate-100 my-0.5"></div>
 
-        <!-- Group 2: Configuration & Management -->
+        @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
         <button type="button" 
                 @click="toggleStatusFromMenu()" 
                 class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
@@ -507,12 +489,15 @@
             <span>{{ __('Edit Gateway') }}</span>
         </a>
 
+        @endif
+        @if(auth()->user()->hasPermission('network.delete'))
         <button type="button" 
                 @click="deleteFromMenu()" 
                 class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
             <i class="fas fa-trash-can w-4 text-rose-400 text-[11px]"></i>
             <span>{{ __('Delete Gateway') }}</span>
         </button>
+        @endif
     </div>
 
     <!-- MODAL 1: VIEW NAS DETAILS MODAL (Rule 3) -->
@@ -569,10 +554,6 @@
                             <span class="text-slate-500">{{ __('Platform Type:') }}</span>
                             <span class="font-semibold text-slate-800 uppercase" x-text="viewNas?.type"></span>
                         </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-500">{{ __('RADIUS Shared Secret:') }}</span>
-                            <span class="font-mono font-semibold text-slate-800" x-text="viewNas?.secret || '••••••••'"></span>
-                        </div>
                         <div class="flex items-center justify-between" x-show="viewNas?.router_name">
                             <span class="text-slate-500">{{ __('Linked Fleet Router:') }}</span>
                             <span class="font-semibold text-indigo-700" x-text="viewNas?.router_name"></span>
@@ -588,19 +569,23 @@
                 </template>
 
                 <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                    <button type="button" 
+                    @if(auth()->user()->hasPermission('network.radius_diagnose'))
+                    <button type="button"
                             @click="triggerCoaTest(viewNas?.id)" 
                             class="h-[34px] px-3 bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fas fa-bolt text-xs"></i>
                         <span>{{ __('Test CoA Socket') }}</span>
                     </button>
+                    @endif
 
                     <div class="flex items-center gap-2">
+                        @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
                         <a :href="'/admin/network/nas/' + viewNas?.id + '/edit'" 
                            class="h-[34px] px-3.5 bg-amber-500 hover:bg-amber-600 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                             <i class="fas fa-pen-to-square text-xs"></i>
                             <span>{{ __('Edit Gateway') }}</span>
                         </a>
+                        @endif
 
                         <button type="button" 
                                 @click="showDetailsModal = false" 
@@ -613,56 +598,6 @@
         </div>
     </div>
 
-    <!-- MODAL 2: FREERADIUS CLIENTS.CONF PREVIEW MODAL (Rule 3) -->
-    <div x-show="showConfigModal" 
-         x-cloak
-         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in duration-150"
-             @click.away="showConfigModal = false">
-            
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-lg bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-file-code"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-xs font-semibold text-slate-800">{{ __('FreeRADIUS clients.conf Preview') }}</h2>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Active client configurations synchronized to the RADIUS engine.') }}</p>
-                    </div>
-                </div>
-                <button type="button" @click="showConfigModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-xmark text-xs"></i>
-                </button>
-            </div>
-
-            <div class="p-4 space-y-2.5 text-xs">
-                <div class="rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
-                    <div class="px-3 py-1.5 bg-slate-800/80 border-b border-slate-700/60 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                        <span>/etc/freeradius/3.0/clients.conf</span>
-                        <button type="button" 
-                                @click="copyToClipboard(configSnippet, 'clients.conf')" 
-                                class="text-cyan-400 hover:text-cyan-300 font-sans font-medium flex items-center gap-1 transition cursor-pointer">
-                            <i class="fas fa-copy text-[10px]"></i>
-                            <span>{{ __('Copy') }}</span>
-                        </button>
-                    </div>
-                    <pre class="p-3 text-cyan-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-60 selection:bg-cyan-900" x-text="configSnippet"></pre>
-                </div>
-            </div>
-
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                <a href="{{ route('tenant.network.nas.config') }}" 
-                   class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-download text-[10px]"></i>
-                    <span>{{ __('Download File') }}</span>
-                </a>
-
-                <button type="button" @click="showConfigModal = false" class="h-[34px] px-3.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg transition cursor-pointer">
-                    {{ __('Close') }}
-                </button>
-            </div>
-        </div>
-    </div>
 
 </div>
 @endsection
@@ -678,14 +613,11 @@ function nasManager() {
             message: '',
             type: 'success'
         },
-        showConfigModal: false,
         showDetailsModal: false,
         viewNas: null,
-        configSnippet: @json($freeradiusSnippet),
         nasList: @json($nasCollection),
 
         i18n: {
-            sharedSecret: @js(__('Shared Secret')),
             nasIpAddress: @js(__('NAS IP Address')),
             disableGateway: @js(__('Disable Gateway')),
             enableGateway: @js(__('Enable Gateway')),
@@ -702,7 +634,6 @@ function nasManager() {
             statusUpdateNetworkError: @js(__('Network error while updating NAS status.')),
             deleteTitle: @js(__('Delete NAS Gateway?')),
             deleteConfirmPrefix: @js(__('Are you sure you want to delete NAS client')),
-            deleteConfirmNote: @js(__('Authentication requests from this IP will be rejected by FreeRADIUS.')),
             deleteConfirmBtn: @js(__('Yes, Delete Gateway')),
             cancelBtn: @js(__('Cancel')),
             copiedDefault: @js(__('Copied')),
@@ -788,14 +719,16 @@ function nasManager() {
         toggleStatusFromMenu() {
             if (!this.activeMenuNas) return;
             const nasId = this.activeMenuNas.id;
+            const desiredState = !this.activeMenuNas.is_active;
             this.activeMenuNas = null;
-            this.toggleNasStatus(nasId);
+            this.toggleNasStatus(nasId, desiredState);
         },
 
-        async toggleNasStatus(nasId) {
+        async toggleNasStatus(nasId, desiredState) {
             try {
                 const res = await fetch(`/admin/network/nas/${nasId}/toggle-status`, {
                     method: 'PATCH',
+                    body: JSON.stringify({ is_active: desiredState }),
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -807,7 +740,7 @@ function nasManager() {
                     this.showToast(data.message, data.is_active ? 'success' : 'info');
                     setTimeout(() => window.location.reload(), 400);
                 } else {
-                    this.showToast(this.i18n.statusUpdateFailed, 'error');
+                    this.showToast(data.errors?.nas?.[0] || data.message || this.i18n.statusUpdateFailed, 'error');
                 }
             } catch (e) {
                 this.showToast(this.i18n.statusUpdateNetworkError, 'error');
@@ -826,7 +759,7 @@ function nasManager() {
             this.activeMenuNas = null;
             Swal.fire({
                 title: this.i18n.deleteTitle,
-                html: `<div class="text-xs text-slate-600 mt-1">${this.i18n.deleteConfirmPrefix} <strong class="text-slate-900 font-semibold">${nasName}</strong>?<br><span class="text-[11px] text-rose-500 mt-1 block">${this.i18n.deleteConfirmNote}</span></div>`,
+                text: this.i18n.deleteConfirmPrefix + ' ' + nasName + '?',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#e11d48',

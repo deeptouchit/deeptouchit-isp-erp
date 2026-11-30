@@ -7,13 +7,17 @@
 @endpush
 
 @section('content')
+@if($errors->any())
+    <div role="alert" class="mb-2 rounded-lg border border-rose-200 p-2 text-sm text-rose-800">
+        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+    </div>
+@endif
 @php
     $routersData = $tenantRouters->map(function($r) {
         return [
             'id' => $r->id,
             'name' => $r->name,
             'ip' => $r->ip_address,
-            'radius_secret' => $r->decrypted_radius_secret ?: ($r->decrypted_password ?: 'radius@123'),
             'coa_port' => $r->coa_port ?: 3799,
         ];
     })->values();
@@ -55,7 +59,7 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                         {{ __('Quick Import from Fleet MikroTik Router (Optional)') }}
                     </span>
-                    <span class="text-[10.5px] text-slate-400">{{ __('Auto-fills IP, Identity, Secret & CoA Port') }}</span>
+                    <span class="text-[10.5px] text-slate-400">{{ __('Imports router address and CoA port') }}</span>
                 </div>
                 <div class="max-w-md">
                     <select @change="onRouterSelect($event.target.value)" 
@@ -133,8 +137,8 @@
                             <input :type="showSecret ? 'text' : 'password'" 
                                    name="secret" 
                                    x-model="formData.secret" 
-                                   required 
-                                   placeholder="radius@123" 
+                                   :required="!formData.router_id"
+                                   autocomplete="new-password"
                                    class="w-full h-[34px] pl-3 pr-8 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <button type="button" 
                                     @click="showSecret = !showSecret" 
@@ -229,6 +233,7 @@
             <!-- 4. Active Status Checkbox -->
             <div class="border-t border-slate-100 pt-3">
                 <div class="flex items-center gap-2">
+                    <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" 
                            id="is_active" 
                            name="is_active" 
@@ -272,8 +277,8 @@ function nasCreateManager() {
             type: 'mikrotik',
             ports: 1812,
             coa_port: 3799,
-            secret: 'radius@123',
-            router_id: '{{ $preselectedRouterId ?? "" }}',
+            secret: '',
+            router_id: @js($preselectedRouterId ?? ""),
             server: '',
             community: '',
             description: '',
@@ -297,9 +302,7 @@ function nasCreateManager() {
                 if (!this.formData.nasname) {
                     this.formData.nasname = router.ip;
                 }
-                if (router.radius_secret) {
-                    this.formData.secret = router.radius_secret;
-                }
+
                 if (router.coa_port) {
                     this.formData.coa_port = router.coa_port;
                 }

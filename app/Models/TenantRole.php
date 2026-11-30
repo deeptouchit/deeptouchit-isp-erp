@@ -103,6 +103,8 @@ class TenantRole extends Model
                 'permissions' => [
                     'network.routers' => 'Manage MikroTik Routers & Sync Secrets',
                     'network.radius' => 'FreeRADIUS Authentication & NAS Config',
+                    'network.radius_export' => 'Export RADIUS client secrets',
+                    'network.radius_diagnose' => 'Run RADIUS client diagnostics',
                     'network.olts_onus' => 'OLT PON Ports & ONU Device Telemetry',
                     'network.packages' => 'Internet Bandwidth & Profile Speed Tiers',
                     'network.ip_pools' => 'IPv4 / IPv6 Subnet Pools & Static Routing',

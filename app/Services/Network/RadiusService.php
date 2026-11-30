@@ -156,66 +156,58 @@ class RadiusService
      */
     public function syncNasClients(Tenant $tenant): int
     {
-        $count = 0;
         try {
-            // 1. Sync from TenantNas
-            $nasList = TenantNas::where('tenant_id', $tenant->id)->where('is_active', true)->get();
-            foreach ($nasList as $n) {
-                if (empty($n->decrypted_secret)) {
-                    Log::warning("FreeRADIUS: Skipping NAS #{$n->id}; shared secret is not configured.");
-                    continue;
-                }
-                DB::table('nas')->updateOrInsert(
-                    [
-                        'nasname' => $n->nasname,
-                        'tenant_id' => $tenant->id,
-                    ],
-                    [
-                        'shortname' => $n->shortname ?: 'nas_' . $n->id,
-                        'type' => $n->type ?: 'mikrotik',
-                        'ports' => $n->ports ?: 1812,
-                        'secret' => $n->decrypted_secret,
-                        'description' => $n->description ?: $n->shortname,
-                        'updated_at' => now(),
-                    ]
-                );
-                $count++;
-            }
-
-            // 2. Sync from TenantRouter (if radius/hybrid enabled)
-            $routers = TenantRouter::where('tenant_id', $tenant->id)
-                ->where('is_active', true)
-                ->whereIn('connection_type', ['radius', 'hybrid'])
-                ->get();
-
-            foreach ($routers as $r) {
-                $sharedSecret = $r->decrypted_radius_secret ?: $r->decrypted_password;
-                if (empty($sharedSecret)) {
-                    Log::warning("FreeRADIUS: Skipping router #{$r->id}; shared secret is not configured.");
-                    continue;
-                }
-                DB::table('nas')->updateOrInsert(
-                    [
-                        'nasname' => $r->ip_address,
-                        'tenant_id' => $tenant->id,
-                    ],
-                    [
-                        'shortname' => strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $r->name)),
-                        'type' => 'mikrotik',
-                        'ports' => 1812,
-                        'secret' => $sharedSecret,
-                        'description' => $r->name,
-                        'updated_at' => now(),
-                    ]
-                );
-                $count++;
-            }
-
-            return $count;
-        } catch (Exception $e) {
-            Log::error("FreeRADIUS: Failed to sync NAS clients for Tenant #{$tenant->id}: " . $e->getMessage());
-            return $count;
+            return $this->reconcileNasClients($tenant);
+        } catch (\Illuminate\Database\QueryException $failure) {
+            // Query exceptions may contain bound RADIUS credentials.
+            Log::error('RADIUS client database operation failed', ['tenant_id' => $tenant->id, 'sqlstate' => $failure->getCode()]);
+            throw new \RuntimeException('RADIUS client database operation failed.');
         }
+    }
+
+    private function reconcileNasClients(Tenant $tenant): int
+    {
+        return DB::transaction(function () use ($tenant) {
+            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $clients = [];
+            $explicit = TenantNas::where('tenant_id', $tenant->id)->get();
+            $routers = TenantRouter::where('tenant_id', $tenant->id)
+                ->where('is_active', true)->whereIn('connection_type', ['radius', 'hybrid'])
+                ->whereNotIn('id', $explicit->pluck('router_id')->filter())
+                ->whereNotIn('ip_address', $explicit->pluck('nasname'))->get();
+
+            foreach ($routers as $router) {
+                if ($secret = $router->decrypted_radius_secret) {
+                    $clients[$router->ip_address] = [
+                        'shortname' => substr(preg_replace('/[^a-zA-Z0-9_-]/', '', $router->name), 0, 32),
+                        'type' => 'mikrotik', 'ports' => 1812, 'secret' => $secret,
+                        'description' => $router->name,
+                    ];
+                }
+            }
+            foreach ($explicit->where('is_active', true) as $client) {
+                $secret = $client->decrypted_secret;
+                if (!$secret) {
+                    throw new \RuntimeException('NAS shared secret unavailable.');
+                }
+                $clients[$client->nasname] = [
+                    'shortname' => $client->shortname, 'type' => $client->type,
+                    'ports' => $client->ports, 'secret' => $secret,
+                    'description' => $client->description, 'server' => $client->server,
+                    'community' => $client->community,
+                ];
+            }
+
+            foreach ($clients as $address => $values) {
+                DB::table('nas')->updateOrInsert(
+                    ['tenant_id' => $tenant->id, 'nasname' => $address], $values
+                );
+            }
+            DB::table('nas')->where('tenant_id', $tenant->id)
+                ->whereNotIn('nasname', array_keys($clients))->delete();
+
+            return count($clients);
+        }, 3);
     }
 
     /**

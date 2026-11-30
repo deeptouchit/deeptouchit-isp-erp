@@ -126,8 +126,8 @@ Route::middleware(['web'])->group(function () {
             Route::put('/nas/{nas}', [NasController::class, 'update'])->middleware('permission:network.radius')->middleware('permission:network.configure')->name('nas.update');
             Route::delete('/nas/{nas}', [NasController::class, 'destroy'])->middleware('permission:network.radius')->middleware('permission:network.delete')->name('nas.destroy');
             Route::patch('/nas/{nas}/toggle-status', [NasController::class, 'toggleStatus'])->middleware('permission:network.radius')->middleware('permission:network.configure')->name('nas.toggle-status');
-            Route::post('/nas/{nas}/test-coa', [NasController::class, 'testCoA'])->middleware('permission:network.radius')->name('nas.test-coa');
-            Route::get('/nas/freeradius-config', [NasController::class, 'downloadClientsConf'])->middleware('permission:network.radius')->name('nas.config');
+            Route::post('/nas/{nas}/test-coa', [NasController::class, 'testCoA'])->middleware('permission:network.radius')->middleware(['permission:network.radius_diagnose', 'throttle:6,1'])->name('nas.test-coa');
+            Route::get('/nas/freeradius-config', [NasController::class, 'downloadClientsConf'])->middleware('permission:network.radius')->middleware(['permission:network.radius_export', 'throttle:6,1'])->name('nas.config');
 
             // Bandwidth & Internet Packages Management
             Route::get('/packages', [InternetPackageController::class, 'index'])->middleware('permission:network.packages')->name('packages');

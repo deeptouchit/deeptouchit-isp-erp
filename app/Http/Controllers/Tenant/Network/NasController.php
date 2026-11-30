@@ -7,7 +7,11 @@ use App\Models\TenantNas;
 use App\Models\TenantRouter;
 use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\RadiusService;
+use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
@@ -23,20 +27,9 @@ class NasController extends Controller
     /**
      * Helper to get tenant with ownership check.
      */
-    protected function getTenant()
+    protected function getTenant(): \App\Models\Tenant
     {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = \App\Models\Tenant::first();
-        }
-        if (!$tenant) {
-            abort(404, __('ISP Tenant record not found.'));
-        }
-        return $tenant;
+        return Auth::user()?->tenant ?? abort(403);
     }
 
     /**
@@ -54,6 +47,12 @@ class NasController extends Controller
     public function index(Request $request)
     {
         $tenant = $this->getTenant();
+        $request->validate([
+            'search' => 'nullable|string|max:150', 'router_id' => 'nullable|integer',
+            'sort' => 'nullable|string|max:32', 'direction' => 'nullable|in:asc,desc',
+            'active' => 'nullable|in:1,0,active,disabled', 'type' => 'nullable|string|max:30',
+            'per_page' => 'nullable|integer|in:10,20,50,100',
+        ]);
         $query = TenantNas::with('router')->where('tenant_id', $tenant->id);
 
         // Search Filter
@@ -86,9 +85,6 @@ class NasController extends Controller
         }
 
         $perPage = (int)$request->input('per_page', 20);
-        if ($perPage <= 0 || $perPage > 500) {
-            $perPage = 20;
-        }
 
         // Dynamic Column Sorting
         $allowedSorts = [
@@ -125,7 +121,6 @@ class NasController extends Controller
             ->orderBy('name')
             ->get();
 
-        $freeradiusSnippet = $this->generateClientsConfContent($tenant);
         $radiusAllowed = PlanQuotaService::hasFeature($tenant, 'radius');
 
         return view('tenant.network.nas', compact(
@@ -137,7 +132,6 @@ class NasController extends Controller
             'linkedRoutersCount',
             'coaReadyCount',
             'tenantRouters',
-            'freeradiusSnippet',
             'radiusAllowed'
         ));
     }
@@ -155,7 +149,7 @@ class NasController extends Controller
         $tenantRouters = TenantRouter::where('tenant_id', $tenant->id)
             ->orderBy('name')
             ->get();
-        $preselectedRouterId = $request->query('router_id');
+        $preselectedRouterId = $request->integer('router_id') ?: null;
 
         return view('tenant.network.nas_create', compact(
             'tenant',
@@ -175,32 +169,43 @@ class NasController extends Controller
         }
 
         $validated = $request->validate([
-            'shortname' => 'required|string|max:100',
+            'shortname' => 'required|string|max:32',
             'nasname' => [
                 'required',
                 'string',
-                'max:255',
+                'ip',
                 Rule::unique('tenant_nas')->where(fn($q) => $q->where('tenant_id', $tenant->id)),
             ],
             'type' => 'required|in:mikrotik,cisco,juniper,huawei,accel-ppp,other',
             'ports' => 'required|integer|min:1|max:65535',
-            'secret' => 'required|string|max:255',
+            'secret' => ['required_without:router_id', 'nullable', 'string', 'max:60', 'not_regex:/[\x00-\x1f\x7f]/'],
             'coa_port' => 'required|integer|min:1|max:65535',
-            'server' => 'nullable|string|max:100',
-            'community' => 'nullable|string|max:100',
+            'server' => 'nullable|string|max:64|regex:/^[a-zA-Z0-9_.-]+$/D',
+            'community' => 'nullable|string|max:50',
             'router_id' => [
                 'nullable',
                 Rule::exists('tenant_routers', 'id')->where(fn($q) => $q->where('tenant_id', $tenant->id)),
             ],
             'is_active' => 'nullable|boolean',
-            'description' => 'nullable|string|max:500',
+            'description' => 'nullable|string|max:200',
         ]);
 
         $validated['tenant_id'] = $tenant->id;
         $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
-        $nas = TenantNas::create($validated);
-        $this->radiusService->syncNasClients($tenant);
+        $nas = $this->mutate($tenant, 'created', function () use ($validated, $tenant) {
+            if (empty($validated['secret'])) {
+                $validated['secret'] = TenantRouter::where('tenant_id', $tenant->id)
+                    ->findOrFail($validated['router_id'])->decrypted_radius_secret;
+                if (!$validated['secret']) {
+                    throw ValidationException::withMessages(['secret' => __('RADIUS shared secret required.')]);
+                }
+            }
+            if (TenantNas::where('tenant_id', $tenant->id)->where('nasname', $validated['nasname'])->exists()) {
+                throw ValidationException::withMessages(['nasname' => __('validation.unique', ['attribute' => 'NAS IP'])]);
+            }
+            return TenantNas::create($validated);
+        });
 
         return redirect()->route('tenant.network.nas')
             ->with('success', __("RADIUS NAS Client ':name' (:ip) registered successfully.", ['name' => $nas->shortname, 'ip' => $nas->nasname]));
@@ -236,47 +241,42 @@ class NasController extends Controller
         $nas = $this->findTenantNas($id);
 
         $validated = $request->validate([
-            'shortname' => 'required|string|max:100',
+            'shortname' => 'required|string|max:32',
             'nasname' => [
                 'required',
                 'string',
-                'max:255',
+                'ip',
                 Rule::unique('tenant_nas')->ignore($nas->id)->where(fn($q) => $q->where('tenant_id', $tenant->id)),
             ],
             'type' => 'required|in:mikrotik,cisco,juniper,huawei,accel-ppp,other',
             'ports' => 'required|integer|min:1|max:65535',
-            'secret' => 'nullable|string|max:255',
+            'secret' => ['nullable', 'string', 'max:60', 'not_regex:/[\x00-\x1f\x7f]/'],
             'coa_port' => 'required|integer|min:1|max:65535',
-            'server' => 'nullable|string|max:100',
-            'community' => 'nullable|string|max:100',
+            'server' => 'nullable|string|max:64|regex:/^[a-zA-Z0-9_.-]+$/D',
+            'community' => 'nullable|string|max:50',
             'router_id' => [
                 'nullable',
                 Rule::exists('tenant_routers', 'id')->where(fn($q) => $q->where('tenant_id', $tenant->id)),
             ],
             'is_active' => 'nullable|boolean',
-            'description' => 'nullable|string|max:500',
+            'description' => 'nullable|string|max:200',
         ]);
 
-        $nas->shortname = $validated['shortname'];
-        $nas->nasname = $validated['nasname'];
-        $nas->type = $validated['type'];
-        $nas->ports = $validated['ports'];
-        $nas->coa_port = $validated['coa_port'];
-        $nas->server = $validated['server'] ?? null;
-        $nas->community = $validated['community'] ?? null;
-        $nas->router_id = $validated['router_id'] ?? null;
-        $nas->description = $validated['description'] ?? null;
-
-        if ($request->has('is_active')) {
-            $nas->is_active = $request->boolean('is_active');
-        }
-
-        if (!empty($validated['secret'])) {
-            $nas->secret = $validated['secret'];
-        }
-
-        $nas->save();
-        $this->radiusService->syncNasClients($tenant);
+        $nas = $this->mutate($tenant, 'updated', function () use ($id, $validated, $tenant) {
+            $nas = $this->findTenantNas($id);
+            if (TenantNas::where('tenant_id', $tenant->id)->where('nasname', $validated['nasname'])
+                ->where('id', '!=', $id)->exists()) {
+                throw ValidationException::withMessages(['nasname' => __('validation.unique', ['attribute' => 'NAS IP'])]);
+            }
+            if (empty($validated['community'])) {
+                unset($validated['community']);
+            }
+            if (empty($validated['secret'])) {
+                unset($validated['secret']);
+            }
+            $nas->update($validated);
+            return $nas;
+        });
 
         return redirect()->route('tenant.network.nas')
             ->with('success', __("NAS Client ':name' updated successfully.", ['name' => $nas->shortname]));
@@ -290,8 +290,15 @@ class NasController extends Controller
         $nas = $this->findTenantNas($id);
         $name = $nas->shortname;
         $tenant = $this->getTenant();
-        $nas->delete();
-        $this->radiusService->syncNasClients($tenant);
+        $this->mutate($tenant, 'deleted', function () use ($id, $tenant) {
+            $nas = $this->findTenantNas($id);
+            if (TenantRouter::where('tenant_id', $tenant->id)->where('ip_address', $nas->nasname)
+                ->where('is_active', true)->whereIn('connection_type', ['radius', 'hybrid'])->exists()) {
+                throw ValidationException::withMessages(['nas' => __('Disable RADIUS on the linked router before deleting this client.')]);
+            }
+            $nas->delete();
+            return $nas;
+        });
 
         return redirect()->route('tenant.network.nas')
             ->with('success', __("NAS Client ':name' removed from RADIUS database.", ['name' => $name]));
@@ -303,10 +310,13 @@ class NasController extends Controller
     public function toggleStatus(Request $request, $id)
     {
         $tenant = $this->getTenant();
-        $nas = $this->findTenantNas($id);
-        $nas->is_active = !$nas->is_active;
-        $nas->save();
-        $this->radiusService->syncNasClients($tenant);
+        abort_unless(PlanQuotaService::hasFeature($tenant, 'radius'), 403);
+        $request->validate(['is_active' => 'required|boolean']);
+        $nas = $this->mutate($tenant, 'status_changed', function () use ($id, $request) {
+            $nas = $this->findTenantNas($id);
+            $nas->update(['is_active' => $request->boolean('is_active')]);
+            return $nas;
+        });
 
         $jsonMessage = $nas->is_active
             ? __("NAS ':name' is now enabled.", ['name' => $nas->shortname])
@@ -327,36 +337,50 @@ class NasController extends Controller
         return back()->with('success', $flashMessage);
     }
 
+    private function mutate(\App\Models\Tenant $tenant, string $event, callable $action): TenantNas
+    {
+        return DB::transaction(function () use ($tenant, $event, $action) {
+            $tenant->newQuery()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $nas = $action();
+            try {
+                $this->radiusService->syncNasClients($tenant);
+            } catch (\Exception $failure) {
+                Log::error('NAS synchronization failed', [
+                    'tenant_id' => $tenant->id, 'nas_id' => $nas->id, 'actor_id' => Auth::id(),
+                    'operation' => $event, 'exception_class' => $failure::class,
+                ]);
+                throw ValidationException::withMessages(['nas' => __('RADIUS sync failed. Changes were rolled back.')]);
+            }
+            app(TenantAuditService::class)->log($tenant, 'nas.'.$event, 'NAS '.$event, [
+                'nas_id' => $nas->id, 'active' => $nas->is_active,
+                'secret_changed' => $nas->wasChanged('secret'),
+            ]);
+            return $nas;
+        }, 3);
+    }
+
     /**
      * Test RFC 3576 / 5176 CoA / PoD Socket Reachability.
      */
-    public function testCoA(Request $request, $id)
+    public function testCoA(\App\Services\Network\RadiusCoaProbe $probe, $id)
     {
         $nas = $this->findTenantNas($id);
 
-        // Verify socket / ping reachability or format
-        $isPortValid = ($nas->coa_port >= 1 && $nas->coa_port <= 65535);
-        $hasSecret = !empty($nas->decrypted_secret);
-
-        if (!$isPortValid || !$hasSecret) {
-            return response()->json([
-                'success' => false,
-                'message' => __('CoA test failed: Invalid CoA port or missing RADIUS shared secret.'),
-            ], 422);
-        }
-
-        // Test UDP socket ping
-        $socket = @fsockopen("udp://{$nas->nasname}", $nas->coa_port, $errno, $errstr, 2);
-        if ($socket) {
-            fclose($socket);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => __('RFC 3576 CoA endpoint verified on :endpoint (Secret confirmed).', [
-                'endpoint' => "{$nas->nasname}:{$nas->coa_port}",
-            ]),
+        $result = $probe->check($nas);
+        $message = match ($result) {
+            'ack' => __('Authenticated CoA acknowledgement received.'),
+            'nak' => __('Authenticated CoA rejection received. The endpoint responded.'),
+            'timeout' => __('CoA response timed out.'),
+            'socket_error' => __('CoA socket unavailable.'),
+            'invalid_config' => __('Invalid NAS configuration.'),
+            default => __('Invalid CoA response.'),
+        };
+        $verified = in_array($result, ['ack', 'nak'], true);
+        app(TenantAuditService::class)->log($nas->tenant_id, 'nas.coa_test', 'CoA diagnostic', [
+            'nas_id' => $nas->id, 'result' => $result,
         ]);
+        return response()->json(['success' => $verified, 'result' => $result, 'message' => $message],
+            $verified ? 200 : 422);
     }
 
     /**
@@ -368,7 +392,7 @@ class NasController extends Controller
 
         $content = "# ====================================================================\n";
         $content .= "# FreeRADIUS 3.0 clients.conf Configuration\n";
-        $content .= "# Tenant: " . ($tenant->company_name ?? $tenant->name) . " (Slug: {$tenant->slug})\n";
+        $content .= "# Tenant ID: {$tenant->id}\n";
         $content .= "# Generated At: " . now()->toIso8601String() . "\n";
         $content .= "# Total Active NAS Gateways: " . $nasClients->count() . "\n";
         $content .= "# ====================================================================\n\n";
@@ -380,17 +404,22 @@ class NasController extends Controller
         }
 
         foreach ($nasClients as $client) {
-            $secret = $client->decrypted_secret ?: 'RADIUS_SECRET';
+            $secret = $client->decrypted_secret;
+            abort_if(!$secret || preg_match('/[\x00-\x1f\x7f]/', $secret)
+                || !filter_var($client->nasname, FILTER_VALIDATE_IP)
+                || ($client->server && !preg_match('/^[a-zA-Z0-9_.-]+$/D', $client->server))
+                || !in_array($client->type, ['mikrotik', 'cisco', 'juniper', 'huawei', 'accel-ppp', 'other'], true),
+                422, __('Invalid NAS configuration.'));
+            $secret = addcslashes($secret, '\\\\"$');
             $safeName = preg_replace('/[^a-zA-Z0-9_\.\-]/', '_', $client->shortname);
 
-            $content .= "client {$safeName} {\n";
+            $content .= "client {$safeName}_{$client->id} {\n";
             $content .= "    ipaddr = {$client->nasname}\n";
-            $content .= "    secret = {$secret}\n";
+            $content .= "    secret = \"{$secret}\"\n";
             $content .= "    shortname = {$safeName}\n";
             $content .= "    nas_type = {$client->type}\n";
-            $content .= "    require_message_authenticator = auto\n";
             if ($client->coa_port) {
-                $content .= "    coa_server = {$client->nasname}:{$client->coa_port}\n";
+                $content .= "    # CoA endpoint: {$client->nasname}:{$client->coa_port}\n";
             }
             if ($client->server) {
                 $content .= "    virtual_server = {$client->server}\n";
@@ -413,9 +442,11 @@ class NasController extends Controller
     {
         $tenant = $this->getTenant();
         $content = $this->generateClientsConfContent($tenant);
-        $filename = "clients-{$tenant->slug}-" . date('Ymd_His') . ".conf";
+        app(TenantAuditService::class)->log($tenant, 'nas.config_exported', 'NAS configuration exported');
+        $filename = "clients-{$tenant->id}-" . date('Ymd_His') . ".conf";
 
         return response($content, 200, [
+            'Cache-Control' => 'private, no-store',
             'Content-Type' => 'text/plain',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);

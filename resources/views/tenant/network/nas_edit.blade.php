@@ -7,6 +7,11 @@
 @endpush
 
 @section('content')
+@if($errors->any())
+    <div role="alert" class="mb-2 rounded-lg border border-rose-200 p-2 text-sm text-rose-800">
+        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+    </div>
+@endif
 <div class="space-y-3" x-data="nasEditManager()">
 
     <!-- 1. Top Header Bar (Strictly Icon + Title + Action Button ONLY - AGENTS.md Rule 2.A) -->
@@ -176,7 +181,7 @@
                         <input type="text" 
                                name="community" 
                                x-model="formData.community" 
-                               placeholder="{{ __('e.g. public') }}" 
+                               placeholder="{{ __('Leave blank to keep unchanged') }}"
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                 </div>
@@ -196,6 +201,7 @@
             <!-- 4. Active Status Checkbox -->
             <div class="border-t border-slate-100 pt-3">
                 <div class="flex items-center gap-2">
+                    <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" 
                            id="is_active" 
                            name="is_active" 
@@ -233,16 +239,16 @@ function nasEditManager() {
         showSecret: false,
 
         formData: {
-            shortname: '{{ addslashes($nas->shortname) }}',
-            nasname: '{{ addslashes($nas->nasname) }}',
+            shortname: @js($nas->shortname),
+            nasname: @js($nas->nasname),
             type: '{{ $nas->type }}',
             ports: {{ $nas->ports ?: 1812 }},
             coa_port: {{ $nas->coa_port ?: 3799 }},
             secret: '',
             router_id: '{{ $nas->router_id ?? "" }}',
-            server: '{{ addslashes($nas->server ?? "") }}',
-            community: '{{ addslashes($nas->community ?? "") }}',
-            description: '{{ addslashes($nas->description ?? "") }}',
+            server: @js($nas->server ?? ""),
+            community: '',
+            description: @js($nas->description ?? ""),
             is_active: {{ $nas->is_active ? 'true' : 'false' }}
         }
     };
