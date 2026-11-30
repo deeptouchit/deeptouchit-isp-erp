@@ -330,7 +330,7 @@
                                 class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('— select type —') }}</option>
                             <template x-for="qt in queueTypes" :key="qt.name">
-                                <option :value="qt.name" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
+                                <option :value="qt.name" :selected="qt.name === form.queue_type_up" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
                             </template>
                         </select>
                         <p class="text-[11px] text-slate-400 mt-0.5"
@@ -350,7 +350,7 @@
                                 class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('— select type —') }}</option>
                             <template x-for="qt in queueTypes" :key="qt.name">
-                                <option :value="qt.name" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
+                                <option :value="qt.name" :selected="qt.name === form.queue_type_down" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
                             </template>
                         </select>
                         <p class="text-[11px] text-slate-400 mt-0.5"
@@ -646,6 +646,7 @@ function queueManager() {
                     this.queueTypes = data.queue_types || [];
                     // Ensure saved values appear even if MikroTik list differs
                     this.ensureSelectedQueueTypes(selectedUpload, selectedDownload);
+                    this.queueTypesLoading = false;
                     await this.$nextTick();
                     // Pre-select the saved queue types (case-insensitive match)
                     this.form.queue_type_up   = this.matchQueueType(selectedUpload)   || selectedUpload;
