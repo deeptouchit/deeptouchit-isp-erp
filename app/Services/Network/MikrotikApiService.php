@@ -1752,7 +1752,7 @@ class MikrotikApiService
                     "vlan_id" => (int)($d["vlan-id"] ?? 0),
                     "interface" => $d["interface"] ?? "",
                     "comment" => $d["comment"] ?? null,
-                    "disabled" => ($d["disabled"] ?? "no") === "yes",
+                    "disabled" => in_array(strtolower((string) ($d["disabled"] ?? "false")), ["true", "yes", "1"], true),
                 ];
             }
         }

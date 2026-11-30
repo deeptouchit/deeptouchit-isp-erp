@@ -489,9 +489,11 @@ class VlanController extends Controller
 
         $imported = 0;
         $updated = 0;
+        $syncedNames = [];
 
         foreach ($res['vlans'] as $vlanData) {
             $name = $vlanData['name'];
+            $syncedNames[] = $name;
             $vlanId = $vlanData['vlan_id'];
             $interface = $vlanData['interface'];
             $comment = $vlanData['comment'] ?? null;
@@ -545,15 +547,24 @@ class VlanController extends Controller
             }
         }
 
+        // Remove stale MikroTik-synced VLANs that no longer exist on this router
+        $removed = TenantVlan::where('tenant_id', $tenant->id)
+            ->where('router_id', $router->id)
+            ->where('is_sync_mikrotik', true)
+            ->when(!empty($syncedNames), fn ($q) => $q->whereNotIn('name', $syncedNames))
+            ->delete();
+
         return response()->json([
             'success' => true,
-            'message' => __('Successfully synchronized with MikroTik (:router): :imported new VLANs imported, :updated existing VLANs updated.', [
+            'message' => __('Successfully synchronized with MikroTik (:router): :imported new, :updated updated, :removed removed.', [
                 'router' => $router->name,
                 'imported' => $imported,
                 'updated' => $updated,
+                'removed' => $removed,
             ]),
             'imported_count' => $imported,
             'updated_count' => $updated,
+            'removed_count' => $removed,
             'total_from_mikrotik' => count($res['vlans']),
         ]);
     }
