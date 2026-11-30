@@ -116,7 +116,6 @@ Route::middleware(['web'])->group(function () {
             Route::get('/mikrotik/{router}/traffic-stream', [MikrotikController::class, 'trafficStream'])->middleware(['permission:network.routers', 'throttle:20,1'])->name('mikrotik.traffic-stream');
             Route::get('/mikrotik/{router}/telemetry', [MikrotikController::class, 'telemetry'])->middleware('permission:network.routers')->name('mikrotik.telemetry');
             Route::get('/mikrotik/{router}/overview', [MikrotikController::class, 'overviewSnapshot'])->middleware('permission:network.routers')->name('mikrotik.overview');
-            Route::post('/mikrotik/{router}/terminal', [MikrotikController::class, 'terminal'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:20,1,mikrotik_terminal'])->name('mikrotik.terminal');
             Route::post('/mikrotik/{router}/backup', [MikrotikController::class, 'backup'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:5,1,mikrotik_backup'])->name('mikrotik.backup');
             Route::get('/mikrotik/{router}/export-config', [MikrotikController::class, 'exportConfig'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:10,1,mikrotik_export'])->name('mikrotik.export-config');
             Route::get('/nas', [NasController::class, 'index'])->middleware('permission:network.radius')->name('nas');

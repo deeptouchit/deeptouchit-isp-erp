@@ -298,14 +298,11 @@ class MikrotikController extends Controller
             })
             ->values();
 
-        $terminalAllowlist = config('network.mikrotik_terminal.allowlist', []);
-
         return view('tenant.network.mikrotik_show', compact(
             'tenant',
             'router',
             'dbCounts',
-            'recentLogs',
-            'terminalAllowlist'
+            'recentLogs'
         ));
     }
 
@@ -736,48 +733,6 @@ class MikrotikController extends Controller
             'message' => $snapshot['message'] ?? __('RouterOS API unreachable.'),
             'logs' => $auditLogs,
         ]);
-    }
-
-    /**
-     * Execute strictly allowlisted read-only RouterOS diagnostic command.
-     */
-    public function terminal(Request $request, $id)
-    {
-        $tenant = $this->getTenant();
-        $router = $this->findTenantRouter($id);
-
-        if (! $router->is_active) {
-            return response()->json(['success' => false, 'message' => __('Cannot run diagnostics on a disabled router.')], 422);
-        }
-
-        $validated = $request->validate([
-            'command' => 'required|string|max:120',
-        ]);
-
-        $command = trim($validated['command']);
-        $res = $this->apiService->executeAllowlistedTerminal($router, $command);
-
-        NetworkAuditLog::record(
-            'router_terminal_diagnostic',
-            'mikrotik',
-            $router->name,
-            ($res['success'] ?? false) ? 'success' : 'failed',
-            $command,
-            ($res['success'] ?? false) ? 'Allowlisted diagnostic command executed' : ($res['message'] ?? 'Diagnostic command rejected'),
-            $tenant->id,
-            $router->id
-        );
-        $this->auditService->log($tenant, 'router_terminal_diagnostic', 'MikroTik diagnostic terminal command executed.', [
-            'router_id' => $router->id,
-            'command' => $command,
-            'success' => (bool) ($res['success'] ?? false),
-        ]);
-
-        if (! ($res['success'] ?? false) && str_contains(strtolower($res['message'] ?? ''), 'allowlist')) {
-            return response()->json($res, 422);
-        }
-
-        return response()->json($res);
     }
 
     /**

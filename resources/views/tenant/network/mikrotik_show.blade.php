@@ -83,15 +83,6 @@
                     <span x-text="isPolling ? i18n.syncing : i18n.syncNow"></span>
                 </button>
 
-                @if(auth()->user()->hasPermission('network.configure'))
-                    <button type="button"
-                            @click="openTerminalModal()"
-                            class="h-[34px] px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-terminal text-slate-600 text-[11px]"></i>
-                        <span>{{ __('Terminal') }}</span>
-                    </button>
-                @endif
-
                 @if(auth()->user()->hasPermission('network.reboot'))
                     <button type="button"
                             @click="confirmReboot()"
@@ -709,67 +700,7 @@
         </div>
     </div>
 
-    <!-- 9. Light Natural Modal: Allowlisted Diagnostic Terminal -->
-    <div x-show="showTerminalModal"
-         x-cloak
-         @keydown.escape.window="showTerminalModal = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4"
-         role="dialog"
-         aria-modal="true"
-         aria-label="{{ __('RouterOS Diagnostic Terminal') }}">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-2xl overflow-hidden" @click.outside="showTerminalModal = false">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i class="fas fa-terminal text-indigo-600 text-xs"></i>
-                    <h3 class="text-xs font-bold text-slate-900">{{ __('RouterOS Diagnostic Terminal (Allowlisted)') }}</h3>
-                </div>
-                <button type="button" @click="showTerminalModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            <div class="p-4 space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <div class="sm:col-span-7">
-                        <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">{{ __('Allowed Diagnostic Command') }}</label>
-                        <select x-model="terminalSelected"
-                                class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-cyan-500">
-                            @foreach($terminalAllowlist as $cmd => $desc)
-                                <option value="{{ $cmd }}">{{ $cmd }} — {{ __($desc) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="sm:col-span-3" x-show="terminalSelected === '/ping'">
-                        <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">{{ __('Target IP') }}</label>
-                        <input type="text"
-                               x-model="terminalPingIp"
-                               placeholder="8.8.8.8"
-                               class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-cyan-500">
-                    </div>
-                    <div class="flex items-end" :class="terminalSelected === '/ping' ? 'sm:col-span-2' : 'sm:col-span-5'">
-                        <button type="button"
-                                @click="runTerminalCommand()"
-                                :disabled="terminalRunning"
-                                class="w-full h-[34px] px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50">
-                            <i class="fas fa-play text-[10px]" :class="{ 'fa-spin fa-spinner': terminalRunning }"></i>
-                            <span x-text="terminalRunning ? i18n.running : i18n.runCommand"></span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="rounded-lg bg-slate-950 border border-slate-800 p-3 max-h-72 overflow-y-auto">
-                    <pre class="text-[11px] font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed" x-text="terminalOutput || i18n.terminalReadyHint"></pre>
-                </div>
-            </div>
-
-            <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-                <span>{{ __('Read-only allowlisted commands are logged in Network Audit Log.') }}</span>
-                <button type="button" @click="showTerminalModal = false" class="px-3 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 cursor-pointer">{{ __('Close') }}</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 10. Light Natural Modal: Restore / Configuration Guide -->
+    <!-- 9. Light Natural Modal: Restore / Configuration Guide -->
     <div x-show="showRestoreModal"
          x-cloak
          @keydown.escape.window="showRestoreModal = false"
@@ -844,12 +775,7 @@ function mikrotikShowManager() {
         autoRefresh: {{ $router->is_active && $router->connection_type !== 'radius' ? 'true' : 'false' }},
         pollInterval: null,
         moreMenuOpen: false,
-        showTerminalModal: false,
         showRestoreModal: false,
-        terminalSelected: @js(array_key_first($terminalAllowlist) ?: '/system/resource/print'),
-        terminalPingIp: '',
-        terminalRunning: false,
-        terminalOutput: '',
 
         counts: {
             interfaces_total: null,
@@ -897,9 +823,6 @@ function mikrotikShowManager() {
             routerUnreachableApi: @js(__('Router unreachable via API.')),
             routerProbeFailed: @js(__('Router probe failed.')),
             networkCommError: @js(__('Network communication error with server.')),
-            runCommand: @js(__('Run')),
-            running: @js(__('Running...')),
-            terminalReadyHint: @js(__('Select a read-only RouterOS diagnostic command above and click Run.')),
             rebootConfirmTitle: @js(__('Reboot MikroTik Router?')),
             rebootConfirmPrefix: @js(__('Are you sure you want to reboot router')),
             rebootConfirmWarning: @js(__('All active subscriber sessions (PPP & Hotspot) will momentarily disconnect.')),
@@ -1181,36 +1104,6 @@ function mikrotikShowManager() {
             if (level === 'error') return 'bg-rose-50 text-rose-700 border border-rose-200';
             if (level === 'warning') return 'bg-amber-50 text-amber-700 border border-amber-200';
             return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-        },
-
-        openTerminalModal: function() {
-            this.showTerminalModal = true;
-        },
-
-        runTerminalCommand: async function() {
-            if (this.terminalRunning) return;
-            var command = this.terminalSelected === '/ping'
-                ? ('/ping ' + this.terminalPingIp.trim())
-                : this.terminalSelected;
-
-            this.terminalRunning = true;
-            try {
-                var response = await fetch(@js(route('tenant.network.mikrotik.terminal', $router->id)), {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': @js(csrf_token()),
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({ command: command }),
-                });
-                var data = await response.json();
-                this.terminalOutput = data.output || data.message || 'Done.';
-            } catch (e) {
-                this.terminalOutput = this.i18n.networkCommError;
-            } finally {
-                this.terminalRunning = false;
-            }
         },
 
         triggerBackup: async function() {
