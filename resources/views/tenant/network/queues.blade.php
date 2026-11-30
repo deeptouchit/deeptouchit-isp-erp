@@ -586,10 +586,12 @@ function queueManager() {
                 const data = await response.json();
                 if (data.success) {
                     this.queueTypes = data.queue_types || [];
-                    this.$nextTick(() => {
-                        this.form.queue_type_up = selectedUpload || this.form.queue_type_up;
-                        this.form.queue_type_down = selectedDownload || this.form.queue_type_down;
-                    });
+                    await this.$nextTick();
+                    this.form.queue_type_up = selectedUpload || '';
+                    this.form.queue_type_down = selectedDownload || '';
+                    await this.$nextTick();
+                    this.form.queue_type_up = selectedUpload || '';
+                    this.form.queue_type_down = selectedDownload || '';
                 }
             } catch (error) {
                 this.formError = '{{ __('Unable to load Queue Types from MikroTik.') }}';
