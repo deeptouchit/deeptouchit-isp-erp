@@ -103,6 +103,18 @@ class NasController extends Controller
 
         $radiusAllowed = PlanQuotaService::hasFeature($tenant, 'radius');
 
+        $activeSessionsByNas = DB::table('radacct')
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('acctstoptime')
+            ->selectRaw('nasipaddress, COUNT(*) as total')
+            ->groupBy('nasipaddress')
+            ->pluck('total', 'nasipaddress');
+
+        $syncedNasNames = DB::table('nas')
+            ->where('tenant_id', $tenant->id)
+            ->pluck('nasname')
+            ->flip();
+
         return view('tenant.network.nas', compact(
             'tenant',
             'nasList',
@@ -112,7 +124,9 @@ class NasController extends Controller
             'linkedRoutersCount',
             'coaReadyCount',
             'tenantRouters',
-            'radiusAllowed'
+            'radiusAllowed',
+            'activeSessionsByNas',
+            'syncedNasNames'
         ));
     }
 

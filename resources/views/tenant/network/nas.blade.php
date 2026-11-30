@@ -301,7 +301,9 @@
                         <th class="text-center font-semibold">{{ __('NAS IP & Ports') }}</th>
                         <th class="text-center font-semibold">{{ __('Platform') }}</th>
                         <th class="text-center font-semibold">{{ __('Linked Fleet Router') }}</th>
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold">{{ __('Sessions') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('RADIUS Sync') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-12 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -363,7 +365,23 @@
                                 @endif
                             </td>
 
-                            <!-- 6. Status -->
+                            <!-- 6. Active Sessions -->
+                            <td class="text-center font-mono whitespace-nowrap">
+                                @php $sessionCount = (int) ($activeSessionsByNas[$nas->nasname] ?? 0); @endphp
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $sessionCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }}">
+                                    {{ number_format($sessionCount) }}
+                                </span>
+                            </td>
+
+                            <!-- 7. RADIUS SQL Sync -->
+                            <td class="text-center whitespace-nowrap">
+                                @php $isSynced = isset($syncedNasNames[$nas->nasname]); @endphp
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $isSynced ? 'bg-violet-50 text-violet-700 border-violet-200' : 'bg-slate-100 text-slate-500 border-slate-200' }}">
+                                    {{ $isSynced ? __('Synced') : __('Inactive') }}
+                                </span>
+                            </td>
+
+                            <!-- 8. Status -->
                             <td class="text-center">
                                 @if($nas->is_active)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -404,7 +422,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-8 text-slate-500">
+                            <td colspan="9" class="text-center py-8 text-slate-500">
                                 <div class="flex flex-col items-center justify-center gap-1.5">
                                     <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
                                         <i class="fas fa-shield-alt text-base"></i>
