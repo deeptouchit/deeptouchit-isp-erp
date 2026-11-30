@@ -331,12 +331,35 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Router') }} <span class="text-rose-500">*</span></label>
-                        <select x-model="form.router_id" required
+                        <select x-model="form.router_id" @change="loadQueueTypes()" required
                                 class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('Select Router') }}</option>
                             @foreach($routers as $r)
                             <option value="{{ $r->id }}">{{ $r->name }}</option>
                             @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Upload Queue Type') }}</label>
+                        <select x-model="form.queue_type_up" :disabled="!queueTypes.length"
+                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">{{ __('Router default') }}</option>
+                            <template x-for="type in queueTypes" :key="'up-' + type.name">
+                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Download Queue Type') }}</label>
+                        <select x-model="form.queue_type_down" :disabled="!queueTypes.length"
+                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">{{ __('Router default') }}</option>
+                            <template x-for="type in queueTypes" :key="'down-' + type.name">
+                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
+                            </template>
                         </select>
                     </div>
                 </div>
@@ -509,7 +532,9 @@ function queueManager() {
             burst_limit_up_kbps: 0, burst_limit_down_kbps: 0,
             burst_threshold_up_kbps: 0, burst_threshold_down_kbps: 0,
             burst_time_seconds: 0, priority: 8, parent_queue: '', comment: '',
+            queue_type_up: '', queue_type_down: '',
         },
+        queueTypes: [],
 
         showToast(type, message) {
             this.toast = { show: true, type, message };
@@ -529,7 +554,7 @@ function queueManager() {
                 upload_limit_kbps:0, download_limit_kbps:0,
                 burst_limit_up_kbps:0, burst_limit_down_kbps:0,
                 burst_threshold_up_kbps:0, burst_threshold_down_kbps:0,
-                burst_time_seconds:0, priority:8, parent_queue:'', comment:'' };
+                burst_time_seconds:0, priority:8, parent_queue:'', comment:'', queue_type_up:'', queue_type_down:'' };
             this.showModal = true;
         },
 
@@ -552,8 +577,25 @@ function queueManager() {
                 priority:                 queue.priority ?? 8,
                 parent_queue:             queue.parent_queue ?? '',
                 comment:                  queue.comment ?? '',
+                queue_type_up:            (queue.queue_type ?? '').split('/')[0] || '',
+                queue_type_down:          (queue.queue_type ?? '').split('/')[1] || '',
             };
+            this.loadQueueTypes();
             this.showModal = true;
+        },
+
+        async loadQueueTypes() {
+            this.queueTypes = [];
+            if (!this.form.router_id) return;
+            try {
+                const response = await fetch(`/admin/network/queues/queue-types/${this.form.router_id}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await response.json();
+                if (data.success) this.queueTypes = data.queue_types || [];
+            } catch (error) {
+                this.formError = '{{ __('Unable to load Queue Types from MikroTik.') }}';
+            }
         },
 
         openImportModal() {
@@ -568,6 +610,8 @@ function queueManager() {
             this.saving      = true;
             this.formError   = '';
             this.formSuccess = '';
+            this.form.queue_type = this.form.queue_type_up && this.form.queue_type_down
+                ? `${this.form.queue_type_up}/${this.form.queue_type_down}` : null;
             const url    = this.editingId ? `/admin/network/queues/${this.editingId}` : `/admin/network/queues`;
             const method = this.editingId ? 'PUT' : 'POST';
             try {

@@ -185,6 +185,7 @@ Route::middleware(['web'])->group(function () {
             Route::patch('/queues/{simpleQueue}/toggle', [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'toggleStatus'])     ->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.toggle');
             Route::post('/queues/import-mikrotik',       [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'importFromMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.import-mikrotik');
             Route::post('/queues/sync-all',              [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'syncAll'])             ->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('queues.sync-all');
+            Route::get('/queues/queue-types/{router}',   [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'queueTypes'])->middleware('permission:network.ip_pools')->name('queues.queue-types');
             Route::get('/vlans', [VlanController::class, 'index'])->middleware('permission:network.routers')->name('vlans');
             Route::get('/vlans/create', [VlanController::class, 'create'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('vlans.create');
             Route::post('/vlans', [VlanController::class, 'store'])->middleware('permission:network.routers')->middleware('permission:network.configure')->name('vlans.store');

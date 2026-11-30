@@ -728,7 +728,8 @@ class MikrotikApiService
         int $priority        = 8,
         ?string $parent      = null,
         ?string $comment     = null,
-        bool $disabled       = false
+        bool $disabled       = false,
+        ?string $queueType   = null
     ): array {
         if (!$this->connectRouter($router, 5)) {
             return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection failed.'];
@@ -753,6 +754,7 @@ class MikrotikApiService
             if ($burstLimit)     $params[] = '=burst-limit=' . $burstLimit;
             if ($burstThreshold) $params[] = '=burst-threshold=' . $burstThreshold;
             if ($burstTime)      $params[] = '=burst-time=' . $burstTime;
+            if ($queueType)      $params[] = '=queue=' . $queueType;
 
             if ($existingId) {
                 $this->writeCommand('/queue/simple/set', array_merge(['=.id=' . $existingId], $params));
@@ -778,6 +780,27 @@ class MikrotikApiService
                 'mikrotik_id' => $existingId,
                 'message'     => $existingId ? "Queue '{$name}' synced ({$maxLimit})." : "Queue '{$name}' created ({$maxLimit}).",
             ];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /** Return queue types configured on the router. */
+    public function pullQueueTypes(TenantRouter $router): array
+    {
+        if (!$this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: 'RouterOS API connection failed.', 'queue_types' => []];
+        }
+
+        try {
+            $this->writeCommand('/queue/type/print', ['=.proplist=name,kind']);
+            $types = [];
+            foreach ($this->extractReRows($this->readAll(), 500) as $row) {
+                if (!empty($row['name'])) {
+                    $types[] = ['name' => $row['name'], 'kind' => $row['kind'] ?? ''];
+                }
+            }
+            return ['success' => true, 'queue_types' => $types];
         } finally {
             $this->disconnect();
         }

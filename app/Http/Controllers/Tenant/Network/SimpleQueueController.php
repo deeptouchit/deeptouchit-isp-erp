@@ -11,6 +11,7 @@ use App\Services\Network\MikrotikApiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class SimpleQueueController extends Controller
 {
@@ -79,6 +80,14 @@ class SimpleQueueController extends Controller
         ));
     }
 
+    public function queueTypes(TenantRouter $router)
+    {
+        $tenant = $this->getTenant();
+        abort_unless($router->tenant_id === $tenant->id, 404);
+
+        return response()->json($this->mikrotik->pullQueueTypes($router));
+    }
+
     // ─── Create ───────────────────────────────────────────────────────────────
 
     public function store(Request $request)
@@ -86,8 +95,8 @@ class SimpleQueueController extends Controller
         $tenant = $this->getTenant();
 
         $validated = $request->validate([
-            'router_id'            => 'required|exists:tenant_routers,id',
-            'ip_pool_id'           => 'nullable|exists:tenant_ip_pools,id',
+            'router_id'            => ['required', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
+            'ip_pool_id'           => ['nullable', Rule::exists('tenant_ip_pools', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'name'                 => 'required|string|max:100',
             'target'               => 'required|string|max:200',
             'upload_limit_kbps'    => 'required|integer|min:0',
@@ -99,11 +108,14 @@ class SimpleQueueController extends Controller
             'burst_time_seconds'   => 'nullable|integer|min:0',
             'priority'             => 'nullable|integer|between:1,8',
             'parent_queue'         => 'nullable|string|max:100',
+            'queue_type'           => 'nullable|string|max:100|regex:/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/D',
             'comment'              => 'nullable|string|max:255',
         ]);
 
         // Ensure router belongs to tenant
         $router = TenantRouter::where('tenant_id', $tenant->id)->findOrFail($validated['router_id']);
+
+        $validated['queue_type'] = $this->validatedQueueType($router, $validated['queue_type'] ?? null);
 
         // Check unique name per tenant+router
         if (TenantSimpleQueue::where('tenant_id', $tenant->id)
@@ -127,6 +139,7 @@ class SimpleQueueController extends Controller
             'burst_time_seconds'        => $validated['burst_time_seconds'] ?? 0,
             'priority'                  => $validated['priority'] ?? 8,
             'parent_queue'              => $validated['parent_queue'] ?? null,
+            'queue_type'                => $validated['queue_type'],
             'comment'                   => $validated['comment'] ?? null,
             'is_active'                 => true,
             'is_sync_mikrotik'          => false,
@@ -155,8 +168,11 @@ class SimpleQueueController extends Controller
             'priority'             => 'nullable|integer|between:1,8',
             'parent_queue'         => 'nullable|string|max:100',
             'comment'              => 'nullable|string|max:255',
-            'ip_pool_id'           => 'nullable|exists:tenant_ip_pools,id',
+            'ip_pool_id'           => ['nullable', Rule::exists('tenant_ip_pools', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
+            'queue_type'           => 'nullable|string|max:100|regex:/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/D',
         ]);
+
+        $validated['queue_type'] = $this->validatedQueueType($simpleQueue->router, $validated['queue_type'] ?? null);
 
         $simpleQueue->update(array_merge($validated, ['is_sync_mikrotik' => false]));
 
@@ -217,7 +233,8 @@ class SimpleQueueController extends Controller
             $simpleQueue->priority ?? 8,
             $simpleQueue->parent_queue ?: null,
             $simpleQueue->comment ?: null,
-            !$simpleQueue->is_active
+            !$simpleQueue->is_active,
+            $simpleQueue->queue_type
         );
 
         if ($result['success']) {
@@ -303,7 +320,8 @@ class SimpleQueueController extends Controller
                 $queue->priority ?? 8,
                 $queue->parent_queue ?: null,
                 $queue->comment ?: null,
-                false
+                false,
+                $queue->queue_type
             );
 
             if ($result['success']) {
@@ -371,6 +389,7 @@ class SimpleQueueController extends Controller
                 'priority'            => $q['priority'] ?? 8,
                 'parent_queue'        => $q['parent'] ?? null,
                 'comment'             => $q['comment'] ?? null,
+                'queue_type'          => $q['queue_type'] ?? null,
                 'mikrotik_id'         => $q['mikrotik_id'] ?? null,
                 'is_sync_mikrotik'    => true,
                 'is_active'           => !($q['disabled'] ?? false),
@@ -396,5 +415,19 @@ class SimpleQueueController extends Controller
             'imported' => $imported,
             'updated'  => $updated,
         ]);
+    }
+
+    protected function validatedQueueType(TenantRouter $router, ?string $queueType): ?string
+    {
+        if (!$queueType) {
+            return null;
+        }
+
+        [$upload, $download] = array_pad(explode('/', $queueType, 2), 2, '');
+        $available = collect($this->mikrotik->pullQueueTypes($router)['queue_types'] ?? [])
+            ->pluck('name')->all();
+        abort_unless(in_array($upload, $available, true) && in_array($download, $available, true), 422, __('Selected MikroTik queue type is unavailable.'));
+
+        return $upload . '/' . $download;
     }
 }

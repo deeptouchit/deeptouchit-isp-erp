@@ -10,6 +10,7 @@ class TenantSimpleQueue extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'queue_type'                  => 'string',
         'upload_limit_kbps'            => 'integer',
         'download_limit_kbps'          => 'integer',
         'burst_limit_up_kbps'          => 'integer',
