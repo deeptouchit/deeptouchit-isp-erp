@@ -317,29 +317,17 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Upload Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
-                        <select x-model="form.queue_type_up" @change="applyQueueType('up')" :disabled="!queueTypes.length" required
-                                class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="">{{ __('Select from MikroTik Queue Types') }}</option>
-                            <option :value="form.queue_type_up" x-text="form.queue_type_up || '{{ __('Saved Queue Type') }}'"></option>
-                            <template x-for="type in queueTypes" :key="'up-' + type.name">
-                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
-                            </template>
-                        </select>
-                        <input type="hidden" x-model="form.upload_limit_kbps">
-                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="form.upload_limit_kbps ? form.upload_limit_kbps + ' Kbps' : '{{ __('Select a router first') }}'"></p>
+                        <input type="number" x-model="form.upload_limit_kbps" min="0" required placeholder="10240"
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <p class="text-[11px] text-slate-400 mt-0.5"
+                           x-text="form.upload_limit_kbps > 0 ? kbpsToHuman(form.upload_limit_kbps) + ' — ' + form.upload_limit_kbps + ' Kbps' : '{{ __('e.g. 10240 = 10M, 51200 = 50M') }}'"></p>
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Download Limit (Kbps)') }} <span class="text-rose-500">*</span></label>
-                        <select x-model="form.queue_type_down" @change="applyQueueType('down')" :disabled="!queueTypes.length" required
-                                class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="">{{ __('Select from MikroTik Queue Types') }}</option>
-                            <option :value="form.queue_type_down" x-text="form.queue_type_down || '{{ __('Saved Queue Type') }}'"></option>
-                            <template x-for="type in queueTypes" :key="'down-' + type.name">
-                                <option :value="type.name" x-text="type.name + (type.kind ? ' · ' + type.kind : '')"></option>
-                            </template>
-                        </select>
-                        <input type="hidden" x-model="form.download_limit_kbps">
-                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="form.download_limit_kbps ? form.download_limit_kbps + ' Kbps' : '{{ __('Select a router first') }}'"></p>
+                        <input type="number" x-model="form.download_limit_kbps" min="0" required placeholder="51200"
+                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <p class="text-[11px] text-slate-400 mt-0.5"
+                           x-text="form.download_limit_kbps > 0 ? kbpsToHuman(form.download_limit_kbps) + ' — ' + form.download_limit_kbps + ' Kbps' : '{{ __('e.g. 51200 = 50M, 102400 = 100M') }}'"></p>
                     </div>
                 </div>
 
@@ -547,6 +535,14 @@ function queueManager() {
 
         csrfToken() {
             return document.querySelector('meta[name="csrf-token"]').content;
+        },
+
+        // Convert Kbps integer to human string: 10240 → "10M", 512 → "512k"
+        kbpsToHuman(kbps) {
+            kbps = parseInt(kbps) || 0;
+            if (kbps <= 0) return '0';
+            if (kbps >= 1024 && kbps % 1024 === 0) return (kbps / 1024) + 'M';
+            return kbps + 'k';
         },
 
         // ─── Modals ─────────────────────────────────────────────────────────
