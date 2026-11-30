@@ -230,7 +230,7 @@
                         </td>
                         <td class="text-center">
                             <div class="inline-block">
-                                <button @click.stop="toggleQueueMenu({{ Js::from($queue->toArray()) }}, $event)"
+                                <button @click.stop="toggleQueueMenu({{ Js::from(array_merge($queue->toArray(), ['queue_type' => $queue->queue_type])) }}, $event)"
                                         class="w-7 h-7 rounded flex items-center justify-center hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition cursor-pointer">
                                     <i class="fas fa-ellipsis-v text-xs"></i>
                                 </button>
