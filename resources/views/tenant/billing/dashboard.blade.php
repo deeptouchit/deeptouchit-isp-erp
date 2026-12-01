@@ -59,7 +59,7 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">{{ __('Plan Overview & Subscription') }}</h1>
         </div>
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
             @if($currentInvoice)
                 <a href="{{ route('tenant.billing.invoice.show', $currentInvoice) }}"
                    class="h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
