@@ -360,31 +360,31 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50 overflow-y-auto"
+         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 fixed inset-0 z-50 overflow-y-auto"
          style="display: none;"
          x-cloak>
         
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden my-6"
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden my-2 sm:my-6 flex flex-col max-h-[92vh] sm:max-h-none"
              @click.outside="modal.open = false">
             
             {{-- Soft Natural Header --}}
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
                         <i class="fas fa-tags"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-800" x-text="modal.isEdit ? i18n.editBandwidthRateSlab : i18n.createBandwidthRateSlab"></h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Define volume tier and wholesale tariff per Mbps for each traffic category') }}</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-bold text-slate-800 truncate" x-text="modal.isEdit ? i18n.editBandwidthRateSlab : i18n.createBandwidthRateSlab"></h3>
+                        <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">{{ __('Define volume tier and wholesale tariff per Mbps for each traffic category') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="modal.open = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                <button type="button" @click="modal.open = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer shrink-0">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
             {{-- Form --}}
-            <form @submit.prevent="submitForm()" class="p-4 space-y-3.5 text-xs">
+            <form @submit.prevent="submitForm()" class="p-2.5 sm:p-4 space-y-3 text-xs overflow-y-auto">
                 {{-- Row 1: Name & Code --}}
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
@@ -409,7 +409,7 @@
                 </div>
 
                 {{-- Row 2: Bandwidth Volume Slab (Min - Max Mbps) --}}
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200 space-y-2">
                     <span class="text-[11px] font-bold text-slate-800 block">{{ __('Bandwidth Volume Slab (Min - Max)') }}</span>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -438,7 +438,7 @@
                 </div>
 
                 {{-- Row 3: 6 Traffic Category Rates (Rate per Mbps) --}}
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200 space-y-2">
                     <span class="text-[11px] font-bold text-slate-800 block">{{ __('Traffic Category Rates (:currency per Mbps / Month)', ['currency' => $currencySymbol ?? '৳']) }}</span>
                     
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -505,13 +505,13 @@
                 </div>
 
                 {{-- Footer Actions --}}
-                <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" @click="modal.open = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                <div class="pt-2.5 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
+                    <button type="button" @click="modal.open = false" class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                         {{ __('Cancel') }}
                     </button>
                     <button type="submit" 
                             :disabled="submitting"
-                            class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
+                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer">
                         <i class="fas fa-check text-xs" :class="{ 'fa-spin fa-spinner': submitting }"></i>
                         <span x-text="submitting ? i18n.saving : (modal.isEdit ? i18n.updateRateSlab : i18n.saveRateSlab)"></span>
                     </button>
@@ -528,33 +528,33 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50 overflow-y-auto"
+         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 fixed inset-0 z-50 overflow-y-auto"
          style="display: none;"
          x-cloak>
         
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden my-6"
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden my-2 sm:my-6 flex flex-col max-h-[92vh] sm:max-h-none"
              @click.outside="detailsModal.open = false">
             
             {{-- Header --}}
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
                         <i class="fas fa-tags"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-800" x-text="detailsModal.data?.name"></h3>
-                        <p class="text-[10.5px] text-slate-500 font-mono font-normal" x-text="detailsModal.data?.code || i18n.bandwidthRateSlabDetails"></p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-bold text-slate-800 truncate" x-text="detailsModal.data?.name"></h3>
+                        <p class="text-[10.5px] text-slate-500 font-mono font-normal truncate" x-text="detailsModal.data?.code || i18n.bandwidthRateSlabDetails"></p>
                     </div>
                 </div>
-                <button type="button" @click="detailsModal.open = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                <button type="button" @click="detailsModal.open = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer shrink-0">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
             {{-- Body --}}
-            <div class="p-4 space-y-3.5 text-xs">
+            <div class="p-2.5 sm:p-4 space-y-3 text-xs overflow-y-auto">
                 {{-- Volume Slab Badge Card --}}
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <span class="text-[10px] text-slate-500 uppercase font-semibold block">{{ __('Volume Tier Range') }}</span>
                         <span class="text-sm font-bold font-mono text-slate-800 mt-0.5 block" x-text="detailsModal.data?.formatted_slab_range"></span>
@@ -607,14 +607,14 @@
             </div>
 
             {{-- Footer --}}
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
                 <button type="button" 
                         @click="const p = detailsModal.data; detailsModal.open = false; openEditModal(p)"
-                        class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                        class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-3.5 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-pen-to-square text-xs"></i>
                     <span>{{ __('Edit This Slab') }}</span>
                 </button>
-                <button type="button" @click="detailsModal.open = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                <button type="button" @click="detailsModal.open = false" class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                     {{ __('Close') }}
                 </button>
             </div>
