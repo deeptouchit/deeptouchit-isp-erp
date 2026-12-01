@@ -25,37 +25,32 @@
 
 <div class="space-y-3" x-data="packageEditManager()">
 
-    <!-- 1. Top Header Bar (Icon + Title + Back Button ONLY) -->
-    <div class="flex items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center font-bold text-sm shadow-xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center font-bold text-xs sm:text-sm shadow-xs flex-shrink-0">
                 <i class="fas fa-pen-to-square"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-slate-900 tracking-tight">{{ __('Edit Internet Package') }}</h2>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 font-mono">
-                    {{ $package->package_name ?: $package->name }}
-                </span>
-            </div>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Edit Package') }}: {{ $package->package_name ?: $package->name }}</h2>
         </div>
 
-        <div class="flex items-center gap-2 flex-shrink-0">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <a href="{{ route('tenant.network.packages') }}"
-               class="h-[34px] px-3.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-3.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-arrow-left text-[10px]"></i>
-                <span>{{ __('Back to Packages') }}</span>
+                <span class="truncate">{{ __('Back to Packages') }}</span>
             </a>
         </div>
     </div>
 
     <!-- 2. Main Form Card -->
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.packages.update', $package->id) }}" method="POST" class="p-4 space-y-4">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <form action="{{ route('tenant.network.packages.update', $package->id) }}" method="POST" class="p-2.5 sm:p-4 space-y-3 sm:space-y-4">
             @csrf
             @method('PUT')
 
             <!-- Section 1: Commercial Pricing & Validity -->
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
+            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <span class="w-6 h-6 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center text-xs font-bold">1</span>
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Commercial Pricing & Validity') }}</h3>
@@ -147,7 +142,7 @@
             </div>
 
             <!-- Section 2: Bandwidth & Speeds Allocation -->
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
+            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">2</span>
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Bandwidth & Speeds Allocation') }}</h3>
@@ -225,7 +220,7 @@
             </div>
 
             <!-- Section 3: MikroTik RouterOS & RADIUS Profile Policy -->
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
+            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">3</span>
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('MikroTik RouterOS & RADIUS Profile Policies') }}</h3>
@@ -365,7 +360,7 @@
             </div>
 
             <!-- Section 4: Automation & Activation Flags -->
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-wrap items-center gap-6">
+            <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200/80 flex flex-wrap items-center gap-3 sm:gap-6">
                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                     <input type="checkbox"
                            name="sync_now"
@@ -386,15 +381,15 @@
             </div>
 
             <!-- Form Actions Footer -->
-            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+            <div class="pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
                 <a href="{{ route('tenant.network.packages') }}"
-                   class="h-[34px] px-4 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                   class="h-[34px] px-4 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     {{ __('Cancel') }}
                 </a>
                 <button type="submit"
-                        class="h-[34px] px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                        class="h-[34px] px-4 sm:px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-check text-[10px]"></i>
-                    <span>{{ __('Update Internet Package') }}</span>
+                    <span class="truncate">{{ __('Update Package') }}</span>
                 </button>
             </div>
         </form>
