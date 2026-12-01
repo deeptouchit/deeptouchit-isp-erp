@@ -139,66 +139,35 @@
     </div>
 
     {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (AGENTS.md Rule 2.C) --}}
-    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <form action="{{ route('tenant.settings.audit-logs') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-2.5 items-center">
-            {{-- Search Box --}}
-            <div class="relative md:col-span-2">
-                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                <input type="text" name="search" value="{{ $search }}" placeholder="{{ __('Search actor, description, IP, event...') }}" class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-none">
-            </div>
+    <x-owner.filter-toolbar
+        :action="route('tenant.settings.audit-logs')"
+        :reset-url="route('tenant.settings.audit-logs')"
+        :search-placeholder="__('Search actor, description, IP, event...')"
+        :per-page="$perPage"
+        :per-page-options="[10, 20, 50, 100]"
+    >
+        <x-slot:primary>
+            <select name="category" aria-label="{{ __('Category') }}" class="w-full md:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $categoryFilter === 'all' || !$categoryFilter ? 'selected' : '' }}>{{ __('All Categories') }}</option>
+                <option value="security" {{ $categoryFilter === 'security' ? 'selected' : '' }}>{{ __('Security & Auth') }}</option>
+                <option value="finance" {{ $categoryFilter === 'finance' ? 'selected' : '' }}>{{ __('Billing & Finance') }}</option>
+                <option value="network" {{ $categoryFilter === 'network' ? 'selected' : '' }}>{{ __('Network & MikroTik') }}</option>
+                <option value="system" {{ $categoryFilter === 'system' ? 'selected' : '' }}>{{ __('System & Admin') }}</option>
+            </select>
 
-            {{-- Category Filter --}}
-            <div>
-                <select name="category" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none">
-                    <option value="all" {{ $categoryFilter === 'all' || !$categoryFilter ? 'selected' : '' }}>{{ __('All Categories') }}</option>
-                    <option value="security" {{ $categoryFilter === 'security' ? 'selected' : '' }}>{{ __('Security & Auth') }}</option>
-                    <option value="finance" {{ $categoryFilter === 'finance' ? 'selected' : '' }}>{{ __('Billing & Finance') }}</option>
-                    <option value="network" {{ $categoryFilter === 'network' ? 'selected' : '' }}>{{ __('Network & MikroTik') }}</option>
-                    <option value="system" {{ $categoryFilter === 'system' ? 'selected' : '' }}>{{ __('System & Admin') }}</option>
-                </select>
-            </div>
+            <select name="actor_type" aria-label="{{ __('Actor Role') }}" class="w-full md:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $actorFilter === 'all' || !$actorFilter ? 'selected' : '' }}>{{ __('All Actor Roles') }}</option>
+                <option value="tenant" {{ $actorFilter === 'tenant' ? 'selected' : '' }}>{{ __('ISP Admin') }}</option>
+                <option value="owner" {{ $actorFilter === 'owner' ? 'selected' : '' }}>{{ __('Super Admin') }}</option>
+                <option value="staff" {{ $actorFilter === 'staff' ? 'selected' : '' }}>{{ __('Staff / Technician') }}</option>
+                <option value="reseller" {{ $actorFilter === 'reseller' ? 'selected' : '' }}>{{ __('Reseller') }}</option>
+                <option value="customer" {{ $actorFilter === 'customer' ? 'selected' : '' }}>{{ __('Customer') }}</option>
+                <option value="system" {{ $actorFilter === 'system' ? 'selected' : '' }}>{{ __('System Daemon') }}</option>
+            </select>
 
-            {{-- Actor Type Filter --}}
-            <div>
-                <select name="actor_type" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none">
-                    <option value="all" {{ $actorFilter === 'all' || !$actorFilter ? 'selected' : '' }}>{{ __('All Actor Roles') }}</option>
-                    <option value="tenant" {{ $actorFilter === 'tenant' ? 'selected' : '' }}>{{ __('ISP Admin') }}</option>
-                    <option value="owner" {{ $actorFilter === 'owner' ? 'selected' : '' }}>{{ __('Super Admin') }}</option>
-                    <option value="staff" {{ $actorFilter === 'staff' ? 'selected' : '' }}>{{ __('Staff / Technician') }}</option>
-                    <option value="reseller" {{ $actorFilter === 'reseller' ? 'selected' : '' }}>{{ __('Reseller') }}</option>
-                    <option value="customer" {{ $actorFilter === 'customer' ? 'selected' : '' }}>{{ __('Customer') }}</option>
-                    <option value="system" {{ $actorFilter === 'system' ? 'selected' : '' }}>{{ __('System Daemon') }}</option>
-                </select>
-            </div>
-
-            {{-- Date From --}}
-            <div>
-                <input type="date" name="date_from" value="{{ $dateFrom }}" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none" title="{{ __('Filter From Date') }}">
-            </div>
-
-            {{-- Per Page Selector --}}
-            <div>
-                <select name="per_page" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none">
-                    <option value="10" {{ $perPage == 10 ? 'selected' : '' }}>{{ __(':count Logs / Page', ['count' => 10]) }}</option>
-                    <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count Logs / Page', ['count' => 20]) }}</option>
-                    <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count Logs / Page', ['count' => 50]) }}</option>
-                    <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count Logs / Page', ['count' => 100]) }}</option>
-                </select>
-            </div>
-
-            {{-- Action Buttons: Filter (Cyan) then Reset (Slate) --}}
-            <div class="flex items-center gap-1.5">
-                <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-1.5 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-filter text-[10px]"></i>
-                    <span>{{ __('Filter') }}</span>
-                </button>
-                <a href="{{ route('tenant.settings.audit-logs') }}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-1.5 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
-                    <i class="fas fa-rotate-left text-[10px]"></i>
-                    <span>{{ __('Reset') }}</span>
-                </a>
-            </div>
-        </form>
-    </div>
+            <input type="date" name="date_from" value="{{ $dateFrom }}" aria-label="{{ __('Filter From Date') }}" title="{{ __('Filter From Date') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">

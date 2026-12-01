@@ -115,99 +115,42 @@
     </div>
 
     {{-- 3. CUSTOMER-STANDARD 2-TIER FILTER SYSTEM (AGENTS.md Rule 2.C) --}}
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ 
-             showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
-             searchQuery: '{{ addslashes(request('search', '')) }}' 
-         }">
-        <form method="GET" action="{{ route('tenant.settings.rbac') }}" class="space-y-2.5">
-            {{-- 1st Tier: Primary Single Row --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Box --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery"
-                           placeholder="{{ __('Search role title, key or description...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
-                        <i class="fas fa-times-circle text-xs"></i>
-                    </button>
-                </div>
+    <x-owner.filter-toolbar
+        :action="route('tenant.settings.rbac')"
+        :reset-url="route('tenant.settings.rbac')"
+        :search-placeholder="__('Search role title, key or description...')"
+        :per-page="$perPage"
+        :per-page-options="[10, 20, 50, 100]"
+        :more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+    >
+        <x-slot:primary>
+            <select name="type" aria-label="{{ __('Classification') }}" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $typeFilter === 'all' || !$typeFilter ? 'selected' : '' }}>{{ __('All Classifications') }}</option>
+                <option value="system" {{ $typeFilter === 'system' ? 'selected' : '' }}>{{ __('System Presets (Built-in)') }}</option>
+                <option value="custom" {{ $typeFilter === 'custom' ? 'selected' : '' }}>{{ __('Custom Defined Roles') }}</option>
+            </select>
 
-                {{-- Primary Filter: Classification --}}
-                <select name="type" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all" {{ $typeFilter === 'all' || !$typeFilter ? 'selected' : '' }}>{{ __('All Classifications') }}</option>
-                    <option value="system" {{ $typeFilter === 'system' ? 'selected' : '' }}>{{ __('System Presets (Built-in)') }}</option>
-                    <option value="custom" {{ $typeFilter === 'custom' ? 'selected' : '' }}>{{ __('Custom Defined Roles') }}</option>
+            <select name="status" aria-label="{{ __('Status') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $statusFilter === 'all' || !$statusFilter ? 'selected' : '' }}>{{ __('All Status') }}</option>
+                <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
+                <option value="disabled" {{ $statusFilter === 'disabled' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
+            </select>
+        </x-slot:primary>
+
+        <x-slot:more>
+            <div class="w-full sm:w-64">
+                <select name="scope" aria-label="{{ __('Capability Scope') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="all" {{ $scopeFilter === 'all' || !$scopeFilter ? 'selected' : '' }}>{{ __('All Capability Scopes') }}</option>
+                    <option value="customers" {{ $scopeFilter === 'customers' ? 'selected' : '' }}>{{ __('Subscriber & CRM Modules') }}</option>
+                    <option value="network" {{ $scopeFilter === 'network' ? 'selected' : '' }}>{{ __('Network & MikroTik Modules') }}</option>
+                    <option value="billing" {{ $scopeFilter === 'billing' ? 'selected' : '' }}>{{ __('Billing & Finance Modules') }}</option>
+                    <option value="support" {{ $scopeFilter === 'support' ? 'selected' : '' }}>{{ __('Helpdesk & Support Modules') }}</option>
+                    <option value="settings" {{ $scopeFilter === 'settings' ? 'selected' : '' }}>{{ __('System Administration Modules') }}</option>
                 </select>
-
-                {{-- Primary Filter: Status --}}
-                <select name="status" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all" {{ $statusFilter === 'all' || !$statusFilter ? 'selected' : '' }}>{{ __('All Status') }}</option>
-                    <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
-                    <option value="disabled" {{ $statusFilter === 'disabled' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
-                </select>
-
-                {{-- Pagination Selector (per_page) --}}
-                <select name="per_page" class="w-full md:w-28 flex-shrink-0 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="10" {{ $perPage == 10 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 10]) }}</option>
-                    <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
-                    <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
-                    <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
-                </select>
-
-                {{-- "More Filters" Accordion Toggle Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
-                        :class="showMoreFilters || {{ $activeMoreCount > 0 ? 'true' : 'false' }} ? 'bg-cyan-50 border-cyan-300 text-cyan-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
-                    <i class="fas fa-sliders text-xs"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[10px] transition-transform" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-                </button>
-
-                {{-- Strict Filter & Reset Buttons Sequence --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] py-0 px-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.settings.rbac') }}" 
-                       class="h-[34px] py-0 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            {{-- 2nd Tier: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                {{-- Module / Scope Filter --}}
-                <div class="w-full sm:w-64">
-                    <select name="scope" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="all" {{ $scopeFilter === 'all' || !$scopeFilter ? 'selected' : '' }}>{{ __('All Capability Scopes') }}</option>
-                        <option value="customers" {{ $scopeFilter === 'customers' ? 'selected' : '' }}>{{ __('Subscriber & CRM Modules') }}</option>
-                        <option value="network" {{ $scopeFilter === 'network' ? 'selected' : '' }}>{{ __('Network & MikroTik Modules') }}</option>
-                        <option value="billing" {{ $scopeFilter === 'billing' ? 'selected' : '' }}>{{ __('Billing & Finance Modules') }}</option>
-                        <option value="support" {{ $scopeFilter === 'support' ? 'selected' : '' }}>{{ __('Helpdesk & Support Modules') }}</option>
-                        <option value="settings" {{ $scopeFilter === 'settings' ? 'selected' : '' }}>{{ __('System Administration Modules') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+        </x-slot:more>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System) --}}
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
