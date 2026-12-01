@@ -14,39 +14,37 @@
 @section('content')
 <div class="space-y-3" x-data="bulkPaymentManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    <!-- 1. Top Header Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-2.5 rounded-md border border-slate-200 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-md bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-4 sm:py-2.5 rounded-md border border-slate-200 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-layer-group"></i>
             </div>
-            <div>
-                <h1 class="text-sm font-bold text-slate-800 leading-none">{{ __('Bulk Bill & Due Payments') }}</h1>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 leading-none truncate">{{ __('Bulk Bill & Due Payments') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <!-- Print Statement / Demand Sheet -->
             <button type="button" 
                     @click="printSelectedOrAll()" 
-                    class="px-3 py-1.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                     title="{{ __('Print Bulk Bill Demand & Due Statement') }}">
                 <i class="fas fa-print text-[11px]"></i>
-                <span>{{ __('Print Sheet') }}</span>
+                <span class="truncate">{{ __('Print Sheet') }}</span>
             </button>
 
             <!-- Back to Due & Expired Customers -->
             <a href="{{ route('tenant.customers.due') }}" 
-               class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-arrow-left text-[10px]"></i>
-                <span>{{ __('Due Customers') }}</span>
+                <span class="truncate">{{ __('Due Customers') }}</span>
             </a>
 
             <!-- Customer Master -->
             <a href="{{ route('tenant.customers.index') }}" 
-               class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-users text-[10px]"></i>
-                <span>{{ __('All Customers') }}</span>
+                <span class="truncate">{{ __('All Customers') }}</span>
             </a>
         </div>
     </div>
@@ -169,7 +167,7 @@
                             <span>📞 {{ $selectedReseller->mobile ?: __('N/A') }}</span>
     <!-- 4. Master Table (<table class="saas-table"> Pure CSS System) -->
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

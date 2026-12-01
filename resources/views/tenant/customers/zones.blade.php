@@ -57,33 +57,33 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Icon + Title + Action Buttons ONLY - Zero Subtitle) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-location-dot"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">{{ __('Coverage Zones') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Coverage Zones') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             @if($canManageZones)
             <a href="{{ route($zoneRoute . '.import-template') }}"
-               class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs border border-slate-200 shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span>{{ __('CSV Template') }}</span>
+                <span class="truncate">{{ __('CSV Template') }}</span>
             </a>
             <button type="button"
                     @click="openImportModal()"
-                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-file-import text-[11px]"></i>
-                <span>{{ __('Import CSV') }}</span>
+                <span class="truncate">{{ __('Import CSV') }}</span>
             </button>
             <button type="button"
                     @click="openCreateModal()"
-                    class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[11px]"></i>
-                <span>{{ __('Add New Zone') }}</span>
+                <span class="truncate">{{ __('Add New Zone') }}</span>
             </button>
             @endif
         </div>
@@ -186,8 +186,8 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (<table class="saas-table"> — 7 Minimal Core Columns, Natural Height, Zero min-h Void) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

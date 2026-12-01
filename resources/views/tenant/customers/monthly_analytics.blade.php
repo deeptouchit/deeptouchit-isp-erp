@@ -35,33 +35,33 @@
      @scroll.window="activeMenu = null"
      @resize.window="activeMenu = null">
 
-    <!-- 1. Top Header Bar (Strict Icon + Title + Action Buttons ONLY - Zero Subtitle) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-chart-column"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">{{ __('Monthly Analytics') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Monthly Analytics') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <a href="{{ request()->fullUrlWithQuery(['export' => 'csv']) }}"
-               class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs border border-emerald-200 transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] sm:text-xs border border-emerald-200 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                title="{{ __('Export Monthly Report as CSV') }}">
                 <i class="fas fa-file-excel text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
 
             <a href="{{ route($customerRoutePrefix . 'bulk-payments') }}"
-               class="px-3 py-1.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-xs border border-cyan-200 transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-[11px] sm:text-xs border border-cyan-200 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer">
                 <i class="fas fa-layer-group text-[10px]"></i>
-                <span>{{ __('Bulk Payments') }}</span>
+                <span class="truncate">{{ __('Bulk Payments') }}</span>
             </a>
 
             <a href="{{ route($customerRoutePrefix . 'index') }}"
-               class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200/80 transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-users text-[10px]"></i>
-                <span>{{ __('All Customers') }}</span>
+                <span class="truncate">{{ __('All Customers') }}</span>
             </a>
         </div>
     </div>
@@ -169,8 +169,8 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (<table class="saas-table"> - 7 Minimal Core Columns, Natural Height, Strict Alignment) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
