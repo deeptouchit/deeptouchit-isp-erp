@@ -459,7 +459,7 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.away="closeModal()" 
@@ -469,30 +469,30 @@
              x-transition:leave="transition ease-in duration-100"
              x-transition:leave-start="transform opacity-100 scale-100"
              x-transition:leave-end="transform opacity-0 scale-95"
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-2xl overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none">
             
             {{-- Soft Natural Header --}}
-            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
                         <i class="fas" :class="modal.isEdit ? 'fa-pen-to-square' : 'fa-handshake'"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-800" x-text="modal.isEdit ? i18n.editReseller : i18n.onboardNewReseller"></h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Configure business identity, username prefix, billing terms, and portal credentials') }}</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-bold text-slate-800 truncate" x-text="modal.isEdit ? i18n.editReseller : i18n.onboardNewReseller"></h3>
+                        <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">{{ __('Configure business identity, username prefix, billing terms, and portal credentials') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="closeModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer">
+                <button type="button" @click="closeModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer shrink-0">
                     <i class="fas fa-xmark"></i>
                 </button>
             </div>
 
             {{-- Modal Form Body --}}
-            <div class="p-4 space-y-3.5 max-h-[70vh] overflow-y-auto text-xs">
+            <div class="p-2.5 sm:p-4 space-y-3 sm:space-y-3.5 max-h-[75vh] sm:max-h-[70vh] overflow-y-auto text-xs">
                 
                 {{-- Plan Quota Notification Banner --}}
                 @if($isQuotaReached)
-                    <div class="p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-start gap-2.5 text-rose-800 text-xs" x-show="!modal.isEdit">
+                    <div class="p-2.5 sm:p-3 bg-rose-50 border border-rose-200 rounded-md flex items-start gap-2.5 text-rose-800 text-xs" x-show="!modal.isEdit">
                         <i class="fas fa-triangle-exclamation text-rose-600 mt-0.5 shrink-0"></i>
                         <div>
                             <strong class="font-semibold block">{{ __('Plan Reseller Quota Limit Reached (:used/:limit)', ['used' => $totalResellers, 'limit' => $resellerQuota]) }}</strong>
@@ -500,19 +500,19 @@
                         </div>
                     </div>
                 @else
-                    <div class="p-2.5 bg-purple-50/60 border border-purple-100 rounded-lg flex items-center justify-between text-xs" x-show="!modal.isEdit">
+                    <div class="p-2.5 bg-purple-50/60 border border-purple-100 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs" x-show="!modal.isEdit">
                         <div class="flex items-center gap-1.5 text-purple-800">
-                            <i class="fas fa-layer-group text-purple-600"></i>
+                            <i class="fas fa-layer-group text-purple-600 shrink-0"></i>
                             <span><strong>{{ __('Plan Quota') }}:</strong> {{ __(':used of :limit resellers used (:plan)', ['used' => $totalResellers, 'limit' => $resellerQuota > 0 ? $resellerQuota : __('Unlimited'), 'plan' => $plan->name ?? __('Current Plan')]) }}</span>
                         </div>
-                        <span class="text-[10.5px] font-semibold text-purple-700 bg-white px-2 py-0.5 rounded border border-purple-200">
+                        <span class="text-[10.5px] font-semibold text-purple-700 bg-white px-2 py-0.5 rounded border border-purple-200 self-start sm:self-auto shrink-0">
                             {{ __(':count remaining', ['count' => $quotaRemaining]) }}
                         </span>
                     </div>
                 @endif
 
                 {{-- SECTION 1: Business Identity & Contact Info --}}
-                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2.5">
+                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200/80 space-y-2.5">
                     <span class="text-[11px] font-semibold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-building text-cyan-600"></i>
                         <span>{{ __('1. Business Identity & Contact') }}</span>
@@ -602,7 +602,7 @@
                 </div>
 
                 {{-- SECTION 2: Billing Model & Financial Terms --}}
-                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2.5">
+                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200/80 space-y-2.5">
                     <span class="text-[11px] font-semibold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-wallet text-cyan-600"></i>
                         <span>{{ __('2. Billing Model & Financials') }}</span>
@@ -661,7 +661,7 @@
                 </div>
 
                 {{-- SECTION 3: Software / Panel Subscription --}}
-                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2.5">
+                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200/80 space-y-2.5">
                     <span class="text-[11px] font-semibold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-laptop-code text-cyan-600"></i>
                         <span>{{ __('3. Software Subscription & Status') }}</span>
@@ -704,8 +704,8 @@
                 </div>
 
                 {{-- SECTION 4: Portal Login Credentials (New only) --}}
-                <div x-show="!modal.isEdit" class="p-3 bg-cyan-50/50 rounded-lg border border-cyan-100 space-y-2">
-                    <div class="flex items-center justify-between">
+                <div x-show="!modal.isEdit" class="p-2.5 sm:p-3 bg-cyan-50/50 rounded-md border border-cyan-100 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-[11px] font-semibold text-cyan-900 flex items-center gap-1.5">
                             <i class="fas fa-shield-halved text-cyan-600"></i>
                             <span>{{ __('4. Reseller Admin Portal Access') }}</span>
@@ -739,16 +739,16 @@
             </div>
 
             {{-- Modal Footer --}}
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
                 <button type="button" 
                         @click="closeModal()" 
-                        class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                        class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                     {{ __('Cancel') }}
                 </button>
                 <button type="button" 
                         @click="saveReseller()" 
                         :disabled="modal.saving || (!modal.isEdit && {{ $isQuotaReached ? 'true' : 'false' }})"
-                        class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                     <i class="fas fa-check text-[10px]" :class="{ 'fa-spin fa-spinner': modal.saving }"></i>
                     <span x-text="modal.saving ? i18n.saving : (modal.isEdit ? i18n.saveChanges : i18n.onboardReseller)"></span>
                 </button>
@@ -764,7 +764,7 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.away="closeRechargeModal()" 
@@ -777,22 +777,22 @@
              class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden">
             
             {{-- Soft Natural Header --}}
-            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs shrink-0">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs shrink-0">
                         <i class="fas fa-wallet"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-800">{{ __('Quick Wallet Recharge') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-mono font-normal" x-text="rechargeModal.resellerName"></p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-bold text-slate-800 truncate">{{ __('Quick Wallet Recharge') }}</h3>
+                        <p class="text-[10.5px] text-slate-500 font-mono font-normal truncate" x-text="rechargeModal.resellerName"></p>
                     </div>
                 </div>
-                <button type="button" @click="closeRechargeModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer">
+                <button type="button" @click="closeRechargeModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer shrink-0">
                     <i class="fas fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="p-4 space-y-3 text-xs">
+            <div class="p-2.5 sm:p-4 space-y-3 text-xs">
                 {{-- Current Balance Display --}}
                 <div class="p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100 flex items-center justify-between">
                     <div>
@@ -852,16 +852,16 @@
                 </div>
             </div>
 
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
                 <button type="button" 
                         @click="closeRechargeModal()" 
-                        class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                        class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                     {{ __('Cancel') }}
                 </button>
                 <button type="button" 
                         @click="submitRecharge()" 
                         :disabled="rechargeModal.saving"
-                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                        class="h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                     <i class="fas fa-check text-[10px]" :class="{ 'fa-spin fa-spinner': rechargeModal.saving }"></i>
                     <span x-text="rechargeModal.saving ? i18n.processing : i18n.submitTransaction"></span>
                 </button>

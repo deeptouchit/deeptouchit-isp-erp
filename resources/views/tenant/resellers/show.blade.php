@@ -24,29 +24,29 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strictly Icon + Title + Action Buttons ONLY - No Subtitles or <p> tags) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-handshake"></i>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-sm font-bold text-slate-900 tracking-tight">{{ $reseller->name }}</h1>
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+                <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ $reseller->name }}</h1>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-purple-50 text-purple-700 border border-purple-200 shrink-0">
                     {{ $reseller->code }}
                 </span>
                 @if($reseller->status === 'active')
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                         <span>{{ __('Active') }}</span>
                     </span>
                 @elseif($reseller->status === 'suspended')
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-rose-50 text-rose-700 border border-rose-200">
+                    <span class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                         <span>{{ __('Suspended') }}</span>
                     </span>
                 @else
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-600 border border-slate-200">
+                    <span class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
                         <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                         <span>{{ __('Inactive') }}</span>
                     </span>
@@ -54,23 +54,23 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <a href="{{ route('tenant.resellers.index') }}" 
-               class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200/80 transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200/80 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-arrow-left text-[10px]"></i>
                 <span>{{ __('Back to Resellers') }}</span>
             </a>
 
             <button type="button" 
                     @click="openRechargeModal()" 
-                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-1.5 px-3 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-xs px-2 sm:px-3 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-wallet text-[10px]"></i>
                 <span>{{ __('Recharge Wallet') }}</span>
             </button>
 
             <button type="button" 
                     @click="openEditModal()" 
-                    class="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-1.5 px-3 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs px-2 sm:px-3 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-pen-to-square text-[10px]"></i>
                 <span>{{ __('Edit Reseller') }}</span>
             </button>
@@ -78,7 +78,7 @@
             <button type="button" 
                     @click="toggleStatus()" 
                     :disabled="statusToggling"
-                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition inline-flex items-center gap-1.5 cursor-pointer"
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold border transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                     :class="reseller.status === 'active' ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'">
                 <i class="fas" :class="statusToggling ? 'fa-spinner fa-spin' : (reseller.status === 'active' ? 'fa-ban' : 'fa-check')"></i>
                 <span x-text="reseller.status === 'active' ? i18n.suspend : i18n.activate"></span>
@@ -168,8 +168,8 @@
         <div class="lg:col-span-4 space-y-3">
             
             <!-- Card 1: Reseller Profile & Contacts -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-id-card text-purple-600 text-[11px]"></i>
                         <span>{{ __('Reseller Information') }}</span>
@@ -177,7 +177,7 @@
                     <span class="text-[10px] font-mono font-medium text-slate-500">{{ __('ID') }}: #{{ $reseller->id }}</span>
                 </div>
 
-                <div class="p-3.5 space-y-2.5 text-xs">
+                <div class="p-2.5 sm:p-3.5 space-y-2 text-xs">
                     <div class="flex justify-between items-center py-1 border-b border-slate-100">
                         <span class="text-slate-500">{{ __('Reseller Code') }}</span>
                         <span class="font-mono font-bold text-cyan-800">{{ $reseller->code }}</span>
@@ -237,8 +237,8 @@
             </div>
 
             <!-- Card 2: Commercial & Billing Configuration -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-file-invoice-dollar text-emerald-600 text-[11px]"></i>
                         <span>{{ __('Billing & Commercial Terms') }}</span>
@@ -248,7 +248,7 @@
                     </span>
                 </div>
 
-                <div class="p-3.5 space-y-2.5 text-xs">
+                <div class="p-2.5 sm:p-3.5 space-y-2 text-xs">
                     <div class="flex justify-between items-center py-1 border-b border-slate-100">
                         <span class="text-slate-500">{{ __('Wallet Balance') }}</span>
                         <span class="font-mono font-bold text-emerald-700">
@@ -299,8 +299,8 @@
             </div>
 
             <!-- Card 3: Assigned Coverage Zones -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-map-location-dot text-cyan-600 text-[11px]"></i>
                         <span>{{ __('Assigned Coverage Zones') }}</span>
@@ -343,8 +343,8 @@
             
             <!-- Section 1: Bandwidth Allocation Profile -->
             @if($bandwidth)
-                <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                         <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                             <i class="fas fa-gauge-high text-amber-600 text-[11px]"></i>
                             <span>{{ __('Wholesale Bandwidth Allocation') }}</span>
@@ -353,13 +353,13 @@
                             <span class="font-mono text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                                 {{ __('Total CIR') }}: {{ $bandwidth->total_bandwidth_mbps ?? 0 }} {{ __('Mbps') }}
                             </span>
-                            <a href="{{ route('tenant.resellers.bandwidth') }}" class="text-[11px] text-cyan-700 font-semibold hover:underline">
+                            <a href="{{ route('tenant.resellers.bandwidth') }}" class="text-[11px] text-cyan-700 font-semibold hover:underline whitespace-nowrap">
                                 {{ __('Manage Bandwidth') }} &rarr;
                             </a>
                         </div>
                     </div>
 
-                    <div class="p-3.5">
+                    <div class="p-2.5 sm:p-3.5">
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
                             <div class="p-2 bg-slate-50 rounded-lg border border-slate-200">
                                 <span class="text-[9.5px] uppercase font-semibold text-slate-500 block">{{ __('Global Transit') }}</span>
@@ -400,8 +400,8 @@
             @endif
 
             <!-- Section 2: Recent Subscribers Preview -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                             <i class="fas fa-users text-cyan-600 text-[11px]"></i>
@@ -413,22 +413,22 @@
                     </div>
 
                     <a href="{{ route('tenant.customers.index', ['reseller_id' => $reseller->id]) }}" 
-                       class="text-[11px] text-cyan-700 font-semibold hover:underline inline-flex items-center gap-1">
+                       class="text-[11px] text-cyan-700 font-semibold hover:underline inline-flex items-center gap-1 whitespace-nowrap">
                         <span>{{ __('View All Customers') }}</span>
                         <i class="fas fa-arrow-right text-[9px]"></i>
                     </a>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="m-[3px] overflow-x-auto">
                     <table class="saas-table">
                         <thead>
                             <tr>
                                 <th class="w-8 text-center">#</th>
-                                <th>{{ __('Customer') }}</th>
-                                <th>{{ __('Username / PPPoE') }}</th>
-                                <th>{{ __('Package') }}</th>
-                                <th class="text-right">{{ __('Monthly Bill') }}</th>
-                                <th class="text-center">{{ __('Status') }}</th>
+                                <th class="text-center">{{ __('Customer') }}</th>
+                                <th class="text-center">{{ __('Username / PPPoE') }}</th>
+                                <th class="text-center">{{ __('Package') }}</th>
+                                <th class="text-center">{{ __('Monthly Bill') }}</th>
+                                <th class="text-center no-sort">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -482,8 +482,8 @@
             </div>
 
             <!-- Section 3: Reseller Staff & Technicians -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                             <i class="fas fa-user-tie text-blue-600 text-[11px]"></i>
@@ -494,21 +494,21 @@
                         </span>
                     </div>
 
-                    <a href="{{ route('tenant.staff.resellers') }}" class="text-[11px] text-cyan-700 font-semibold hover:underline">
+                    <a href="{{ route('tenant.staff.resellers') }}" class="text-[11px] text-cyan-700 font-semibold hover:underline whitespace-nowrap">
                         {{ __('View Staff Roster') }} &rarr;
                     </a>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="m-[3px] overflow-x-auto">
                     <table class="saas-table">
                         <thead>
                             <tr>
                                 <th class="w-8 text-center">#</th>
-                                <th>{{ __('Name') }}</th>
-                                <th>{{ __('Email / Username') }}</th>
-                                <th>{{ __('Role') }}</th>
-                                <th>{{ __('Mobile') }}</th>
-                                <th class="text-center">{{ __('Status') }}</th>
+                                <th class="text-center">{{ __('Name') }}</th>
+                                <th class="text-center">{{ __('Email / Username') }}</th>
+                                <th class="text-center">{{ __('Role') }}</th>
+                                <th class="text-center">{{ __('Mobile') }}</th>
+                                <th class="text-center no-sort">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -544,28 +544,28 @@
             </div>
 
             <!-- Section 4: Recent Invoices & Billing -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                     <span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-file-invoice text-emerald-600 text-[11px]"></i>
                         <span>{{ __('Recent Wholesale Invoices') }}</span>
                     </span>
 
-                    <a href="{{ route('tenant.resellers.invoices') }}" class="text-[11px] text-cyan-700 font-semibold hover:underline">
+                    <a href="{{ route('tenant.resellers.invoices') }}" class="text-[11px] text-cyan-700 font-semibold hover:underline whitespace-nowrap">
                         {{ __('View All Invoices') }} &rarr;
                     </a>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="m-[3px] overflow-x-auto">
                     <table class="saas-table">
                         <thead>
                             <tr>
-                                <th>{{ __('Invoice #') }}</th>
-                                <th>{{ __('Type') }}</th>
-                                <th>{{ __('Billing Period') }}</th>
-                                <th class="text-right">{{ __('Total Amount') }}</th>
-                                <th class="text-right">{{ __('Paid') }}</th>
-                                <th class="text-center">{{ __('Status') }}</th>
+                                <th class="text-center">{{ __('Invoice #') }}</th>
+                                <th class="text-center">{{ __('Type') }}</th>
+                                <th class="text-center">{{ __('Billing Period') }}</th>
+                                <th class="text-center">{{ __('Total Amount') }}</th>
+                                <th class="text-center">{{ __('Paid') }}</th>
+                                <th class="text-center no-sort">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -629,30 +629,30 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.away="closeRechargeModal()" 
              class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden">
             
             <!-- Soft Natural Header -->
-            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs flex-shrink-0">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-wallet"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Wallet Top-up & Adjustment') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ $reseller->name }} ({{ $reseller->code }})</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-semibold text-slate-800 truncate">{{ __('Wallet Top-up & Adjustment') }}</h3>
+                        <p class="text-[10.5px] text-slate-500 font-normal truncate">{{ $reseller->name }} ({{ $reseller->code }})</p>
                     </div>
                 </div>
-                <button type="button" @click="closeRechargeModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer">
+                <button type="button" @click="closeRechargeModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer shrink-0">
                     <i class="fas fa-xmark"></i>
                 </button>
             </div>
 
             <!-- Modal Form Body -->
-            <form @submit.prevent="submitRecharge()" class="p-4 space-y-3 text-xs">
+            <form @submit.prevent="submitRecharge()" class="p-2.5 sm:p-4 space-y-3 text-xs">
                 <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
                     <span class="text-slate-500">{{ __('Current Balance') }}:</span>
                     <span class="font-mono font-bold text-emerald-700 text-sm">
@@ -695,13 +695,13 @@
                               class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none"></textarea>
                 </div>
 
-                <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" @click="closeRechargeModal()" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                <div class="pt-2.5 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
+                    <button type="button" @click="closeRechargeModal()" class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                         {{ __('Cancel') }}
                     </button>
                     <button type="submit" 
                             :disabled="rechargeModal.submitting" 
-                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                            class="h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                         <i class="fas" :class="rechargeModal.submitting ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                         <span x-text="rechargeModal.submitting ? i18n.processing : i18n.submit"></span>
                     </button>
@@ -718,30 +718,30 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.away="closeEditModal()" 
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none">
             
             <!-- Soft Natural Header -->
-            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-pen-to-square"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Edit Reseller Configuration') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Update contact info, billing model and license terms') }}</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-semibold text-slate-800 truncate">{{ __('Edit Reseller Configuration') }}</h3>
+                        <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">{{ __('Update contact info, billing model and license terms') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="closeEditModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer">
+                <button type="button" @click="closeEditModal()" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer shrink-0">
                     <i class="fas fa-xmark"></i>
                 </button>
             </div>
 
             <!-- Modal Form Body -->
-            <form @submit.prevent="submitEdit()" class="p-4 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
+            <form @submit.prevent="submitEdit()" class="p-2.5 sm:p-4 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-medium text-slate-700 mb-1">{{ __('Reseller / Brand Name') }} <span class="text-rose-500">*</span></label>
@@ -830,13 +830,13 @@
                     <textarea x-model="editModal.form.notes" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none"></textarea>
                 </div>
 
-                <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" @click="closeEditModal()" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                <div class="pt-2.5 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
+                    <button type="button" @click="closeEditModal()" class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                         {{ __('Cancel') }}
                     </button>
                     <button type="submit" 
                             :disabled="editModal.saving" 
-                            class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                         <i class="fas" :class="editModal.saving ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                         <span x-text="editModal.saving ? i18n.saving : i18n.saveChanges"></span>
                     </button>
