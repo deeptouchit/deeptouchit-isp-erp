@@ -12,7 +12,7 @@
             </div>
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('ISP Operations Manager') }}</h1>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="hidden sm:flex items-center gap-2 flex-wrap">
             <a href="{{ route('tenant.customers.index') }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5">
                 <i class="fas fa-users text-blue-600 text-[10px]"></i>
                 <span>{{ __('Customers') }}</span>
