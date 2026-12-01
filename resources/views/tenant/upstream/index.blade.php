@@ -9,26 +9,21 @@
 @section('content')
 <div class="space-y-3" x-data="upstreamManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. TOP HEADER BAR (Strictly Icon + Title + Action Buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-tower-broadcast"></i>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Upstream Bandwidth') }}</h1>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                    {{ __('Total') }} {{ number_format($providers->total()) }}
-                </span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Upstream Bandwidth') }}</h1>
         </div>
 
-        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <button type="button"
                     @click="openCreateModal()"
-                    class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-xs"></i>
-                <span>{{ __('Add Carrier') }}</span>
+                <span class="truncate">{{ __('Add Carrier') }}</span>
             </button>
         </div>
     </div>
@@ -175,8 +170,8 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table">) --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
