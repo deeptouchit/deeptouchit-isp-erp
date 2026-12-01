@@ -323,7 +323,7 @@
          x-transition:leave-end="opacity-0"
          x-init="setTimeout(() => show = false, 4000)"
          x-cloak
-         class="fixed z-50 top-4 right-4 max-w-sm w-full rounded-2xl shadow-app-lg border p-4 pointer-events-auto flex items-start gap-3 {{ $toastType === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : ($toastType === 'error' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-blue-200 bg-blue-50 text-blue-900') }}">
+         class="fixed z-50 top-[26px] inset-x-[14px] w-auto max-w-none sm:top-4 sm:right-4 sm:left-auto sm:w-full sm:max-w-sm rounded-2xl shadow-app-lg border p-4 pointer-events-auto flex items-start gap-3 {{ $toastType === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : ($toastType === 'error' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-blue-200 bg-blue-50 text-blue-900') }}">
         <div class="flex-shrink-0 mt-0.5">
             @if($toastType === 'success')
                 <i class="fas fa-check-circle text-emerald-600 text-lg"></i>
