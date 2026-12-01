@@ -32,53 +32,45 @@
         <span x-text="toast.message"></span>
     </div>
 
-    {{-- 1. Top Header Bar (Strict AGENTS.md Rule 2.A: Icon + Title + Actions ONLY - No Subtitle) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-sm shadow-2xs shrink-0">
+    {{-- 1. Top Header Bar (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs shrink-0">
                 <i class="fas fa-handshake"></i>
             </div>
-            <div class="flex items-center gap-2 min-w-0">
-                <h1 class="text-sm font-bold text-slate-900 tracking-tight whitespace-nowrap">{{ __('Resellers') }}</h1>
-                {{-- Plan Quota Badge --}}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border {{ $isQuotaReached ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-purple-50 text-purple-700 border-purple-200' }}"
-                      title="{{ __('Reseller quota allowed in your ISP plan') }}">
-                    <i class="fas fa-layer-group text-[9px]"></i>
-                    <span>{{ __('Plan') }}: {{ $plan->name ?? __('Standard') }} ({{ $totalResellers }}/{{ $resellerQuota > 0 ? $resellerQuota : '∞' }})</span>
-                </span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Resellers') }}</h1>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 shrink-0">
             {{-- Wholesale Bandwidth Link --}}
             <a href="{{ route('tenant.resellers.bandwidth') }}" 
-               class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5"
+               class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap"
                title="{{ __('Manage Dedicated & Wholesale Bandwidth Allocation') }}">
                 <i class="fas fa-network-wired text-cyan-600 text-[10px]"></i>
-                <span class="hidden md:inline">{{ __('Wholesale Bandwidth') }}</span>
+                <span class="truncate">{{ __('Bandwidth') }}</span>
             </a>
 
             {{-- Wallets Link --}}
             <a href="{{ route('tenant.resellers.wallets') }}" 
-               class="h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5">
+               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-wallet text-slate-500 text-[10px]"></i>
-                <span class="hidden sm:inline">{{ __('Wallets') }}</span>
+                <span class="truncate">{{ __('Wallets') }}</span>
             </a>
 
             {{-- Import Resellers (Excel / CSV) --}}
             <a href="{{ route('tenant.resellers.import') }}" 
-               class="h-[34px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-emerald-200/80 shadow-2xs transition flex items-center justify-center gap-1.5"
+               class="h-[32px] sm:h-[34px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-emerald-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap"
                title="{{ __('Bulk Import Resellers from Excel / CSV') }}">
                 <i class="fas fa-file-excel text-emerald-600 text-[10px]"></i>
-                <span>{{ __('Import') }}</span>
+                <span class="truncate">{{ __('Import') }}</span>
             </a>
 
             {{-- Add New Reseller Button --}}
             <button type="button" 
                     @click="openCreateModal()" 
-                    class="h-[34px] font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer text-white {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
+                    class="h-[32px] sm:h-[34px] font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer text-white {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
                 <i class="fas fa-plus text-[10px]"></i>
-                <span>{{ __('Onboard Reseller') }}</span>
+                <span class="truncate">{{ __('Onboard Reseller') }}</span>
             </button>
         </div>
     </div>
@@ -202,7 +194,7 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (Pure CSS System Compliant - Strict AGENTS.md Rule 2.D) --}}
-    <div class="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs">
+    <div class="bg-white rounded-md border border-slate-200/90 overflow-hidden shadow-2xs">
         <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <span class="font-bold text-slate-800 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
                 <i class="fas fa-list text-slate-400 text-xs"></i>
@@ -213,7 +205,7 @@
             </span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table w-full">
                 <thead>
                     <tr>
