@@ -9,35 +9,30 @@
 @section('content')
 <div class="space-y-3" x-data="oltEditForm()">
 
-    <!-- 1. Top Header Bar (Strict Rules: Icon + Title + Device Badge + Actions ONLY) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center font-bold text-sm shadow-xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center font-bold text-xs sm:text-sm shadow-xs flex-shrink-0">
                 <i class="fas fa-pen-to-square"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-slate-900 tracking-tight">{{ __('Edit OLT Device') }}</h2>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 font-mono">
-                    {{ $olt->name }}
-                </span>
-            </div>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Edit OLT') }}: {{ $olt->name }}</h2>
         </div>
 
-        <div class="flex items-center gap-2 flex-shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <!-- Test Connection Button -->
             <button type="button" 
                     @click="testConnection()" 
                     :disabled="testing"
-                    class="h-[34px] px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50">
+                    class="h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                 <i class="fas fa-bolt text-amber-400 text-xs" :class="{ 'fa-spin': testing }"></i>
-                <span x-text="testing ? i18n.testing : i18n.testConnection"></span>
+                <span class="truncate" x-text="testing ? i18n.testing : i18n.testConnection"></span>
             </button>
 
             <!-- Back to Fleet Button -->
             <a href="{{ route('tenant.network.olt') }}"
-               class="h-[34px] px-3.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-arrow-left text-[10px]"></i>
-                <span>{{ __('Back to Fleet') }}</span>
+                <span class="truncate">{{ __('Back to Fleet') }}</span>
             </a>
         </div>
     </div>
@@ -46,7 +41,7 @@
     <div x-show="testResult" 
          x-cloak
          x-transition
-         class="p-3 rounded-xl border text-xs flex items-center justify-between gap-3 shadow-xs"
+         class="p-2.5 sm:p-3 rounded-md border text-xs flex items-center justify-between gap-3 shadow-xs"
          :class="testResult?.success ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'"
          style="display: none;">
         <div class="flex items-center gap-2.5">
@@ -60,13 +55,13 @@
     </div>
 
     <!-- 2. Main Full-Width Form Card -->
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.olt.update', $olt->id) }}" method="POST" novalidate class="p-4 space-y-4">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <form action="{{ route('tenant.network.olt.update', $olt->id) }}" method="POST" novalidate class="p-2.5 sm:p-4 space-y-3 sm:space-y-4">
             @csrf
             @method('PUT')
 
             <!-- Section 1: Device Identification & Fleet Routing -->
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
+            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <span class="w-6 h-6 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center text-xs font-bold">1</span>
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Device Identification & Fleet Routing') }}</h3>
@@ -113,7 +108,7 @@
             </div>
 
             <!-- Section 2: Network Connectivity & Management API -->
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
+            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">2</span>
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Network Connectivity & Management API') }}</h3>
@@ -213,7 +208,7 @@
             </div>
 
             <!-- Section 3: Hardware Specifications & PON Capacity -->
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
+            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">3</span>
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Hardware Specifications & PON Capacity') }}</h3>
@@ -287,7 +282,7 @@
             </div>
 
             <!-- Section 4: SNMP Telemetry & Operational Notes -->
-            <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
+            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold">4</span>
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('SNMP Telemetry & Operational Notes') }}</h3>
@@ -333,15 +328,15 @@
             </div>
 
             <!-- Form Actions Footer -->
-            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+            <div class="pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
                 <a href="{{ route('tenant.network.olt') }}"
-                   class="h-[34px] px-4 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                   class="h-[34px] px-4 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     {{ __('Cancel') }}
                 </a>
                 <button type="submit" 
-                        class="h-[34px] px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                        class="h-[34px] px-4 sm:px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-check text-[10px]"></i>
-                    <span>{{ __('Update OLT Gateway') }}</span>
+                    <span class="truncate">{{ __('Update OLT') }}</span>
                 </button>
             </div>
         </form>

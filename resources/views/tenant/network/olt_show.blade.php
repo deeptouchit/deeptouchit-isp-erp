@@ -20,61 +20,62 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- Top Action & Navigation Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('tenant.network.olt') }}" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="{{ __('Back to OLT Directory') }}">
-                <i class="fas fa-arrow-left text-xs"></i>
-            </a>
-            <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200/60 flex items-center justify-center text-blue-600 shadow-2xs">
-                <i class="fas fa-network-wired text-lg"></i>
-            </div>
-            <div>
-                <div class="flex items-center gap-2">
-                    <h1 class="text-base font-extrabold text-slate-900 tracking-tight">{{ $olt->name }}</h1>
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold {{ $olt->status === 'online' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                        <span class="w-1.5 h-1.5 rounded-full {{ $olt->status === 'online' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
-                        <span>{{ $olt->status === 'online' ? __('ONLINE') : __('OFFLINE') }}</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        {{ $olt->vendor ?? 'OLT' }} {{ $olt->model ?? __('Chassis') }}
-                    </span>
-                    @if($olt->router)
-                        <a href="{{ route('tenant.network.mikrotik.show', $olt->router->id) }}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition" title="{{ __('Parent MikroTik Router') }}">
-                            <i class="fas fa-server text-[9px] text-indigo-500"></i>
-                            <span>{{ __('Router') }}: {{ $olt->router->name }} ({{ $olt->router->ip_address }})</span>
-                        </a>
-                    @endif
+    <!-- Top Action & Navigation Header (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <a href="{{ route('tenant.network.olt') }}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center flex-shrink-0 transition" title="{{ __('Back to OLT Directory') }}">
+                    <i class="fas fa-arrow-left text-xs"></i>
+                </a>
+                <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center justify-center text-blue-600 shadow-2xs flex-shrink-0">
+                    <i class="fas fa-network-wired text-xs sm:text-base"></i>
                 </div>
+                <h1 class="text-xs sm:text-base font-extrabold text-slate-900 tracking-tight truncate flex-1">{{ $olt->name }}</h1>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-extrabold flex-shrink-0 {{ $olt->status === 'online' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $olt->status === 'online' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
+                    <span>{{ $olt->status === 'online' ? __('ONLINE') : __('OFFLINE') }}</span>
+                </span>
+            </div>
+
+            <div class="grid {{ $olt->router ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 min-w-0">
+                <span class="px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200 text-center sm:text-left truncate">
+                    {{ $olt->vendor ?? 'OLT' }} {{ $olt->model ?? __('Chassis') }}
+                </span>
+                @if($olt->router)
+                    <a href="{{ route('tenant.network.mikrotik.show', $olt->router->id) }}" class="inline-flex items-center justify-center sm:justify-start gap-1 px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition truncate" title="{{ __('Parent MikroTik Router') }}">
+                        <i class="fas fa-server text-[9px] text-indigo-500 flex-shrink-0"></i>
+                        <span class="truncate">{{ $olt->router->name }} ({{ $olt->router->ip_address }})</span>
+                    </a>
+                @endif
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <!-- All Client ONUs Link -->
-            <a href="{{ route('tenant.network.onu', ['olt_id' => $olt->id]) }}" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-xs transition flex items-center gap-1.5">
-                <i class="fas fa-satellite-dish text-slate-500 text-xs"></i>
-                <span>{{ __('All Client ONUs') }}</span>
+            <a href="{{ route('tenant.network.onu', ['olt_id' => $olt->id]) }}" class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
+                <i class="fas fa-satellite-dish text-slate-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Client ONUs') }}</span>
             </a>
 
             <!-- Sync Button -->
             <button type="button" 
                     @click="triggerSync({{ $olt->id }})" 
                     :disabled="syncing" 
-                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                 <i class="fas fa-sync-alt text-[10px]" :class="{ 'fa-spin': syncing }"></i>
-                <span x-text="syncing ? i18n.syncing : i18n.syncOlt"></span>
+                <span class="truncate" x-text="syncing ? i18n.syncing : i18n.syncOlt"></span>
             </button>
 
             <!-- Edit OLT Button -->
-            <a href="{{ route('tenant.network.olt.edit', $olt->id) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200 transition flex items-center gap-1.5">
+            <a href="{{ route('tenant.network.olt.edit', $olt->id) }}" class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
                 <i class="fas fa-cog text-[10px]"></i>
-                <span>{{ __('Configure OLT') }}</span>
+                <span class="truncate">{{ __('Configure OLT') }}</span>
             </a>
         </div>
     </div>
 
     <!-- ================= DYNAMIC CARRIER OLT FRONT PANEL ================= -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <!-- Panel Header -->
         <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -144,7 +145,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         
         <!-- Left 5 Columns: Live CPU, Memory & Temperature Telemetry Directly from Device -->
-        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-xs p-4 flex flex-col justify-between">
+        <div class="lg:col-span-5 bg-white rounded-md border border-slate-200 shadow-xs p-3 sm:p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
@@ -203,7 +204,7 @@
         </div>
 
         <!-- Right 7 Columns: Real Device Hardware Specifications & System Profile -->
-        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-xs p-4 flex flex-col justify-between">
+        <div class="lg:col-span-7 bg-white rounded-md border border-slate-200 shadow-xs p-3 sm:p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
