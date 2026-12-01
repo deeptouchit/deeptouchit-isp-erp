@@ -205,14 +205,12 @@
         <x-slot:secondary>
             {{-- Date From --}}
             <div class="w-full sm:w-auto">
-                <label class="block text-[9.5px] uppercase font-bold text-slate-400 mb-0.5">{{ __('Issue Date From') }}</label>
-                <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <input type="date" name="date_from" aria-label="{{ __('Issue Date From') }}" title="{{ __('Issue Date From') }}" value="{{ $dateFrom ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
             </div>
 
             {{-- Date To --}}
             <div class="w-full sm:w-auto">
-                <label class="block text-[9.5px] uppercase font-bold text-slate-400 mb-0.5">{{ __('Issue Date To') }}</label>
-                <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <input type="date" name="date_to" aria-label="{{ __('Issue Date To') }}" title="{{ __('Issue Date To') }}" value="{{ $dateTo ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
             </div>
         </x-slot:secondary>
     </x-owner.filter-toolbar>

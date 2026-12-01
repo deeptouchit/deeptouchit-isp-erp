@@ -173,8 +173,7 @@
         <x-slot:secondary>
             {{-- Status Filter --}}
             <div class="w-full sm:w-auto">
-                <label class="block text-[9.5px] uppercase font-bold text-slate-400 mb-0.5">{{ __('Status') }}</label>
-                <select name="status" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                <select name="status" aria-label="{{ __('Status') }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
                     <option value="">{{ __('All Statuses') }}</option>
                     <option value="success" {{ ($status ?? '') === 'success' ? 'selected' : '' }}>{{ __('Successful') }}</option>
                     <option value="pending" {{ ($status ?? '') === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
@@ -184,14 +183,12 @@
 
             {{-- Date From --}}
             <div class="w-full sm:w-auto">
-                <label class="block text-[9.5px] uppercase font-bold text-slate-400 mb-0.5">{{ __('From Date') }}</label>
-                <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ $dateFrom ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
             </div>
 
             {{-- Date To --}}
             <div class="w-full sm:w-auto">
-                <label class="block text-[9.5px] uppercase font-bold text-slate-400 mb-0.5">{{ __('To Date') }}</label>
-                <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ $dateTo ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
             </div>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
