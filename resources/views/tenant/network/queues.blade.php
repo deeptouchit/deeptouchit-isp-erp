@@ -38,30 +38,29 @@
 
     {{-- ── 1. Page Header ─────────────────────────────────────────────────── --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-cyan-100 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-sliders-h text-cyan-700 text-sm"></i>
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-cyan-100 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-sliders-h text-cyan-700 text-xs sm:text-sm"></i>
             </div>
-            <div>
-                <h1 class="text-sm font-semibold text-slate-800 leading-tight">{{ __('Simple Queues') }}</h1>
-                
-            </div>
+            <h1 class="text-xs sm:text-sm font-semibold text-slate-800 leading-tight truncate">{{ __('Simple Queues') }}</h1>
         </div>
         <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <button @click="openImportModal()"
-                    class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
-                <i class="fas fa-cloud-download-alt text-slate-400 text-xs"></i>
-                {{ __('Import from MikroTik') }}
+                    class="h-[32px] sm:h-[34px] px-1.5 sm:px-3 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-cloud-download-alt text-slate-400 text-[11px]"></i>
+                <span class="sm:hidden">{{ __('Import') }}</span>
+                <span class="hidden sm:inline">{{ __('Import from MikroTik') }}</span>
             </button>
             <button @click="syncAll()"
-                    class="h-[34px] px-3 rounded-lg border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
-                <i class="fas fa-sync text-cyan-500 text-xs" :class="syncing && 'fa-spin'"></i>
-                {{ __('Sync All to MikroTik') }}
+                    class="h-[32px] sm:h-[34px] px-1.5 sm:px-3 rounded-md border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-sync text-cyan-500 text-[11px]" :class="syncing && 'fa-spin'"></i>
+                <span class="sm:hidden">{{ __('Sync All') }}</span>
+                <span class="hidden sm:inline">{{ __('Sync All to MikroTik') }}</span>
             </button>
             <button @click="openCreateModal()"
-                    class="h-[34px] px-3.5 rounded-lg text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer bg-cyan-600 hover:bg-cyan-700">
+                    class="h-[32px] sm:h-[34px] px-1.5 sm:px-3.5 rounded-md text-white font-semibold text-[11px] sm:text-xs shadow-xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer bg-cyan-600 hover:bg-cyan-700">
                 <i class="fas fa-plus text-[10px]"></i>
-                {{ __('Add Queue') }}
+                <span>{{ __('Add Queue') }}</span>
             </button>
         </div>
     </div>
@@ -74,13 +73,13 @@
             ['label' => 'Synced to MT',  'value' => $syncCount,   'icon' => 'fas fa-sync',          'color' => 'cyan'],
             ['label' => 'MT Disabled',   'value' => $disabledMt,  'icon' => 'fas fa-ban',           'color' => 'rose'],
         ] as $kpi)
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-3 flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-{{ $kpi['color'] }}-100 flex items-center justify-center flex-shrink-0">
-                <i class="{{ $kpi['icon'] }} text-{{ $kpi['color'] }}-600 text-sm"></i>
+        <div class="bg-white rounded-lg border border-slate-200 shadow-xs p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3">
+            <div class="w-8 h-8 rounded-md bg-{{ $kpi['color'] }}-100 flex items-center justify-center flex-shrink-0">
+                <i class="{{ $kpi['icon'] }} text-{{ $kpi['color'] }}-600 text-xs sm:text-sm"></i>
             </div>
             <div class="min-w-0">
                 <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __($kpi['label']) }}</p>
-                <p class="text-xl font-bold text-slate-800 leading-none font-mono">{{ number_format($kpi['value']) }}</p>
+                <p class="text-base sm:text-lg font-bold text-slate-800 leading-none font-mono mt-0.5">{{ number_format($kpi['value']) }}</p>
             </div>
         </div>
         @endforeach
@@ -141,8 +140,8 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="text-left font-semibold" data-sort="name">{{ __('Queue Name') }}</th>
-                        <th class="text-left font-semibold">{{ __('Target / Subnet') }}</th>
+                        <th class="text-center font-semibold" data-sort="name">{{ __('Queue Name') }}</th>
+                        <th class="text-center font-semibold">{{ __('Target / Subnet') }}</th>
                         <th class="text-center font-semibold">{{ __('Router') }}</th>
                         <th class="text-center font-semibold">{{ __('Upload') }}</th>
                         <th class="text-center font-semibold">{{ __('Download') }}</th>
@@ -154,18 +153,15 @@
                 <tbody>
                     @forelse($queues as $i => $queue)
                     <tr>
-                        <td class="text-center text-slate-400 text-xs">{{ $queues->firstItem() + $i }}</td>
-                        <td>
-                            <span class="font-medium text-slate-800 text-xs">{{ $queue->name }}</span>
-                            @if($queue->comment)
-                                <div class="text-[11px] text-slate-400 truncate max-w-[180px]">{{ $queue->comment }}</div>
-                            @endif
+                        <td class="text-center text-slate-400 text-xs whitespace-nowrap">{{ $queues->firstItem() + $i }}</td>
+                        <td class="text-left whitespace-nowrap">
+                            <span class="font-medium text-slate-800 text-xs" @if($queue->comment) title="{{ $queue->comment }}" @endif>{{ $queue->name }}</span>
                         </td>
-                        <td class="font-mono text-xs text-slate-600">{{ $queue->target ?: '—' }}</td>
-                        <td class="text-center text-xs text-slate-600">{{ $queue->router?->name ?? '—' }}</td>
-                        <td class="text-center font-mono text-xs text-blue-700 font-semibold">{{ $queue->upload_limit_human }}</td>
-                        <td class="text-center font-mono text-xs text-emerald-700 font-semibold">{{ $queue->download_limit_human }}</td>
-                        <td class="text-center">
+                        <td class="text-center font-mono text-xs text-slate-600 whitespace-nowrap">{{ $queue->target ?: '—' }}</td>
+                        <td class="text-center text-xs text-slate-600 whitespace-nowrap">{{ $queue->router?->name ?? '—' }}</td>
+                        <td class="text-center font-mono text-xs text-blue-700 font-semibold whitespace-nowrap">{{ $queue->upload_limit_human }}</td>
+                        <td class="text-center font-mono text-xs text-emerald-700 font-semibold whitespace-nowrap">{{ $queue->download_limit_human }}</td>
+                        <td class="text-center whitespace-nowrap">
                             @if($queue->is_sync_mikrotik)
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700">
                                     <i class="fas fa-check text-[9px]"></i>Synced
@@ -176,7 +172,7 @@
                                 </span>
                             @endif
                         </td>
-                        <td class="text-center">
+                        <td class="text-center whitespace-nowrap">
                             @if(!$queue->is_active)
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">{{ __('Disabled') }}</span>
                             @elseif($queue->is_disabled_on_mikrotik)
@@ -185,7 +181,7 @@
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700">{{ __('Active') }}</span>
                             @endif
                         </td>
-                        <td class="text-center">
+                        <td class="text-center whitespace-nowrap">
                             <div class="inline-block">
                                 <button @click.stop="toggleQueueMenu({{ Js::from(array_merge($queue->toArray(), ['queue_type' => $queue->queue_type])) }}, $event)"
                                         class="w-7 h-7 rounded flex items-center justify-center hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition cursor-pointer">
@@ -196,10 +192,9 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="9" class="py-12 text-center">
-                            <i class="fas fa-sliders-h text-3xl text-slate-200 mb-3 block"></i>
-                            <p class="text-sm text-slate-400 font-medium">{{ __('No queues found.') }}</p>
-                            <p class="text-xs text-slate-300 mt-1">{{ __('Add a queue or import from MikroTik.') }}</p>
+                        <td colspan="9" class="py-8 text-center">
+                            <i class="fas fa-sliders-h text-2xl text-slate-200 mb-2 block"></i>
+                            <p class="text-xs text-slate-500 font-medium">{{ __('No queues found.') }}</p>
                         </td>
                     </tr>
                     @endforelse
@@ -234,28 +229,28 @@
 
     {{-- ── Create / Edit Modal ─────────────────────────────────────────────── --}}
     <div x-show="showModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
          @keydown.escape.window="showModal = false">
         <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="showModal = false"></div>
-        <div class="relative bg-white rounded-xl shadow-xl w-full max-w-lg overflow-y-auto max-h-[90vh]" @click.stop>
-            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-                <h3 class="font-semibold text-slate-800 text-sm"
+        <div class="relative bg-white rounded-xl shadow-xl w-full max-w-lg overflow-y-auto max-h-[92vh]" @click.stop>
+            <div class="flex items-center justify-between px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-100 bg-slate-50/70">
+                <h3 class="font-semibold text-slate-800 text-xs sm:text-sm truncate"
                     x-text="editingId ? '{{ __('Edit Queue') }}' : '{{ __('Add Simple Queue') }}'"></h3>
-                <button @click="showModal = false" class="text-slate-400 hover:text-slate-600 w-6 h-6 flex items-center justify-center rounded">
+                <button @click="showModal = false" class="text-slate-400 hover:text-slate-600 w-6 h-6 flex items-center justify-center rounded cursor-pointer">
                     <i class="fas fa-times text-sm"></i>
                 </button>
             </div>
-            <form @submit.prevent="saveQueue" class="p-5 space-y-3">
-                <div class="grid grid-cols-2 gap-3">
+            <form @submit.prevent="saveQueue" class="p-3 sm:p-5 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Queue Name') }} <span class="text-rose-500">*</span></label>
                         <input type="text" x-model="form.name" required maxlength="100" placeholder="IIG_10M"
-                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                               class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Router') }} <span class="text-rose-500">*</span></label>
                         <select x-model="form.router_id" @change="loadQueueTypes()" required
-                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                class="w-full h-[34px] px-2 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('Select Router') }}</option>
                             @foreach($routers as $r)
                             <option value="{{ $r->id }}">{{ $r->name }}</option>
@@ -267,24 +262,24 @@
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Target (IP/Subnet)') }} <span class="text-rose-500">*</span></label>
                     <input type="text" x-model="form.target" required maxlength="200" placeholder="10.10.0.0/16"
-                           class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                           class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <p class="text-[11px] text-slate-400 mt-0.5">{{ __('Pool subnet (10.10.0.0/16) or single IP (192.168.1.5/32)') }}</p>
                 </div>
 
                 {{-- Queue Type (from MikroTik) → auto-fills speed --}}
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">
                             {{ __('Upload Queue Type') }} <span class="text-rose-500">*</span>
                         </label>
-                        <div x-show="queueTypesLoading" class="h-9 flex items-center px-3 text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg">
+                        <div x-show="queueTypesLoading" class="h-[34px] flex items-center px-3 text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg">
                             <i class="fas fa-spinner fa-spin mr-1.5 text-cyan-500"></i> {{ __('Loading…') }}
                         </div>
                         <select x-show="!queueTypesLoading" x-cloak
                                 x-model="form.queue_type_up"
                                 @change="applyQueueType('up')"
                                 required
-                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                class="w-full h-[34px] px-2 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('— select type —') }}</option>
                             <template x-for="qt in queueTypes" :key="qt.name">
                                 <option :value="qt.name" :selected="qt.name === form.queue_type_up" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
@@ -297,14 +292,14 @@
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">
                             {{ __('Download Queue Type') }} <span class="text-rose-500">*</span>
                         </label>
-                        <div x-show="queueTypesLoading" class="h-9 flex items-center px-3 text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg">
+                        <div x-show="queueTypesLoading" class="h-[34px] flex items-center px-3 text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg">
                             <i class="fas fa-spinner fa-spin mr-1.5 text-cyan-500"></i> {{ __('Loading…') }}
                         </div>
                         <select x-show="!queueTypesLoading" x-cloak
                                 x-model="form.queue_type_down"
                                 @change="applyQueueType('down')"
                                 required
-                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                class="w-full h-[34px] px-2 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('— select type —') }}</option>
                             <template x-for="qt in queueTypes" :key="qt.name">
                                 <option :value="qt.name" :selected="qt.name === form.queue_type_down" x-text="qt.name + (qt.kind ? ' (' + qt.kind + ')' : '')"></option>
@@ -315,7 +310,7 @@
                     </div>
                 </div>
                 {{-- Manual override Kbps (editable fallback) --}}
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <div>
                         <label class="block text-[11px] text-slate-500 mb-1">{{ __('Upload Limit (Kbps)') }} <span class="text-rose-400 text-[10px]">{{ __('manual override') }}</span></label>
                         <input type="number" x-model="form.upload_limit_kbps" min="0" required placeholder="10240"
@@ -333,45 +328,45 @@
                     <summary class="px-3 py-2 text-[11px] font-semibold text-slate-600 cursor-pointer select-none hover:bg-slate-50">
                         {{ __('Burst Settings') }} <span class="text-slate-400 font-normal">({{ __('optional') }})</span>
                     </summary>
-                    <div class="p-3 grid grid-cols-2 gap-3 border-t border-slate-100">
+                    <div class="p-2.5 sm:p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 border-t border-slate-100">
                         <div>
                             <label class="block text-[11px] text-slate-500 mb-1">{{ __('Burst Limit Up (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_limit_up_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                   class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-500 mb-1">{{ __('Burst Limit Down (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_limit_down_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                   class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-500 mb-1">{{ __('Threshold Up (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_threshold_up_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                   class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-500 mb-1">{{ __('Threshold Down (Kbps)') }}</label>
                             <input type="number" x-model="form.burst_threshold_down_kbps" min="0"
-                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                   class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-500 mb-1">{{ __('Burst Time (sec)') }}</label>
                             <input type="number" x-model="form.burst_time_seconds" min="0"
-                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                   class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-500 mb-1">{{ __('Priority (1=high, 8=low)') }}</label>
                             <input type="number" x-model="form.priority" min="1" max="8"
-                                   class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                   class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         </div>
                     </div>
                 </details>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('IP Pool (optional)') }}</label>
                         <select x-model="form.ip_pool_id"
-                                class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                class="w-full h-[34px] px-2 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('None') }}</option>
                             @foreach($ipPools as $pool)
                             <option value="{{ $pool->id }}">{{ $pool->name }}</option>
@@ -381,24 +376,24 @@
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Parent Queue') }}</label>
                         <input type="text" x-model="form.parent_queue" maxlength="100" placeholder="none"
-                               class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                               class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm font-mono bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Comment') }}</label>
                     <input type="text" x-model="form.comment" maxlength="255"
-                           class="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                           class="w-full h-[34px] px-3 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 </div>
 
                 <div x-show="formError" class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" x-text="formError"></div>
                 <div x-show="formSuccess" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2" x-text="formSuccess"></div>
 
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2.5 border-t border-slate-100">
                     <button type="button" @click="showModal = false"
-                            class="h-9 px-4 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition">{{ __('Cancel') }}</button>
+                            class="h-[34px] px-3 sm:px-4 rounded-md border border-slate-200 text-xs sm:text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">{{ __('Cancel') }}</button>
                     <button type="submit" :disabled="saving"
-                            class="h-9 px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold transition disabled:opacity-60 flex items-center gap-2">
+                            class="h-[34px] px-3 sm:px-5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-60 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                         <i class="fas fa-spinner fa-spin text-xs" x-show="saving"></i>
                         <span x-text="saving ? '{{ __('Saving…') }}' : (editingId ? '{{ __('Update') }}' : '{{ __('Save') }}')"></span>
                     </button>
@@ -409,22 +404,22 @@
 
     {{-- ── Import Modal ─────────────────────────────────────────────────────── --}}
     <div x-show="showImport" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
          @keydown.escape.window="showImport = false">
         <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="showImport = false"></div>
-        <div class="relative bg-white rounded-xl shadow-xl w-full max-w-sm" @click.stop>
-            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-                <h3 class="font-semibold text-slate-800 text-sm">{{ __('Import Queues from MikroTik') }}</h3>
-                <button @click="showImport = false" class="text-slate-400 hover:text-slate-600">
+        <div class="relative bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden" @click.stop>
+            <div class="flex items-center justify-between px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-100 bg-slate-50/70">
+                <h3 class="font-semibold text-slate-800 text-xs sm:text-sm truncate">{{ __('Import Queues from MikroTik') }}</h3>
+                <button @click="showImport = false" class="text-slate-400 hover:text-slate-600 cursor-pointer">
                     <i class="fas fa-times text-sm"></i>
                 </button>
             </div>
-            <div class="p-5 space-y-3">
+            <div class="p-3 sm:p-5 space-y-3">
                 <p class="text-xs text-slate-500">{{ __('Pull all Simple Queues from the selected MikroTik router and sync them into the database.') }}</p>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Select Router') }} <span class="text-rose-500">*</span></label>
                     <select x-model="importRouterId"
-                            class="w-full h-9 px-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            class="w-full h-[34px] px-2 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="">{{ __('Choose router…') }}</option>
                         @foreach($routers as $r)
                         <option value="{{ $r->id }}">{{ $r->name }} — {{ $r->ip_address }}</option>
@@ -433,12 +428,12 @@
                 </div>
                 <div x-show="importError"   class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" x-text="importError"></div>
                 <div x-show="importSuccess" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2" x-text="importSuccess"></div>
-                <div class="flex justify-end gap-2 pt-1 border-t border-slate-100">
+                <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t border-slate-100">
                     <button @click="showImport = false"
-                            class="h-9 px-4 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition">{{ __('Cancel') }}</button>
+                            class="h-[34px] px-3 sm:px-4 rounded-md border border-slate-200 text-xs sm:text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">{{ __('Cancel') }}</button>
                     <button @click="runImport()"
                             :disabled="importing || !importRouterId"
-                            class="h-9 px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold transition disabled:opacity-60 flex items-center gap-2">
+                            class="h-[34px] px-3 sm:px-5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-60 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                         <i class="fas fa-spinner fa-spin text-xs" x-show="importing"></i>
                         <i class="fas fa-cloud-download-alt text-xs" x-show="!importing"></i>
                         <span>{{ __('Import') }}</span>
