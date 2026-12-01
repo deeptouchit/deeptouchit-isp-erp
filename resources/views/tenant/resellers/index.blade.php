@@ -155,126 +155,51 @@
     </div>
 
     {{-- 3. Search & Multi-Filter Toolbar (Strict Customer-Standard 2-Tier Filter System) --}}
-    <form method="GET" action="{{ route('tenant.resellers.index') }}" 
-          class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-          x-data="{ 
-              showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
-              searchQuery: '{{ addslashes(request('search', '')) }}' 
-          }">
-        
-        {{-- Tier 1: Primary Filter Bar (Uniform h-[34px] controls) --}}
-        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-            {{-- Intelligent Live Search Box --}}
+    <x-owner.filter-toolbar
+        :action="route('tenant.resellers.index')"
+        :reset-url="route('tenant.resellers.index')"
+        form-id="resellers-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
-                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors duration-200"
-                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="text" 
-                       name="search" 
-                       x-model="searchQuery" 
-                       placeholder="{{ __('Search Name, Code, Prefix, Contact, Mobile, Email...') }}" 
-                       value="{{ request('search') }}"
-                       autocomplete="off"
-                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
-                <button type="button" 
-                        x-show="searchQuery && searchQuery.length > 0" 
-                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                        style="display: none;">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors duration-200" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search resellers') }}" placeholder="{{ __('Search Name, Code, Prefix, Contact, Mobile, Email...') }}" autocomplete="off" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="{{ __('Clear search') }}">
                     <i class="fas fa-times-circle text-xs"></i>
                 </button>
             </div>
-
-            {{-- Primary Filter: Billing Model --}}
-            <select name="billing_type" 
-                    class="h-[34px] w-full md:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
+            <select name="billing_type" aria-label="{{ __('Filter by Billing Model') }}" class="h-[34px] w-full md:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
                 <option value="">{{ __('All Billing Models') }}</option>
                 <option value="PREPAID_WALLET" {{ request('billing_type') === 'PREPAID_WALLET' ? 'selected' : '' }}>{{ __('Prepaid Wallet') }}</option>
                 <option value="POSTPAID_MONTHLY" {{ request('billing_type') === 'POSTPAID_MONTHLY' ? 'selected' : '' }}>{{ __('Postpaid Monthly') }}</option>
                 <option value="BANDWIDTH_WHOLESALE" {{ request('billing_type') === 'BANDWIDTH_WHOLESALE' ? 'selected' : '' }}>{{ __('Bandwidth Wholesale') }}</option>
             </select>
-
-            {{-- Primary Filter: Status --}}
-            <select name="status" 
-                    class="h-[34px] w-full md:w-36 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
+            <select name="status" aria-label="{{ __('Filter by Status') }}" class="h-[34px] w-full md:w-36 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
                 <option value="">{{ __('All Statuses') }}</option>
                 <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
                 <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
                 <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
             </select>
-
-            {{-- Pagination Selector (per_page) --}}
             @php $perPageVal = (int)request('per_page', 20); @endphp
-            <select name="per_page" 
-                    class="h-[34px] w-full md:w-28 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
+            <select name="per_page" aria-label="{{ __('Items per page') }}" class="h-[34px] w-full md:w-28 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
                 <option value="15" {{ $perPageVal === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ $perPageVal === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="30" {{ $perPageVal === 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
                 <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                 <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
-
-            {{-- More Filters Accordion Toggle Button --}}
-            <button type="button" 
-                    @click="showMoreFilters = !showMoreFilters"
-                    class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                    :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50/70 border-cyan-200 text-cyan-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
-                <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                <span>{{ __('More Filters') }}</span>
-                @if($activeMoreCount > 0)
-                    <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                @endif
-                <i class="fas text-[10px] transition-transform duration-200" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-            </button>
-
-            {{-- Strict Filter & Reset Button Sequence (Filter First, Reset Second - Always Visible) --}}
-            <div class="flex items-center gap-1.5 shrink-0 md:ml-auto">
-                <button type="submit" 
-                        class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-filter text-[10px]"></i>
-                    <span>{{ __('Filter') }}</span>
-                </button>
-
-                <a href="{{ route('tenant.resellers.index') }}" 
-                   class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
-                    <i class="fas fa-rotate-left text-[10px]"></i>
-                    <span>{{ __('Reset') }}</span>
-                </a>
-            </div>
-        </div>
-
-        {{-- Tier 2: Secondary Filters Drawer --}}
-        <div x-show="showMoreFilters" 
-             x-cloak 
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 -translate-y-1"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 -translate-y-1"
-             class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            
-            {{-- Wallet Balance Filter --}}
-            <div class="w-full sm:w-auto">
-                <select name="wallet_state" 
-                        class="h-[34px] w-full sm:w-48 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
-                    <option value="">{{ __('All Wallet Balances') }}</option>
-                    <option value="positive" {{ request('wallet_state') === 'positive' ? 'selected' : '' }}>{{ __('Positive Balance (> 0)') }}</option>
-                    <option value="zero_negative" {{ request('wallet_state') === 'zero_negative' ? 'selected' : '' }}>{{ __('Zero or Negative (≤ 0)') }}</option>
-                    <option value="credit_exceeded" {{ request('wallet_state') === 'credit_exceeded' ? 'selected' : '' }}>{{ __('Exceeded Credit Limit') }}</option>
-                </select>
-            </div>
-
-            {{-- PPPoE Prefix Filter --}}
-            <div class="w-full sm:w-auto">
-                <select name="has_prefix" 
-                        class="h-[34px] w-full sm:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
-                    <option value="">{{ __('All Reseller Prefixes') }}</option>
-                    <option value="yes" {{ request('has_prefix') === 'yes' ? 'selected' : '' }}>{{ __('Has PPPoE Prefix') }}</option>
-                    <option value="no" {{ request('has_prefix') === 'no' ? 'selected' : '' }}>{{ __('No Prefix Assigned') }}</option>
-                </select>
-            </div>
-        </div>
-    </form>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="wallet_state" aria-label="{{ __('Filter by Wallet State') }}" class="h-[34px] w-full sm:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
+                <option value="">{{ __('All Wallet States') }}</option>
+                <option value="positive" {{ request('wallet_state') === 'positive' ? 'selected' : '' }}>{{ __('Positive Balance') }}</option>
+                <option value="zero" {{ request('wallet_state') === 'zero' ? 'selected' : '' }}>{{ __('Zero / Empty') }}</option>
+                <option value="negative" {{ request('wallet_state') === 'negative' ? 'selected' : '' }}>{{ __('Negative / Overdraft') }}</option>
+            </select>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (Pure CSS System Compliant - Strict AGENTS.md Rule 2.D) --}}
     <div class="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs">
@@ -493,12 +418,20 @@
 
         {{-- Group 2: Configuration & Status --}}
         <div class="py-0.5">
+            @if(auth()->user()->hasPermission('resellers.portal'))
+            <button type="button" x-show="activeMenuRes?.status === 'active' && activeMenuRes?.email"
+                    @click="sendPortalInvitation()" :disabled="sendingPortalInvitation"
+                    class="w-full px-2.5 py-1.5 hover:bg-cyan-50 text-slate-700 flex items-center gap-2 text-left text-[11px]">
+                <i class="fas fa-envelope w-3.5" aria-hidden="true"></i>
+                <span>{{ __('Send Portal Invitation') }}</span>
+            </button>
             <button type="button"
                     @click="resetPortalLoginFromMenu()"
                     class="w-full px-2.5 py-1.5 hover:bg-cyan-50 text-slate-700 font-normal flex items-center gap-2 transition text-left cursor-pointer text-[11px]">
                 <i class="fas fa-key text-cyan-600 w-3.5 text-center text-[10px]"></i>
                 <span>{{ __('Create / Reset Portal Login') }}</span>
             </button>
+            @endif
 
             <button type="button" 
                     @click="editFromMenu()" 
@@ -797,7 +730,7 @@
                                name="reseller_pwd_nobrowser_fill"
                                autocomplete="new-password"
                                x-model="modal.form.portal_password" 
-                               placeholder="{{ __('Default: 12345678') }}" 
+                               placeholder="{{ __('At least 12 characters') }}"
                                class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden transition font-normal" />
                         <span class="text-[10px] text-slate-500 mt-0.5 block">{{ __('Login email will be the reseller contact email provided above.') }}</span>
                     </div>
@@ -984,6 +917,27 @@ function resellerDirectoryManager() {
             errorDeletingReseller: @js(__('Error deleting reseller'))
         },
         activeMenuRes: null,
+        sendingPortalInvitation: false,
+        async sendPortalInvitation() {
+            if (this.sendingPortalInvitation || !this.activeMenuRes) return;
+            const reseller = this.activeMenuRes;
+            this.activeMenuRes = null;
+            this.sendingPortalInvitation = true;
+            const retryMessage = @js(__('Invitation could not be sent. Please try again.'));
+            try {
+                const endpoint = @js(route('tenant.resellers.portal-invitation', ['reseller' => '__ID__']));
+                const response = await fetch(endpoint.replace('__ID__', reseller.id), {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
+                });
+                const data = await response.json();
+                await Swal.fire({ icon: response.ok ? 'success' : 'error', text: data.message || retryMessage });
+            } catch {
+                await Swal.fire({ icon: 'error', text: retryMessage });
+            } finally {
+                this.sendingPortalInvitation = false;
+            }
+        },
         menuPos: { top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
         toast: { show: false, message: '', type: 'success' },
 
@@ -1085,8 +1039,9 @@ function resellerDirectoryManager() {
                 title: @js(__('Reset Reseller Portal Login')),
                 text: res.email ? res.email : @js(__('Reseller email is missing')),
                 input: 'password',
-                inputPlaceholder: @js(__('Enter a password or leave blank for 12345678')),
-                inputAttributes: { autocomplete: 'new-password' },
+                inputPlaceholder: @js(__('At least 12 characters')),
+                inputAttributes: { autocomplete: 'new-password', minlength: 12 },
+                inputValidator: value => value.length < 12 ? @js(__('At least 12 characters')) : undefined,
                 showCancelButton: true,
                 confirmButtonText: @js(__('Create / Reset')),
                 cancelButtonText: @js(__('Cancel')),
@@ -1101,7 +1056,7 @@ function resellerDirectoryManager() {
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify({ password: result.value || '12345678' }),
+                body: JSON.stringify({ password: result.value }),
             });
             const data = await response.json();
 
@@ -1109,7 +1064,7 @@ function resellerDirectoryManager() {
                 Swal.fire({
                     icon: 'success',
                     title: @js(__('Portal login ready')),
-                    html: `<b>${data.email}</b><br>{{ __('Password') }}: <code>${result.value || '12345678'}</code>`,
+                    text: data.email,
                 });
             } else {
                 Swal.fire({ icon: 'error', title: @js(__('Login reset failed')), text: data.message || '' });
