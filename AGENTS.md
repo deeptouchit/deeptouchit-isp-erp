@@ -45,6 +45,7 @@
 - More Filters থাকলে `aria-expanded`, `aria-controls`, active counter, `x-cloak`, keyboard focus এবং active filter থাকলে initial open state নিশ্চিত করতে হবে।
 - server-side query, validation, URL state, pagination এবং reset behavior একই backend contract অনুসরণ করবে; শুধুমাত্র client-side Alpine state দিয়ে filter কার্যকর ধরা যাবে না।
 - filter label ও control-এ সহজ ভাষা, visible focus ring এবং accessible `aria-label`/label ব্যবহার করতে হবে।
+- **Mobile Filter Toolbar Rule:** মোবাইল স্ক্রিনে (`< md`) ডিফল্ট অবস্থায় শুধু Search ইনপুট এবং তার নিচে এক লাইনে `[More Filters]`, `[Filter]`, `[Reset]` বাটন থাকবে। `More Filters`-এ ক্লিক করলে বাকি সব ফিল্টার বাটনগুলোর ঠিক উপরেই ওপেন হবে। ডেস্কটপে স্বাভাবিক 2-tier লেআউট থাকবে।
 
 ## 6. Standard table rule
 
