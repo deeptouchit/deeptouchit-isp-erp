@@ -26,29 +26,29 @@
 @endphp
 <div class="space-y-3" x-data="fieldJobPageManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
-    {{-- 1. TOP HEADER BAR (Strictly Title + Icon + Action Buttons ONLY, No subtitle) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-person-digging"></i>
             </div>
-            <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Assigned Field Jobs & Dispatch Roster') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Field Jobs & Dispatch') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             {{-- Export CSV Stream Button --}}
             <a href="{{ route('tenant.tickets.field-jobs.export', request()->all()) }}" 
-               class="h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-3 py-0 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-xs px-2.5 sm:px-3 py-0 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-file-csv text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
 
             {{-- Dispatch New Job Modal Trigger --}}
             <button type="button" 
                     @click="dispatchModalOpen = true" 
-                    class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-3.5 py-0 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-0 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[11px]"></i>
-                <span>{{ __('Dispatch Field Job') }}</span>
+                <span class="truncate">{{ __('Dispatch Field Job') }}</span>
             </button>
         </div>
     </div>
@@ -201,8 +201,8 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
