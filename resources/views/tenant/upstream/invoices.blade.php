@@ -21,7 +21,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="hidden sm:flex items-center gap-1.5 flex-wrap">
             <button type="button"
                     @click="openInvoiceModal()"
                     class="h-[34px] px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
