@@ -337,31 +337,31 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.outside="showAddModal = false" 
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none">
             
             <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-user-plus"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Onboard New Employee') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Configure role permissions, scope binding & credentials') }}</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-semibold text-slate-800 truncate">{{ __('Onboard New Employee') }}</h3>
+                        <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">{{ __('Configure role permissions, scope binding & credentials') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="showAddModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                <button type="button" @click="showAddModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer shrink-0">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
             <!-- Modal Form Body -->
-            <form @submit.prevent="submitAddEmployee()">
-                <div class="p-4 space-y-3.5 text-xs max-h-[75vh] overflow-y-auto">
+            <form @submit.prevent="submitAddEmployee()" class="flex flex-col min-h-0">
+                <div class="p-2.5 sm:p-4 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
                     
                     <!-- Scope Binding Selector -->
                     <div>
@@ -369,7 +369,7 @@
                         <div class="grid grid-cols-2 gap-2">
                             <button type="button" 
                                     @click="addForm.scope = 'ISP_CORE'; addForm.reseller_id = ''; onScopeChange()"
-                                    class="py-2 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer"
+                                    class="py-2 px-2 sm:px-3 rounded-md border text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer"
                                     :class="addForm.scope === 'ISP_CORE' ? 'bg-purple-50 border-purple-300 text-purple-800 ring-1 ring-purple-400 shadow-2xs' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'">
                                 <i class="fas fa-building text-purple-600 text-xs"></i>
                                 <span>{{ __('ISP Headquarters') }}</span>
@@ -377,7 +377,7 @@
 
                             <button type="button" 
                                     @click="addForm.scope = 'RESELLER'; onScopeChange()"
-                                    class="py-2 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer"
+                                    class="py-2 px-2 sm:px-3 rounded-md border text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer"
                                     :class="addForm.scope === 'RESELLER' ? 'bg-indigo-50 border-indigo-300 text-indigo-800 ring-1 ring-indigo-400 shadow-2xs' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'">
                                 <i class="fas fa-handshake text-indigo-600 text-xs"></i>
                                 <span>{{ __('Sub-ISP Franchise') }}</span>
@@ -492,15 +492,15 @@
                 </div>
 
                 <!-- Modal Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
+                <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
                     <button type="button" 
                             @click="showAddModal = false" 
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                            class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                         {{ __('Cancel') }}
                     </button>
                     <button type="submit" 
                             :disabled="isSubmitting"
-                            class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                            class="h-[34px] bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                         <i class="fas fa-spinner fa-spin" x-show="isSubmitting" style="display: none;"></i>
                         <span>{{ __('Onboard Employee') }}</span>
                     </button>
@@ -517,31 +517,31 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.outside="showEditModal = false" 
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none">
             
             <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs flex-shrink-0">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-user-pen"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Edit Employee Profile') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Update contact details, role permissions & affiliation') }}</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-semibold text-slate-800 truncate">{{ __('Edit Employee Profile') }}</h3>
+                        <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">{{ __('Update contact details, role permissions & affiliation') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="showEditModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                <button type="button" @click="showEditModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer shrink-0">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
             <!-- Modal Form Body -->
-            <form @submit.prevent="submitEditEmployee()">
-                <div class="p-4 space-y-3.5 text-xs max-h-[75vh] overflow-y-auto">
+            <form @submit.prevent="submitEditEmployee()" class="flex flex-col min-h-0">
+                <div class="p-2.5 sm:p-4 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
                     
                     <!-- Role Selector -->
                     <div>
@@ -642,15 +642,15 @@
                 </div>
 
                 <!-- Modal Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
+                <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
                     <button type="button" 
                             @click="showEditModal = false" 
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                            class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                         {{ __('Cancel') }}
                     </button>
                     <button type="submit" 
                             :disabled="isSubmitting"
-                            class="bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                            class="h-[34px] bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                         <i class="fas fa-spinner fa-spin" x-show="isSubmitting" style="display: none;"></i>
                         <span>{{ __('Update Employee') }}</span>
                     </button>
@@ -667,43 +667,43 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.outside="showViewModal = false" 
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none">
             
             <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-id-card"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Employee Full Profile') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Detailed operational info, role assignment & contact details') }}</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-semibold text-slate-800 truncate">{{ __('Employee Full Profile') }}</h3>
+                        <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">{{ __('Detailed operational info, role assignment & contact details') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="showViewModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                <button type="button" @click="showViewModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer shrink-0">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
             <!-- Modal Body -->
-            <div class="p-4 space-y-3.5 text-xs text-slate-800 max-h-[75vh] overflow-y-auto">
+            <div class="p-2.5 sm:p-4 space-y-3 text-xs text-slate-800 max-h-[75vh] overflow-y-auto">
                 
                 <!-- Avatar & Status Profile Strip -->
-                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold border border-indigo-200 shadow-2xs">
+                <div class="flex items-center justify-between gap-2 p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold border border-indigo-200 shadow-2xs shrink-0">
                             <span x-text="viewData?.name ? viewData.name.substr(0,1).toUpperCase() : 'E'"></span>
                         </div>
-                        <div>
-                            <h4 class="font-bold text-slate-900 text-xs" x-text="viewData?.name"></h4>
-                            <div class="text-[10.5px] text-indigo-700 font-medium" x-text="viewData?.designation || i18n.staffMember"></div>
+                        <div class="min-w-0 flex-1">
+                            <h4 class="font-bold text-slate-900 text-xs truncate" x-text="viewData?.name"></h4>
+                            <div class="text-[10.5px] text-indigo-700 font-medium truncate" x-text="viewData?.designation || i18n.staffMember"></div>
                         </div>
                     </div>
-                    <div class="text-right">
+                    <div class="text-right shrink-0">
                         <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border"
                               :class="viewData?.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'"
                               x-text="viewData?.status === 'active' ? i18n.active : i18n.suspended">
@@ -713,32 +713,32 @@
                 </div>
 
                 <!-- 3-Column Mini Metrics Cards -->
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div class="p-2 bg-slate-50 rounded-md border border-slate-200/80">
                         <span class="text-[9.5px] text-slate-500 uppercase block font-medium">{{ __('Affiliation') }}</span>
                         <span class="font-bold text-slate-800 text-[11px] mt-0.5 block truncate" x-text="viewData?.reseller_name || i18n.ispHeadquarters"></span>
                     </div>
-                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
+                    <div class="p-2 bg-slate-50 rounded-md border border-slate-200/80">
                         <span class="text-[9.5px] text-slate-500 uppercase block font-medium">{{ __('Role Badge') }}</span>
                         <span class="font-bold text-indigo-700 text-[11px] mt-0.5 block truncate" x-text="translateLabel(viewData?.role_badge?.label || viewData?.role)"></span>
                     </div>
-                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
+                    <div class="col-span-2 sm:col-span-1 p-2 bg-slate-50 rounded-md border border-slate-200/80">
                         <span class="text-[9.5px] text-slate-500 uppercase block font-medium">{{ __('Duty Shift') }}</span>
                         <span class="font-bold text-slate-800 text-[11px] mt-0.5 block truncate" x-text="translateLabel(viewData?.shift || i18n.morningShift)"></span>
                     </div>
                 </div>
 
                 <!-- Complete Details Table -->
-                <div class="border border-slate-200 rounded-lg overflow-hidden">
+                <div class="border border-slate-200 rounded-md overflow-x-auto">
                     <table class="saas-table">
                         <tbody>
                             <tr>
-                                <td class="text-slate-500 w-32">{{ __('Staff ID') }}</td>
+                                <td class="text-slate-500 w-28 sm:w-32 whitespace-nowrap">{{ __('Staff ID') }}</td>
                                 <td class="font-mono font-bold text-purple-700" x-text="viewData?.staff_id"></td>
                             </tr>
                             <tr>
-                                <td class="text-slate-500">{{ __('Email Address') }}</td>
-                                <td class="font-medium text-slate-900" x-text="viewData?.email"></td>
+                                <td class="text-slate-500 whitespace-nowrap">{{ __('Email Address') }}</td>
+                                <td class="font-medium text-slate-900 break-all" x-text="viewData?.email"></td>
                             </tr>
                             <tr>
                                 <td class="text-slate-500">{{ __('Mobile Phone') }}</td>
@@ -777,14 +777,14 @@
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
                 <button type="button" 
                         @click="showViewModal = false; openEditModal(viewData)" 
-                        class="px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs border border-purple-200 transition flex items-center gap-1.5 cursor-pointer">
+                        class="h-[34px] px-3 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs border border-purple-200 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-user-pen text-[10px]"></i>
                     <span>{{ __('Edit Profile') }}</span>
                 </button>
-                <button type="button" @click="showViewModal = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                <button type="button" @click="showViewModal = false" class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                     {{ __('Close') }}
                 </button>
             </div>
@@ -799,33 +799,33 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.outside="showPasswordModal = false" 
              class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-sm overflow-hidden">
             
             <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs flex-shrink-0">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-md bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-key"></i>
                     </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Reset Password') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Set a new login password for employee') }}</p>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-xs font-semibold text-slate-800 truncate">{{ __('Reset Password') }}</h3>
+                        <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">{{ __('Set a new login password for employee') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="showPasswordModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                <button type="button" @click="showPasswordModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer shrink-0">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
             <form @submit.prevent="submitResetPassword()">
-                <div class="p-4 space-y-3 text-xs">
+                <div class="p-2.5 sm:p-4 space-y-3 text-xs">
                     <div>
                         <span class="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider block mb-1">{{ __('Target Account') }}</span>
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 font-bold text-slate-900" x-text="passwordTargetName"></div>
+                        <div class="p-2 rounded-md bg-slate-50 border border-slate-200 font-bold text-slate-900 truncate" x-text="passwordTargetName"></div>
                     </div>
 
                     <div>
@@ -839,13 +839,13 @@
                     </div>
                 </div>
 
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" @click="showPasswordModal = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
+                    <button type="button" @click="showPasswordModal = false" class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                         {{ __('Cancel') }}
                     </button>
                     <button type="submit" 
                             :disabled="isSubmitting || newPassword.length < 6"
-                            class="bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                            class="h-[34px] bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                         <i class="fas fa-spinner fa-spin" x-show="isSubmitting" style="display: none;"></i>
                         <span>{{ __('Save New Password') }}</span>
                     </button>
