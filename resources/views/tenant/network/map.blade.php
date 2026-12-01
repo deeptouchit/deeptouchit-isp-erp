@@ -156,123 +156,42 @@
     </div>
 
     {{-- 3. Search & Multi-Filter Toolbar (Strict Customer-Standard 2-Tier Filter System) --}}
-    <form method="GET" action="{{ route('tenant.network.map') }}" 
-          class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-          x-data="{ 
-              showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
-              searchQuery: '{{ addslashes(request('search', '')) }}' 
-          }">
-        
-        {{-- Tier 1: Primary Filter Bar (Uniform h-[34px] controls) --}}
-        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-            {{-- Intelligent Live Search Box --}}
+    <x-owner.filter-toolbar
+        :action="route('tenant.network.map')"
+        :reset-url="route('tenant.network.map')"
+        form-id="map-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
-                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors duration-200"
-                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="text" 
-                       name="search" 
-                       x-model="searchQuery" 
-                       placeholder="{{ __('Search device, IP, MAC or PPPoE username...') }}" 
-                       value="{{ request('search') }}"
-                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
-                <button type="button" 
-                        x-show="searchQuery && searchQuery.length > 0" 
-                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                        style="display: none;">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors duration-200" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search devices') }}" placeholder="{{ __('Search device, IP, MAC or PPPoE username...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="{{ __('Clear search') }}">
                     <i class="fas fa-times-circle text-xs"></i>
                 </button>
             </div>
-
-            {{-- Primary Filter: Router Filter --}}
-            <select name="router_id" 
-                    class="h-[34px] w-full md:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
+            <select name="router_id" aria-label="{{ __('Filter by Router') }}" class="h-[34px] w-full md:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
                 <option value="">{{ __('All Core Routers') }}</option>
                 @foreach($allRouters as $r)
                     <option value="{{ $r->id }}" {{ request('router_id') == $r->id ? 'selected' : '' }}>{{ $r->name }}</option>
                 @endforeach
             </select>
-
-            {{-- View Mode Toggle Switcher --}}
-            <div class="inline-flex h-[34px] p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 shrink-0">
-                <button type="button" 
-                        @click="activeTab = 'tree'"
-                        class="h-[30px] px-2.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
-                        :class="activeTab === 'tree' ? 'bg-white text-cyan-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
-                    <i class="fas fa-sitemap text-[11px]"></i>
-                    <span class="hidden sm:inline">{{ __('Topology Tree') }}</span>
-                </button>
-                <button type="button" 
-                        @click="activeTab = 'inventory'"
-                        class="h-[30px] px-2.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
-                        :class="activeTab === 'inventory' ? 'bg-white text-cyan-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
-                    <i class="fas fa-list-check text-[11px]"></i>
-                    <span class="hidden sm:inline">{{ __('Device Inventory') }}</span>
-                </button>
-            </div>
-
-            {{-- More Filters Accordion Toggle Button --}}
-            <button type="button" 
-                    @click="showMoreFilters = !showMoreFilters"
-                    class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                    :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50/70 border-cyan-200 text-cyan-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
-                <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                <span>{{ __('More Filters') }}</span>
-                @if($activeMoreCount > 0)
-                    <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                @endif
-                <i class="fas text-[10px] transition-transform duration-200" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-            </button>
-
-            {{-- Strict Filter & Reset Button Sequence (Filter First, Reset Second - Always Visible) --}}
-            <div class="flex items-center gap-1.5 shrink-0 md:ml-auto">
-                <button type="submit" 
-                        class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-filter text-[10px]"></i>
-                    <span>{{ __('Filter') }}</span>
-                </button>
-
-                <a href="{{ route('tenant.network.map') }}" 
-                   class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
-                    <i class="fas fa-rotate-left text-[10px]"></i>
-                    <span>{{ __('Reset') }}</span>
-                </a>
-            </div>
-        </div>
-
-        {{-- Tier 2: Secondary Filters Drawer --}}
-        <div x-show="showMoreFilters" 
-             x-cloak 
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 -translate-y-1"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 -translate-y-1"
-             class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            
-            {{-- OLT Selector --}}
-            <div class="w-full sm:w-auto">
-                <select name="olt_id" 
-                        class="h-[34px] w-full sm:w-52 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
-                    <option value="">{{ __('All Distribution OLTs') }}</option>
-                    @foreach($allOlts as $o)
-                        <option value="{{ $o->id }}" {{ request('olt_id') == $o->id ? 'selected' : '' }}>{{ $o->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            {{-- Operational Status --}}
-            <div class="w-full sm:w-auto">
-                <select name="status" 
-                        class="h-[34px] w-full sm:w-36 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
-                    <option value="">{{ __('All Statuses') }}</option>
-                    <option value="online" {{ request('status') === 'online' ? 'selected' : '' }}>{{ __('Online') }}</option>
-                    <option value="offline" {{ request('status') === 'offline' ? 'selected' : '' }}>{{ __('Offline') }}</option>
-                </select>
-            </div>
-        </div>
-    </form>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" class="h-[34px] w-full md:w-36 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
+                <option value="">{{ __('All Statuses') }}</option>
+                <option value="online" {{ request('status') === 'online' ? 'selected' : '' }}>{{ __('Online') }}</option>
+                <option value="offline" {{ request('status') === 'offline' ? 'selected' : '' }}>{{ __('Offline') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="layer" aria-label="{{ __('Filter by Layer') }}" class="h-[34px] w-full sm:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
+                <option value="">{{ __('All Layers') }}</option>
+                <option value="core" {{ request('layer') === 'core' ? 'selected' : '' }}>{{ __('Core Routers') }}</option>
+                <option value="olt" {{ request('layer') === 'olt' ? 'selected' : '' }}>{{ __('OLTs') }}</option>
+                <option value="onu" {{ request('layer') === 'onu' ? 'selected' : '' }}>{{ __('ONUs') }}</option>
+            </select>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. View 1: Interactive Hierarchical Topology Tree Graph --}}
     <div x-show="activeTab === 'tree'" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden relative">
