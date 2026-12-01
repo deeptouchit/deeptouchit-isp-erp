@@ -323,20 +323,20 @@
          x-transition:leave-end="opacity-0"
          x-init="setTimeout(() => show = false, 4000)"
          x-cloak
-         class="fixed z-50 top-[26px] inset-x-[14px] w-auto max-w-none sm:top-4 sm:right-4 sm:left-auto sm:w-full sm:max-w-sm rounded-2xl shadow-app-lg border p-4 pointer-events-auto flex items-start gap-3 {{ $toastType === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : ($toastType === 'error' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-blue-200 bg-blue-50 text-blue-900') }}">
-        <div class="flex-shrink-0 mt-0.5">
+         class="fixed z-50 top-16 inset-x-3 sm:top-16 sm:right-5 sm:left-auto sm:w-auto sm:min-w-[280px] sm:max-w-sm bg-white/95 backdrop-blur-md rounded-xl shadow-lg border px-3.5 py-2.5 pointer-events-auto flex items-center gap-2.5 {{ $toastType === 'success' ? 'border-emerald-200/90 text-slate-800' : ($toastType === 'error' ? 'border-rose-200/90 text-slate-800' : 'border-blue-200/90 text-slate-800') }}">
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 {{ $toastType === 'success' ? 'bg-emerald-50 text-emerald-600' : ($toastType === 'error' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600') }}">
             @if($toastType === 'success')
-                <i class="fas fa-check-circle text-emerald-600 text-lg"></i>
+                <i class="fas fa-check-circle text-sm"></i>
             @elseif($toastType === 'error')
-                <i class="fas fa-exclamation-circle text-rose-600 text-lg"></i>
+                <i class="fas fa-exclamation-circle text-sm"></i>
             @else
-                <i class="fas fa-info-circle text-blue-600 text-lg"></i>
+                <i class="fas fa-info-circle text-sm"></i>
             @endif
         </div>
         <div class="flex-1 text-xs font-semibold leading-snug break-words">
             {{ $toastMsg }}
         </div>
-        <button type="button" @click="show = false" class="text-slate-400 hover:text-slate-600 transition -mr-1 -mt-1 p-1">
+        <button type="button" @click="show = false" aria-label="Close" class="text-slate-400 hover:text-slate-600 transition p-1 rounded-md hover:bg-slate-100 cursor-pointer">
             <i class="fas fa-times text-xs"></i>
         </button>
     </div>
