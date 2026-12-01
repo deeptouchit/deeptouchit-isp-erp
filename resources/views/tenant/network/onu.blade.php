@@ -62,7 +62,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
             <!-- Manual OLT & ONU Sync Button -->
             <button type="button" 
                     @click="syncAllOlts()" x-show="canConfigure"
