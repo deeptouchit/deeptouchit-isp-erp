@@ -134,90 +134,33 @@
         if (request()->filled('status') && request('status') !== 'all') $activeMoreCount++;
     @endphp
 
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        <form method="GET" action="{{ route('tenant.reports.inventory') }}" class="space-y-2.5">
-            <input type="hidden" name="tab" value="{{ $activeTab }}">
-
-            {{-- 1st Tier: Primary Single Row --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Box with Dynamic Icon & 1-Click Clear Button --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           placeholder="{{ __('Search by SKU, item name, brand, MAC...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            x-cloak
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
-                        <i class="fas fa-times text-xs"></i>
-                    </button>
-                </div>
-
-                {{-- Equipment Category Filter --}}
-                <select name="category" class="w-full md:w-52 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition flex-shrink-0">
-                    <option value="all">{{ __('All Hardware Categories') }}</option>
-                    <option value="onus" {{ $category === 'onus' ? 'selected' : '' }}>{{ __('ONUs & Optical Terminals') }}</option>
-                    <option value="olts" {{ $category === 'olts' ? 'selected' : '' }}>{{ __('Central OLTs & Chassis') }}</option>
-                    <option value="routers" {{ $category === 'routers' ? 'selected' : '' }}>{{ __('MikroTik Routers & Switches') }}</option>
-                    <option value="fiber_cable" {{ $category === 'fiber_cable' ? 'selected' : '' }}>{{ __('Fiber Drums & Drop Cables') }}</option>
-                    <option value="splitters_tj" {{ $category === 'splitters_tj' ? 'selected' : '' }}>{{ __('Splitters & Joint Closures') }}</option>
-                    <option value="patch_cords" {{ $category === 'patch_cords' ? 'selected' : '' }}>{{ __('Patch Cords & Connectors') }}</option>
-                </select>
-
-                {{-- Pagination Selector (per_page) --}}
-                <select name="per_page" class="w-full md:w-28 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition flex-shrink-0">
-                    @foreach([10, 20, 30, 50, 100, 250] as $cnt)
-                        <option value="{{ $cnt }}" {{ (int)$perPage === $cnt ? 'selected' : '' }}>{{ __(':count / page', ['count' => $cnt]) }}</option>
-                    @endforeach
-                </select>
-
-                {{-- "More Filters" Accordion Toggle Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        class="h-[34px] py-0 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0">
-                    <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                    <span>{{ __('More') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.reports.inventory')"
+        :reset-url="route('tenant.reports.inventory')"
+        form-id="report-inventory-filter-form"
+        :show-more-open="$isMoreOpen ?? false"
+        :active-more-count="$activeMoreCount ?? 0"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search device, MAC, serial, OLT...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-
-                {{-- Strict Sequence: [Filter] FIRST, [Reset] SECOND --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" class="h-[34px] py-0 px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.reports.inventory') }}" class="h-[34px] py-0 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            {{-- 2nd Tier: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                {{-- Stock Status --}}
-                <div class="w-full sm:w-52">
-                    <select name="status" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>{{ __('All Equipment Statuses') }}</option>
-                        <option value="in_stock" {{ $statusFilter === 'in_stock' ? 'selected' : '' }}>{{ __('In Warehouse Stock') }}</option>
-                        <option value="deployed" {{ $statusFilter === 'deployed' ? 'selected' : '' }}>{{ __('Deployed in Field') }}</option>
-                        <option value="low_stock" {{ $statusFilter === 'low_stock' ? 'selected' : '' }}>🔴 {{ __('Low Stock Alert') }}</option>
-                        <option value="online" {{ $statusFilter === 'online' ? 'selected' : '' }}>🟢 {{ __('Online / Active Device') }}</option>
-                        <option value="offline" {{ $statusFilter === 'offline' ? 'selected' : '' }}>⚪ {{ __('Offline Device') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER MULTI-TAB INVENTORY TABLES --}}
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">

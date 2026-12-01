@@ -136,126 +136,33 @@
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ 
-             showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
-             searchQuery: '{{ addslashes(request('search', '')) }}' 
-         }">
-        <form method="GET" action="{{ route('tenant.reports.mrtg') }}" class="space-y-2.5">
-            {{-- 1st Tier: Primary Single Row (Uniform h-[34px]) --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Box --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                        <i class="fas fa-magnifying-glass text-xs" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    </div>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery"
-                           placeholder="{{ __('Filter interface port, router node, classification...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" 
-                            class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 transition cursor-pointer"
-                            title="{{ __('Clear search') }}">
-                        <i class="fas fa-times-circle text-xs"></i>
-                    </button>
-                </div>
-
-                {{-- Router / POP Node Selector --}}
-                <div class="w-full md:w-52 flex-shrink-0">
-                    <select name="router_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="all">{{ __('All Routers Combined') }}</option>
-                        @foreach($allRouters as $r)
-                            <option value="{{ $r->id }}" {{ (string)$routerId === (string)$r->id ? 'selected' : '' }}>{{ $r->name }} ({{ $r->ip_address }})</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- MRTG Timeframe Selector --}}
-                <div class="w-full md:w-48 flex-shrink-0">
-                    <select name="timescale" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="daily" {{ $timescale === 'daily' ? 'selected' : '' }}>{{ __('Daily (24 Hours Graph)') }}</option>
-                        <option value="weekly" {{ $timescale === 'weekly' ? 'selected' : '' }}>{{ __('Weekly (7 Days Graph)') }}</option>
-                        <option value="monthly" {{ $timescale === 'monthly' ? 'selected' : '' }}>{{ __('Monthly (30 Days Graph)') }}</option>
-                        <option value="yearly" {{ $timescale === 'yearly' ? 'selected' : '' }}>{{ __('Yearly (12 Months)') }}</option>
-                        <option value="live" {{ $timescale === 'live' ? 'selected' : '' }}>{{ __('Real-time Live Stream') }}</option>
-                    </select>
-                </div>
-
-                {{-- More Filters Accordion Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        class="h-[34px] py-0 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer">
-                    <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center font-mono">
-                            {{ $activeMoreCount }}
-                        </span>
-                    @endif
-                    <i class="fas fa-chevron-down text-[9px] transition-transform duration-200" :class="showMoreFilters ? 'rotate-180 text-cyan-600' : 'text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.reports.mrtg')"
+        :reset-url="route('tenant.reports.mrtg')"
+        form-id="report-mrtg-filter-form"
+        :show-more-open="$isMoreOpen ?? false"
+        :active-more-count="$activeMoreCount ?? 0"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search router, interface, IP...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-
-                {{-- Strict Action Buttons Sequence: [Filter] FIRST, [Reset] SECOND --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] py-0 px-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.reports.mrtg') }}" 
-                       class="h-[34px] py-0 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer flex-shrink-0" 
-                       title="{{ __('Reset All Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            {{-- 2nd Tier: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" 
-                 x-cloak 
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-100"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 -translate-y-1"
-                 class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
-
-                {{-- Interface Classification --}}
-                <div>
-                    <select name="interface_type" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="all" {{ $interfaceType === 'all' ? 'selected' : '' }}>{{ __('All Trunk & Client Ports') }}</option>
-                        <option value="wan" {{ $interfaceType === 'wan' ? 'selected' : '' }}>{{ __('Upstream IIG / ITC Only') }}</option>
-                        <option value="bdix" {{ $interfaceType === 'bdix' ? 'selected' : '' }}>{{ __('BDIX Domestic Peering Only') }}</option>
-                        <option value="trunk" {{ $interfaceType === 'trunk' ? 'selected' : '' }}>{{ __('OLT & Reseller Trunks') }}</option>
-                        <option value="lan" {{ $interfaceType === 'lan' ? 'selected' : '' }}>{{ __('Retail PPPoE LAN Distribution') }}</option>
-                    </select>
-                </div>
-
-                {{-- View Mode --}}
-                <div>
-                    <select name="view_mode" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="both" {{ $viewMode === 'both' ? 'selected' : '' }}>{{ __('MRTG Graphs + Data Matrix') }}</option>
-                        <option value="graph" {{ $viewMode === 'graph' ? 'selected' : '' }}>{{ __('MRTG Graphs Only') }}</option>
-                        <option value="table" {{ $viewMode === 'table' ? 'selected' : '' }}>{{ __('Interface Data Table Only') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MRTG INTERACTIVE REAL-TIME GRAPH CANVAS --}}
     @if($viewMode !== 'table')
