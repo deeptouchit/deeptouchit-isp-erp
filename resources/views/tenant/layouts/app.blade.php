@@ -77,37 +77,32 @@
     </div>
 
     {{-- Mobile Bottom Quick Navigation Bar --}}
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 flex items-center justify-around px-2 safe-bottom">
-        <a href="{{ route('tenant.dashboard') }}" 
-           class="flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-medium transition {{ request()->routeIs('tenant.dashboard*') ? 'text-blue-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 items-center px-1.5 safe-bottom">
+        <a href="{{ route('tenant.dashboard') }}"
+           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->routeIs('tenant.dashboard*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
             <i class="fas fa-chart-pie text-sm"></i>
-            <span>Home</span>
+            <span class="truncate">{{ __('Home') }}</span>
         </a>
-        @php
-            $mobileBillingUser = auth()->user();
-            $canViewMobileBilling = $mobileBillingUser
-                && ($mobileBillingUser->isOwner()
-                    || $mobileBillingUser->isIspAdmin()
-                    || in_array($mobileBillingUser->role, ['admin', 'super_admin'], true));
-        @endphp
-        @if($canViewMobileBilling)
-            <a href="{{ route('tenant.billing.dashboard') }}"
-               class="flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-medium transition {{ request()->routeIs('tenant.billing*') ? 'text-blue-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">
-                <i class="fas fa-credit-card text-sm"></i>
-                <span>{{ __('Billing') }}</span>
-            </a>
-        @endif
-        <a href="{{ route('tenant.tickets.index') }}" 
-           class="flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-medium transition {{ request()->routeIs('tenant.tickets*') ? 'text-blue-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">
-            <i class="fas fa-headset text-sm"></i>
-            <span>Support</span>
+        <a href="{{ url('/admin/customers') }}"
+           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/customers') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
+            <i class="fas fa-users text-sm"></i>
+            <span class="truncate">{{ __('Customers') }}</span>
         </a>
-        <button type="button" 
-                @click="mobileSidebar = true" 
-                class="flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-medium text-slate-500 hover:text-slate-800 transition cursor-pointer">
-            <i class="fas fa-bars text-sm"></i>
-            <span>Menu</span>
-        </button>
+        <a href="{{ url('/admin/customers/expired') }}"
+           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/customers/expired*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
+            <i class="fas fa-user-clock text-sm"></i>
+            <span class="truncate">{{ __('Expired') }}</span>
+        </a>
+        <a href="{{ url('/admin/finance/invoices?status=paid') }}"
+           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/finance/invoices*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
+            <i class="fas fa-file-invoice-dollar text-sm"></i>
+            <span class="truncate">{{ __('Paid') }}</span>
+        </a>
+        <a href="{{ url('/admin/settings/profile') }}"
+           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/settings/profile*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
+            <i class="fas fa-gear text-sm"></i>
+            <span class="truncate">{{ __('Settings') }}</span>
+        </a>
     </nav>
 
 </div>
