@@ -21,11 +21,11 @@
     </div>
 
     <!-- 1. Router Header Card -->
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs px-4 py-3">
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <div class="flex items-start sm:items-center gap-3 min-w-0">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs p-[5px] sm:px-4 sm:py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+            <div class="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
                 <!-- Router Hardware Illustration -->
-                <div class="w-16 h-12 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-center flex-shrink-0 p-1.5" title="{{ $router->model ?: 'MikroTik RouterBoard' }}">
+                <div class="w-12 h-9 sm:w-16 sm:h-12 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-center flex-shrink-0 p-1 sm:p-1.5" title="{{ $router->model ?: 'MikroTik RouterBoard' }}">
                     <svg viewBox="0 0 80 48" class="w-full h-full" aria-hidden="true">
                         <rect x="6" y="14" width="68" height="22" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
                         <rect x="10" y="17" width="60" height="8" rx="2" fill="#e2e8f0"/>
@@ -39,12 +39,12 @@
                     </svg>
                 </div>
 
-                <div class="min-w-0 space-y-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-base font-extrabold text-slate-900 tracking-tight truncate">
+                <div class="min-w-0 space-y-1 flex-1">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h1 class="text-xs sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
                             {{ __('MikroTik Router') }} #{{ $router->id }} – {{ $router->name }}
                         </h1>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border flex-shrink-0"
                               :class="status === 'online' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (status === 'disabled' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200')">
                             <span class="w-1.5 h-1.5 rounded-full" :class="status === 'online' ? 'bg-emerald-500 animate-pulse' : (status === 'disabled' ? 'bg-slate-400' : 'bg-rose-500')"></span>
                             <span x-text="formatStatusLabel(status)"></span>
@@ -74,30 +74,30 @@
             </div>
 
             <!-- Right Action Buttons -->
-            <div class="flex items-center gap-2 flex-wrap">
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
                 <button type="button"
                         @click="syncAll(true)"
                         :disabled="isPolling || status === 'disabled'"
-                        class="h-[34px] px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                        class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-[11px] sm:text-xs font-semibold transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                     <i class="fas fa-sync-alt text-sky-600 text-[11px]" :class="{ 'fa-spin': isPolling }"></i>
-                    <span x-text="isPolling ? i18n.syncing : i18n.syncNow"></span>
+                    <span class="truncate" x-text="isPolling ? i18n.syncing : i18n.syncNow"></span>
                 </button>
 
                 @if(auth()->user()->hasPermission('network.reboot'))
                     <button type="button"
                             @click="confirmReboot()"
                             :disabled="status === 'disabled'"
-                            class="h-[34px] px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                            class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] sm:text-xs font-semibold transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                         <i class="fas fa-rotate-right text-amber-600 text-[11px]"></i>
-                        <span>{{ __('Reboot') }}</span>
+                        <span class="truncate">{{ __('Reboot') }}</span>
                     </button>
 
                     <button type="button"
                             @click="confirmShutdown()"
                             :disabled="status === 'disabled'"
-                            class="h-[34px] px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                            class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] sm:text-xs font-semibold shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                         <i class="fas fa-power-off text-[11px]"></i>
-                        <span>{{ __('Shutdown') }}</span>
+                        <span class="truncate">{{ __('Shutdown') }}</span>
                     </button>
                 @endif
 
@@ -106,8 +106,9 @@
                     <button type="button"
                             @click="moreMenuOpen = !moreMenuOpen"
                             aria-label="{{ __('More actions') }}"
-                            class="w-[34px] h-[34px] rounded-lg bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center transition cursor-pointer">
+                            class="w-full sm:w-[34px] h-[32px] sm:h-[34px] rounded-lg bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold transition cursor-pointer">
                         <i class="fas fa-ellipsis-vertical text-xs"></i>
+                        <span class="sm:hidden">{{ __('More') }}</span>
                     </button>
 
                     <div x-show="moreMenuOpen"
@@ -266,7 +267,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
 
             <!-- Left 3 Cols: Router Information -->
-            <section class="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 flex flex-col">
+            <section class="lg:col-span-3 bg-white rounded-md border border-slate-200/90 shadow-2xs p-3.5 flex flex-col">
                 <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
                     <h2 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-circle-info text-slate-400"></i>
@@ -329,7 +330,7 @@
             </section>
 
             <!-- Center 6 Cols: Traffic (Live) -->
-            <section class="lg:col-span-6 bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 flex flex-col justify-between">
+            <section class="lg:col-span-6 bg-white rounded-md border border-slate-200/90 shadow-2xs p-3.5 flex flex-col justify-between">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-chart-column text-slate-500 text-xs"></i>
@@ -415,7 +416,7 @@
             </section>
 
             <!-- Right 3 Cols: Quick Actions -->
-            <section class="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 flex flex-col">
+            <section class="lg:col-span-3 bg-white rounded-md border border-slate-200/90 shadow-2xs p-3.5 flex flex-col">
                 <div class="pb-2.5 border-b border-slate-100">
                     <h2 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-bolt text-slate-500"></i>
@@ -597,7 +598,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
 
             <!-- Resource Usage (Hardware Telemetry) -->
-            <section class="lg:col-span-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 flex flex-col justify-between">
+            <section class="lg:col-span-5 bg-white rounded-md border border-slate-200/90 shadow-2xs p-3.5 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
                         <h2 class="text-xs font-bold text-slate-800">{{ __('Resource Usage') }}</h2>
@@ -659,7 +660,7 @@
             </section>
 
             <!-- Recent Log -->
-            <section class="lg:col-span-7 bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5">
+            <section class="lg:col-span-7 bg-white rounded-md border border-slate-200/90 shadow-2xs p-3.5">
                 <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
                     <h2 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <i class="fas fa-file-lines text-slate-500"></i>
@@ -667,7 +668,7 @@
                     </h2>
                 </div>
 
-                <div class="mt-2.5 overflow-x-auto">
+                <div class="mt-2.5 m-[3px] overflow-x-auto">
                     <table class="saas-table">
                         <thead>
                             <tr>
