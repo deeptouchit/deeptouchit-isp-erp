@@ -32,27 +32,22 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strictly Icon + Title + Count Badge + Action Button ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-user-tie"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">{{ __('All Employees Directory') }}</h1>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    {{ __(':count Staff', ['count' => number_format($employees->total())]) }}
-                </span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('All Employees') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <!-- Onboard New Employee Button -->
             <button type="button" 
                     @click="openAddModal()"
-                    class="h-[34px] py-0 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] py-0 px-3 sm:px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-user-plus text-[11px]"></i>
-                <span>{{ __('+ Onboard New Employee') }}</span>
+                <span class="truncate">{{ __('Onboard New Employee') }}</span>
             </button>
         </div>
     </div>
@@ -165,8 +160,8 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (<table class="saas-table">) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-xs">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

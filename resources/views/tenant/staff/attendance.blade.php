@@ -32,43 +32,38 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strictly Icon + Title + Count Badge + Action Buttons ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-clipboard-user"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">{{ __('Daily Attendance Register') }}</h1>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200">
-                    {{ __(':count Records', ['count' => number_format($attendances->total())]) }}
-                </span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Daily Attendance') }}</h1>
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <!-- Export CSV -->
             <a href="{{ route('tenant.staff.attendance.export', ['date' => $selectedDate]) }}" 
-               class="h-[34px] py-0 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5">
+               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
                 <i class="fas fa-file-csv text-emerald-600 text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
 
             <!-- Quick Punch In/Out Modal Trigger -->
             <button type="button" 
                     @click="openPunchModal()"
-                    class="h-[34px] py-0 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-xs shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-fingerprint text-emerald-600 text-[11px]"></i>
-                <span>{{ __('Quick Punch') }}</span>
+                <span class="truncate">{{ __('Quick Punch') }}</span>
             </button>
 
             <!-- Manual Mark Attendance Modal Trigger -->
             <button type="button" 
                     @click="openMarkModal()"
-                    class="h-[34px] py-0 px-3.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-calendar-check text-[11px]"></i>
-                <span>{{ __('+ Mark Attendance') }}</span>
+                <span class="truncate">{{ __('Mark Attendance') }}</span>
             </button>
         </div>
     </div>
@@ -171,8 +166,8 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (<table class="saas-table">) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-xs">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
