@@ -191,7 +191,7 @@
 
     {{-- 3. ISP Resource Quota & Live Utilization --}}
     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2 flex-wrap">
+        <div class="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-2.5 gap-2">
             <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                     <i class="fas fa-sliders"></i>
@@ -233,25 +233,25 @@
         </div>
 
         {{-- Operational Stats & Feature Entitlements --}}
-        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="flex items-center gap-4 flex-wrap">
+        <div class="pt-2 border-t border-slate-100 flex flex-col items-start lg:flex-row lg:items-center lg:justify-between gap-3 text-xs">
+            <div class="grid w-full grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:w-auto sm:items-center sm:gap-4 sm:flex-wrap">
                 <span class="flex items-center gap-1.5 text-slate-700 font-medium">
                     <i class="fas fa-user-tie text-cyan-600 text-[11px]"></i>
                     <span>{{ __('Team & Staff') }}: <strong class="font-mono text-slate-900">{{ number_format($staffCount) }}</strong></span>
                 </span>
-                <span class="text-slate-300">•</span>
+                <span class="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
                 <span class="flex items-center gap-1.5 text-slate-700 font-medium">
                     <i class="fas fa-box text-purple-600 text-[11px]"></i>
                     <span>{{ __('Internet Packages') }}: <strong class="font-mono text-slate-900">{{ number_format($packagesCount) }}</strong></span>
                 </span>
-                <span class="text-slate-300">•</span>
+                <span class="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
                 <span class="flex items-center gap-1.5 text-slate-700 font-medium">
                     <i class="fas fa-comment-sms text-emerald-600 text-[11px]"></i>
                     <span>{{ __('Total SMS Dispatched') }}: <strong class="font-mono text-slate-900">{{ number_format($tenant->total_sms_count ?? 0) }}</strong></span>
                 </span>
             </div>
 
-            <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex w-full items-center gap-1.5 flex-wrap lg:w-auto">
                 @foreach($featureBadges as $fb)
                     <span class="px-2 py-0.5 rounded text-[10px] font-semibold border inline-flex items-center gap-1 {{ $fb['enabled'] ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-400 border-slate-200' }}">
                         <i class="fas {{ $fb['enabled'] ? 'fa-check' : 'fa-lock' }} text-[8px]"></i>
