@@ -136,175 +136,37 @@
     </div>
 
     <!-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier System, Uniform h-[34px]) -->
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data='{!! json_encode(["showMoreFilters" => $isMoreOpen, "searchQuery" => $search ?? ""], JSON_HEX_APOS) !!}'>
-        <form method="GET" action="{{ route($customerRoutePrefix . 'monthly-analytics') }}" class="space-y-2.5">
-            <!-- Tier 1: Primary Filter Bar -->
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                <!-- Live Search Month -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text"
-                           name="search"
-                           x-model="searchQuery"
-                           @input="
-                               const term = $event.target.value.trim().toLowerCase();
-                               document.querySelectorAll('.saas-table tbody tr:not(.no-record-row)').forEach(row => {
-                                   row.style.display = (!term || row.innerText.toLowerCase().includes(term)) ? '' : 'none';
-                               });
-                           "
-                           @keydown.enter.prevent="$el.closest('form').submit()"
-                           placeholder="{{ __('Search month (e.g. Jan, Nov)...') }}"
-                           autocomplete="off"
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition placeholder:text-slate-400">
-                    <button type="button"
-                            x-show="searchQuery && searchQuery.length > 0"
-                            x-cloak
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs transition cursor-pointer"
-                            title="{{ __('Clear Search') }}">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
-                </div>
-
-                <!-- Primary Dropdown 1: Year -->
-                <div class="w-full md:w-32 flex-shrink-0">
-                    <select name="year"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        @foreach($years as $yr)
-                            <option value="{{ $yr }}" {{ (int)$selectedYear === (int)$yr ? 'selected' : '' }}>
-                                {{ __('Year: :year', ['year' => $yr]) }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                @if(!$isResellerUser)
-                    <!-- Primary Dropdown 2: Territory Scope -->
-                    <div class="w-full md:w-44 flex-shrink-0">
-                        <select name="scope"
-                                onchange="this.form.submit()"
-                                class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition text-slate-700 font-medium">
-                            <option value="all" {{ $scope === 'all' ? 'selected' : '' }}>{{ __('All Scopes (Direct + Sub-ISP)') }}</option>
-                            <option value="isp" {{ $scope === 'isp' ? 'selected' : '' }}>{{ __('ISP Direct Retail Only') }}</option>
-                            <option value="reseller" {{ $scope === 'reseller' ? 'selected' : '' }}>{{ __('Sub-ISP Franchise Only') }}</option>
-                        </select>
-                    </div>
-                @endif
-
-                <!-- Primary Dropdown 3: Coverage Zone -->
-                <div class="w-full md:w-40 flex-shrink-0">
-                    <select name="zone"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition text-slate-700">
-                        <option value="">{{ __('All Zones / Areas') }}</option>
-                        @foreach($zones as $z)
-                            <option value="{{ $z }}" {{ $zone === $z ? 'selected' : '' }}>{{ $z }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- More Filters Accordion Toggle Button -->
-                <button type="button"
-                        @click="showMoreFilters = !showMoreFilters"
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-1 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer shadow-2xs"
-                        title="{{ __('Toggle Advanced Filters') }}">
-                    <i class="fas fa-sliders-h text-[10px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">
-                            {{ $activeMoreCount }}
-                        </span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform duration-200"
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.customers.monthly-analytics')"
+        :reset-url="route('tenant.customers.monthly-analytics')"
+        form-id="monthly-analytics-filter-form"
+        :show-more-open="$isMoreOpen ?? false"
+        :active-more-count="$activeMoreCount ?? 0"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer name, ID, mobile...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-
-                <!-- Strict Filter & Reset Button Sequence -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit"
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route($customerRoutePrefix . 'monthly-analytics') }}"
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer"
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            <!-- Tier 2: Secondary Filters Drawer -->
-            <div x-show="showMoreFilters"
-                 x-cloak
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0 -translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-
-                @if(!$isResellerUser)
-                    <!-- Reseller / Partner Filter -->
-                    <div class="flex-1 min-w-[170px]">
-                        <select name="reseller_id"
-                                onchange="this.form.submit()"
-                                class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition text-slate-700">
-                            <option value="">{{ __('All Reseller Partners') }}</option>
-                            @foreach($resellers as $res)
-                                <option value="{{ $res->id }}" {{ (string)$resellerId === (string)$res->id ? 'selected' : '' }}>
-                                    {{ $res->name }} ({{ $res->code ?: 'RES-' . $res->id }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
-
-                <!-- Recharge Rate Performance Tier -->
-                <div class="flex-1 min-w-[160px]">
-                    <select name="rate_tier"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition text-slate-700">
-                        <option value="">{{ __('All Performance Tiers') }}</option>
-                        <option value="excellent" {{ ($rateTier ?? '') === 'excellent' ? 'selected' : '' }}>{{ __('Excellent (85%+)') }}</option>
-                        <option value="moderate" {{ ($rateTier ?? '') === 'moderate' ? 'selected' : '' }}>{{ __('Moderate (60% - 84%)') }}</option>
-                        <option value="low" {{ ($rateTier ?? '') === 'low' ? 'selected' : '' }}>{{ __('Low (< 60%)') }}</option>
-                    </select>
-                </div>
-
-                <!-- Month Activity Filter -->
-                <div class="flex-1 min-w-[160px]">
-                    <select name="activity_filter"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition text-slate-700">
-                        <option value="">{{ __('All Month Activity') }}</option>
-                        <option value="with_collections" {{ ($activityFilter ?? '') === 'with_collections' ? 'selected' : '' }}>{{ __('Has Collections') }}</option>
-                        <option value="with_new" {{ ($activityFilter ?? '') === 'with_new' ? 'selected' : '' }}>{{ __('Has New Additions') }}</option>
-                        <option value="has_unpaid" {{ ($activityFilter ?? '') === 'has_unpaid' ? 'selected' : '' }}>{{ __('Has Unpaid Accounts') }}</option>
-                    </select>
-                </div>
-
-                <!-- Sort Order -->
-                <div class="flex-1 min-w-[160px]">
-                    <select name="sort_order"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition text-slate-700">
-                        <option value="newest" {{ ($sortOrder ?? 'newest') === 'newest' ? 'selected' : '' }}>{{ __('Latest Month First') }}</option>
-                        <option value="oldest" {{ ($sortOrder ?? '') === 'oldest' ? 'selected' : '' }}>{{ __('Oldest Month First') }}</option>
-                        <option value="highest_collection" {{ ($sortOrder ?? '') === 'highest_collection' ? 'selected' : '' }}>{{ __('Highest Collection') }}</option>
-                        <option value="highest_rate" {{ ($sortOrder ?? '') === 'highest_rate' ? 'selected' : '' }}>{{ __('Highest Recharge Rate') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="">{{ __('All Statuses') }}</option>
+                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+                <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+            </select>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (<table class="saas-table"> - 7 Minimal Core Columns, Natural Height, Strict Alignment) -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">

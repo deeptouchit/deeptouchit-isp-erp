@@ -129,218 +129,37 @@
         $activeMoreCount = collect([$zone, $packageId])->filter()->count();
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
-        
-        <!-- Top Scope Mode Switcher & Quick Selection Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-            <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
-                <button type="button" 
-                        @click="setMode('reseller')"
-                        :class="mode === 'reseller' ? 'bg-white text-purple-700 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
-                        class="px-3 py-1 rounded-md text-xs transition cursor-pointer flex items-center gap-1.5">
-                    <i class="fas fa-handshake text-[10px]"></i>
-                    <span>{{ __('Reseller / Sub-ISP Wise') }}</span>
-                </button>
-                <button type="button" 
-                        @click="setMode('direct')"
-                        :class="mode === 'direct' ? 'bg-white text-cyan-700 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
-                        class="px-3 py-1 rounded-md text-xs transition cursor-pointer flex items-center gap-1.5">
-                    <i class="fas fa-building text-[10px]"></i>
-                    <span>{{ __('ISP Direct / Custom Scope') }}</span>
+    <x-owner.filter-toolbar
+        :action="route('tenant.customers.bulk-payments')"
+        :reset-url="route('tenant.customers.bulk-payments')"
+        form-id="bulk-payments-filter-form"
+        :show-more-open="$isMoreOpen ?? false"
+        :active-more-count="$activeMoreCount ?? 0"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer name, ID, mobile, invoice...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-
-            <div class="flex items-center gap-2">
-                <span class="text-[11px] text-slate-500 font-medium">{{ __('Auto-Selection:') }}</span>
-                <button type="button" 
-                        @click="selectAllRows()" 
-                        class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200 transition cursor-pointer flex items-center gap-1">
-                    <i class="fas fa-check-double text-[10px]"></i>
-                    <span x-text="i18n.selectAll.replace(':count', tableRows.length)"></span>
-                </button>
-                <button type="button" 
-                        @click="clearAllSelections()" 
-                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold border border-slate-200 transition cursor-pointer flex items-center gap-1">
-                    <i class="fas fa-times text-[10px]"></i>
-                    <span>{{ __('Deselect All') }}</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- 2-Tier Filter Form (Strict AGENTS.md Standard & Uniform h-[34px]) -->
-        <form method="GET" action="{{ route('tenant.customers.bulk-payments') }}" id="bulkPaymentFilterForm" class="space-y-2.5">
-            <input type="hidden" name="mode" x-model="mode">
-
-            <!-- Tier 1: Primary Filter Bar (Strict h-[34px] & Responsive Wrap) -->
-            <div class="flex flex-wrap items-center gap-2">
-                
-                <!-- Intelligent Live Search Box -->
-                <div class="relative flex-1 min-w-[180px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           id="bulkSearchInput"
-                           x-model="searchQuery"
-                           @input="filterRowsOnly($event.target.value)"
-                           @keydown.enter.prevent="submitSearchNow()"
-                           placeholder="{{ __('Search Name, ID, Username, Phone, IP...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition placeholder:text-slate-400"
-                           autocomplete="off">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            x-cloak
-                            @click="clearLiveSearch()"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs transition cursor-pointer"
-                            title="{{ __('Clear Search') }}">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
-                </div>
-
-                <!-- Reseller Select (Highlighted when Reseller Mode) -->
-                <div class="w-full sm:w-52 md:w-56 flex-shrink-0" x-show="mode === 'reseller'">
-                    <select name="reseller_id" 
-                            x-model="selectedResellerId"
-                            @change="onResellerChange($event)"
-                            class="w-full h-[34px] px-2.5 bg-purple-50/60 border border-purple-200 rounded-lg text-xs font-semibold text-purple-900 focus:bg-white focus:border-purple-500 focus:outline-hidden transition">
-                        <option value="">{{ __('-- Choose Reseller --') }}</option>
-                        @foreach($resellers as $res)
-                            <option value="{{ $res->id }}" 
-                                    data-commission="{{ (float)$res->commission_rate }}"
-                                    data-wallet="{{ (float)$res->wallet_balance }}"
-                                    data-credit="{{ (float)$res->credit_limit }}"
-                                    {{ (string)$resellerId === (string)$res->id ? 'selected' : '' }}>
-                                {{ $res->name }} ({{ $res->code ?: 'RES-' . $res->id }}) - {{ __('Comm:') }} {{ (float)$res->commission_rate }}%
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Status Select -->
-                <div class="w-full sm:w-40 md:w-44 flex-shrink-0">
-                    <select name="status" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                        <option value="all_due" {{ $status === 'all_due' ? 'selected' : '' }}>{{ __('Pending Dues & Expired') }}</option>
-                        <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
-                        <option value="active" {{ $status === 'active' ? 'selected' : '' }}>🟢 {{ __('Active Only') }}</option>
-                        <option value="expired" {{ $status === 'expired' ? 'selected' : '' }}>🔴 {{ __('Expired Only') }}</option>
-                        <option value="suspended" {{ $status === 'suspended' ? 'selected' : '' }}>⛔ {{ __('Suspended Only') }}</option>
-                        <option value="due" {{ $status === 'due' ? 'selected' : '' }}>🟡 {{ __('Due Only') }}</option>
-                    </select>
-                </div>
-
-                <!-- Per Page Selector (per_page) -->
-                <div class="w-full sm:w-28 flex-shrink-0">
-                    <select name="per_page" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                        <option value="20" {{ request('per_page', $perPage) == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
-                        <option value="30" {{ request('per_page', $perPage) == 30 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 30]) }}</option>
-                        <option value="50" {{ request('per_page', $perPage) == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
-                        <option value="100" {{ request('per_page', $perPage) == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
-                        <option value="250" {{ request('per_page', $perPage) == 250 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 250]) }}</option>
-                        <option value="500" {{ request('per_page', $perPage) == 500 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 500]) }}</option>
-                        <option value="all" {{ request('per_page', $perPage) === 'all' ? 'selected' : '' }}>{{ __('All Users') }}</option>
-                    </select>
-                </div>
-
-                <!-- More Filters Accordion Toggle Button -->
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-1 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer shadow-2xs"
-                        title="{{ __('Toggle Area & Package Filters') }}">
-                    <i class="fas fa-sliders-h text-[10px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">
-                            {{ $activeMoreCount }}
-                        </span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform duration-200" 
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-                </button>
-
-                <!-- Filter & Reset Buttons (Strict AGENTS.md sequence: [Filter] then [Reset]) -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 sm:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.customers.bulk-payments', ['mode' => $mode]) }}" 
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Tier 2: Secondary Filters Drawer (Clean No-Label Toolbar Row) -->
-            <div x-show="showMoreFilters" 
-                 x-cloak
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0 -translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-
-                <!-- Zone Select -->
-                <div class="flex-1 min-w-[160px]">
-                    <select name="zone" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Zones / Areas') }}</option>
-                        @foreach($zones as $z)
-                            <option value="{{ $z }}" {{ $zone === $z ? 'selected' : '' }}>{{ $z }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Package Select -->
-                <div class="flex-1 min-w-[180px]">
-                    <select name="package_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Packages') }}</option>
-                        @foreach($packages as $pkg)
-                            <option value="{{ $pkg->id }}" {{ (string)$packageId === (string)$pkg->id ? 'selected' : '' }}>
-                                {{ $pkg->mikrotik_profile ?: ($pkg->name ?: $pkg->package_name) }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                @if($mode === 'direct')
-                <!-- Optional Reseller Selector when Direct Mode -->
-                <div class="flex-1 min-w-[180px]">
-                    <select name="reseller_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Reseller Scopes') }}</option>
-                        @foreach($resellers as $res)
-                            <option value="{{ $res->id }}" {{ (string)$resellerId === (string)$res->id ? 'selected' : '' }}>
-                                {{ $res->name }} ({{ $res->code ?: 'RES-' . $res->id }})
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                @endif
-            </div>
-        </form>
-
-        <!-- Reseller Information Banner (when Reseller is selected) -->
-        @if($mode === 'reseller' && $selectedReseller)
-            <div class="p-3 bg-purple-50/70 border border-purple-200 rounded-lg flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
-                        {{ substr($selectedReseller->name, 0, 1) }}
-                    </div>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="">{{ __('All Statuses') }}</option>
+                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+                <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+            </select>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
                     <div>
                         <div class="font-bold text-purple-950 flex items-center gap-1.5">
                             <span>{{ $selectedReseller->name }}</span>
