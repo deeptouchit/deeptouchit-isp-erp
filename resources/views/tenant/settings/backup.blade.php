@@ -9,26 +9,26 @@
 @section('content')
 <div class="space-y-3" x-data="backupManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
-    {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action Buttons ONLY. No subtitle/p tag) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A & Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-database"></i>
             </div>
-            <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Database Backup & Maintenance') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Database Backup') }}</h1>
         </div>
-        <div class="flex items-center gap-2">
-            <a href="{{ route('tenant.settings.backup.print') }}" target="_blank" class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-print text-slate-500 text-xs"></i>
-                <span>{{ __('Print List') }}</span>
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ route('tenant.settings.backup.print') }}" target="_blank" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Print List') }}</span>
             </a>
-            <a href="{{ route('tenant.settings.backup.export') }}" class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-file-csv text-emerald-600 text-xs"></i>
-                <span>{{ __('Export CSV') }}</span>
+            <a href="{{ route('tenant.settings.backup.export') }}" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-file-csv text-emerald-600 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
-            <button type="button" @click="openSnapshotModal()" class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-plus text-xs"></i>
-                <span>{{ __('Create Backup') }}</span>
+            <button type="button" @click="openSnapshotModal()" class="h-[32px] sm:h-[34px] px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-plus text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Create Backup') }}</span>
             </button>
         </div>
     </div>
@@ -147,106 +147,47 @@
         $isMoreOpen = ($triggerFilter && $triggerFilter !== 'all');
         $activeMoreCount = ($triggerFilter && $triggerFilter !== 'all') ? 1 : 0;
     @endphp
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5" 
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes($search ?? '') }}' }">
-        <form action="{{ route('tenant.settings.backup') }}" method="GET" class="space-y-2.5">
-            
-            {{-- 1st Tier: Primary Single Row (flex items-center gap-2) --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Box with 1-Click Clear --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           value="{{ $search }}" 
-                           placeholder="{{ __('Search filename, checksum, or notes...') }}" 
-                           class="h-[34px] w-full pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" 
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer">
-                        <i class="fas fa-xmark text-xs"></i>
-                    </button>
-                </div>
+    <x-owner.filter-toolbar
+        :action="route('tenant.settings.backup')"
+        :reset-url="route('tenant.settings.backup')"
+        :search-placeholder="__('Search filename, checksum, or notes...')"
+        :per-page="$perPage"
+        :per-page-options="[15, 20, 50, 100]"
+        :more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+    >
+        <x-slot:primary>
+            <select name="type" aria-label="{{ __('Backup Type') }}" class="h-[34px] w-full md:w-48 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                <option value="all" {{ $typeFilter === 'all' || !$typeFilter ? 'selected' : '' }}>{{ __('All Backup Types') }}</option>
+                <option value="full_database" {{ $typeFilter === 'full_database' ? 'selected' : '' }}>{{ __('Full Database Backup') }}</option>
+                <option value="subscribers_only" {{ $typeFilter === 'subscribers_only' ? 'selected' : '' }}>{{ __('Customers & PPPoE') }}</option>
+                <option value="mikrotik_rsc" {{ $typeFilter === 'mikrotik_rsc' ? 'selected' : '' }}>{{ __('Router Config Scripts') }}</option>
+                <option value="billing_ledger" {{ $typeFilter === 'billing_ledger' ? 'selected' : '' }}>{{ __('Billing & Ledger') }}</option>
+                <option value="system_config" {{ $typeFilter === 'system_config' ? 'selected' : '' }}>{{ __('System Configuration') }}</option>
+            </select>
 
-                {{-- Primary Filter: Type --}}
-                <select name="type" class="h-[34px] w-full md:w-48 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
-                    <option value="all" {{ $typeFilter === 'all' || !$typeFilter ? 'selected' : '' }}>{{ __('All Backup Types') }}</option>
-                    <option value="full_database" {{ $typeFilter === 'full_database' ? 'selected' : '' }}>{{ __('Full Database Backup') }}</option>
-                    <option value="subscribers_only" {{ $typeFilter === 'subscribers_only' ? 'selected' : '' }}>{{ __('Customers & PPPoE') }}</option>
-                    <option value="mikrotik_rsc" {{ $typeFilter === 'mikrotik_rsc' ? 'selected' : '' }}>{{ __('Router Config Scripts') }}</option>
-                    <option value="billing_ledger" {{ $typeFilter === 'billing_ledger' ? 'selected' : '' }}>{{ __('Billing & Ledger') }}</option>
-                    <option value="system_config" {{ $typeFilter === 'system_config' ? 'selected' : '' }}>{{ __('System Configuration') }}</option>
+            <select name="status" aria-label="{{ __('Status') }}" class="h-[34px] w-full md:w-36 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                <option value="all">{{ __('All Statuses') }}</option>
+                <option value="verified" {{ $statusFilter === 'verified' ? 'selected' : '' }}>{{ __('Verified (Healthy)') }}</option>
+                <option value="completed" {{ $statusFilter === 'completed' ? 'selected' : '' }}>{{ __('Completed') }}</option>
+                <option value="failed" {{ $statusFilter === 'failed' ? 'selected' : '' }}>{{ __('Failed') }}</option>
+            </select>
+        </x-slot:primary>
+
+        <x-slot:more>
+            <div class="w-full sm:w-48">
+                <select name="trigger" aria-label="{{ __('Trigger Source') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                    <option value="all" {{ $triggerFilter === 'all' || !$triggerFilter ? 'selected' : '' }}>{{ __('All Sources') }}</option>
+                    <option value="manual_admin" {{ $triggerFilter === 'manual_admin' ? 'selected' : '' }}>{{ __('Manual Admin Snapshot') }}</option>
+                    <option value="scheduled_cron" {{ $triggerFilter === 'scheduled_cron' ? 'selected' : '' }}>{{ __('Automated System Cron') }}</option>
                 </select>
-
-                {{-- Primary Filter: Status --}}
-                <select name="status" class="h-[34px] w-full md:w-36 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
-                    <option value="all">{{ __('All Statuses') }}</option>
-                    <option value="verified" {{ $statusFilter === 'verified' ? 'selected' : '' }}>{{ __('Verified (Healthy)') }}</option>
-                    <option value="completed" {{ $statusFilter === 'completed' ? 'selected' : '' }}>{{ __('Completed') }}</option>
-                    <option value="failed" {{ $statusFilter === 'failed' ? 'selected' : '' }}>{{ __('Failed') }}</option>
-                </select>
-
-                {{-- Pagination Selector (per_page) --}}
-                <select name="per_page" class="h-[34px] w-full md:w-28 flex-shrink-0 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-mono cursor-pointer transition">
-                    <option value="15" {{ $perPage == 15 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 15]) }}</option>
-                    <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
-                    <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
-                    <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
-                </select>
-
-                {{-- More Filters Toggle Accordion Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        class="h-[34px] px-2.5 py-0 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
-                        :class="showMoreFilters ? 'border-cyan-400 bg-cyan-50/50 text-cyan-800' : ''">
-                    <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                    <span>{{ __('More') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[10px] transition-transform duration-200" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-                </button>
-
-                {{-- Strict Filter & Reset Action Buttons Sequence (AGENTS.md Rule 2.C) --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.settings.backup') }}" class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" title="{{ __('Reset All Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            {{-- 2nd Tier: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" 
-                 x-cloak 
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                
-                {{-- Trigger Source Filter --}}
-                <div class="w-full sm:w-auto">
-                    <label class="block text-[9.5px] uppercase font-bold text-slate-400 mb-0.5">{{ __('Trigger Source') }}</label>
-                    <select name="trigger" class="h-[34px] w-full sm:w-48 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
-                        <option value="all" {{ $triggerFilter === 'all' || !$triggerFilter ? 'selected' : '' }}>{{ __('All Sources') }}</option>
-                        <option value="manual_admin" {{ $triggerFilter === 'manual_admin' ? 'selected' : '' }}>{{ __('Manual Admin Snapshot') }}</option>
-                        <option value="scheduled_cron" {{ $triggerFilter === 'scheduled_cron' ? 'selected' : '' }}>{{ __('Automated System Cron') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+        </x-slot:more>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

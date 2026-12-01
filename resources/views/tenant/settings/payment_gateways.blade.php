@@ -9,24 +9,24 @@
 @section('content')
 <div class="space-y-3" x-data="paymentGatewayManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
-    {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 border border-pink-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A & Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-pink-50 text-pink-600 border border-pink-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-credit-card"></i>
             </div>
-            <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Payment Gateways & Merchant API Settings') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Payment Gateways') }}</h1>
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
             <button type="button" 
                     @click="activeTab === 'bkash' ? testBkashConnection() : (activeTab === 'nagad' ? testNagadConnection() : testBankQr())" 
-                    class="h-[34px] py-0 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-plug text-slate-500 text-xs"></i>
-                <span>{{ __('Test API Handshake') }}</span>
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-plug text-slate-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Test API Handshake') }}</span>
             </button>
-            <a href="{{ route('tenant.finance.gateway-transactions') }}" class="h-[34px] py-0 px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-receipt text-xs"></i>
-                <span>{{ __('View Transactions') }}</span>
+            <a href="{{ route('tenant.finance.gateway-transactions') }}" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-receipt text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('View Transactions') }}</span>
             </a>
         </div>
     </div>
@@ -113,7 +113,7 @@
     </div>
 
     {{-- 3. TABBED CONFIGURATION HUB --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         
         <!-- Segmented Tab Header -->
         <div class="flex items-center border-b border-slate-200 bg-slate-50/70 px-3 pt-2 gap-1 overflow-x-auto">
@@ -524,31 +524,18 @@
             {{-- TAB 4: Live Gateway Logs & Webhooks --}}
             <div x-show="activeTab === 'logs'" class="space-y-3">
                 
-                {{-- Search & Multi-Filter Bar (AGENTS.md Rule 2.C) --}}
-                <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
-                    <form method="GET" action="{{ route('tenant.settings.payment-gateways') }}" class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                {{-- Search & Multi-Filter Bar --}}
+                <x-owner.filter-toolbar
+                    :action="route('tenant.settings.payment-gateways')"
+                    :reset-url="route('tenant.settings.payment-gateways', ['tab' => 'logs'])"
+                    :search-placeholder="__('Search by Txn ID, customer name, mobile...')"
+                    :show-per-page="false"
+                >
+                    <x-slot:primary>
                         <input type="hidden" name="tab" value="logs">
-                        
-                        {{-- Search Box with 1-Click Clear --}}
-                        <div class="relative flex-1 min-w-[200px]">
-                            <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs"
-                               :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                            <input type="text" 
-                                   name="search" 
-                                   x-model="searchQuery" 
-                                   placeholder="{{ __('Search by Txn ID, customer name, mobile...') }}" 
-                                   class="h-[34px] w-full pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <button type="button" 
-                                    x-show="searchQuery && searchQuery.length > 0" 
-                                    @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" 
-                                    class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer">
-                                <i class="fas fa-times-circle"></i>
-                            </button>
-                        </div>
 
-                        {{-- Gateway Filter --}}
                         <div class="w-full md:w-44 flex-shrink-0">
-                            <select name="gateway" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                            <select name="gateway" aria-label="{{ __('Gateway') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
                                 <option value="all">{{ __('All Gateways') }}</option>
                                 <option value="bkash" {{ $gatewayFilter === 'bkash' ? 'selected' : '' }}>{{ __('bKash PGW') }}</option>
                                 <option value="nagad" {{ $gatewayFilter === 'nagad' ? 'selected' : '' }}>{{ __('Nagad PGW') }}</option>
@@ -556,33 +543,20 @@
                             </select>
                         </div>
 
-                        {{-- Status Filter --}}
                         <div class="w-full md:w-40 flex-shrink-0">
-                            <select name="status" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                            <select name="status" aria-label="{{ __('Status') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
                                 <option value="all">{{ __('All Statuses') }}</option>
                                 <option value="SUCCESS" {{ $statusFilter === 'SUCCESS' ? 'selected' : '' }}>{{ __('Success') }}</option>
                                 <option value="PENDING" {{ $statusFilter === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
                                 <option value="FAILED" {{ $statusFilter === 'FAILED' ? 'selected' : '' }}>{{ __('Failed') }}</option>
                             </select>
                         </div>
-
-                        {{-- Filter & Reset Buttons (AGENTS.md Rule 2.C) --}}
-                        <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                            <button type="submit" class="h-[34px] py-0 px-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                                <i class="fas fa-filter text-[10px]"></i>
-                                <span>{{ __('Filter') }}</span>
-                            </button>
-                            <a href="{{ route('tenant.settings.payment-gateways', ['tab' => 'logs']) }}" class="h-[34px] py-0 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
-                                <i class="fas fa-rotate-left text-[10px]"></i>
-                                <span>{{ __('Reset') }}</span>
-                            </a>
-                        </div>
-                    </form>
-                </div>
+                    </x-slot:primary>
+                </x-owner.filter-toolbar>
 
                 {{-- Master Compact Table (<table class="saas-table">) --}}
-                <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="overflow-x-auto">
+                <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="m-[3px] overflow-x-auto">
                         <table class="saas-table">
                             <thead>
                                 <tr>
