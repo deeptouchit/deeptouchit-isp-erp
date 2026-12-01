@@ -64,43 +64,46 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Compact Header Bar -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-lg border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <a href="{{ route('tenant.network.nas') }}"
-               class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition flex-shrink-0"
-               title="{{ __('Back to NAS Clients') }}">
-                <i class="fas fa-arrow-left text-xs"></i>
-            </a>
-            <div class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center text-xs flex-shrink-0">
-                <i class="fas fa-shield-alt"></i>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap min-w-0">
-                <h1 class="text-sm font-bold text-slate-900 tracking-tight truncate">
+    <!-- 1. Compact Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <a href="{{ route('tenant.network.nas') }}"
+                   class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition flex-shrink-0"
+                   title="{{ __('Back to NAS Clients') }}">
+                    <i class="fas fa-arrow-left text-xs"></i>
+                </a>
+                <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center text-xs flex-shrink-0">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate flex-1">
                     #{{ $nas->id }} – {{ $nas->shortname }}
                 </h1>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border flex-shrink-0"
                       :class="isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'">
                     <span class="w-1.5 h-1.5 rounded-full" :class="isActive ? 'bg-emerald-500' : 'bg-slate-400'"></span>
                     <span x-text="isActive ? i18n.active : i18n.disabled"></span>
                 </span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            </div>
+
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 min-w-0">
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200 text-center sm:text-left truncate">
                     {{ $nas->nasname }}
                 </span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-cyan-50 text-cyan-700 border border-cyan-200">
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-cyan-50 text-cyan-700 border border-cyan-200 text-center sm:text-left truncate">
                     {{ $nas->type }}
                 </span>
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
             @if(auth()->user()->hasPermission('network.radius_diagnose'))
                 <button type="button"
                         @click="triggerCoaTest()"
                         :disabled="isTestingCoa"
-                        class="h-[34px] px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                        class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                     <i class="fas text-[11px]" :class="isTestingCoa ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
-                    <span>{{ __('Test CoA Socket') }}</span>
+                    <span class="truncate">{{ __('Test CoA Socket') }}</span>
                 </button>
             @endif
 
@@ -108,15 +111,15 @@
                 <button type="button"
                         @click="toggleStatus()"
                         :disabled="isTogglingStatus"
-                        class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                        class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] sm:text-xs font-semibold transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                     <i class="fas text-[11px]" :class="isActive ? 'fa-toggle-on text-emerald-600' : 'fa-toggle-off text-slate-400'"></i>
-                    <span x-text="isActive ? i18n.disableNasClient : i18n.enableNasClient"></span>
+                    <span class="truncate" x-text="isActive ? i18n.disableNasClient : i18n.enableNasClient"></span>
                 </button>
 
                 <a href="{{ route('tenant.network.nas.edit', $nas->id) }}"
-                   class="h-[34px] px-3 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-semibold shadow-2xs transition inline-flex items-center gap-1.5">
+                   class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                     <i class="fas fa-pen-to-square text-[11px]"></i>
-                    <span>{{ __('Edit NAS Client') }}</span>
+                    <span class="truncate">{{ __('Edit NAS Client') }}</span>
                 </a>
             @endif
 
@@ -124,9 +127,9 @@
                 <button type="button"
                         @click="confirmDelete()"
                         :disabled="isDeleting"
-                        class="h-[34px] px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                        class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] sm:text-xs font-semibold transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
                     <i class="fas fa-trash-can text-[11px]"></i>
-                    <span>{{ __('Delete NAS Client') }}</span>
+                    <span class="truncate">{{ __('Delete NAS Client') }}</span>
                 </button>
             @endif
         </div>
@@ -379,7 +382,7 @@
             </span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table w-full">
                 <thead>
                     <tr>
@@ -426,7 +429,7 @@
                 </h2>
                 <span class="text-[10.5px] font-mono text-slate-400">radpostauth</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="m-[3px] overflow-x-auto">
                 <table class="saas-table w-full">
                     <thead>
                         <tr>
@@ -472,7 +475,7 @@
                 </h2>
                 <span class="text-[10.5px] font-mono text-slate-400">network_audit_logs</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="m-[3px] overflow-x-auto">
                 <table class="saas-table w-full">
                     <thead>
                         <tr>
