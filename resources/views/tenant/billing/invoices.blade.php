@@ -22,7 +22,7 @@
                 </span>
             </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
             @if($totalDueAmount > 0 && $latestDueInvoice)
                 <a href="{{ route('tenant.billing.invoice.show', $latestDueInvoice) }}"
                    class="h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
