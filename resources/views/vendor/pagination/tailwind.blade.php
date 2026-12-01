@@ -1,12 +1,12 @@
 @if ($paginator->hasPages())
-    <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <span class="text-[11px] text-slate-600 whitespace-nowrap">
+    <div class="flex w-full flex-col items-center gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <span class="text-center sm:text-left text-[11px] text-slate-600 whitespace-nowrap">
             Showing <strong class="font-semibold text-slate-800">{{ $paginator->firstItem() ?? 0 }}</strong>
             to <strong class="font-semibold text-slate-800">{{ $paginator->lastItem() ?? 0 }}</strong>
             of <strong class="font-semibold text-slate-800">{{ $paginator->total() }}</strong> results
         </span>
 
-        <nav aria-label="Pagination Navigation" class="flex items-center gap-1">
+        <nav aria-label="Pagination Navigation" class="flex flex-wrap items-center justify-center sm:justify-end gap-1">
             @if ($paginator->onFirstPage())
                 <span aria-disabled="true" class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2 text-[11px] text-slate-300"><i class="fas fa-chevron-left"></i></span>
             @else
