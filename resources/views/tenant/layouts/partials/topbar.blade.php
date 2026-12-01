@@ -41,7 +41,7 @@
 
         <!-- Workspace Brand & Plan Status Pill -->
         <div class="flex items-center gap-2 min-w-0">
-            <span class="font-bold text-slate-800 text-xs sm:text-[13px] tracking-[-0.01em] truncate max-w-[135px] sm:max-w-[200px] lg:hidden xl:inline">
+            <span class="hidden sm:inline lg:hidden xl:inline font-bold text-slate-800 text-xs sm:text-[13px] tracking-[-0.01em] truncate max-w-[135px] sm:max-w-[200px]">
                 {{ $tenantName }}
             </span>
             <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border shadow-2xs flex-shrink-0 {{ $isActiveTenant ? 'bg-slate-50 text-slate-700 border-slate-200/90' : 'bg-amber-50 text-amber-800 border-amber-200' }}"
