@@ -24,9 +24,9 @@
 - page-specific CSS অবশ্যই `@push('styles')` এবং Alpine/JavaScript অবশ্যই `@push('scripts')`-এ থাকবে; `@section('content')`-এর মধ্যে raw `<script>` রাখা যাবে না।
 - owner view-এ project-এর owner layout ও shared components অনুসরণ করতে হবে; duplicate header, filter, card বা table markup তৈরি করা যাবে না।
 - page header compact হবে: icon, সংক্ষিপ্ত title এবং প্রয়োজনীয় action בלבד। header-এ subtitle, marketing copy, long description বা অপ্রয়োজনীয় status badge থাকবে না।
-- **Mobile Header Card Rule:** মোবাইল স্ক্রিনে (`< sm`) পেজ হেডার কার্ডের ১ম রো-তে icon ও সংক্ষিপ্ত single-line title থাকবে (টাইটেল অতিরিক্ত বড় বা লম্বা হয়ে ২ লাইনে ভাঙবে না)। ২য় রো-তে action button গুলো info/KPI card-এর মতো সুষম grid-এ (`grid grid-cols-2` বা `grid-cols-3`, বাটন সংখ্যা অনুযায়ী) compact single-line (`whitespace-nowrap`, `justify-center`) আকারে সাজানো থাকবে; ডেস্কটপে (`sm:` থেকে) স্বাভাবিক single-row flex layout থাকবে।
+- **Mobile Header Card Rule:** মোবাইল স্ক্রিনে (`< sm`) পেজ হেডার কার্ডের প্যাডিং `5px` (`p-[5px]`) হবে; ১ম রো-তে icon ও সংক্ষিপ্ত single-line title থাকবে (টাইটেল অতিরিক্ত বড় বা লম্বা হয়ে ২ লাইনে ভাঙবে না)। ২য় রো-তে action button গুলো info/KPI card-এর মতো সুষম grid-এ (`grid grid-cols-2` বা `grid-cols-3`, বাটন সংখ্যা অনুযায়ী) compact single-line (`whitespace-nowrap`, `justify-center`) আকারে সাজানো থাকবে; ডেস্কটপে (`sm:` থেকে) স্বাভাবিক single-row flex layout থাকবে।
 - সব page desktop, tablet ও mobile responsive হবে; horizontal overflow কেবল table wrapper-এর ভিতরে অনুমোদিত।
-- প্রধান card, header, toolbar ও button ডিমের মতো/pill-shaped হবে না। সাধারণ surface-এ restrained `rounded-lg` ব্যবহার হবে; `rounded-full` কেবল status dot, avatar বা প্রয়োজনীয় status badge-এর জন্য।
+- প্রধান card (header card, filter toolbar card ও table card), toolbar ও button ডিমের মতো/pill-shaped হবে না। সব প্রধান card-এ `5px`–`8px` border-radius (`rounded-md` = `6px` অথবা `rounded-lg` = `8px`) ব্যবহার হবে (`rounded-xl` বা বড় রাউন্ড নিষিদ্ধ); `rounded-full` কেবল status dot, avatar বা প্রয়োজনীয় status badge-এর জন্য।
 - loading, empty, validation এবং error state স্পষ্ট ও compact হতে হবে; forced blank space বা অপ্রয়োজনীয় `min-h-*` ব্যবহার নিষিদ্ধ।
 
 ## 4. Global KPI/info cards
@@ -50,7 +50,7 @@
 
 ## 6. Standard table rule
 
-- master table অবশ্যই `<table class="saas-table">` এবং shared table shell-এর মধ্যে থাকবে।
+- master table অবশ্যই `<table class="saas-table">` এবং shared table shell (`rounded-md` / `6px` কার্ড)-এর মধ্যে থাকবে এবং টেবিলের `overflow-x-auto` র‍্যাপারের চারপাশে `3px` মার্জিন (`m-[3px]`) থাকবে।
 - টেবিলে সর্বোচ্চ ৫–৭টি core column: `#`, primary identifier, type/metric, status, action—secondary detail View Details modal/drawer-এ থাকবে।
 - সব row/cell single-line, `nowrap`; stacked text, subtitle, `<br>`, helper line বা repeated identifier নিষিদ্ধ।
 - header label সবসময় centered; descriptive text left, financial value right + monospace, code/status/date/action centered।
@@ -58,7 +58,7 @@
 - row action একক floating 3-dot menu-তে থাকবে: View Details, Test/diagnostic, Enable/Disable, Edit, Delete—প্রাসঙ্গিক অপশন অনুযায়ী। menu fixed `z-50`, viewport-aware এবং scroll/resize-এ close হবে।
 - Action drawer implementation must follow the shared listing pattern used by `resources/views/tenant/network/ip_pools.blade.php`: keep only the 3-dot trigger in the row, render one global `fixed z-50` drawer outside the table, position it from `getBoundingClientRect()` using top/bottom/right/left, and close it on outside click, scroll, resize, and Escape. Do not render an action drawer inside the table row or overflow wrapper.
 - sorting in-memory shared engine-এ হবে; সাধারণ Blade table-এ jQuery DataTables বা URL `sort`/`direction` query ব্যবহার করা যাবে না।
-- empty table natural compact empty state দেখাবে; forced min-height, বিশাল blank area বা fake record count নিষিদ্ধ। pagination standard Laravel pagination component-এ হবে।
+- empty table natural compact empty state দেখাবে; forced min-height, বিশাল blank area বা fake record count নিষিদ্ধ। pagination standard Laravel pagination component (`resources/views/vendor/pagination/tailwind.blade.php`)-এ হবে এবং **Mobile Pagination Rule** অনুযায়ী মোবাইল স্ক্রিনে (`< sm`) ১ম রো-তে `Showing ... results` মাঝখানে (`text-center`) ও ২য় রো-তে পেজিনেশন বাটনগুলো মাঝখানে (`justify-center flex-wrap`) থাকবে; ডেস্কটপে (`sm:` থেকে) দুই পাশে থাকবে।
 
 ## 7. Modal, form ও action standards
 
