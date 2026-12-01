@@ -22,7 +22,7 @@
                 </span>
             </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
             <a href="{{ route('tenant.billing.invoices') }}"
                class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-invoice text-xs text-blue-600"></i>
