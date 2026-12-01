@@ -126,130 +126,50 @@
     </div>
 
     <!-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) -->
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5" 
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        <form method="GET" action="{{ route('tenant.resellers.bandwidth') }}" class="space-y-2.5">
-            
-            <!-- Tier 1: Primary Filter Bar (Uniform h-[34px] Row) -->
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                <!-- Intelligent Live Search Box -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="search" 
-                           name="search" 
-                           x-model="searchQuery"
-                           autocomplete="off"
-                           placeholder="{{ __('Search reseller, prefix, queue, router...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" 
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
-                </div>
-
-                <!-- Primary Dropdown: Core Router Filter -->
-                <select name="router_id" 
-                        onchange="this.form.submit()" 
-                        class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
-                    <option value="">{{ __('All Core Routers') }}</option>
-                    @foreach($routers as $rtr)
-                        <option value="{{ $rtr->id }}" {{ (string)request('router_id') === (string)$rtr->id ? 'selected' : '' }}>
-                            {{ $rtr->name }}
-                        </option>
-                    @endforeach
-                </select>
-
-                <!-- Primary Dropdown: Line Status Filter -->
-                <select name="status" 
-                        onchange="this.form.submit()" 
-                        class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-                    <option value="">{{ __('All Status') }}</option>
-                    <option value="ACTIVE" {{ request('status') === 'ACTIVE' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="THROTTLED" {{ request('status') === 'THROTTLED' ? 'selected' : '' }}>{{ __('Throttled') }}</option>
-                    <option value="SUSPENDED" {{ request('status') === 'SUSPENDED' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
-                </select>
-
-                <!-- Pagination Selector (per_page) -->
-                <select name="per_page" 
-                        onchange="this.form.submit()" 
-                        class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                    <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                    <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                    <option value="30" {{ request('per_page', 20) == 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
-                    <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                    <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                </select>
-
-                <!-- Accordion Toggle Button for Tier-2 Secondary Filters -->
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        class="h-[34px] py-0 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer">
-                    <i class="fas fa-sliders text-slate-500 text-[11px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[10px] ml-0.5 transition-transform" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.resellers.bandwidth')"
+        :reset-url="route('tenant.resellers.bandwidth')"
+        form-id="reseller-bandwidth-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search bandwidth allocations') }}" placeholder="{{ __('Search reseller, prefix, queue, router...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-
-                <!-- Strict Filter & Reset Buttons Sequence (AGENTS.md Rule 2.C) -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <!-- Filter Button -->
-                    <button type="submit" 
-                            class="h-[34px] py-0 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <!-- Reset Button (Always Visible) -->
-                    <a href="{{ route('tenant.resellers.bandwidth') }}" 
-                       class="h-[34px] py-0 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            <!-- Tier 2: Secondary Filter Drawer (Expandable) -->
-            <div x-show="showMoreFilters" 
-                 x-cloak 
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                
-                <!-- Secondary Filter: Rate Slab Plan -->
-                <div class="w-full sm:w-auto min-w-[200px]">
-                    <select name="bandwidth_plan_id" 
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                        <option value="">{{ __('All Rate Slabs') }}</option>
-                        @foreach($bandwidthPlans as $bp)
-                            <option value="{{ $bp->id }}" {{ (string)request('bandwidth_plan_id') === (string)$bp->id ? 'selected' : '' }}>
-                                {{ $bp->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Secondary Filter: Allocation Type -->
-                <div class="w-full sm:w-auto min-w-[180px]">
-                    <select name="allocation_type" 
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                        <option value="">{{ __('All Allocation Types') }}</option>
-                        <option value="DEDICATED_CIR" {{ request('allocation_type') === 'DEDICATED_CIR' ? 'selected' : '' }}>{{ __('Dedicated CIR (1:1)') }}</option>
-                        <option value="BURSTABLE_MIR" {{ request('allocation_type') === 'BURSTABLE_MIR' ? 'selected' : '' }}>{{ __('Burstable MIR (1:4)') }}</option>
-                        <option value="SHARED_RATIO" {{ request('allocation_type') === 'SHARED_RATIO' ? 'selected' : '' }}>{{ __('Shared Ratio (1:8)') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+            <select name="router_id" aria-label="{{ __('Filter by Core Router') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <option value="">{{ __('All Core Routers') }}</option>
+                @foreach($routers as $rtr)
+                    <option value="{{ $rtr->id }}" {{ (string)request('router_id') === (string)$rtr->id ? 'selected' : '' }}>{{ $rtr->name }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="">{{ __('All Status') }}</option>
+                <option value="ACTIVE" {{ request('status') === 'ACTIVE' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                <option value="THROTTLED" {{ request('status') === 'THROTTLED' ? 'selected' : '' }}>{{ __('Throttled') }}</option>
+                <option value="SUSPENDED" {{ request('status') === 'SUSPENDED' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
+            </select>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="30" {{ request('per_page', 20) == 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
+                <option value="">{{ __('All Resellers') }}</option>
+                @foreach($resellers ?? [] as $res)
+                    <option value="{{ $res->id }}" {{ (string)request('reseller_id') === (string)$res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                @endforeach
+            </select>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">

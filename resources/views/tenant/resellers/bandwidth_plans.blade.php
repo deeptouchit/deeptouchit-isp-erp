@@ -135,115 +135,43 @@
     </div>
 
     {{-- 3. Search & Multi-Filter Toolbar (Strict Customer-Standard 2-Tier Filter System) --}}
-    <form method="GET" action="{{ route('tenant.resellers.bandwidth-plans') }}" 
-          class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-          x-data="{ 
-              showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
-              searchQuery: '{{ addslashes(request('search', '')) }}' 
-          }">
-        
-        {{-- Tier 1: Primary Filter Bar (Uniform h-[34px] controls) --}}
-        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-            {{-- Intelligent Live Search Box --}}
+    <x-owner.filter-toolbar
+        :action="route('tenant.resellers.bandwidth-plans')"
+        :reset-url="route('tenant.resellers.bandwidth-plans')"
+        form-id="bandwidth-plans-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
-                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors duration-200"
-                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="text" 
-                       name="search" 
-                       x-model="searchQuery" 
-                       placeholder="{{ __('Search Rate Slab Name, Code, Description...') }}" 
-                       value="{{ request('search') }}"
-                       autocomplete="off"
-                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
-                <button type="button" 
-                        x-show="searchQuery && searchQuery.length > 0" 
-                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                        style="display: none;">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors duration-200" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search rate slabs') }}" placeholder="{{ __('Search Rate Slab Name, Code, Description...') }}" autocomplete="off" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="{{ __('Clear search') }}">
                     <i class="fas fa-times-circle text-xs"></i>
                 </button>
             </div>
-
-            {{-- Primary Filter: Status Filter --}}
-            <select name="status" 
-                    class="h-[34px] w-full md:w-36 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
+            <select name="status" aria-label="{{ __('Filter by Status') }}" class="h-[34px] w-full md:w-36 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
                 <option value="">{{ __('All Statuses') }}</option>
                 <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>{{ __('Active Slabs') }}</option>
                 <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>{{ __('Inactive Slabs') }}</option>
             </select>
-
-            {{-- Pagination Selector (per_page) --}}
             @php $perPageVal = (int)request('per_page', 20); @endphp
-            <select name="per_page" 
-                    class="h-[34px] w-full md:w-28 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
+            <select name="per_page" aria-label="{{ __('Items per page') }}" class="h-[34px] w-full md:w-28 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
                 <option value="10" {{ $perPageVal === 10 ? 'selected' : '' }}>10 / {{ __('page') }}</option>
                 <option value="20" {{ $perPageVal === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                 <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
-
-            {{-- More Filters Accordion Toggle Button --}}
-            <button type="button" 
-                    @click="showMoreFilters = !showMoreFilters"
-                    class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                    :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50/70 border-cyan-200 text-cyan-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
-                <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                <span>{{ __('More Filters') }}</span>
-                @if($activeMoreCount > 0)
-                    <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                @endif
-                <i class="fas text-[10px] transition-transform duration-200" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-            </button>
-
-            {{-- Strict Filter & Reset Button Sequence (Filter First, Reset Second - Always Visible) --}}
-            <div class="flex items-center gap-1.5 shrink-0 md:ml-auto">
-                <button type="submit" 
-                        class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-filter text-[10px]"></i>
-                    <span>{{ __('Filter') }}</span>
-                </button>
-
-                <a href="{{ route('tenant.resellers.bandwidth-plans') }}" 
-                   class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
-                    <i class="fas fa-rotate-left text-[10px]"></i>
-                    <span>{{ __('Reset') }}</span>
-                </a>
-            </div>
-        </div>
-
-        {{-- Tier 2: Secondary Filters Drawer --}}
-        <div x-show="showMoreFilters" 
-             x-cloak 
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 -translate-y-1"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 -translate-y-1"
-             class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            
-            {{-- Volume Range Filter --}}
-            <div class="w-full sm:w-auto">
-                <select name="volume_range" 
-                        class="h-[34px] w-full sm:w-52 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
-                    <option value="">{{ __('All Volume Slabs') }}</option>
-                    <option value="low" {{ request('volume_range') === 'low' ? 'selected' : '' }}>{{ __('Small Tier (≤ 500 Mbps)') }}</option>
-                    <option value="mid" {{ request('volume_range') === 'mid' ? 'selected' : '' }}>{{ __('Medium Tier (501 - 2000 Mbps)') }}</option>
-                    <option value="high" {{ request('volume_range') === 'high' ? 'selected' : '' }}>{{ __('Large Tier (> 2000 Mbps)') }}</option>
-                </select>
-            </div>
-
-            {{-- Assigned Reseller Lines Filter --}}
-            <div class="w-full sm:w-auto">
-                <select name="has_allocations" 
-                        class="h-[34px] w-full sm:w-48 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
-                    <option value="">{{ __('All Allocation States') }}</option>
-                    <option value="yes" {{ request('has_allocations') === 'yes' ? 'selected' : '' }}>{{ __('Has Assigned Resellers') }}</option>
-                    <option value="no" {{ request('has_allocations') === 'no' ? 'selected' : '' }}>{{ __('No Assigned Resellers') }}</option>
-                </select>
-            </div>
-        </div>
-    </form>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="billing_cycle" aria-label="{{ __('Filter by Billing Cycle') }}" class="h-[34px] w-full sm:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal">
+                <option value="">{{ __('All Billing Cycles') }}</option>
+                <option value="MONTHLY" {{ request('billing_cycle') === 'MONTHLY' ? 'selected' : '' }}>{{ __('Monthly') }}</option>
+                <option value="QUARTERLY" {{ request('billing_cycle') === 'QUARTERLY' ? 'selected' : '' }}>{{ __('Quarterly') }}</option>
+                <option value="YEARLY" {{ request('billing_cycle') === 'YEARLY' ? 'selected' : '' }}>{{ __('Yearly') }}</option>
+            </select>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (Pure CSS System Compliant - Strict AGENTS.md Rule 2.D) --}}
     <div class="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs">
