@@ -10,26 +10,17 @@
 <div class="space-y-3" x-data="ipPoolEditManager()">
 
     <!-- 1. Top Header Bar (Strictly Icon + Title + Action Button ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs shadow-2xs flex-shrink-0">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-md bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs shadow-2xs flex-shrink-0">
                 <i class="fas fa-layer-group"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h1 class="text-xs font-bold text-slate-800 tracking-tight">{{ __('Edit IP Pool') }}: {{ $pool->name }}</h1>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold {{ $pool->status === 'active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $pool->status === 'active' ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
-                    <span>{{ $pool->status === 'active' ? __('Active') : ($pool->status === 'exhausted' ? __('Exhausted') : __('Disabled')) }}</span>
-                </span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
-                    {{ number_format($pool->total_ips) }} {{ __('Total IPs') }}
-                </span>
-            </div>
+            <h1 class="text-xs font-bold text-slate-800 tracking-tight truncate">{{ __('Edit IP Pool') }}: {{ $pool->name }}</h1>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5">
             <a href="{{ route('tenant.network.ip-pools') }}" 
-               class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-arrow-left text-[11px]"></i>
                 <span>{{ __('Back to IP Pools') }}</span>
             </a>
@@ -38,7 +29,7 @@
 
     <!-- Error Summary Card (If Validation Fails) -->
     @if($errors->any())
-        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-800">
+        <div class="bg-rose-50 border border-rose-200 rounded-md p-3 text-xs text-rose-800">
             <div class="flex items-center gap-2 font-semibold mb-1 text-rose-900">
                 <i class="fas fa-triangle-exclamation text-rose-600"></i>
                 <span>{{ __('Please correct the errors below:') }}</span>
@@ -52,14 +43,14 @@
     @endif
 
     <!-- Main Full-Width Form Container -->
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.ip-pools.update', $pool->id) }}" method="POST" class="p-4 sm:p-5 space-y-4">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <form action="{{ route('tenant.network.ip-pools.update', $pool->id) }}" method="POST" class="p-2.5 sm:p-5 space-y-3 sm:space-y-4">
             @csrf
             @method('PUT')
 
             <!-- 1. Pool Identity & Gateway Association -->
             <div class="space-y-3">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 pb-2">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         {{ __('1. Pool Identity & Gateway Association') }}
                     </span>
@@ -143,7 +134,7 @@
 
             <!-- 2. IP Addressing & Subnet Calculation -->
             <div class="space-y-3 pt-2">
-                <div class="flex items-center justify-between border-t border-slate-100 pt-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-t border-slate-100 pt-3">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         {{ __('2. IP Addressing & Subnet Calculation') }}
                     </span>
@@ -155,7 +146,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <!-- Addresses / IP Range -->
                     <div class="sm:col-span-2 md:col-span-3">
-                        <div class="flex items-center justify-between mb-1">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
                             <label class="block text-[11px] font-medium text-slate-700">
                                 {{ __('Addresses (IP Range / CIDR Subnet)') }} <span class="text-rose-500">*</span>
                             </label>
@@ -283,8 +274,8 @@
                 </div>
 
                 <!-- Sync to MikroTik Switch -->
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between">
-                    <div>
+                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200/80 flex items-start sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
                         <label for="is_sync_mikrotik" class="text-xs font-semibold text-slate-800 cursor-pointer block">
                             {{ __('Push IP Pool to Associated MikroTik Router') }}
                         </label>
@@ -292,7 +283,7 @@
                             {!! __('When enabled and a router is selected, changes to this pool will immediately be synced to :code via RouterOS API.', ['code' => '<code class="font-mono text-purple-700 bg-purple-50 px-1 py-0.5 rounded">/ip/pool</code>']) !!}
                         </p>
                     </div>
-                    <div class="flex items-center">
+                    <div class="flex items-center shrink-0 pt-0.5 sm:pt-0">
                         <input type="checkbox" 
                                id="is_sync_mikrotik" 
                                name="is_sync_mikrotik" 
@@ -304,13 +295,13 @@
             </div>
 
             <!-- Form Footer Actions (AGENTS.md Uniform Standard) -->
-            <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+            <div class="pt-3 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
                 <a href="{{ route('tenant.network.ip-pools') }}" 
-                   class="h-[34px] px-4 border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg transition flex items-center justify-center cursor-pointer">
+                   class="h-[34px] px-3 sm:px-4 border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-md transition flex items-center justify-center whitespace-nowrap cursor-pointer">
                     {{ __('Cancel') }}
                 </a>
                 <button type="submit" 
-                        class="h-[34px] px-5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                        class="h-[34px] px-3 sm:px-5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-md shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-check text-[10px]"></i>
                     <span>{{ __('Save Changes') }}</span>
                 </button>
