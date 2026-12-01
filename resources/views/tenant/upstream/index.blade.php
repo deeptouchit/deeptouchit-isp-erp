@@ -1,6 +1,6 @@
 @extends('tenant.layouts.app')
 
-@section('title', __('Upstream Bandwidth & Carrier Accounting') . ' - ' . ($tenant->company_name ?? $tenant->name))
+@section('title', __('Upstream Bandwidth') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
 @push('styles')
     {{-- Page specific CSS --}}
@@ -16,7 +16,7 @@
                 <i class="fas fa-tower-broadcast"></i>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Upstream Bandwidth & Carrier Accounting') }}</h1>
+                <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Upstream Bandwidth') }}</h1>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     {{ __('Total') }} {{ number_format($providers->total()) }}
                 </span>
