@@ -23,7 +23,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
             <button type="button"
                     @click="openCreateModal()"
                     class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
