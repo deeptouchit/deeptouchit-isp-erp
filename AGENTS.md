@@ -24,6 +24,7 @@
 - page-specific CSS অবশ্যই `@push('styles')` এবং Alpine/JavaScript অবশ্যই `@push('scripts')`-এ থাকবে; `@section('content')`-এর মধ্যে raw `<script>` রাখা যাবে না।
 - owner view-এ project-এর owner layout ও shared components অনুসরণ করতে হবে; duplicate header, filter, card বা table markup তৈরি করা যাবে না।
 - page header compact হবে: icon, সংক্ষিপ্ত title এবং প্রয়োজনীয় action בלבד। header-এ subtitle, marketing copy, long description বা অপ্রয়োজনীয় status badge থাকবে না।
+- **Mobile Header Card Rule:** মোবাইল স্ক্রিনে (`< sm`) পেজ হেডার কার্ডের ১ম রো-তে icon ও সংক্ষিপ্ত single-line title থাকবে (টাইটেল অতিরিক্ত বড় বা লম্বা হয়ে ২ লাইনে ভাঙবে না)। ২য় রো-তে action button গুলো info/KPI card-এর মতো সুষম grid-এ (`grid grid-cols-2` বা `grid-cols-3`, বাটন সংখ্যা অনুযায়ী) compact single-line (`whitespace-nowrap`, `justify-center`) আকারে সাজানো থাকবে; ডেস্কটপে (`sm:` থেকে) স্বাভাবিক single-row flex layout থাকবে।
 - সব page desktop, tablet ও mobile responsive হবে; horizontal overflow কেবল table wrapper-এর ভিতরে অনুমোদিত।
 - প্রধান card, header, toolbar ও button ডিমের মতো/pill-shaped হবে না। সাধারণ surface-এ restrained `rounded-lg` ব্যবহার হবে; `rounded-full` কেবল status dot, avatar বা প্রয়োজনীয় status badge-এর জন্য।
 - loading, empty, validation এবং error state স্পষ্ট ও compact হতে হবে; forced blank space বা অপ্রয়োজনীয় `min-h-*` ব্যবহার নিষিদ্ধ।

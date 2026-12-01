@@ -9,26 +9,26 @@
 @section('content')
 <div class="space-y-3" x-data="rbacManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
-    {{-- 1. TOP HEADER BAR (Strict AGENTS.md Rule 2.A: Title + Icon + Action Buttons ONLY. No subtitles/p tags) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    {{-- 1. TOP HEADER BAR (Strict AGENTS.md Rule 2.A & Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-shield-halved"></i>
             </div>
-            <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Role-Based Access Control (RBAC) & Permissions') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('RBAC & Permissions') }}</h1>
         </div>
-        <div class="flex items-center gap-2">
-            <a href="{{ route('tenant.settings.rbac.print') }}" target="_blank" class="h-[34px] py-0 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-print text-slate-500 text-xs"></i>
-                <span>{{ __('Print Matrix') }}</span>
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ route('tenant.settings.rbac.print') }}" target="_blank" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Print Matrix') }}</span>
             </a>
-            <a href="{{ route('tenant.settings.rbac.export') }}" class="h-[34px] py-0 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-file-csv text-slate-500 text-xs"></i>
-                <span>{{ __('Export CSV') }}</span>
+            <a href="{{ route('tenant.settings.rbac.export') }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-file-csv text-slate-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
-            <a href="{{ route('tenant.settings.rbac.create') }}" class="h-[34px] py-0 px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-plus text-xs"></i>
-                <span>{{ __('Create Role') }}</span>
+            <a href="{{ route('tenant.settings.rbac.create') }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-plus text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Create Role') }}</span>
             </a>
         </div>
     </div>

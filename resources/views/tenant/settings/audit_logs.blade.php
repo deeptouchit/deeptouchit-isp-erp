@@ -22,37 +22,37 @@
 @section('content')
 <div class="space-y-3" x-data="auditTrailManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Title + Icon + Actions ONLY, strictly no <p> tags) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-100 flex items-center justify-center text-sm flex-shrink-0">
+    {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A & Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-2.5 sm:p-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
                 <i class="fas fa-shield-halved"></i>
             </div>
-            <h1 class="text-sm sm:text-base font-bold text-slate-800 tracking-tight">{{ __('Activity & Security Audit Trail') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Audit Trail') }}</h1>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5">
             <button type="button" 
                     @click="showPurgeModal = true" 
-                    class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-semibold border border-rose-200 transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                    class="h-[32px] sm:h-[34px] px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-rose-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shadow-2xs">
                 <i class="fas fa-trash-can text-rose-600 text-[10px]"></i>
-                <span>{{ __('Purge Logs') }}</span>
+                <span class="truncate">{{ __('Purge Logs') }}</span>
             </button>
             <a href="{{ route('tenant.settings.audit-logs.export', request()->query()) }}" 
-               class="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 shadow-2xs">
+               class="h-[32px] sm:h-[34px] px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
                 <i class="fas fa-file-csv text-emerald-600 text-[10px]"></i>
-                <span>{{ __('Export CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
             <a href="{{ route('tenant.settings.audit-logs.print', request()->query()) }}" 
                target="_blank" 
-               class="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 shadow-2xs">
+               class="h-[32px] sm:h-[34px] px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
                 <i class="fas fa-print text-slate-600 text-[10px]"></i>
-                <span>{{ __('Print Trail') }}</span>
+                <span class="truncate">{{ __('Print Trail') }}</span>
             </a>
             <a href="{{ route('tenant.settings.audit-logs') }}" 
-               class="px-2.5 py-1.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-lg text-xs font-semibold border border-cyan-200 transition flex items-center gap-1.5 shadow-2xs">
+               class="h-[32px] sm:h-[34px] px-2.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-cyan-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
                 <i class="fas fa-rotate text-cyan-600 text-[10px]"></i>
-                <span>{{ __('Live Refresh') }}</span>
+                <span class="truncate">{{ __('Live Refresh') }}</span>
             </a>
         </div>
     </div>
