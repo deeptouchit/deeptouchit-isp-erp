@@ -15,15 +15,15 @@
         margin: 0;
     }
 
-    /* Centered Button Group */
+    /* Centered Button Group (wraps cleanly on mobile) */
     .card-header-scroll .btn-group {
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: center;
         gap: 5px;
         padding: 0;
         margin: 0 auto;
-        white-space: nowrap;
         overflow: visible !important;
     }
 
@@ -39,7 +39,7 @@
         font-size: 11.5px;
         color: #ffffff !important;
         text-decoration: none;
-        cursor: help !important;
+        cursor: pointer !important;
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
         border: 1px solid transparent;
         transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
@@ -124,7 +124,7 @@
 
 @php
     $authUser = auth()->user();
-    $currencySymbol = $currencySymbol ?? ($tenant->currency_symbol ?? '৳');
+    $currencySymbol = $currencySymbol ?? ($tenant->currency_symbol ?? '');
     $currentPackage = $customer->package ?: (
         $customer->package_id ? $allPackages->firstWhere('id', $customer->package_id) : (
             $customer->package_name ? ($allPackages->firstWhere('name', $customer->package_name) ?? $allPackages->firstWhere('package_name', $customer->package_name)) : null
@@ -136,7 +136,7 @@
         'customerStatus' => $customer->status ?? 'active',
         'pppoeUsername' => (string)($customer->username ?? ''),
         'pppoePassword' => (string)($customer->password ?? ''),
-        'ipAddress' => (string)($customer->ip_address ?? '127.0.0.1'),
+        'ipAddress' => (string)($customer->ip_address ?? ''),
         'macAddress' => (string)($customer->mac_address ?? ''),
         'packageId' => (string)($currentPackage?->id ?? ($customer->package_id ?? '')),
         'packageName' => (string)($customer->package_display_name ?? __('Custom Plan')),
@@ -189,8 +189,22 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- Header Action Buttons Strip Centered -->
-    <div class="bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-2xs flex items-center justify-center relative overflow-visible z-10">
+    <!-- Header Card & Action Buttons Strip (Mobile Header Card Rule) -->
+    <div class="bg-white p-[5px] sm:px-3 sm:py-2 rounded-md border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 relative overflow-visible z-10">
+        <div class="flex items-center justify-between gap-2 min-w-0 sm:hidden">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
+                    <i class="fas fa-user"></i>
+                </div>
+                <h1 class="text-xs font-bold text-slate-900 truncate">{{ $customer->name }}</h1>
+            </div>
+            <a href="{{ route('tenant.customers.index') }}"
+               class="h-[28px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] border border-slate-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                <i class="fas fa-arrow-left text-[10px]"></i>
+                <span>{{ __('Back') }}</span>
+            </a>
+        </div>
+
         <div class="card-header-scroll">
             <div class="btn-group">
 
@@ -307,11 +321,6 @@
         </div>
     </div>
 
-    <div class="mt-2 flex items-center justify-center gap-2 text-[10px] text-slate-500">
-        <span class="font-semibold text-slate-600">{{ __('Portal Login ID') }}:</span>
-        <span class="font-mono text-cyan-700">{{ $customer->email ?: $customer->customer_id }}</span>
-    </div>
-
     <!-- Main 2-Section Grid Layout (Left: 3 Cards in 12 Cols | Right: 1 Card in 12 Cols) -->
     <div class="grid grid-cols-12 gap-3.5 items-start">
         
@@ -377,6 +386,18 @@
                                     @endif
                                 </div>
 
+                                <!-- Portal Login ID -->
+                                <div class="flex items-center leading-tight whitespace-nowrap">
+                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <i class="fas fa-id-badge text-cyan-500 w-3.5 text-center text-[10px]"></i>
+                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Portal Login') }}</span>
+                                    </div>
+                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                    <span class="font-bold font-mono text-cyan-700 text-right flex-1 truncate text-[11px] pl-1">
+                                        {{ $customer->email ?: $customer->customer_id }}
+                                    </span>
+                                </div>
+
                                 <!-- Reseller -->
                                 <div class="flex items-center leading-tight whitespace-nowrap">
                                     <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
@@ -420,7 +441,7 @@
                             <div class="border-t border-slate-100"></div>
                             <div class="space-y-0.5">
                                 <span class="text-[10px] font-medium text-slate-500 block">{{ __('Address:') }}</span>
-                                <p class="text-[10.5px] font-normal text-slate-700 leading-relaxed bg-slate-50/80 p-1.5 rounded border border-slate-200/70 truncate" title="{{ $customer->address ?: __('No address specified.') }}">
+                                <p class="text-[10.5px] font-normal text-slate-700 leading-relaxed bg-slate-50/80 p-1.5 rounded border border-slate-200/70 break-words" title="{{ $customer->address ?: __('No address specified.') }}">
                                     {{ $customer->address ?: __('No address specified.') }}
                                 </p>
                             </div>
@@ -483,7 +504,7 @@
                                     </div>
                                     <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                                     <span class="font-bold text-emerald-700 text-right flex-1 truncate text-[11px] pl-1 font-mono">
-                                        {{ $currencySymbol ?? '৳' }} <span x-text="Number(packageData.currentMonthlyBill || 0).toFixed(2)">{{ number_format((float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)), 2) }}</span>
+                                        @if($currencySymbol)<span>{{ $currencySymbol }} </span>@endif<span x-text="Number(packageData.currentMonthlyBill || 0).toFixed(2)">{{ number_format((float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)), 2) }}</span>
                                     </span>
                                 </div>
 
@@ -695,23 +716,23 @@
             <!-- 5. User Billing Invoices & Money Receipts Card -->
             <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-teal-600">
                 <!-- Header with Quick Action -->
-                <div class="p-2.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/70">
-                    <div class="flex items-center gap-2">
+                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2 min-w-0">
                         <div class="w-7 h-7 rounded bg-teal-50 border border-teal-200 text-teal-600 flex items-center justify-center shadow-2xs flex-shrink-0">
                             <i class="fas fa-file-invoice-dollar text-xs"></i>
                         </div>
-                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug">
+                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
                              {{ __('Invoices') }}
                         </h3>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-teal-100 text-teal-800 font-bold border border-teal-200">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-teal-100 text-teal-800 font-bold border border-teal-200 whitespace-nowrap">
                             {{ $recentPayments->count() === 1 ? __('Latest :count Invoice', ['count' => 1]) : __('Latest :count Invoices', ['count' => $recentPayments->count()]) }}
                         </span>
                         <button type="button" 
                                 @click="openPayModal()" 
-                                class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] rounded transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
+                                class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] rounded transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer">
                             <i class="fas fa-money-bill-wave text-[10px]"></i>
                             <span>{{ __('Collect Payment') }}</span>
                         </button>
@@ -720,34 +741,34 @@
 
                 <!-- Invoices & Payment Money Receipts Table -->
                 @if($recentPayments->count() > 0)
-                    <div class="overflow-x-auto">
+                    <div class="m-[3px] overflow-x-auto">
                         <table class="saas-table w-full">
                             <thead>
                                 <tr>
                                     <th class="w-8 text-center">#</th>
-                                    <th>{{ __('Invoice') }}</th>
-                                    <th>{{ __('Month') }}</th>
-                                    <th class="text-right">{{ __('Paid Amount') }}</th>
-                                    <th>{{ __('Payment Method') }}</th>
-                                    <th>{{ __('Paid Date') }}</th>
-                                    <th class="text-center">{{ __('Status') }}</th>
+                                    <th class="text-center">{{ __('Invoice') }}</th>
+                                    <th class="text-center">{{ __('Month') }}</th>
+                                    <th class="text-center">{{ __('Paid Amount') }}</th>
+                                    <th class="text-center">{{ __('Payment Method') }}</th>
+                                    <th class="text-center">{{ __('Paid Date') }}</th>
+                                    <th class="text-center no-sort">{{ __('Status') }}</th>
                                     <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($recentPayments->take(12) as $idx => $payment)
                                     <tr>
-                                        <td class="text-center text-slate-400 font-mono">{{ $idx + 1 }}</td>
-                                        <td class="font-mono font-bold text-slate-800">
+                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $idx + 1 }}</td>
+                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
                                             {{ $payment->invoice_no }}
                                         </td>
-                                        <td class="font-medium text-slate-700">
+                                        <td class="font-medium text-slate-700 whitespace-nowrap">
                                             {{ $payment->billing_month ?: __('Regular') }}
                                         </td>
-                                        <td class="text-right font-mono font-bold text-emerald-700">
+                                        <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
                                             @currency($payment->amount)
                                         </td>
-                                        <td class="capitalize">
+                                        <td class="capitalize whitespace-nowrap">
                                             <span class="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-700">
                                                 @if(in_array(strtolower($payment->payment_method), ['bkash', 'nagad', 'rocket']))
                                                     <i class="fas fa-mobile-alt text-pink-500 text-[10px]"></i>
@@ -799,9 +820,9 @@
                         </table>
                     </div>
                 @else
-                    <div class="p-8 text-center space-y-2.5">
-                        <div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                            <i class="fas fa-file-invoice-dollar text-xl text-teal-600"></i>
+                    <div class="p-4 sm:p-5 text-center space-y-2">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fas fa-file-invoice-dollar text-sm text-teal-600"></i>
                         </div>
                         <div class="space-y-0.5">
                             <h4 class="text-xs font-bold text-slate-700">{{ __('No Billing Transactions Recorded') }}</h4>
@@ -809,7 +830,7 @@
                         </div>
                         <button type="button" 
                                 @click="openPayModal()" 
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-lg transition shadow-2xs cursor-pointer">
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-md transition shadow-2xs cursor-pointer">
                             <i class="fas fa-receipt text-[10px]"></i>
                             <span>{{ __('Collect First Payment') }}</span>
                         </button>
@@ -820,38 +841,38 @@
             <!-- 6. Dedicated RADIUS PPPoE Sessions & Connection History Card -->
             <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-blue-600">
                 <!-- Header -->
-                <div class="p-2.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/70">
-                    <div class="flex items-center gap-2">
+                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2 min-w-0">
                         <div class="w-7 h-7 rounded bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shadow-2xs flex-shrink-0">
                             <i class="fas fa-network-wired text-xs"></i>
                         </div>
-                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug">
+                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
                             {{ __('RADIUS PPPoE Sessions & Connection History') }}
                         </h3>
                     </div>
 
-                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-blue-100 text-blue-800 font-bold border border-blue-200">
+                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-blue-100 text-blue-800 font-bold border border-blue-200 whitespace-nowrap">
                         {{ $recentSessions->count() === 1 ? __('Latest :count Session', ['count' => 1]) : __('Latest :count Sessions', ['count' => $recentSessions->count()]) }}
                     </span>
                 </div>
 
                 <!-- RADIUS Online Sessions Table -->
                 @if($recentSessions->count() > 0)
-                    <div class="overflow-x-auto">
+                    <div class="m-[3px] overflow-x-auto">
                         <table class="saas-table w-full">
                             <thead>
                                 <tr>
                                     <th class="w-8 text-center">#</th>
-                                    <th>{{ __('Framed IP') }}</th>
-                                    <th>{{ __('Caller MAC (Device)') }}</th>
-                                    <th>{{ __('NAS / Router IP') }}</th>
-                                    <th>{{ __('Connected (Start)') }}</th>
-                                    <th>{{ __('Disconnected (Stop)') }}</th>
-                                    <th>{{ __('Duration') }}</th>
-                                    <th class="text-right">{{ __('Download (Rx)') }}</th>
-                                    <th class="text-right">{{ __('Upload (Tx)') }}</th>
-                                    <th class="text-right">{{ __('Total Usage') }}</th>
-                                    <th class="text-center">{{ __('Termination Cause') }}</th>
+                                    <th class="text-center">{{ __('Framed IP') }}</th>
+                                    <th class="text-center">{{ __('Caller MAC (Device)') }}</th>
+                                    <th class="text-center">{{ __('NAS / Router IP') }}</th>
+                                    <th class="text-center">{{ __('Connected (Start)') }}</th>
+                                    <th class="text-center">{{ __('Disconnected (Stop)') }}</th>
+                                    <th class="text-center">{{ __('Duration') }}</th>
+                                    <th class="text-center">{{ __('Download (Rx)') }}</th>
+                                    <th class="text-center">{{ __('Upload (Tx)') }}</th>
+                                    <th class="text-center">{{ __('Total Usage') }}</th>
+                                    <th class="text-center no-sort">{{ __('Termination Cause') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -863,15 +884,15 @@
                                         $isLiveSession = empty($session->acctstoptime);
                                     @endphp
                                     <tr>
-                                        <td class="text-center text-slate-400 font-mono">{{ $sIdx + 1 }}</td>
-                                        <td class="font-mono font-bold text-slate-800">
+                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $sIdx + 1 }}</td>
+                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
                                             {{ $session->framedipaddress ?: __('Dynamic') }}
                                         </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
+                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
                                             {{ $session->callingstationid ?: __('N/A') }}
                                         </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
-                                            {{ $session->nasipaddress ?: '127.0.0.1' }}
+                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                            {{ $session->nasipaddress ?: __('N/A') }}
                                         </td>
                                         <td class="font-mono text-slate-600 text-[10.5px]">
                                             {{ $session->acctstarttime ? Carbon\Carbon::parse($session->acctstarttime)->format('d M Y, h:i A') : __('N/A') }}
@@ -911,9 +932,9 @@
                         </table>
                     </div>
                 @else
-                    <div class="p-8 text-center space-y-2">
-                        <div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                            <i class="fas fa-network-wired text-xl text-blue-600"></i>
+                    <div class="p-4 sm:p-5 text-center space-y-1.5">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fas fa-network-wired text-sm text-blue-600"></i>
                         </div>
                         <h4 class="text-xs font-bold text-slate-700">{{ __('No RADIUS Session Records Found') }}</h4>
                         <p class="text-[11px] text-slate-500">{!! __('Historical PPPoE login and accounting sessions for :username will appear here.', ['username' => '<code class="font-mono font-bold">' . e($customer->username) . '</code>']) !!}</p>
@@ -924,52 +945,52 @@
             <!-- 7. Dedicated Activity & Audit Trail Table Card -->
             <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-purple-600">
                 <!-- Header -->
-                <div class="p-2.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/70">
-                    <div class="flex items-center gap-2">
+                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2 min-w-0">
                         <div class="w-7 h-7 rounded bg-purple-50 border border-purple-200 text-purple-600 flex items-center justify-center shadow-2xs flex-shrink-0">
                             <i class="fas fa-history text-xs"></i>
                         </div>
-                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug">
+                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
                             {{ __('Customer Activity & Audit Trail') }}
                         </h3>
                     </div>
 
-                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-purple-100 text-purple-800 font-bold border border-purple-200">
+                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-purple-100 text-purple-800 font-bold border border-purple-200 whitespace-nowrap">
                         {{ $activityLogs->count() === 1 ? __('Latest :count Log Entry', ['count' => 1]) : __('Latest :count Log Entries', ['count' => $activityLogs->count()]) }}
                     </span>
                 </div>
 
                 <!-- Audit Trail Table -->
                 @if($activityLogs->count() > 0)
-                    <div class="overflow-x-auto">
+                    <div class="m-[3px] overflow-x-auto">
                         <table class="saas-table w-full">
                             <thead>
                                 <tr>
                                     <th class="w-8 text-center">#</th>
-                                    <th>{{ __('Event Type') }}</th>
-                                    <th>{{ __('Activity Description') }}</th>
-                                    <th>{{ __('IP Address') }}</th>
-                                    <th>{{ __('Timestamp') }}</th>
+                                    <th class="text-center">{{ __('Event Type') }}</th>
+                                    <th class="text-center">{{ __('Activity Description') }}</th>
+                                    <th class="text-center">{{ __('IP Address') }}</th>
+                                    <th class="text-center">{{ __('Timestamp') }}</th>
                                     <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($activityLogs->take(12) as $lIdx => $log)
                                     <tr>
-                                        <td class="text-center text-slate-400 font-mono">{{ $lIdx + 1 }}</td>
-                                        <td class="font-mono font-bold text-cyan-800 text-[10.5px]">
+                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $lIdx + 1 }}</td>
+                                        <td class="font-mono font-bold text-cyan-800 text-[10.5px] whitespace-nowrap">
                                             {{ $log->event_type ?: __('ACTIVITY') }}
                                         </td>
-                                        <td class="text-slate-800 text-[11px] truncate max-w-[320px]" title="{{ $log->description }}">
+                                        <td class="text-slate-800 text-[11px] truncate max-w-[280px] whitespace-nowrap" title="{{ $log->description }}">
                                             {{ Str::limit($log->description, 30) }}
                                         </td>
-                                        <td class="font-mono text-slate-500 text-[10.5px]">
-                                            {{ $log->ip_address ?: '127.0.0.1' }}
+                                        <td class="font-mono text-slate-500 text-[10.5px] text-center whitespace-nowrap">
+                                            {{ $log->ip_address ?: __('N/A') }}
                                         </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
+                                        <td class="font-mono text-slate-600 text-[10.5px] text-center whitespace-nowrap">
                                             {{ $log->created_at->format('d M Y, h:i A') }}
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center whitespace-nowrap">
                                             <button type="button" 
                                                     @click="openLogDetails({{ json_encode([
                                                         'id' => $log->id,
@@ -977,7 +998,7 @@
                                                         'description' => $log->description,
                                                         'actor_name' => $log->actor_name ?: __('System Admin'),
                                                         'actor_type' => $log->actor_type ? class_basename($log->actor_type) : __('User'),
-                                                        'ip_address' => $log->ip_address ?: '127.0.0.1',
+                                                        'ip_address' => $log->ip_address ?: __('N/A'),
                                                         'user_agent' => $log->user_agent ?: __('N/A'),
                                                         'metadata' => $log->metadata,
                                                         'created_at' => $log->created_at->format('d M Y, h:i:s A'),
@@ -993,9 +1014,9 @@
                         </table>
                     </div>
                 @else
-                    <div class="p-8 text-center space-y-2">
-                        <div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                            <i class="fas fa-history text-xl text-purple-600"></i>
+                    <div class="p-4 sm:p-5 text-center space-y-1.5">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fas fa-history text-sm text-purple-600"></i>
                         </div>
                         <h4 class="text-xs font-bold text-slate-700">{{ __('No Activity Logs Found') }}</h4>
                         <p class="text-[11px] text-slate-500">{{ __('System actions and billing transactions related to this subscriber will be recorded here.') }}</p>
@@ -1284,7 +1305,7 @@
                     <!-- Location / Distribution Route Box -->
                     <div class="space-y-0.5">
                         <span class="text-[10px] font-medium text-slate-500 block">{{ __('Location:') }}</span>
-                        <p class="text-[10.5px] font-normal text-slate-700 leading-relaxed bg-slate-50/80 p-1.5 rounded border border-slate-200/70 truncate" 
+                        <p class="text-[10.5px] font-normal text-slate-700 leading-relaxed bg-slate-50/80 p-1.5 rounded border border-slate-200/70 break-words" 
                            title="{{ $customer->fiber_route_info ?: ($customer->zone ?: ($customer->address ?: __('No location specified.'))) }}">
                             <i class="fas fa-map-marker-alt text-rose-500 text-[9px] mr-1"></i>
                             {{ $customer->fiber_route_info ?: ($customer->zone ?: ($customer->address ?: __('No location specified.'))) }}
@@ -1295,51 +1316,63 @@
 
                     <!-- Visual Geographic & Optical Route Map (Above Footer) -->
                     <div class="space-y-1">
+                        @php
+                            $hasGps = !empty($customer->gps_lat) && !empty($customer->gps_lng);
+                        @endphp
                         <div class="flex items-center justify-between text-[10px] font-medium text-slate-600">
                             <span class="flex items-center gap-1 font-semibold text-slate-700">
                                 <i class="fas fa-map-marked-alt text-purple-600 text-[10px]"></i>
                                 <span>{{ __('Visual Route & GPS Map') }}</span>
                             </span>
-                            @php
-                                $lat = $customer->gps_lat ?: '23.8759';
-                                $lng = $customer->gps_lng ?: '90.3807';
-                                $bbox_min_lng = (float)$lng - 0.006;
-                                $bbox_min_lat = (float)$lat - 0.004;
-                                $bbox_max_lng = (float)$lng + 0.006;
-                                $bbox_max_lat = (float)$lat + 0.004;
-                            @endphp
-                            <a href="https://www.google.com/maps?q={{ $lat }},{{ $lng }}" 
-                               target="_blank" 
-                               rel="noopener noreferrer" 
-                               class="text-[9.5px] font-bold text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-0.5 group"
-                               title="{{ __('Open in Google Maps') }}">
-                                <span>{{ __('Google Maps') }}</span>
-                                <i class="fas fa-external-link-alt text-[7.5px] text-blue-400 group-hover:text-blue-600"></i>
-                            </a>
+                            @if($hasGps)
+                                @php
+                                    $lat = (float)$customer->gps_lat;
+                                    $lng = (float)$customer->gps_lng;
+                                    $bbox_min_lng = $lng - 0.006;
+                                    $bbox_min_lat = $lat - 0.004;
+                                    $bbox_max_lng = $lng + 0.006;
+                                    $bbox_max_lat = $lat + 0.004;
+                                @endphp
+                                <a href="https://www.google.com/maps?q={{ $lat }},{{ $lng }}" 
+                                   target="_blank" 
+                                   rel="noopener noreferrer" 
+                                   class="text-[9.5px] font-bold text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-0.5 group"
+                                   title="{{ __('Open in Google Maps') }}">
+                                    <span>{{ __('Google Maps') }}</span>
+                                    <i class="fas fa-external-link-alt text-[7.5px] text-blue-400 group-hover:text-blue-600"></i>
+                                </a>
+                            @endif
                         </div>
 
-                        <!-- Embedded Interactive Map Container -->
-                        <div class="relative w-full h-[135px] rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shadow-2xs">
-                            <iframe 
-                                class="w-full h-full border-0"
-                                loading="lazy"
-                                src="https://www.openstreetmap.org/export/embed.html?bbox={{ $bbox_min_lng }}%2C{{ $bbox_min_lat }}%2C{{ $bbox_max_lng }}%2C{{ $bbox_max_lat }}&amp;layer=mapnik&amp;marker={{ $lat }}%2C{{ $lng }}">
-                            </iframe>
+                        @if($hasGps)
+                            <!-- Embedded Interactive Map Container -->
+                            <div class="relative w-full h-[135px] rounded-md overflow-hidden border border-slate-200 bg-slate-100 shadow-2xs">
+                                <iframe 
+                                    class="w-full h-full border-0"
+                                    loading="lazy"
+                                    src="https://www.openstreetmap.org/export/embed.html?bbox={{ $bbox_min_lng }}%2C{{ $bbox_min_lat }}%2C{{ $bbox_max_lng }}%2C{{ $bbox_max_lat }}&amp;layer=mapnik&amp;marker={{ $lat }}%2C{{ $lng }}">
+                                </iframe>
 
-                            <!-- Floating GPS & Distance Pill Badge -->
-                            <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
-                                <span class="px-1.5 py-0.5 rounded bg-slate-900/85 backdrop-blur-xs text-white font-mono text-[9px] shadow-xs flex items-center gap-1">
-                                    <i class="fas fa-crosshairs text-cyan-400 text-[8px]"></i>
-                                    <span>{{ $lat }}, {{ $lng }}</span>
-                                </span>
-                                @if($onu && $onu->distance_m !== null)
-                                    <span class="px-1.5 py-0.5 rounded bg-purple-900/85 backdrop-blur-xs text-purple-200 font-mono text-[9px] shadow-xs flex items-center gap-1">
-                                        <i class="fas fa-route text-amber-400 text-[8px]"></i>
-                                        <span>{{ $onu->distance_m >= 1000 ? number_format($onu->distance_m / 1000, 2) . ' km' : $onu->distance_m . ' m' }}</span>
+                                <!-- Floating GPS & Distance Pill Badge -->
+                                <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-900/85 backdrop-blur-xs text-white font-mono text-[9px] shadow-xs flex items-center gap-1">
+                                        <i class="fas fa-crosshairs text-cyan-400 text-[8px]"></i>
+                                        <span>{{ $lat }}, {{ $lng }}</span>
                                     </span>
-                                @endif
+                                    @if($onu && $onu->distance_m !== null)
+                                        <span class="px-1.5 py-0.5 rounded bg-purple-900/85 backdrop-blur-xs text-purple-200 font-mono text-[9px] shadow-xs flex items-center gap-1">
+                                            <i class="fas fa-route text-amber-400 text-[8px]"></i>
+                                            <span>{{ $onu->distance_m >= 1000 ? number_format($onu->distance_m / 1000, 2) . ' km' : $onu->distance_m . ' m' }}</span>
+                                        </span>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
+                        @else
+                            <div class="w-full py-4 px-2 rounded-md border border-dashed border-slate-200 bg-slate-50/70 text-center space-y-1">
+                                <i class="fas fa-location-crosshairs text-slate-300 text-sm block"></i>
+                                <span class="text-[10.5px] font-medium text-slate-500 block">{{ __('GPS Coordinates Not Configured') }}</span>
+                            </div>
+                        @endif
                     </div>
                 </div>
 

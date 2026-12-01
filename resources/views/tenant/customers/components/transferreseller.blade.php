@@ -1,7 +1,7 @@
 <!-- Transfer to Reseller Modal Component (Natural White Production Grade) -->
 <div x-show="transferModal" 
      x-cloak 
-     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+     class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
      x-transition:enter="transition ease-out duration-200"
      x-transition:enter-start="opacity-0"
      x-transition:enter-end="opacity-100"
@@ -9,7 +9,7 @@
      x-transition:leave-start="opacity-100"
      x-transition:leave-end="opacity-0">
 
-    <div class="bg-white text-slate-800 rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden" 
+    <div class="bg-white text-slate-800 rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none" 
          @click.away="if (!isTransferLoading) transferModal = false"
          x-transition:enter="transition ease-out duration-200 transform"
          x-transition:enter-start="opacity-0 scale-95"
@@ -19,14 +19,14 @@
          x-transition:leave-end="opacity-0 scale-95">
 
         <!-- Natural Soft Header -->
-        <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
+        <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                <div class="w-7 h-7 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
                     <i class="fas fa-exchange-alt"></i>
                 </div>
-                <div>
-                    <h4 class="text-xs font-semibold text-slate-800">{{ __('Transfer Subscriber Affiliation') }}</h4>
-                    <p class="text-[10.5px] text-slate-500 font-normal">
+                <div class="min-w-0 flex-1">
+                    <h4 class="text-xs font-semibold text-slate-800 truncate">{{ __('Transfer Subscriber Affiliation') }}</h4>
+                    <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">
                         {{ __('Subscriber') }}: <span class="font-mono font-bold text-slate-700">{{ $customer->username ?: __('Client') }}</span> &bull; 
                         {{ __('ID') }}: <span class="font-mono text-slate-600">{{ $customer->customer_id ?: 'CUST-' . $customer->id }}</span>
                     </p>
@@ -35,14 +35,14 @@
             <button type="button" 
                     @click="transferModal = false" 
                     :disabled="isTransferLoading"
-                    class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center">
+                    class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center shrink-0 cursor-pointer">
                 <i class="fas fa-times text-xs"></i>
             </button>
         </div>
 
         <!-- Form Body -->
-        <form @submit.prevent="submitTransfer()">
-            <div class="p-4 space-y-3.5 text-xs">
+        <form @submit.prevent="submitTransfer()" class="flex flex-col min-h-0">
+            <div class="p-2.5 sm:p-4 space-y-3 text-xs max-h-[75vh] overflow-y-auto">
 
                 <!-- 1. Current Affiliation Snapshot Card -->
                 <div class="p-3 rounded-xl bg-slate-50/90 border border-slate-200/90 flex items-center justify-between gap-3">
@@ -156,17 +156,17 @@
             </div>
 
             <!-- Footer Buttons -->
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
+            <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
                 <button type="button" 
                         @click="transferModal = false" 
                         :disabled="isTransferLoading"
-                        class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs">
+                        class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md inline-flex items-center justify-center whitespace-nowrap transition shadow-2xs cursor-pointer">
                     {{ __('Cancel') }}
                 </button>
 
                 <button type="submit" 
                         :disabled="isTransferLoading || (transferForm.target_type === 'reseller' && !transferForm.reseller_id)"
-                        class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-medium text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs">
+                        class="h-[34px] bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-medium text-xs px-4 rounded-md transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer">
                     <i class="fas" :class="isTransferLoading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                     <span x-text="isTransferLoading ? {{ json_encode(__('Transferring...'), JSON_UNESCAPED_UNICODE) }} : {{ json_encode(__('Confirm Transfer'), JSON_UNESCAPED_UNICODE) }}"></span>
                 </button>

@@ -1,7 +1,7 @@
 <!-- RX/TX Live Real-time Traffic Graph Modal Component (Natural White Modern Design) -->
 <div x-show="rxtxModal" 
      x-cloak 
-     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+     class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
      x-transition:enter="transition ease-out duration-200"
      x-transition:enter-start="opacity-0"
      x-transition:enter-end="opacity-100"
@@ -9,7 +9,7 @@
      x-transition:leave-start="opacity-100"
      x-transition:leave-end="opacity-0">
 
-    <div class="bg-white text-slate-800 rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden" 
+    <div class="bg-white text-slate-800 rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none" 
          @click.away="closeRxtxModal()"
          x-transition:enter="transition ease-out duration-200 transform"
          x-transition:enter-start="opacity-0 scale-95"
@@ -19,23 +19,23 @@
          x-transition:leave-end="opacity-0 scale-95">
 
         <!-- Natural Soft Header -->
-        <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
+        <div class="bg-slate-50/80 border-b border-slate-200 px-2.5 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                <div class="w-7 h-7 rounded-md bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
                     <i class="fas fa-chart-line"></i>
                 </div>
-                <div>
-                    <h4 class="text-xs font-semibold text-slate-800">{{ __('Real-time Bandwidth Monitor') }}</h4>
-                    <p class="text-[10.5px] text-slate-500 font-normal">
+                <div class="min-w-0 flex-1">
+                    <h4 class="text-xs font-semibold text-slate-800 truncate">{{ __('Real-time Bandwidth Monitor') }}</h4>
+                    <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal truncate">
                         {{ __('User') }}: <span class="font-mono font-bold text-slate-700" x-text="($data.rxtxCustomer && $data.rxtxCustomer.username) ? $data.rxtxCustomer.username : {{ json_encode($customer->username ?? __('PPPoE Client'), JSON_UNESCAPED_UNICODE) }}">{{ $customer->username ?? __('PPPoE Client') }}</span> &bull; 
                         {{ __('ID') }}: <span class="font-mono text-slate-600" x-text="($data.rxtxCustomer && ($data.rxtxCustomer.customer_id || $data.rxtxCustomer.id)) ? ($data.rxtxCustomer.customer_id || ('CUST-' + $data.rxtxCustomer.id)) : '{{ $customer->customer_id ?? ('CUST-' . ($customer->id ?? '')) }}'">{{ $customer->customer_id ?? ('CUST-' . ($customer->id ?? '')) }}</span>
                     </p>
                 </div>
             </div>
             
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <!-- Live Pulse Pill -->
-                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-bold tracking-wider uppercase border"
+                <div class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold tracking-wider uppercase border"
                      :class="traffic.is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'">
                     <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"></span>
                     <span x-text="traffic.is_online ? {{ json_encode(__('Online'), JSON_UNESCAPED_UNICODE) }} : {{ json_encode(__('Offline'), JSON_UNESCAPED_UNICODE) }}"></span>
@@ -43,14 +43,14 @@
 
                 <button type="button" 
                         @click="closeRxtxModal()" 
-                        class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center">
+                        class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
         </div>
 
         <!-- Body & Live Canvas Graph -->
-        <div class="p-4 space-y-3.5">
+        <div class="p-2.5 sm:p-4 space-y-3 overflow-y-auto">
 
             <!-- Chart Surface Container -->
             <div class="relative bg-slate-50/70 rounded-xl border border-slate-200/90 p-3 overflow-hidden">
@@ -125,24 +125,24 @@
             </div>
 
             <!-- Footer Controls -->
-            <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+            <div class="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <button type="button" 
                         @click="togglePolling()" 
-                        class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs"
+                        class="h-[34px] px-3 rounded-md border text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                         :class="isLivePolling ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'">
                     <i class="fas" :class="isLivePolling ? 'fa-pause' : 'fa-play'"></i>
                     <span x-text="isLivePolling ? {{ json_encode(__('Pause Monitor'), JSON_UNESCAPED_UNICODE) }} : {{ json_encode(__('Resume Live'), JSON_UNESCAPED_UNICODE) }}"></span>
                 </button>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 ml-auto">
                     <button type="button" 
                             @click="fetchTrafficPoint()" 
-                            class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs">
+                            class="h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer">
                         <i class="fas fa-arrows-rotate text-[10px]"></i> {{ __('Refresh') }}
                     </button>
                     <button type="button" 
                             @click="closeRxtxModal()" 
-                            class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition">
+                            class="h-[34px] px-3.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs inline-flex items-center justify-center whitespace-nowrap transition cursor-pointer">
                         {{ __('Close') }}
                     </button>
                 </div>
