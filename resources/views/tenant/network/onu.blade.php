@@ -48,60 +48,55 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strict Rules: Icon + Title + Total Count Badge + Actions ONLY) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center font-bold text-sm shadow-xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center font-bold text-xs sm:text-sm shadow-xs flex-shrink-0">
                 <i class="fas fa-satellite-dish"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-slate-900 tracking-tight">{{ __('ONU & Optical Terminals Directory') }}</h2>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 font-mono">
-                    {{ __('Total') }}: {{ number_format($totalOnus) }}
-                </span>
-            </div>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('ONU Directory') }}</h2>
         </div>
 
-        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <!-- Manual OLT & ONU Sync Button -->
             <button type="button" 
                     @click="syncAllOlts()" x-show="canConfigure"
                     :disabled="syncingAll || linkingClients"
-                    class="h-[34px] px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    class="h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60"
                     title="{{ __('Synchronize all live OLT hardware gateways and pull connected ONUs') }}">
                 <i class="fas fa-rotate text-xs" :class="{ 'fa-spin': syncingAll }"></i>
-                <span x-text="syncingAll ? i18n.syncingOlts : i18n.syncFromOlts"></span>
+                <span class="truncate" x-text="syncingAll ? i18n.syncingOlts : i18n.syncFromOlts"></span>
             </button>
 
             <!-- Auto-Link Clients Button -->
             <button type="button" 
                     @click="autoLinkClients()" x-show="canConfigure"
                     :disabled="syncingAll || linkingClients"
-                    class="h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60"
                     title="{{ __('Re-match all ONUs with existing customers via Router MAC, Calling Station ID, and PPPoE user') }}">
                 <i class="fas fa-link text-cyan-600 text-[11px]" :class="{ 'fa-spin': linkingClients }"></i>
-                <span x-text="linkingClients ? i18n.linking : i18n.autoLinkClients"></span>
+                <span class="truncate" x-text="linkingClients ? i18n.linking : i18n.autoLinkClients"></span>
             </button>
 
             <button type="button"
                     @click="toggleAllOffline()" x-show="canDelete"
-                    class="h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-check-double text-rose-500 text-[11px]"></i>
-                <span x-text="allOfflineSelected ? i18n.clearSelection : i18n.selectOffline"></span>
+                <span class="truncate" x-text="allOfflineSelected ? i18n.clearSelection : i18n.selectOffline"></span>
             </button>
 
             <button type="button"
                     @click="confirmBulkDelete()" x-show="canDelete && selectedIds.length"
-                    class="h-[34px] px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-trash-can text-[11px]"></i>
-                <span x-text="i18n.deleteSelected + ' (' + selectedIds.length + ')'" ></span>
+                <span class="truncate" x-text="i18n.deleteSelected + ' (' + selectedIds.length + ')'" ></span>
             </button>
 
             <!-- Link to OLT Gateways -->
             <a href="{{ route('tenant.network.olt') }}" 
-               class="h-[34px] px-3.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-network-wired text-slate-500 text-xs"></i>
-                <span>{{ __('View OLT Gateways') }}</span>
+                <span class="truncate">{{ __('OLT Gateways') }}</span>
             </a>
         </div>
     </div>
@@ -329,7 +324,7 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strictly .saas-table Standard) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-xs">
         <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <span class="font-normal text-slate-700 text-xs flex items-center gap-1.5">
                 <i class="fas fa-list text-slate-400 text-xs"></i>
@@ -340,7 +335,7 @@
             </span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

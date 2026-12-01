@@ -38,46 +38,41 @@
         <span x-text="toast.message"></span>
     </div>
 
-    {{-- 1. Top Header Bar (Strict AGENTS.md Rule 2.A: Icon + Title + Count Badge + Action Buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-sm shadow-2xs shrink-0">
+    {{-- 1. Top Header Bar (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs shrink-0">
                 <i class="fas fa-network-wired"></i>
             </div>
-            <div class="flex items-center gap-2 min-w-0">
-                <h1 class="text-sm font-bold text-slate-900 tracking-tight whitespace-nowrap">{{ __('Network Topology & GIS Map') }}</h1>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                    {{ __(':count Nodes', ['count' => $totalRouters + $totalOlts]) }}
-                </span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Network Topology') }}</h1>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 shrink-0">
             {{-- Refresh Button --}}
             <button type="button" 
                     @click="refreshData()" 
-                    class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs">
+                    class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shadow-2xs">
                 <i class="fas fa-arrows-rotate text-[11px]" :class="{'fa-spin text-cyan-600': isRefreshing}"></i>
-                <span>{{ __('Refresh') }}</span>
+                <span class="truncate">{{ __('Refresh') }}</span>
             </button>
 
             {{-- Quick Links to Modules --}}
             <a href="{{ route('tenant.network.mikrotik') }}" 
-               class="h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5">
+               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-server text-blue-600 text-[10px]"></i>
-                <span class="hidden md:inline">{{ __('Routers') }}</span>
+                <span class="truncate">{{ __('Routers') }}</span>
             </a>
 
             <a href="{{ route('tenant.network.olt') }}" 
-               class="h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5">
+               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-ethernet text-purple-600 text-[10px]"></i>
-                <span class="hidden md:inline">{{ __('OLTs') }}</span>
+                <span class="truncate">{{ __('OLTs') }}</span>
             </a>
 
             <a href="{{ route('tenant.network.onu') }}" 
-               class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-users text-white text-[10px]"></i>
-                <span>{{ __('ONUs') }}</span>
+                <span class="truncate">{{ __('ONUs') }}</span>
             </a>
         </div>
     </div>
@@ -194,7 +189,7 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. View 1: Interactive Hierarchical Topology Tree Graph --}}
-    <div x-show="activeTab === 'tree'" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden relative">
+    <div x-show="activeTab === 'tree'" class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden relative">
         {{-- Topology Header & Legend Bar --}}
         <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 min-w-0">
@@ -334,14 +329,14 @@
     {{-- 5. View 2: Master Compact Table (.saas-table Strict AGENTS.md Rule 2.D) --}}
     <div x-show="activeTab === 'inventory'" 
          x-cloak 
-         class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+         class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
         
         <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">{{ __('Network Devices & Optical Status Inventory') }}</h3>
             <span class="text-[11px] text-slate-500 font-normal">{{ __('Active inventory: :count Nodes', ['count' => count($routers) + count($olts)]) }}</span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table w-full">
                 <thead>
                     <tr>

@@ -67,51 +67,43 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strictly Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shadow-2xs flex-shrink-0">
                 <i class="fas fa-server"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h1 class="text-xs font-bold text-slate-800 tracking-tight">{{ __('MikroTik Gateways & Routers') }}</h1>
-                <!-- Plan Quota Badge -->
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border {{ $isQuotaReached ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-purple-50 text-purple-700 border-purple-200' }}"
-                      title="{{ __('Router quota allowed in your ISP plan') }}">
-                    <i class="fas fa-layer-group text-[9px]"></i>
-                    <span>{{ __('Plan') }}: {{ $plan->name ?? __('Standard') }} ({{ $totalRouters }}/{{ $mikrotikQuota > 0 ? $mikrotikQuota : '∞' }})</span>
-                </span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('MikroTik Routers') }}</h1>
         </div>
 
-        <div class="hidden sm:flex items-center gap-1.5 flex-wrap">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
             @if(Route::has('tenant.network.map'))
                 <a href="{{ route('tenant.network.map') }}" 
-                   class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer">
+                   class="h-[32px] sm:h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-[11px] sm:text-xs font-medium transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-project-diagram text-indigo-600 text-[11px]"></i>
-                    <span>{{ __('Topology Map') }}</span>
+                    <span class="truncate">{{ __('Topology Map') }}</span>
                 </a>
             @endif
 
             <button type="button" 
                     @click="openGlobalScriptModal()"
-                    class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer"
+                    class="h-[32px] sm:h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-[11px] sm:text-xs font-medium transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                     title="{{ __('Generate FreeRADIUS client script') }}">
                 <i class="fas fa-terminal text-slate-600 text-[11px]"></i>
-                <span>{{ __('RADIUS Script') }}</span>
+                <span class="truncate">{{ __('RADIUS Script') }}</span>
             </button>
 
             <!-- Separate Create Pages for FreeRADIUS and API -->
             <a href="{{ route('tenant.network.mikrotik.create', ['mode' => 'radius']) }}" 
-               class="h-[34px] px-3 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-emerald-600 hover:bg-emerald-700' }}">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-emerald-600 hover:bg-emerald-700' }}">
                 <i class="fas fa-shield-halved text-[10px]"></i>
-                <span>{{ __('+ FreeRADIUS Router') }}</span>
+                <span class="truncate">{{ __('FreeRADIUS Router') }}</span>
             </a>
 
             <a href="{{ route('tenant.network.mikrotik.create', ['mode' => 'api']) }}" 
-               class="h-[34px] px-3 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
                 <i class="fas fa-code text-[10px]"></i>
-                <span>{{ __('+ API Router') }}</span>
+                <span class="truncate">{{ __('API Router') }}</span>
             </a>
         </div>
     </div>
@@ -276,8 +268,8 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strict Minimal Core Columns - AGENTS.md Rule 2.D) -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

@@ -41,36 +41,28 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strict Rules: Icon + Title + Actions ONLY - No Subtitle) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center font-bold text-sm shadow-xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center font-bold text-xs sm:text-sm shadow-xs flex-shrink-0">
                 <i class="fas fa-network-wired"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-slate-900 tracking-tight">{{ __('OLT Gateways & Optical Terminals') }}</h2>
-                <!-- Plan Quota Badge -->
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border {{ $isQuotaReached ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-cyan-50 text-cyan-700 border-cyan-200' }}"
-                      title="{{ __('OLT quota allowed in your ISP plan') }}">
-                    <i class="fas fa-layer-group text-[9px]"></i>
-                    <span>{{ __('Plan') }}: {{ $plan->name ?? __('Standard') }} ({{ $totalOlts }}/{{ $oltQuota > 0 ? $oltQuota : '∞' }})</span>
-                </span>
-            </div>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('OLT Gateways') }}</h2>
         </div>
 
-        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <!-- Link to All Client ONUs -->
             <a href="{{ route('tenant.network.onu') }}" 
-               class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-satellite-dish text-slate-400 text-xs"></i>
-                <span>{{ __('Client ONUs') }}</span>
+                <span class="truncate">{{ __('Client ONUs') }}</span>
             </a>
 
             <!-- Add OLT Button (Dedicated Create Page) -->
             <a href="{{ route('tenant.network.olt.create') }}" 
-               class="h-[34px] px-3.5 rounded-lg text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 rounded-lg text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
                 <i class="fas fa-plus text-[10px]"></i>
-                <span>{{ __('Add OLT Device') }}</span>
+                <span class="truncate">{{ __('Add OLT Device') }}</span>
             </a>
         </div>
     </div>
@@ -202,7 +194,7 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strictly .saas-table Standard) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-xs">
         <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <span class="font-normal text-slate-700 text-xs flex items-center gap-1.5">
                 <i class="fas fa-list text-slate-400 text-xs"></i>
@@ -213,7 +205,7 @@
             </span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

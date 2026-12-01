@@ -46,43 +46,40 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strictly Icon + Title + Actions ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center text-xs shadow-2xs flex-shrink-0">
                 <i class="fas fa-shield-alt"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h1 class="text-xs font-bold text-slate-800 tracking-tight">{{ __('NAS & RADIUS Clients') }}</h1>
-                <span class="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-full font-mono">{{ number_format($nasList->total()) }}</span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('NAS & RADIUS Clients') }}</h1>
         </div>
 
-        <div class="hidden sm:flex items-center gap-1.5 flex-wrap">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5">
             @if(auth()->user()->hasPermission('network.radius_export'))
                 <a href="{{ route('tenant.network.nas.config') }}"
-                   class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/90 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5 cursor-pointer"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/90 rounded-lg text-[11px] sm:text-xs font-medium transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                    title="{{ __('Download FreeRADIUS clients.conf') }}">
                     <i class="fas fa-file-arrow-down text-violet-600 text-[11px]"></i>
-                    <span>{{ __('clients.conf') }}</span>
+                    <span class="truncate">{{ __('clients.conf') }}</span>
                 </a>
             @endif
 
             @if(auth()->user()->hasPermission('network.routers'))
                 <a href="{{ route('tenant.network.mikrotik') }}"
-                   class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition inline-flex items-center gap-1 cursor-pointer"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-[11px] sm:text-xs font-medium transition flex sm:inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                    title="{{ __('MikroTik Routers') }}">
                     <i class="fas fa-server text-cyan-600 text-[11px]"></i>
-                    <span>{{ __('Routers') }}</span>
+                    <span class="truncate">{{ __('Routers') }}</span>
                 </a>
             @endif
 
             @if($radiusAllowed && auth()->user()->hasPermission('network.configure'))
                 <!-- Dedicated Add Page -->
                 <a href="{{ route('tenant.network.nas.create') }}"
-                   class="h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-plus text-[10px]"></i>
-                    <span>{{ __('+ Add NAS Gateway') }}</span>
+                    <span class="truncate">{{ __('Add NAS') }}</span>
                 </a>
             @endif
         </div>
@@ -225,8 +222,8 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strict Minimal Core Columns - AGENTS.md Rule 2.D) -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto" @scroll.passive="activeMenuNas = null">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto" @scroll.passive="activeMenuNas = null">
             <table class="saas-table">
                 <thead>
                     <tr>

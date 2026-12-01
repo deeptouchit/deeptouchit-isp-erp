@@ -37,17 +37,17 @@
     </div>
 
     {{-- ── 1. Page Header ─────────────────────────────────────────────────── --}}
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-cyan-100 flex items-center justify-center flex-shrink-0">
                 <i class="fas fa-sliders-h text-cyan-700 text-sm"></i>
             </div>
             <div>
                 <h1 class="text-sm font-semibold text-slate-800 leading-tight">{{ __('Simple Queues') }}</h1>
-                <p class="text-xs text-slate-400">{{ __('MikroTik bandwidth queue management') }}</p>
+                
             </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <button @click="openImportModal()"
                     class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
                 <i class="fas fa-cloud-download-alt text-slate-400 text-xs"></i>
@@ -96,7 +96,7 @@
         <x-slot:primary>
             <div class="relative flex-1 min-w-[180px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
-                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search queues') }}" placeholder="{{ __('Search name, target, comment�') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search queues') }}" placeholder="{{ __('Search name, target, comment�') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
                 <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="{{ __('Clear search') }}">
                     <i class="fas fa-xmark text-xs"></i>
                 </button>
@@ -136,8 +136,7 @@
     </x-owner.filter-toolbar>
 
     {{-- ── 4. Table ──────────────────────────────────────────────────────── --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden"><div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

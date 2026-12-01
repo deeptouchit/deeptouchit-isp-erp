@@ -40,41 +40,36 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Icon + Title + Total Count Badge + Actions ONLY) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center font-bold text-sm shadow-xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center font-bold text-xs sm:text-sm shadow-xs flex-shrink-0">
                 <i class="fas fa-boxes-stacked"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-slate-900 tracking-tight">{{ __('Internet Packages & Bandwidth Plans') }}</h2>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 font-mono">
-                    {{ __('Total') }}: {{ number_format($totalPackages) }}
-                </span>
-            </div>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Internet Packages') }}</h2>
         </div>
 
-        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <!-- Import from MikroTik Button -->
             <button type="button" 
                     @click="showImportModal = true"
-                    class="h-[34px] px-3 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-cloud-arrow-down text-purple-600 text-[11px]"></i>
-                <span>{{ __('Import from MikroTik') }}</span>
+                <span class="truncate">{{ __('Import MikroTik') }}</span>
             </button>
 
             <!-- Routers Fleet Button -->
             <a href="{{ route('tenant.network.mikrotik') }}"
-               class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-server text-slate-500 text-[11px]"></i>
-                <span>{{ __('MikroTik Routers') }}</span>
+                <span class="truncate">{{ __('Routers') }}</span>
             </a>
 
             <!-- Add Package Button -->
             <a href="{{ route('tenant.network.packages.create') }}"
-               class="h-[34px] px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[10px]"></i>
-                <span>{{ __('Add Package') }}</span>
+                <span class="truncate">{{ __('Add Package') }}</span>
             </a>
         </div>
     </div>
@@ -204,7 +199,7 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strictly .saas-table Standard) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-xs">
         
         <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <span class="font-normal text-slate-700 text-xs flex items-center gap-1.5">
@@ -216,7 +211,7 @@
             </span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
