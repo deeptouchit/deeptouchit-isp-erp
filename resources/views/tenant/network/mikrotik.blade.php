@@ -84,7 +84,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="hidden sm:flex items-center gap-1.5 flex-wrap">
             @if(Route::has('tenant.network.map'))
                 <a href="{{ route('tenant.network.map') }}" 
                    class="h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-medium transition flex items-center gap-1 cursor-pointer">
