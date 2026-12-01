@@ -58,7 +58,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
             <!-- Link to All Client ONUs -->
             <a href="{{ route('tenant.network.onu') }}" 
                class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
