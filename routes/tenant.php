@@ -70,6 +70,8 @@ Route::middleware(['web'])->group(function () {
 
     // 1. Guest Authentication Routes
     Route::middleware('guest')->group(function () {
+        Route::get('/reseller-portal/setup/{user}', [ResellerDirectoryController::class, 'showPortalSetup'])->middleware(['signed', 'throttle:10,1'])->name('tenant.resellers.portal.setup');
+        Route::post('/reseller-portal/setup/{user}', [ResellerDirectoryController::class, 'completePortalSetup'])->middleware(['signed', 'throttle:10,1']);
         Route::get('/admin/login', [TenantAuthController::class, 'showLoginForm'])->name('tenant.login');
         Route::post('/admin/login', [TenantAuthController::class, 'login'])->name('tenant.login.submit');
         Route::get('/t/{slug}/login', [TenantAuthController::class, 'showLoginForm'])->name('tenant.slug.login');
@@ -200,65 +202,66 @@ Route::middleware(['web'])->group(function () {
         });
 
         // Reseller Network Management (Prefix: admin/resellers)
-        Route::prefix('admin/resellers')->name('tenant.resellers.')->middleware('permission:resellers.view,resellers.create,resellers.edit,resellers.wallet')->group(function () {
+        Route::prefix('admin/resellers')->name('tenant.resellers.')->group(function () {
             // 2. Subscriptions & Billing (Panel Licenses & Renewals)
-            Route::get('/subscriptions', [ResellerSubscriptionController::class, 'index'])->name('subscriptions');
-            Route::post('/subscriptions/renew', [ResellerSubscriptionController::class, 'renew'])->name('subscriptions.renew');
-            Route::post('/subscriptions/generate-bills', [ResellerSubscriptionController::class, 'generateMonthlyBills'])->name('subscriptions.generate-bills');
-            Route::post('/subscriptions/update-charge', [ResellerSubscriptionController::class, 'updatePanelCharge'])->name('subscriptions.update-charge');
-            Route::post('/subscriptions/{id}/toggle-status', [ResellerSubscriptionController::class, 'togglePanelStatus'])->whereNumber('id')->name('subscriptions.toggle-status');
+            Route::get('/subscriptions', [ResellerSubscriptionController::class, 'index'])->middleware('permission:resellers.view')->name('subscriptions');
+            Route::post('/subscriptions/renew', [ResellerSubscriptionController::class, 'renew'])->middleware('permission:resellers.billing')->name('subscriptions.renew');
+            Route::post('/subscriptions/generate-bills', [ResellerSubscriptionController::class, 'generateMonthlyBills'])->middleware('permission:resellers.billing')->name('subscriptions.generate-bills');
+            Route::post('/subscriptions/update-charge', [ResellerSubscriptionController::class, 'updatePanelCharge'])->middleware('permission:resellers.billing')->name('subscriptions.update-charge');
+            Route::post('/subscriptions/{id}/toggle-status', [ResellerSubscriptionController::class, 'togglePanelStatus'])->whereNumber('id')->middleware('permission:resellers.billing')->name('subscriptions.toggle-status');
 
             // 3. Invoices & Receipts (Subscription & Bandwidth Invoices)
-            Route::get('/invoices', [ResellerInvoiceController::class, 'index'])->name('invoices');
-            Route::post('/invoices/{id}/pay', [ResellerInvoiceController::class, 'recordPayment'])->whereNumber('id')->name('invoices.pay');
-            Route::delete('/invoices/{id}', [ResellerInvoiceController::class, 'destroy'])->whereNumber('id')->name('invoices.destroy');
+            Route::get('/invoices', [ResellerInvoiceController::class, 'index'])->middleware('permission:resellers.view')->name('invoices');
+            Route::post('/invoices/{id}/pay', [ResellerInvoiceController::class, 'recordPayment'])->whereNumber('id')->middleware('permission:resellers.billing')->name('invoices.pay');
+            Route::delete('/invoices/{id}', [ResellerInvoiceController::class, 'destroy'])->whereNumber('id')->middleware('permission:resellers.billing')->name('invoices.destroy');
 
             // 4. Wallets & Balances (Prepaid Balances, Credit Limits & Overdrafts)
-            Route::get('/wallets', [ResellerWalletController::class, 'index'])->name('wallets');
-            Route::post('/wallets/adjust', [ResellerWalletController::class, 'adjustBalance'])->name('wallets.adjust');
-            Route::post('/wallets/credit-limit', [ResellerWalletController::class, 'updateCreditLimit'])->name('wallets.credit-limit');
+            Route::get('/wallets', [ResellerWalletController::class, 'index'])->middleware('permission:resellers.view')->name('wallets');
+            Route::post('/wallets/adjust', [ResellerWalletController::class, 'adjustBalance'])->middleware('permission:resellers.wallet')->name('wallets.adjust');
+            Route::post('/wallets/credit-limit', [ResellerWalletController::class, 'updateCreditLimit'])->middleware('permission:resellers.wallet')->name('wallets.credit-limit');
 
             // 5. Recharge & Adjustment Ledger (Audit Logs & Transaction Vouchers)
-            Route::get('/ledger', [ResellerLedgerController::class, 'index'])->name('ledger');
+            Route::get('/ledger', [ResellerLedgerController::class, 'index'])->middleware('permission:resellers.view')->name('ledger');
 
             // 6. Recharge History & Payment Requests (Online PGW, Bank & Cash Top-ups)
-            Route::get('/recharge', [ResellerRechargeController::class, 'index'])->name('recharge');
-            Route::post('/recharge', [ResellerRechargeController::class, 'store'])->name('recharge.store');
+            Route::get('/recharge', [ResellerRechargeController::class, 'index'])->middleware('permission:resellers.view')->name('recharge');
+            Route::post('/recharge', [ResellerRechargeController::class, 'store'])->middleware('permission:resellers.wallet')->name('recharge.store');
             Route::post('/recharge/{id}/approve', [ResellerRechargeController::class, 'approve'])->whereNumber('id')->middleware('permission:resellers.wallet')->name('recharge.approve');
             Route::post('/recharge/{id}/reject', [ResellerRechargeController::class, 'reject'])->whereNumber('id')->middleware('permission:resellers.wallet')->name('recharge.reject');
-            Route::get('/recharge/{id}/receipt', [ResellerRechargeController::class, 'receipt'])->whereNumber('id')->name('recharge.receipt');
+            Route::get('/recharge/{id}/receipt', [ResellerRechargeController::class, 'receipt'])->whereNumber('id')->middleware('permission:resellers.view')->name('recharge.receipt');
 
             // 7. Bandwidth Allocation & Wholesale MRTG (Committed CIR, Burstable MIR, VLAN & Router Simple Queues)
-            Route::get('/bandwidth', [ResellerBandwidthController::class, 'index'])->name('bandwidth');
-            Route::get('/capacity', [ResellerBandwidthController::class, 'capacity'])->name('capacity');
-            Route::post('/bandwidth', [ResellerBandwidthController::class, 'saveAllocation'])->name('bandwidth.save');
-            Route::post('/bandwidth/{id}/sync', [ResellerBandwidthController::class, 'syncMikrotik'])->whereNumber('id')->name('bandwidth.sync');
-            Route::post('/bandwidth/{id}/toggle-status', [ResellerBandwidthController::class, 'toggleStatus'])->whereNumber('id')->name('bandwidth.toggle-status');
-            Route::delete('/bandwidth/{id}', [ResellerBandwidthController::class, 'deleteAllocation'])->whereNumber('id')->name('bandwidth.delete');
-            Route::post('/bandwidth/generate-bills', [ResellerBandwidthController::class, 'generateMonthlyBills'])->name('bandwidth.generate-bills');
-            Route::get('/bandwidth/invoices/{id}', [ResellerBandwidthController::class, 'showInvoice'])->whereNumber('id')->name('bandwidth.invoice.show');
-            Route::post('/bandwidth/invoices/{id}/pay', [ResellerBandwidthController::class, 'collectPayment'])->whereNumber('id')->name('bandwidth.invoice.pay');
-            Route::get('/bandwidth/invoices/{id}/receipt', [ResellerBandwidthController::class, 'printReceipt'])->whereNumber('id')->name('bandwidth.invoice.receipt');
+            Route::get('/bandwidth', [ResellerBandwidthController::class, 'index'])->middleware('permission:resellers.view')->name('bandwidth');
+            Route::get('/capacity', [ResellerBandwidthController::class, 'capacity'])->middleware('permission:resellers.view')->name('capacity');
+            Route::post('/bandwidth', [ResellerBandwidthController::class, 'saveAllocation'])->middleware('permission:resellers.bandwidth')->name('bandwidth.save');
+            Route::post('/bandwidth/{id}/sync', [ResellerBandwidthController::class, 'syncMikrotik'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth.sync');
+            Route::post('/bandwidth/{id}/toggle-status', [ResellerBandwidthController::class, 'toggleStatus'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth.toggle-status');
+            Route::delete('/bandwidth/{id}', [ResellerBandwidthController::class, 'deleteAllocation'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth.delete');
+            Route::post('/bandwidth/generate-bills', [ResellerBandwidthController::class, 'generateMonthlyBills'])->middleware('permission:resellers.billing')->name('bandwidth.generate-bills');
+            Route::get('/bandwidth/invoices/{id}', [ResellerBandwidthController::class, 'showInvoice'])->whereNumber('id')->middleware('permission:resellers.view')->name('bandwidth.invoice.show');
+            Route::post('/bandwidth/invoices/{id}/pay', [ResellerBandwidthController::class, 'collectPayment'])->whereNumber('id')->middleware('permission:resellers.billing')->name('bandwidth.invoice.pay');
+            Route::get('/bandwidth/invoices/{id}/receipt', [ResellerBandwidthController::class, 'printReceipt'])->whereNumber('id')->middleware('permission:resellers.view')->name('bandwidth.invoice.receipt');
 
             // 7b. Wholesale Bandwidth Rate Plans / Tariff Cards
-            Route::get('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'index'])->name('bandwidth-plans');
-            Route::post('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'store'])->name('bandwidth-plans.store');
-            Route::post('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'update'])->whereNumber('id')->name('bandwidth-plans.update');
-            Route::post('/bandwidth-plans/{id}/toggle-status', [ResellerBandwidthPlanController::class, 'toggleStatus'])->whereNumber('id')->name('bandwidth-plans.toggle-status');
-            Route::delete('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'destroy'])->whereNumber('id')->name('bandwidth-plans.destroy');
+            Route::get('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'index'])->middleware('permission:resellers.view')->name('bandwidth-plans');
+            Route::post('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'store'])->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.store');
+            Route::post('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'update'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.update');
+            Route::post('/bandwidth-plans/{id}/toggle-status', [ResellerBandwidthPlanController::class, 'toggleStatus'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.toggle-status');
+            Route::delete('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'destroy'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.destroy');
 
             // 1. Reseller Directory & Onboarding (All Resellers List, Contact Details & Profiles)
-            Route::get('/', [ResellerDirectoryController::class, 'index'])->name('index');
-            Route::get('/import', [ResellerDirectoryController::class, 'importView'])->name('import');
-            Route::post('/import', [ResellerDirectoryController::class, 'importProcess'])->name('import.process');
-            Route::get('/import-template', [ResellerDirectoryController::class, 'downloadSampleTemplate'])->name('import-template');
-            Route::post('/', [ResellerDirectoryController::class, 'store'])->name('store');
-            Route::get('/{reseller}', [ResellerDirectoryController::class, 'show'])->whereNumber('reseller')->name('show');
-            Route::put('/{reseller}', [ResellerDirectoryController::class, 'update'])->whereNumber('reseller')->name('update');
-            Route::delete('/{reseller}', [ResellerDirectoryController::class, 'destroy'])->whereNumber('reseller')->name('destroy');
-            Route::post('/{reseller}/toggle-status', [ResellerDirectoryController::class, 'toggleStatus'])->whereNumber('reseller')->name('toggle-status');
-            Route::post('/{reseller}/adjust-wallet', [ResellerDirectoryController::class, 'adjustWallet'])->whereNumber('reseller')->name('adjust-wallet');
-            Route::post('/{reseller}/portal-login', [ResellerDirectoryController::class, 'portalLogin'])->whereNumber('reseller')->name('portal-login');
+            Route::get('/', [ResellerDirectoryController::class, 'index'])->middleware('permission:resellers.view')->name('index');
+            Route::get('/import', [ResellerDirectoryController::class, 'importView'])->middleware('permission:resellers.create')->name('import');
+            Route::post('/import', [ResellerDirectoryController::class, 'importProcess'])->middleware('permission:resellers.create')->name('import.process');
+            Route::get('/import-template', [ResellerDirectoryController::class, 'downloadSampleTemplate'])->middleware('permission:resellers.create')->name('import-template');
+            Route::post('/', [ResellerDirectoryController::class, 'store'])->middleware('permission:resellers.create')->name('store');
+            Route::get('/{reseller}', [ResellerDirectoryController::class, 'show'])->whereNumber('reseller')->middleware('permission:resellers.view')->name('show');
+            Route::put('/{reseller}', [ResellerDirectoryController::class, 'update'])->whereNumber('reseller')->middleware('permission:resellers.edit')->name('update');
+            Route::delete('/{reseller}', [ResellerDirectoryController::class, 'destroy'])->whereNumber('reseller')->middleware('permission:resellers.delete')->name('destroy');
+            Route::post('/{reseller}/toggle-status', [ResellerDirectoryController::class, 'toggleStatus'])->whereNumber('reseller')->middleware('permission:resellers.edit')->name('toggle-status');
+            Route::post('/{reseller}/adjust-wallet', [ResellerDirectoryController::class, 'adjustWallet'])->whereNumber('reseller')->middleware('permission:resellers.wallet')->name('adjust-wallet');
+            Route::post('/{reseller}/portal-login', [ResellerDirectoryController::class, 'portalLogin'])->whereNumber('reseller')->middleware('permission:resellers.portal')->name('portal-login');
+            Route::post('/{reseller}/portal-invitation', [ResellerDirectoryController::class, 'portalInvitation'])->whereNumber('reseller')->middleware(['permission:resellers.portal', 'throttle:6,1'])->name('portal-invitation');
         });
 
         // 10. System Users & Login Accounts (Prefix: admin/users)
