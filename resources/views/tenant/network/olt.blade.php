@@ -147,140 +147,59 @@
     </div>
 
     <!-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System) -->
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        
-        <form action="{{ route('tenant.network.olt') }}" method="GET" class="space-y-2.5">
-            <!-- Tier 1: Primary Filter Bar (Uniform h-[34px]) -->
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                <!-- Intelligent Live Search Box -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none transition-colors duration-150"
-                          :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'">
-                        <i class="fas fa-search text-xs"></i>
-                    </span>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           placeholder="{{ __('Search OLT name, IP, model, vendor...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            class="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-rose-500 transition cursor-pointer"
-                            title="{{ __('Clear Search') }}">
-                        <i class="fas fa-times-circle text-xs"></i>
-                    </button>
-                </div>
-
-                <!-- Primary Dropdown: Router Filter -->
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="router_id" 
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Parent Routers') }}</option>
-                        @foreach($routers as $r)
-                            <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>
-                                {{ $r->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Primary Dropdown: Status Filter -->
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="status" 
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Statuses') }}</option>
-                        <option value="online" {{ request('status') === 'online' ? 'selected' : '' }}>{{ __('Online') }}</option>
-                        <option value="offline" {{ request('status') === 'offline' ? 'selected' : '' }}>{{ __('Offline') }}</option>
-                    </select>
-                </div>
-
-                <!-- Pagination Limit Selector -->
-                <div class="w-full md:w-28 flex-shrink-0">
-                    <select name="per_page" 
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-mono">
-                        <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                        <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                        <option value="30" {{ request('per_page', 20) == 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
-                        <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                        <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                    </select>
-                </div>
-
-                <!-- More Filters Toggle Button -->
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters"
-                        :aria-expanded="showMoreFilters.toString()"
-                        aria-controls="oltMoreFiltersDrawer"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
-                        :class="showMoreFilters ? 'bg-cyan-50 text-cyan-700 border-cyan-200' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'">
-                    <i class="fas fa-sliders text-[10px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform duration-150" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.network.olt')"
+        :reset-url="route('tenant.network.olt')"
+        form-id="olt-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none transition-colors duration-150" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'">
+                    <i class="fas fa-search text-xs"></i>
+                </span>
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search OLTs') }}" placeholder="{{ __('Search OLT name, IP, model, vendor...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-rose-500 transition cursor-pointer" title="{{ __('Clear Search') }}">
+                    <i class="fas fa-times-circle text-xs"></i>
                 </button>
-
-                <!-- Strict Filter & Reset Buttons (Filter First, Reset Second) -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] py-0 px-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.network.olt') }}" 
-                       class="h-[34px] py-0 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            <!-- Tier 2: Secondary Filter Drawer -->
-            <div id="oltMoreFiltersDrawer"
-                 x-show="showMoreFilters"
-                 x-cloak 
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                
-                <!-- Vendor Filter -->
-                <div class="w-full sm:w-56">
-                    <select name="vendor" 
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Hardware Vendors') }}</option>
-                        <option value="EPON OLT" {{ request('vendor') === 'EPON OLT' ? 'selected' : '' }}>EPON OLT</option>
-                        <option value="VSOL" {{ request('vendor') === 'VSOL' ? 'selected' : '' }}>VSOL</option>
-                        <option value="BDCOM" {{ request('vendor') === 'BDCOM' ? 'selected' : '' }}>BDCOM</option>
-                        <option value="HSGQ" {{ request('vendor') === 'HSGQ' ? 'selected' : '' }}>HSGQ</option>
-                        <option value="Huawei" {{ request('vendor') === 'Huawei' ? 'selected' : '' }}>Huawei</option>
-                        <option value="ZTE" {{ request('vendor') === 'ZTE' ? 'selected' : '' }}>ZTE</option>
-                        <option value="Core Link" {{ request('vendor') === 'Core Link' ? 'selected' : '' }}>Core Link</option>
-                    </select>
-                </div>
-
-                <!-- Connection Type Filter -->
-                <div class="w-full sm:w-44">
-                    <select name="connection_type" 
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Protocol Types') }}</option>
-                        <option value="web_api" {{ request('connection_type') === 'web_api' ? 'selected' : '' }}>{{ __('Web API') }}</option>
-                        <option value="snmp" {{ request('connection_type') === 'snmp' ? 'selected' : '' }}>{{ __('SNMP') }}</option>
-                        <option value="telnet" {{ request('connection_type') === 'telnet' ? 'selected' : '' }}>{{ __('Telnet / CLI') }}</option>
-                        <option value="hybrid" {{ request('connection_type') === 'hybrid' ? 'selected' : '' }}>{{ __('Hybrid') }}</option>
-                    </select>
-                </div>
+            <div class="w-full md:w-44 flex-shrink-0">
+                <select name="router_id" aria-label="{{ __('Filter by Parent Router') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Parent Routers') }}</option>
+                    @foreach($routers as $r)
+                        <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>{{ $r->name }}</option>
+                    @endforeach
+                </select>
             </div>
-        </form>
-    </div>
+            <div class="w-full md:w-36 flex-shrink-0">
+                <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Statuses') }}</option>
+                    <option value="online" {{ request('status') === 'online' ? 'selected' : '' }}>{{ __('Online') }}</option>
+                    <option value="offline" {{ request('status') === 'offline' ? 'selected' : '' }}>{{ __('Offline') }}</option>
+                </select>
+            </div>
+            <div class="w-full md:w-28 flex-shrink-0">
+                <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-mono">
+                    <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                    <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                    <option value="30" {{ request('per_page', 20) == 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
+                    <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                    <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                </select>
+            </div>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <div class="w-full sm:w-44 flex-shrink-0">
+                <select name="vendor" aria-label="{{ __('Filter by Vendor') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Vendors') }}</option>
+                    @foreach($vendors ?? ['BDCOM','CDATA','VSOL','HSGQ','HUAWEI','ZTE'] as $v)
+                        <option value="{{ $v }}" {{ request('vendor') === $v ? 'selected' : '' }}>{{ $v }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strictly .saas-table Standard) -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
