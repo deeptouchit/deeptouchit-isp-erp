@@ -51,40 +51,40 @@
 
 <div class="space-y-3" x-data="billingDashboard()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. Top Header Bar (Icon + Title + Action Buttons ONLY - Zero Subtitle) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
+    {{-- 1. Top Header Bar (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shadow-2xs flex-shrink-0">
                 <i class="fas fa-file-invoice-dollar"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">{{ __('Plan Overview & Subscription') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Plan & Subscription') }}</h1>
         </div>
-        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             @if($currentInvoice)
                 <a href="{{ route('tenant.billing.invoice.show', $currentInvoice) }}"
-                   class="h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                   class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-credit-card text-xs"></i>
-                    <span>{{ __('Pay Due') }} (@currency($currentInvoice->due_amount ?: $currentInvoice->amount))</span>
+                    <span class="truncate">{{ __('Pay Due') }} (@currency($currentInvoice->due_amount ?: $currentInvoice->amount))</span>
                 </a>
             @endif
 
             <a href="{{ route('tenant.billing.invoices') }}"
-               class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-file-invoice text-cyan-600 text-xs"></i>
-                <span>{{ __('Invoices') }}</span>
+                <span class="truncate">{{ __('Invoices') }}</span>
             </a>
 
             <a href="{{ route('tenant.billing.payments') }}"
-               class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-receipt text-emerald-600 text-xs"></i>
-                <span>{{ __('Payment History') }}</span>
+                <span class="truncate">{{ __('Payment History') }}</span>
             </a>
 
             <button type="button"
                     @click="showUpgradeModal = true"
-                    class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-arrow-up-right-dots text-xs"></i>
-                <span>{{ __('Upgrade Plan') }}</span>
+                <span class="truncate">{{ __('Upgrade Plan') }}</span>
             </button>
         </div>
     </div>
@@ -190,7 +190,7 @@
     @endif
 
     {{-- 3. ISP Resource Quota & Live Utilization --}}
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+    <div class="bg-white p-4 rounded-md border border-slate-200 shadow-xs space-y-3">
         <div class="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-2.5 gap-2">
             <div class="flex min-w-0 items-center gap-2">
                 <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
@@ -265,7 +265,7 @@
     {{-- 4. Recent Invoices & Payment Transactions Tables (Strict AGENTS.md .saas-table Alignment) --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {{-- Table A: Recent Subscription Invoices --}}
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden flex flex-col">
             <div class="p-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div class="flex items-center gap-2">
                     <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
@@ -279,7 +279,7 @@
                 </a>
             </div>
 
-            <div class="overflow-x-auto flex-1">
+            <div class="m-[3px] overflow-x-auto flex-1">
                 <table class="saas-table">
                     <thead>
                         <tr>
@@ -331,7 +331,7 @@
         </div>
 
         {{-- Table B: Recent Payment Transactions --}}
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden flex flex-col">
             <div class="p-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div class="flex items-center gap-2">
                     <div class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs flex-shrink-0">
@@ -345,7 +345,7 @@
                 </a>
             </div>
 
-            <div class="overflow-x-auto flex-1">
+            <div class="m-[3px] overflow-x-auto flex-1">
                 <table class="saas-table">
                     <thead>
                         <tr>

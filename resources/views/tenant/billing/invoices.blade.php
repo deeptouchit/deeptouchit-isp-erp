@@ -9,38 +9,33 @@
 @section('content')
 <div class="space-y-3" x-data="invoicesManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. TOP HEADER BAR (Icon + Title + Action Buttons ONLY - Zero Subtitle) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-file-invoice"></i>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Subscription Invoices') }}</h1>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                    {{ __('Total') }} {{ number_format($totalInvoicesCount) }}
-                </span>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Subscription Invoices') }}</h1>
         </div>
-        <div class="hidden sm:flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+        <div class="grid {{ ($totalDueAmount > 0 && $latestDueInvoice) ? 'grid-cols-3' : 'grid-cols-2' }} sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             @if($totalDueAmount > 0 && $latestDueInvoice)
                 <a href="{{ route('tenant.billing.invoice.show', $latestDueInvoice) }}"
-                   class="h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-credit-card text-xs"></i>
-                    <span>{{ __('Pay Due') }} (@currency($totalDueAmount))</span>
+                    <span class="truncate">{{ __('Pay Due') }}</span>
                 </a>
             @endif
 
             <a href="{{ route('tenant.billing.dashboard') }}"
-               class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-arrow-left text-xs text-slate-500"></i>
-                <span>{{ __('Plan Overview') }}</span>
+                <span class="truncate">{{ __('Plan Overview') }}</span>
             </a>
 
             <a href="{{ route('tenant.billing.payments') }}"
-               class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-receipt text-xs text-emerald-600"></i>
-                <span>{{ __('Payment History') }}</span>
+                <span class="truncate">{{ __('Payment History') }}</span>
             </a>
         </div>
     </div>
@@ -216,8 +211,8 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table">) --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
