@@ -106,138 +106,101 @@
         $isMoreOpen = request()->filled('start_date') || request()->filled('end_date');
         $activeMoreCount = (request()->filled('start_date') ? 1 : 0) + (request()->filled('end_date') ? 1 : 0);
     @endphp
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{
-            showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }},
-            searchQuery: '{{ addslashes(request('search', '')) }}'
-         }">
-        <form method="GET" action="{{ route('tenant.upstream.payments') }}">
-            <!-- Row 1: Primary Filters -->
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                <!-- Intelligent Live Search Input with 1-Click Clear -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text"
-                           name="search"
-                           x-model="searchQuery"
-                           placeholder="{{ __('Search Voucher No, Carrier, Bank, Cheque...') }}"
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <button type="button"
-                            x-show="searchQuery && searchQuery.length > 0"
-                            x-cloak
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                            title="{{ __('Clear Search') }}">
-                        <i class="fas fa-xmark text-xs"></i>
-                    </button>
-                </div>
-
-                <!-- Carrier Provider Primary Filter -->
-                <div class="w-full md:w-52 flex-shrink-0">
-                    <select name="provider_id"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Carrier Providers') }}</option>
-                        @foreach($providers as $p)
-                        <option value="{{ $p->id }}" {{ request('provider_id') == $p->id ? 'selected' : '' }}>
-                            {{ $p->name }} ({{ __($p->carrier_type ?: 'Upstream Carrier') }})
-                        </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Payment Method Primary Filter -->
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="payment_method"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Methods') }}</option>
-                        <option value="BANK_TRANSFER" {{ request('payment_method') === 'BANK_TRANSFER' ? 'selected' : '' }}>{{ __('Bank Transfer / BEFTN') }}</option>
-                        <option value="CHEQUE" {{ request('payment_method') === 'CHEQUE' ? 'selected' : '' }}>{{ __('Bank Cheque') }}</option>
-                        <option value="RTGS" {{ request('payment_method') === 'RTGS' ? 'selected' : '' }}>{{ __('RTGS Instant') }}</option>
-                        <option value="CASH" {{ request('payment_method') === 'CASH' ? 'selected' : '' }}>{{ __('Cash') }}</option>
-                        <option value="OTHER" {{ request('payment_method') === 'OTHER' ? 'selected' : '' }}>{{ __('Other Method') }}</option>
-                    </select>
-                </div>
-
-                <!-- Pagination Selector (per_page) -->
-                <div class="w-full md:w-28 flex-shrink-0">
-                    <select name="per_page"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="15" {{ request('per_page') == '15' ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                        <option value="20" {{ request('per_page', '20') == '20' ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                        <option value="30" {{ request('per_page') == '30' ? 'selected' : '' }}>30 / {{ __('page') }}</option>
-                        <option value="50" {{ request('per_page') == '50' ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                        <option value="100" {{ request('per_page') == '100' ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                        <option value="250" {{ request('per_page') == '250' ? 'selected' : '' }}>250 / {{ __('page') }}</option>
-                    </select>
-                </div>
-
-                <!-- More Filters Toggle Button -->
+    <x-owner.filter-toolbar
+        :action="route('tenant.upstream.payments')"
+        :reset-url="route('tenant.upstream.payments')"
+        form-id="upstream-payments-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            {{-- Intelligent Live Search Input with 1-Click Clear --}}
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
+                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text"
+                       name="search"
+                       x-model="searchQuery"
+                       aria-label="{{ __('Search vouchers') }}"
+                       placeholder="{{ __('Search Voucher No, Carrier, Bank, Cheque...') }}"
+                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <button type="button"
-                        @click="showMoreFilters = !showMoreFilters"
-                        title="{{ __('Toggle Advanced Filters') }}"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 border-cyan-200 text-cyan-700' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'">
-                    <i class="fas fa-sliders text-[11px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                    <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">
-                        {{ $activeMoreCount }}
-                    </span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform duration-150"
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+                        x-show="searchQuery && searchQuery.length > 0"
+                        x-cloak
+                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        title="{{ __('Clear Search') }}">
+                    <i class="fas fa-xmark text-xs"></i>
                 </button>
-
-                <!-- Filter & Reset Button Sequence -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit"
-                            title="{{ __('Apply Filters') }}"
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-
-                    <a href="{{ route('tenant.upstream.payments') }}"
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer"
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
 
-            <!-- Row 2: Secondary Filters Drawer -->
-            <div x-show="showMoreFilters"
-                 x-cloak
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-
-                <!-- Start Date -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('From Date') }}</label>
-                    <input type="date"
-                           name="start_date"
-                           value="{{ request('start_date') }}"
-                           class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                </div>
-
-                <!-- End Date -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('To Date') }}</label>
-                    <input type="date"
-                           name="end_date"
-                           value="{{ request('end_date') }}"
-                           class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                </div>
+            {{-- Carrier Provider Primary Filter --}}
+            <div class="w-full md:w-52 flex-shrink-0">
+                <select name="provider_id"
+                        aria-label="{{ __('Filter by Carrier Provider') }}"
+                        onchange="this.form.submit()"
+                        class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Carrier Providers') }}</option>
+                    @foreach($providers as $p)
+                    <option value="{{ $p->id }}" {{ request('provider_id') == $p->id ? 'selected' : '' }}>
+                        {{ $p->name }} ({{ __($p->carrier_type ?: 'Upstream Carrier') }})
+                    </option>
+                    @endforeach
+                </select>
             </div>
-        </form>
-    </div>
+
+            {{-- Payment Method Primary Filter --}}
+            <div class="w-full md:w-44 flex-shrink-0">
+                <select name="payment_method"
+                        aria-label="{{ __('Filter by Payment Method') }}"
+                        onchange="this.form.submit()"
+                        class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Methods') }}</option>
+                    <option value="BANK_TRANSFER" {{ request('payment_method') === 'BANK_TRANSFER' ? 'selected' : '' }}>{{ __('Bank Transfer / BEFTN') }}</option>
+                    <option value="CHEQUE" {{ request('payment_method') === 'CHEQUE' ? 'selected' : '' }}>{{ __('Bank Cheque') }}</option>
+                    <option value="RTGS" {{ request('payment_method') === 'RTGS' ? 'selected' : '' }}>{{ __('RTGS Instant') }}</option>
+                    <option value="CASH" {{ request('payment_method') === 'CASH' ? 'selected' : '' }}>{{ __('Cash') }}</option>
+                    <option value="OTHER" {{ request('payment_method') === 'OTHER' ? 'selected' : '' }}>{{ __('Other Method') }}</option>
+                </select>
+            </div>
+
+            {{-- Pagination Selector (per_page) --}}
+            <div class="w-full md:w-28 flex-shrink-0">
+                <select name="per_page"
+                        aria-label="{{ __('Items per page') }}"
+                        onchange="this.form.submit()"
+                        class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="15" {{ request('per_page') == '15' ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                    <option value="20" {{ request('per_page', '20') == '20' ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                    <option value="30" {{ request('per_page') == '30' ? 'selected' : '' }}>30 / {{ __('page') }}</option>
+                    <option value="50" {{ request('per_page') == '50' ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                    <option value="100" {{ request('per_page') == '100' ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                </select>
+            </div>
+        </x-slot:primary>
+
+        <x-slot:secondary>
+            {{-- Start Date --}}
+            <div class="w-full sm:w-40 flex-shrink-0">
+                <input type="date"
+                       name="start_date"
+                       aria-label="{{ __('From Date') }}"
+                       title="{{ __('From Date') }}"
+                       value="{{ request('start_date') }}"
+                       class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            </div>
+
+            {{-- End Date --}}
+            <div class="w-full sm:w-40 flex-shrink-0">
+                <input type="date"
+                       name="end_date"
+                       aria-label="{{ __('To Date') }}"
+                       title="{{ __('To Date') }}"
+                       value="{{ request('end_date') }}"
+                       class="w-full h-[34px] px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            </div>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (Strictly .saas-table pure CSS system) -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
