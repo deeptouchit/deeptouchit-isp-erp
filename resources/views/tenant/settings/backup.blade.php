@@ -114,30 +114,30 @@
         </div>
     </div>
 
-    {{-- 2.1 MAINTENANCE & SYSTEM UTILITIES BAR --}}
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
+    {{-- 2.1 MAINTENANCE & SYSTEM UTILITIES BAR (Mobile Header Card Rule) --}}
+    <div class="bg-white p-[5px] sm:p-2.5 rounded-md border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-wrench"></i>
             </div>
-            <h4 class="text-xs font-bold text-slate-800">{{ __('System Maintenance & Database Optimization') }}</h4>
+            <h4 class="text-xs font-bold text-slate-800 truncate">{{ __('System Maintenance') }}</h4>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" @click="runMaintenanceTool('optimize_db')" class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-bolt text-amber-500 text-xs"></i>
-                <span>{{ __('Optimize Database') }}</span>
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5">
+            <button type="button" @click="runMaintenanceTool('optimize_db')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-bolt text-amber-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Optimize Database') }}</span>
             </button>
-            <button type="button" @click="runMaintenanceTool('clear_cache')" class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-broom text-blue-500 text-xs"></i>
-                <span>{{ __('Clear Cache') }}</span>
+            <button type="button" @click="runMaintenanceTool('clear_cache')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-broom text-blue-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Clear Cache') }}</span>
             </button>
-            <button type="button" @click="runMaintenanceTool('cleanup_logs')" class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-trash-can text-rose-500 text-xs"></i>
-                <span>{{ __('Clean Old Logs') }}</span>
+            <button type="button" @click="runMaintenanceTool('cleanup_logs')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-trash-can text-rose-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Clean Old Logs') }}</span>
             </button>
-            <button type="button" @click="runMaintenanceTool('sync_cloud')" class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-hard-drive text-purple-500 text-xs"></i>
-                <span>{{ __('Check Storage') }}</span>
+            <button type="button" @click="runMaintenanceTool('sync_cloud')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-hard-drive text-purple-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Check Storage') }}</span>
             </button>
         </div>
     </div>
