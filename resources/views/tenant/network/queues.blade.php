@@ -85,12 +85,17 @@
         @endforeach
     </div>
 
-    {{-- ── 3. Filter Toolbar (AGENTS.md — ৪টি filter, সব একই রোতে, More নেই) ── --}}
+    {{-- ── 3. Filter Toolbar (AGENTS.md — 2-Tier + Mobile More Filters) ────── --}}
+    @php
+        $activeMoreCount = request()->filled('is_sync') ? 1 : 0;
+        $isMoreOpen = $activeMoreCount > 0;
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.network.queues')"
         :reset-url="route('tenant.network.queues')"
         form-id="queues-filter-form"
-        :show-more-button="false"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[180px]">
@@ -115,13 +120,6 @@
                     <option value="0" {{ request('is_active') === '0' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
                 </select>
             </div>
-            <div class="w-full md:w-36 flex-shrink-0">
-                <select name="is_sync" aria-label="{{ __('Filter by Sync') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="">{{ __('All Sync States') }}</option>
-                    <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced') }}</option>
-                    <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Pending Sync') }}</option>
-                </select>
-            </div>
             <div class="w-full md:w-28 flex-shrink-0">
                 @php $perPageVal = (int)request('per_page', 25); @endphp
                 <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
@@ -132,6 +130,15 @@
                 </select>
             </div>
         </x-slot:primary>
+        <x-slot:secondary>
+            <div class="w-full sm:w-44">
+                <select name="is_sync" aria-label="{{ __('Filter by Sync') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Sync States') }}</option>
+                    <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced') }}</option>
+                    <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Pending Sync') }}</option>
+                </select>
+            </div>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- ── 4. Table ──────────────────────────────────────────────────────── --}}
