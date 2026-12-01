@@ -670,32 +670,32 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
          style="display: none;">
         
         <div @click.away="closeManageModal()" 
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-none">
             
             <template x-if="manageModal.onu">
-                <div>
+                <div class="flex flex-col min-h-0">
                     <!-- Modal Header -->
-                    <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
+                    <div class="px-2.5 py-2 sm:px-4 sm:py-3 bg-slate-50/80 border-b border-slate-200 flex items-start sm:items-center justify-between gap-2">
+                        <div class="flex items-start sm:items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                            <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0 mt-0.5 sm:mt-0">
                                 <i class="fas fa-satellite-dish"></i>
                             </div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <h3 class="text-xs font-bold text-slate-800">{{ __('Configure ONU Terminal') }}</h3>
-                                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono uppercase bg-slate-100 text-slate-700 border border-slate-200"
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                                    <h3 class="text-xs font-bold text-slate-800 truncate">{{ __('Configure ONU Terminal') }}</h3>
+                                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono uppercase bg-slate-100 text-slate-700 border border-slate-200 shrink-0"
                                           x-text="manageModal.onu.onu_type"></span>
                                 </div>
-                                <p class="text-[10.5px] text-slate-500 font-normal">
-                                    <span x-text="manageModal.onu.olt_name"></span> &bull; 
-                                    {{ __('Port') }} <span class="font-mono text-cyan-700" x-text="manageModal.onu.pon_port + ':#' + manageModal.onu.onu_id"></span> &bull;
-                                    {{ __('ONU MAC') }} <span class="font-mono text-slate-600" x-text="manageModal.onu.mac_address"></span>
+                                <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-normal flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                                    <span class="truncate max-w-full" x-text="manageModal.onu.olt_name"></span>
+                                    <span>&bull; {{ __('Port') }} <span class="font-mono text-cyan-700" x-text="manageModal.onu.pon_port + ':#' + manageModal.onu.onu_id"></span></span>
+                                    <span>&bull; {{ __('ONU MAC') }} <span class="font-mono text-slate-600 break-all" x-text="manageModal.onu.mac_address"></span></span>
                                     <template x-if="manageModal.onu.router_mac">
-                                        <span> &bull; {{ __('Router MAC') }} <span class="font-mono text-cyan-700" x-text="manageModal.onu.router_mac"></span></span>
+                                        <span>&bull; {{ __('Router MAC') }} <span class="font-mono text-cyan-700 break-all" x-text="manageModal.onu.router_mac"></span></span>
                                     </template>
                                 </p>
                             </div>
@@ -703,40 +703,40 @@
                         
                         <button type="button" 
                                 @click="closeManageModal()" 
-                                class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer">
+                                class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer shrink-0">
                             <i class="fas fa-xmark"></i>
                         </button>
                     </div>
 
                     <!-- Minimal Tab Bar -->
-                    <div class="flex items-center gap-2 px-4 pt-2 bg-slate-50 border-b border-slate-200">
+                    <div class="flex items-center justify-between sm:justify-start gap-1 sm:gap-2 px-2 sm:px-4 pt-1.5 sm:pt-2 bg-slate-50 border-b border-slate-200 overflow-x-auto">
                         <button type="button" 
                                 @click="manageModal.activeTab = 'config'" 
-                                class="px-3 py-1.5 text-xs font-semibold border-b-2 transition cursor-pointer"
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold border-b-2 transition cursor-pointer whitespace-nowrap"
                                 :class="manageModal.activeTab === 'config' ? 'border-cyan-600 text-cyan-700 bg-white rounded-t-lg' : 'border-transparent text-slate-500 hover:text-slate-800'">
-                            <i class="fas fa-sliders-h text-[10px] mr-1"></i>
+                            <i class="fas fa-sliders-h text-[10px]"></i>
                             <span>{{ __('Configuration') }}</span>
                         </button>
 
                         <button type="button" 
                                 @click="manageModal.activeTab = 'subscriber'" 
-                                class="px-3 py-1.5 text-xs font-semibold border-b-2 transition cursor-pointer"
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold border-b-2 transition cursor-pointer whitespace-nowrap"
                                 :class="manageModal.activeTab === 'subscriber' ? 'border-cyan-600 text-cyan-700 bg-white rounded-t-lg' : 'border-transparent text-slate-500 hover:text-slate-800'">
-                            <i class="fas fa-user text-[10px] mr-1"></i>
+                            <i class="fas fa-user text-[10px]"></i>
                             <span>{{ __('Subscriber Info') }}</span>
                         </button>
 
                         <button type="button" 
                                 @click="manageModal.activeTab = 'optical'" 
-                                class="px-3 py-1.5 text-xs font-semibold border-b-2 transition cursor-pointer"
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold border-b-2 transition cursor-pointer whitespace-nowrap"
                                 :class="manageModal.activeTab === 'optical' ? 'border-cyan-600 text-cyan-700 bg-white rounded-t-lg' : 'border-transparent text-slate-500 hover:text-slate-800'">
-                            <i class="fas fa-signal text-[10px] mr-1"></i>
+                            <i class="fas fa-signal text-[10px]"></i>
                             <span>{{ __('Optical Status') }}</span>
                         </button>
                     </div>
 
                     <!-- Modal Body -->
-                    <div class="p-4 max-h-[60vh] overflow-y-auto text-xs space-y-3">
+                    <div class="p-2.5 sm:p-4 max-h-[65vh] sm:max-h-[60vh] overflow-y-auto text-xs space-y-3">
 
                         <!-- TAB 1: Configuration -->
                         <div x-show="manageModal.activeTab === 'config'" class="space-y-3">
@@ -891,42 +891,42 @@
 
                         <!-- TAB 3: Optical Status -->
                         <div x-show="manageModal.activeTab === 'optical'" class="space-y-3">
-                            <div class="text-xs text-slate-500">{{ __('Last Reading') }}: <span x-text="manageModal.onu.optical_observed_at ? new Date(manageModal.onu.optical_observed_at).toLocaleString() : '--'"></span></div>
-                            <div class="grid grid-cols-2 gap-2 text-xs">
-                                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">{{ __('Area') }}: <span x-text="manageModal.onu.area || '--'"></span></div>
-                                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">{{ __('Type') }}: <span x-text="manageModal.onu.onu_type || '--'"></span></div>
-                                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">{{ __('ONU MAC') }}: <span x-text="manageModal.onu.mac_address || '--'"></span></div>
-                                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">{{ __('Router MAC') }}: <span x-text="manageModal.onu.router_mac || '--'"></span></div>
+                            <div class="text-xs text-slate-500">{{ __('Last Reading') }}: <span class="font-mono text-slate-700" x-text="manageModal.onu.optical_observed_at ? new Date(manageModal.onu.optical_observed_at).toLocaleString() : '--'"></span></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                <div class="p-2 sm:p-2.5 bg-slate-50 rounded-md border border-slate-200/80 flex items-center justify-between sm:block gap-2"><span class="text-slate-500">{{ __('Area') }}:</span> <span class="font-medium text-slate-800 truncate" x-text="manageModal.onu.area || '--'"></span></div>
+                                <div class="p-2 sm:p-2.5 bg-slate-50 rounded-md border border-slate-200/80 flex items-center justify-between sm:block gap-2"><span class="text-slate-500">{{ __('Type') }}:</span> <span class="font-medium text-slate-800 truncate" x-text="manageModal.onu.onu_type || '--'"></span></div>
+                                <div class="p-2 sm:p-2.5 bg-slate-50 rounded-md border border-slate-200/80 flex items-center justify-between sm:block gap-2"><span class="text-slate-500">{{ __('ONU MAC') }}:</span> <span class="font-mono text-slate-800 break-all" x-text="manageModal.onu.mac_address || '--'"></span></div>
+                                <div class="p-2 sm:p-2.5 bg-slate-50 rounded-md border border-slate-200/80 flex items-center justify-between sm:block gap-2"><span class="text-slate-500">{{ __('Router MAC') }}:</span> <span class="font-mono text-slate-800 break-all" x-text="manageModal.onu.router_mac || '--'"></span></div>
                             </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200 text-center">
                                     <span class="text-[10px] text-slate-500 uppercase block font-medium">{{ __('Rx Optical Power') }}</span>
                                     <span class="text-sm font-mono font-bold block mt-1" 
                                           :class="manageModal.onu.rx_power_dbm < {{ config('onu.signal.warning_min_dbm') }} ? 'text-rose-600' : (manageModal.onu.rx_power_dbm < {{ config('onu.signal.good_min_dbm') }} ? 'text-amber-600' : 'text-emerald-600')"
                                           x-text="manageModal.onu.rx_power_dbm !== null ? manageModal.onu.rx_power_dbm + ' dBm' : '--'"></span>
                                 </div>
 
-                                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center">
+                                <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200 text-center">
                                     <span class="text-[10px] text-slate-500 uppercase block font-medium">{{ __('Tx Optical Power') }}</span>
                                     <span class="text-sm font-mono font-bold text-slate-800 block mt-1" 
                                           x-text="manageModal.onu.tx_power_dbm !== null ? manageModal.onu.tx_power_dbm + ' dBm' : '--'"></span>
                                 </div>
 
-                                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center">
+                                <div class="col-span-2 sm:col-span-1 p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200 text-center">
                                     <span class="text-[10px] text-slate-500 uppercase block font-medium">{{ __('Fiber Distance') }}</span>
                                     <span class="text-sm font-mono font-bold text-indigo-700 block mt-1" 
                                           x-text="manageModal.onu.distance_m !== null ? manageModal.onu.distance_m + ' ' + i18n.meters : '--'"></span>
                                 </div>
                             </div>
 
-                            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
+                            <div class="p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div class="space-y-0.5">
                                     <span class="text-[11px] font-semibold text-slate-800 block">{{ __('Signal Quality Assessment') }}</span>
                                     <p class="text-[10.5px] text-slate-500 font-normal">
                                         {{ __('Optical Rx should ideally be between -14 dBm and -24 dBm for stable GPON/EPON service.') }}
                                     </p>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border" 
+                                <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border self-start sm:self-auto shrink-0"
                                       :class="manageModal.onu.signal_badge" 
                                       x-text="manageModal.onu.signal_label"></span>
                             </div>
@@ -935,7 +935,7 @@
                                 <button type="button" 
                                         @click="refreshOptical()" 
                                         :disabled="manageModal.refreshingOptical" 
-                                        class="h-[34px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50">
+                                        class="w-full sm:w-auto h-[34px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50">
                                     <i class="fas fa-arrows-rotate text-[11px]" :class="{ 'fa-spin': manageModal.refreshingOptical }"></i>
                                     <span x-text="manageModal.refreshingOptical ? i18n.queryingOlt : i18n.pollLiveTelemetry"></span>
                                 </button>
@@ -945,16 +945,16 @@
                     </div>
 
                     <!-- Modal Footer -->
-                    <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
+                    <div class="px-2.5 py-2 sm:px-4 sm:py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
                         <button type="button" 
                                 @click="closeManageModal()" 
-                                class="h-[34px] px-3.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition cursor-pointer">
+                                class="flex-1 sm:flex-initial h-[34px] px-3.5 rounded-md border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs inline-flex items-center justify-center transition cursor-pointer">
                             {{ __('Cancel') }}
                         </button>
                         <button type="button" 
                                 @click="saveOnuConfig()" x-show="canConfigure"
                                 :disabled="manageModal.saving" 
-                                class="h-[34px] px-4 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                                class="flex-1 sm:flex-initial h-[34px] px-4 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50">
                             <i class="fas fa-check text-[10px]" :class="{ 'fa-spinner fa-spin': manageModal.saving }"></i>
                             <span x-text="manageModal.saving ? i18n.pushingToOlt : i18n.saveConfiguration"></span>
                         </button>
