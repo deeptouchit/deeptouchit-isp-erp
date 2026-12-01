@@ -167,41 +167,6 @@
                         </div>
                         <div class="text-[11px] text-purple-700">
                             <span>📞 {{ $selectedReseller->mobile ?: __('N/A') }}</span>
-                            <span class="mx-1.5">|</span>
-                            <span>{{ __('Billing Type:') }} <strong>{{ __(ucfirst($selectedReseller->billing_type ?? 'Prepaid')) }}</strong></span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2.5 flex-wrap sm:ml-auto">
-                    <!-- Commission Rate -->
-                    <div class="px-2.5 py-1 bg-white rounded-md border border-purple-200 text-center shadow-2xs">
-                        <span class="text-[9px] text-slate-500 uppercase font-semibold block">{{ __('Commission Rate') }}</span>
-                        <span class="text-xs font-bold text-purple-700 font-mono">{{ (float)$selectedReseller->commission_rate }}%</span>
-                    </div>
-
-                    <!-- Current Wallet Balance -->
-                    <div class="px-2.5 py-1 bg-white rounded-md border border-purple-200 text-center shadow-2xs">
-                        <span class="text-[9px] text-slate-500 uppercase font-semibold block">{{ __('Wallet Balance') }}</span>
-                        <span class="text-xs font-bold text-slate-900 font-mono">@currency($selectedReseller->wallet_balance)</span>
-                    </div>
-
-                    <!-- Credit Limit -->
-                    <div class="px-2.5 py-1 bg-white rounded-md border border-purple-200 text-center shadow-2xs">
-                        <span class="text-[9px] text-slate-500 uppercase font-semibold block">{{ __('Credit Limit') }}</span>
-                        <span class="text-xs font-bold text-slate-700 font-mono">@currency($selectedReseller->credit_limit)</span>
-                    </div>
-
-                    <!-- Total Available -->
-                    <div class="px-2.5 py-1 bg-emerald-50 rounded-md border border-emerald-200 text-center shadow-2xs">
-                        <span class="text-[9px] text-emerald-800 uppercase font-semibold block">{{ __('Total Available') }}</span>
-                        <span class="text-xs font-bold text-emerald-700 font-mono">@currency($selectedReseller->total_available_balance)</span>
-                    </div>
-                </div>
-            </div>
-        @endif
-    </div>
-
     <!-- 4. Master Table (<table class="saas-table"> Pure CSS System) -->
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
         <div class="overflow-x-auto">
