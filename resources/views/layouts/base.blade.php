@@ -312,7 +312,7 @@
         $toastType = (session('error') || $hasErrorBag) ? 'error' : (session('success') ? 'success' : (session('message') ? 'info' : 'info'));
     @endphp
 
-    @if(!empty($toastMsg))
+    @if(!empty($toastMsg) && !request()->routeIs('*.login*', 'login', 'password.*'))
     <div x-data="{ show: true }" 
          x-show="show" 
          x-transition:enter="transform ease-out duration-300 transition"
