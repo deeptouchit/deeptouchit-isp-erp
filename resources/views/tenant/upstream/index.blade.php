@@ -107,109 +107,72 @@
         $isMoreOpen = (!empty(request('carrier_type')));
         $activeMoreCount = (!empty(request('carrier_type')) ? 1 : 0);
     @endphp
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        <form method="GET" action="{{ route('tenant.upstream.index') }}" class="space-y-2.5">
-
-            {{-- 1st Tier: Primary Single Row --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Box with 1-Click Clear --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text"
-                           name="search"
-                           x-model="searchQuery"
-                           value="{{ request('search') }}"
-                           placeholder="{{ __('Search carrier, contact, phone, bank account...') }}"
-                           class="h-[34px] w-full pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <button type="button"
-                            x-show="searchQuery && searchQuery.length > 0"
-                            x-cloak
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            title="{{ __('Clear Search') }}"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer">
-                        <i class="fas fa-xmark text-xs"></i>
-                    </button>
-                </div>
-
-                {{-- Primary Filter: Core Router --}}
-                <select name="router_id" class="h-[34px] w-full md:w-48 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
-                    <option value="">{{ __('All Core Routers') }}</option>
-                    @foreach($routers as $r)
-                        <option value="{{ $r->id }}" {{ request('router_id') == $r->id ? 'selected' : '' }}>{{ $r->name }} ({{ $r->ip_address }})</option>
-                    @endforeach
-                </select>
-
-                {{-- Primary Filter: Status --}}
-                <select name="status" class="h-[34px] w-full md:w-32 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
-                    <option value="">{{ __('All Statuses') }}</option>
-                    <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
-                </select>
-
-                {{-- Pagination Selector (per_page) --}}
-                <select name="per_page" class="h-[34px] w-full md:w-28 flex-shrink-0 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-mono cursor-pointer transition">
-                    <option value="15" {{ request('per_page', '20') == '15' ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                    <option value="20" {{ request('per_page', '20') == '20' ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                    <option value="50" {{ request('per_page') == '50' ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                    <option value="100" {{ request('per_page') == '100' ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                </select>
-
-                {{-- More Filters Toggle Accordion Button --}}
+    <x-owner.filter-toolbar
+        :action="route('tenant.upstream.index')"
+        :reset-url="route('tenant.upstream.index')"
+        form-id="upstream-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            {{-- Intelligent Live Search Box with 1-Click Clear --}}
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
+                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text"
+                       name="search"
+                       x-model="searchQuery"
+                       aria-label="{{ __('Search upstream carriers') }}"
+                       placeholder="{{ __('Search carrier, contact, phone, bank account...') }}"
+                       class="h-[34px] w-full pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <button type="button"
-                        @click="showMoreFilters = !showMoreFilters"
-                        title="{{ __('Toggle Advanced Filters') }}"
-                        class="h-[34px] px-2.5 py-0 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
-                        :class="showMoreFilters ? 'border-cyan-400 bg-cyan-50/50 text-cyan-800' : ''">
-                    <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[10px] transition-transform duration-200" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+                        x-show="searchQuery && searchQuery.length > 0"
+                        x-cloak
+                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
+                        title="{{ __('Clear Search') }}"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer">
+                    <i class="fas fa-xmark text-xs"></i>
                 </button>
-
-                {{-- Strict Filter & Reset Action Buttons Sequence --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit"
-                            title="{{ __('Apply Filters') }}"
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.upstream.index') }}"
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer"
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
 
-            {{-- 2nd Tier: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters"
-                 x-cloak
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+            {{-- Primary Filter: Core Router --}}
+            <select name="router_id" aria-label="{{ __('Filter by Core Router') }}" class="h-[34px] w-full md:w-48 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                <option value="">{{ __('All Core Routers') }}</option>
+                @foreach($routers as $r)
+                    <option value="{{ $r->id }}" {{ request('router_id') == $r->id ? 'selected' : '' }}>{{ $r->name }} ({{ $r->ip_address }})</option>
+                @endforeach
+            </select>
 
-                {{-- Carrier Type Filter --}}
-                <div class="w-full sm:w-auto">
-                    <label class="block text-[9.5px] uppercase font-bold text-slate-400 mb-0.5">{{ __('Carrier Category') }}</label>
-                    <select name="carrier_type" class="h-[34px] w-full sm:w-56 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
-                        <option value="">{{ __('All Carrier Types') }}</option>
-                        <option value="Upstream Carrier" {{ request('carrier_type') == 'Upstream Carrier' ? 'selected' : '' }}>{{ __('Upstream Carrier') }}</option>
-                        <option value="ITC Carrier" {{ request('carrier_type') == 'ITC Carrier' ? 'selected' : '' }}>{{ __('ITC Carrier') }}</option>
-                        <option value="NTTN Transmission" {{ request('carrier_type') == 'NTTN Transmission' ? 'selected' : '' }}>{{ __('NTTN Transmission') }}</option>
-                        <option value="BDIX Peering" {{ request('carrier_type') == 'BDIX Peering' ? 'selected' : '' }}>{{ __('BDIX Peering') }}</option>
-                        <option value="CDN / Cache Partner" {{ request('carrier_type') == 'CDN / Cache Partner' ? 'selected' : '' }}>{{ __('CDN / Cache Partner') }}</option>
-                    </select>
-                </div>
+            {{-- Primary Filter: Status --}}
+            <select name="status" aria-label="{{ __('Filter by Status') }}" class="h-[34px] w-full md:w-32 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                <option value="">{{ __('All Statuses') }}</option>
+                <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+            </select>
+
+            {{-- Pagination Selector (per_page) --}}
+            <select name="per_page" aria-label="{{ __('Items per page') }}" class="h-[34px] w-full md:w-28 flex-shrink-0 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-mono cursor-pointer transition">
+                <option value="15" {{ request('per_page', '20') == '15' ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', '20') == '20' ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page') == '50' ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page') == '100' ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+
+        <x-slot:secondary>
+            {{-- Carrier Type Filter --}}
+            <div class="w-full sm:w-auto">
+                <select name="carrier_type" aria-label="{{ __('Carrier Category') }}" class="h-[34px] w-full sm:w-56 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                    <option value="">{{ __('All Carrier Types') }}</option>
+                    <option value="Upstream Carrier" {{ request('carrier_type') == 'Upstream Carrier' ? 'selected' : '' }}>{{ __('Upstream Carrier') }}</option>
+                    <option value="ITC Carrier" {{ request('carrier_type') == 'ITC Carrier' ? 'selected' : '' }}>{{ __('ITC Carrier') }}</option>
+                    <option value="NTTN Transmission" {{ request('carrier_type') == 'NTTN Transmission' ? 'selected' : '' }}>{{ __('NTTN Transmission') }}</option>
+                    <option value="BDIX Peering" {{ request('carrier_type') == 'BDIX Peering' ? 'selected' : '' }}>{{ __('BDIX Peering') }}</option>
+                    <option value="CDN / Cache Partner" {{ request('carrier_type') == 'CDN / Cache Partner' ? 'selected' : '' }}>{{ __('CDN / Cache Partner') }}</option>
+                </select>
             </div>
-        </form>
-    </div>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table">) --}}
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
