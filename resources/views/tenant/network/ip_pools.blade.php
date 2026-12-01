@@ -46,7 +46,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="hidden sm:flex items-center gap-1.5">
             <!-- Sync from MikroTik Button -->
             <button type="button" 
                     @click="openImportModal()" 
