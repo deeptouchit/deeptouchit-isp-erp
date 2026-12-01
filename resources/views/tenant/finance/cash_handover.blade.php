@@ -147,169 +147,33 @@
     @endphp
 
     <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 2.C - 2-Tier System) -->
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5" 
-         x-data="{ 
-             showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
-             searchQuery: '{{ addslashes($search ?? '') }}' 
-         }">
-        <form method="GET" action="{{ route($handoverRoute) }}" id="cashHandoverFilterForm">
-            <!-- Tier 1: Primary Filter Bar (Single Row on md+) -->
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                <!-- Intelligent Live Search Box -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none"
-                          :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'">
-                        <i class="fas fa-search"></i>
-                    </span>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           placeholder="{{ __('Search Voucher #, Staff, Notes...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition placeholder:text-slate-400 font-medium">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            x-cloak
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs transition cursor-pointer"
-                            title="{{ __('Clear Search') }}">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
-                </div>
-
-                <!-- Primary Dropdown 1: Collector / Staff -->
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="collector_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all">{{ __('All Staff / Collectors') }}</option>
-                        @foreach($allCollectors ?? [] as $c)
-                            <option value="{{ $c->id }}" {{ (string)$collectorFilter === (string)$c->id ? 'selected' : '' }}>
-                                {{ $c->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Primary Dropdown 2: Status -->
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="status" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all">{{ __('All Statuses') }}</option>
-                        <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>{{ __('Pending Verification') }}</option>
-                        <option value="approved" {{ $statusFilter === 'approved' ? 'selected' : '' }}>{{ __('Approved in Vault') }}</option>
-                        <option value="rejected" {{ $statusFilter === 'rejected' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
-                    </select>
-                </div>
-
-                <!-- Per Page Selector -->
-                <div class="w-full md:w-24 flex-shrink-0">
-                    <select name="per_page" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="15" {{ $perPage == 15 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 15]) }}</option>
-                        <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
-                        <option value="30" {{ $perPage == 30 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 30]) }}</option>
-                        <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
-                        <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
-                    </select>
-                </div>
-
-                <!-- More Filters Toggle Button -->
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-1 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer shadow-2xs"
-                        title="{{ __('Toggle Period, Shift & Specific Date Filters') }}">
-                    <i class="fas fa-sliders-h text-[10px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">
-                            {{ $activeMoreCount }}
-                        </span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform duration-200" 
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.finance.cash-handover')"
+        :reset-url="route('tenant.finance.cash-handover')"
+        form-id="cash-handover-filter-form"
+        :show-more-open="$isMoreOpen ?? false"
+        :active-more-count="$activeMoreCount ?? 0"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search handover #, collector, notes...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-
-                <!-- Strict Filter & Reset Sequence (AGENTS.md Rule 2.C - Far Right Aligned on md+) -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route($handoverRoute) }}"
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            <!-- Tier 2: Secondary Filters Drawer -->
-            <div x-show="showMoreFilters" 
-                 x-cloak 
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0 -translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <!-- Quick Period Preset -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <select name="period" 
-                            id="periodSelect"
-                            onchange="handlePeriodChange(this.value)"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all" {{ ($period ?? '') === 'all' || empty($period) ? 'selected' : '' }}>{{ __('All Time Range') }}</option>
-                        <option value="today" {{ ($period ?? '') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
-                        <option value="yesterday" {{ ($period ?? '') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
-                        <option value="this_week" {{ ($period ?? '') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
-                        <option value="this_month" {{ ($period ?? '') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
-                        <option value="last_month" {{ ($period ?? '') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
-                        <option value="custom" {{ ($period ?? '') === 'custom' ? 'selected' : '' }}>{{ __('Custom Date Range') }}</option>
-                    </select>
-                </div>
-
-                <!-- Date From -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <input type="date" 
-                           name="date_from" 
-                           id="dateFromInput"
-                           value="{{ $dateFrom }}" 
-                           onchange="this.form.submit()"
-                           title="{{ __('Date From') }}"
-                           class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500">
-                </div>
-
-                <!-- Date To -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <input type="date" 
-                           name="date_to" 
-                           id="dateToInput"
-                           value="{{ $dateTo }}" 
-                           onchange="this.form.submit()"
-                           title="{{ __('Date To') }}"
-                           class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500">
-                </div>
-
-                <!-- Shift Filter -->
-                <div class="w-full sm:w-44 flex-shrink-0">
-                    <select name="shift" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all" {{ $shiftFilter === 'all' ? 'selected' : '' }}>{{ __('All Shifts') }}</option>
-                        <option value="daily" {{ $shiftFilter === 'daily' ? 'selected' : '' }}>{{ __('Daily Closing') }}</option>
-                        <option value="morning" {{ $shiftFilter === 'morning' ? 'selected' : '' }}>{{ __('Morning Shift') }}</option>
-                        <option value="evening" {{ $shiftFilter === 'evening' ? 'selected' : '' }}>{{ __('Evening Shift') }}</option>
-                        <option value="night" {{ $shiftFilter === 'night' ? 'selected' : '' }}>{{ __('Night Shift') }}</option>
-                        <option value="full_day" {{ $shiftFilter === 'full_day' ? 'selected' : '' }}>{{ __('Full Day Closing') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (.saas-table Pure CSS System - AGENTS.md Rule 2.D) -->
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">

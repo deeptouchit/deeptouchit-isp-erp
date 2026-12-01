@@ -147,190 +147,33 @@
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        <form method="GET" action="{{ route($expenseRoute) }}" id="filterForm">
-            {{-- 1st Tier: Primary Single Row (Strict Uniform Height h-[34px]) --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Box --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none transition-colors duration-150"
-                          :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'">
-                        <i class="fas fa-search text-xs"></i>
-                    </span>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           placeholder="{{ __('Voucher #, Title, Payee, Ref...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs placeholder-slate-400 text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            x-cloak
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" 
-                            class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer transition">
-                        <i class="fas fa-times-circle text-xs"></i>
-                    </button>
-                </div>
-
-                {{-- Primary Filter: Voucher & Revenue Stream Type --}}
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="type" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="all" {{ $selectedType === 'all' ? 'selected' : '' }}>{{ __('All Transactions') }}</option>
-                        <option value="EXPENSE" {{ $selectedType === 'EXPENSE' ? 'selected' : '' }}>{{ __($resellerPortal ? 'Expenses (Debit)' : 'Expenses & Upstream (Debit)') }}</option>
-                        <option value="INCOME" {{ $selectedType === 'INCOME' ? 'selected' : '' }}>{{ __('All Revenues & Incomes (Credit)') }}</option>
-                        <option value="CUSTOMER_COLLECTION" {{ $selectedType === 'CUSTOMER_COLLECTION' ? 'selected' : '' }}>{{ __('Retail Customer Billing') }}</option>
-                        <option value="WHOLESALE" {{ $selectedType === 'WHOLESALE' ? 'selected' : '' }}>{{ __($resellerPortal ? 'Wholesale Payments' : 'Reseller Wholesale Billing') }}</option>
-                        <option value="DIRECT_INCOME" {{ $selectedType === 'DIRECT_INCOME' ? 'selected' : '' }}>{{ __('Direct Other Incomes') }}</option>
-                    </select>
-                </div>
-
-                {{-- Primary Filter: Quick Period Preset --}}
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="period" 
-                            id="periodSelect"
-                            onchange="handlePeriodChange(this.value); this.form.submit();"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="all" {{ ($period ?? '') === 'all' || empty($period) ? 'selected' : '' }}>{{ __('All Dates') }}</option>
-                        <option value="today" {{ ($period ?? '') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
-                        <option value="yesterday" {{ ($period ?? '') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
-                        <option value="this_week" {{ ($period ?? '') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
-                        <option value="this_month" {{ ($period ?? '') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
-                        <option value="last_month" {{ ($period ?? '') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
-                        <option value="custom" {{ ($period ?? '') === 'custom' ? 'selected' : '' }}>{{ __('Custom Range') }}</option>
-                    </select>
-                </div>
-
-                {{-- Pagination Selector (per_page) --}}
-                <div class="w-full md:w-28 flex-shrink-0">
-                    <select name="per_page" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="15" {{ $perPage == 15 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 15]) }}</option>
-                        <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
-                        <option value="30" {{ $perPage == 30 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 30]) }}</option>
-                        <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
-                        <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
-                    </select>
-                </div>
-
-                {{-- "More Filters" Accordion Toggle Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters"
-                        class="h-[34px] py-0 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer flex-shrink-0"
-                        :class="showMoreFilters || {{ $isMoreOpen ? 'true' : 'false' }} ? 'bg-cyan-50/80 border-cyan-300 text-cyan-700' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'">
-                    <i class="fas fa-sliders text-[11px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center ml-0.5">
-                            {{ $activeMoreCount }}
-                        </span>
-                    @endif
-                    <i class="fas text-[9px] ml-0.5 transition-transform duration-150"
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.finance.expenses')"
+        :reset-url="route('tenant.finance.expenses')"
+        form-id="expenses-filter-form"
+        :show-more-open="$isMoreOpen ?? false"
+        :active-more-count="$activeMoreCount ?? 0"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search voucher, title, category...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-
-                {{-- Strict Action Buttons Sequence: [Filter] FIRST, [Reset] SECOND (AGENTS.md Rule 2.C) --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] py-0 px-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route($expenseRoute) }}"
-                       class="h-[34px] py-0 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer flex-shrink-0" 
-                       title="{{ __('Reset All Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            {{-- 2nd Tier: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" 
-                 x-cloak 
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-100"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 -translate-y-1"
-                 class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-2">
-
-                {{-- Category / Account Head --}}
-                <div class="md:col-span-2">
-                    <select name="category_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="all">{{ __('All Account Heads') }}</option>
-                        <optgroup label="{{ __('Expense Heads') }}">
-                            @foreach($allCategories->where('type', 'EXPENSE') as $c)
-                                <option value="{{ $c->id }}" {{ $selectedCategory == (string)$c->id ? 'selected' : '' }}>
-                                    {{ $c->name }}
-                                </option>
-                            @endforeach
-                        </optgroup>
-                        <optgroup label="{{ __('Income Heads') }}">
-                            @foreach($allCategories->where('type', 'INCOME') as $c)
-                                <option value="{{ $c->id }}" {{ $selectedCategory == (string)$c->id ? 'selected' : '' }}>
-                                    {{ $c->name }}
-                                </option>
-                            @endforeach
-                        </optgroup>
-                    </select>
-                </div>
-
-                {{-- Payment Method --}}
-                <div>
-                    <select name="method" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="all" {{ $selectedMethod === 'all' ? 'selected' : '' }}>{{ __('All Methods') }}</option>
-                        <option value="CASH" {{ $selectedMethod === 'CASH' ? 'selected' : '' }}>{{ __('Cash') }}</option>
-                        <option value="BANK" {{ $selectedMethod === 'BANK' ? 'selected' : '' }}>{{ __('Bank Wire') }}</option>
-                        <option value="BKASH" {{ $selectedMethod === 'BKASH' ? 'selected' : '' }}>{{ __('bKash') }}</option>
-                        <option value="NAGAD" {{ $selectedMethod === 'NAGAD' ? 'selected' : '' }}>{{ __('Nagad') }}</option>
-                        <option value="CHEQUE" {{ $selectedMethod === 'CHEQUE' ? 'selected' : '' }}>{{ __('Cheque') }}</option>
-                        <option value="PETTY_CASH" {{ $selectedMethod === 'PETTY_CASH' ? 'selected' : '' }}>{{ __('Petty Cash') }}</option>
-                    </select>
-                </div>
-
-                {{-- Status --}}
-                <div>
-                    <select name="status" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs cursor-pointer">
-                        <option value="all" {{ $selectedStatus === 'all' ? 'selected' : '' }}>{{ __('All Status') }}</option>
-                        <option value="APPROVED" {{ $selectedStatus === 'APPROVED' ? 'selected' : '' }}>{{ __('Approved') }}</option>
-                        <option value="PENDING" {{ $selectedStatus === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                        <option value="REJECTED" {{ $selectedStatus === 'REJECTED' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
-                    </select>
-                </div>
-
-                {{-- Date From --}}
-                <div>
-                    <input type="date" 
-                           name="date_from" 
-                           id="dateFromInput"
-                           value="{{ $dateFrom }}" 
-                           title="{{ __('From Date') }}"
-                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                </div>
-
-                {{-- Date To --}}
-                <div>
-                    <input type="date" 
-                           name="date_to" 
-                           id="dateToInput"
-                           value="{{ $dateTo }}" 
-                           title="{{ __('To Date') }}"
-                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                </div>
-            </div>
-        </form>
-    </div>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
