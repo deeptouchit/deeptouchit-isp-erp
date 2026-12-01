@@ -58,7 +58,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="hidden sm:flex items-center gap-1.5 flex-wrap">
             @if(auth()->user()->hasPermission('network.radius_export'))
                 <a href="{{ route('tenant.network.nas.config') }}"
                    class="h-[34px] px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/90 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5 cursor-pointer"
