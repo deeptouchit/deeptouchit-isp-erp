@@ -87,95 +87,53 @@
     </div>
 
     {{-- ── 3. Filter Toolbar (AGENTS.md — ৪টি filter, সব একই রোতে, More নেই) ── --}}
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs"
-         x-data="{ searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        <form action="{{ route('tenant.network.queues') }}" method="GET">
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-
-                {{-- Search --}}
-                <div class="relative flex-1 min-w-[180px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
-                       :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
-                    <input type="text" name="search" x-model="searchQuery"
-                           aria-label="{{ __('Search queues') }}"
-                           placeholder="{{ __('Search name, target, comment…') }}"
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
-                    <button type="button"
-                            x-show="searchQuery && searchQuery.length > 0"
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                            title="{{ __('Clear search') }}">
-                        <i class="fas fa-xmark text-xs"></i>
-                    </button>
-                </div>
-
-                {{-- Router Filter --}}
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="router_id"
-                            aria-label="{{ __('Filter by Router') }}"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Routers') }}</option>
-                        @foreach($routers as $r)
-                            <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>
-                                {{ $r->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Status Filter --}}
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="is_active"
-                            aria-label="{{ __('Filter by Status') }}"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Statuses') }}</option>
-                        <option value="1" {{ request('is_active') === '1' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
-                        <option value="0" {{ request('is_active') === '0' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
-                    </select>
-                </div>
-
-                {{-- MikroTik Sync Filter --}}
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="is_sync"
-                            aria-label="{{ __('Filter by Sync State') }}"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('MT Sync: All') }}</option>
-                        <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced') }}</option>
-                        <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Not Synced') }}</option>
-                    </select>
-                </div>
-
-                {{-- per_page --}}
-                <div class="w-full md:w-28 flex-shrink-0">
-                    <select name="per_page"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-mono">
-                        @foreach([15, 25, 50, 100] as $pp)
-                            <option value="{{ $pp }}" {{ request('per_page', 25) == $pp ? 'selected' : '' }}>{{ $pp }} / {{ __('page') }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Filter → Reset (সবসময় দৃশ্যমান) --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit"
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.network.queues') }}"
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer"
-                       title="{{ __('Reset All Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
+    <x-owner.filter-toolbar
+        :action="route('tenant.network.queues')"
+        :reset-url="route('tenant.network.queues')"
+        form-id="queues-filter-form"
+        :show-more-button="false"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[180px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search queues') }}" placeholder="{{ __('Search name, target, comment�') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition" />
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="{{ __('Clear search') }}">
+                    <i class="fas fa-xmark text-xs"></i>
+                </button>
             </div>
-        </form>
-    </div>
+            <div class="w-full md:w-44 flex-shrink-0">
+                <select name="router_id" aria-label="{{ __('Filter by Router') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Routers') }}</option>
+                    @foreach($routers as $r)
+                        <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>{{ $r->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="w-full md:w-36 flex-shrink-0">
+                <select name="is_active" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Statuses') }}</option>
+                    <option value="1" {{ request('is_active') === '1' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
+                    <option value="0" {{ request('is_active') === '0' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
+                </select>
+            </div>
+            <div class="w-full md:w-36 flex-shrink-0">
+                <select name="is_sync" aria-label="{{ __('Filter by Sync') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Sync States') }}</option>
+                    <option value="1" {{ request('is_sync') === '1' ? 'selected' : '' }}>{{ __('Synced') }}</option>
+                    <option value="0" {{ request('is_sync') === '0' ? 'selected' : '' }}>{{ __('Pending Sync') }}</option>
+                </select>
+            </div>
+            <div class="w-full md:w-28 flex-shrink-0">
+                @php $perPageVal = (int)request('per_page', 25); @endphp
+                <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="15" {{ $perPageVal === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                    <option value="25" {{ $perPageVal === 25 ? 'selected' : '' }}>25 / {{ __('page') }}</option>
+                    <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                    <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                </select>
+            </div>
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
 
     {{-- ── 4. Table ──────────────────────────────────────────────────────── --}}
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
