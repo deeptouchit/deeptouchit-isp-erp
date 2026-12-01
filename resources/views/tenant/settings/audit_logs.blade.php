@@ -171,7 +171,7 @@
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        <div class="m-[5px] overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
