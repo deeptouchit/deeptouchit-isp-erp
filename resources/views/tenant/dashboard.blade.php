@@ -10,7 +10,7 @@
             <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-sm flex-shrink-0">
                 <i class="fas fa-chart-line"></i>
             </div>
-            <h1 class="truncate text-sm font-bold text-slate-800 tracking-tight">{{ __('ISP Operations Manager') }}</h1>
+            <h1 class="hidden sm:block truncate text-sm font-bold text-slate-800 tracking-tight">{{ __('ISP Operations Manager') }}</h1>
         </div>
         <div class="flex shrink-0 items-center gap-2">
             <a href="{{ route('tenant.customers.index') }}" aria-label="{{ __('Customers') }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5">
