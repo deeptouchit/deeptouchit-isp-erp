@@ -13,35 +13,29 @@
 @section('content')
 <div class="space-y-3" x-data="inventoryReportManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
-    {{-- 1. TOP HEADER BAR (Strictly Title + Icon + Action Buttons ONLY, No subtitle) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-boxes-stacked"></i>
             </div>
-            <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Equipment & Hardware Inventory Statement') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Hardware Inventory') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-            {{-- Inventory Health Tag --}}
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <i class="fas fa-circle-check text-emerald-600 text-[10px]"></i>
-                <span>{{ __('Audit: Healthy') }}</span>
-            </span>
-
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             {{-- Dedicated Full-Page Print Button --}}
             <a href="{{ route('tenant.reports.inventory.print', request()->all()) }}" 
                target="_blank" 
-               class="h-[34px] bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium text-xs px-3 py-0 rounded-lg shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium text-[11px] sm:text-xs px-2.5 sm:px-3 py-0 rounded-lg shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-print text-blue-600 text-[11px]"></i>
-                <span>{{ __('Print Statement') }}</span>
+                <span class="truncate">{{ __('Print Statement') }}</span>
             </a>
 
             {{-- Export CSV Stream Button --}}
             <a href="{{ route('tenant.reports.inventory.export', request()->all()) }}" 
-               class="h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-0 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+               class="h-[32px] sm:h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-0 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-file-csv text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
         </div>
     </div>
@@ -163,7 +157,7 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER MULTI-TAB INVENTORY TABLES --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         {{-- Tabs Header Bar --}}
         <div class="px-3.5 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex items-center gap-1 overflow-x-auto">
@@ -201,7 +195,7 @@
 
         {{-- TAB 1: STOCK & ASSET LEDGER --}}
         @if($activeTab === 'stock')
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
@@ -312,7 +306,7 @@
 
         {{-- TAB 2: CUSTOMER DEPLOYED ONUS --}}
         @if($activeTab === 'customer_onus')
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
@@ -418,7 +412,7 @@
                     <i class="fas fa-server text-cyan-600"></i>
                     <span>{{ __('Central Optical Line Terminals (OLT Chassis)') }}</span>
                 </h3>
-                <div class="overflow-x-auto">
+                <div class="m-[3px] overflow-x-auto">
                     <table class="saas-table">
                         <thead>
                             <tr>
@@ -472,7 +466,7 @@
                     <i class="fas fa-network-wired text-indigo-600"></i>
                     <span>{{ __('Core BGP Routers & Distribution Switches') }}</span>
                 </h3>
-                <div class="overflow-x-auto">
+                <div class="m-[3px] overflow-x-auto">
                     <table class="saas-table">
                         <thead>
                             <tr>
@@ -522,7 +516,7 @@
 
         {{-- TAB 4: PASSIVE FIBER NETWORK & CONSUMABLES --}}
         @if($activeTab === 'passive_network')
-        <div class="overflow-x-auto">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
