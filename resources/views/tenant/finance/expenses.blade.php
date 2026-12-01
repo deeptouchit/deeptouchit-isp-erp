@@ -32,34 +32,34 @@
 @section('content')
 <div class="space-y-3" x-data="expenseAccountsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. Top Header Bar (Strict AGENTS.md Rule 2.A: Icon + Title + Action Buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
+    {{-- 1. Top Header Bar (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center font-bold text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-money-bill-transfer"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight">{{ __('Income & Expense Accounts') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Income & Expenses') }}</h1>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" @click="openVoucherModal('EXPENSE')" class="h-[34px] py-0 px-3 inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold shadow-xs transition cursor-pointer">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+            <button type="button" @click="openVoucherModal('EXPENSE')" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
                 <i class="fas fa-minus-circle text-[11px]"></i>
-                <span>{{ __('Record Expense') }}</span>
+                <span class="truncate">{{ __('Record Expense') }}</span>
             </button>
 
-            <button type="button" @click="openVoucherModal('INCOME')" class="h-[34px] py-0 px-3 inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition cursor-pointer">
+            <button type="button" @click="openVoucherModal('INCOME')" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus-circle text-[11px]"></i>
-                <span>{{ __('Record Income') }}</span>
+                <span class="truncate">{{ __('Record Income') }}</span>
             </button>
 
-            <button type="button" @click="showCategoryModal = true" class="h-[34px] py-0 px-3 inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold shadow-2xs transition cursor-pointer">
+            <button type="button" @click="showCategoryModal = true" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap cursor-pointer">
                 <i class="fas fa-folder-tree text-indigo-600 text-[11px]"></i>
-                <span>{{ __('Chart of Accounts') }}</span>
+                <span class="truncate">{{ __('Chart of Accounts') }}</span>
             </button>
 
-            <a href="{{ route($expenseRoute . '.export', request()->all()) }}" class="h-[34px] py-0 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold shadow-2xs transition">
+            <a href="{{ route($expenseRoute . '.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
                 <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
         </div>
     </div>
@@ -176,8 +176,8 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

@@ -5,28 +5,28 @@
 @section('content')
 <div class="space-y-3" x-data="billingCatchUpManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
-    {{-- 1. TOP HEADER BAR (Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             <a href="{{ route('tenant.finance.invoices') }}" 
-               class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition shadow-2xs cursor-pointer"
+               class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition shadow-2xs flex-shrink-0 cursor-pointer"
                title="{{ __('Back to Customer Invoices') }}">
                 <i class="fas fa-arrow-left"></i>
             </a>
-            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-bolt"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight">{{ __('Billing Catch-Up & Uninvoiced Queue') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Billing Catch-Up') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             {{-- Quick Rescan Button --}}
             <button type="button" 
                     @click="window.location.reload()" 
-                    class="h-[34px] py-0 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                     title="{{ __('Rescan & Refresh Subscriber Queue') }}">
                 <i class="fas fa-arrows-rotate text-cyan-600 text-[11px]"></i>
-                <span>{{ __('Refresh Scan') }}</span>
+                <span class="truncate">{{ __('Refresh Scan') }}</span>
             </button>
 
             {{-- Batch Generate Selected Invoices --}}
@@ -35,9 +35,9 @@
                     x-cloak
                     @click="confirmBatchGenerate('selected')"
                     :disabled="isGenerating"
-                    class="h-[34px] py-0 px-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas" :class="isGenerating ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
-                <span x-text="isGenerating ? i18n.generating : i18n.generateSelected.replace(':count', selectedIds.length)"></span>
+                <span class="truncate" x-text="isGenerating ? i18n.generating : i18n.generateSelected.replace(':count', selectedIds.length)"></span>
             </button>
 
             {{-- Batch Generate Targeted Scope Invoices --}}
@@ -45,10 +45,10 @@
             <button type="button" 
                     @click="confirmBatchGenerate('filtered')"
                     :disabled="isGenerating"
-                    class="h-[34px] py-0 px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                     title="{{ __('Generate Invoices for Current Target Scope: :scope', ['scope' => $targetDateLabel]) }}">
                 <i class="fas" :class="isGenerating ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
-                <span x-text="isGenerating ? i18n.processing : targetGenerateBtnText"></span>
+                <span class="truncate" x-text="isGenerating ? i18n.processing : targetGenerateBtnText"></span>
             </button>
             @endif
         </div>
@@ -218,8 +218,8 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
-    <div id="catchupTableCard" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div id="catchupTableCard" class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

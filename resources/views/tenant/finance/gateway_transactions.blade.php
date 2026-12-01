@@ -13,24 +13,19 @@
 @section('content')
 <div class="space-y-3" x-data="gatewayTransactionsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. Top Header Bar (Strict AGENTS.md Rule 2.A: Icon + Title + Action Buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
+    {{-- 1. Top Header Bar (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-network-wired"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight">{{ __('Online Gateway Transactions') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Gateway Transactions') }}</h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-            <div class="hidden sm:flex items-center gap-1.5 h-[34px] px-2.5 bg-slate-100 rounded-lg border border-slate-200 text-[11px] text-slate-600 font-medium">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>{{ __('PGWs Active') }}</span>
-            </div>
-
-            <a href="{{ route($gatewayRoute . '.export', request()->all()) }}" class="h-[34px] py-0 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold shadow-2xs transition">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ route($gatewayRoute . '.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
                 <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
         </div>
     </div>
@@ -134,8 +129,8 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

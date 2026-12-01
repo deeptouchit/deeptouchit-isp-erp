@@ -57,31 +57,31 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- 1. Top Header Bar (Strictly Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-file-invoice-dollar"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">
                 @if(($statusFilter ?? '') === 'due')
-                    {{ __('Due Invoices & Unpaid Bills') }}
+                    {{ __('Due Invoices') }}
                 @elseif(($statusFilter ?? '') === 'paid')
-                    {{ __('Paid Invoices & Billing Ledger') }}
+                    {{ __('Paid Invoices') }}
                 @else
-                    {{ __('Customer Invoices & Billing Ledger') }}
+                    {{ __('Customer Invoices') }}
                 @endif
             </h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div class="grid {{ isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0 ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             @if(isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0)
             <!-- Billing Catch-Up Queue Quick Link -->
             <a href="{{ route('tenant.finance.billing-catchup') }}" 
-               class="h-[34px] py-0 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold text-xs shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer"
+               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                title="{{ __(':count uninvoiced subscribers in catch-up queue', ['count' => $uninvoicedQueueCount]) }}">
                 <i class="fas fa-bolt text-amber-600 text-[11px]"></i>
-                <span>{{ __('Catch-Up Queue') }}</span>
+                <span class="truncate">{{ __('Catch-Up Queue') }}</span>
                 <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-600 text-white font-mono leading-none">{{ $uninvoicedQueueCount }}</span>
             </a>
             @endif
@@ -89,9 +89,9 @@
             <!-- Create Custom Invoice Button -->
             <button type="button" 
                     @click="openCreateModal()" 
-                    class="h-[34px] py-0 px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[11px]"></i>
-                <span>{{ __('+ Custom Invoice') }}</span>
+                <span class="truncate">{{ __('Custom Invoice') }}</span>
             </button>
         </div>
     </div>
@@ -210,8 +210,8 @@
         $isDueOnly = in_array(request('status'), ['due', 'unpaid', 'overdue']);
     @endphp
     <!-- 4. Master Table (<table class="saas-table"> Pure CSS System) -->
-    <div id="invoicesTableCard" class="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs">
-        <div class="overflow-x-auto">
+    <div id="invoicesTableCard" class="bg-white rounded-md border border-slate-200/90 overflow-hidden shadow-2xs">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

@@ -30,37 +30,33 @@
 @section('content')
 <div class="space-y-3" x-data="collectorCollectionsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. TOP HEADER BAR (Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-user-check"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
-                {{ __('Collector Collection Summary') }}
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">
+                {{ __('Collector Summary') }}
             </h1>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                <i class="fas fa-calendar-alt text-cyan-600 text-[9px]"></i>
-                <span>{{ $periodLabel }}</span>
-            </span>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             {{-- Print Summary Statement --}}
             <button type="button" 
                     @click="window.print()" 
-                    class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-3 rounded-lg border border-slate-200/80 transition inline-flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+                    class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3 rounded-lg border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                     title="{{ __('Print Summary Statement') }}">
                 <i class="fas fa-print text-cyan-600 text-xs"></i>
-                <span class="hidden sm:inline">{{ __('Print') }}</span>
+                <span class="truncate">{{ __('Print') }}</span>
             </button>
 
             {{-- Export CSV Stream --}}
             <a href="{{ route('tenant.finance.collector-collections.export', request()->query()) }}" 
-               class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3.5 rounded-lg shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+               class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3.5 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                title="{{ __('Export Summary CSV') }}">
                 <i class="fas fa-file-csv text-xs"></i>
-                <span class="hidden sm:inline">{{ __('Export') }}</span> {{ __('CSV') }}
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
         </div>
     </div>
@@ -174,8 +170,8 @@
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
-    <div id="printableReportArea" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div id="printableReportArea" class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>

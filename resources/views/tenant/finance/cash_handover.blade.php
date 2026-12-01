@@ -31,31 +31,31 @@
 @section('content')
 <div class="space-y-3" x-data="cashHandoverManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    <!-- 1. Top Header Bar (Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center text-sm shadow-2xs">
+    <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-vault"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight">
-                {{ __('Daily Cash Handover & Closing') }}
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">
+                {{ __('Cash Handover') }}
             </h1>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <!-- Export CSV -->
             <a href="{{ route($handoverRoute . '.export', request()->query()) }}"
-               class="h-[34px] py-0 px-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg transition inline-flex items-center gap-1.5 shadow-2xs">
+               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-[11px] sm:text-xs rounded-lg transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
                 <i class="fas fa-file-csv text-emerald-600 text-xs"></i>
-                <span class="hidden sm:inline">{{ __('Export CSV') }}</span><span class="sm:hidden">{{ __('CSV') }}</span>
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
 
             <!-- New Handover Button -->
             <button type="button" 
                     @click="openCreateModal()" 
-                    class="h-[34px] py-0 px-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs rounded-lg transition inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] sm:text-xs rounded-lg transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer">
                 <i class="fas fa-plus text-xs"></i>
-                <span>{{ __('New Cash Handover') }}</span>
+                <span class="truncate">{{ __('New Cash Handover') }}</span>
             </button>
         </div>
     </div>
@@ -176,8 +176,8 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (.saas-table Pure CSS System - AGENTS.md Rule 2.D) -->
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
