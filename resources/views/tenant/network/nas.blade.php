@@ -158,137 +158,71 @@
     </div>
 
     <!-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) -->
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ 
-            showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
-            searchQuery: '{{ addslashes(request('search', '')) }}' 
-         }">
-        <form action="{{ route('tenant.network.nas') }}" method="GET">
-            <!-- Row 1: Primary Filters -->
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                <!-- Intelligent Live Search Input with 1-Click Clear -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery"
-                           aria-label="{{ __('Search NAS clients') }}"
-                           placeholder="{{ __('Search identifier, host IP, description...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                            title="{{ __('Clear search') }}">
-                        <i class="fas fa-xmark text-xs"></i>
-                    </button>
-                </div>
-
-                <!-- Linked MikroTik Router Filter -->
-                <div class="w-full md:w-52 flex-shrink-0">
-                    <select name="router_id" 
-                            aria-label="{{ __('Filter by Fleet Router') }}"
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Fleet Routers') }}</option>
-                        @foreach($tenantRouters as $r)
-                            <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>
-                                {{ $r->name }} ({{ $r->ip_address }})
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Vendor / Platform Filter -->
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="type" 
-                            aria-label="{{ __('Filter by Platform') }}"
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All Platforms') }}</option>
-                        <option value="mikrotik" {{ request('type') === 'mikrotik' ? 'selected' : '' }}>MikroTik RouterOS</option>
-                        <option value="cisco" {{ request('type') === 'cisco' ? 'selected' : '' }}>Cisco IOS</option>
-                        <option value="juniper" {{ request('type') === 'juniper' ? 'selected' : '' }}>Juniper JunOS</option>
-                        <option value="huawei" {{ request('type') === 'huawei' ? 'selected' : '' }}>Huawei VRP</option>
-                        <option value="accel-ppp" {{ request('type') === 'accel-ppp' ? 'selected' : '' }}>Accel-PPP BRAS</option>
-                        <option value="other" {{ request('type') === 'other' ? 'selected' : '' }}>{{ __('Generic RADIUS') }}</option>
-                    </select>
-                </div>
-
-                <!-- Pagination Selector (per_page) -->
-                <div class="w-full md:w-28 flex-shrink-0">
-                    @php $perPageVal = (int)request('per_page', 20); @endphp
-                    <select name="per_page" 
-                            aria-label="{{ __('Rows per page') }}"
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="10" {{ $perPageVal === 10 ? 'selected' : '' }}>10 / {{ __('page') }}</option>
-                        <option value="20" {{ $perPageVal === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                        <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                        <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                    </select>
-                </div>
-
-                <!-- More Filters Toggle Button -->
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters"
-                        :aria-expanded="showMoreFilters ? 'true' : 'false'"
-                        aria-controls="nas-more-filters"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition flex-shrink-0 cursor-pointer"
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 border-cyan-200 text-cyan-700' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'">
-                    <i class="fas fa-sliders text-[11px]"></i>
-                    <span>{{ __('More') }}</span>
-                    @if($activeMoreCount > 0)
-                    <span class="w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] font-bold flex items-center justify-center">
-                        {{ $activeMoreCount }}
-                    </span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform duration-150"
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="route('tenant.network.nas')"
+        :reset-url="route('tenant.network.nas')"
+        form-id="nas-filter-form"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
+                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="text"
+                       name="search"
+                       x-model="searchQuery"
+                       aria-label="{{ __('Search NAS clients') }}"
+                       placeholder="{{ __('Search identifier, host IP, description...') }}"
+                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
+                <button type="button"
+                        x-show="searchQuery && searchQuery.length > 0"
+                        x-cloak
+                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        title="{{ __('Clear search') }}">
+                    <i class="fas fa-xmark text-xs"></i>
                 </button>
-
-                <!-- Filter & Reset Button Sequence (Strictly Filter Cyan first, Reset Slate second, Always visible) -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-
-                    <a href="{{ route('tenant.network.nas') }}" 
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset All Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-
-            <!-- Row 2: Secondary Filters Drawer -->
-            <div id="nas-more-filters"
-                 x-show="showMoreFilters"
-                 x-cloak
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-1"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                
-                <!-- Status Filter -->
-                <div class="w-full sm:w-48 flex-shrink-0">
-                    <label for="nas-active-filter" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ __('Gateway State') }}</label>
-                    <select id="nas-active-filter"
-                            name="active"
-                            onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">{{ __('All States') }}</option>
-                        <option value="1" {{ request('active') === '1' || request('active') === 'active' ? 'selected' : '' }}>{{ __('Active Gateways Only') }}</option>
-                        <option value="0" {{ request('active') === '0' || request('active') === 'disabled' ? 'selected' : '' }}>{{ __('Disabled Gateways Only') }}</option>
-                    </select>
-                </div>
+            <div class="w-full md:w-52 flex-shrink-0">
+                <select name="router_id" aria-label="{{ __('Filter by Fleet Router') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Fleet Routers') }}</option>
+                    @foreach($tenantRouters as $r)
+                        <option value="{{ $r->id }}" {{ (string)request('router_id') === (string)$r->id ? 'selected' : '' }}>{{ $r->name }} ({{ $r->ip_address }})</option>
+                    @endforeach
+                </select>
             </div>
-        </form>
-    </div>
+            <div class="w-full md:w-44 flex-shrink-0">
+                <select name="type" aria-label="{{ __('Filter by Platform') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Platforms') }}</option>
+                    <option value="mikrotik" {{ request('type') === 'mikrotik' ? 'selected' : '' }}>MikroTik RouterOS</option>
+                    <option value="cisco" {{ request('type') === 'cisco' ? 'selected' : '' }}>Cisco IOS</option>
+                    <option value="juniper" {{ request('type') === 'juniper' ? 'selected' : '' }}>Juniper JunOS</option>
+                    <option value="huawei" {{ request('type') === 'huawei' ? 'selected' : '' }}>Huawei VRP</option>
+                    <option value="accel-ppp" {{ request('type') === 'accel-ppp' ? 'selected' : '' }}>Accel-PPP BRAS</option>
+                    <option value="other" {{ request('type') === 'other' ? 'selected' : '' }}>{{ __('Generic RADIUS') }}</option>
+                </select>
+            </div>
+            <div class="w-full md:w-28 flex-shrink-0">
+                @php $perPageVal = (int)request('per_page', 20); @endphp
+                <select name="per_page" aria-label="{{ __('Rows per page') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="10" {{ $perPageVal === 10 ? 'selected' : '' }}>10 / {{ __('page') }}</option>
+                    <option value="20" {{ $perPageVal === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                    <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                    <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                </select>
+            </div>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <div class="w-full sm:w-48 flex-shrink-0">
+                <select id="nas-active-filter" name="active" aria-label="{{ __('Gateway State') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All States') }}</option>
+                    <option value="1" {{ request('active') === '1' || request('active') === 'active' ? 'selected' : '' }}>{{ __('Active Gateways Only') }}</option>
+                    <option value="0" {{ request('active') === '0' || request('active') === 'disabled' ? 'selected' : '' }}>{{ __('Disabled Gateways Only') }}</option>
+                </select>
+            </div>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (Strict Minimal Core Columns - AGENTS.md Rule 2.D) -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
