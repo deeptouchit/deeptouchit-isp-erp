@@ -5,19 +5,19 @@
 @section('content')
 <div class="space-y-3" x-data="{ activeMenu: null }" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     {{-- Top header --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
+    <div class="flex items-center justify-between gap-2 bg-white px-3 sm:px-4 py-2.5 rounded-lg border border-slate-200 shadow-xs">
+        <div class="flex min-w-0 items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-sm flex-shrink-0">
                 <i class="fas fa-chart-line"></i>
             </div>
-            <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('ISP Operations Manager') }}</h1>
+            <h1 class="truncate text-sm font-bold text-slate-800 tracking-tight">{{ __('ISP Operations Manager') }}</h1>
         </div>
-        <div class="hidden sm:flex items-center gap-2 flex-wrap">
-            <a href="{{ route('tenant.customers.index') }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5">
+        <div class="flex shrink-0 items-center gap-2">
+            <a href="{{ route('tenant.customers.index') }}" aria-label="{{ __('Customers') }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5">
                 <i class="fas fa-users text-blue-600 text-[10px]"></i>
                 <span>{{ __('Customers') }}</span>
             </a>
-            <a href="{{ route('tenant.finance.invoices') }}" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5">
+            <a href="{{ route('tenant.finance.invoices') }}" aria-label="{{ __('Billing') }}" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5">
                 <i class="fas fa-file-invoice text-[10px]"></i>
                 <span>{{ __('Billing') }}</span>
             </a>
