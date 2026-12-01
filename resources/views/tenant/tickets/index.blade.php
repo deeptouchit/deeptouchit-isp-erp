@@ -125,98 +125,49 @@
         if (request()->filled('priority') && request('priority') !== 'all') $activeMoreCount++;
     @endphp
 
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        <form method="GET" action="{{ route('tenant.tickets.index') }}" class="space-y-2.5">
-            {{-- 1st Tier: Primary Single Row --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Box with Dynamic Icon & 1-Click Clear Button --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition"
-                       :class="searchQuery ? 'text-blue-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           placeholder="{{ __('Search by ticket #, issue subject...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
-                            x-cloak
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
-                        <i class="fas fa-times text-xs"></i>
-                    </button>
-                </div>
+    <x-owner.filter-toolbar
+        :action="route('tenant.tickets.index')"
+        :reset-url="route('tenant.tickets.index')"
+        :search-placeholder="__('Search by ticket #, issue subject...')"
+        :per-page="$perPage"
+        :per-page-options="[15, 20, 30, 50, 100, 250]"
+        :more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+    >
+        <x-slot:primary>
+            <select name="status" aria-label="{{ __('Status') }}" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition flex-shrink-0">
+                <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
+                <option value="open" {{ $status === 'open' ? 'selected' : '' }}>{{ __('Active / Open') }}</option>
+                <option value="in_progress" {{ $status === 'in_progress' ? 'selected' : '' }}>{{ __('In Progress') }}</option>
+                <option value="answered" {{ $status === 'answered' ? 'selected' : '' }}>{{ __('Answered') }}</option>
+                <option value="resolved" {{ $status === 'resolved' ? 'selected' : '' }}>{{ __('Resolved') }}</option>
+                <option value="closed" {{ $status === 'closed' ? 'selected' : '' }}>{{ __('Closed') }}</option>
+            </select>
+        </x-slot:primary>
 
-                {{-- Status Filter --}}
-                <select name="status" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition flex-shrink-0">
-                    <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
-                    <option value="open" {{ $status === 'open' ? 'selected' : '' }}>{{ __('Active / Open') }}</option>
-                    <option value="in_progress" {{ $status === 'in_progress' ? 'selected' : '' }}>{{ __('In Progress') }}</option>
-                    <option value="answered" {{ $status === 'answered' ? 'selected' : '' }}>{{ __('Answered') }}</option>
-                    <option value="resolved" {{ $status === 'resolved' ? 'selected' : '' }}>{{ __('Resolved') }}</option>
-                    <option value="closed" {{ $status === 'closed' ? 'selected' : '' }}>{{ __('Closed') }}</option>
+        <x-slot:more>
+            <div class="w-full sm:w-52">
+                <select name="department" aria-label="{{ __('Department') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
+                    <option value="all">{{ __('All Departments') }}</option>
+                    <option value="technical" {{ $department === 'technical' ? 'selected' : '' }}>{{ __('Technical & NOC') }}</option>
+                    <option value="billing" {{ $department === 'billing' ? 'selected' : '' }}>{{ __('Billing & Accounts') }}</option>
+                    <option value="sms_gateway" {{ $department === 'sms_gateway' ? 'selected' : '' }}>{{ __('SMS Gateway API') }}</option>
+                    <option value="payment_gateway" {{ $department === 'payment_gateway' ? 'selected' : '' }}>{{ __('Payment Gateway') }}</option>
+                    <option value="general" {{ $department === 'general' ? 'selected' : '' }}>{{ __('General Support') }}</option>
                 </select>
-
-                {{-- Pagination Selector (per_page) --}}
-                <select name="per_page" class="w-full md:w-28 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition flex-shrink-0">
-                    @foreach([15, 20, 30, 50, 100, 250] as $cnt)
-                        <option value="{{ $cnt }}" {{ (int)$perPage === $cnt ? 'selected' : '' }}>{{ __(':count / page', ['count' => $cnt]) }}</option>
-                    @endforeach
-                </select>
-
-                {{-- "More Filters" Accordion Toggle Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        class="h-[34px] py-0 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0">
-                    <i class="fas fa-sliders text-[11px] text-slate-500"></i>
-                    <span>{{ __('More') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-blue-600 text-white leading-none">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform" :class="showMoreFilters ? 'fa-chevron-up text-blue-600' : 'fa-chevron-down text-slate-400'"></i>
-                </button>
-
-                {{-- Strict Sequence: [Filter] FIRST, [Reset] SECOND --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" class="h-[34px] py-0 px-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.tickets.index') }}" class="h-[34px] py-0 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
 
-            {{-- 2nd Tier: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                {{-- Department --}}
-                <div class="w-full sm:w-52">
-                    <select name="department" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
-                        <option value="all">{{ __('All Departments') }}</option>
-                        <option value="technical" {{ $department === 'technical' ? 'selected' : '' }}>{{ __('Technical & NOC') }}</option>
-                        <option value="billing" {{ $department === 'billing' ? 'selected' : '' }}>{{ __('Billing & Accounts') }}</option>
-                        <option value="sms_gateway" {{ $department === 'sms_gateway' ? 'selected' : '' }}>{{ __('SMS Gateway API') }}</option>
-                        <option value="payment_gateway" {{ $department === 'payment_gateway' ? 'selected' : '' }}>{{ __('Payment Gateway') }}</option>
-                        <option value="general" {{ $department === 'general' ? 'selected' : '' }}>{{ __('General Support') }}</option>
-                    </select>
-                </div>
-
-                {{-- Priority --}}
-                <div class="w-full sm:w-48">
-                    <select name="priority" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
-                        <option value="all">{{ __('All Priorities') }}</option>
-                        <option value="urgent" {{ $priority === 'urgent' ? 'selected' : '' }}>🔥 {{ __('Urgent Escalation') }}</option>
-                        <option value="high" {{ $priority === 'high' ? 'selected' : '' }}>{{ __('High Priority') }}</option>
-                        <option value="medium" {{ $priority === 'medium' ? 'selected' : '' }}>{{ __('Medium') }}</option>
-                        <option value="low" {{ $priority === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
-                    </select>
-                </div>
+            <div class="w-full sm:w-48">
+                <select name="priority" aria-label="{{ __('Priority') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
+                    <option value="all">{{ __('All Priorities') }}</option>
+                    <option value="urgent" {{ $priority === 'urgent' ? 'selected' : '' }}>🔥 {{ __('Urgent Escalation') }}</option>
+                    <option value="high" {{ $priority === 'high' ? 'selected' : '' }}>{{ __('High Priority') }}</option>
+                    <option value="medium" {{ $priority === 'medium' ? 'selected' : '' }}>{{ __('Medium') }}</option>
+                    <option value="low" {{ $priority === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
+                </select>
             </div>
-        </form>
-    </div>
+        </x-slot:more>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER TABLE (<table class="saas-table"> Pure CSS System) --}}
     @php

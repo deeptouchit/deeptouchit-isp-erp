@@ -118,133 +118,70 @@
     </div>
 
     {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) --}}
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5" 
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes(request('search', '')) }}' }">
-        <form method="GET" action="{{ route('tenant.tickets.escalations') }}" class="space-y-2.5">
-            {{-- Tier 1: Primary Single Row --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                {{-- Intelligent Live Search Input --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           placeholder="{{ __('Search by ESC #, reseller name, subject, VLAN...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            x-cloak 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" 
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer">
-                        <i class="fas fa-times text-[10px]"></i>
-                    </button>
-                </div>
-
-                {{-- Category Filter --}}
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="category" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="all">{{ __('All Categories') }}</option>
-                        <option value="trunk_congestion" {{ $category === 'trunk_congestion' ? 'selected' : '' }}>{{ __('Trunk Congestion') }}</option>
-                        <option value="bgp_routing" {{ $category === 'bgp_routing' ? 'selected' : '' }}>{{ __('BGP Peering / Flap') }}</option>
-                        <option value="radius_sync" {{ $category === 'radius_sync' ? 'selected' : '' }}>{{ __('FreeRADIUS AAA / CoA') }}</option>
-                        <option value="vlan_allocation" {{ $category === 'vlan_allocation' ? 'selected' : '' }}>{{ __('VLAN & IP Pool') }}</option>
-                        <option value="wholesale_billing" {{ $category === 'wholesale_billing' ? 'selected' : '' }}>{{ __('Wholesale Billing') }}</option>
-                        <option value="olt_uplink_loss" {{ $category === 'olt_uplink_loss' ? 'selected' : '' }}>{{ __('OLT Uplink Loss') }}</option>
-                    </select>
-                </div>
-
-                {{-- Impact Level Filter --}}
-                <div class="w-full md:w-40 flex-shrink-0">
-                    <select name="impact" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="all">{{ __('All Impact Levels') }}</option>
-                        <option value="critical_outage" {{ $impact === 'critical_outage' ? 'selected' : '' }}>🔴 {{ __('Critical Outage') }}</option>
-                        <option value="high_degraded" {{ $impact === 'high_degraded' ? 'selected' : '' }}>🟠 {{ __('High Degraded') }}</option>
-                        <option value="medium_packet_loss" {{ $impact === 'medium_packet_loss' ? 'selected' : '' }}>🔵 {{ __('Medium Loss') }}</option>
-                        <option value="low_inquiry" {{ $impact === 'low_inquiry' ? 'selected' : '' }}>⚪ {{ __('Low Inquiry') }}</option>
-                    </select>
-                </div>
-
-                {{-- Per Page Selector --}}
-                <div class="w-full md:w-28 flex-shrink-0">
-                    <select name="per_page" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="15" {{ $perPage == 15 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 15]) }}</option>
-                        <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
-                        <option value="30" {{ $perPage == 30 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 30]) }}</option>
-                        <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
-                        <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
-                        <option value="250" {{ $perPage == 250 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 250]) }}</option>
-                        <option value="500" {{ $perPage == 500 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 500]) }}</option>
-                    </select>
-                </div>
-
-                {{-- More Filters Accordion Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200/90 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-between gap-1.5 transition flex-shrink-0 cursor-pointer">
-                    <span class="flex items-center gap-1.5">
-                        <i class="fas fa-sliders-h text-[11px] text-slate-500"></i>
-                        <span>{{ __('More Filters') }}</span>
-                        @if($activeMoreCount > 0)
-                            <span class="px-1.5 py-0.2 bg-cyan-600 text-white rounded-full text-[10px] font-bold">{{ $activeMoreCount }}</span>
-                        @endif
-                    </span>
-                    <i class="fas text-[9px] transition-transform duration-150" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-                </button>
-
-                {{-- Strict Filter & Reset Buttons Sequence --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.tickets.escalations') }}" 
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
+    <x-owner.filter-toolbar
+        :action="route('tenant.tickets.escalations')"
+        :reset-url="route('tenant.tickets.escalations')"
+        :search-placeholder="__('Search by ESC #, reseller name, subject, VLAN...')"
+        :per-page="$perPage"
+        :per-page-options="[15, 20, 30, 50, 100, 250, 500]"
+        :more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+    >
+        <x-slot:primary>
+            <div class="w-full md:w-44 flex-shrink-0">
+                <select name="category" aria-label="{{ __('Category') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="all">{{ __('All Categories') }}</option>
+                    <option value="trunk_congestion" {{ $category === 'trunk_congestion' ? 'selected' : '' }}>{{ __('Trunk Congestion') }}</option>
+                    <option value="bgp_routing" {{ $category === 'bgp_routing' ? 'selected' : '' }}>{{ __('BGP Peering / Flap') }}</option>
+                    <option value="radius_sync" {{ $category === 'radius_sync' ? 'selected' : '' }}>{{ __('FreeRADIUS AAA / CoA') }}</option>
+                    <option value="vlan_allocation" {{ $category === 'vlan_allocation' ? 'selected' : '' }}>{{ __('VLAN & IP Pool') }}</option>
+                    <option value="wholesale_billing" {{ $category === 'wholesale_billing' ? 'selected' : '' }}>{{ __('Wholesale Billing') }}</option>
+                    <option value="olt_uplink_loss" {{ $category === 'olt_uplink_loss' ? 'selected' : '' }}>{{ __('OLT Uplink Loss') }}</option>
+                </select>
             </div>
 
-            {{-- Tier 2: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                {{-- Reseller Filter --}}
-                <div class="w-full sm:w-48">
-                    <select name="reseller_id" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="all">{{ __('All Sub-ISPs / Resellers') }}</option>
-                        @foreach($resellers as $r)
-                            <option value="{{ $r->id }}" {{ (string)$resellerId === (string)$r->id ? 'selected' : '' }}>{{ $r->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Lead NOC Engineer Filter --}}
-                <div class="w-full sm:w-48">
-                    <select name="engineer_id" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="all">{{ __('All Lead Engineers') }}</option>
-                        @foreach($engineers as $eng)
-                            <option value="{{ $eng->id }}" {{ (string)$engineerId === (string)$eng->id ? 'selected' : '' }}>{{ $eng->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Incident Status Filter --}}
-                <div class="w-full sm:w-44">
-                    <select name="status" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
-                        <option value="open" {{ $status === 'open' ? 'selected' : '' }}>{{ __('Open / Triage') }}</option>
-                        <option value="tier2_investigating" {{ $status === 'tier2_investigating' ? 'selected' : '' }}>{{ __('Tier-2 Investigating') }}</option>
-                        <option value="tier3_noc_escalated" {{ $status === 'tier3_noc_escalated' ? 'selected' : '' }}>{{ __('Tier-3 NOC Escalated') }}</option>
-                        <option value="resolved" {{ $status === 'resolved' ? 'selected' : '' }}>{{ __('Resolved') }}</option>
-                        <option value="closed" {{ $status === 'closed' ? 'selected' : '' }}>{{ __('Closed') }}</option>
-                    </select>
-                </div>
+            <div class="w-full md:w-40 flex-shrink-0">
+                <select name="impact" aria-label="{{ __('Impact Level') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="all">{{ __('All Impact Levels') }}</option>
+                    <option value="critical_outage" {{ $impact === 'critical_outage' ? 'selected' : '' }}>🔴 {{ __('Critical Outage') }}</option>
+                    <option value="high_degraded" {{ $impact === 'high_degraded' ? 'selected' : '' }}>🟠 {{ __('High Degraded') }}</option>
+                    <option value="medium_packet_loss" {{ $impact === 'medium_packet_loss' ? 'selected' : '' }}>🔵 {{ __('Medium Loss') }}</option>
+                    <option value="low_inquiry" {{ $impact === 'low_inquiry' ? 'selected' : '' }}>⚪ {{ __('Low Inquiry') }}</option>
+                </select>
             </div>
-        </form>
-    </div>
+        </x-slot:primary>
+
+        <x-slot:more>
+            <div class="w-full sm:w-48">
+                <select name="reseller_id" aria-label="{{ __('Reseller') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="all">{{ __('All Sub-ISPs / Resellers') }}</option>
+                    @foreach($resellers as $r)
+                        <option value="{{ $r->id }}" {{ (string)$resellerId === (string)$r->id ? 'selected' : '' }}>{{ $r->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="w-full sm:w-48">
+                <select name="engineer_id" aria-label="{{ __('Lead Engineer') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="all">{{ __('All Lead Engineers') }}</option>
+                    @foreach($engineers as $eng)
+                        <option value="{{ $eng->id }}" {{ (string)$engineerId === (string)$eng->id ? 'selected' : '' }}>{{ $eng->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="w-full sm:w-44">
+                <select name="status" aria-label="{{ __('Status') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
+                    <option value="open" {{ $status === 'open' ? 'selected' : '' }}>{{ __('Open / Triage') }}</option>
+                    <option value="tier2_investigating" {{ $status === 'tier2_investigating' ? 'selected' : '' }}>{{ __('Tier-2 Investigating') }}</option>
+                    <option value="tier3_noc_escalated" {{ $status === 'tier3_noc_escalated' ? 'selected' : '' }}>{{ __('Tier-3 NOC Escalated') }}</option>
+                    <option value="resolved" {{ $status === 'resolved' ? 'selected' : '' }}>{{ __('Resolved') }}</option>
+                    <option value="closed" {{ $status === 'closed' ? 'selected' : '' }}>{{ __('Closed') }}</option>
+                </select>
+            </div>
+        </x-slot:more>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
