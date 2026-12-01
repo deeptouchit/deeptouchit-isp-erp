@@ -21,7 +21,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="hidden sm:flex items-center gap-1.5 flex-wrap">
             <button type="button"
                     @click="openPaymentModal()"
                     class="h-[34px] px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
