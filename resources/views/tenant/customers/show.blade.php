@@ -189,22 +189,8 @@
         <span x-text="toast.message"></span>
     </div>
 
-    <!-- Header Card & Action Buttons Strip (Mobile Header Card Rule) -->
-    <div class="bg-white p-[5px] sm:px-3 sm:py-2 rounded-md border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 relative overflow-visible z-10">
-        <div class="flex items-center justify-between gap-2 min-w-0 sm:hidden">
-            <div class="flex items-center gap-2 min-w-0">
-                <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shrink-0">
-                    <i class="fas fa-user"></i>
-                </div>
-                <h1 class="text-xs font-bold text-slate-900 truncate">{{ $customer->name }}</h1>
-            </div>
-            <a href="{{ route('tenant.customers.index') }}"
-               class="h-[28px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] border border-slate-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-                <i class="fas fa-arrow-left text-[10px]"></i>
-                <span>{{ __('Back') }}</span>
-            </a>
-        </div>
-
+    <!-- Header Action Buttons Strip Centered -->
+    <div class="bg-white p-[5px] sm:px-3 sm:py-1.5 rounded-md border border-slate-200 shadow-2xs flex items-center justify-center relative overflow-visible z-10">
         <div class="card-header-scroll">
             <div class="btn-group">
 
