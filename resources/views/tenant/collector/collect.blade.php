@@ -180,6 +180,7 @@
                   class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
                 @csrf
                 <input type="hidden" name="customer_id" value="{{ $customer->id }}">
+                <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <input type="hidden" name="extend_validity" :value="extendValidity ? '1' : '0'">
                 <input type="hidden" name="months" :value="extendValidity ? months : 1">
 
@@ -361,8 +362,8 @@
                             <div class="flex items-center gap-1.5">
                                 <span class="text-slate-500 font-medium">{{ __('Remaining Due:') }}</span>
                                 <span class="font-mono font-bold text-xs"
-                                      :class="Math.max(0, totalDue - (Number(amount || 0) + Number(discount || 0))) > 0 ? 'text-rose-600' : 'text-emerald-600'"
-                                      x-text="formatMoney(Math.max(0, totalDue - (Number(amount || 0) + Number(discount || 0))))"></span>
+                                      :class="calcRemainingDue() > 0 ? 'text-rose-600' : 'text-emerald-600'"
+                                      x-text="formatMoney(calcRemainingDue())"></span>
                             </div>
                         </div>
 
@@ -550,6 +551,14 @@ function billingTerminal() {
                 this.months = 3;
             }
             this.validityChoice = String(this.months);
+        },
+
+        calcRemainingDue() {
+            const relief = Number(this.amount || 0) + Number(this.discount || 0);
+            const targetTotal = (this.totalDue <= 0 && this.extendValidity && this.monthlyRate > 0)
+                ? (this.monthlyRate * (parseInt(this.months, 10) || 1))
+                : this.totalDue;
+            return Math.max(0, targetTotal - relief);
         },
 
         calcNewExpiry() {
