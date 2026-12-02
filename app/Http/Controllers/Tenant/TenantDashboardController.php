@@ -31,8 +31,8 @@ class TenantDashboardController extends Controller
             return redirect()->route('reseller.dashboard');
         }
 
-        // 2. ISP Core Collector Tier -> Render Collector Hub directly at /admin/dashboard
-        if ($user && ((method_exists($user, 'isResellerCollector') && $user->isResellerCollector()) || in_array($user->role ?? '', ['isp_collector', 'collector'], true))) {
+        // 2. ISP Core Collector Tier -> Render Collector Hub at /admin/dashboard only if permitted
+        if ($user && ((method_exists($user, 'isResellerCollector') && $user->isResellerCollector()) || in_array($user->role ?? '', ['isp_collector', 'collector'], true)) && ($user->hasPermission('billing.collect') || $user->hasPermission('billing.cash_handover'))) {
             return app()->make(TenantCollectorDashboardController::class)->index($request);
         }
 

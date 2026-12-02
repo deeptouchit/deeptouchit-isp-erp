@@ -330,7 +330,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // 4c. Direct Collector Handover Aliases (Prefix: collector)
-        Route::prefix('collector')->middleware('role:isp_collector,collector,reseller_collector,isp_admin,isp_manager,admin,manager')->group(function () {
+        Route::prefix('collector')->middleware('permission:billing.cash_handover')->group(function () {
             Route::get('/handover', [TenantCollectorDashboardController::class, 'handover']);
             Route::post('/handover', [TenantCollectorDashboardController::class, 'submitHandover']);
             Route::post('/handover/store', [TenantCollectorDashboardController::class, 'submitHandover']);

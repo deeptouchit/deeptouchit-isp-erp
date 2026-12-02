@@ -8016,5 +8016,8 @@
     "Handles fiber cable pulling, splicing, ONU power checks, and field work orders.": "ফাইবার ক্যাবল টানা, স্প্লাইসিং, ONU পাওয়ার চেক ও ফিল্ড ওয়ার্ক অর্ডার সম্পন্ন করে।",
     "Sub-ISP partner administrator managing retail subscribers, billing, and wallet recharges.": "সাব-ISP পার্টনার অ্যাডমিন হিসেবে খুচরা গ্রাহক, বিলিং ও ওয়ালেট রিচার্জ পরিচালনা করে।",
     "Sub-ISP branch manager handling subscriber operations, collections, and tickets.": "সাব-ISP শাখা ম্যানেজার হিসেবে গ্রাহক পরিচালনা, বিল কালেকশন ও টিকিট পরিচালনা করে।",
-    "Sub-ISP field collector handling due collections and daily cash handover.": "সাব-ISP ফিল্ড কালেক্টর হিসেবে বকেয়া সংগ্রহ ও দৈনিক ক্যাশ হ্যান্ডওভার সম্পন্ন করে।"
+    "Sub-ISP field collector handling due collections and daily cash handover.": "সাব-ISP ফিল্ড কালেক্টর হিসেবে বকেয়া সংগ্রহ ও দৈনিক ক্যাশ হ্যান্ডওভার সম্পন্ন করে।",
+    "Limited Workspace Access": "সীমিত ওয়ার্কস্পেস অ্যাক্সেস",
+    "Your current role has no module permissions enabled. Please contact your Super Admin to assign permissions for your account.": "আপনার বর্তমান রোলে কোনো মডিউল পারমিশন সক্রিয় নেই। অনুগ্রহ করে আপনার সুপার অ্যাডমিনের সাথে যোগাযোগ করে পারমিশন নির্ধারণ করুন।",
+    "ISP Console": "ISP কনসোল"
 }

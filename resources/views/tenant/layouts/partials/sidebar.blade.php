@@ -1,16 +1,11 @@
 @php
     $authUser = auth()->user();
     $sidebarMenus = \App\Services\SidebarMenuService::resolveForUser($authUser);
-    $consoleRoleLabel = match (true) {
-        $authUser && $authUser->isCollector() => 'Bill Collector',
-        $authUser && $authUser->isTechnician() => 'NOC & Field Tech',
-        $authUser && $authUser->role === 'isp_manager' => 'ISP Manager',
-        default => 'ISP Admin Console',
-    };
+    $consoleRoleLabel = $authUser?->role_badge['label'] ?? __('ISP Console');
     $roleAccent = match (true) {
+        $authUser && $authUser->isOwner() || ($authUser && $authUser->isIspAdmin()) => ['dot' => 'bg-purple-600', 'text' => 'text-purple-700'],
         $authUser && $authUser->isCollector() => ['dot' => 'bg-amber-500', 'text' => 'text-amber-700'],
         $authUser && $authUser->isTechnician() => ['dot' => 'bg-cyan-500', 'text' => 'text-cyan-700'],
-        $authUser && $authUser->role === 'isp_manager' => ['dot' => 'bg-indigo-500', 'text' => 'text-indigo-700'],
         default => ['dot' => 'bg-blue-600', 'text' => 'text-blue-600'],
     };
 

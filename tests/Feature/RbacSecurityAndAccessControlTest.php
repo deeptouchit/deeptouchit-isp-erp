@@ -412,4 +412,35 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $this->assertDatabaseMissing('tenant_permissions', ['id' => $customPerm->id]);
         $this->assertNotContains('warehouse.verify_stock', $managerRole->fresh()->permissions);
     }
+
+    public function test_zero_permission_isp_manager_sees_no_modules_no_dashboard_data_and_no_superadmin_bypass(): void
+    {
+        app()->setLocale('en');
+        $tenant = $this->createTenant('zero-perm-manager');
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+
+        $managerRole = TenantRole::where('tenant_id', $tenant->id)->where('name', 'isp_manager')->firstOrFail();
+        $managerRole->update(['permissions' => []]);
+
+        // Even with legacy default admin_role = 'Super Administrator', isp_manager has zero privileges
+        $manager = $this->createUser($tenant, 'isp_manager', ['admin_role' => 'Super Administrator']);
+
+        $this->assertFalse($manager->isSuperAdmin());
+        $this->assertFalse($manager->canDeleteTickets());
+        $this->assertFalse($manager->isResellerAdmin());
+        $this->assertFalse($manager->hasPermission('customers.view'));
+        $this->assertFalse($manager->hasPermission('settings.rbac'));
+
+        $this->actingAs($manager)
+            ->get(route('tenant.dashboard'))
+            ->assertOk()
+            ->assertSee('Limited Workspace Access')
+            ->assertDontSee('Recent Customers')
+            ->assertDontSee('Recent Collections')
+            ->assertDontSee('Monthly Revenue');
+
+        $this->actingAs($manager)->getJson('/collector/handover')->assertForbidden();
+        $this->actingAs($manager)->getJson(route('tenant.customers.index'))->assertForbidden();
+        $this->actingAs($manager)->getJson(route('tenant.settings.rbac'))->assertForbidden();
+    }
 }

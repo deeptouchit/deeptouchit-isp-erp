@@ -76,13 +76,12 @@ class User extends Authenticatable
     {
         return $this->isOwner()
             || $this->isIspAdmin()
-            || in_array($this->role, ['owner', 'super_admin', 'isp_admin', 'admin'], true)
-            || str_contains(strtolower($this->admin_role ?? ''), 'admin');
+            || in_array($this->role, ['owner', 'super_admin', 'isp_admin'], true);
     }
 
     public function canDeleteTickets(): bool
     {
-        if ($this->isCollector() || $this->isTechnician()) {
+        if (!$this->hasPermission('support.tickets')) {
             return false;
         }
         return $this->isSuperAdmin();
@@ -98,7 +97,7 @@ class User extends Authenticatable
         if ($this->isOwner() || $this->isIspAdmin()) {
             return true;
         }
-        return in_array($this->role, ['reseller_admin', 'reseller_owner', 'reseller_manager', 'admin', 'manager'], true);
+        return in_array($this->role, ['reseller_admin', 'reseller_owner', 'reseller_manager'], true);
     }
 
     public function isResellerCollector(): bool

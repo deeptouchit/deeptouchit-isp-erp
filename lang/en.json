@@ -8021,5 +8021,8 @@
     "Handles fiber cable pulling, splicing, ONU power checks, and field work orders.": "Handles fiber cable pulling, splicing, ONU power checks, and field work orders.",
     "Sub-ISP partner administrator managing retail subscribers, billing, and wallet recharges.": "Sub-ISP partner administrator managing retail subscribers, billing, and wallet recharges.",
     "Sub-ISP branch manager handling subscriber operations, collections, and tickets.": "Sub-ISP branch manager handling subscriber operations, collections, and tickets.",
-    "Sub-ISP field collector handling due collections and daily cash handover.": "Sub-ISP field collector handling due collections and daily cash handover."
+    "Sub-ISP field collector handling due collections and daily cash handover.": "Sub-ISP field collector handling due collections and daily cash handover.",
+    "Limited Workspace Access": "Limited Workspace Access",
+    "Your current role has no module permissions enabled. Please contact your Super Admin to assign permissions for your account.": "Your current role has no module permissions enabled. Please contact your Super Admin to assign permissions for your account.",
+    "ISP Console": "ISP Console"
 }
