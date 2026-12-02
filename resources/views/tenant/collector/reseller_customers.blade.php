@@ -13,7 +13,7 @@
             <a class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold" target="_blank" rel="noopener" href="{{ route('reseller.customers.print', $filters) }}">{{ __('Print Report') }}</a>
         </div>
     </div>
-    @include('tenant.reseller_portal.collector.kpis', ['cards' => [
+    @include('tenant.collector.reseller_kpis', ['cards' => [
         ['Assigned Customers', 'customers', 'fa-users', false],
         ['Due Customers', 'due', 'fa-file-invoice-dollar', false],
         ['Active Customers', 'active', 'fa-user-check', false],
@@ -71,7 +71,7 @@
         </div>
     </form>
 
-    @include('tenant.reseller_portal.collector.table', ['offset' => ($customers->firstItem() ?? 1) - 1])
+    @include('tenant.collector.reseller_table', ['offset' => ($customers->firstItem() ?? 1) - 1])
     {{ $customers->links() }}
 </div>
 @endsection

@@ -16,7 +16,7 @@
             <a class="h-[32px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap" href="{{ route('reseller.finance.cash-handover') }}">{{ __('Cash Handover') }}</a>
         </div>
     </div>
-    @include('tenant.reseller_portal.collector.kpis', ['cards' => [
+    @include('tenant.collector.reseller_kpis', ['cards' => [
         ['Assigned Customers', 'customers', 'fa-users', false],
         ['Due Customers', 'due', 'fa-file-invoice-dollar', false],
         ['Online Customers', 'online', 'fa-wifi', false],

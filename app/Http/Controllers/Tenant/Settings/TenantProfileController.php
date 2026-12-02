@@ -245,7 +245,7 @@ class TenantProfileController extends Controller
                 abort(403);
             }
 
-            return view('tenant.reseller_portal.profile.certificate', compact('user', 'reseller', 'tenant'));
+            return view('tenant.settings.reseller_certificate', compact('user', 'reseller', 'tenant'));
         }
 
         $tenant = $this->getTenant();
@@ -426,7 +426,7 @@ class TenantProfileController extends Controller
             ];
         }
 
-        return view('tenant.reseller_portal.profile.index', compact('user', 'reseller', 'tenant', 'stats', 'isResellerAdmin'));
+        return view('tenant.profile.reseller_index', compact('user', 'reseller', 'tenant', 'stats', 'isResellerAdmin'));
     }
 
     private function resellerPortalUpdate(Request $request): RedirectResponse

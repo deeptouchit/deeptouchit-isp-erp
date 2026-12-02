@@ -803,7 +803,7 @@ class ResellerBandwidthController extends Controller
         $bandwidth = $wholesale ? $bandwidth : null;
         $pipelines = $this->pipelines($bandwidth);
 
-        return view('tenant.reseller_portal.bandwidth.index', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'wholesale'));
+        return view('tenant.resellers.portal_bandwidth', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'wholesale'));
     }
 
     public function trafficTelemetry(MikrotikApiService $api, ResellerSessionTraffic $sessionTraffic): JsonResponse
@@ -1063,6 +1063,6 @@ class ResellerBandwidthController extends Controller
             ? (Cache::get($this->telemetryKey($bandwidth))['latest'] ?? null)
             : ($sessionSample['point'] ?? null);
 
-        return view('tenant.reseller_portal.bandwidth.print', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'sample', 'wholesale', 'sessionSample'));
+        return view('tenant.resellers.portal_bandwidth_print', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'sample', 'wholesale', 'sessionSample'));
     }
 }

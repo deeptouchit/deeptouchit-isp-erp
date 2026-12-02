@@ -660,7 +660,7 @@ class TenantTicketController extends Controller
             'closed' => (clone $baseCountQuery)->whereIn('status', ['resolved', 'closed'])->count(),
         ];
 
-        return view('tenant.reseller_portal.tickets.index', compact(
+        return view('tenant.tickets.reseller_index', compact(
             'user',
             'reseller',
             'tenant',
@@ -780,7 +780,7 @@ class TenantTicketController extends Controller
             ->with(['publicMessages.user', 'publicMessages.attachments'])
             ->findOrFail($id);
 
-        return view('tenant.reseller_portal.tickets.show', compact('user', 'reseller', 'tenant', 'ticket') + ['departments' => self::RESELLER_DEPARTMENTS]);
+        return view('tenant.tickets.reseller_show', compact('user', 'reseller', 'tenant', 'ticket') + ['departments' => self::RESELLER_DEPARTMENTS]);
     }
 
     private function resellerPortalReply(Request $request, int $id): RedirectResponse
@@ -941,7 +941,7 @@ class TenantTicketController extends Controller
         [$user, $reseller, $tenant] = $this->getResellerData();
         $tickets = $this->filteredResellerTickets($reseller, $this->resellerFilters($request))->get();
 
-        return view('tenant.reseller_portal.tickets.print', compact('user', 'reseller', 'tenant', 'tickets') + ['departments' => self::RESELLER_DEPARTMENTS]);
+        return view('tenant.tickets.reseller_print', compact('user', 'reseller', 'tenant', 'tickets') + ['departments' => self::RESELLER_DEPARTMENTS]);
     }
 
     private function resellerPortalDownloadAttachment(int $id, int $attachment): StreamedResponse

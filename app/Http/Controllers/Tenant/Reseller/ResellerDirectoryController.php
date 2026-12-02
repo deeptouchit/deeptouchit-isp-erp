@@ -1035,7 +1035,7 @@ class ResellerDirectoryController extends Controller
         $commissionRate = $stats['commission_rate'];
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.reseller_portal.margins.index', compact(
+        return view('tenant.resellers.margins', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -1136,7 +1136,7 @@ class ResellerDirectoryController extends Controller
         $totalSubscribers = (int) $subscriberCounts->sum('active_subscribers');
         $totalProfit = (float) $subscriberCounts->sum('estimated_margin');
 
-        return view('tenant.reseller_portal.margins.print', compact(
+        return view('tenant.resellers.margins_print', compact(
             'authUser',
             'reseller',
             'tenant',

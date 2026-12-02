@@ -1172,7 +1172,7 @@ class TenantCollectorDashboardController extends Controller
         ];
         $customers = $due->with('package')->orderByDesc('due_amount')->orderBy('id')->limit(5)->get();
 
-        return view('tenant.reseller_portal.collector.dashboard', compact('stats', 'customers'));
+        return view('tenant.collector.reseller_dashboard', compact('stats', 'customers'));
     }
 
     public function resellerCollectorIndex(Request $request): View
@@ -1193,7 +1193,7 @@ class TenantCollectorDashboardController extends Controller
             'matches' => $customers->total(),
         ];
 
-        return view('tenant.reseller_portal.collector.customers', compact('customers', 'filters', 'pageSizes', 'perPage', 'stats'));
+        return view('tenant.collector.reseller_customers', compact('customers', 'filters', 'pageSizes', 'perPage', 'stats'));
     }
 
     public function resellerCollectorShow(Request $request, int $id): View|JsonResponse
@@ -1209,7 +1209,7 @@ class TenantCollectorDashboardController extends Controller
 
         $requestKey = (string) Str::uuid();
 
-        return view('tenant.reseller_portal.collector.customer', compact('customer', 'due', 'requestKey'));
+        return view('tenant.collector.reseller_customer', compact('customer', 'due', 'requestKey'));
     }
 
     public function resellerCollectorCollect(Request $request, int $id): JsonResponse|RedirectResponse
@@ -1322,6 +1322,6 @@ class TenantCollectorDashboardController extends Controller
         $filters = [];
         $customers = $this->resellerCollectorFilteredCustomers($request, $filters)->get();
 
-        return view('tenant.reseller_portal.collector.print', compact('customers'));
+        return view('tenant.collector.reseller_print', compact('customers'));
     }
 }

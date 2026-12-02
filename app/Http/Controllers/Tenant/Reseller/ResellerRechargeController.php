@@ -616,7 +616,7 @@ class ResellerRechargeController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.reseller_portal.recharge.index', compact(
+        return view('tenant.resellers.portal_recharge', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -812,7 +812,7 @@ class ResellerRechargeController extends Controller
         $totalPending = $recharges->where('status', 'PENDING')->sum('amount');
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.reseller_portal.recharge.print', compact(
+        return view('tenant.resellers.portal_recharge_print', compact(
             'authUser',
             'reseller',
             'tenant',
