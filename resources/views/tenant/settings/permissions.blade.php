@@ -153,7 +153,7 @@
 
             <div class="w-full md:w-28 flex-shrink-0">
                 <select name="per_page" aria-label="{{ __('Per Page') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    @foreach([15, 20, 50, 100] as $opt)
+                    @foreach([15, 20, 50, 100, 200] as $opt)
                         <option value="{{ $opt }}" {{ (int) $perPage === $opt ? 'selected' : '' }}>{{ $opt }} / {{ __('page') }}</option>
                     @endforeach
                 </select>

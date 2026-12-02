@@ -33,15 +33,18 @@ class TenantPermission extends Model
     public static function moduleOptions(): array
     {
         return [
-            'customers' => 'Subscribers & CRM',
-            'network' => 'Network, MikroTik & RADIUS',
-            'billing' => 'Billing & Financials',
+            'dashboard' => 'Dashboard & Overview',
+            'subscription' => 'My Subscription (SaaS)',
             'upstream' => 'Upstream Carrier Accounting',
+            'network' => 'Network, MikroTik & RADIUS',
             'resellers' => 'Sub-ISP & Resellers',
-            'staff' => 'Staff & Operations',
-            'support' => 'Helpdesk & Field Support',
+            'staff' => 'Staff & HRM',
+            'customers' => 'Subscribers & CRM',
+            'billing' => 'Billing, Invoices & Financials',
             'reports' => 'Reports & Compliance',
-            'settings' => 'Settings & Access Control',
+            'support' => 'Helpdesk & Field Support',
+            'settings' => 'Settings & Administration',
+            'users' => 'Users & Access Control',
         ];
     }
 
@@ -51,15 +54,18 @@ class TenantPermission extends Model
     public static function moduleGroupMap(): array
     {
         return [
-            'customers' => 'Subscriber Management (CRM)',
-            'network' => 'Network, MikroTik & FreeRADIUS',
-            'billing' => 'Billing, Invoices & Financials',
+            'dashboard' => 'Dashboard & Overview',
+            'subscription' => 'My Subscription (SaaS)',
             'upstream' => 'Upstream Carrier Accounting',
+            'network' => 'Network, MikroTik & FreeRADIUS',
             'resellers' => 'Sub-ISP & Reseller Network',
-            'staff' => 'Staff & Operations',
-            'support' => 'Helpdesk & Field Operations',
+            'staff' => 'Staff & HRM',
+            'customers' => 'Subscriber Management (CRM)',
+            'billing' => 'Billing, Invoices & Financials',
             'reports' => 'Reports & Regulatory Compliance',
-            'settings' => 'System Administration & Security',
+            'support' => 'Helpdesk & Field Operations',
+            'settings' => 'Settings & Administration',
+            'users' => 'Users & Access Control',
         ];
     }
 
@@ -118,6 +124,34 @@ class TenantPermission extends Model
 
         if (!empty($rows)) {
             static::insert($rows);
+        }
+    }
+
+    /**
+     * Synchronize built-in system permissions (inserts missing keys and updates built-in catalog metadata).
+     */
+    public static function syncCatalogForTenant(int $tenantId): void
+    {
+        if (!Schema::hasTable('tenant_permissions')) {
+            return;
+        }
+
+        static::ensureDefaultPermissionsForTenant($tenantId);
+
+        $now = now();
+        foreach (TenantRole::getPermissionCatalog() as $groupName => $group) {
+            foreach ($group['permissions'] as $key => $description) {
+                $module = strtolower(strstr($key, '.', true) ?: $key);
+                static::where('tenant_id', $tenantId)
+                    ->where('name', $key)
+                    ->where('is_system', true)
+                    ->update([
+                        'module' => $module,
+                        'group_name' => $groupName,
+                        'description' => $description,
+                        'updated_at' => $now,
+                    ]);
+            }
         }
     }
 }

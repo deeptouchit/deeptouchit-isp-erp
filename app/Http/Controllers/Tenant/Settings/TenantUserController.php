@@ -24,11 +24,18 @@ class TenantUserController extends Controller
 {
     use ResolvesActiveTenant;
 
-    protected function authorizeRbacAccess(): void
+    protected function authorizeRbacAccess(string|array $permissions = []): void
     {
-        if (!Auth::user()?->hasPermission('settings.rbac')) {
-            abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
+        $user = Auth::user();
+        $required = array_values(array_unique(array_merge(['settings.rbac'], (array) $permissions)));
+
+        foreach ($required as $perm) {
+            if ($user?->hasPermission($perm)) {
+                return;
+            }
         }
+
+        abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
     }
 
     protected function activeRoleNamesForTenant(int $tenantId): array
@@ -76,7 +83,7 @@ class TenantUserController extends Controller
      */
     public function index(Request $request): View
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         TenantRole::ensureDefaultRolesForTenant($tenantId);
@@ -174,7 +181,7 @@ class TenantUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('users.create');
         $tenant = $this->getTenant();
         $allowedRoles = $this->activeRoleNamesForTenant($tenant->id);
         $this->ensureCanManagePrivilegedTarget(null, $request->input('role'));
@@ -229,7 +236,7 @@ class TenantUserController extends Controller
      */
     public function show($id): JsonResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
@@ -250,7 +257,7 @@ class TenantUserController extends Controller
      */
     public function update(Request $request, $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('users.edit');
         $tenant = $this->getTenant();
         $allowedRoles = $this->activeRoleNamesForTenant($tenant->id);
         $user = User::where('tenant_id', $tenant->id)
@@ -336,7 +343,7 @@ class TenantUserController extends Controller
      */
     public function toggleStatus(Request $request, $id): RedirectResponse|JsonResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('users.edit');
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
@@ -407,7 +414,7 @@ class TenantUserController extends Controller
      */
     public function resetPassword(Request $request, $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('users.edit');
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
@@ -444,7 +451,7 @@ class TenantUserController extends Controller
      */
     public function destroy(Request $request, $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('users.delete');
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
@@ -490,7 +497,7 @@ class TenantUserController extends Controller
      */
     public function exportCsv(Request $request): StreamedResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
         $tenant = $this->getTenant();
         $filename = 'users_directory_' . date('Y_m_d_His') . '.csv';
 
@@ -556,7 +563,7 @@ class TenantUserController extends Controller
      */
     public function printReport(Request $request): View
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $users = User::where('tenant_id', $tenant->id)

@@ -260,7 +260,7 @@ class RbacSecurityAndAccessControlTest extends TestCase
 
         // 1. Permissions Catalog page (filterable + full list)
         $this->actingAs($admin)
-            ->get(route('tenant.settings.permissions', ['per_page' => 100]))
+            ->get(route('tenant.settings.permissions', ['per_page' => 200]))
             ->assertOk()
             ->assertSee('staff.view')
             ->assertSee('settings.rbac');
@@ -442,5 +442,86 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $this->actingAs($manager)->getJson('/collector/handover')->assertForbidden();
         $this->actingAs($manager)->getJson(route('tenant.customers.index'))->assertForbidden();
         $this->actingAs($manager)->getJson(route('tenant.settings.rbac'))->assertForbidden();
+    }
+
+    public function test_full_sidebar_module_and_crud_permissions_catalog_is_seeded_and_enforced(): void
+    {
+        app()->setLocale('en');
+        $tenant = $this->createTenant('full-perm-catalog');
+        TenantPermission::syncCatalogForTenant($tenant->id);
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+
+        $admin = $this->createUser($tenant, 'isp_admin');
+
+        $expectedModules = [
+            'dashboard',
+            'subscription',
+            'upstream',
+            'network',
+            'resellers',
+            'staff',
+            'customers',
+            'billing',
+            'reports',
+            'support',
+            'settings',
+            'users',
+        ];
+
+        $seededModules = TenantPermission::where('tenant_id', $tenant->id)
+            ->pluck('module')
+            ->unique()
+            ->values()
+            ->all();
+
+        foreach ($expectedModules as $mod) {
+            $this->assertContains($mod, $seededModules);
+        }
+
+        // Verify CRUD and submenu permission keys exist on Permissions directory & Split-Panel Assignments
+        $this->actingAs($admin)
+            ->get(route('tenant.settings.permissions', ['module' => 'users', 'per_page' => 100]))
+            ->assertOk()
+            ->assertSee('users.view')
+            ->assertSee('users.create')
+            ->assertSee('users.edit')
+            ->assertSee('users.delete');
+
+        $managerRole = TenantRole::where('tenant_id', $tenant->id)->where('name', 'isp_manager')->firstOrFail();
+        $this->actingAs($admin)
+            ->get(route('tenant.settings.rbac.assignments', ['role_id' => $managerRole->id]))
+            ->assertOk()
+            ->assertSee('dashboard.view')
+            ->assertSee('subscription.view')
+            ->assertSee('network.queues')
+            ->assertSee('users.create')
+            ->assertSee('customers.zones');
+
+        // Subscriber viewer cannot create, edit, delete, or open Coverage Zones
+        $this->createCustomRole($tenant, 'crm_viewer', ['customers.view']);
+        $crmViewer = $this->createUser($tenant, 'crm_viewer');
+        $this->actingAs($crmViewer)->get(route('tenant.customers.index'))->assertOk();
+        $this->actingAs($crmViewer)->getJson(route('tenant.customers.create'))->assertForbidden();
+        $this->actingAs($crmViewer)->getJson(route('tenant.customers.zones'))->assertForbidden();
+        $this->actingAs($crmViewer)->postJson(route('tenant.customers.store'), [])->assertForbidden();
+
+        // Users viewer can read /admin/users but cannot create/edit/delete/reset users
+        $this->createCustomRole($tenant, 'user_auditor', ['users.view']);
+        $userAuditor = $this->createUser($tenant, 'user_auditor');
+        $this->actingAs($userAuditor)->get(route('tenant.users.index'))->assertOk();
+        $this->actingAs($userAuditor)->postJson(route('tenant.users.store'), [
+            'name' => 'Blocked',
+            'email' => 'blocked@user.test',
+            'role' => 'isp_support',
+            'status' => 'active',
+            'password' => 'Pass12345',
+        ])->assertForbidden();
+
+        // Collector with billing.invoices + billing.collect cannot access SaaS My Subscription
+        $collector = $this->createUser($tenant, 'isp_collector');
+        $collectorMenus = collect(SidebarMenuService::resolveForUser($collector))->pluck('title')->all();
+        $this->assertNotContains('My Subscription', $collectorMenus);
+        $this->actingAs($collector)->getJson(route('tenant.billing.dashboard'))->assertForbidden();
+        $this->actingAs($collector)->getJson(route('tenant.billing.invoices'))->assertForbidden();
     }
 }

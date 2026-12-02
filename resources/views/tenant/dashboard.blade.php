@@ -10,8 +10,8 @@
         || ($dashUser?->hasPermission('billing.collect') ?? false)
         || ($dashUser?->hasPermission('billing.cash_handover') ?? false)
         || ($dashUser?->hasPermission('reports.collection') ?? false);
-    $canViewSubscription = ($dashUser?->hasPermission('billing.invoices') ?? false)
-        || ($dashUser?->hasPermission('billing.collect') ?? false);
+    $canViewSubscription = ($dashUser?->hasPermission('subscription.view') ?? false)
+        || ($dashUser?->hasPermission('subscription.invoices') ?? false);
     $canViewRouters = $dashUser?->hasPermission('network.routers') ?? false;
     $canViewOlts = $dashUser?->hasPermission('network.olts_onus') ?? false;
     $canViewTickets = $dashUser?->hasPermission('support.tickets') ?? false;

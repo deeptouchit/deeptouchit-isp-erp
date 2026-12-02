@@ -7,7 +7,7 @@
 
     $canViewCustomers = $authUser && $authUser->hasPermission('customers.view');
     $canViewTickets = $authUser && $authUser->hasPermission('support.tickets');
-    $canViewSaasSubscription = $authUser && $authUser->hasPermission('billing.invoices');
+    $canViewSaasSubscription = $authUser && ($authUser->hasPermission('subscription.view') || $authUser->hasPermission('subscription.invoices'));
 
     $firstName = trim(explode(' ', trim($authUser->name ?? 'Admin'))[0] ?? 'Admin');
     $avatarInitial = mb_strtoupper(mb_substr(trim($authUser->name ?? 'A'), 0, 1, 'UTF-8'), 'UTF-8') ?: 'A';

@@ -281,14 +281,16 @@
                                             if (!$perm) continue;
                                             $parts = explode('.', $permName);
                                             $suffix = strtolower(end($parts));
-                                            if (in_array($suffix, ['view', 'revenue', 'collection', 'mrtg', 'btrc', 'inventory', 'attendance', 'audit_logs'], true)) {
+                                            if (in_array($suffix, ['view', 'revenue', 'collection', 'mrtg', 'btrc', 'inventory', 'attendance', 'audit_logs', 'logs', 'commissions', 'online', 'analytics', 'zones', 'routers', 'radius', 'packages', 'olts_onus', 'ip_pools', 'queues', 'vlans', 'map', 'subscriptions', 'capacity', 'ledger', 'invoices', 'payments', 'collector_reports', 'cash_handover', 'wholesale', 'gateways', 'expenses', 'sla', 'profile', 'sms_gateway', 'automation', 'backup', 'permissions_view', 'roles_view'], true)) {
                                                 $abClass = 'bg-cyan-50 text-cyan-700 border-cyan-200';
-                                            } elseif (in_array($suffix, ['create', 'add'], true)) {
+                                            } elseif (in_array($suffix, ['create', 'add', 'pay', 'import', 'invoices_create', 'tickets_create'], true)) {
                                                 $abClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                                            } elseif (in_array($suffix, ['delete', 'disconnect_user', 'purge'], true)) {
+                                            } elseif (in_array($suffix, ['delete', 'disconnect_user', 'purge', 'invoices_delete', 'audit_manage'], true)) {
                                                 $abClass = 'bg-rose-50 text-rose-700 border-rose-200';
-                                            } elseif (in_array($suffix, ['edit', 'update', 'manage', 'configure', 'status_toggle', 'collect', 'wallet', 'portal', 'billing', 'bandwidth', 'reboot', 'rbac'], true)) {
+                                            } elseif (in_array($suffix, ['edit', 'update', 'manage', 'configure', 'status_toggle', 'collect', 'wallet', 'recharge', 'portal', 'billing', 'bandwidth', 'reboot', 'rbac', 'catchup', 'payments_approve', 'handover_approve', 'gateways_manage', 'expenses_manage', 'tickets_manage', 'profile_edit', 'sms_manage', 'automation_manage', 'backup_manage', 'permissions_manage', 'roles_manage', 'assignments_manage', 'field_jobs', 'installations', 'escalations'], true)) {
                                                 $abClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                                            } elseif (in_array($suffix, ['export', 'print', 'radius_export', 'radius_diagnose'], true)) {
+                                                $abClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
                                             } else {
                                                 $abClass = 'bg-slate-100 text-slate-700 border-slate-200';
                                             }

@@ -21,11 +21,18 @@ class TenantRbacController extends Controller
 {
     use ResolvesActiveTenant;
 
-    protected function authorizeRbacAccess(): void
+    protected function authorizeRbacAccess(string|array $permissions = 'settings.rbac'): void
     {
-        if (! Auth::user()?->hasPermission('settings.rbac')) {
-            abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
+        $user = Auth::user();
+        $required = array_values(array_unique(array_merge(['settings.rbac'], (array) $permissions)));
+
+        foreach ($required as $perm) {
+            if ($user?->hasPermission($perm)) {
+                return;
+            }
         }
+
+        abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
     }
 
     /**
@@ -33,7 +40,7 @@ class TenantRbacController extends Controller
      */
     public function index(Request $request): View
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['settings.roles_view', 'settings.roles_manage']);
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -134,7 +141,7 @@ class TenantRbacController extends Controller
      */
     public function permissionsIndex(Request $request): View
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['settings.permissions_view', 'settings.permissions_manage']);
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -146,7 +153,7 @@ class TenantRbacController extends Controller
         $groupFilter = trim((string) $request->input('group_name', 'all'));
         $moduleFilter = trim((string) $request->input('module', 'all'));
         $perPage = (int) $request->input('per_page', 15);
-        if (! in_array($perPage, [15, 20, 50, 100], true)) {
+        if (! in_array($perPage, [15, 20, 50, 100, 200], true)) {
             $perPage = 15;
         }
 
@@ -239,7 +246,7 @@ class TenantRbacController extends Controller
      */
     public function storePermission(Request $request): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.permissions_manage');
         $tenant = $this->getTenant();
         TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
 
@@ -294,7 +301,7 @@ class TenantRbacController extends Controller
      */
     public function updatePermission(Request $request, int $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.permissions_manage');
         $tenant = $this->getTenant();
         $perm = TenantPermission::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -368,7 +375,7 @@ class TenantRbacController extends Controller
      */
     public function destroyPermission(Request $request, int $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.permissions_manage');
         $tenant = $this->getTenant();
         $perm = TenantPermission::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -442,7 +449,7 @@ class TenantRbacController extends Controller
      */
     public function assignments(Request $request): View
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.assignments_manage');
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -476,12 +483,37 @@ class TenantRbacController extends Controller
             ? ($selectedRole->name === 'isp_admin' ? $allKeys : ($selectedRole->permissions ?? []))
             : [];
 
-        // Build authoritative Sidebar-Mapped Matrix Sections (just like singel-school-erp)
+        // Build authoritative Sidebar-Mapped Matrix Sections (matching config/menus/admin.php)
         $navSections = [];
         $mappedKeys = [];
 
         foreach (config('menus.admin', []) as $menuGroup) {
             if (empty($menuGroup['children']) || ! is_array($menuGroup['children'])) {
+                $topPerms = array_values(array_unique(array_filter(
+                    array_merge(
+                        ! empty($menuGroup['permission']) ? [$menuGroup['permission']] : [],
+                        is_array($menuGroup['permissions'] ?? null) ? $menuGroup['permissions'] : [],
+                        is_array($menuGroup['matrix_permissions'] ?? null) ? $menuGroup['matrix_permissions'] : []
+                    ),
+                    fn ($p) => $permLookup->has($p) && ! isset($mappedKeys[$p])
+                )));
+
+                if (! empty($topPerms)) {
+                    foreach ($topPerms as $p) {
+                        $mappedKeys[$p] = true;
+                    }
+                    $navSections[] = [
+                        'title' => $menuGroup['title'],
+                        'icon' => $menuGroup['icon'] ?? 'fas fa-circle',
+                        'items' => [
+                            [
+                                'label' => ($menuGroup['title'] ?? 'Module').' — Overview',
+                                'permissions' => $topPerms,
+                            ],
+                        ],
+                    ];
+                }
+
                 continue;
             }
 
@@ -496,9 +528,12 @@ class TenantRbacController extends Controller
                 if (! empty($child['permissions']) && is_array($child['permissions'])) {
                     $childPerms = array_merge($childPerms, $child['permissions']);
                 }
+                if (! empty($child['matrix_permissions']) && is_array($child['matrix_permissions'])) {
+                    $childPerms = array_merge($childPerms, $child['matrix_permissions']);
+                }
                 $childPerms = array_values(array_unique(array_filter(
                     $childPerms,
-                    fn ($p) => $permLookup->has($p)
+                    fn ($p) => $permLookup->has($p) && ! isset($mappedKeys[$p])
                 )));
 
                 if (empty($childPerms)) {
@@ -516,7 +551,7 @@ class TenantRbacController extends Controller
                 ];
             }
 
-            // Include granular action permissions sharing prefixes from this menu group (e.g. customers.create/edit/delete, staff.create/edit/delete)
+            // Include granular action permissions sharing prefixes from this menu group (e.g. network.create/edit/delete/reboot)
             $prefixes = [];
             $parentPerms = $menuGroup['permissions'] ?? [];
             foreach (array_merge(array_keys($groupExplicitPerms), $parentPerms) as $pk) {
@@ -526,7 +561,6 @@ class TenantRbacController extends Controller
                 }
             }
 
-            // Do not absorb unrelated billing.gateways into Billing if mapped in Settings, etc.: only pick prefix perms NOT mapped anywhere else
             $extraGroupPerms = [];
             foreach ($allKeys as $k) {
                 if (isset($mappedKeys[$k])) {
@@ -534,11 +568,12 @@ class TenantRbacController extends Controller
                 }
                 $kPref = strstr($k, '.', true);
                 if ($kPref && isset($prefixes[$kPref])) {
-                    // Only absorb billing.* inside Billing & Payment, settings.* inside Settings unless settings.rbac/audit_logs
-                    if ($k === 'settings.rbac' || $k === 'settings.audit_logs') {
+                    if (in_array($k, ['settings.rbac', 'settings.permissions_view', 'settings.permissions_manage', 'settings.roles_view', 'settings.roles_manage', 'settings.assignments_manage', 'settings.audit_logs', 'settings.audit_manage'], true)
+                        && ($menuGroup['title'] ?? '') !== 'User & Access Control') {
                         continue;
                     }
-                    if ($k === 'billing.gateways' && ($menuGroup['title'] ?? '') === 'Settings & Admin') {
+                    if (in_array($kPref, ['billing', 'resellers'], true)
+                        && in_array($menuGroup['title'] ?? '', ['Settings & Admin', 'Customers & CRM', 'Reseller Partners', 'Wholesale Bandwidth'], true)) {
                         continue;
                     }
                     $extraGroupPerms[] = $k;
@@ -609,7 +644,7 @@ class TenantRbacController extends Controller
      */
     public function updateAssignments(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.assignments_manage');
         $tenant = $this->getTenant();
         TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
@@ -666,7 +701,7 @@ class TenantRbacController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.roles_manage');
         $tenant = $this->getTenant();
         TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
         $allowedPermissionKeys = TenantRole::allPermissionKeys($tenant->id);
@@ -729,7 +764,7 @@ class TenantRbacController extends Controller
      */
     public function show($id): JsonResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['settings.roles_view', 'settings.roles_manage']);
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -754,7 +789,7 @@ class TenantRbacController extends Controller
      */
     public function update(Request $request, $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.roles_manage');
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -811,7 +846,7 @@ class TenantRbacController extends Controller
      */
     public function cloneRole(Request $request, $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.roles_manage');
         $tenant = $this->getTenant();
         $sourceRole = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -861,7 +896,7 @@ class TenantRbacController extends Controller
      */
     public function toggleStatus(Request $request, $id)
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.roles_manage');
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -914,7 +949,7 @@ class TenantRbacController extends Controller
      */
     public function destroy(Request $request, $id): RedirectResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess('settings.roles_manage');
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -952,7 +987,7 @@ class TenantRbacController extends Controller
      */
     public function printReport(Request $request): View
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['settings.roles_view', 'settings.roles_manage']);
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $roles = TenantRole::where('tenant_id', $tenant->id)->orderBy('is_system', 'desc')->get();
@@ -973,7 +1008,7 @@ class TenantRbacController extends Controller
      */
     public function exportCsv(Request $request): StreamedResponse
     {
-        $this->authorizeRbacAccess();
+        $this->authorizeRbacAccess(['settings.roles_view', 'settings.roles_manage']);
         $tenant = $this->getTenant();
         $filename = 'isp_rbac_roles_matrix_'.date('Y_m_d_His').'.csv';
 

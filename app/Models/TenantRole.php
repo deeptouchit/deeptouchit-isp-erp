@@ -120,101 +120,137 @@ class TenantRole extends Model
     }
 
     /**
-     * Master ISP Granular Permission Definitions
+     * Master ISP Granular Permission Definitions (Aligned with Sidebar Modules, Sub-Menus & CRUD)
      */
     public static function getPermissionCatalog(): array
     {
         return [
-            'Subscriber Management (CRM)' => [
-                'icon' => 'fa-users',
+            'Dashboard & Overview' => [
+                'icon' => 'fa-house-chimney',
                 'color' => 'blue',
                 'permissions' => [
-                    'customers.view' => 'View Subscribers & Detailed Profiles',
-                    'customers.create' => 'Register & Onboard New Subscribers',
-                    'customers.edit' => 'Modify Customer Info & Assigned Packages',
-                    'customers.delete' => 'Delete & Archive Subscriber Accounts',
-                    'customers.status_toggle' => 'Change Account Status (Active/Suspended/Due)',
-                    'customers.export' => 'Export Customer Master Directory to CSV',
+                    'dashboard.view' => 'View workspace overview dashboard & summary widgets',
+                    'dashboard.analytics' => 'View live revenue, collection & network telemetry charts',
                 ],
             ],
-            'Network, MikroTik & FreeRADIUS' => [
-                'icon' => 'fa-network-wired',
-                'color' => 'indigo',
-                'permissions' => [
-                    'network.routers' => 'Manage MikroTik Routers & Sync Secrets',
-                    'network.radius' => 'FreeRADIUS Authentication & NAS Config',
-                    'network.radius_export' => 'Export RADIUS client secrets',
-                    'network.radius_diagnose' => 'Run RADIUS client diagnostics',
-                    'network.olts_onus' => 'OLT PON Ports & ONU Device Telemetry',
-                    'network.packages' => 'Internet Bandwidth & Profile Speed Tiers',
-                    'network.ip_pools' => 'IPv4 / IPv6 Subnet Pools & Static Routing',
-                    'network.delete' => 'Delete Network Devices',
-                    'network.reboot' => 'Restart Network Devices',
-                    'network.configure' => 'Change Network Settings',
-                    'network.disconnect_user' => 'Kill Active PPPoE Session / Kick Subscriber',
-                ],
-            ],
-            'Billing, Invoices & Financials' => [
+            'My Subscription (SaaS)' => [
                 'icon' => 'fa-file-invoice-dollar',
-                'color' => 'emerald',
+                'color' => 'blue',
                 'permissions' => [
-                    'billing.invoices' => 'Generate & Manage Monthly Subscriber Bills',
-                    'billing.collect' => 'Collect Payments & Issue POS/A4 Receipts',
-                    'billing.cash_handover' => 'Daily Cash Closing & Collection Handover',
-                    'billing.wholesale' => 'Reseller Wholesale Billing & CIR Bandwidth',
-                    'billing.gateways' => 'Online Payment Gateways (bKash/Nagad/Cards)',
-                    'billing.expenses' => 'Operating Expenses (OPEX) & Debit Vouchers',
-                    'billing.ledger' => 'General Ledger & Real-Time Profit & Loss',
+                    'subscription.view' => 'View SaaS subscription plan overview & quota status',
+                    'subscription.invoices' => 'View & download SaaS subscription invoices',
+                    'subscription.payments' => 'View SaaS subscription payment history & receipts',
+                    'subscription.pay' => 'Renew plan & pay SaaS subscription invoices online',
                 ],
             ],
             'Upstream Carrier Accounting' => [
                 'icon' => 'fa-tower-broadcast',
                 'color' => 'cyan',
                 'permissions' => [
-                    'upstream.view' => 'View upstream providers, links and accounting dashboards',
-                    'upstream.manage' => 'Manage upstream providers and network links',
-                    'upstream.invoices' => 'Create and manage upstream carrier invoices',
-                    'upstream.payments' => 'Record, reverse and audit upstream payments',
+                    'upstream.view' => 'View upstream providers, links & capacity summary',
+                    'upstream.create' => 'Add new upstream bandwidth carriers & links',
+                    'upstream.edit' => 'Edit upstream carriers, links & active status',
+                    'upstream.delete' => 'Delete upstream carriers, bills & payment vouchers',
+                    'upstream.manage' => 'Manage upstream providers & network links',
+                    'upstream.invoices' => 'View & create upstream carrier bills & invoices',
+                    'upstream.payments' => 'Record, print vouchers & reverse upstream payments',
+                ],
+            ],
+            'Network, MikroTik & FreeRADIUS' => [
+                'icon' => 'fa-network-wired',
+                'color' => 'indigo',
+                'permissions' => [
+                    'network.routers' => 'View MikroTik routers fleet, interfaces & telemetry',
+                    'network.radius' => 'View & monitor NAS clients & FreeRADIUS status',
+                    'network.radius_export' => 'Export FreeRADIUS clients.conf & secrets',
+                    'network.radius_diagnose' => 'Run CoA & RADIUS client diagnostics',
+                    'network.packages' => 'View internet bandwidth packages & profile speed tiers',
+                    'network.olts_onus' => 'View OLT PON ports, optical telemetry & ONU terminals',
+                    'network.ip_pools' => 'View IPv4 / IPv6 IP pools & static subnets',
+                    'network.queues' => 'View & monitor MikroTik Simple Queues',
+                    'network.vlans' => 'View & monitor 802.1Q VLAN interfaces',
+                    'network.map' => 'View GIS network topology & optical fiber map',
+                    'network.create' => 'Add new routers, NAS, packages, OLTs, pools, queues & VLANs',
+                    'network.edit' => 'Edit network devices, packages, pools, queues & VLANs',
+                    'network.configure' => 'Sync MikroTik/OLT/queues, backup configs & update network settings',
+                    'network.delete' => 'Delete network devices, packages, pools, queues, VLANs & offline ONUs',
+                    'network.reboot' => 'Restart or shutdown MikroTik routers & ONU devices',
+                    'network.disconnect_user' => 'Kill active PPPoE session / kick subscriber',
                 ],
             ],
             'Sub-ISP & Reseller Network' => [
                 'icon' => 'fa-building-shield',
                 'color' => 'purple',
                 'permissions' => [
-                    'resellers.view' => 'View Sub-ISP Partner Directory & Portals',
-                    'resellers.create' => 'Onboard New Sub-ISP Franchise Partner',
-                    'resellers.edit' => 'Configure Bandwidth Quotas & Reseller Pricing',
-                    'resellers.wallet' => 'Top-up / Adjust Reseller Prepaid Wallet Balance',
-                    'resellers.portal' => 'Provision & Reset Reseller Portal Accounts',
-                    'resellers.billing' => 'Manage Reseller Subscription & Wholesale Billing',
-                    'resellers.bandwidth' => 'Manage Reseller Bandwidth Allocations & Plans',
-                    'resellers.delete' => 'Archive or Delete Reseller Partner Records',
+                    'resellers.view' => 'View Sub-ISP partner directory & reseller profiles',
+                    'resellers.create' => 'Create & onboard new Sub-ISP franchise partners',
+                    'resellers.edit' => 'Edit reseller profiles, margins & active status',
+                    'resellers.delete' => 'Archive or delete reseller partner records',
+                    'resellers.import' => 'Import resellers via Excel/CSV & download template',
+                    'resellers.subscriptions' => 'View & manage reseller panel licenses & renewals',
+                    'resellers.bandwidth' => 'Manage bandwidth rate plans & reseller bandwidth allocations',
+                    'resellers.capacity' => 'View wholesale router & gateway bandwidth capacity',
+                    'resellers.billing' => 'Generate & collect reseller wholesale invoices & payments',
+                    'resellers.wallet' => 'Top-up / adjust prepaid wallet balances & credit limits',
+                    'resellers.recharge' => 'View, record & approve/reject reseller wallet recharges',
+                    'resellers.ledger' => 'View reseller adjustment ledger & transaction vouchers',
+                    'resellers.portal' => 'Provision portal credentials & impersonate reseller portal',
                 ],
             ],
-            'Staff & Operations' => [
+            'Staff & HRM' => [
                 'icon' => 'fa-user-tie',
                 'color' => 'blue',
                 'permissions' => [
-                    'staff.view' => 'View ISP staff, attendance, activity logs and commissions',
+                    'staff.view' => 'View ISP/reseller staff directory, roster & profiles',
                     'staff.create' => 'Create and onboard new ISP or reseller staff accounts',
-                    'staff.edit' => 'Edit staff profiles, designations, roles, status and passwords',
+                    'staff.edit' => 'Edit staff profiles, designations, roles, status & passwords',
                     'staff.delete' => 'Delete ISP or reseller staff accounts',
-                    'staff.attendance' => 'Mark daily attendance, punch shifts and export attendance logs',
+                    'staff.attendance' => 'Mark daily attendance, punch shifts & export attendance logs',
+                    'staff.logs' => 'View staff operational activity & event logs',
+                    'staff.commissions' => 'View & manage staff targets & commission statements',
                 ],
             ],
-            'Helpdesk & Field Operations' => [
-                'icon' => 'fa-headset',
-                'color' => 'cyan',
+            'Subscriber Management (CRM)' => [
+                'icon' => 'fa-users-line',
+                'color' => 'blue',
                 'permissions' => [
-                    'support.tickets' => 'Manage Customer Support Tickets & Live Replies',
-                    'support.field_jobs' => 'Dispatch Field Technicians & Fiber Splicing',
-                    'support.installations' => 'New Customer Provisioning & Wiring Pipeline',
-                    'support.escalations' => 'Sub-ISP Wholesale Technical Escalations',
-                    'support.sla' => 'NOC & Field SLA Performance Scorecards',
+                    'customers.view' => 'View subscribers, profiles & status lists (All/Due/Expired/Disconnected)',
+                    'customers.create' => 'Register & onboard new PPPoE/Static subscribers',
+                    'customers.edit' => 'Modify subscriber profiles, packages, PPPoE & billing notes',
+                    'customers.delete' => 'Delete & archive subscriber accounts',
+                    'customers.status_toggle' => 'Change subscriber status & toggle MikroTik secret',
+                    'customers.online' => 'View live PPPoE online sessions, traffic & ping diagnostics',
+                    'customers.zones' => 'View, create, edit, delete & import coverage zones & sub-areas',
+                    'customers.import' => 'Bulk import subscribers from CSV/Excel or MikroTik routers',
+                    'customers.export' => 'Export subscriber master directory & bulk payment sheets',
+                    'customers.analytics' => 'View monthly subscriber growth & cohort analytics',
+                    'customers.portal' => 'Reset subscriber portal password & impersonate portal',
+                ],
+            ],
+            'Billing, Invoices & Financials' => [
+                'icon' => 'fa-coins',
+                'color' => 'emerald',
+                'permissions' => [
+                    'billing.catchup' => 'View & execute billing catch-up for uninvoiced cycles',
+                    'billing.invoices' => 'View due & paid subscriber invoices and billing ledger',
+                    'billing.invoices_create' => 'Create manual & generate monthly subscriber invoices',
+                    'billing.invoices_delete' => 'Cancel & delete subscriber invoices',
+                    'billing.collect' => 'Collect subscriber bills, bulk payments & issue POS/A4 receipts',
+                    'billing.payments_approve' => 'Approve, reject, void & send SMS for payment receipts',
+                    'billing.collector_reports' => 'View collector collection summary & receipt audits',
+                    'billing.cash_handover' => 'Submit & view daily cash closing & collection handover',
+                    'billing.handover_approve' => 'Approve, edit, reject or delete collector cash handovers',
+                    'billing.wholesale' => 'View & manage reseller wholesale billing & CIR invoices',
+                    'billing.gateways' => 'View online gateway transactions & payment gateway status',
+                    'billing.gateways_manage' => 'Configure bKash/Nagad/QR gateways, verify & refund transactions',
+                    'billing.expenses' => 'View income, operating expenses (OPEX) & debit vouchers',
+                    'billing.expenses_manage' => 'Create, approve, reject & delete expenses & categories',
+                    'billing.ledger' => 'General Ledger, trial balance & real-time profit & loss',
+                    'billing.export' => 'Export & print invoices, payments, handovers & ledger statements',
                 ],
             ],
             'Reports & Regulatory Compliance' => [
-                'icon' => 'fa-chart-pie',
+                'icon' => 'fa-chart-line',
                 'color' => 'amber',
                 'permissions' => [
                     'reports.revenue' => 'Revenue & Business Growth Analytics',
@@ -222,18 +258,53 @@ class TenantRole extends Model
                     'reports.mrtg' => 'Bandwidth MRTG Utilization Real-Time Graphs',
                     'reports.btrc' => 'BTRC Statutory Regulatory Subscriber Registry',
                     'reports.inventory' => 'Hardware Inventory & Stock Valuation Ledger',
+                    'reports.export' => 'Export CSV & print analytics & compliance reports',
                 ],
             ],
-            'System Administration & Security' => [
+            'Helpdesk & Field Operations' => [
+                'icon' => 'fa-headset',
+                'color' => 'cyan',
+                'permissions' => [
+                    'support.tickets' => 'View & reply to customer support tickets',
+                    'support.tickets_create' => 'Create new customer support tickets',
+                    'support.tickets_manage' => 'Close, reopen & delete customer support tickets',
+                    'support.field_jobs' => 'Dispatch field technicians, update status & print job sheets',
+                    'support.installations' => 'Manage new customer provisioning & wiring pipeline',
+                    'support.escalations' => 'Manage Sub-ISP wholesale technical escalations',
+                    'support.sla' => 'NOC & Field SLA performance scorecards & exports',
+                    'support.delete' => 'Delete field jobs, installation tasks & escalation records',
+                ],
+            ],
+            'Settings & Administration' => [
                 'icon' => 'fa-gears',
+                'color' => 'slate',
+                'permissions' => [
+                    'settings.profile' => 'View ISP company profile, branding & SMTP settings',
+                    'settings.profile_edit' => 'Update ISP company profile, branding & test SMTP email',
+                    'settings.sms_gateway' => 'View SMS / WhatsApp gateways, templates & delivery logs',
+                    'settings.sms_manage' => 'Create, edit & delete SMS gateways, templates & clear logs',
+                    'settings.automation' => 'View automation rules, auto-billing schedule & cron logs',
+                    'settings.automation_manage' => 'Update automation rules, run cron jobs & clear logs',
+                    'settings.backup' => 'View system backups, verify integrity & download snapshots',
+                    'settings.backup_manage' => 'Create/restore/delete backups & run maintenance tasks',
+                ],
+            ],
+            'Users & Access Control' => [
+                'icon' => 'fa-user-shield',
                 'color' => 'rose',
                 'permissions' => [
-                    'settings.profile' => 'ISP Corporate Profile & Official Branding',
-                    'settings.sms_gateway' => 'SMS / WhatsApp Gateway & Alert Templates',
-                    'settings.automation' => 'Auto-Cut Rules, Auto-Billing & Cron Engine',
-                    'settings.rbac' => 'Permissions, Roles, Role-Permission Assignments & User Accounts',
-                    'settings.backup' => 'Automated Database Snapshot & Cloud Backup',
-                    'settings.audit_logs' => 'Full Administrative Activity & Audit Trail',
+                    'users.view' => 'View system user login accounts, export CSV & print list',
+                    'users.create' => 'Create new user login accounts & assign active roles',
+                    'users.edit' => 'Edit user accounts, change role, toggle status & reset passwords',
+                    'users.delete' => 'Delete system user login accounts',
+                    'settings.rbac' => 'Full Access Control Management (Permissions, Roles, Matrix & Users)',
+                    'settings.permissions_view' => 'View master system permissions catalog',
+                    'settings.permissions_manage' => 'Create, edit & delete custom permission keys',
+                    'settings.roles_view' => 'View RBAC roles directory & role details',
+                    'settings.roles_manage' => 'Create, edit, clone, toggle status & delete RBAC roles',
+                    'settings.assignments_manage' => 'Assign & revoke module permissions for roles',
+                    'settings.audit_logs' => 'View activity & security audit trail, export & print logs',
+                    'settings.audit_manage' => 'Delete or purge administrative audit trail entries',
                 ],
             ],
         ];
@@ -307,12 +378,13 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.export',
-                    'staff.view', 'staff.attendance',
-                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'billing.wholesale', 'billing.expenses', 'billing.ledger',
-                    'resellers.view', 'resellers.create', 'resellers.edit', 'resellers.wallet', 'resellers.billing', 'resellers.bandwidth',
-                    'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
-                    'reports.revenue', 'reports.collection', 'reports.inventory',
+                    'dashboard.view', 'dashboard.analytics',
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.online', 'customers.zones', 'customers.import', 'customers.export', 'customers.analytics',
+                    'staff.view', 'staff.attendance', 'staff.logs', 'staff.commissions',
+                    'billing.catchup', 'billing.invoices', 'billing.invoices_create', 'billing.collect', 'billing.payments_approve', 'billing.collector_reports', 'billing.cash_handover', 'billing.handover_approve', 'billing.wholesale', 'billing.expenses', 'billing.expenses_manage', 'billing.ledger', 'billing.export',
+                    'resellers.view', 'resellers.create', 'resellers.edit', 'resellers.import', 'resellers.subscriptions', 'resellers.wallet', 'resellers.recharge', 'resellers.ledger', 'resellers.billing', 'resellers.bandwidth', 'resellers.capacity',
+                    'support.tickets', 'support.tickets_create', 'support.tickets_manage', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
+                    'reports.revenue', 'reports.collection', 'reports.inventory', 'reports.export',
                 ],
             ],
             [
@@ -325,8 +397,9 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
-                    'customers.view', 'customers.status_toggle',
-                    'network.routers', 'network.radius', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.disconnect_user',
+                    'dashboard.view',
+                    'customers.view', 'customers.status_toggle', 'customers.online',
+                    'network.routers', 'network.radius', 'network.radius_export', 'network.radius_diagnose', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.queues', 'network.vlans', 'network.map', 'network.create', 'network.edit', 'network.configure', 'network.reboot', 'network.disconnect_user',
                     'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
                     'reports.mrtg', 'reports.inventory', 'reports.btrc',
                 ],
@@ -341,8 +414,9 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
-                    'customers.view', 'customers.status_toggle',
-                    'network.routers', 'network.radius', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.disconnect_user',
+                    'dashboard.view',
+                    'customers.view', 'customers.status_toggle', 'customers.online', 'customers.zones',
+                    'network.routers', 'network.radius', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.queues', 'network.vlans', 'network.map', 'network.configure', 'network.disconnect_user',
                     'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
                     'reports.mrtg', 'reports.inventory',
                 ],
@@ -357,7 +431,8 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
-                    'customers.view', 'billing.invoices', 'billing.collect', 'billing.cash_handover', 'reports.collection',
+                    'dashboard.view',
+                    'customers.view', 'billing.invoices', 'billing.collect', 'billing.collector_reports', 'billing.cash_handover', 'billing.export', 'reports.collection',
                 ],
             ],
             [
@@ -370,7 +445,8 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
-                    'customers.view', 'network.olts_onus', 'support.tickets', 'support.field_jobs', 'support.installations', 'reports.inventory',
+                    'dashboard.view',
+                    'customers.view', 'customers.online', 'network.olts_onus', 'support.tickets', 'support.tickets_create', 'support.field_jobs', 'support.installations', 'reports.inventory',
                 ],
             ],
             [
@@ -383,7 +459,8 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
-                    'customers.view', 'network.olts_onus', 'support.field_jobs', 'support.installations',
+                    'dashboard.view',
+                    'customers.view', 'network.olts_onus', 'network.map', 'support.field_jobs', 'support.installations',
                 ],
             ],
             [
@@ -396,9 +473,10 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle',
-                    'billing.invoices', 'billing.collect', 'billing.wholesale',
-                    'support.tickets', 'support.escalations',
+                    'dashboard.view',
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.online',
+                    'billing.invoices', 'billing.invoices_create', 'billing.collect', 'billing.wholesale',
+                    'support.tickets', 'support.tickets_create', 'support.escalations',
                 ],
             ],
             [
@@ -411,8 +489,9 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
+                    'dashboard.view',
                     'customers.view', 'customers.create', 'customers.edit',
-                    'billing.invoices', 'billing.collect', 'support.tickets',
+                    'billing.invoices', 'billing.collect', 'support.tickets', 'support.tickets_create',
                 ],
             ],
             [
@@ -425,6 +504,7 @@ class TenantRole extends Model
                 'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
+                    'dashboard.view',
                     'customers.view', 'billing.invoices', 'billing.collect', 'billing.cash_handover',
                 ],
             ],
@@ -466,6 +546,10 @@ class TenantRole extends Model
             if (!$existing) {
                 static::create($def);
                 continue;
+            }
+
+            if ($existing->name === 'isp_admin') {
+                $existing->permissions = static::allPermissionKeys($tenantId);
             }
 
             if (in_array($existing->display_name, $legacyDisplayNames, true) || empty($existing->display_name)) {
