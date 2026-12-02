@@ -1,4 +1,4 @@
-@extends($resellerPortal ? 'reseller.layouts.app' : 'tenant.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Income & Expense Accounts') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
@@ -375,7 +375,7 @@
 
                         {{-- Amount --}}
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Amount (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span></label>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Amount (:currency)', ['currency' => $currencySymbol ?? 'à§³']) }} <span class="text-rose-500">*</span></label>
                             <input type="number" step="0.01" min="1" x-model="voucherForm.amount" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 font-mono font-bold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
                         </div>
                     </div>
@@ -1113,7 +1113,7 @@
             },
 
             formatCurrency(amount) {
-                const sym = @json($currencySymbol ?? '৳');
+                const sym = @json($currencySymbol ?? 'à§³');
                 return sym + ' ' + this.formatNumber(amount);
             }
         };

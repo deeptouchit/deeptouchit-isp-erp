@@ -39,7 +39,8 @@ class TenantCollectorDashboardController extends Controller
         return $query->where(function (Builder $scope) use ($user, $zoneIds, $zoneNames) {
             $scope->where('assigned_collector_id', $user->id);
             if ($zoneIds->isNotEmpty()) {
-                $scope->orWhereIn('zone_id', $zoneIds);
+                $zoneCol = \Illuminate\Support\Facades\Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : 'coverage_zone_id';
+                $scope->orWhereIn($zoneCol, $zoneIds);
             }
             if ($zoneNames->isNotEmpty()) {
                 $scope->orWhereIn('zone', $zoneNames);

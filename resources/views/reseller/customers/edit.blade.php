@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Edit Customer - ' . $customer->name)
 
@@ -157,7 +157,7 @@
 
                 <!-- Monthly Bill -->
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Monthly Fee') }} ({{ $currencySymbol ?? '৳' }}) *</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Monthly Fee') }} ({{ $currencySymbol ?? 'à§³' }}) *</label>
                     <input type="number" 
                            step="0.01" 
                            name="monthly_bill" 
@@ -169,7 +169,7 @@
 
                 <!-- Outstanding Due -->
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Due Amount') }} ({{ $currencySymbol ?? '৳' }})</label>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Due Amount') }} ({{ $currencySymbol ?? 'à§³' }})</label>
                     <input type="number" 
                            step="0.01" 
                            name="due_amount" 

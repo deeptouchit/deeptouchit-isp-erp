@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Bandwidth Usage') . ' - ' . $reseller->name)
 
@@ -29,7 +29,7 @@
             ['Download Speed', 'fa-arrow-down', null, "formatSpeed(reading.current_download)"],
             ['Upload Speed', 'fa-arrow-up', null, "formatSpeed(reading.current_upload)"],
             $wholesale
-                ? ['Utilization', 'fa-gauge-high', null, "reading.utilization_percent === null ? '—' : readingsFormat.format(reading.utilization_percent) + '%'"]
+                ? ['Utilization', 'fa-gauge-high', null, "reading.utilization_percent === null ? 'â€”' : readingsFormat.format(reading.utilization_percent) + '%'"]
                 : ['Active PPPoE Sessions', 'fa-users', null, 'formatCount(reading.active_sessions)'],
             ['Peak Download', 'fa-chart-line', null, "formatSpeed(peak('current_download'))"],
             $wholesale
@@ -39,7 +39,7 @@
             <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <span class="saas-kpi-label block truncate text-slate-500">{{ __($label) }}</span>
-                    <span class="saas-kpi-value block truncate text-slate-800" @if($binding) x-text="{{ $binding }}" @endif>{{ $value ?? '—' }}</span>
+                    <span class="saas-kpi-value block truncate text-slate-800" @if($binding) x-text="{{ $binding }}" @endif>{{ $value ?? 'â€”' }}</span>
                 </div>
                 <span class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 border-cyan-100 bg-cyan-50 text-cyan-700 inline-flex items-center justify-center"><i class="fas {{ $icon }}" aria-hidden="true"></i></span>
             </div>
@@ -118,7 +118,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-slate-100">
                 <h2 id="bandwidth-allocation-heading" class="text-xs font-bold text-slate-800">{{ __('Bandwidth Allocation') }}</h2>
                 @if($bandwidth)
-                    <span class="text-xs text-slate-600">{{ $bandwidth->allocation_type_badge['label'] }} · <strong>@currency($bandwidth->monthly_bill_amount)</strong> / {{ __('Month') }}</span>
+                    <span class="text-xs text-slate-600">{{ $bandwidth->allocation_type_badge['label'] }} Â· <strong>@currency($bandwidth->monthly_bill_amount)</strong> / {{ __('Month') }}</span>
                 @endif
             </div>
             <div class="overflow-x-auto">
@@ -372,11 +372,11 @@ function bandwidthMonitor() {
         },
 
         formatSpeed(value) {
-            return value === null ? '—' : @js(__(':speed Mbps')).replace(':speed', this.readingsFormat.format(value));
+            return value === null ? 'â€”' : @js(__(':speed Mbps')).replace(':speed', this.readingsFormat.format(value));
         },
 
         formatCount(value) {
-            return value == null ? '—' : this.readingsFormat.format(value);
+            return value == null ? 'â€”' : this.readingsFormat.format(value);
         },
 
         peak(field) {

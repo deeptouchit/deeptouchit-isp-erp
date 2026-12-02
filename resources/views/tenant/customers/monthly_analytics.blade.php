@@ -1,4 +1,4 @@
-@extends($resellerPortal ? 'reseller.layouts.app' : 'tenant.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Monthly Analytics') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
@@ -10,7 +10,7 @@
 @php
     $customerRoutePrefix = $resellerPortal ? 'reseller.customers.' : 'tenant.customers.';
     $drilldownFilters = $resellerPortal ? ['zone' => $zone] : ['scope' => $scope, 'reseller_id' => $resellerId, 'zone' => $zone];
-    $currSym = $currencySymbol ?? '৳';
+    $currSym = $currencySymbol ?? 'à§³';
     $currPos = $currencyPosition ?? 'left';
     $currDec = (int)($currencyDecimals ?? 2);
     $thSep = $thousandSeparator ?? ',';
@@ -346,7 +346,7 @@
                         <i class="fas fa-chart-pie"></i>
                     </div>
                     <div>
-                        <h3 class="text-xs font-semibold text-slate-800" x-text="(activeMonth?.month_full || '') + ' — ' + i18n.perfSummary"></h3>
+                        <h3 class="text-xs font-semibold text-slate-800" x-text="(activeMonth?.month_full || '') + ' â€” ' + i18n.perfSummary"></h3>
                         <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Monthly subscriber retention and collection summary') }}</p>
                     </div>
                 </div>

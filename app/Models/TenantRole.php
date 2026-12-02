@@ -53,7 +53,15 @@ class TenantRole extends Model
                 ->where('status', 'active')
                 ->first();
 
-            static::$activePermissionCache[$cacheKey] = is_array($role?->permissions) ? $role->permissions : [];
+            if ($role && is_array($role->permissions)) {
+                static::$activePermissionCache[$cacheKey] = $role->permissions;
+            } else {
+                $defaultRole = collect(static::defaultRoleDefinitions($tenantId))
+                    ->firstWhere('name', $roleName === 'reseller_owner' ? 'reseller_admin' : $roleName);
+                static::$activePermissionCache[$cacheKey] = is_array($defaultRole['permissions'] ?? null)
+                    ? $defaultRole['permissions']
+                    : [];
+            }
         }
 
         return static::$activePermissionCache[$cacheKey];
@@ -474,8 +482,8 @@ class TenantRole extends Model
                 'status' => 'active',
                 'permissions' => [
                     'dashboard.view',
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.online',
-                    'billing.invoices', 'billing.invoices_create', 'billing.collect', 'billing.wholesale',
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.online', 'customers.zones',
+                    'billing.invoices', 'billing.invoices_create', 'billing.collect', 'billing.wholesale', 'billing.cash_handover', 'billing.collector_reports', 'billing.export',
                     'support.tickets', 'support.tickets_create', 'support.escalations',
                 ],
             ],
@@ -490,8 +498,8 @@ class TenantRole extends Model
                 'status' => 'active',
                 'permissions' => [
                     'dashboard.view',
-                    'customers.view', 'customers.create', 'customers.edit',
-                    'billing.invoices', 'billing.collect', 'support.tickets', 'support.tickets_create',
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.zones',
+                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'support.tickets', 'support.tickets_create',
                 ],
             ],
             [

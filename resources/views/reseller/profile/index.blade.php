@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', $isResellerAdmin ? __('Partner Profile') : __('My Profile'))
 
@@ -593,7 +593,7 @@
                                id="current_password"
                                name="current_password" autocomplete="current-password"
                                required
-                               placeholder="••••••••••••"
+                               placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                class="w-full border @error('current_password', 'password') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 pr-8 focus:bg-white focus:border-cyan-500 shadow-2xs">
                         <button type="button"
                                 @click="showCurrentPass = !showCurrentPass"

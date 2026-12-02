@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Transaction Ledger - ' . ($tenant->company_name ?? $tenant->name ?? 'Reseller Portal'))
 
@@ -238,7 +238,7 @@
 
                             <!-- 7. Date & Time -->
                             <td class="text-center font-mono text-slate-600 text-xs">
-                                {{ $trx->created_at ? $trx->created_at->format('d M Y, h:i A') : '—' }}
+                                {{ $trx->created_at ? $trx->created_at->format('d M Y, h:i A') : 'â€”' }}
                             </td>
 
                             <!-- 8. Action (3-Dot Floating Trigger) -->
@@ -335,7 +335,7 @@
                         <span class="text-[10px] font-medium uppercase tracking-wider text-slate-500 block">Transaction Amount</span>
                         <span class="text-lg font-bold font-mono" 
                               :class="trxData?.type === 'CREDIT' ? 'text-emerald-600' : 'text-rose-600'" 
-                              x-text="(trxData?.type === 'CREDIT' ? '+' : '-') + '{{ $currencySymbol ?? '৳' }}' + Number(trxData?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                              x-text="(trxData?.type === 'CREDIT' ? '+' : '-') + '{{ $currencySymbol ?? 'à§³' }}' + Number(trxData?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
                     <div>
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold border" 
@@ -360,12 +360,12 @@
 
                     <div class="p-2.5 rounded-lg bg-slate-50/80 border border-slate-200/80">
                         <span class="text-[10px] text-slate-500 block">Balance Before</span>
-                        <span class="font-mono font-semibold text-slate-700" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(trxData?.balance_before || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="font-mono font-semibold text-slate-700" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(trxData?.balance_before || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
 
                     <div class="p-2.5 rounded-lg bg-slate-50/80 border border-slate-200/80">
                         <span class="text-[10px] text-slate-500 block">Balance After</span>
-                        <span class="font-mono font-bold text-slate-900" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(trxData?.balance_after || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="font-mono font-bold text-slate-900" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(trxData?.balance_after || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
 
                     <template x-if="trxData?.reference_no">

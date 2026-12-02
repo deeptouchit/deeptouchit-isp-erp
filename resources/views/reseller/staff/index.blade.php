@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Staff Directory') . ' - ' . ($tenant->company_name ?? $tenant->name ?? __('Reseller Portal')))
 
@@ -686,11 +686,11 @@
                     </div>
                     <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
                         <span class="text-[9.5px] font-medium text-slate-500 block uppercase">{{ __('Phone Contact') }}</span>
-                        <span class="font-mono font-bold text-slate-800 block" x-text="selectedStaff?.phone || selectedStaff?.mobile || '—'"></span>
+                        <span class="font-mono font-bold text-slate-800 block" x-text="selectedStaff?.phone || selectedStaff?.mobile || 'â€”'"></span>
                     </div>
                     <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
                         <span class="text-[9.5px] font-medium text-slate-500 block uppercase">{{ __('Email Address') }}</span>
-                        <span class="font-mono font-bold text-slate-800 block truncate" x-text="selectedStaff?.email || '—'"></span>
+                        <span class="font-mono font-bold text-slate-800 block truncate" x-text="selectedStaff?.email || 'â€”'"></span>
                     </div>
                     <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
                         <span class="text-[9.5px] font-medium text-slate-500 block uppercase">{{ __('Assigned Clients') }}</span>

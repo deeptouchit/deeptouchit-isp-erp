@@ -34,6 +34,24 @@
                :class="sidebarCollapsed ? 'fa-bars text-cyan-600' : 'fa-bars-staggered'"></i>
         </button>
 
+        @if($authUser && $authUser->isResellerAdmin())
+            @php
+                $topbarReseller = $reseller ?? ($authUser->reseller ?: \App\Models\TenantReseller::find($authUser->reseller_id));
+                $topbarResellerBal = (float) ($topbarReseller->total_available_balance ?? ($topbarReseller->wallet_balance ?? 0));
+            @endphp
+            <a href="{{ route('reseller.recharge.index') }}"
+               title="{{ __('Wallet Balance') }} - {{ __('Balance Recharge') }}"
+               class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-purple-50 border border-slate-200/90 hover:border-purple-200 transition shadow-2xs group cursor-pointer flex-shrink-0">
+                <div class="w-5 h-5 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] flex-shrink-0 group-hover:bg-purple-600 group-hover:text-white transition">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <div class="flex items-center gap-1 text-xs">
+                    <span class="text-[10px] uppercase font-semibold text-slate-500 hidden sm:inline">{{ __('Balance') }}:</span>
+                    <span class="font-bold font-mono text-purple-900 group-hover:text-purple-700">@currency($topbarResellerBal)</span>
+                </div>
+            </a>
+        @endif
+
         @if($canViewCustomers)
         <!-- Global Customer Live Quick Search Filter (Shortcut: /) -->
         <div class="hidden md:flex items-center relative ml-1"

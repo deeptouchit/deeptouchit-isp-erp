@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Customers - ' . ($reseller->name ?? 'Reseller Portal'))
 
@@ -574,11 +574,11 @@
                         <div class="space-y-0.5">
                             <span class="text-[10px] uppercase font-semibold text-slate-400 tracking-wider">Current Due Amount</span>
                             <div class="text-base font-bold font-mono flex items-baseline gap-1" :class="Number(payModal.due_amount) > 0 ? 'text-rose-600' : 'text-emerald-600'">
-                                <span class="text-xs font-sans opacity-70">{{ $currencySymbol ?? '৳' }}</span>
+                                <span class="text-xs font-sans opacity-70">{{ $currencySymbol ?? 'à§³' }}</span>
                                 <span x-text="Number(payModal.due_amount || 0).toFixed(2)"></span>
                             </div>
                             <div class="text-[10px] text-slate-500">
-                                Monthly Plan: <strong class="text-slate-700 font-mono inline-flex items-baseline gap-0.5"><span class="text-[10px] opacity-70">{{ $currencySymbol ?? '৳' }}</span><span x-text="Number(payModal.monthly_bill || 0).toFixed(2)"></span></strong>
+                                Monthly Plan: <strong class="text-slate-700 font-mono inline-flex items-baseline gap-0.5"><span class="text-[10px] opacity-70">{{ $currencySymbol ?? 'à§³' }}</span><span x-text="Number(payModal.monthly_bill || 0).toFixed(2)"></span></strong>
                             </div>
                         </div>
 
@@ -596,7 +596,7 @@
                     <!-- 2. Payment Type / Mode Selector -->
                     <div class="space-y-1.5">
                         <label class="block text-slate-700 font-semibold text-[11px]">
-                            Payment Mode (পেমেন্টের ধরন) <span class="text-rose-500">*</span>
+                            Payment Mode (à¦ªà§‡à¦®à§‡à¦¨à§à¦Ÿà§‡à¦° à¦§à¦°à¦¨) <span class="text-rose-500">*</span>
                         </label>
                         <div class="grid grid-cols-3 gap-2">
                             <!-- Mode 1: Due / Regular Bill -->
@@ -610,7 +610,7 @@
                                        class="sr-only">
                                 <i class="fas fa-file-invoice text-teal-600 text-xs mb-1"></i>
                                 <span class="font-bold text-[11px]">Due / Regular</span>
-                                <span class="text-[9.5px] text-slate-500">বকেয়া / মাসিক বিল</span>
+                                <span class="text-[9.5px] text-slate-500">à¦¬à¦•à§‡à§Ÿà¦¾ / à¦®à¦¾à¦¸à¦¿à¦• à¦¬à¦¿à¦²</span>
                             </label>
 
                             <!-- Mode 2: Advance Multi-Month Recharge -->
@@ -624,7 +624,7 @@
                                        class="sr-only">
                                 <i class="fas fa-calendar-plus text-teal-600 text-xs mb-1"></i>
                                 <span class="font-bold text-[11px]">Advance Pay</span>
-                                <span class="text-[9.5px] text-slate-500">অগ্রিম রিচার্জ</span>
+                                <span class="text-[9.5px] text-slate-500">à¦…à¦—à§à¦°à¦¿à¦® à¦°à¦¿à¦šà¦¾à¦°à§à¦œ</span>
                             </label>
 
                             <!-- Mode 3: Custom Amount -->
@@ -638,7 +638,7 @@
                                        class="sr-only">
                                 <i class="fas fa-coins text-teal-600 text-xs mb-1"></i>
                                 <span class="font-bold text-[11px]">Custom Amount</span>
-                                <span class="text-[9.5px] text-slate-500">আংশিক / কাস্টম</span>
+                                <span class="text-[9.5px] text-slate-500">à¦†à¦‚à¦¶à¦¿à¦• / à¦•à¦¾à¦¸à§à¦Ÿà¦®</span>
                             </label>
                         </div>
                     </div>
@@ -647,7 +647,7 @@
                     <template x-if="payModal.payment_mode === 'advance'">
                         <div class="space-y-1.5 p-2.5 rounded-lg bg-teal-50/40 border border-teal-100">
                             <label class="block text-teal-900 font-semibold text-[11px]">
-                                Select Advance Duration (কত মাসের অগ্রিম বিল?)
+                                Select Advance Duration (à¦•à¦¤ à¦®à¦¾à¦¸à§‡à¦° à¦…à¦—à§à¦°à¦¿à¦® à¦¬à¦¿à¦²?)
                             </label>
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <template x-for="m in [1, 2, 3, 6, 12]" :key="m">
@@ -667,11 +667,11 @@
                         <!-- Received Amount -->
                         <div class="space-y-1.5">
                             <label class="block text-slate-700 font-semibold text-[11px]">
-                                Collected Amount (টাকার পরিমাণ) <span class="text-rose-500">*</span>
+                                Collected Amount (à¦Ÿà¦¾à¦•à¦¾à¦° à¦ªà¦°à¦¿à¦®à¦¾à¦£) <span class="text-rose-500">*</span>
                             </label>
                             <div class="relative rounded-lg shadow-2xs">
                                 <div class="pointer-events-none absolute inset-y-0 left-0 w-8 flex items-center justify-center text-slate-400 font-mono font-bold text-xs select-none">
-                                    {{ $currencySymbol ?? '৳' }}
+                                    {{ $currencySymbol ?? 'à§³' }}
                                 </div>
                                 <input type="number" 
                                        step="0.01" 
@@ -686,11 +686,11 @@
                         <!-- Discount / Waiver -->
                         <div class="space-y-1.5">
                             <label class="block text-slate-700 font-semibold text-[11px]">
-                                Special Discount (ছাড় / মওকুফ)
+                                Special Discount (à¦›à¦¾à§œ / à¦®à¦“à¦•à§à¦«)
                             </label>
                             <div class="relative rounded-lg shadow-2xs">
                                 <div class="pointer-events-none absolute inset-y-0 left-0 w-8 flex items-center justify-center text-slate-400 font-mono font-bold text-xs select-none">
-                                    {{ $currencySymbol ?? '৳' }}
+                                    {{ $currencySymbol ?? 'à§³' }}
                                 </div>
                                 <input type="number" 
                                        step="0.01" 
@@ -705,7 +705,7 @@
                     <!-- 5. Payment Channel Selection -->
                     <div class="space-y-1.5">
                         <label class="block text-slate-700 font-semibold text-[11px]">
-                            Payment Method (পরিশোধের মাধ্যম) <span class="text-rose-500">*</span>
+                            Payment Method (à¦ªà¦°à¦¿à¦¶à§‹à¦§à§‡à¦° à¦®à¦¾à¦§à§à¦¯à¦®) <span class="text-rose-500">*</span>
                         </label>
                         <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                             <!-- Cash -->
@@ -768,7 +768,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div class="space-y-1.5">
                             <label class="block text-slate-700 font-semibold text-[11px]">
-                                Billing Month (বিলের মাস)
+                                Billing Month (à¦¬à¦¿à¦²à§‡à¦° à¦®à¦¾à¦¸)
                             </label>
                             <input type="text" 
                                    x-model="payModal.billing_month" 
@@ -868,7 +868,7 @@
                     <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
                         <div class="flex items-center justify-between">
                             <span class="font-semibold text-slate-800" x-text="renewModal.name"></span>
-                            <span class="font-mono font-bold text-emerald-600">{{ $currencySymbol ?? '৳' }}<span x-text="renewModal.monthly_bill"></span>/mo</span>
+                            <span class="font-mono font-bold text-emerald-600">{{ $currencySymbol ?? 'à§³' }}<span x-text="renewModal.monthly_bill"></span>/mo</span>
                         </div>
                         <span class="text-[10.5px] text-slate-500 block mt-0.5">Current Expiry: <span class="font-medium text-slate-700" x-text="renewModal.expiry_date"></span></span>
                     </div>
@@ -888,7 +888,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-medium text-slate-700 mb-1">Collected Amount ({{ $currencySymbol ?? '৳' }})</label>
+                            <label class="block text-[11px] font-medium text-slate-700 mb-1">Collected Amount ({{ $currencySymbol ?? 'à§³' }})</label>
                             <input type="number" 
                                    step="0.01" 
                                    x-model="renewModal.amount_paid" 
@@ -1330,7 +1330,7 @@ function customerMasterManager() {
 
         async toggleMikrotikState(id, username, initialFallback, status) {
             if (status === 'expired') {
-                this.showToast('গ্রাহকের মেয়াদ শেষ হয়ে গেছে। দয়া করে আগে বিল পরিশোধ বা লাইন রিনিউ করুন।', 'error');
+                this.showToast('à¦—à§à¦°à¦¾à¦¹à¦•à§‡à¦° à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà§‡ à¦—à§‡à¦›à§‡à¥¤ à¦¦à§Ÿà¦¾ à¦•à¦°à§‡ à¦†à¦—à§‡ à¦¬à¦¿à¦² à¦ªà¦°à¦¿à¦¶à§‹à¦§ à¦¬à¦¾ à¦²à¦¾à¦‡à¦¨ à¦°à¦¿à¦¨à¦¿à¦‰ à¦•à¦°à§à¦¨à¥¤', 'error');
                 return;
             }
             try {
@@ -1347,10 +1347,10 @@ function customerMasterManager() {
                     this.mikrotikMap[username] = data.mikrotik_status;
                     this.showToast(data.message, 'success');
                 } else {
-                    this.showToast(data.message || 'গ্রাহকের মেয়াদ শেষ হয়ে গেছে। দয়া করে আগে বিল পরিশোধ করুন।', 'error');
+                    this.showToast(data.message || 'à¦—à§à¦°à¦¾à¦¹à¦•à§‡à¦° à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà§‡ à¦—à§‡à¦›à§‡à¥¤ à¦¦à§Ÿà¦¾ à¦•à¦°à§‡ à¦†à¦—à§‡ à¦¬à¦¿à¦² à¦ªà¦°à¦¿à¦¶à§‹à¦§ à¦•à¦°à§à¦¨à¥¤', 'error');
                 }
             } catch (err) {
-                this.showToast('গ্রাহকের মেয়াদ শেষ হয়ে গেছে। দয়া করে আগে বিল পরিশোধ করুন।', 'error');
+                this.showToast('à¦—à§à¦°à¦¾à¦¹à¦•à§‡à¦° à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà§‡ à¦—à§‡à¦›à§‡à¥¤ à¦¦à§Ÿà¦¾ à¦•à¦°à§‡ à¦†à¦—à§‡ à¦¬à¦¿à¦² à¦ªà¦°à¦¿à¦¶à§‹à¦§ à¦•à¦°à§à¦¨à¥¤', 'error');
             }
         },
 
@@ -1569,7 +1569,7 @@ function customerMasterManager() {
         toggleStatus(target) {
             const customer = (typeof target === 'object' && target !== null) ? target : { id: target };
             if (customer.status === 'expired' || customer.is_expired) {
-                this.showToast('গ্রাহকের মেয়াদ শেষ হয়ে গেছে। দয়া করে আগে বিল পরিশোধ বা লাইন রিনিউ করুন।', 'error');
+                this.showToast('à¦—à§à¦°à¦¾à¦¹à¦•à§‡à¦° à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà§‡ à¦—à§‡à¦›à§‡à¥¤ à¦¦à§Ÿà¦¾ à¦•à¦°à§‡ à¦†à¦—à§‡ à¦¬à¦¿à¦² à¦ªà¦°à¦¿à¦¶à§‹à¦§ à¦¬à¦¾ à¦²à¦¾à¦‡à¦¨ à¦°à¦¿à¦¨à¦¿à¦‰ à¦•à¦°à§à¦¨à¥¤', 'error');
                 return;
             }
 
@@ -1625,7 +1625,7 @@ function customerMasterManager() {
 
         formatCurrency(num) {
             const n = parseFloat(num || 0);
-            return '{{ $currencySymbol ?? "৳" }} ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return '{{ $currencySymbol ?? "à§³" }} ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
     };
 }

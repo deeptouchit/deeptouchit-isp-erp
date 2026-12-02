@@ -1,4 +1,4 @@
-@extends($resellerPortal ? 'reseller.layouts.app' : 'tenant.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Daily Cash Handover & Closing') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
@@ -468,7 +468,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="space-y-1">
                             <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Physical Cash Handed (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span>
+                                {{ __('Physical Cash Handed (:currency)', ['currency' => $currencySymbol ?? 'à§³']) }} <span class="text-rose-500">*</span>
                             </label>
                             <input type="number" 
                                    step="0.01" 
@@ -895,7 +895,7 @@ function handlePeriodChange(val) {
 
 function cashHandoverManager() {
     return {
-        currencySymbol: @json($currencySymbol ?? '৳'),
+        currencySymbol: @json($currencySymbol ?? 'à§³'),
         i18n: {
             submittingHandover: @json(__('Submitting Handover...')),
             submitHandoverVoucher: @json(__('Submit Handover Voucher')),

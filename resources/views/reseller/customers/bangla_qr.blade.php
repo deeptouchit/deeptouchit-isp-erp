@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Bangla QR Payment & Commission') . ' - ' . ($customer->name ?? __('Subscriber')))
 
@@ -96,7 +96,7 @@
 
                         <!-- Center Bangla QR Logo -->
                         <circle cx="50" cy="50" r="14" fill="#0d9488" stroke="#ffffff" stroke-width="2"/>
-                        <text x="50" y="53" font-size="5.5" font-family="sans-serif" font-weight="bold" fill="white" text-anchor="middle">বাংলা QR</text>
+                        <text x="50" y="53" font-size="5.5" font-family="sans-serif" font-weight="bold" fill="white" text-anchor="middle">à¦¬à¦¾à¦‚à¦²à¦¾ QR</text>
                     </svg>
                 </div>
 
@@ -142,28 +142,28 @@
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500 font-sans">{{ __('Customer Pays (Total)') }}:</span>
                         <strong class="text-slate-800 font-bold">
-                            {{ $currencySymbol ?? '৳' }}<span x-text="Number(form.amount || 0).toFixed(2)"></span>
+                            {{ $currencySymbol ?? 'à§³' }}<span x-text="Number(form.amount || 0).toFixed(2)"></span>
                         </strong>
                     </div>
 
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500 font-sans">{{ __('Reseller Commission') }} ({{ $commissionRate }}%):</span>
                         <strong class="text-emerald-700 font-bold">
-                            +{{ $currencySymbol ?? '৳' }}<span x-text="calculatedCommission()"></span>
+                            +{{ $currencySymbol ?? 'à§³' }}<span x-text="calculatedCommission()"></span>
                         </strong>
                     </div>
 
                     <div class="flex items-center justify-between pt-1 border-t border-slate-100">
                         <span class="text-slate-500 font-sans">{{ __('Net ISP Settlement') }}:</span>
                         <strong class="text-slate-700">
-                            {{ $currencySymbol ?? '৳' }}<span x-text="calculatedNetIsp()"></span>
+                            {{ $currencySymbol ?? 'à§³' }}<span x-text="calculatedNetIsp()"></span>
                         </strong>
                     </div>
                 </div>
 
                 <div class="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-[10.5px] text-amber-900 leading-tight">
                     <i class="fas fa-clock text-amber-600 mr-1"></i>
-                    {{ __('The') }} <strong>{{ $commissionRate }}% {{ __('commission') }}</strong> ({{ $currencySymbol ?? '৳' }}<span x-text="calculatedCommission()"></span>) {{ __('will be credited to your Partner Wallet upon Admin verification & approval.') }}
+                    {{ __('The') }} <strong>{{ $commissionRate }}% {{ __('commission') }}</strong> ({{ $currencySymbol ?? 'à§³' }}<span x-text="calculatedCommission()"></span>) {{ __('will be credited to your Partner Wallet upon Admin verification & approval.') }}
                 </div>
             </div>
 
@@ -231,7 +231,7 @@
                         </label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-slate-400 font-mono">
-                                {{ $currencySymbol ?? '৳' }}
+                                {{ $currencySymbol ?? 'à§³' }}
                             </span>
                             <input type="number" 
                                    step="0.01" 

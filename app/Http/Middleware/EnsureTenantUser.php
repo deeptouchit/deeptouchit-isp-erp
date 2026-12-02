@@ -21,20 +21,40 @@ class EnsureTenantUser
 
         $user = Auth::user();
 
-        // Sub-ISP Reseller Users accessing ISP Tenant Admin portal should be routed to Reseller portal
-        if ($user->isResellerUser()) {
-            if ($user->isResellerCollector() && \Illuminate\Support\Facades\Route::has('reseller.collector.dashboard')) {
-                return redirect()->route('reseller.collector.dashboard');
-            }
-            if ($user->isResellerTech() && \Illuminate\Support\Facades\Route::has('reseller.tech.dashboard')) {
-                return redirect()->route('reseller.tech.dashboard');
-            }
-            return redirect()->route('reseller.dashboard');
-        }
-
         // Never infer membership from the first company in the database.
         if ($user->status !== 'active' || !$user->tenant_id || !$user->tenant) {
             abort(403);
+        }
+
+        // Enforce active reseller & panel expiry checks for Sub-ISP Reseller users inside unified portal
+        if (!empty($user->reseller_id)) {
+            $reseller = $user->reseller;
+            if (!$reseller || (int) $reseller->tenant_id !== (int) $user->tenant_id) {
+                Auth::logout();
+                return redirect()->route('tenant.login')->withErrors([
+                    'email' => 'রিসেলার পার্টনার প্রোফাইল রেকর্ড পাওয়া যায়নি।',
+                ]);
+            }
+
+            if (in_array($reseller->status, ['suspended', 'disabled', 'inactive'], true)) {
+                Auth::logout();
+                return redirect()->route('tenant.login')->withErrors([
+                    'email' => "রিসেলার পার্টনার অ্যাকাউন্টটি ({$reseller->name}) স্থগিত বা নিষ্ক্রিয় রয়েছে।",
+                ]);
+            }
+
+            $isPanelExpired = strtoupper((string) $reseller->panel_billing_status) === 'EXPIRED'
+                || ($reseller->panel_expiry_date && $reseller->panel_expiry_date->endOfDay()->isPast()
+                    && strtoupper((string) $reseller->panel_billing_status) !== 'GRACE_PERIOD');
+
+            if ($isPanelExpired && !$request->routeIs('tenant.logout', 'reseller.logout', 'reseller.invoices.*', 'reseller.recharge.*')) {
+                $expiredMsg = "আপনার রিসেলার প্যানেলের ({$reseller->name}) মেয়াদ শেষ হয়ে গেছে (Expired)। পুনরায় চালু করতে ইনভয়েস পরিশোধ করুন অথবা অ্যাডমিনের সাথে যোগাযোগ করুন।";
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $expiredMsg], 403);
+                }
+                Auth::logout();
+                return redirect()->route('tenant.login')->withErrors(['email' => $expiredMsg]);
+            }
         }
         $tenant = $user->tenant;
 

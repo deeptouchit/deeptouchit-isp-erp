@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Customer Profile - ' . ($tenant->company_name ?? $tenant->name))
 
@@ -446,7 +446,7 @@
                                     </div>
                                     <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                                     <span class="font-bold text-emerald-700 text-right flex-1 truncate text-[11px] pl-1 font-mono">
-                                        {{ $currencySymbol ?? '৳' }} <span x-text="Number(packageData.currentMonthlyBill || {{ (float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)) }}).toFixed(2)">{{ number_format((float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)), 2) }}</span>
+                                        {{ $currencySymbol ?? 'à§³' }} <span x-text="Number(packageData.currentMonthlyBill || {{ (float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)) }}).toFixed(2)">{{ number_format((float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)), 2) }}</span>
                                     </span>
                                 </div>
 
@@ -559,8 +559,8 @@
                                     <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                                     <div class="flex items-center justify-end gap-1.5 flex-1 truncate pl-1">
                                         <span class="font-mono text-[11px] font-semibold text-slate-800 truncate" 
-                                              x-text="showPassword ? '{{ addslashes($customer->password ?? '') }}' : '••••••••'">
-                                            ••••••••
+                                              x-text="showPassword ? '{{ addslashes($customer->password ?? '') }}' : 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢'">
+                                            â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢
                                         </span>
                                         <button type="button" 
                                                 @click="showPassword = !showPassword" 
@@ -752,10 +752,10 @@
                                                             'invoice_no' => $payment->invoice_no,
                                                             'billing_month' => $payment->billing_month ?: 'Regular Month',
                                                             'amount' => (float)$payment->amount,
-                                                            'amount_formatted' => ($currencySymbol ?? '৳') . ' ' . number_format((float)$payment->amount, 2),
+                                                            'amount_formatted' => ($currencySymbol ?? 'à§³') . ' ' . number_format((float)$payment->amount, 2),
                                                             'discount' => (float)$payment->discount,
-                                                            'discount_formatted' => ($currencySymbol ?? '৳') . ' ' . number_format((float)$payment->discount, 2),
-                                                            'total_formatted' => ($currencySymbol ?? '৳') . ' ' . number_format((float)$payment->amount + (float)$payment->discount, 2),
+                                                            'discount_formatted' => ($currencySymbol ?? 'à§³') . ' ' . number_format((float)$payment->discount, 2),
+                                                            'total_formatted' => ($currencySymbol ?? 'à§³') . ' ' . number_format((float)$payment->amount + (float)$payment->discount, 2),
                                                             'payment_method' => $payment->payment_method_name,
                                                             'transaction_id' => $payment->transaction_id ?: 'N/A',
                                                             'collector_name' => $payment->collector?->name ?: 'Admin',

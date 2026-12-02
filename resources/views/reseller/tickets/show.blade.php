@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Ticket') . ' #' . $ticket->ticket_number . ' - ' . ($reseller->name ?? 'Reseller Portal'))
 

@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __($filters['status'] === 'due' ? 'Due Customers' : 'Assigned Customers'))
 

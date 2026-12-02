@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Wallet Recharge - ' . ($tenant->company_name ?? $tenant->name ?? 'Reseller Portal'))
 
@@ -275,7 +275,7 @@
 
                             <!-- 7. Date -->
                             <td class="text-center font-mono text-slate-600 text-xs">
-                                {{ $recharge->created_at ? $recharge->created_at->format('d M Y') : '—' }}
+                                {{ $recharge->created_at ? $recharge->created_at->format('d M Y') : 'â€”' }}
                             </td>
 
                             <!-- 8. Action (3-Dot Floating Trigger) -->
@@ -387,7 +387,7 @@
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Recharge Amount <span class="text-rose-500">*</span></label>
                             <div class="flex rounded-lg border border-slate-200 overflow-hidden focus-within:border-cyan-500 focus-within:ring-1 focus-within:ring-cyan-500 bg-white shadow-2xs">
                                 <span class="inline-flex items-center px-2.5 bg-slate-100 text-slate-700 font-bold text-xs border-r border-slate-200 font-mono select-none">
-                                    {{ trim($currencySymbol ?? '৳') }}
+                                    {{ trim($currencySymbol ?? 'à§³') }}
                                 </span>
                                 <input type="number" 
                                        step="0.01" 
@@ -530,7 +530,7 @@
                 <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
                     <div>
                         <span class="text-[10px] font-medium uppercase tracking-wider text-slate-500 block">Total Credited Amount</span>
-                        <span class="text-lg font-bold font-mono text-emerald-600" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(receiptData?.total_credited || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="text-lg font-bold font-mono text-emerald-600" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(receiptData?.total_credited || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
                     <div>
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold border" 
@@ -555,12 +555,12 @@
 
                     <div class="p-2.5 rounded-lg bg-slate-50/80 border border-slate-200/80">
                         <span class="text-[10px] text-slate-500 block">Base Amount</span>
-                        <span class="font-mono font-semibold text-slate-800" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(receiptData?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="font-mono font-semibold text-slate-800" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(receiptData?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
 
                     <div class="p-2.5 rounded-lg bg-slate-50/80 border border-slate-200/80">
                         <span class="text-[10px] text-slate-500 block">Bonus Amount</span>
-                        <span class="font-mono font-semibold text-cyan-700" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(receiptData?.bonus_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="font-mono font-semibold text-cyan-700" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(receiptData?.bonus_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
 
                     <template x-if="receiptData?.gateway_trx_id">
@@ -678,7 +678,7 @@
                         <!-- Clean Input Group -->
                         <div class="flex rounded-lg border border-slate-200 overflow-hidden focus-within:border-pink-500 focus-within:ring-1 focus-within:ring-pink-500 bg-white shadow-2xs">
                             <span class="inline-flex items-center px-2.5 bg-slate-100 text-slate-700 font-bold text-xs border-r border-slate-200 font-mono select-none">
-                                {{ trim($currencySymbol ?? '৳') }}
+                                {{ trim($currencySymbol ?? 'à§³') }}
                             </span>
                             <input type="number" 
                                    step="1" 
@@ -764,7 +764,7 @@
                                     <template x-if="!isInitiatingBkash">
                                         <i class="fas fa-bolt text-xs"></i>
                                     </template>
-                                    <span x-text="isInitiatingBkash ? 'Connecting bKash Gateway...' : 'Pay ৳' + Number(onlineForm.amount || 0).toLocaleString() + ' with bKash Checkout'"></span>
+                                    <span x-text="isInitiatingBkash ? 'Connecting bKash Gateway...' : 'Pay à§³' + Number(onlineForm.amount || 0).toLocaleString() + ' with bKash Checkout'"></span>
                                 </button>
                             </div>
 
@@ -853,7 +853,7 @@ function rechargeManager() {
 
         async payWithBkashApi() {
             if (!this.onlineForm.amount || this.onlineForm.amount < 10) {
-                this.onlineError = "Please enter a valid recharge amount (minimum ৳10).";
+                this.onlineError = "Please enter a valid recharge amount (minimum à§³10).";
                 return;
             }
 
@@ -935,7 +935,7 @@ function rechargeManager() {
 
         async submitOnlineRecharge() {
             if (!this.onlineForm.amount || this.onlineForm.amount < 10) {
-                this.onlineError = "Please enter a valid recharge amount (minimum ৳10).";
+                this.onlineError = "Please enter a valid recharge amount (minimum à§³10).";
                 return;
             }
             if (!this.onlineForm.trx_id || this.onlineForm.trx_id.trim() === '') {

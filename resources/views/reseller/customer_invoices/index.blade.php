@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Customer Invoices - ' . ($tenant->company_name ?? $tenant->name ?? 'Reseller Portal'))
 
@@ -558,7 +558,7 @@
                     <!-- Payment Amount -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">
-                            Payment Amount ({{ $currencySymbol ?? '৳' }}) <span class="text-rose-500">*</span>
+                            Payment Amount ({{ $currencySymbol ?? 'à§³' }}) <span class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                step="0.01" 
@@ -573,13 +573,13 @@
                         <select x-model="paymentForm.payment_method" 
                                 required 
                                 class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold focus:bg-white focus:outline-none focus:border-cyan-500">
-                            <option value="cash">💵 Cash In Hand</option>
-                            <option value="bkash">📱 bKash</option>
-                            <option value="nagad">📱 Nagad</option>
-                            <option value="rocket">📱 Rocket</option>
-                            <option value="bank_transfer">🏦 Bank Transfer</option>
-                            <option value="pos">💳 Card / POS</option>
-                            <option value="online">🌐 Online Gateway</option>
+                            <option value="cash">ðŸ’µ Cash In Hand</option>
+                            <option value="bkash">ðŸ“± bKash</option>
+                            <option value="nagad">ðŸ“± Nagad</option>
+                            <option value="rocket">ðŸ“± Rocket</option>
+                            <option value="bank_transfer">ðŸ¦ Bank Transfer</option>
+                            <option value="pos">ðŸ’³ Card / POS</option>
+                            <option value="online">ðŸŒ Online Gateway</option>
                         </select>
                     </div>
 
@@ -632,7 +632,7 @@ function invoicePageManager() {
             notes: ''
         },
         submittingPayment: false,
-        currencySymbol: '{{ $currencySymbol ?? '৳' }}',
+        currencySymbol: '{{ $currencySymbol ?? 'à§³' }}',
 
         onDatePresetChange(event) {
             const val = event.target.value;

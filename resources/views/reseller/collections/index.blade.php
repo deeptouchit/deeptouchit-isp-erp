@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __($authUser->isResellerCollector() ? 'My Collections' : 'Collections'))
 
@@ -133,7 +133,7 @@
                     <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between">
                         <div class="min-w-0 pr-2">
                             <span class="text-xs font-bold text-slate-800 block truncate">{{ $cm['collector']->name }}</span>
-                            <span class="text-[10px] text-slate-500 font-mono block truncate">{{ $cm['transactions_count'] }} Slips • Comm: {{ $cm['commission_rate'] }}%</span>
+                            <span class="text-[10px] text-slate-500 font-mono block truncate">{{ $cm['transactions_count'] }} Slips â€¢ Comm: {{ $cm['commission_rate'] }}%</span>
                         </div>
                         <div class="text-right flex-shrink-0">
                             <span class="text-xs font-bold font-mono text-emerald-600 block">@currency($cm['total_collected'])</span>
@@ -175,13 +175,13 @@
                             x-model="filterPeriod"
                             @change="handlePeriodChange($event.target.value)"
                             class="w-full h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
-                        <option value="today">Today (আজ)</option>
-                        <option value="yesterday">Yesterday (গতকাল)</option>
-                        <option value="this_week">This Week (এই সপ্তাহ)</option>
-                        <option value="this_month">This Month (চলতি মাস)</option>
-                        <option value="last_month">Last Month (গত মাস)</option>
-                        <option value="custom">Custom Range (দিন-তারিখ)</option>
-                        <option value="all">All Records (সব সময়)</option>
+                        <option value="today">Today (à¦†à¦œ)</option>
+                        <option value="yesterday">Yesterday (à¦—à¦¤à¦•à¦¾à¦²)</option>
+                        <option value="this_week">This Week (à¦à¦‡ à¦¸à¦ªà§à¦¤à¦¾à¦¹)</option>
+                        <option value="this_month">This Month (à¦šà¦²à¦¤à¦¿ à¦®à¦¾à¦¸)</option>
+                        <option value="last_month">Last Month (à¦—à¦¤ à¦®à¦¾à¦¸)</option>
+                        <option value="custom">Custom Range (à¦¦à¦¿à¦¨-à¦¤à¦¾à¦°à¦¿à¦–)</option>
+                        <option value="all">All Records (à¦¸à¦¬ à¦¸à¦®à§Ÿ)</option>
                     </select>
                 </div>
                 <!-- Payment Method Filter -->
@@ -471,7 +471,7 @@
                 <!-- Partner Info -->
                 <div class="text-center border-b border-slate-100 pb-3">
                     <span class="font-bold text-sm text-slate-900 block">{{ $reseller->name ?? 'Reseller Partner' }}</span>
-                    <span class="text-[10.5px] text-slate-500 font-mono">{{ $reseller->mobile ?? '' }} • {{ $tenant->company_name ?? 'ISP' }}</span>
+                    <span class="text-[10.5px] text-slate-500 font-mono">{{ $reseller->mobile ?? '' }} â€¢ {{ $tenant->company_name ?? 'ISP' }}</span>
                 </div>
 
                 <!-- Receipt Matrix Grid -->
@@ -499,7 +499,7 @@
                 <!-- Amount Box -->
                 <div class="p-3 bg-emerald-50/80 rounded-xl border border-emerald-200 text-center">
                     <span class="text-[10px] uppercase font-bold text-emerald-700 block tracking-wider">{{ __('Total Received Amount') }}</span>
-                    <span class="text-lg font-bold font-mono text-emerald-900 block" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(receiptData?.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                    <span class="text-lg font-bold font-mono text-emerald-900 block" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(receiptData?.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
                     <span class="text-[10px] text-slate-500 font-mono mt-0.5 block" x-text="receiptData?.paid_at"></span>
                 </div>
             </div>
@@ -621,7 +621,7 @@ function collectionManager() {
             if (typeof Swal !== 'undefined') {
                 const result = await Swal.fire({
                     title: 'Approve Payment & Activate Line?',
-                    html: `<div class="text-xs text-slate-600">Are you sure you want to approve receipt <b>${item.invoice_no}</b> ({{ $currencySymbol ?? '৳' }}${Number(item.amount).toFixed(2)})?<br><span class="text-slate-400 mt-1 block">{{ __('Subscriber line will be activated immediately on MikroTik and validity extended.') }}</span></div>`,
+                    html: `<div class="text-xs text-slate-600">Are you sure you want to approve receipt <b>${item.invoice_no}</b> ({{ $currencySymbol ?? 'à§³' }}${Number(item.amount).toFixed(2)})?<br><span class="text-slate-400 mt-1 block">{{ __('Subscriber line will be activated immediately on MikroTik and validity extended.') }}</span></div>`,
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonText: 'Yes, Approve & Activate',

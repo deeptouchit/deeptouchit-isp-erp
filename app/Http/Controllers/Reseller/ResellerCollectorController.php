@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -28,14 +29,18 @@ class ResellerCollectorController
 
     private function customers(User $collector): Builder
     {
+        $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id')
+            ? 'tenant_customers.zone_id'
+            : 'tenant_customers.coverage_zone_id';
+
         return TenantCustomer::where('tenant_id', $collector->tenant_id)
             ->where('reseller_id', $collector->reseller_id)
-            ->where(function (Builder $query) use ($collector) {
+            ->where(function (Builder $query) use ($collector, $zoneColumn) {
                 $query->where('assigned_collector_id', $collector->id)
-                    ->orWhereExists(function ($zone) use ($collector) {
+                    ->orWhereExists(function ($zone) use ($collector, $zoneColumn) {
                         $zone->selectRaw('1')
                             ->from('tenant_coverage_zones')
-                            ->whereColumn('tenant_coverage_zones.id', 'tenant_customers.zone_id')
+                            ->whereColumn('tenant_coverage_zones.id', $zoneColumn)
                             ->where('tenant_coverage_zones.tenant_id', $collector->tenant_id)
                             ->where('tenant_coverage_zones.reseller_id', $collector->reseller_id)
                             ->where('tenant_coverage_zones.staff_id', $collector->id);

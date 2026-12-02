@@ -1,4 +1,4 @@
-@extends($resellerPortal ? 'reseller.layouts.app' : 'tenant.layouts.app')
+@extends('tenant.layouts.app')
 
 @php
     $gatewayRoute = $resellerPortal ? 'reseller.finance.gateway-transactions' : 'tenant.finance.gateway-transactions';
@@ -797,7 +797,7 @@
             },
 
             formatCurrency(amount) {
-                const sym = @json($currencySymbol ?? '৳');
+                const sym = @json($currencySymbol ?? 'à§³');
                 return sym + ' ' + this.formatNumber(amount);
             }
         };

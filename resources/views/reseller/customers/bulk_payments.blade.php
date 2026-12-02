@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Bulk Bill & Due Payments - ' . ($tenant->company_name ?? $tenant->name ?? 'Reseller Portal'))
 
@@ -194,10 +194,10 @@
                             class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="all_due" {{ $status === 'all_due' ? 'selected' : '' }}>Pending Dues &amp; Expired</option>
                         <option value="all" {{ $status === 'all' ? 'selected' : '' }}>All Statuses</option>
-                        <option value="active" {{ $status === 'active' ? 'selected' : '' }}>🟢 Active Only</option>
-                        <option value="expired" {{ $status === 'expired' ? 'selected' : '' }}>🔴 Expired Only</option>
-                        <option value="suspended" {{ $status === 'suspended' ? 'selected' : '' }}>⛔ Suspended Only</option>
-                        <option value="due" {{ $status === 'due' ? 'selected' : '' }}>🟡 Due Only</option>
+                        <option value="active" {{ $status === 'active' ? 'selected' : '' }}>ðŸŸ¢ Active Only</option>
+                        <option value="expired" {{ $status === 'expired' ? 'selected' : '' }}>ðŸ”´ Expired Only</option>
+                        <option value="suspended" {{ $status === 'suspended' ? 'selected' : '' }}>â›” Suspended Only</option>
+                        <option value="due" {{ $status === 'due' ? 'selected' : '' }}>ðŸŸ¡ Due Only</option>
                     </select>
                 </div>
 
@@ -364,7 +364,7 @@
                             Gross Bill (<span x-text="selectedIds.length"></span> Users):
                         </td>
                         <td class="text-right py-1.5 px-2.5 font-mono font-bold text-amber-900">
-                            {{ $currencySymbol ?? '৳' }} <span x-text="selectedGrossBill.toFixed(2)"></span>
+                            {{ $currencySymbol ?? 'à§³' }} <span x-text="selectedGrossBill.toFixed(2)"></span>
                         </td>
                     </tr>
 
@@ -374,7 +374,7 @@
                             Your Profit (<span x-text="resellerCommissionRate"></span>%):
                         </td>
                         <td class="text-right py-1.5 px-2.5 font-mono font-bold text-indigo-700">
-                            {{ $currencySymbol ?? '৳' }} <span x-text="selectedResellerCommission.toFixed(2)"></span>
+                            {{ $currencySymbol ?? 'à§³' }} <span x-text="selectedResellerCommission.toFixed(2)"></span>
                         </td>
                     </tr>
 
@@ -384,7 +384,7 @@
                             Admin Share (Net Payable):
                         </td>
                         <td class="text-right py-1.5 px-2.5 font-mono font-bold text-emerald-800">
-                            {{ $currencySymbol ?? '৳' }} <span x-text="selectedAdminShare.toFixed(2)"></span>
+                            {{ $currencySymbol ?? 'à§³' }} <span x-text="selectedAdminShare.toFixed(2)"></span>
                         </td>
                     </tr>
                 </tfoot>
@@ -410,7 +410,7 @@
                 <span class="text-[10px] font-semibold text-amber-800 uppercase tracking-wider block">1. Gross Total Bill</span>
                 <div class="mt-1 flex items-baseline justify-between">
                     <span class="text-base font-bold font-mono text-amber-900">
-                        {{ $currencySymbol ?? '৳' }} <span x-text="selectedGrossBill.toFixed(2)"></span>
+                        {{ $currencySymbol ?? 'à§³' }} <span x-text="selectedGrossBill.toFixed(2)"></span>
                     </span>
                     <span class="text-[10.5px] font-medium text-amber-700">
                         (<span x-text="selectedIds.length"></span> Subscribers)
@@ -423,7 +423,7 @@
                 <span class="text-[10px] font-semibold text-emerald-800 uppercase tracking-wider block">2. Admin Share (Net)</span>
                 <div class="mt-1 flex items-baseline justify-between">
                     <span class="text-base font-bold font-mono text-emerald-900">
-                        {{ $currencySymbol ?? '৳' }} <span x-text="selectedAdminShare.toFixed(2)"></span>
+                        {{ $currencySymbol ?? 'à§³' }} <span x-text="selectedAdminShare.toFixed(2)"></span>
                     </span>
                     <span class="text-[10.5px] font-medium text-emerald-700">
                         To Deduct
@@ -436,7 +436,7 @@
                 <span class="text-[10px] font-semibold text-indigo-800 uppercase tracking-wider block">3. Your Profit</span>
                 <div class="mt-1 flex items-baseline justify-between">
                     <span class="text-base font-bold font-mono text-indigo-900">
-                        {{ $currencySymbol ?? '৳' }} <span x-text="selectedResellerCommission.toFixed(2)"></span>
+                        {{ $currencySymbol ?? 'à§³' }} <span x-text="selectedResellerCommission.toFixed(2)"></span>
                     </span>
                     <span class="text-[10.5px] font-medium text-indigo-700 font-mono">
                         <span x-text="resellerCommissionRate"></span>% Margin
@@ -449,10 +449,10 @@
                 <span class="text-[10px] font-semibold text-purple-800 uppercase tracking-wider block">4. Your Wallet</span>
                 <div class="mt-1 flex items-baseline justify-between">
                     <span class="text-base font-bold font-mono" :class="isWalletInsufficient ? 'text-rose-700' : 'text-purple-900'">
-                        {{ $currencySymbol ?? '৳' }} <span x-text="resellerWalletBalance.toFixed(2)"></span>
+                        {{ $currencySymbol ?? 'à§³' }} <span x-text="resellerWalletBalance.toFixed(2)"></span>
                     </span>
                     <span class="text-[10px] font-medium" :class="isWalletInsufficient ? 'text-rose-600 font-bold' : 'text-purple-700'">
-                        Avail: {{ $currencySymbol ?? '৳' }} <span x-text="resellerTotalAvailable.toFixed(2)"></span>
+                        Avail: {{ $currencySymbol ?? 'à§³' }} <span x-text="resellerTotalAvailable.toFixed(2)"></span>
                     </span>
                 </div>
             </div>
@@ -464,7 +464,7 @@
              class="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center gap-2"
              style="display: none;">
             <i class="fas fa-triangle-exclamation text-rose-600 flex-shrink-0"></i>
-            <span>Warning: Your available wallet balance ({{ $currencySymbol ?? '৳' }} <span x-text="resellerTotalAvailable.toFixed(2)"></span>) is less than Admin Share ({{ $currencySymbol ?? '৳' }} <span x-text="selectedAdminShare.toFixed(2)"></span>). Please recharge your wallet or choose another payment method.</span>
+            <span>Warning: Your available wallet balance ({{ $currencySymbol ?? 'à§³' }} <span x-text="resellerTotalAvailable.toFixed(2)"></span>) is less than Admin Share ({{ $currencySymbol ?? 'à§³' }} <span x-text="selectedAdminShare.toFixed(2)"></span>). Please recharge your wallet or choose another payment method.</span>
         </div>
 
         <!-- Payment Execution Form -->
@@ -479,15 +479,15 @@
                     <select x-model="paymentMethod" 
                             required
                             class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="reseller_wallet">💼 Reseller Wallet (Auto-Debit Admin Share)</option>
-                        <option value="cash">💵 Cash In Hand</option>
-                        <option value="bkash">📱 bKash</option>
-                        <option value="nagad">📱 Nagad</option>
-                        <option value="rocket">📱 Rocket</option>
-                        <option value="bank_transfer">🏦 Bank Transfer</option>
-                        <option value="pos">💳 Card / POS</option>
-                        <option value="online">🌐 Online Gateway</option>
-                        <option value="other">⚙️ Other</option>
+                        <option value="reseller_wallet">ðŸ’¼ Reseller Wallet (Auto-Debit Admin Share)</option>
+                        <option value="cash">ðŸ’µ Cash In Hand</option>
+                        <option value="bkash">ðŸ“± bKash</option>
+                        <option value="nagad">ðŸ“± Nagad</option>
+                        <option value="rocket">ðŸ“± Rocket</option>
+                        <option value="bank_transfer">ðŸ¦ Bank Transfer</option>
+                        <option value="pos">ðŸ’³ Card / POS</option>
+                        <option value="online">ðŸŒ Online Gateway</option>
+                        <option value="other">âš™ï¸ Other</option>
                     </select>
                 </div>
 
@@ -589,7 +589,7 @@ function bulkPaymentManager() {
         resellerWalletBalance: {{ (float)($kpis['reseller_wallet'] ?? 0) }},
         resellerCreditLimit: {{ (float)($kpis['reseller_credit'] ?? 0) }},
         resellerTotalAvailable: {{ (float)($kpis['reseller_available'] ?? 0) }},
-        currencySymbol: '{{ $currencySymbol ?? '৳' }}',
+        currencySymbol: '{{ $currencySymbol ?? 'à§³' }}',
 
         toast: {
             show: false,

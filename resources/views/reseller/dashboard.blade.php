@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Dashboard - ' . ($tenant->company_name ?? ($reseller->name ?? 'Reseller Portal')))
 
@@ -122,7 +122,7 @@
     {{-- 3. COLLECTOR OVERVIEW MODULES (3 Cards) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         
-        <!-- Card 1: কালেকশন ও সারাংশ -->
+        <!-- Card 1: à¦•à¦¾à¦²à§‡à¦•à¦¶à¦¨ à¦“ à¦¸à¦¾à¦°à¦¾à¦‚à¦¶ -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -164,7 +164,7 @@
             </div>
         </div>
 
-        <!-- Card 2: জরুরি বকেয়া গ্রাহক তালিকা -->
+        <!-- Card 2: à¦œà¦°à§à¦°à¦¿ à¦¬à¦•à§‡à§Ÿà¦¾ à¦—à§à¦°à¦¾à¦¹à¦• à¦¤à¦¾à¦²à¦¿à¦•à¦¾ -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -209,7 +209,7 @@
             </div>
         </div>
 
-        <!-- Card 3: সাম্প্রতিক আদায় ও মানি রিসিট -->
+        <!-- Card 3: à¦¸à¦¾à¦®à§à¦ªà§à¦°à¦¤à¦¿à¦• à¦†à¦¦à¦¾à§Ÿ à¦“ à¦®à¦¾à¦¨à¦¿ à¦°à¦¿à¦¸à¦¿à¦Ÿ -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -371,7 +371,7 @@
     {{-- 3. TECHNICIAN OVERVIEW MODULES (3 Cards) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         
-        <!-- Card 1: সাম্প্রতিক সাপোর্ট ও অভিযোগ টিকিট -->
+        <!-- Card 1: à¦¸à¦¾à¦®à§à¦ªà§à¦°à¦¤à¦¿à¦• à¦¸à¦¾à¦ªà§‹à¦°à§à¦Ÿ à¦“ à¦…à¦­à¦¿à¦¯à§‹à¦— à¦Ÿà¦¿à¦•à¦¿à¦Ÿ -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -389,7 +389,7 @@
                         <div class="p-2 rounded-lg bg-slate-50 hover:bg-amber-50/50 border border-slate-200/70 hover:border-amber-200 transition flex items-center justify-between text-xs">
                             <div class="min-w-0 pr-2">
                                 <span class="font-bold text-slate-800 block truncate leading-tight">{{ $ticket->subject }}</span>
-                                <span class="text-[10px] font-mono text-slate-500 block truncate">#{{ $ticket->ticket_number }} • {{ $ticket->created_at?->diffForHumans() }}</span>
+                                <span class="text-[10px] font-mono text-slate-500 block truncate">#{{ $ticket->ticket_number }} â€¢ {{ $ticket->created_at?->diffForHumans() }}</span>
                             </div>
                             <div class="text-right flex-shrink-0">
                                 <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase {{ $ticket->status === 'open' ? 'bg-amber-100 text-amber-800' : ($ticket->status === 'in_progress' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700') }}">
@@ -418,7 +418,7 @@
             </div>
         </div>
 
-        <!-- Card 2: অফলাইন ও সংযোগ বিচ্ছিন্ন গ্রাহক তালিকা -->
+        <!-- Card 2: à¦…à¦«à¦²à¦¾à¦‡à¦¨ à¦“ à¦¸à¦‚à¦¯à§‹à¦— à¦¬à¦¿à¦šà§à¦›à¦¿à¦¨à§à¦¨ à¦—à§à¦°à¦¾à¦¹à¦• à¦¤à¦¾à¦²à¦¿à¦•à¦¾ -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -436,7 +436,7 @@
                         <div class="p-2 rounded-lg bg-slate-50 hover:bg-rose-50/50 border border-slate-200/70 hover:border-rose-200 transition flex items-center justify-between text-xs">
                             <div class="min-w-0 pr-2">
                                 <span class="font-bold text-slate-800 block truncate leading-tight">{{ $offCust->name }}</span>
-                                <span class="text-[10px] font-mono text-slate-500 block truncate">{{ $offCust->username }} • {{ $offCust->phone ?? $offCust->mobile ?? 'N/A' }}</span>
+                                <span class="text-[10px] font-mono text-slate-500 block truncate">{{ $offCust->username }} â€¢ {{ $offCust->phone ?? $offCust->mobile ?? 'N/A' }}</span>
                             </div>
                             <div class="text-right flex-shrink-0">
                                 <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono bg-rose-50 text-rose-700 border border-rose-200">
@@ -465,7 +465,7 @@
             </div>
         </div>
 
-        <!-- Card 3: নেটওয়ার্ক ও ব্যান্ডউইথ অবস্থা -->
+        <!-- Card 3: à¦¨à§‡à¦Ÿà¦“à§Ÿà¦¾à¦°à§à¦• à¦“ à¦¬à§à¦¯à¦¾à¦¨à§à¦¡à¦‰à¦‡à¦¥ à¦…à¦¬à¦¸à§à¦¥à¦¾ -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -820,7 +820,7 @@
                 @csrf
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                        {{ __('Amount') }} ({{ $currencySymbol ?? '৳' }}) <span class="text-rose-500">*</span>
+                        {{ __('Amount') }} ({{ $currencySymbol ?? 'à§³' }}) <span class="text-rose-500">*</span>
                     </label>
                     <input type="number" name="amount" step="0.01" min="1" required placeholder="e.g. 5000" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-purple-500 shadow-2xs font-mono">
                 </div>

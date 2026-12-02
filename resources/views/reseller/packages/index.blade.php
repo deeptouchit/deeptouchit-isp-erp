@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Available Packages & Rates') . ' - ' . ($tenant->company_name ?? $tenant->name ?? __('Reseller Portal')))
 
@@ -346,14 +346,14 @@ function packageManager() {
             return @js($currencyPosition ?? 'left') === 'right' ? amount + ' ' + symbol : symbol + ' ' + amount;
         },
         formatSpeed(value) {
-            if (value == null || String(value).trim() === '') return '—';
+            if (value == null || String(value).trim() === '') return 'â€”';
 
             return Number.isNaN(Number(value)) ? value : @js(__(':speed Mbps')).replace(':speed', Number(value));
         },
 
         formatValidity() {
             const duration = this.pkgData?.validity_days;
-            if (duration == null || duration === '') return '—';
+            if (duration == null || duration === '') return 'â€”';
             if (Number.isNaN(Number(duration))) return duration;
 
             const units = @js(collect(['hours', 'days', 'weeks', 'months', 'years'])->mapWithKeys(fn ($unit) => [$unit => __(ucfirst($unit))]));

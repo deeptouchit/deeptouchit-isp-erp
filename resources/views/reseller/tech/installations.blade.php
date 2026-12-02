@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Installations - ' . ($reseller->name ?? 'Sub-ISP Portal'))
 
@@ -138,9 +138,9 @@
                         <tr>
                             <td class="text-center font-mono text-slate-500">{{ $installations->firstItem() + $index }}</td>
                             <td class="font-semibold text-slate-800">{{ $customer->username ?? $customer->name }}</td>
-                            <td class="font-mono text-slate-600">{{ $customer->phone ?? '—' }}</td>
+                            <td class="font-mono text-slate-600">{{ $customer->phone ?? 'â€”' }}</td>
                             <td>{{ $customer->package_display_name }}</td>
-                            <td class="text-slate-600 text-xs">{{ $customer->address ?: ($customer->coverageZone?->name ?? '—') }}</td>
+                            <td class="text-slate-600 text-xs">{{ $customer->address ?: ($customer->coverageZone?->name ?? 'â€”') }}</td>
                             <td class="text-center">
                                 @if($customer->status === 'active')
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">{{ __('Active') }}</span>

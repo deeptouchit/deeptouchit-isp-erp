@@ -1,4 +1,4 @@
-@extends($resellerPortal ? 'reseller.layouts.app' : 'tenant.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', __('Coverage Zones') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
@@ -8,7 +8,7 @@
 
 @section('content')
 @php
-    $currSym = $currencySymbol ?? '৳';
+    $currSym = $currencySymbol ?? 'à§³';
     $currPos = $currencyPosition ?? 'left';
     $currDec = (int)($currencyDecimals ?? 2);
     $thSep = $thousandSeparator ?? ',';
@@ -185,7 +185,7 @@
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
-    <!-- 4. Master Compact Table (<table class="saas-table"> — 7 Minimal Core Columns, Natural Height, Zero min-h Void) -->
+    <!-- 4. Master Compact Table (<table class="saas-table"> â€” 7 Minimal Core Columns, Natural Height, Zero min-h Void) -->
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
@@ -1318,11 +1318,11 @@ function zoneManager() {
                     Swal.fire({
                         icon: 'warning',
                         title: this.i18n.cannotDeleteTitle,
-                        text: `${name} (${subCount}) — ${this.i18n.cannotDeleteHint}`,
+                        text: `${name} (${subCount}) â€” ${this.i18n.cannotDeleteHint}`,
                         confirmButtonColor: '#0891b2'
                     });
                 } else {
-                    this.showToast(`${name} (${subCount}) — ${this.i18n.cannotDeleteHint}`, 'error');
+                    this.showToast(`${name} (${subCount}) â€” ${this.i18n.cannotDeleteHint}`, 'error');
                 }
                 return;
             }

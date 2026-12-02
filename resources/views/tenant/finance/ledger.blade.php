@@ -1,4 +1,4 @@
-@extends($resellerPortal ? 'reseller.layouts.app' : 'tenant.layouts.app')
+@extends('tenant.layouts.app')
 
 @php
     $ledgerRoute = $resellerPortal ? 'reseller.finance.ledger' : 'tenant.finance.ledger';
@@ -571,7 +571,7 @@
                         <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ __('Amount') }}</span>
                         <span class="font-bold font-mono text-sm mt-0.5 block" 
                               :class="selectedEntry?.type === 'credit' ? 'text-emerald-600' : 'text-rose-600'" 
-                              x-text="(selectedEntry?.type === 'credit' ? '+' : '-') + @js($currencySymbol ?? '৳') + ' ' + Number(selectedEntry?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                              x-text="(selectedEntry?.type === 'credit' ? '+' : '-') + @js($currencySymbol ?? 'à§³') + ' ' + Number(selectedEntry?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
                 </div>
 

@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Field Tech Hub - ' . ($reseller->name ?? 'Sub-ISP Portal'))
 
@@ -112,7 +112,7 @@
                     <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
                         <div class="min-w-0 pr-2">
                             <span class="font-bold text-slate-800 block truncate">{{ $customer->username ?? $customer->name }}</span>
-                            <span class="text-[10px] text-slate-500 font-mono">{{ $customer->phone ?? 'No Phone' }} • {{ $customer->package_display_name }}</span>
+                            <span class="text-[10px] text-slate-500 font-mono">{{ $customer->phone ?? 'No Phone' }} â€¢ {{ $customer->package_display_name }}</span>
                         </div>
                         <a href="{{ route('reseller.tech.installations') }}" class="px-2 py-1 rounded bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[10.5px] transition shadow-2xs">
                             {{ __('Setup') }}
@@ -142,8 +142,8 @@
                 @forelse($recentTickets as $ticket)
                     <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
                         <div class="min-w-0 pr-2">
-                            <span class="font-bold text-slate-800 block truncate">#{{ $ticket->ticket_number }} • {{ $ticket->subject }}</span>
-                            <span class="text-[10px] text-slate-500 capitalize">{{ $ticket->priority }} • {{ $ticket->status }}</span>
+                            <span class="font-bold text-slate-800 block truncate">#{{ $ticket->ticket_number }} â€¢ {{ $ticket->subject }}</span>
+                            <span class="text-[10px] text-slate-500 capitalize">{{ $ticket->priority }} â€¢ {{ $ticket->status }}</span>
                         </div>
                         <a href="{{ route('reseller.tech.tickets') }}" class="px-2 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[10.5px] transition shadow-2xs">
                             {{ __('Handle') }}

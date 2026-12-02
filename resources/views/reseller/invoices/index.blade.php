@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Wholesale Invoices - ' . ($tenant->company_name ?? $tenant->name ?? 'Reseller Portal'))
 
@@ -209,7 +209,7 @@
 
                             <!-- 3. Billing Month -->
                             <td class="text-center font-mono text-xs font-semibold text-slate-700">
-                                {{ $inv->billing_month ? $inv->billing_month->format('M Y') : '—' }}
+                                {{ $inv->billing_month ? $inv->billing_month->format('M Y') : 'â€”' }}
                             </td>
 
                             <!-- 4. Type / Service -->
@@ -355,15 +355,15 @@
                 <div class="grid grid-cols-3 gap-2">
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-center">
                         <span class="text-[10px] uppercase font-medium text-slate-500 block">Total Billed</span>
-                        <span class="text-sm font-bold font-mono text-slate-900" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(invoiceData?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="text-sm font-bold font-mono text-slate-900" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(invoiceData?.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200 text-center">
                         <span class="text-[10px] uppercase font-medium text-emerald-700 block">Total Paid</span>
-                        <span class="text-sm font-bold font-mono text-emerald-700" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(invoiceData?.paid_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="text-sm font-bold font-mono text-emerald-700" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(invoiceData?.paid_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
                     <div class="p-2.5 rounded-lg border text-center" :class="(invoiceData?.due_amount || 0) > 0 ? 'bg-rose-50/60 border-rose-200 text-rose-700' : 'bg-slate-50 border-slate-200 text-slate-600'">
                         <span class="text-[10px] uppercase font-medium block">Balance Due</span>
-                        <span class="text-sm font-bold font-mono" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(invoiceData?.due_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
+                        <span class="text-sm font-bold font-mono" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(invoiceData?.due_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span>
                     </div>
                 </div>
 
@@ -406,8 +406,8 @@
                                         <div class="text-[11px] text-slate-500" x-text="item.description"></div>
                                     </td>
                                     <td class="py-2 px-2 text-center font-mono text-slate-700" x-text="item.qty + (item.unit ? ' ' + item.unit : '')"></td>
-                                    <td class="py-2 px-2 text-right font-mono text-slate-700" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(item.rate).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
-                                    <td class="py-2 px-3 text-right font-mono font-bold text-slate-900" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(item.total).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
+                                    <td class="py-2 px-2 text-right font-mono text-slate-700" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(item.rate).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
+                                    <td class="py-2 px-3 text-right font-mono font-bold text-slate-900" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(item.total).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
                                 </tr>
                             </template>
                         </tbody>
@@ -415,12 +415,12 @@
                             <template x-if="invoiceData?.discount > 0">
                                 <tr>
                                     <td colspan="3" class="py-1 px-3 text-right text-slate-600">Special Discount:</td>
-                                    <td class="py-1 px-3 text-right font-mono text-amber-700" x-text="'-{{ $currencySymbol ?? '৳' }}' + Number(invoiceData?.discount).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
+                                    <td class="py-1 px-3 text-right font-mono text-amber-700" x-text="'-{{ $currencySymbol ?? 'à§³' }}' + Number(invoiceData?.discount).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
                                 </tr>
                             </template>
                             <tr>
                                 <td colspan="3" class="py-1.5 px-3 text-right text-slate-800 font-bold">Net Total Amount:</td>
-                                <td class="py-1.5 px-3 text-right font-mono font-bold text-slate-900" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(invoiceData?.amount).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
+                                <td class="py-1.5 px-3 text-right font-mono font-bold text-slate-900" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(invoiceData?.amount).toLocaleString('en-US', {minimumFractionDigits: 2})"></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -431,13 +431,13 @@
                     <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between">
                         <div>
                             <div class="text-xs font-bold text-emerald-900">Instant Wallet Settlement</div>
-                            <div class="text-[11px] text-emerald-700">Available Wallet Balance: <span class="font-mono font-bold" x-text="'{{ $currencySymbol ?? '৳' }}' + Number(invoiceData?.total_available || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span></div>
+                            <div class="text-[11px] text-emerald-700">Available Wallet Balance: <span class="font-mono font-bold" x-text="'{{ $currencySymbol ?? 'à§³' }}' + Number(invoiceData?.total_available || 0).toLocaleString('en-US', {minimumFractionDigits: 2})"></span></div>
                         </div>
                         <button type="button" 
                                 @click="payInvoiceWithWallet(invoiceData.id, invoiceData.due_amount, invoiceData.invoice_no)" 
                                 class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                             <i class="fas fa-wallet text-[10px]"></i>
-                            <span>Pay ৳<span x-text="Number(invoiceData.due_amount).toLocaleString('en-US', {minimumFractionDigits: 2})"></span></span>
+                            <span>Pay à§³<span x-text="Number(invoiceData.due_amount).toLocaleString('en-US', {minimumFractionDigits: 2})"></span></span>
                         </button>
                     </div>
                 </template>
@@ -523,7 +523,7 @@ function invoiceManager() {
             if (typeof Swal !== 'undefined') {
                 const result = await Swal.fire({
                     title: 'Settle Invoice with Wallet?',
-                    html: `<div class="text-xs text-slate-600">Are you sure you want to settle invoice <b>#${invoiceNo}</b> of <b>{{ $currencySymbol ?? '৳' }}${Number(dueAmount).toLocaleString(undefined, {minimumFractionDigits: 2})}</b> using your prepaid wallet balance?</div>`,
+                    html: `<div class="text-xs text-slate-600">Are you sure you want to settle invoice <b>#${invoiceNo}</b> of <b>{{ $currencySymbol ?? 'à§³' }}${Number(dueAmount).toLocaleString(undefined, {minimumFractionDigits: 2})}</b> using your prepaid wallet balance?</div>`,
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonText: 'Yes, Pay from Wallet',
@@ -536,7 +536,7 @@ function invoiceManager() {
                 });
                 if (!result.isConfirmed) return;
             } else {
-                if (!confirm(`Are you sure you want to pay ৳${Number(dueAmount).toLocaleString()} for invoice #${invoiceNo} from your wallet balance?`)) {
+                if (!confirm(`Are you sure you want to pay à§³${Number(dueAmount).toLocaleString()} for invoice #${invoiceNo} from your wallet balance?`)) {
                     return;
                 }
             }

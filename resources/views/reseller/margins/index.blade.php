@@ -1,4 +1,4 @@
-@extends('reseller.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', 'Margin & Profit Rates - ' . ($tenant->company_name ?? $tenant->name ?? 'Reseller Portal'))
 
