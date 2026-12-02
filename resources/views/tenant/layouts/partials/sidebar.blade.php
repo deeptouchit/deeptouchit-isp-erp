@@ -96,20 +96,15 @@
 </style>
 @endpush
 
-<!-- Sleek Compact Left Sidebar (60 Width or 68px Collapsed on Desktop) -->
+<!-- Sleek Compact Left Sidebar (Fixed 240px on Desktop) -->
 <aside class="sidebar-fixed fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200 flex flex-col lg:w-60"
-       :class="[
-           mobileSidebar ? 'translate-x-0 shadow-xl w-60' : '-translate-x-full lg:translate-x-0',
-           sidebarCollapsed ? 'sidebar-collapsed' : ''
-       ]">
+       :class="mobileSidebar ? 'translate-x-0 shadow-xl w-60' : '-translate-x-full lg:translate-x-0'">
     
     <!-- Compact Brand Header (Aligned 56px Height with Topbar) -->
-    <div class="h-14 flex-shrink-0 flex items-center border-b border-slate-200 bg-white transition-all"
-         :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5 gap-1.5'">
+    <div class="h-14 flex-shrink-0 flex items-center justify-between px-2.5 gap-1.5 border-b border-slate-200 bg-white">
         <a href="{{ route('tenant.dashboard') }}" 
-           class="flex items-center gap-2 min-w-0 group" 
-           :class="sidebarCollapsed ? 'justify-center' : 'flex-1'"
-           :title='sidebarCollapsed ? {!! json_encode($brandName . " — " . __($consoleRoleLabel), JSON_HEX_APOS) !!} : {!! json_encode($brandName, JSON_HEX_APOS) !!}'>
+           class="flex items-center gap-2 min-w-0 flex-1 group"
+           title="{{ $brandName }}">
             @if(!$brandSquareIconUrl && $brandLogoUrl)
                 {{-- Wide horizontal logo fallback when no square icon/favicon is configured --}}
                 <div class="sidebar-brand-wide flex-1 min-w-0 flex flex-col justify-center">
@@ -176,8 +171,7 @@
     </div>
 
     <!-- Config-Driven Navigation Menu (Loaded from config/menus/*.php via SidebarMenuService) -->
-    <div class="sidebar-nav-container flex-1 overflow-y-auto p-2 space-y-1"
-         @click="if (sidebarCollapsed) { toggleSidebar(); }">
+    <div class="sidebar-nav-container flex-1 overflow-y-auto p-2 space-y-1">
         @foreach($sidebarMenus as $item)
             @if($item['type'] === 'link')
                 <a href="{{ $item['url'] }}" 
@@ -239,21 +233,5 @@
                 <i class="fas fa-sign-out-alt text-xs"></i>
             </button>
         </form>
-    </div>
-
-    <!-- Sleek Desktop Collapse Toggle Footer Bar -->
-    <div class="hidden lg:flex items-center justify-between p-2 border-t border-slate-200/60 bg-white text-slate-500">
-        <button type="button" 
-                @click="toggleSidebar()" 
-                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-800 transition cursor-pointer"
-                :class="sidebarCollapsed ? 'justify-center' : 'justify-between'"
-                :title="sidebarCollapsed ? '{{ __('Expand Sidebar (Ctrl+B)') }}' : '{{ __('Collapse Sidebar (Ctrl+B)') }}'">
-            <div class="flex items-center gap-2 overflow-hidden">
-                <i class="fas w-3.5 text-center text-xs transition-transform duration-200 flex-shrink-0"
-                   :class="sidebarCollapsed ? 'fa-angles-right text-cyan-600' : 'fa-angles-left text-slate-400'"></i>
-                <span x-show="!sidebarCollapsed" x-cloak class="sidebar-collapse-text text-[11px] font-medium tracking-tight">{{ __('Collapse') }}</span>
-            </div>
-            <kbd x-show="!sidebarCollapsed" x-cloak class="sidebar-collapse-text text-[9px] font-mono bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-400">Ctrl+B</kbd>
-        </button>
     </div>
 </aside>

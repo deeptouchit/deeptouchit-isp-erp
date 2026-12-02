@@ -25,28 +25,12 @@
             <i class="fas fa-bars text-xs"></i>
         </button>
 
-        <!-- Desktop Sidebar Collapse / Expand -->
-        <button type="button"
-                @click="toggleSidebar()"
-                class="hidden lg:flex w-8 h-8 items-center justify-center rounded-lg border border-slate-200/90 bg-white text-slate-600 hover:text-cyan-700 hover:border-cyan-300/80 hover:bg-cyan-50/40 transition cursor-pointer shadow-2xs flex-shrink-0"
-                :title='sidebarCollapsed ? {!! json_encode(__('Expand Sidebar (Ctrl+B)'), JSON_HEX_APOS) !!} : {!! json_encode(__('Collapse Sidebar (Ctrl+B)'), JSON_HEX_APOS) !!}'>
-            <i class="fas text-xs transition-transform duration-200"
-               :class="sidebarCollapsed ? 'fa-bars text-cyan-600' : 'fa-bars-staggered'"></i>
-        </button>
-
-        <div class="h-4 w-px bg-slate-200/90 hidden sm:block flex-shrink-0"></div>
-
-        <!-- Workspace Brand & Plan Status Pill -->
-        <div class="flex items-center gap-2 min-w-0">
-            <span class="hidden sm:inline lg:hidden xl:inline font-bold text-slate-800 text-xs sm:text-[13px] tracking-[-0.01em] truncate max-w-[135px] sm:max-w-[200px]">
-                {{ $tenantName }}
-            </span>
-            <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border shadow-2xs flex-shrink-0 {{ $isActiveTenant ? 'bg-slate-50 text-slate-700 border-slate-200/90' : 'bg-amber-50 text-amber-800 border-amber-200' }}"
-                  title="{{ __('Active Plan') }}: {{ $planName }}">
-                <span class="w-1.5 h-1.5 rounded-full {{ $isActiveTenant ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                <span class="font-mono tracking-tight">{{ $planName }}</span>
-            </span>
-        </div>
+        <!-- Plan Status Pill -->
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border shadow-2xs flex-shrink-0 {{ $isActiveTenant ? 'bg-slate-50 text-slate-700 border-slate-200/90' : 'bg-amber-50 text-amber-800 border-amber-200' }}"
+              title="{{ __('Active Plan') }}: {{ $planName }}">
+            <span class="w-1.5 h-1.5 rounded-full {{ $isActiveTenant ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
+            <span class="font-mono tracking-tight">{{ $planName }}</span>
+        </span>
 
         @if($canViewCustomers)
         <!-- Global Customer Live Quick Search Filter (Shortcut: /) -->
