@@ -154,7 +154,7 @@ class ResellerBandwidthTest extends TestCase
             ->assertSee('function bandwidthMonitor()', false)
             ->assertSee('return value == null ?', false)
             ->assertSee('return complete.length ? Math.max', false)
-            ->assertDontSee('Bandwidth Allocation')->assertDontSee('scope-one');
+            ->assertDontSee('No bandwidth allocation configured.')->assertDontSee('scope-one');
         $this->getJson($url)->assertOk()->assertJsonPath('state', 'sampling')->assertJsonPath('active_sessions', 2)
             ->assertJsonPath('current_download', null);
 

@@ -22,7 +22,7 @@ class ResellerCollectorPortalTest extends TestCase
     {
         [$collector, $own, $teammate, $foreign] = $this->accounts();
         $this->actingAs($collector)->withSession(['locale' => 'en']);
-        $this->get(route('tenant.dashboard'))->assertOk()->assertSee('Assigned Customers')->assertSee('My Collections')
+        $this->get(route('tenant.dashboard'))->assertOk()->assertSee('Assigned Customers')->assertSee('Due Collection Hub')
             ->assertSee($own->name)->assertDontSee($teammate->name)->assertDontSee($foreign->name)
             ->assertDontSee(route('tenant.resellers.recharge'), false);
         $this->get(route('tenant.customers.index', ['status' => 'due']))->assertOk()->assertSee($own->name)
