@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
+use App\Http\Controllers\Tenant\Customer\Concerns\HandlesResellerCustomerPortal;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantCoverageZone;
@@ -38,12 +39,17 @@ use Illuminate\View\View;
 class TenantCustomerController extends Controller
 {
     use ResolvesActiveTenant;
+    use HandlesResellerCustomerPortal;
 
     /**
      * Display All Customers (Master Database — Direct + All Reseller Customers).
      */
     public function index(Request $request): View
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalIndex($request);
+        }
+
         $tenant = $this->getTenant();
 
         $search = $request->input('search');
@@ -401,6 +407,10 @@ class TenantCustomerController extends Controller
      */
     public function create(Request $request): View
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalCreate();
+        }
+
         $tenant = $this->getTenant();
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
@@ -439,6 +449,10 @@ class TenantCustomerController extends Controller
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalStore($request);
+        }
+
         $tenant = $this->getTenant();
 
         $customerQuota = PlanQuotaService::checkQuota($tenant, 'customer');
@@ -774,6 +788,10 @@ class TenantCustomerController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse|View
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalShow($request, $id);
+        }
+
         $tenant = $this->getTenant();
 
         $customer = TenantCustomer::where('tenant_id', $tenant->id)
@@ -882,6 +900,10 @@ class TenantCustomerController extends Controller
 
     public function resetPortalPassword(Request $request, int $id): RedirectResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalResetPortalPassword($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
         $digits = preg_replace('/\D+/', '', (string) $customer->phone);
@@ -905,6 +927,10 @@ class TenantCustomerController extends Controller
 
     public function portalLogin(int $id): RedirectResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalPortalLogin($id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->where('status', '!=', 'disabled')->findOrFail($id);
         $account = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('customer_id', $customer->id)->where('status', 'active')->firstOrFail();
@@ -919,6 +945,10 @@ class TenantCustomerController extends Controller
      */
     public function edit(Request $request, int $id): View
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalEdit($id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
@@ -955,6 +985,10 @@ class TenantCustomerController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalUpdate($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -1095,8 +1129,12 @@ class TenantCustomerController extends Controller
     /**
      * Toggle Customer line status (Active / Suspended).
      */
-    public function toggleStatus(Request $request, int $id): JsonResponse
+    public function toggleStatus(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalToggleStatus($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -1190,6 +1228,10 @@ class TenantCustomerController extends Controller
      */
     public function toggleMikrotikSecret(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalToggleMikrotikSecret($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -1254,6 +1296,10 @@ class TenantCustomerController extends Controller
      */
     public function renewSubscription(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalRenewSubscription($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -1356,6 +1402,10 @@ class TenantCustomerController extends Controller
      */
     public function syncMikrotik(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalSyncMikrotik($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -1878,6 +1928,10 @@ class TenantCustomerController extends Controller
      */
     public function syncOnlineSessions(Request $request): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalSyncOnlineSessions($request);
+        }
+
         $tenant = $this->getTenant();
         $sessionSync = app(CustomerSessionStateService::class)->syncTenant($tenant);
         if (!$sessionSync['success']) {
@@ -1966,6 +2020,10 @@ class TenantCustomerController extends Controller
      */
     public function pingCustomer(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalPingCustomer($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
         $count = min(10, max(1, (int)$request->input('count', 4)));
@@ -2071,6 +2129,10 @@ class TenantCustomerController extends Controller
      */
     public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalDestroy($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -2126,6 +2188,10 @@ class TenantCustomerController extends Controller
      */
     public function updatePppoe(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalUpdatePppoe($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -2222,6 +2288,10 @@ class TenantCustomerController extends Controller
      */
     public function updateStatus(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalUpdateStatus($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -2313,6 +2383,10 @@ class TenantCustomerController extends Controller
      */
     public function updatePackage(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalUpdatePackage($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
@@ -2911,8 +2985,12 @@ class TenantCustomerController extends Controller
     /**
      * Pay Bill (Quick Payment Entry).
      */
-    public function payBill(Request $request, int $id): JsonResponse
+    public function payBill(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalPayBill($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
@@ -3124,6 +3202,10 @@ class TenantCustomerController extends Controller
      */
     public function updateNote(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalUpdateNote($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -3222,6 +3304,10 @@ class TenantCustomerController extends Controller
      */
     public function getTraffic(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalGetTraffic($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -3288,6 +3374,10 @@ class TenantCustomerController extends Controller
      */
     public function getUsageHistory(Request $request, int $id): JsonResponse
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalGetUsageHistory($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
         $username = $customer->username ?: $customer->pppoe_username;
@@ -3954,6 +4044,10 @@ class TenantCustomerController extends Controller
      */
     public function exportCsv(Request $request)
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalExportCsv($request);
+        }
+
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
         $preset = $request->input('preset', 'master'); // 'master', 'billing', 'technical', 'contacts'

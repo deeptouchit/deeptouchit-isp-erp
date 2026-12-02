@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Tenant\ResellerPortal;
+namespace App\Http\Controllers\Tenant\Reseller;
 
 use App\Models\TenantCustomer;
 use App\Models\TenantInternetPackage;

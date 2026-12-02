@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Http\Controllers\Tenant\ResellerPortal;
+namespace App\Http\Controllers\Tenant\Customer\Concerns;
 
-use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantCustomer;
@@ -36,12 +35,17 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class ResellerCustomerController extends Controller
+trait HandlesResellerCustomerPortal
 {
+    private function isResellerPortal(): bool
+    {
+        return Auth::user()?->reseller_id !== null || request()->routeIs('reseller.*');
+    }
+
     /**
      * Resolve active authenticated Reseller and Tenant.
      */
-    protected function getResellerData(): array
+    protected function getCustomerResellerData(): array
     {
         $user = Auth::user();
         $reseller = $user->reseller;
@@ -63,9 +67,9 @@ class ResellerCustomerController extends Controller
     /**
      * Display All Customers of the Authenticated Reseller.
      */
-    public function index(Request $request): View
+    protected function resellerPortalIndex(Request $request): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
 
@@ -282,9 +286,9 @@ class ResellerCustomerController extends Controller
     /**
      * Show Create Customer Form.
      */
-    public function create(): View
+    protected function resellerPortalCreate(): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -331,9 +335,9 @@ class ResellerCustomerController extends Controller
     /**
      * Store a newly created Customer in storage & sync to MikroTik.
      */
-    public function store(Request $request): JsonResponse|RedirectResponse
+    protected function resellerPortalStore(Request $request): JsonResponse|RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -490,9 +494,9 @@ class ResellerCustomerController extends Controller
     /**
      * Show Details of a Specific Customer (JSON modal or view).
      */
-    public function show(Request $request, int $id): JsonResponse|View
+    protected function resellerPortalShow(Request $request, int $id): JsonResponse|View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -598,9 +602,9 @@ class ResellerCustomerController extends Controller
         ));
     }
 
-    public function resetPortalPassword(Request $request, int $id): RedirectResponse
+    protected function resellerPortalResetPortalPassword(Request $request, int $id): RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)
             ->where('reseller_id', $reseller->id)
             ->findOrFail($id);
@@ -623,9 +627,9 @@ class ResellerCustomerController extends Controller
         return back()->with('success', 'Customer Portal password reset to the last 6 digits of the mobile number.');
     }
 
-    public function portalLogin(int $id): RedirectResponse
+    protected function resellerPortalPortalLogin(int $id): RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $customer = TenantCustomer::where('tenant_id', $tenant->id)
             ->where('reseller_id', $reseller->id)
             ->where('status', '!=', 'disabled')
@@ -674,9 +678,9 @@ class ResellerCustomerController extends Controller
     /**
      * Show Edit Customer Form.
      */
-    public function edit(int $id): View
+    protected function resellerPortalEdit(int $id): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -725,9 +729,9 @@ class ResellerCustomerController extends Controller
     /**
      * Update Customer Record & sync to MikroTik.
      */
-    public function update(Request $request, int $id): JsonResponse|RedirectResponse
+    protected function resellerPortalUpdate(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -827,9 +831,9 @@ class ResellerCustomerController extends Controller
     /**
      * Toggle Customer Status (Active / Suspended / Disabled).
      */
-    public function toggleStatus(Request $request, int $id): JsonResponse|RedirectResponse
+    protected function resellerPortalToggleStatus(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -920,9 +924,9 @@ class ResellerCustomerController extends Controller
     /**
      * Toggle MikroTik /ppp/secret Hardware State independently from billing status.
      */
-    public function toggleMikrotikSecret(Request $request, int $id): JsonResponse
+    protected function resellerPortalToggleMikrotikSecret(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -970,9 +974,9 @@ class ResellerCustomerController extends Controller
     /**
      * Instant Subscription Renewal (Quick Renew Modal).
      */
-    public function renewSubscription(Request $request, int $id): JsonResponse
+    protected function resellerPortalRenewSubscription(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1039,9 +1043,9 @@ class ResellerCustomerController extends Controller
     /**
      * Sync single customer to MikroTik & FreeRADIUS.
      */
-    public function syncMikrotik(Request $request, int $id): JsonResponse
+    protected function resellerPortalSyncMikrotik(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1067,9 +1071,9 @@ class ResellerCustomerController extends Controller
     /**
      * Ping customer IP from MikroTik / Server.
      */
-    public function pingCustomer(Request $request, int $id): JsonResponse
+    protected function resellerPortalPingCustomer(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1171,7 +1175,7 @@ class ResellerCustomerController extends Controller
      */
     public function disconnectSession(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1223,13 +1227,13 @@ class ResellerCustomerController extends Controller
     /**
      * Collect Bill Payment (Comprehensive Direct Pay Modal).
      */
-    public function payBill(Request $request, int $id): JsonResponse|RedirectResponse
+    protected function resellerPortalPayBill(Request $request, int $id): JsonResponse|RedirectResponse
     {
         if ($request->user()->isResellerCollector()) {
-            return app(ResellerCollectorController::class)->collect($request, $id);
+            return app(\App\Http\Controllers\Tenant\Collector\TenantCollectorDashboardController::class)->resellerCollectorCollect($request, $id);
         }
 
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1593,7 +1597,7 @@ class ResellerCustomerController extends Controller
      */
     public function handleBkashPaymentCallback(Request $request, int $id): RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1788,7 +1792,7 @@ class ResellerCustomerController extends Controller
      */
     public function showBanglaQrPage(Request $request, int $id)
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1827,9 +1831,9 @@ class ResellerCustomerController extends Controller
     /**
      * Delete Customer & Remove from MikroTik.
      */
-    public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
+    protected function resellerPortalDestroy(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -1877,13 +1881,13 @@ class ResellerCustomerController extends Controller
     /**
      * Export Filtered Customers to CSV with multiple presets (Master, Billing, Technical, Contacts).
      */
-    public function exportCsv(Request $request): StreamedResponse
+    protected function resellerPortalExportCsv(Request $request): StreamedResponse
     {
         if ($request->user()->isResellerCollector()) {
-            return app(ResellerCollectorController::class)->export($request);
+            return app(\App\Http\Controllers\Tenant\Collector\TenantCollectorDashboardController::class)->resellerCollectorExport($request);
         }
 
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
 
@@ -2069,10 +2073,10 @@ class ResellerCustomerController extends Controller
     public function printReport(Request $request): View
     {
         if ($request->user()->isResellerCollector()) {
-            return app(ResellerCollectorController::class)->print($request);
+            return app(\App\Http\Controllers\Tenant\Collector\TenantCollectorDashboardController::class)->resellerCollectorPrint($request);
         }
 
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
 
@@ -2123,9 +2127,9 @@ class ResellerCustomerController extends Controller
     /**
      * Update PPPoE Credentials for a Subscriber & Sync Router/RADIUS.
      */
-    public function updatePppoe(Request $request, int $id): JsonResponse
+    protected function resellerPortalUpdatePppoe(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -2213,9 +2217,9 @@ class ResellerCustomerController extends Controller
     /**
      * Explicit Status Update for Subscriber (Active / Suspended / Disabled / Expired / Disconnected).
      */
-    public function updateStatus(Request $request, int $id): JsonResponse
+    protected function resellerPortalUpdateStatus(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -2294,9 +2298,9 @@ class ResellerCustomerController extends Controller
     /**
      * Change Internet Package with Reseller Wallet Proration.
      */
-    public function updatePackage(Request $request, int $id): JsonResponse
+    protected function resellerPortalUpdatePackage(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -2461,9 +2465,9 @@ class ResellerCustomerController extends Controller
     /**
      * Update Internal Remarks / Notes for Customer.
      */
-    public function updateNote(Request $request, int $id): JsonResponse
+    protected function resellerPortalUpdateNote(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -2499,9 +2503,9 @@ class ResellerCustomerController extends Controller
     /**
      * Get Real-time RX/TX Traffic and Session Details from MikroTik RouterOS.
      */
-    public function getTraffic(Request $request, int $id): JsonResponse
+    protected function resellerPortalGetTraffic(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -2545,7 +2549,7 @@ class ResellerCustomerController extends Controller
                     $trafficData['tx_mbps'] = $live['tx_mbps'] ?? 0.0;
                     $trafficData['rx_human'] = $live['rx_human'] ?? '0.00 Mbps';
                     $trafficData['tx_human'] = $live['tx_human'] ?? '0.00 Mbps';
-                    $trafficData['uptime'] = $this->formatMikrotikUptime($live['uptime'] ?? null);
+                    $trafficData['uptime'] = $this->formatResellerMikrotikUptime($live['uptime'] ?? null);
                     if (!empty($live['ip'])) {
                         $trafficData['ip'] = $live['ip'];
                     }
@@ -2566,9 +2570,9 @@ class ResellerCustomerController extends Controller
     /**
      * Get Real-time & Historical Data Usage.
      */
-    public function getUsageHistory(Request $request, int $id): JsonResponse
+    protected function resellerPortalGetUsageHistory(Request $request, int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 
@@ -2767,7 +2771,7 @@ class ResellerCustomerController extends Controller
     /**
      * Format MikroTik raw uptime string.
      */
-    private function formatMikrotikUptime(?string $raw): string
+    private function formatResellerMikrotikUptime(?string $raw): string
     {
         if (!$raw || in_array(strtolower(trim($raw)), ['--', 'offline', '0s', ''])) {
             return 'Offline';
@@ -2803,7 +2807,7 @@ class ResellerCustomerController extends Controller
      */
     public function bulkPaymentPage(Request $request): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -2925,7 +2929,7 @@ class ResellerCustomerController extends Controller
      */
     public function printBulkPayments(Request $request): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -2998,7 +3002,7 @@ class ResellerCustomerController extends Controller
      */
     public function processBulkPayment(Request $request): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
 
@@ -3216,9 +3220,9 @@ class ResellerCustomerController extends Controller
     /**
      * Poll and synchronize live online PPPoE sessions and MikroTik secret states for Reseller subscribers.
      */
-    public function syncOnlineSessions(Request $request): JsonResponse
+    protected function resellerPortalSyncOnlineSessions(Request $request): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $tenantId = $tenant?->id;
         $resellerId = $reseller?->id;
 

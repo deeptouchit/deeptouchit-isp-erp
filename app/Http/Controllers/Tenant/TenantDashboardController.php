@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerCollectorController;
 use App\Http\Controllers\Tenant\Collector\TenantCollectorDashboardController;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
@@ -168,7 +167,7 @@ class TenantDashboardController extends Controller
     private function resellerDashboard(Request $request, User $authUser)
     {
         if ($authUser->isResellerCollector()) {
-            return app(ResellerCollectorController::class)->dashboard($request);
+            return app(TenantCollectorDashboardController::class)->resellerCollectorDashboard($request);
         }
 
         $reseller = $authUser->reseller;

@@ -1,16 +1,15 @@
 <?php
 
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerBandwidthController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerCustomerController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerInvoiceController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerLedgerController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerMarginController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerPackageController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerProfileController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerRechargeController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerStaffController;
-use App\Http\Controllers\Tenant\ResellerPortal\ResellerTicketController;
+use App\Http\Controllers\Tenant\Network\InternetPackageController;
+use App\Http\Controllers\Tenant\Reseller\ResellerBandwidthController;
+use App\Http\Controllers\Tenant\Reseller\ResellerDirectoryController;
+use App\Http\Controllers\Tenant\Reseller\ResellerInvoiceController;
+use App\Http\Controllers\Tenant\Reseller\ResellerLedgerController;
+use App\Http\Controllers\Tenant\Reseller\ResellerRechargeController;
+use App\Http\Controllers\Tenant\Settings\TenantProfileController;
+use App\Http\Controllers\Tenant\Staff\TenantStaffController;
+use App\Http\Controllers\Tenant\TenantTicketController;
 use App\Http\Controllers\Tenant\Auth\TenantAuthController;
 use App\Http\Controllers\Tenant\TenantDashboardController;
 use App\Http\Controllers\Tenant\Customer\TenantCoverageZoneController;
@@ -57,7 +56,7 @@ Route::middleware(['web'])->group(function () {
         Route::post('/reseller/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('reseller.notifications.mark-all-read');
 
         // Customer Management (Collectors & Techs have access to view, search & collect)
-        Route::get('/reseller/customers', [ResellerCustomerController::class, 'index'])->name('reseller.customers.index');
+        Route::get('/reseller/customers', [TenantCustomerController::class, 'index'])->name('reseller.customers.index');
         Route::prefix('reseller/customers/zones')->name('reseller.customers.zones')->controller(TenantCoverageZoneController::class)->group(function () {
             Route::get('/', 'index')->name('');
             Route::middleware(EnsureResellerAdmin::class)->group(function () {
@@ -70,35 +69,35 @@ Route::middleware(['web'])->group(function () {
                 Route::post('/{id}/sub-areas', 'updateSubAreas')->whereNumber('id')->name('.sub-areas');
             });
         });
-        Route::get('/reseller/customers/create', [ResellerCustomerController::class, 'create'])->name('reseller.customers.create');
-        Route::post('/reseller/customers', [ResellerCustomerController::class, 'store'])->name('reseller.customers.store');
-        Route::get('/reseller/customers/bulk-payments', [ResellerCustomerController::class, 'bulkPaymentPage'])->name('reseller.customers.bulk-payments');
-        Route::get('/reseller/customers/bulk-payments/print', [ResellerCustomerController::class, 'printBulkPayments'])->name('reseller.customers.bulk-payments.print');
-        Route::post('/reseller/customers/bulk-payments/process', [ResellerCustomerController::class, 'processBulkPayment'])->name('reseller.customers.bulk-payments.process');
-        Route::get('/reseller/customers/export', [ResellerCustomerController::class, 'exportCsv'])->name('reseller.customers.export');
-        Route::get('/reseller/customers/print', [ResellerCustomerController::class, 'printReport'])->name('reseller.customers.print');
-        Route::get('/reseller/customers/{id}', [ResellerCustomerController::class, 'show'])->whereNumber('id')->name('reseller.customers.show');
-        Route::post('/reseller/customers/{id}/portal-password/reset', [ResellerCustomerController::class, 'resetPortalPassword'])->whereNumber('id')->name('reseller.customers.portal-password.reset');
-        Route::post('/reseller/customers/{id}/portal-login', [ResellerCustomerController::class, 'portalLogin'])->whereNumber('id')->name('reseller.customers.portal-login');
-        Route::get('/reseller/customers/{id}/edit', [ResellerCustomerController::class, 'edit'])->whereNumber('id')->name('reseller.customers.edit');
-        Route::put('/reseller/customers/{id}', [ResellerCustomerController::class, 'update'])->whereNumber('id')->name('reseller.customers.update');
-        Route::post('/reseller/customers/{id}/toggle-status', [ResellerCustomerController::class, 'toggleStatus'])->whereNumber('id')->name('reseller.customers.toggle-status');
-        Route::post('/reseller/customers/{id}/toggle-mikrotik', [ResellerCustomerController::class, 'toggleMikrotikSecret'])->whereNumber('id')->name('reseller.customers.toggle-mikrotik');
-        Route::post('/reseller/customers/{id}/renew', [ResellerCustomerController::class, 'renewSubscription'])->whereNumber('id')->name('reseller.customers.renew');
-        Route::post('/reseller/customers/{id}/sync-mikrotik', [ResellerCustomerController::class, 'syncMikrotik'])->whereNumber('id')->name('reseller.customers.sync-mikrotik');
-        Route::post('/reseller/customers/{id}/ping', [ResellerCustomerController::class, 'pingCustomer'])->whereNumber('id')->name('reseller.customers.ping');
-        Route::post('/reseller/customers/{id}/pay-bill', [ResellerCustomerController::class, 'payBill'])->whereNumber('id')->name('reseller.customers.pay-bill');
-        Route::post('/reseller/customers/{id}/payment', [ResellerCustomerController::class, 'payBill'])->whereNumber('id')->name('reseller.customers.payment');
-        Route::get('/reseller/customers/{id}/bangla-qr', [ResellerCustomerController::class, 'showBanglaQrPage'])->whereNumber('id')->name('reseller.customers.bangla-qr');
-        Route::get('/reseller/customers/{id}/bkash/callback', [ResellerCustomerController::class, 'handleBkashPaymentCallback'])->whereNumber('id')->name('reseller.customers.bkash.callback');
-        Route::post('/reseller/customers/{id}/disconnect', [ResellerCustomerController::class, 'disconnectSession'])->whereNumber('id')->name('reseller.customers.disconnect');
-        Route::post('/reseller/customers/{id}/kick-session', [ResellerCustomerController::class, 'disconnectSession'])->whereNumber('id')->name('reseller.customers.kick-session');
-        Route::post('/reseller/customers/{id}/update-pppoe', [ResellerCustomerController::class, 'updatePppoe'])->whereNumber('id')->name('reseller.customers.update-pppoe');
-        Route::post('/reseller/customers/{id}/update-status', [ResellerCustomerController::class, 'updateStatus'])->whereNumber('id')->name('reseller.customers.update-status');
-        Route::post('/reseller/customers/{id}/update-package', [ResellerCustomerController::class, 'updatePackage'])->whereNumber('id')->name('reseller.customers.update-package');
-        Route::post('/reseller/customers/sync-online-sessions', [ResellerCustomerController::class, 'syncOnlineSessions'])->name('reseller.customers.sync-online');
-        Route::get('/reseller/customers/{id}/traffic', [ResellerCustomerController::class, 'getTraffic'])->whereNumber('id')->name('reseller.customers.traffic');
-        Route::get('/reseller/customers/{id}/usage-history', [ResellerCustomerController::class, 'getUsageHistory'])->whereNumber('id')->name('reseller.customers.usage-history');
+        Route::get('/reseller/customers/create', [TenantCustomerController::class, 'create'])->name('reseller.customers.create');
+        Route::post('/reseller/customers', [TenantCustomerController::class, 'store'])->name('reseller.customers.store');
+        Route::get('/reseller/customers/bulk-payments', [TenantCustomerController::class, 'bulkPaymentPage'])->name('reseller.customers.bulk-payments');
+        Route::get('/reseller/customers/bulk-payments/print', [TenantCustomerController::class, 'printBulkPayments'])->name('reseller.customers.bulk-payments.print');
+        Route::post('/reseller/customers/bulk-payments/process', [TenantCustomerController::class, 'processBulkPayment'])->name('reseller.customers.bulk-payments.process');
+        Route::get('/reseller/customers/export', [TenantCustomerController::class, 'exportCsv'])->name('reseller.customers.export');
+        Route::get('/reseller/customers/print', [TenantCustomerController::class, 'printReport'])->name('reseller.customers.print');
+        Route::get('/reseller/customers/{id}', [TenantCustomerController::class, 'show'])->whereNumber('id')->name('reseller.customers.show');
+        Route::post('/reseller/customers/{id}/portal-password/reset', [TenantCustomerController::class, 'resetPortalPassword'])->whereNumber('id')->name('reseller.customers.portal-password.reset');
+        Route::post('/reseller/customers/{id}/portal-login', [TenantCustomerController::class, 'portalLogin'])->whereNumber('id')->name('reseller.customers.portal-login');
+        Route::get('/reseller/customers/{id}/edit', [TenantCustomerController::class, 'edit'])->whereNumber('id')->name('reseller.customers.edit');
+        Route::put('/reseller/customers/{id}', [TenantCustomerController::class, 'update'])->whereNumber('id')->name('reseller.customers.update');
+        Route::post('/reseller/customers/{id}/toggle-status', [TenantCustomerController::class, 'toggleStatus'])->whereNumber('id')->name('reseller.customers.toggle-status');
+        Route::post('/reseller/customers/{id}/toggle-mikrotik', [TenantCustomerController::class, 'toggleMikrotikSecret'])->whereNumber('id')->name('reseller.customers.toggle-mikrotik');
+        Route::post('/reseller/customers/{id}/renew', [TenantCustomerController::class, 'renewSubscription'])->whereNumber('id')->name('reseller.customers.renew');
+        Route::post('/reseller/customers/{id}/sync-mikrotik', [TenantCustomerController::class, 'syncMikrotik'])->whereNumber('id')->name('reseller.customers.sync-mikrotik');
+        Route::post('/reseller/customers/{id}/ping', [TenantCustomerController::class, 'pingCustomer'])->whereNumber('id')->name('reseller.customers.ping');
+        Route::post('/reseller/customers/{id}/pay-bill', [TenantCustomerController::class, 'payBill'])->whereNumber('id')->name('reseller.customers.pay-bill');
+        Route::post('/reseller/customers/{id}/payment', [TenantCustomerController::class, 'payBill'])->whereNumber('id')->name('reseller.customers.payment');
+        Route::get('/reseller/customers/{id}/bangla-qr', [TenantCustomerController::class, 'showBanglaQrPage'])->whereNumber('id')->name('reseller.customers.bangla-qr');
+        Route::get('/reseller/customers/{id}/bkash/callback', [TenantCustomerController::class, 'handleBkashPaymentCallback'])->whereNumber('id')->name('reseller.customers.bkash.callback');
+        Route::post('/reseller/customers/{id}/disconnect', [TenantCustomerController::class, 'disconnectSession'])->whereNumber('id')->name('reseller.customers.disconnect');
+        Route::post('/reseller/customers/{id}/kick-session', [TenantCustomerController::class, 'disconnectSession'])->whereNumber('id')->name('reseller.customers.kick-session');
+        Route::post('/reseller/customers/{id}/update-pppoe', [TenantCustomerController::class, 'updatePppoe'])->whereNumber('id')->name('reseller.customers.update-pppoe');
+        Route::post('/reseller/customers/{id}/update-status', [TenantCustomerController::class, 'updateStatus'])->whereNumber('id')->name('reseller.customers.update-status');
+        Route::post('/reseller/customers/{id}/update-package', [TenantCustomerController::class, 'updatePackage'])->whereNumber('id')->name('reseller.customers.update-package');
+        Route::post('/reseller/customers/sync-online-sessions', [TenantCustomerController::class, 'syncOnlineSessions'])->name('reseller.customers.sync-online');
+        Route::get('/reseller/customers/{id}/traffic', [TenantCustomerController::class, 'getTraffic'])->whereNumber('id')->name('reseller.customers.traffic');
+        Route::get('/reseller/customers/{id}/usage-history', [TenantCustomerController::class, 'getUsageHistory'])->whereNumber('id')->name('reseller.customers.usage-history');
 
         Route::prefix('reseller/finance/cash-handover')->name('reseller.finance.cash-handover')->controller(TenantCashHandoverController::class)->group(function () {
             Route::get('/', 'index')->name('');
@@ -119,23 +118,23 @@ Route::middleware(['web'])->group(function () {
         Route::get('/reseller/collections/print', [TenantCustomerPaymentReceiptController::class, 'printReport'])->name('reseller.collections.print');
 
         // Support & Tickets (All Roles)
-        Route::get('/reseller/tickets', [ResellerTicketController::class, 'index'])->name('reseller.tickets.index');
-        Route::get('/reseller/tickets/topbar-messages', [ResellerTicketController::class, 'getTopbarMessages'])->name('reseller.tickets.topbar-messages');
-        Route::post('/reseller/tickets', [ResellerTicketController::class, 'store'])->name('reseller.tickets.store');
-        Route::get('/reseller/tickets/export', [ResellerTicketController::class, 'exportCsv'])->name('reseller.tickets.export');
-        Route::get('/reseller/tickets/print', [ResellerTicketController::class, 'printReport'])->name('reseller.tickets.print');
-        Route::get('/reseller/tickets/{id}', [ResellerTicketController::class, 'show'])->whereNumber('id')->name('reseller.tickets.show');
-        Route::get('/reseller/tickets/{id}/attachments/{attachment}', [ResellerTicketController::class, 'downloadAttachment'])
+        Route::get('/reseller/tickets', [TenantTicketController::class, 'index'])->name('reseller.tickets.index');
+        Route::get('/reseller/tickets/topbar-messages', [TenantTicketController::class, 'getTopbarMessages'])->name('reseller.tickets.topbar-messages');
+        Route::post('/reseller/tickets', [TenantTicketController::class, 'store'])->name('reseller.tickets.store');
+        Route::get('/reseller/tickets/export', [TenantTicketController::class, 'exportCsv'])->name('reseller.tickets.export');
+        Route::get('/reseller/tickets/print', [TenantTicketController::class, 'printReport'])->name('reseller.tickets.print');
+        Route::get('/reseller/tickets/{id}', [TenantTicketController::class, 'show'])->whereNumber('id')->name('reseller.tickets.show');
+        Route::get('/reseller/tickets/{id}/attachments/{attachment}', [TenantTicketController::class, 'downloadAttachment'])
             ->whereNumber(['id', 'attachment'])->name('reseller.tickets.attachments.download');
-        Route::post('/reseller/tickets/{id}/reply', [ResellerTicketController::class, 'reply'])->whereNumber('id')->name('reseller.tickets.reply');
-        Route::post('/reseller/tickets/{id}/close', [ResellerTicketController::class, 'closeTicket'])->whereNumber('id')->name('reseller.tickets.close');
+        Route::post('/reseller/tickets/{id}/reply', [TenantTicketController::class, 'reply'])->whereNumber('id')->name('reseller.tickets.reply');
+        Route::post('/reseller/tickets/{id}/close', [TenantTicketController::class, 'closeTicket'])->whereNumber('id')->name('reseller.tickets.close');
 
         // Partner Profile & Settings (All Roles)
-        Route::get('/reseller/profile', [ResellerProfileController::class, 'index'])->name('reseller.profile');
-        Route::put('/reseller/profile', [ResellerProfileController::class, 'update'])->name('reseller.profile.update');
-        Route::post('/reseller/profile/password', [ResellerProfileController::class, 'updatePassword'])->name('reseller.profile.password');
-        Route::get('/reseller/profile/export', [ResellerProfileController::class, 'exportProfileCsv'])->name('reseller.profile.export');
-        Route::get('/reseller/profile/certificate', [ResellerProfileController::class, 'printCertificate'])->name('reseller.profile.certificate');
+        Route::get('/reseller/profile', [TenantProfileController::class, 'index'])->name('reseller.profile');
+        Route::put('/reseller/profile', [TenantProfileController::class, 'update'])->name('reseller.profile.update');
+        Route::post('/reseller/profile/password', [TenantProfileController::class, 'updatePassword'])->name('reseller.profile.password');
+        Route::get('/reseller/profile/export', [TenantProfileController::class, 'exportProfileCsv'])->name('reseller.profile.export');
+        Route::get('/reseller/profile/certificate', [TenantProfileController::class, 'printCertificate'])->name('reseller.profile.certificate');
 
         // Bandwidth & MRTG Telemetry (Admin & Technicians)
         Route::get('/reseller/bandwidth', [ResellerBandwidthController::class, 'index'])->name('reseller.bandwidth.index');
@@ -146,7 +145,7 @@ Route::middleware(['web'])->group(function () {
 
         // 3. Reseller Admin ONLY Protected Routes (Financials, Packages, Staff & Margins)
         Route::middleware([EnsureResellerAdmin::class])->group(function () {
-            Route::post('/reseller/customers/{id}/assign-collector', [ResellerCustomerController::class, 'assignCollector'])
+            Route::post('/reseller/customers/{id}/assign-collector', [TenantCustomerController::class, 'assignCollector'])
                 ->whereNumber('id')->name('reseller.customers.assign-collector');
             Route::prefix('reseller/finance/expenses')->name('reseller.finance.expenses')->controller(TenantExpenseAccountController::class)->group(function () {
                 Route::get('/', 'index')->name('');
@@ -174,19 +173,19 @@ Route::middleware(['web'])->group(function () {
             Route::get('/reseller/customers/monthly-analytics', [TenantCustomerController::class, 'monthlyAnalytics'])
                 ->name('reseller.customers.monthly-analytics');
             // Customer Deletion
-            Route::delete('/reseller/customers/{id}', [ResellerCustomerController::class, 'destroy'])->whereNumber('id')->name('reseller.customers.destroy');
+            Route::delete('/reseller/customers/{id}', [TenantCustomerController::class, 'destroy'])->whereNumber('id')->name('reseller.customers.destroy');
 
             // Assigned Packages & Wholesale Rates
-            Route::get('/reseller/packages', [ResellerPackageController::class, 'index'])->name('reseller.packages.index');
-            Route::get('/reseller/packages/export', [ResellerPackageController::class, 'exportCsv'])->name('reseller.packages.export');
-            Route::get('/reseller/packages/print', [ResellerPackageController::class, 'printReport'])->name('reseller.packages.print');
-            Route::get('/reseller/packages/{id}', [ResellerPackageController::class, 'show'])->whereNumber('id')->name('reseller.packages.show');
+            Route::get('/reseller/packages', [InternetPackageController::class, 'index'])->name('reseller.packages.index');
+            Route::get('/reseller/packages/export', [InternetPackageController::class, 'exportCsv'])->name('reseller.packages.export');
+            Route::get('/reseller/packages/print', [InternetPackageController::class, 'printReport'])->name('reseller.packages.print');
+            Route::get('/reseller/packages/{id}', [InternetPackageController::class, 'show'])->whereNumber('id')->name('reseller.packages.show');
 
             // Margin & Profit Rates
-            Route::get('/reseller/margins', [ResellerMarginController::class, 'index'])->name('reseller.margins.index');
-            Route::get('/reseller/margins/export', [ResellerMarginController::class, 'exportCsv'])->name('reseller.margins.export');
-            Route::get('/reseller/margins/print', [ResellerMarginController::class, 'printReport'])->name('reseller.margins.print');
-            Route::get('/reseller/margins/{id}', [ResellerMarginController::class, 'show'])->whereNumber('id')->name('reseller.margins.show');
+            Route::get('/reseller/margins', [ResellerDirectoryController::class, 'marginsIndex'])->name('reseller.margins.index');
+            Route::get('/reseller/margins/export', [ResellerDirectoryController::class, 'marginsExportCsv'])->name('reseller.margins.export');
+            Route::get('/reseller/margins/print', [ResellerDirectoryController::class, 'marginsPrintReport'])->name('reseller.margins.print');
+            Route::get('/reseller/margins/{id}', [ResellerDirectoryController::class, 'marginsShow'])->whereNumber('id')->name('reseller.margins.show');
 
             // Wallet Recharge & Top-up Ledger
             Route::get('/reseller/recharge', [ResellerRechargeController::class, 'index'])->name('reseller.recharge.index');
@@ -221,15 +220,15 @@ Route::middleware(['web'])->group(function () {
             Route::get('/reseller/ledger/print', [ResellerLedgerController::class, 'printReport'])->name('reseller.ledger.print');
 
             // Staff & Collectors Directory
-            Route::get('/reseller/staff', [ResellerStaffController::class, 'index'])->name('reseller.staff.index');
-            Route::post('/reseller/staff', [ResellerStaffController::class, 'store'])->name('reseller.staff.store');
-            Route::put('/reseller/staff/{id}', [ResellerStaffController::class, 'update'])->whereNumber('id')->name('reseller.staff.update');
-            Route::delete('/reseller/staff/{id}', [ResellerStaffController::class, 'destroy'])->whereNumber('id')->name('reseller.staff.destroy');
-            Route::post('/reseller/staff/{id}/toggle-status', [ResellerStaffController::class, 'toggleStatus'])->whereNumber('id')->name('reseller.staff.toggle-status');
-            Route::post('/reseller/staff/{id}/reset-password', [ResellerStaffController::class, 'resetPassword'])
+            Route::get('/reseller/staff', [TenantStaffController::class, 'index'])->name('reseller.staff.index');
+            Route::post('/reseller/staff', [TenantStaffController::class, 'store'])->name('reseller.staff.store');
+            Route::put('/reseller/staff/{id}', [TenantStaffController::class, 'update'])->whereNumber('id')->name('reseller.staff.update');
+            Route::delete('/reseller/staff/{id}', [TenantStaffController::class, 'destroy'])->whereNumber('id')->name('reseller.staff.destroy');
+            Route::post('/reseller/staff/{id}/toggle-status', [TenantStaffController::class, 'toggleStatus'])->whereNumber('id')->name('reseller.staff.toggle-status');
+            Route::post('/reseller/staff/{id}/reset-password', [TenantStaffController::class, 'resetPassword'])
                 ->whereNumber('id')->middleware('throttle:6,1')->name('reseller.staff.reset-password');
-            Route::get('/reseller/staff/export', [ResellerStaffController::class, 'exportCsv'])->name('reseller.staff.export');
-            Route::get('/reseller/staff/print', [ResellerStaffController::class, 'printReport'])->name('reseller.staff.print');
+            Route::get('/reseller/staff/export', [TenantStaffController::class, 'exportCsv'])->name('reseller.staff.export');
+            Route::get('/reseller/staff/print', [TenantStaffController::class, 'printReport'])->name('reseller.staff.print');
         });
 
     });
