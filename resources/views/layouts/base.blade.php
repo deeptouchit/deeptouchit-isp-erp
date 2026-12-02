@@ -27,7 +27,7 @@
     {{-- 2. Typography & Web Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400..800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400..800&display=optional" rel="stylesheet">
 
     {{-- 3. Core CSS Stylesheets --}}
     <!-- FontAwesome 6 Icons -->
@@ -41,10 +41,24 @@
                     document.documentElement.classList.add('sidebar-collapsed');
                 }
             } catch(e) {}
+            document.addEventListener('DOMContentLoaded', function() {
+                requestAnimationFrame(function() {
+                    requestAnimationFrame(function() {
+                        document.documentElement.classList.add('ui-ready');
+                    });
+                });
+            });
         })();
     </script>
     <style>
         /* Instant Stable Sidebar & Viewport Dimensions - Zero Layout Shift (Anti-FOUC) */
+        html:not(.ui-ready) aside.sidebar-fixed,
+        html:not(.ui-ready) aside.sidebar-fixed *,
+        html:not(.ui-ready) .main-viewport,
+        html:not(.ui-ready) header {
+            transition: none !important;
+            animation: none !important;
+        }
         @media (min-width: 1024px) {
             aside.sidebar-fixed {
                 width: 15rem; /* 240px */

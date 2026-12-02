@@ -322,7 +322,7 @@
                 <span class="hidden md:inline text-[11px] font-semibold text-slate-700 max-w-[85px] truncate">
                     {{ $firstName }}
                 </span>
-                <i class="fas fa-chevron-down text-[9px] text-slate-400 transition-transform" :class="profileOpen ? 'rotate-180 text-cyan-600' : ''"></i>
+                <i class="fas fa-chevron-down w-2.5 text-center text-[9px] text-slate-400 transition-transform flex-shrink-0" :class="profileOpen ? 'rotate-180 text-cyan-600' : ''"></i>
             </button>
 
             <!-- Profile Dropdown Menu -->

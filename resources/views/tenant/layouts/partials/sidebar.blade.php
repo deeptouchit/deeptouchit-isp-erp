@@ -89,7 +89,8 @@
     .sidebar-collapsed .sidebar-user-footer {
         justify-content: center !important;
     }
-    .sidebar-collapsed .sidebar-user-footer form {
+    .sidebar-collapsed .sidebar-user-footer form,
+    .sidebar-collapsed .sidebar-collapse-text {
         display: none !important;
     }
 </style>
@@ -196,7 +197,7 @@
                             <i class="{{ $item['icon'] }} w-4 text-center text-xs {{ $item['is_active'] ? $item['icon_active'] : 'text-slate-500' }}"></i>
                             <span>{{ __($item['title']) }}</span>
                         </div>
-                        <i class="fas fa-chevron-right text-[8.5px] text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
+                        <i class="fas fa-chevron-right w-2.5 text-center text-[8.5px] text-slate-400 transition-transform duration-150 flex-shrink-0" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
                     </button>
 
                     <!-- Sub-menu Items -->
@@ -248,11 +249,11 @@
                 :class="sidebarCollapsed ? 'justify-center' : 'justify-between'"
                 :title="sidebarCollapsed ? '{{ __('Expand Sidebar (Ctrl+B)') }}' : '{{ __('Collapse Sidebar (Ctrl+B)') }}'">
             <div class="flex items-center gap-2 overflow-hidden">
-                <i class="fas text-xs transition-transform duration-200" 
+                <i class="fas w-3.5 text-center text-xs transition-transform duration-200 flex-shrink-0"
                    :class="sidebarCollapsed ? 'fa-angles-right text-cyan-600' : 'fa-angles-left text-slate-400'"></i>
-                <span x-show="!sidebarCollapsed" class="text-[11px] font-medium tracking-tight">{{ __('Collapse') }}</span>
+                <span x-show="!sidebarCollapsed" x-cloak class="sidebar-collapse-text text-[11px] font-medium tracking-tight">{{ __('Collapse') }}</span>
             </div>
-            <kbd x-show="!sidebarCollapsed" class="text-[9px] font-mono bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-400">Ctrl+B</kbd>
+            <kbd x-show="!sidebarCollapsed" x-cloak class="sidebar-collapse-text text-[9px] font-mono bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-400">Ctrl+B</kbd>
         </button>
     </div>
 </aside>
