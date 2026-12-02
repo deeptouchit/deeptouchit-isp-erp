@@ -11,7 +11,6 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -24,7 +23,7 @@ class TenantRbacController extends Controller
 
     protected function authorizeRbacAccess(): void
     {
-        if (!Auth::user()?->hasPermission('settings.rbac')) {
+        if (! Auth::user()?->hasPermission('settings.rbac')) {
             abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
         }
     }
@@ -46,14 +45,16 @@ class TenantRbacController extends Controller
         $typeFilter = $request->input('type'); // 'all', 'system', 'custom'
         $statusFilter = $request->input('status'); // 'all', 'active', 'disabled'
         $scopeFilter = $request->input('scope', 'all'); // 'all', 'customers', 'network', 'billing', 'support', 'settings'
-        $perPage = (int)$request->input('per_page', 20);
-        if (!in_array($perPage, [10, 20, 50, 100], true)) {
+        $perPage = (int) $request->input('per_page', 20);
+        if (! in_array($perPage, [10, 20, 50, 100], true)) {
             $perPage = 20;
         }
 
         // Active more filters counter for 2-Tier Filter System
         $activeMoreCount = 0;
-        if ($scopeFilter !== 'all' && !empty($scopeFilter)) $activeMoreCount++;
+        if ($scopeFilter !== 'all' && ! empty($scopeFilter)) {
+            $activeMoreCount++;
+        }
         $isMoreOpen = $activeMoreCount > 0;
 
         $query = TenantRole::where('tenant_id', $tenantId);
@@ -61,8 +62,8 @@ class TenantRbacController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('display_name', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('display_name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
@@ -79,7 +80,7 @@ class TenantRbacController extends Controller
         if ($scopeFilter && $scopeFilter !== 'all') {
             $query->where(function ($q) use ($scopeFilter) {
                 $q->where('name', 'isp_admin')
-                  ->orWhere('permissions', 'like', "%\"{$scopeFilter}.%");
+                    ->orWhere('permissions', 'like', "%\"{$scopeFilter}.%");
             });
         }
 
@@ -90,7 +91,7 @@ class TenantRbacController extends Controller
         $totalRoles = $allRoles->count();
         $systemRolesCount = $allRoles->where('is_system', true)->count();
         $customRolesCount = $allRoles->where('is_system', false)->count();
-        
+
         $assignedStaffCount = User::where('tenant_id', $tenantId)
             ->where('role', '!=', 'owner')
             ->count();
@@ -145,7 +146,7 @@ class TenantRbacController extends Controller
         $groupFilter = trim((string) $request->input('group_name', 'all'));
         $moduleFilter = trim((string) $request->input('module', 'all'));
         $perPage = (int) $request->input('per_page', 15);
-        if (!in_array($perPage, [15, 20, 50, 100], true)) {
+        if (! in_array($perPage, [15, 20, 50, 100], true)) {
             $perPage = 15;
         }
 
@@ -168,9 +169,9 @@ class TenantRbacController extends Controller
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('group_name', 'like', "%{$search}%")
-                  ->orWhere('module', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('group_name', 'like', "%{$search}%")
+                    ->orWhere('module', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
@@ -185,6 +186,7 @@ class TenantRbacController extends Controller
             });
             $perm->setAttribute('roles_count', $rolesWithPerm->count());
             $perm->setAttribute('role_names', $rolesWithPerm->pluck('display_name')->values()->all());
+
             return $perm;
         });
 
@@ -193,7 +195,7 @@ class TenantRbacController extends Controller
             $groupOptions[$groupTitle] = $groupTitle;
         }
         foreach ($allPermissions->pluck('group_name')->unique()->filter() as $dbGroup) {
-            if (!isset($groupOptions[$dbGroup])) {
+            if (! isset($groupOptions[$dbGroup])) {
                 $groupOptions[$dbGroup] = $dbGroup;
             }
         }
@@ -328,7 +330,7 @@ class TenantRbacController extends Controller
         ]);
 
         // Keep existing role assignments aligned if custom key was renamed
-        if (!$perm->is_system && $oldName !== $resolved['name']) {
+        if (! $perm->is_system && $oldName !== $resolved['name']) {
             TenantRole::where('tenant_id', $tenant->id)->get()->each(function (TenantRole $role) use ($oldName, $resolved) {
                 $perms = $role->permissions ?? [];
                 if (in_array($oldName, $perms, true)) {
@@ -417,8 +419,8 @@ class TenantRbacController extends Controller
         $module = preg_replace('/[^a-z0-9_-]/', '', $module) ?: '';
 
         $rawName = strtolower(trim((string) $request->input('name', '')));
-        $fullName = ($module !== '' && !str_contains($rawName, '.'))
-            ? $module . '.' . $rawName
+        $fullName = ($module !== '' && ! str_contains($rawName, '.'))
+            ? $module.'.'.$rawName
             : $rawName;
 
         $resolvedModule = strtolower(strstr($fullName, '.', true) ?: ($module ?: 'custom'));
@@ -458,7 +460,7 @@ class TenantRbacController extends Controller
             ? $roles->firstWhere('id', $selectedRoleId)
             : ($roles->firstWhere('name', 'isp_manager') ?? $roles->first());
 
-        if (!$selectedRole && $roles->isNotEmpty()) {
+        if (! $selectedRole && $roles->isNotEmpty()) {
             $selectedRole = $roles->first();
         }
 
@@ -479,7 +481,7 @@ class TenantRbacController extends Controller
         $mappedKeys = [];
 
         foreach (config('menus.admin', []) as $menuGroup) {
-            if (empty($menuGroup['children']) || !is_array($menuGroup['children'])) {
+            if (empty($menuGroup['children']) || ! is_array($menuGroup['children'])) {
                 continue;
             }
 
@@ -488,10 +490,10 @@ class TenantRbacController extends Controller
 
             foreach ($menuGroup['children'] as $child) {
                 $childPerms = [];
-                if (!empty($child['permission'])) {
+                if (! empty($child['permission'])) {
                     $childPerms[] = $child['permission'];
                 }
-                if (!empty($child['permissions']) && is_array($child['permissions'])) {
+                if (! empty($child['permissions']) && is_array($child['permissions'])) {
                     $childPerms = array_merge($childPerms, $child['permissions']);
                 }
                 $childPerms = array_values(array_unique(array_filter(
@@ -544,14 +546,14 @@ class TenantRbacController extends Controller
                 }
             }
 
-            if (!empty($extraGroupPerms)) {
+            if (! empty($extraGroupPerms)) {
                 $items[] = [
-                    'label' => ($menuGroup['title'] ?? 'Module') . ' — Actions & Operations',
+                    'label' => ($menuGroup['title'] ?? 'Module').' — Actions & Operations',
                     'permissions' => $extraGroupPerms,
                 ];
             }
 
-            if (!empty($items)) {
+            if (! empty($items)) {
                 $navSections[] = [
                     'title' => $menuGroup['title'],
                     'icon' => $menuGroup['icon'] ?? 'fas fa-folder',
@@ -561,7 +563,7 @@ class TenantRbacController extends Controller
         }
 
         // Catch-all for any unmapped or custom permissions grouped by their group_name
-        $remainingPerms = $allPermissionRecords->filter(fn (TenantPermission $p) => !isset($mappedKeys[$p->name]));
+        $remainingPerms = $allPermissionRecords->filter(fn (TenantPermission $p) => ! isset($mappedKeys[$p->name]));
         if ($remainingPerms->isNotEmpty()) {
             $customItems = [];
             foreach ($remainingPerms->groupBy('group_name') as $gName => $gPerms) {
@@ -617,6 +619,7 @@ class TenantRbacController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 403);
             }
+
             return redirect()->route('tenant.settings.rbac.assignments', ['role_id' => $role->id])->with('error', $msg);
         }
 
@@ -659,60 +662,6 @@ class TenantRbacController extends Controller
     }
 
     /**
-     * Display standalone dedicated page to create a new role
-     */
-    public function create(Request $request): View
-    {
-        $this->authorizeRbacAccess();
-        $tenant = $this->getTenant();
-        $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $permissionCatalog = TenantRole::getPermissionCatalog();
-
-        $totalPermissions = 0;
-        foreach ($permissionCatalog as $group) {
-            $totalPermissions += count($group['permissions']);
-        }
-
-        return view('tenant.settings.rbac_create', compact(
-            'tenant',
-            'currencySymbol',
-            'permissionCatalog',
-            'totalPermissions'
-        ));
-    }
-
-    /**
-     * Display standalone dedicated page to edit an existing role
-     */
-    public function edit($id): View
-    {
-        $this->authorizeRbacAccess();
-        $tenant = $this->getTenant();
-        $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
-        $permissionCatalog = TenantRole::getPermissionCatalog();
-
-        $totalPermissions = 0;
-        foreach ($permissionCatalog as $group) {
-            $totalPermissions += count($group['permissions']);
-        }
-
-        $assignedStaff = User::where('tenant_id', $tenant->id)
-            ->where('role', $role->name)
-            ->select('id', 'name', 'email', 'phone', 'mobile', 'staff_id', 'designation', 'status')
-            ->get();
-
-        return view('tenant.settings.rbac_edit', compact(
-            'tenant',
-            'currencySymbol',
-            'role',
-            'permissionCatalog',
-            'totalPermissions',
-            'assignedStaff'
-        ));
-    }
-
-    /**
      * Store a newly created custom role
      */
     public function store(Request $request): RedirectResponse
@@ -734,7 +683,7 @@ class TenantRbacController extends Controller
 
         $baseSlug = Str::slug($request->display_name, '_');
         if (empty($baseSlug) || in_array($baseSlug, ['owner', 'isp_admin'], true)) {
-            $baseSlug = ($baseSlug ?: 'custom_role') . '_custom';
+            $baseSlug = ($baseSlug ?: 'custom_role').'_custom';
         }
         $slug = $baseSlug;
         $counter = 1;
@@ -867,7 +816,7 @@ class TenantRbacController extends Controller
         $sourceRole = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
         $newName = __(':name (Copy)', ['name' => __($sourceRole->display_name)]);
-        $baseSlug = Str::slug($sourceRole->name . '_copy', '_');
+        $baseSlug = Str::slug($sourceRole->name.'_copy', '_');
         $slug = $baseSlug;
         $counter = 1;
         while (TenantRole::where('tenant_id', $tenant->id)->where('name', $slug)->exists()) {
@@ -879,7 +828,7 @@ class TenantRbacController extends Controller
             'tenant_id' => $tenant->id,
             'name' => $slug,
             'display_name' => $newName,
-            'description' => trim(__('Cloned from \':name\'.', ['name' => __($sourceRole->display_name)]) . ($sourceRole->description ? ' ' . __($sourceRole->description) : '')),
+            'description' => trim(__('Cloned from \':name\'.', ['name' => __($sourceRole->display_name)]).($sourceRole->description ? ' '.__($sourceRole->description) : '')),
             'color' => $sourceRole->color,
             'icon' => $sourceRole->icon,
             'is_system' => false,
@@ -923,6 +872,7 @@ class TenantRbacController extends Controller
                     'message' => __('The ISP Super Admin system role cannot be disabled.'),
                 ], 422);
             }
+
             return back()->with('error', __('The ISP Super Admin system role cannot be disabled.'));
         }
 
@@ -1025,7 +975,7 @@ class TenantRbacController extends Controller
     {
         $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
-        $filename = 'isp_rbac_roles_matrix_' . date('Y_m_d_His') . '.csv';
+        $filename = 'isp_rbac_roles_matrix_'.date('Y_m_d_His').'.csv';
 
         $roles = TenantRole::where('tenant_id', $tenant->id)->orderBy('is_system', 'desc')->get();
 
@@ -1039,7 +989,7 @@ class TenantRbacController extends Controller
 
         return response()->stream(function () use ($roles, $tenant) {
             $handle = fopen('php://output', 'w');
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF)); // UTF-8 BOM
 
             // Header Block
             fputcsv($handle, [$tenant->company_name ?? $tenant->name]);

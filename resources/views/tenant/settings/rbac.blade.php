@@ -307,19 +307,15 @@
         
         {{-- Group 1: Edit & Matrix --}}
         <div class="py-1">
+            <template x-if="activeMenu && activeMenu.name !== 'isp_admin'">
+                <button type="button" @click="openQuickEditModal(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+                    <i class="fas fa-pen-to-square text-amber-600 w-3.5"></i>
+                    <span>{{ __('Edit Role') }}</span>
+                </button>
+            </template>
             <a :href="activeMenu ? (`{{ route('tenant.settings.rbac.assignments') }}?role_id=${activeMenu.id}`) : '#'" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-list-check text-indigo-600 w-3.5"></i>
                 <span>{{ __('Assign Permissions') }}</span>
-            </a>
-            <template x-if="activeMenu && activeMenu.name !== 'isp_admin'">
-                <button type="button" @click="openQuickEditModal(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
-                    <i class="fas fa-pen text-amber-600 w-3.5"></i>
-                    <span>{{ __('Quick Edit Name') }}</span>
-                </button>
-            </template>
-            <a :href="activeMenu ? `/admin/settings/rbac/${activeMenu.id}/edit` : '#'" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
-                <i class="fas fa-pen-to-square text-cyan-600 w-3.5"></i>
-                <span>{{ __('Edit Role & Permissions') }}</span>
             </a>
             <button type="button" @click="viewRoleMatrix(activeMenu.id); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-key text-slate-400 w-3.5"></i>
@@ -561,12 +557,9 @@
                 </div>
             </form>
 
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between gap-2">
-                <a href="{{ route('tenant.settings.rbac.create') }}" class="text-cyan-700 hover:underline text-[11px] font-semibold">{{ __('Full Builder') }} →</a>
-                <div class="flex items-center gap-2">
-                    <button type="button" @click="showCreateModal = false" class="h-[34px] px-3 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium cursor-pointer">{{ __('Cancel') }}</button>
-                    <button type="submit" form="quickCreateRoleForm" class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-medium cursor-pointer">{{ __('Save Role') }}</button>
-                </div>
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button type="button" @click="showCreateModal = false" class="h-[34px] px-3 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium cursor-pointer">{{ __('Cancel') }}</button>
+                <button type="submit" form="quickCreateRoleForm" class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-medium cursor-pointer">{{ __('Save Role') }}</button>
             </div>
         </div>
     </div>
