@@ -222,11 +222,11 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $tenant = $this->createTenant('sidebar-rbac');
         TenantRole::ensureDefaultRolesForTenant($tenant->id);
 
-        // Collector given customers.view + settings.profile should see Customers & Company Profile, NOT Billing/Staff
+        // Collector given customers.access + customers.view + settings.profile_access + settings.profile should see Customers & Company Profile, NOT Billing/Staff
         TenantRole::where('tenant_id', $tenant->id)
             ->where('name', 'isp_collector')
             ->firstOrFail()
-            ->update(['permissions' => ['customers.view', 'settings.profile']]);
+            ->update(['permissions' => ['dashboard.access', 'customers.access', 'customers.view', 'settings.profile_access', 'settings.profile']]);
 
         $collector = $this->createUser($tenant, 'isp_collector');
         $menus = SidebarMenuService::resolveForUser($collector);
@@ -260,9 +260,13 @@ class RbacSecurityAndAccessControlTest extends TestCase
 
         // 1. Permissions Catalog page (filterable + full list)
         $this->actingAs($admin)
-            ->get(route('tenant.settings.permissions', ['per_page' => 200]))
+            ->get(route('tenant.settings.permissions', ['module' => 'staff', 'per_page' => 100]))
             ->assertOk()
-            ->assertSee('staff.view')
+            ->assertSee('staff.view');
+
+        $this->actingAs($admin)
+            ->get(route('tenant.settings.permissions', ['module' => 'settings', 'per_page' => 100]))
+            ->assertOk()
             ->assertSee('settings.rbac');
 
         // 2. Roles page

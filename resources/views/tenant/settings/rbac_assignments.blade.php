@@ -284,7 +284,9 @@
                                             if (!$perm) continue;
                                             $parts = explode('.', $permName);
                                             $suffix = strtolower(end($parts));
-                                            if ($suffix === 'view' || str_ends_with($suffix, '_view') || in_array($suffix, ['revenue', 'collection', 'mrtg', 'btrc', 'inventory', 'attendance', 'audit_logs', 'logs', 'commissions', 'online', 'analytics', 'zones', 'routers', 'radius', 'packages', 'olts_onus', 'ip_pools', 'queues', 'vlans', 'map', 'subscriptions', 'capacity', 'ledger', 'invoices', 'payments', 'collector_reports', 'cash_handover', 'wholesale', 'gateways', 'expenses', 'sla', 'profile', 'sms_gateway', 'automation', 'backup', 'bandwidth', 'bandwidth_plans', 'recharge', 'tickets', 'field_jobs', 'installations', 'escalations', 'catchup'], true)) {
+                                            if ($suffix === 'access' || str_ends_with($suffix, '_access')) {
+                                                $abClass = 'bg-violet-50 text-violet-700 border-violet-200';
+                                            } elseif ($suffix === 'view' || str_ends_with($suffix, '_view') || in_array($suffix, ['revenue', 'collection', 'mrtg', 'btrc', 'inventory', 'attendance', 'audit_logs', 'logs', 'commissions', 'online', 'analytics', 'zones', 'routers', 'radius', 'packages', 'olts_onus', 'ip_pools', 'queues', 'vlans', 'map', 'subscriptions', 'capacity', 'ledger', 'invoices', 'payments', 'collector_reports', 'cash_handover', 'wholesale', 'gateways', 'expenses', 'sla', 'profile', 'sms_gateway', 'automation', 'backup', 'bandwidth', 'bandwidth_plans', 'recharge', 'tickets', 'field_jobs', 'installations', 'escalations', 'catchup'], true)) {
                                                 $abClass = 'bg-cyan-50 text-cyan-700 border-cyan-200';
                                             } elseif ($suffix === 'create' || str_ends_with($suffix, '_create') || in_array($suffix, ['add', 'pay', 'import', 'zones_import'], true)) {
                                                 $abClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
