@@ -289,7 +289,7 @@
         </form>
     </div>
 
-    {{-- 4. STANDARD COMPACT TABLE (AGENTS.md Rule 6: 7 Core Columns, rounded-md, m-[3px]) --}}
+    {{-- 4. STANDARD COMPACT TABLE (All 12 Original Columns, rounded-md, m-[3px]) --}}
     <div id="dueCustomersTableCard" class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto m-[3px]">
             <table class="saas-table">
@@ -298,16 +298,22 @@
                         <th class="w-10 text-center no-sort">#</th>
                         <th class="text-center font-semibold">{{ __('Customer ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Customer Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('Mobile') }}</th>
+                        <th class="text-center font-semibold">{{ __('Guardian Name') }}</th>
+                        <th class="text-center font-semibold">{{ __('Mobile Number') }}</th>
+                        <th class="text-center font-semibold">{{ __('Area') }}</th>
+                        <th class="text-center font-semibold">{{ __('Partner') }}</th>
+                        <th class="text-center font-semibold">{{ __('Package') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold">{{ __('Monthly Bill') }}</th>
                         <th class="text-center font-semibold">{{ __('Due Amount') }}</th>
-                        <th class="w-16 text-center no-sort">{{ __('Action') }}</th>
+                        <th class="w-24 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr x-show="searchQuery && totalMatchingRows === 0" x-cloak class="no-record-row">
-                        <td colspan="7" class="text-center py-5 text-slate-500 bg-slate-50/50">
-                            <i class="fas fa-search text-slate-400 mr-1.5"></i>
+                        <td colspan="12" class="text-center py-6 text-slate-500 bg-slate-50/50">
+                            <i class="fas fa-spinner fa-spin text-cyan-600 mr-1.5" x-show="isSearching"></i>
+                            <i class="fas fa-search text-slate-400 mr-1.5" x-show="!isSearching"></i>
                             <span class="text-xs font-medium">{{ __('No matching subscribers found on this page.') }}</span>
                         </td>
                     </tr>
@@ -324,61 +330,64 @@
                             $isExpired = in_array($rawStatus, ['expired', 'suspended'])
                                 || ($customer->expiry_date && \Carbon\Carbon::parse($customer->expiry_date)->endOfDay()->isPast());
                             $hasDue = $dueAmt > 0 || $rawStatus === 'due';
-
-                            $areaName = (is_object($customer->zone) ? ($customer->zone->name ?? '') : $customer->zone)
-                                ?: ($customer->coverageZone?->name ?: ($customer->address ?: '—'));
-                            $partnerName = $customer->reseller
-                                ? ($customer->reseller->code ?: $customer->reseller->name)
-                                : __('Direct');
-
-                            $rowPayload = [
-                                'id' => $customer->id,
-                                'customer_code' => $customer->customer_id ?: $customer->username,
-                                'name' => $customer->name ?: $customer->username,
-                                'username' => $customer->username,
-                                'father_name' => $customer->father_name ?: '—',
-                                'phone' => $customer->phone ?: '',
-                                'area' => $areaName,
-                                'partner' => $partnerName,
-                                'package' => $customer->package_display_name ?: '—',
-                                'monthly_bill' => number_format($monthlyAmt, 2),
-                                'due_amount' => number_format($dueAmt, 2),
-                                'expiry_date' => $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : '—',
-                                'status_label' => ($isExpired && $hasDue) ? __('Expired & Due') : ($isExpired ? __('Expired') : ($hasDue ? __('Due') : __('Active'))),
-                                'collect_url' => route('tenant.collector.collect-page', $customer->id),
-                                'wa_url' => $intlPhone ? "https://wa.me/{$intlPhone}?text={$waMessage}" : '',
-                            ];
-                            $searchBlob = strtolower(implode(' ', [
-                                $rowPayload['customer_code'],
-                                $rowPayload['name'],
-                                $rowPayload['username'],
-                                $rowPayload['phone'],
-                                $rowPayload['area'],
-                                $rowPayload['package'],
-                                $rowPayload['father_name'],
-                            ]));
                         @endphp
-                        <tr data-search="{{ $searchBlob }}">
+                        <tr>
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $customers->firstItem() + $index }}</td>
 
                             <td class="text-center font-mono font-bold text-slate-800 text-xs whitespace-nowrap">
-                                {{ $rowPayload['customer_code'] }}
+                                {{ $customer->customer_id ?: $customer->username }}
                             </td>
 
-                            <td class="text-left font-medium text-slate-900 text-xs whitespace-nowrap">
-                                {{ $rowPayload['name'] }}
+                            <td class="text-left whitespace-nowrap font-medium text-slate-900 text-xs">
+                                {{ $customer->name ?: $customer->username }}
                             </td>
 
-                            <td class="text-center font-mono text-xs whitespace-nowrap">
-                                @if(!empty($customer->phone))
-                                    <a href="tel:{{ $customer->phone }}"
-                                       class="inline-flex items-center gap-1 text-slate-700 hover:text-cyan-700 font-semibold">
-                                        <i class="fas fa-phone text-emerald-600 text-[10px]"></i>
-                                        <span>{{ $customer->phone }}</span>
-                                    </a>
+                            <td class="text-left whitespace-nowrap font-sans text-slate-700 text-xs">
+                                {{ $customer->father_name ?: '—' }}
+                            </td>
+
+                            <td class="text-center whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5 flex-nowrap whitespace-nowrap">
+                                    @if(!empty($customer->phone))
+                                        <a href="tel:{{ $customer->phone }}"
+                                           class="inline-flex items-center gap-1 font-mono text-slate-700 hover:text-cyan-700 font-semibold text-xs"
+                                           title="{{ __('Call Now') }}">
+                                            <i class="fas fa-phone text-emerald-600 text-[10px]"></i>
+                                            <span>{{ $customer->phone }}</span>
+                                        </a>
+
+                                        <a href="https://wa.me/{{ $intlPhone }}?text={{ $waMessage }}"
+                                           target="_blank"
+                                           class="w-5 h-5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 inline-flex items-center justify-center text-[10px] transition shadow-2xs"
+                                           title="{{ __('Send WhatsApp Due Reminder') }}">
+                                            <i class="fab fa-whatsapp"></i>
+                                        </a>
+                                    @else
+                                        <span class="text-slate-400 font-mono">—</span>
+                                    @endif
+                                </div>
+                            </td>
+
+                            <td class="text-left whitespace-nowrap font-medium text-slate-700 text-xs">
+                                {{ (is_object($customer->zone) ? ($customer->zone->name ?? '') : $customer->zone) ?: ($customer->coverageZone?->name ?: ($customer->address ?: '—')) }}
+                            </td>
+
+                            <td class="text-center font-mono whitespace-nowrap text-xs">
+                                @if($customer->reseller)
+                                    <span class="inline-flex items-center gap-1 text-cyan-800 font-semibold" title="{{ $customer->reseller->name }}">
+                                        <i class="fas fa-handshake text-cyan-600 text-[10px]"></i>
+                                        <span>{{ $customer->reseller->code ?: $customer->reseller->name }}</span>
+                                    </span>
                                 @else
-                                    <span class="text-slate-400">—</span>
+                                    <span class="inline-flex items-center gap-1 text-slate-600 font-medium" title="{{ __('HQ Direct Retail') }}">
+                                        <i class="fas fa-building text-slate-400 text-[10px]"></i>
+                                        <span>{{ __('Direct') }}</span>
+                                    </span>
                                 @endif
+                            </td>
+
+                            <td class="text-left whitespace-nowrap font-medium text-slate-800 text-xs">
+                                {{ $customer->package_display_name }}
                             </td>
 
                             <td class="text-center whitespace-nowrap">
@@ -405,22 +414,26 @@
                                 @endif
                             </td>
 
-                            <td class="text-right font-mono font-bold text-xs whitespace-nowrap {{ $dueAmt > 0 ? 'text-rose-600' : 'text-slate-500' }}">
+                            <td class="text-right whitespace-nowrap font-mono font-semibold text-xs text-slate-700">
+                                @currency($monthlyAmt)
+                            </td>
+
+                            <td class="text-right whitespace-nowrap font-mono font-bold text-xs {{ $dueAmt > 0 ? 'text-rose-600' : 'text-slate-500' }}">
                                 @currency($dueAmt)
                             </td>
 
                             <td class="text-center whitespace-nowrap">
-                                <button type="button"
-                                        @click='toggleMenu(@json($rowPayload), $event)'
-                                        class="w-7 h-7 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-cyan-700 border border-slate-200 inline-flex items-center justify-center transition cursor-pointer"
-                                        aria-label="{{ __('Row Actions') }}">
-                                    <i class="fas fa-ellipsis-vertical text-xs"></i>
-                                </button>
+                                <a href="{{ route('tenant.collector.collect-page', $customer->id) }}"
+                                   class="h-[28px] px-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                   title="{{ __('Open POS Collection Terminal') }}">
+                                    <i class="fas fa-cash-register text-[10px]"></i>
+                                    <span>{{ __('Collect') }}</span>
+                                </a>
                             </td>
                         </tr>
                     @empty
                         <tr class="no-record-row">
-                            <td colspan="7" class="text-center py-6 text-slate-400">
+                            <td colspan="12" class="text-center py-6 text-slate-400">
                                 <i class="fas fa-circle-check text-xl mb-1 block text-emerald-500"></i>
                                 <span class="font-medium text-slate-600 text-xs">{{ __('No due or expired customers found in the selected scope.') }}</span>
                             </td>
@@ -436,125 +449,6 @@
                 {{ $customers->links() }}
             </div>
         @endif
-    </div>
-
-    {{-- 5. GLOBAL FLOATING 3-DOT ACTION DRAWER (AGENTS.md Rule 6: outside table, fixed z-50) --}}
-    <div x-show="activeMenuCustomer !== null"
-         @click.away="activeMenuCustomer = null"
-         x-transition:enter="transition ease-out duration-100"
-         x-transition:enter-start="transform opacity-0 scale-95"
-         x-transition:enter-end="transform opacity-100 scale-100"
-         x-transition:leave="transition ease-in duration-75"
-         x-transition:leave-start="transform opacity-100 scale-100"
-         x-transition:leave-end="transform opacity-0 scale-95"
-         :style="{
-             top: menuPos.top,
-             bottom: menuPos.bottom,
-             right: menuPos.right,
-             left: menuPos.left
-         }"
-         class="fixed z-50 w-44 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-xs divide-y divide-slate-100"
-         style="display: none;">
-        <div class="py-0.5">
-            <a :href="activeMenuCustomer?.collect_url"
-               class="w-full px-3 py-1.5 hover:bg-cyan-50 text-cyan-700 font-semibold flex items-center gap-2 transition text-left">
-                <i class="fas fa-cash-register w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('Collect Bill') }}</span>
-            </a>
-            <button type="button"
-                    @click="openDetailsFromMenu()"
-                    class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 font-medium flex items-center gap-2 transition text-left cursor-pointer">
-                <i class="fas fa-eye text-slate-500 w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('View Details') }}</span>
-            </button>
-        </div>
-        <div class="py-0.5" x-show="activeMenuCustomer?.phone">
-            <a :href="'tel:' + (activeMenuCustomer?.phone || '')"
-               class="w-full px-3 py-1.5 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-medium flex items-center gap-2 transition text-left">
-                <i class="fas fa-phone text-emerald-600 w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('Call Customer') }}</span>
-            </a>
-            <a :href="activeMenuCustomer?.wa_url"
-               target="_blank"
-               x-show="activeMenuCustomer?.wa_url"
-               class="w-full px-3 py-1.5 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-medium flex items-center gap-2 transition text-left">
-                <i class="fab fa-whatsapp text-emerald-600 w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('WhatsApp Reminder') }}</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- 6. LIGHT NATURAL VIEW DETAILS MODAL (AGENTS.md Rule 7) --}}
-    <div x-show="detailsCustomer !== null"
-         x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/40 backdrop-blur-[1px]">
-        <div @click.away="detailsCustomer = null"
-             class="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-user"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-slate-800 truncate" x-text="detailsCustomer?.name"></h3>
-                        <p class="text-[11px] font-mono text-slate-500 truncate" x-text="detailsCustomer?.customer_code"></p>
-                    </div>
-                </div>
-                <button type="button"
-                        @click="detailsCustomer = null"
-                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            <div class="p-4 grid grid-cols-2 gap-2.5 text-xs">
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                    <span class="text-[10px] uppercase text-slate-500 block">{{ __('Mobile') }}</span>
-                    <span class="font-mono font-semibold text-slate-800" x-text="detailsCustomer?.phone || '—'"></span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                    <span class="text-[10px] uppercase text-slate-500 block">{{ __('Status') }}</span>
-                    <span class="font-semibold text-slate-800" x-text="detailsCustomer?.status_label"></span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                    <span class="text-[10px] uppercase text-slate-500 block">{{ __('Package') }}</span>
-                    <span class="font-semibold text-slate-800" x-text="detailsCustomer?.package"></span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                    <span class="text-[10px] uppercase text-slate-500 block">{{ __('Area') }}</span>
-                    <span class="font-semibold text-slate-800 truncate block" x-text="detailsCustomer?.area"></span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                    <span class="text-[10px] uppercase text-slate-500 block">{{ __('Guardian Name') }}</span>
-                    <span class="font-semibold text-slate-800 truncate block" x-text="detailsCustomer?.father_name"></span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                    <span class="text-[10px] uppercase text-slate-500 block">{{ __('Partner') }}</span>
-                    <span class="font-semibold text-slate-800 truncate block" x-text="detailsCustomer?.partner"></span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                    <span class="text-[10px] uppercase text-slate-500 block">{{ __('Monthly Bill') }}</span>
-                    <span class="font-mono font-bold text-slate-800" x-text="currencySymbol + ' ' + (detailsCustomer?.monthly_bill || '0.00')"></span>
-                </div>
-                <div class="p-2 rounded-lg bg-rose-50/70 border border-rose-200/80">
-                    <span class="text-[10px] uppercase text-rose-600 block">{{ __('Due Amount') }}</span>
-                    <span class="font-mono font-bold text-rose-700" x-text="currencySymbol + ' ' + (detailsCustomer?.due_amount || '0.00')"></span>
-                </div>
-            </div>
-
-            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-                <button type="button"
-                        @click="detailsCustomer = null"
-                        class="h-[34px] px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">
-                    {{ __('Close') }}
-                </button>
-                <a :href="detailsCustomer?.collect_url"
-                   class="h-[34px] px-4 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
-                    <i class="fas fa-cash-register text-[11px]"></i>
-                    <span>{{ __('Collect Bill') }}</span>
-                </a>
-            </div>
-        </div>
     </div>
 
 </div>

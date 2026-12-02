@@ -51,7 +51,7 @@
 ## 6. Standard table rule
 
 - master table অবশ্যই `<table class="saas-table">` এবং shared table shell (`rounded-md` / `6px` কার্ড)-এর মধ্যে থাকবে এবং টেবিলের `overflow-x-auto` র‍্যাপারের চারপাশে `3px` মার্জিন (`m-[3px]`) থাকবে।
-- টেবিলে সর্বোচ্চ ৫–৭টি core column: `#`, primary identifier, type/metric, status, action—secondary detail View Details modal/drawer-এ থাকবে।
+- বিদ্যমান টেবিলের কোনো business/domain column বাদ দেওয়া যাবে না; প্রয়োজনীয় সব কলাম টেবিলেই থাকবে এবং `overflow-x-auto` র‍্যাপারের মাধ্যমে মোবাইল ও ডেস্কটপে রেসপনসিভ থাকবে।
 - সব row/cell single-line, `nowrap`; stacked text, subtitle, `<br>`, helper line বা repeated identifier নিষিদ্ধ।
 - header label সবসময় centered; descriptive text left, financial value right + monospace, code/status/date/action centered।
 - Status ও Action sortable নয়; header-এ `no-sort` থাকবে। action column-এ duplicate inline button রাখা যাবে না।
