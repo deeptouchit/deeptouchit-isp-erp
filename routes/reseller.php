@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Reseller\ResellerBandwidthController;
-use App\Http\Controllers\Reseller\ResellerCollectionController;
 use App\Http\Controllers\Reseller\ResellerCustomerController;
 use App\Http\Controllers\Reseller\ResellerDashboardController;
 use App\Http\Controllers\Reseller\ResellerInvoiceController;
@@ -18,6 +17,7 @@ use App\Http\Controllers\Tenant\Customer\TenantCoverageZoneController;
 use App\Http\Controllers\Tenant\Customer\TenantCustomerController;
 use App\Http\Controllers\Tenant\Finance\TenantCashHandoverController;
 use App\Http\Controllers\Tenant\Finance\TenantCustomerInvoiceController;
+use App\Http\Controllers\Tenant\Finance\TenantCustomerPaymentReceiptController;
 use App\Http\Controllers\Tenant\Finance\TenantGatewayTransactionController;
 use App\Http\Controllers\Tenant\Finance\TenantExpenseAccountController;
 use App\Http\Controllers\Tenant\Finance\TenantFinancialLedgerController;
@@ -110,13 +110,13 @@ Route::middleware(['web'])->group(function () {
             Route::post('/{id}/reject', 'reject')->whereNumber('id')->name('.reject');
         });
 
-        // Collection Reports & Money Receipts (Collector & Admin)
-        Route::get('/reseller/collections', [ResellerCollectionController::class, 'index'])->name('reseller.collections.index');
-        Route::get('/reseller/collections/{id}/receipt', [ResellerCollectionController::class, 'receipt'])->whereNumber('id')->name('reseller.collections.receipt');
-        Route::post('/reseller/collections/{id}/approve', [ResellerCollectionController::class, 'approvePayment'])->whereNumber('id')->middleware(EnsureResellerAdmin::class)->name('reseller.collections.approve');
-        Route::post('/reseller/collections/{id}/reject', [ResellerCollectionController::class, 'rejectPayment'])->whereNumber('id')->middleware(EnsureResellerAdmin::class)->name('reseller.collections.reject');
-        Route::get('/reseller/collections/export', [ResellerCollectionController::class, 'exportCsv'])->name('reseller.collections.export');
-        Route::get('/reseller/collections/print', [ResellerCollectionController::class, 'printReport'])->name('reseller.collections.print');
+        // Collection Reports & Money Receipts (Unified with TenantCustomerPaymentReceiptController)
+        Route::get('/reseller/collections', [TenantCustomerPaymentReceiptController::class, 'index'])->name('reseller.collections.index');
+        Route::get('/reseller/collections/{id}/receipt', [TenantCustomerPaymentReceiptController::class, 'show'])->whereNumber('id')->name('reseller.collections.receipt');
+        Route::post('/reseller/collections/{id}/approve', [TenantCustomerPaymentReceiptController::class, 'approvePayment'])->whereNumber('id')->middleware(EnsureResellerAdmin::class)->name('reseller.collections.approve');
+        Route::post('/reseller/collections/{id}/reject', [TenantCustomerPaymentReceiptController::class, 'rejectPayment'])->whereNumber('id')->middleware(EnsureResellerAdmin::class)->name('reseller.collections.reject');
+        Route::get('/reseller/collections/export', [TenantCustomerPaymentReceiptController::class, 'exportCsv'])->name('reseller.collections.export');
+        Route::get('/reseller/collections/print', [TenantCustomerPaymentReceiptController::class, 'printReport'])->name('reseller.collections.print');
 
         // Support & Tickets (All Roles)
         Route::get('/reseller/tickets', [ResellerTicketController::class, 'index'])->name('reseller.tickets.index');

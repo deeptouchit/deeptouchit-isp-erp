@@ -170,7 +170,11 @@ class TenantCustomerPaymentReceiptController extends Controller
             }
 
             if (!empty($statusFilter) && $statusFilter !== 'all') {
-                $q->where('status', $statusFilter);
+                if ($statusFilter === 'paid') {
+                    $q->whereIn('status', ['paid', 'completed', 'approved']);
+                } else {
+                    $q->where('status', $statusFilter);
+                }
             }
 
             if (!$isCollector && !empty($collectorFilter) && $collectorFilter !== 'all') {
@@ -549,9 +553,21 @@ class TenantCustomerPaymentReceiptController extends Controller
             ] : null,
         ];
 
-        return response()->json([
-            'success' => true,
-            'payment' => $receiptData,
+        if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
+            return response()->json([
+                'success' => true,
+                'receipt_no' => $payment->invoice_no,
+                'payment' => $receiptData,
+            ]);
+        }
+
+        $reseller = $isResellerUser ? $user->reseller : null;
+        return view('reseller.collections.receipt', [
+            'authUser' => $user,
+            'reseller' => $reseller,
+            'tenant' => $tenant,
+            'payment' => $payment,
+            'currencySymbol' => $currencySymbol,
         ]);
     }
 
@@ -785,7 +801,11 @@ class TenantCustomerPaymentReceiptController extends Controller
         }
 
         if (!empty($statusFilter) && $statusFilter !== 'all') {
-            $query->where('status', $statusFilter);
+            if ($statusFilter === 'paid') {
+                $query->whereIn('status', ['paid', 'completed', 'approved']);
+            } else {
+                $query->where('status', $statusFilter);
+            }
         }
 
         if (!empty($collectorFilter) && $collectorFilter !== 'all') {
@@ -874,9 +894,12 @@ class TenantCustomerPaymentReceiptController extends Controller
         $tenant = $this->getTenant();
         $authUser = Auth::user();
 
-        $payment = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->with(['customer', 'reseller'])
-            ->findOrFail($id);
+        $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->with(['customer', 'reseller']);
+        if ($authUser && ($authUser->isResellerUser() || !empty($authUser->reseller_id))) {
+            $paymentQuery->where('reseller_id', $authUser->reseller_id);
+        }
+        $payment = $paymentQuery->findOrFail($id);
 
         if (in_array(strtolower($payment->status), ['paid', 'completed', 'approved'])) {
             $msg = __('Payment receipt #:receipt has already been approved and settled.', ['receipt' => $payment->invoice_no]);
@@ -1047,9 +1070,12 @@ class TenantCustomerPaymentReceiptController extends Controller
         $tenant = $this->getTenant();
         $authUser = Auth::user();
 
-        $payment = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->with(['customer', 'reseller'])
-            ->findOrFail($id);
+        $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->with(['customer', 'reseller']);
+        if ($authUser && ($authUser->isResellerUser() || !empty($authUser->reseller_id))) {
+            $paymentQuery->where('reseller_id', $authUser->reseller_id);
+        }
+        $payment = $paymentQuery->findOrFail($id);
 
         $reason = $request->input('reason') ?: __('Payment verification failed or TrxID invalid.');
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -1080,5 +1106,59 @@ class TenantCustomerPaymentReceiptController extends Controller
         }
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * Print filtered collections statement report.
+     */
+    public function printReport(Request $request): View
+    {
+        $tenant = $this->getTenant();
+        $user = Auth::user();
+        $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
+        $isCollector = $user && $user->isCollector();
+
+        $query = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->with(['customer', 'reseller', 'collector'])
+            ->orderByDesc('id');
+
+        if ($isResellerUser) {
+            $resellerId = $user->reseller_id;
+            $query->where(function ($sub) use ($resellerId) {
+                $sub->where('reseller_id', $resellerId)
+                    ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $resellerId));
+            });
+            if ($isCollector) {
+                $query->where('collected_by', $user->id);
+            }
+        } elseif ($isCollector) {
+            $query->whereNull('reseller_id')->where('collected_by', $user->id);
+        }
+
+        $statusFilter = $request->input('status', 'all');
+        if (!empty($statusFilter) && $statusFilter !== 'all') {
+            if ($statusFilter === 'paid') {
+                $query->whereIn('status', ['paid', 'completed', 'approved']);
+            } else {
+                $query->where('status', $statusFilter);
+            }
+        }
+
+        $payments = $query->get();
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $reseller = $isResellerUser ? $user->reseller : null;
+
+        return view('reseller.collections.print', [
+            'authUser' => $user,
+            'reseller' => $reseller,
+            'tenant' => $tenant,
+            'payments' => $payments,
+            'currencySymbol' => $currencySymbol,
+            'totalAmount' => $payments->sum('amount'),
+            'totalDiscount' => $payments->sum('discount'),
+            'status' => $statusFilter,
+            'method' => $request->input('method', 'all'),
+            'periodLabel' => __('All Time'),
+        ]);
     }
 }
