@@ -7,6 +7,7 @@ use App\Http\Controllers\Tenant\Collector\TenantCollectorDashboardController;
 use App\Models\SupportTicket;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
+use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantFieldJob;
 use App\Models\TenantInstallationTask;
@@ -61,6 +62,15 @@ class TenantDashboardController extends Controller
             $tenant->loadMissing(['plan', 'activeSubscription']);
         }
 
+        // Period filter (real server-side date window)
+        $period = in_array($request->query('period'), ['7d', '30d', 'month'], true)
+            ? $request->query('period')
+            : '30d';
+        $periodDays = $period === '7d' ? 7 : 30;
+        $periodStart = $period === 'month' ? now()->startOfMonth() : now()->subDays($periodDays)->startOfDay();
+        $prevPeriodStart = $period === 'month' ? now()->subMonthNoOverflow()->startOfMonth() : (clone $periodStart)->subDays($periodDays);
+        $prevPeriodEnd = (clone $periodStart)->subSecond();
+
         // 3. Permission Flags
         $canViewCustomers = $user && ($user->hasPermission('customers.view') || $user->hasPermission('customers.access'));
         $canViewOnline = $user && ($user->hasPermission('customers.online') || $user->hasPermission('customers.online_access'));
@@ -81,14 +91,16 @@ class TenantDashboardController extends Controller
         $canViewSubscription = !$isReseller && $user && ($user->hasPermission('subscription.view') || $user->hasPermission('subscription.access') || $user->hasPermission('subscription.invoices'));
         $canViewWallet = $isReseller && $user && ($user->hasPermission('resellers.recharge') || $user->hasPermission('resellers.wallet') || $user->hasPermission('resellers.ledger'));
 
-        // 4. Customer Metrics
+        // 4. Customer Metrics & Package Breakdown
         $totalCustomers = 0;
         $activeCustomers = 0;
         $expiredCustomers = 0;
         $dueCustomers = 0;
         $onlineSessionsCount = 0;
-        $totalOutstandingDue = 0;
+        $totalOutstandingDue = 0.0;
+        $customerGrowthPct = null;
         $recentCustomers = collect();
+        $packageBreakdown = collect();
 
         if (($canViewCustomers || $canViewOnline || $canViewBilling) && Schema::hasTable('tenant_customers')) {
             $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
@@ -97,30 +109,91 @@ class TenantDashboardController extends Controller
             if ($canViewCustomers) {
                 $totalCustomers = (clone $customerQuery)->count();
                 $activeCustomers = (clone $customerQuery)->where('status', 'active')->count();
-                $expiredCustomers = (clone $customerQuery)->whereIn('status', ['expired', 'suspended', 'inactive'])->count();
+                $expiredCustomers = (clone $customerQuery)->whereIn('status', ['expired', 'suspended', 'inactive', 'disconnected'])->count();
                 $dueCustomers = (clone $customerQuery)->where('due_amount', '>', 0)->count();
                 $recentCustomers = (clone $customerQuery)->with('package')->latest('id')->limit(5)->get();
+
+                $newInPeriod = (clone $customerQuery)->where('created_at', '>=', $periodStart)->count();
+                $beforePeriod = max(0, $totalCustomers - $newInPeriod);
+                if ($beforePeriod > 0) {
+                    $customerGrowthPct = round(($newInPeriod / $beforePeriod) * 100, 1);
+                }
+
+                $palette = ['#0284c7', '#10b981', '#84cc16', '#38bdf8', '#94a3b8'];
+                $packageGroups = (clone $customerQuery)
+                    ->selectRaw('package_id, COUNT(*) as total')
+                    ->groupBy('package_id')
+                    ->orderByDesc('total')
+                    ->with('package:id,name')
+                    ->limit(5)
+                    ->get();
+
+                $packageBreakdown = $packageGroups->values()->map(function ($row, $idx) use ($totalCustomers, $palette) {
+                    $count = (int) $row->total;
+                    return [
+                        'name'    => $row->package?->name ?? __('Unassigned'),
+                        'count'   => $count,
+                        'percent' => $totalCustomers > 0 ? round(($count / $totalCustomers) * 100, 1) : 0.0,
+                        'color'   => $palette[$idx % count($palette)],
+                    ];
+                });
             }
+
             if ($canViewOnline && Schema::hasColumn('tenant_customers', 'is_online')) {
                 $onlineSessionsCount = (clone $customerQuery)->where('is_online', true)->count();
             }
+
             if ($canViewBilling) {
                 $totalOutstandingDue = (float) ((clone $customerQuery)->sum('due_amount') ?? 0);
             }
         }
 
-        // 5. Financial Metrics
-        $todayCollection = 0;
-        $monthlyRevenue = 0;
+        // 5. Financial Metrics & Daily Collection Series (100% real DB)
+        $todayCollection = 0.0;
+        $monthlyRevenue = 0.0;
+        $paidInvoicesTotal = 0.0;
+        $dueInvoicesCount = $dueCustomers;
+        $revenueGrowthPct = null;
         $recentPayments = collect();
+        $dailyCollectionBars = [];
 
-        if ($canViewBilling && Schema::hasTable('tenant_customer_payments')) {
-            $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-                ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId));
+        if ($canViewBilling) {
+            if (Schema::hasTable('tenant_customer_payments')) {
+                $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+                    ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId));
 
-            $todayCollection = (float) ((clone $paymentQuery)->whereDate('created_at', today())->sum('amount') ?? 0);
-            $monthlyRevenue = (float) ((clone $paymentQuery)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('amount') ?? 0);
-            $recentPayments = (clone $paymentQuery)->with('customer')->latest('id')->limit(5)->get();
+                $todayCollection = (float) ((clone $paymentQuery)->whereDate('created_at', today())->sum('amount') ?? 0);
+                $monthlyRevenue = (float) ((clone $paymentQuery)->where('created_at', '>=', $periodStart)->sum('amount') ?? 0);
+                $prevRevenue = (float) ((clone $paymentQuery)->whereBetween('created_at', [$prevPeriodStart, $prevPeriodEnd])->sum('amount') ?? 0);
+                if ($prevRevenue > 0) {
+                    $revenueGrowthPct = round((($monthlyRevenue - $prevRevenue) / $prevRevenue) * 100, 1);
+                }
+
+                $paidInvoicesTotal = $monthlyRevenue;
+                $recentPayments = (clone $paymentQuery)->with('customer')->latest('id')->limit(5)->get();
+
+                $dailyTotals = (clone $paymentQuery)
+                    ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+                    ->selectRaw('DATE(created_at) as day, SUM(amount) as total')
+                    ->groupBy('day')
+                    ->pluck('total', 'day');
+
+                for ($d = 6; $d >= 0; $d--) {
+                    $dateObj = now()->subDays($d);
+                    $key = $dateObj->toDateString();
+                    $dailyCollectionBars[] = [
+                        'label'  => $dateObj->format('D'),
+                        'amount' => (float) ($dailyTotals[$key] ?? 0),
+                    ];
+                }
+            }
+
+            if (class_exists(TenantCustomerInvoice::class) && Schema::hasTable('tenant_customer_invoices')) {
+                $dueInvoicesCount = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                    ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
+                    ->whereIn('status', ['unpaid', 'due', 'partial', 'overdue'])
+                    ->count();
+            }
         }
 
         // 6. Network & Reseller Hardware Metrics
@@ -130,13 +203,19 @@ class TenantDashboardController extends Controller
         $onuCount = $canViewOnus && Schema::hasTable('tenant_onus') ? TenantOnu::where('tenant_id', $tenant->id)->count() : 0;
         $resellerCount = $canViewResellers && Schema::hasTable('tenant_resellers') ? TenantReseller::where('tenant_id', $tenant->id)->count() : 0;
 
+        $totalBandwidthMbps = 0.0;
+        if ($canViewRouters && Schema::hasTable('tenant_routers') && Schema::hasColumn('tenant_routers', 'bandwidth_capacity_mbps')) {
+            $totalBandwidthMbps = (float) TenantRouter::where('tenant_id', $tenant->id)->sum('bandwidth_capacity_mbps');
+        }
+
         // 7. Support Tickets, Field Jobs & Installations
         $openTicketsCount = 0;
+        $recentTickets = collect();
         if ($canViewTickets && Schema::hasTable('support_tickets')) {
-            $openTicketsCount = SupportTicket::where('tenant_id', $tenant->id)
-                ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
-                ->whereIn('status', ['open', 'in_progress', 'pending', 'answered'])
-                ->count();
+            $ticketQuery = SupportTicket::where('tenant_id', $tenant->id)
+                ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId));
+            $openTicketsCount = (clone $ticketQuery)->whereIn('status', ['open', 'in_progress', 'pending', 'answered'])->count();
+            $recentTickets = (clone $ticketQuery)->latest('id')->limit(4)->get();
         }
 
         $pendingFieldJobsCount = 0;
@@ -155,7 +234,44 @@ class TenantDashboardController extends Controller
                 ->count();
         }
 
-        // 8. Subscription & Wallet Balance
+        // 8. Unified Recent Activities Feed (100% real DB events, permission-scoped)
+        $recentActivities = collect();
+        foreach ($recentCustomers as $cust) {
+            $recentActivities->push([
+                'type'  => 'customer',
+                'icon'  => 'fa-wifi',
+                'bg'    => 'bg-emerald-50 text-emerald-600 border-emerald-200',
+                'dot'   => 'bg-emerald-500',
+                'title' => __('New connection: :name', ['name' => $cust->name ?? $cust->username ?? __('Subscriber')]),
+                'time'  => $cust->created_at,
+            ]);
+        }
+        foreach ($recentPayments as $pay) {
+            $recentActivities->push([
+                'type'   => 'payment',
+                'icon'   => 'fa-receipt',
+                'bg'     => 'bg-cyan-50 text-cyan-600 border-cyan-200',
+                'dot'    => 'bg-cyan-500',
+                'title'  => __('Payment received'),
+                'amount' => (float) $pay->amount,
+                'meta'   => $pay->customer?->name ?? $pay->invoice_no ?? ('#' . $pay->id),
+                'time'   => $pay->created_at,
+            ]);
+        }
+        foreach ($recentTickets as $tkt) {
+            $isUrgent = in_array($tkt->priority ?? '', ['high', 'urgent', 'critical'], true);
+            $recentActivities->push([
+                'type'  => 'ticket',
+                'icon'  => $isUrgent ? 'fa-triangle-exclamation' : 'fa-ticket',
+                'bg'    => $isUrgent ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-blue-50 text-blue-600 border-blue-200',
+                'dot'   => $isUrgent ? 'bg-amber-500' : 'bg-sky-500',
+                'title' => \Illuminate\Support\Str::limit($tkt->subject ?? __('Support Ticket'), 38),
+                'time'  => $tkt->created_at,
+            ]);
+        }
+        $recentActivities = $recentActivities->sortByDesc('time')->take(5)->values();
+
+        // 9. Subscription & Wallet Balance
         $recentInvoices = collect();
         $daysRemaining = null;
         if ($canViewSubscription) {
@@ -178,6 +294,7 @@ class TenantDashboardController extends Controller
             'user',
             'reseller',
             'isReseller',
+            'period',
             'availableBalance',
             'canViewCustomers',
             'canViewOnline',
@@ -195,20 +312,28 @@ class TenantDashboardController extends Controller
             'activeCustomers',
             'expiredCustomers',
             'dueCustomers',
+            'dueInvoicesCount',
+            'customerGrowthPct',
+            'packageBreakdown',
             'onlineSessionsCount',
             'todayCollection',
             'monthlyRevenue',
+            'paidInvoicesTotal',
+            'revenueGrowthPct',
             'totalOutstandingDue',
+            'dailyCollectionBars',
             'routerCount',
             'onlineRouters',
             'oltCount',
             'onuCount',
             'resellerCount',
+            'totalBandwidthMbps',
             'openTicketsCount',
             'pendingFieldJobsCount',
             'pendingInstallationsCount',
             'recentCustomers',
             'recentPayments',
+            'recentActivities',
             'recentInvoices',
             'daysRemaining'
         ));
