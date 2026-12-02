@@ -352,33 +352,55 @@
                         </label>
                     </div>
 
-                    {{-- Submit Footer --}}
-                    <div class="pt-1.5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100">
-                        <div class="flex flex-wrap items-center justify-between sm:justify-start gap-x-4 gap-y-1 text-xs">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-slate-500 font-medium">{{ __('Total Credit:') }}</span>
+                    {{-- Invoice Summary Box --}}
+                    <div class="rounded-lg border border-slate-200 bg-slate-50/70 overflow-hidden">
+                        <div class="px-3 py-1.5 bg-slate-100/80 border-b border-slate-200 flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">{{ __('Invoice Summary') }}</span>
+                            <span class="text-[10px] font-mono font-semibold text-slate-500"
+                                  x-text="extendValidity ? (months + ' ' + @js(__('Month(s)'))) : @js(__('Due Settlement'))"></span>
+                        </div>
+                        <div class="p-3 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-600">{{ __('Billable Amount') }}</span>
+                                <span class="font-mono font-semibold text-slate-800" x-text="formatMoney(calcTargetBill())"></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-600">{{ __('Collection Amount') }}</span>
+                                <span class="font-mono font-semibold text-slate-900" x-text="formatMoney(amount)"></span>
+                            </div>
+                            <div class="flex items-center justify-between" x-show="Number(discount || 0) > 0" x-cloak>
+                                <span class="text-slate-600">{{ __('Discount / Waiver') }}</span>
+                                <span class="font-mono font-semibold text-amber-600" x-text="'- ' + formatMoney(discount)"></span>
+                            </div>
+                            <div class="pt-1.5 border-t border-dashed border-slate-300 flex items-center justify-between">
+                                <span class="font-bold text-slate-800">{{ __('Total Credit') }}</span>
                                 <span class="font-mono font-bold text-sm text-slate-900" x-text="formatMoney(Number(amount || 0) + Number(discount || 0))"></span>
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-slate-500 font-medium">{{ __('Remaining Due:') }}</span>
-                                <span class="font-mono font-bold text-xs"
+                            <div class="flex items-center justify-between" x-show="calcAdvanceCredit() > 0" x-cloak>
+                                <span class="font-semibold text-cyan-700">{{ __('Advance Wallet Credit') }}</span>
+                                <span class="font-mono font-bold text-cyan-700" x-text="formatMoney(calcAdvanceCredit())"></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-slate-700">{{ __('Remaining Due') }}</span>
+                                <span class="font-mono font-bold text-sm"
                                       :class="calcRemainingDue() > 0 ? 'text-rose-600' : 'text-emerald-600'"
                                       x-text="formatMoney(calcRemainingDue())"></span>
                             </div>
                         </div>
+                    </div>
 
-                        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
-                            <a href="{{ route('tenant.collector.due-customers') }}"
-                               class="h-[36px] px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs inline-flex items-center justify-center transition whitespace-nowrap">
-                                {{ __('Cancel') }}
-                            </a>
-                            <button type="submit"
-                                    :disabled="submitting"
-                                    class="h-[36px] px-4 sm:px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white font-bold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                                <i class="fas" :class="submitting ? 'fa-circle-notch fa-spin' : 'fa-circle-check'"></i>
-                                <span x-text="submitting ? @js(__('Processing...')) : @js(__('Confirm & Collect'))"></span>
-                            </button>
-                        </div>
+                    {{-- Submit Footer --}}
+                    <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 pt-0.5">
+                        <a href="{{ route('tenant.collector.due-customers') }}"
+                           class="h-[36px] px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs inline-flex items-center justify-center transition whitespace-nowrap">
+                            {{ __('Cancel') }}
+                        </a>
+                        <button type="submit"
+                                :disabled="submitting"
+                                class="h-[36px] px-4 sm:px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white font-bold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i class="fas" :class="submitting ? 'fa-circle-notch fa-spin' : 'fa-circle-check'"></i>
+                            <span x-text="submitting ? @js(__('Processing...')) : @js(__('Confirm & Collect'))"></span>
+                        </button>
                     </div>
                 </div>
             </form>
@@ -553,12 +575,23 @@ function billingTerminal() {
             this.validityChoice = String(this.months);
         },
 
-        calcRemainingDue() {
-            const relief = Number(this.amount || 0) + Number(this.discount || 0);
-            const targetTotal = (this.totalDue <= 0 && this.extendValidity && this.monthlyRate > 0)
+        calcTargetBill() {
+            return (this.totalDue <= 0 && this.extendValidity && this.monthlyRate > 0)
                 ? (this.monthlyRate * (parseInt(this.months, 10) || 1))
                 : this.totalDue;
-            return Math.max(0, targetTotal - relief);
+        },
+
+        calcRemainingDue() {
+            const relief = Number(this.amount || 0) + Number(this.discount || 0);
+            return Math.max(0, this.calcTargetBill() - relief);
+        },
+
+        calcAdvanceCredit() {
+            if (this.totalDue > 0) {
+                return 0;
+            }
+            const payableAfterDiscount = Math.max(0, this.calcTargetBill() - Number(this.discount || 0));
+            return Math.max(0, Number(this.amount || 0) - payableAfterDiscount);
         },
 
         calcNewExpiry() {
