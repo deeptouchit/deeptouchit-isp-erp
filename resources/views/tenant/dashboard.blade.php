@@ -5,17 +5,22 @@
 @section('content')
 @php
     $dashUser = auth()->user();
+    $isResellerDash = $dashUser?->isResellerUser() ?? false;
     $canViewCustomers = $dashUser?->hasPermission('customers.view') ?? false;
     $canViewBilling = ($dashUser?->hasPermission('billing.invoices') ?? false)
         || ($dashUser?->hasPermission('billing.collect') ?? false)
         || ($dashUser?->hasPermission('billing.cash_handover') ?? false)
         || ($dashUser?->hasPermission('reports.collection') ?? false);
-    $canViewSubscription = ($dashUser?->hasPermission('subscription.view') ?? false)
-        || ($dashUser?->hasPermission('subscription.invoices') ?? false);
-    $canViewRouters = $dashUser?->hasPermission('network.routers') ?? false;
-    $canViewOlts = $dashUser?->hasPermission('network.olts_onus') ?? false;
+    $canViewSubscription = !$isResellerDash && (($dashUser?->hasPermission('subscription.view') ?? false)
+        || ($dashUser?->hasPermission('subscription.invoices') ?? false));
+    $canViewRouters = !$isResellerDash && ($dashUser?->hasPermission('network.routers') ?? false);
+    $canViewOlts = !$isResellerDash && ($dashUser?->hasPermission('network.olts_onus') ?? false);
     $canViewTickets = $dashUser?->hasPermission('support.tickets') ?? false;
-    $canViewFieldJobs = $dashUser?->hasPermission('support.field_jobs') ?? false;
+    $canViewFieldJobs = !$isResellerDash && ($dashUser?->hasPermission('support.field_jobs') ?? false);
+    $customersDashUrl = $isResellerDash ? route('reseller.customers.index') : route('tenant.customers.index');
+    $dueInvoicesDashUrl = $isResellerDash ? route('reseller.customer-invoices.index', ['status' => 'due']) : route('tenant.finance.invoices', ['status' => 'due']);
+    $ticketsDashUrl = $isResellerDash ? route('reseller.tickets.index') : route('tenant.tickets.index');
+    $collectionsDashUrl = $isResellerDash ? route('reseller.collections.index') : route('tenant.finance.payments');
 
     $kpiCards = [];
     if ($canViewCustomers) {
@@ -38,7 +43,10 @@
         $healthCards[] = ['label' => __('ONU / ONT'), 'value' => number_format($onuCount), 'href' => route('tenant.network.onu'), 'icon' => 'fa-server', 'link_class' => 'hover:border-purple-300', 'icon_class' => 'text-purple-600'];
     }
     if ($canViewTickets) {
-        $healthCards[] = ['label' => __('Open Tickets'), 'value' => number_format($openTicketsCount), 'href' => route('tenant.tickets.index'), 'icon' => 'fa-headset', 'link_class' => 'hover:border-amber-300', 'icon_class' => 'text-amber-600'];
+        $healthCards[] = ['label' => __('Open Tickets'), 'value' => number_format($openTicketsCount), 'href' => $ticketsDashUrl, 'icon' => 'fa-headset', 'link_class' => 'hover:border-amber-300', 'icon_class' => 'text-amber-600'];
+    }
+    if ($isResellerDash && isset($availableBalance)) {
+        $healthCards[] = ['label' => __('Wallet Balance'), 'value' => number_format((float) $availableBalance, 2), 'href' => route('reseller.recharge.index'), 'icon' => 'fa-wallet', 'link_class' => 'hover:border-purple-300', 'icon_class' => 'text-purple-600'];
     }
 
     $hasAnyDashboardModule = !empty($kpiCards) || !empty($healthCards) || $canViewSubscription || $canViewFieldJobs;
@@ -56,13 +64,13 @@
         @if($canViewCustomers || $canViewBilling)
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
                 @if($canViewCustomers)
-                    <a href="{{ route('tenant.customers.index') }}" aria-label="{{ __('Customers') }}" class="h-[32px] sm:h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <a href="{{ $customersDashUrl }}" aria-label="{{ __('Customers') }}" class="h-[32px] sm:h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                         <i class="fas fa-users text-blue-600 text-[10px]"></i>
                         <span>{{ __('Customers') }}</span>
                     </a>
                 @endif
                 @if($canViewBilling)
-                    <a href="{{ route('tenant.finance.invoices') }}" aria-label="{{ __('Billing') }}" class="h-[32px] sm:h-[34px] px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <a href="{{ $dueInvoicesDashUrl }}" aria-label="{{ __('Billing') }}" class="h-[32px] sm:h-[34px] px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                         <i class="fas fa-file-invoice text-[10px]"></i>
                         <span>{{ __('Billing') }}</span>
                     </a>
@@ -128,7 +136,7 @@
                                 <i class="fas fa-users text-blue-600 text-xs"></i>
                                 <h2 class="text-xs font-bold text-slate-800">{{ __('Recent Customers') }}</h2>
                             </div>
-                            <a href="{{ route('tenant.customers.index') }}" class="text-[10px] font-semibold text-blue-600 hover:underline">{{ __('View All') }}</a>
+                            <a href="{{ $customersDashUrl }}" class="text-[10px] font-semibold text-blue-600 hover:underline">{{ __('View All') }}</a>
                         </div>
                         <div class="m-[3px] overflow-x-auto">
                             <table class="saas-table">
@@ -164,7 +172,7 @@
                                 <i class="fas fa-money-bill-wave text-emerald-600 text-xs"></i>
                                 <h2 class="text-xs font-bold text-slate-800">{{ __('Recent Collections') }}</h2>
                             </div>
-                            <a href="{{ route('tenant.finance.payments') }}" class="text-[10px] font-semibold text-emerald-600 hover:underline">{{ __('View All') }}</a>
+                            <a href="{{ $collectionsDashUrl }}" class="text-[10px] font-semibold text-emerald-600 hover:underline">{{ __('View All') }}</a>
                         </div>
                         <div class="m-[3px] overflow-x-auto">
                             <table class="saas-table">
@@ -213,7 +221,7 @@
                     </div>
                 @endif
                 @if($canViewTickets)
-                    <a href="{{ route('tenant.tickets.index') }}" class="bg-white rounded-lg border border-slate-200 shadow-xs p-3 hover:border-amber-300 transition">
+                    <a href="{{ $ticketsDashUrl }}" class="bg-white rounded-lg border border-slate-200 shadow-xs p-3 hover:border-amber-300 transition">
                         <div class="flex items-center justify-between mb-2">
                             <h2 class="text-xs font-bold text-slate-800">{{ __('Support Queue') }}</h2>
                             <i class="fas fa-headset text-amber-600 text-xs"></i>

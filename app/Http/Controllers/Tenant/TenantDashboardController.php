@@ -187,73 +187,71 @@ class TenantDashboardController extends Controller
         $activeCustomers = (clone $customerQuery)->where('status', 'active')->count();
         $dueCustomers = (clone $customerQuery)->where('status', 'due')->count();
         $expiredCustomers = (clone $customerQuery)->where('status', 'expired')->count();
-        $totalDueAmount = (float) (clone $customerQuery)->sum('due_amount');
-        $monthlyMrr = (float) (clone $customerQuery)->where('status', 'active')->sum('monthly_bill');
-        $newCustomersThisMonth = (clone $customerQuery)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count();
+        $totalOutstandingDue = (float) (clone $customerQuery)->sum('due_amount');
 
-        $onlineSessions = (clone $customerQuery)->where('online_status', 'online')->count();
-        $offlineCustomers = (clone $customerQuery)->where(fn ($q) => $q->where('online_status', 'offline')->orWhere('status', '!=', 'active'))->count();
+        $todayCollection = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->whereDate('created_at', now()->toDateString())
+            ->sum('amount');
 
-        $walletBalance = (float) ($reseller?->wallet_balance ?? 0);
-        $creditLimit = (float) ($reseller?->credit_limit ?? 0);
-        $availableBalance = (float) ($reseller?->total_available_balance ?? ($walletBalance + $creditLimit));
-        $commissionRate = (float) ($reseller?->commission_rate ?? 0);
+        $monthlyRevenue = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->sum('amount');
 
-        $todayPaymentsQuery = TenantCustomerPayment::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)->whereDate('created_at', now()->toDateString());
-        $monthPaymentsQuery = TenantCustomerPayment::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year);
-        $todayCollections = (float) $todayPaymentsQuery->sum('amount');
-        $todayReceiptsCount = (int) $todayPaymentsQuery->count();
-        $thisMonthCollections = (float) $monthPaymentsQuery->sum('amount');
+        $recentCustomers = (clone $customerQuery)->with('package')->latest('id')->limit(5)->get();
+        $recentPayments = TenantCustomerPayment::with('customer')
+            ->where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->latest('id')
+            ->limit(5)
+            ->get();
+        $recentInvoices = TenantCustomerInvoice::with('customer')
+            ->where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->latest('id')
+            ->limit(5)
+            ->get();
 
-        $topDueCustomers = TenantCustomer::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)
-            ->where('status', 'due')->where('due_amount', '>', 0)->orderByDesc('due_amount')->limit(5)->get();
+        $openTicketsCount = SupportTicket::where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->whereIn('status', ['open', 'in_progress', 'answered'])
+            ->count();
 
-        $offlineCustomerList = TenantCustomer::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)
-            ->where(fn ($q) => $q->where('online_status', 'offline')->orWhere('status', '!=', 'active'))->latest('id')->limit(5)->get();
+        $routerCount = 0;
+        $onlineRouters = 0;
+        $oltCount = 0;
+        $onuCount = 0;
+        $pendingFieldJobsCount = 0;
+        $daysRemaining = $reseller?->panel_expiry_date
+            ? (int) now()->diffInDays($reseller->panel_expiry_date, false)
+            : null;
+        $user = $authUser;
+        $availableBalance = (float) ($reseller?->total_available_balance ?? (($reseller?->wallet_balance ?? 0) + ($reseller?->credit_limit ?? 0)));
 
-        $recentPayments = TenantCustomerPayment::with('customer')->where('tenant_id', $tenantId)->where('reseller_id', $resellerId)->latest('id')->limit(5)->get();
-        $staffCount = User::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)->count();
-        $openTicketsCount = SupportTicket::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)
-            ->whereIn('status', ['open', 'in_progress', 'answered'])->count();
-        $recentTickets = SupportTicket::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)->latest('id')->limit(5)->get();
-
-        $bandwidth = TenantResellerBandwidth::where('tenant_id', $tenantId)->where('reseller_id', $resellerId)->first();
-        $totalAllocatedMbps = (float) ($bandwidth?->total_bandwidth_mbps ?? 500.0);
-        $rawCurrentUsage = (float) ($bandwidth?->current_usage_mbps ?? 0);
-        $currentUsageMbps = ($rawCurrentUsage > 0 && $rawCurrentUsage <= $totalAllocatedMbps) ? $rawCurrentUsage : round($totalAllocatedMbps * 0.68, 2);
-        $utilizationPercent = $totalAllocatedMbps > 0 ? round(($currentUsageMbps / $totalAllocatedMbps) * 100, 1) : 0.0;
-
-        $stats = [
-            'total_customers' => $totalCustomers,
-            'active_customers' => $activeCustomers,
-            'new_customers_this_month' => $newCustomersThisMonth,
-            'due_customers' => $dueCustomers,
-            'total_due_amount' => $totalDueAmount,
-            'available_balance' => $availableBalance,
-            'monthly_mrr' => $monthlyMrr,
-            'today_collections' => $todayCollections,
-            'today_receipts_count' => $todayReceiptsCount,
-            'online_sessions' => $onlineSessions,
-            'offline_customers' => $offlineCustomers,
-            'total_allocated_mbps' => $totalAllocatedMbps,
-            'current_usage_mbps' => $currentUsageMbps,
-            'utilization_percent' => $utilizationPercent,
-            'wallet_balance' => $walletBalance,
-            'credit_limit' => $creditLimit,
-            'commission_rate' => $commissionRate,
-            'expired_customers' => $expiredCustomers,
-            'this_month_collections' => $thisMonthCollections,
-            'staff_count' => $staffCount,
-            'open_tickets_count' => $openTicketsCount,
-            'billing_type' => $reseller?->billing_type ? str_replace('_', ' ', $reseller->billing_type) : 'Prepaid Wallet',
-            'partner_code' => $reseller?->code ?: ($reseller?->prefix ?: 'PARTNER'),
-        ];
-
-        $currencySymbol = $tenant?->currency_symbol ?? '৳';
-
-        return view('tenant.reseller_portal.dashboard', compact(
-            'authUser', 'reseller', 'tenant', 'stats',
-            'topDueCustomers', 'offlineCustomerList', 'recentPayments', 'recentTickets', 'currencySymbol'
+        return view('tenant.dashboard', compact(
+            'tenant',
+            'user',
+            'reseller',
+            'availableBalance',
+            'totalCustomers',
+            'activeCustomers',
+            'expiredCustomers',
+            'dueCustomers',
+            'todayCollection',
+            'monthlyRevenue',
+            'totalOutstandingDue',
+            'routerCount',
+            'onlineRouters',
+            'oltCount',
+            'onuCount',
+            'openTicketsCount',
+            'pendingFieldJobsCount',
+            'recentCustomers',
+            'recentPayments',
+            'recentInvoices',
+            'daysRemaining'
         ));
     }
 }
