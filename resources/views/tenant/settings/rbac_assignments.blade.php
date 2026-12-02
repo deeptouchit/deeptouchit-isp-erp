@@ -190,6 +190,9 @@
               class="space-y-3">
             @csrf
             @method('PUT')
+            <template x-for="perm in Array.from(new Set(selected))" :key="perm">
+                <input type="hidden" name="permissions[]" :value="perm">
+            </template>
 
             <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden flex flex-col md:flex-row">
 
@@ -320,7 +323,6 @@
                                                 <div class="text-[11px] text-slate-600 mt-0.5">{{ __($perm->description ?? '') }}</div>
                                             </div>
                                             <input type="checkbox"
-                                                   name="permissions[]"
                                                    value="{{ $permName }}"
                                                    x-model="selected"
                                                    @disabled($isLockedAdmin)

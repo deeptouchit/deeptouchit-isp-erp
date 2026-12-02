@@ -495,7 +495,7 @@ class TenantRbacController extends Controller
                         is_array($menuGroup['permissions'] ?? null) ? $menuGroup['permissions'] : [],
                         is_array($menuGroup['matrix_permissions'] ?? null) ? $menuGroup['matrix_permissions'] : []
                     ),
-                    fn ($p) => $permLookup->has($p) && ! isset($mappedKeys[$p])
+                    fn ($p) => $permLookup->has($p)
                 )));
 
                 if (! empty($topPerms)) {
@@ -518,7 +518,6 @@ class TenantRbacController extends Controller
             }
 
             $items = [];
-            $groupExplicitPerms = [];
 
             foreach ($menuGroup['children'] as $child) {
                 $childPerms = [];
@@ -533,7 +532,7 @@ class TenantRbacController extends Controller
                 }
                 $childPerms = array_values(array_unique(array_filter(
                     $childPerms,
-                    fn ($p) => $permLookup->has($p) && ! isset($mappedKeys[$p])
+                    fn ($p) => $permLookup->has($p)
                 )));
 
                 if (empty($childPerms)) {
@@ -542,49 +541,11 @@ class TenantRbacController extends Controller
 
                 foreach ($childPerms as $p) {
                     $mappedKeys[$p] = true;
-                    $groupExplicitPerms[$p] = true;
                 }
 
                 $items[] = [
                     'label' => $child['title'],
                     'permissions' => $childPerms,
-                ];
-            }
-
-            // Include granular action permissions sharing prefixes from this menu group (e.g. network.create/edit/delete/reboot)
-            $prefixes = [];
-            $parentPerms = $menuGroup['permissions'] ?? [];
-            foreach (array_merge(array_keys($groupExplicitPerms), $parentPerms) as $pk) {
-                $pref = strstr((string) $pk, '.', true);
-                if ($pref) {
-                    $prefixes[$pref] = true;
-                }
-            }
-
-            $extraGroupPerms = [];
-            foreach ($allKeys as $k) {
-                if (isset($mappedKeys[$k])) {
-                    continue;
-                }
-                $kPref = strstr($k, '.', true);
-                if ($kPref && isset($prefixes[$kPref])) {
-                    if (in_array($k, ['settings.rbac', 'settings.permissions_view', 'settings.permissions_manage', 'settings.roles_view', 'settings.roles_manage', 'settings.assignments_manage', 'settings.audit_logs', 'settings.audit_manage'], true)
-                        && ($menuGroup['title'] ?? '') !== 'User & Access Control') {
-                        continue;
-                    }
-                    if (in_array($kPref, ['billing', 'resellers'], true)
-                        && in_array($menuGroup['title'] ?? '', ['Settings & Admin', 'Customers & CRM', 'Reseller Partners', 'Wholesale Bandwidth'], true)) {
-                        continue;
-                    }
-                    $extraGroupPerms[] = $k;
-                    $mappedKeys[$k] = true;
-                }
-            }
-
-            if (! empty($extraGroupPerms)) {
-                $items[] = [
-                    'label' => ($menuGroup['title'] ?? 'Module').' — Actions & Operations',
-                    'permissions' => $extraGroupPerms,
                 ];
             }
 
