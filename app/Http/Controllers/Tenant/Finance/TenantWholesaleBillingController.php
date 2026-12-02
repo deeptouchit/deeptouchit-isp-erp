@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\Tenant;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerBandwidth;
@@ -22,22 +23,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantWholesaleBillingController extends Controller
 {
-    /**
-     * Get active tenant
-     */
-    protected function getTenant(): Tenant
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = Tenant::first();
-        }
-
-        return $tenant ?? abort(404, __('No active tenant found.'));
-    }
+    use ResolvesActiveTenant;
 
     /**
      * Display listing of Reseller Wholesale Invoices & Billing

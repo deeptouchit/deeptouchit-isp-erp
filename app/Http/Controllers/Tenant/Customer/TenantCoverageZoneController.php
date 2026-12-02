@@ -30,11 +30,8 @@ class TenantCoverageZoneController extends Controller
         if (!$tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
-        if (!$tenant) {
-            $tenant = Tenant::first();
-        }
 
-        return $tenant ?? abort(404, __('No active tenant found.'));
+        return $tenant ?? abort($user?->tenant_id ? 404 : 403, __('No active tenant found.'));
     }
 
     protected function indexRoute(): string

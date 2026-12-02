@@ -1,0 +1,328 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Tenant;
+use App\Models\TenantReseller;
+use App\Models\TenantRole;
+use App\Models\User;
+use App\Services\SidebarMenuService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class RbacSecurityAndAccessControlTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createTenant(string $slug = 'rbac-isp'): Tenant
+    {
+        return Tenant::create([
+            'name' => ucfirst($slug),
+            'company_name' => ucfirst($slug) . ' Ltd',
+            'slug' => $slug,
+            'status' => 'active',
+        ]);
+    }
+
+    private function createUser(Tenant $tenant, string $role, array $overrides = []): User
+    {
+        return User::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'role' => $role,
+            'is_staff' => true,
+            'status' => 'active',
+        ], $overrides));
+    }
+
+    private function createCustomRole(Tenant $tenant, string $name, array $permissions): TenantRole
+    {
+        return TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => $name,
+            'display_name' => ucwords(str_replace('_', ' ', $name)),
+            'color' => 'cyan',
+            'icon' => 'fa-shield-halved',
+            'is_system' => false,
+            'status' => 'active',
+            'permissions' => $permissions,
+        ]);
+    }
+
+    public function test_staff_view_user_cannot_mutate_or_manage_staff_accounts(): void
+    {
+        $tenant = $this->createTenant('staff-perm-isp');
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+        $this->createCustomRole($tenant, 'hr_viewer', ['staff.view']);
+
+        $viewer = $this->createUser($tenant, 'hr_viewer');
+        $target = $this->createUser($tenant, 'isp_support', ['email' => 'target@staff.test']);
+
+        $this->actingAs($viewer)->get(route('tenant.staff.index'))->assertOk();
+        $this->actingAs($viewer)->getJson(route('tenant.staff.show', $target->id))->assertOk();
+
+        $this->actingAs($viewer)->postJson(route('tenant.staff.store'), [
+            'name' => 'Unauthorized Staff',
+            'email' => 'unauth@staff.test',
+            'role' => 'isp_support',
+            'password' => 'StrongPass123',
+        ])->assertForbidden();
+
+        $this->actingAs($viewer)->putJson(route('tenant.staff.update', $target->id), [
+            'name' => 'Hacked Name',
+            'email' => $target->email,
+            'role' => 'isp_admin',
+        ])->assertForbidden();
+
+        $this->actingAs($viewer)->postJson(route('tenant.staff.toggle-status', $target->id))->assertForbidden();
+        $this->actingAs($viewer)->postJson(route('tenant.staff.reset-password', $target->id), [
+            'password' => 'NewPass1234',
+        ])->assertForbidden();
+        $this->actingAs($viewer)->deleteJson(route('tenant.staff.destroy', $target->id))->assertForbidden();
+        $this->actingAs($viewer)->getJson(route('tenant.staff.attendance'))->assertForbidden();
+    }
+
+    public function test_staff_attendance_permission_works_independently_of_staff_view(): void
+    {
+        $tenant = $this->createTenant('attendance-only');
+        $this->createCustomRole($tenant, 'shift_marker', ['staff.attendance']);
+        $user = $this->createUser($tenant, 'shift_marker');
+
+        $this->actingAs($user)->get(route('tenant.staff.attendance'))->assertOk();
+        $this->actingAs($user)->getJson(route('tenant.staff.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('tenant.staff.index'))->assertRedirect(route('tenant.dashboard'));
+    }
+
+    public function test_staff_and_user_endpoints_validate_role_whitelist_reseller_scope_and_privilege_escalation(): void
+    {
+        $tenantA = $this->createTenant('tenant-a');
+        $tenantB = $this->createTenant('tenant-b');
+        TenantRole::ensureDefaultRolesForTenant($tenantA->id);
+
+        $resellerB = TenantReseller::create([
+            'tenant_id' => $tenantB->id,
+            'name' => 'Other Tenant Reseller',
+            'code' => 'RES-B1',
+            'status' => 'active',
+        ]);
+
+        // Manager with staff.create + settings.rbac (NOT isp_admin/owner)
+        $this->createCustomRole($tenantA, 'delegated_manager', [
+            'staff.view', 'staff.create', 'staff.edit', 'staff.delete', 'settings.rbac',
+        ]);
+        $manager = $this->createUser($tenantA, 'delegated_manager');
+        $adminA = $this->createUser($tenantA, 'isp_admin', ['email' => 'admina@tenant-a.test']);
+
+        // 1. Unknown/arbitrary role fails validation
+        $this->actingAs($manager)->post(route('tenant.staff.store'), [
+            'name' => 'Bad Role Staff',
+            'email' => 'badrole@tenant-a.test',
+            'role' => 'non_existent_role',
+            'password' => 'ValidPass123',
+        ])->assertSessionHasErrors('role');
+
+        $this->actingAs($manager)->post(route('tenant.users.store'), [
+            'name' => 'Bad Role User',
+            'email' => 'baduser@tenant-a.test',
+            'role' => 'non_existent_role',
+            'status' => 'active',
+            'password' => 'ValidPass123',
+        ])->assertSessionHasErrors('role');
+
+        // 2. Non-isp_admin cannot assign isp_admin or mutate isp_admin
+        $this->actingAs($manager)->postJson(route('tenant.staff.store'), [
+            'name' => 'Escalated Admin',
+            'email' => 'esc@tenant-a.test',
+            'role' => 'isp_admin',
+            'password' => 'ValidPass123',
+        ])->assertForbidden();
+
+        $this->actingAs($manager)->putJson(route('tenant.staff.update', $adminA->id), [
+            'name' => 'Tampered Admin',
+            'email' => $adminA->email,
+            'role' => 'isp_support',
+        ])->assertForbidden();
+
+        $this->actingAs($manager)->post(route('tenant.users.reset-password', $adminA->id), [
+            'new_password' => 'TamperedPass123',
+        ])->assertForbidden();
+
+        // 3. Cross-tenant reseller_id rejected
+        $this->actingAs($manager)->post(route('tenant.staff.store'), [
+            'name' => 'Cross Tenant Reseller Staff',
+            'email' => 'cross@tenant-a.test',
+            'role' => 'reseller_admin',
+            'reseller_id' => $resellerB->id,
+            'password' => 'ValidPass123',
+        ])->assertSessionHasErrors('reseller_id');
+
+        // 4. Role change & password reset rotate remember_token
+        $support = $this->createUser($tenantA, 'isp_support', [
+            'email' => 'support@tenant-a.test',
+            'remember_token' => 'initial-token-123',
+        ]);
+
+        $this->actingAs($manager)->put(route('tenant.users.update', $support->id), [
+            'name' => $support->name,
+            'email' => $support->email,
+            'role' => 'isp_noc',
+            'status' => 'active',
+        ])->assertRedirect();
+
+        $support->refresh();
+        $this->assertSame('isp_noc', $support->role);
+        $this->assertNotSame('initial-token-123', $support->remember_token);
+    }
+
+    public function test_settings_modules_enforce_strict_per_module_permissions_without_or_leak(): void
+    {
+        $tenant = $this->createTenant('strict-settings');
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+        $this->createCustomRole($tenant, 'profile_editor', ['settings.profile']);
+        $user = $this->createUser($tenant, 'profile_editor');
+
+        $this->actingAs($user)->get(route('tenant.settings.profile'))->assertOk();
+        $this->actingAs($user)->getJson(route('tenant.settings.rbac'))->assertForbidden();
+        $this->actingAs($user)->getJson(route('tenant.settings.permissions'))->assertForbidden();
+        $this->actingAs($user)->getJson(route('tenant.settings.rbac.assignments'))->assertForbidden();
+        $this->actingAs($user)->getJson(route('tenant.settings.backup'))->assertForbidden();
+        $this->actingAs($user)->getJson(route('tenant.settings.audit-logs'))->assertForbidden();
+        $this->actingAs($user)->getJson(route('tenant.users.index'))->assertForbidden();
+    }
+
+    public function test_revoked_permissions_take_immediate_effect_for_collector_and_technician_and_noc_aliases(): void
+    {
+        app()->setLocale('en');
+        $tenant = $this->createTenant('revoked-perms');
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+
+        // Revoke everything from isp_collector and isp_technician
+        TenantRole::where('tenant_id', $tenant->id)
+            ->whereIn('name', ['isp_collector', 'isp_technician'])
+            ->get()
+            ->each(fn (TenantRole $r) => $r->update(['permissions' => []]));
+
+        $collector = $this->createUser($tenant, 'isp_collector');
+        $technician = $this->createUser($tenant, 'isp_technician');
+        $noc = $this->createUser($tenant, 'isp_noc');
+
+        $this->assertFalse($collector->hasPermission('customers.view'));
+        $this->assertFalse($collector->hasPermission('billing.collect'));
+        $this->assertFalse($technician->hasPermission('network.routers'));
+        $this->assertTrue($noc->hasPermission('network.routers'));
+        $this->assertSame('NOC & Network Engineer', $noc->role_badge['label']);
+
+        $this->actingAs($collector)->getJson(route('tenant.collector.due-customers'))->assertForbidden();
+        $this->actingAs($technician)->getJson(route('tenant.network.mikrotik'))->assertForbidden();
+    }
+
+    public function test_unified_sidebar_menu_renders_strictly_by_permissions_for_non_reseller_roles(): void
+    {
+        $tenant = $this->createTenant('sidebar-rbac');
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+
+        // Collector given customers.view + settings.profile should see Customers & Company Profile, NOT Billing/Staff
+        TenantRole::where('tenant_id', $tenant->id)
+            ->where('name', 'isp_collector')
+            ->firstOrFail()
+            ->update(['permissions' => ['customers.view', 'settings.profile']]);
+
+        $collector = $this->createUser($tenant, 'isp_collector');
+        $menus = SidebarMenuService::resolveForUser($collector);
+        $titles = collect($menus)->pluck('title')->all();
+
+        $this->assertContains('Dashboard', $titles);
+        $this->assertContains('Customers & CRM', $titles);
+        $this->assertContains('Settings & Admin', $titles);
+        $this->assertNotContains('Billing & Payment', $titles);
+        $this->assertNotContains('Staff & HRM', $titles);
+
+        $settingsMenu = collect($menus)->firstWhere('title', 'Settings & Admin');
+        $settingsChildren = collect($settingsMenu['children'])->pluck('title')->all();
+        $this->assertSame(['Company Profile'], $settingsChildren);
+
+        // Revoking billing.invoices from isp_manager hides My Subscription even though it is isp_manager
+        $managerRole = TenantRole::where('tenant_id', $tenant->id)->where('name', 'isp_manager')->firstOrFail();
+        $managerRole->update(['permissions' => ['customers.view']]);
+        $manager = $this->createUser($tenant, 'isp_manager');
+        $managerTitles = collect(SidebarMenuService::resolveForUser($manager))->pluck('title')->all();
+        $this->assertNotContains('My Subscription', $managerTitles);
+        $this->assertNotContains('Staff & HRM', $managerTitles);
+    }
+
+    public function test_four_separated_access_control_pages_work_end_to_end(): void
+    {
+        app()->setLocale('en');
+        $tenant = $this->createTenant('four-pages');
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+        $admin = $this->createUser($tenant, 'isp_admin');
+
+        // 1. Permissions Catalog page (filterable + full list)
+        $this->actingAs($admin)
+            ->get(route('tenant.settings.permissions', ['per_page' => 100]))
+            ->assertOk()
+            ->assertSee('staff.view')
+            ->assertSee('settings.rbac');
+
+        // 2. Roles page
+        $this->actingAs($admin)
+            ->get(route('tenant.settings.rbac'))
+            ->assertOk()
+            ->assertSee('ISP Operations Manager')
+            ->assertSee('NOC & Field Technician');
+
+        // Create custom role rejects invalid permission key
+        $this->actingAs($admin)
+            ->post(route('tenant.settings.rbac.store'), [
+                'display_name' => 'Custom Auditor',
+                'color' => 'cyan',
+                'status' => 'active',
+                'permissions' => ['invalid.permission.key'],
+            ])
+            ->assertSessionHasErrors('permissions.0');
+
+        // 3. Role-Permission Assignment page & PUT update
+        $managerRole = TenantRole::where('tenant_id', $tenant->id)->where('name', 'isp_manager')->firstOrFail();
+        $adminRole = TenantRole::where('tenant_id', $tenant->id)->where('name', 'isp_admin')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('tenant.settings.rbac.assignments', ['role_id' => $managerRole->id]))
+            ->assertOk()
+            ->assertSee('Role–Permission Assignment');
+
+        $this->actingAs($admin)
+            ->put(route('tenant.settings.rbac.assignments.update', $managerRole->id), [
+                'permissions' => ['customers.view', 'staff.view'],
+            ])
+            ->assertRedirect(route('tenant.settings.rbac.assignments', ['role_id' => $managerRole->id]));
+
+        $this->assertEqualsCanonicalizing(['customers.view', 'staff.view'], $managerRole->fresh()->permissions);
+
+        // isp_admin cannot have permissions restricted
+        $this->actingAs($admin)
+            ->putJson(route('tenant.settings.rbac.assignments.update', $adminRole->id), [
+                'permissions' => ['customers.view'],
+            ])
+            ->assertForbidden();
+
+        // 4. Users page + create + password reset check
+        $this->actingAs($admin)
+            ->get(route('tenant.users.index'))
+            ->assertOk()
+            ->assertSee($admin->email);
+
+        $this->actingAs($admin)
+            ->post(route('tenant.users.store'), [
+                'name' => 'NOC User',
+                'email' => 'noc@fourpages.test',
+                'role' => 'isp_noc',
+                'status' => 'active',
+                'password' => 'StrongPass#123',
+            ])
+            ->assertRedirect();
+
+        $created = User::where('email', 'noc@fourpages.test')->firstOrFail();
+        $this->assertTrue(Hash::check('StrongPass#123', $created->password));
+        $this->assertSame('isp_noc', $created->role);
+    }
+}

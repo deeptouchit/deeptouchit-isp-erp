@@ -15,9 +15,13 @@
             <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-shield-halved"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('RBAC & Permissions') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Roles') }}</h1>
         </div>
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ route('tenant.settings.rbac.assignments') }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-list-check text-slate-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Assign Permissions') }}</span>
+            </a>
             <a href="{{ route('tenant.settings.rbac.print') }}" target="_blank" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Print Matrix') }}</span>
@@ -118,13 +122,22 @@
     <x-owner.filter-toolbar
         :action="route('tenant.settings.rbac')"
         :reset-url="route('tenant.settings.rbac')"
-        :search-placeholder="__('Search role title, key or description...')"
-        :per-page="$perPage"
-        :per-page-options="[10, 20, 50, 100]"
-        :more-open="$isMoreOpen"
+        form-id="rbac-filter-form"
+        :search-value="$search ?? ''"
+        :show-more-open="$isMoreOpen"
         :active-more-count="$activeMoreCount"
     >
         <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-xs text-slate-400">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search roles') }}" placeholder="{{ __('Search role title, key or description...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 cursor-pointer" title="{{ __('Clear search') }}">
+                    <i class="fas fa-xmark text-xs"></i>
+                </button>
+            </div>
+
             <select name="type" aria-label="{{ __('Classification') }}" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <option value="all" {{ $typeFilter === 'all' || !$typeFilter ? 'selected' : '' }}>{{ __('All Classifications') }}</option>
                 <option value="system" {{ $typeFilter === 'system' ? 'selected' : '' }}>{{ __('System Presets (Built-in)') }}</option>
@@ -136,9 +149,15 @@
                 <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>{{ __('Active Only') }}</option>
                 <option value="disabled" {{ $statusFilter === 'disabled' ? 'selected' : '' }}>{{ __('Disabled Only') }}</option>
             </select>
+
+            <select name="per_page" aria-label="{{ __('Per Page') }}" class="w-full md:w-28 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                @foreach([10, 20, 50, 100] as $opt)
+                    <option value="{{ $opt }}" {{ (int) $perPage === $opt ? 'selected' : '' }}>{{ $opt }} / {{ __('page') }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
 
-        <x-slot:more>
+        <x-slot:secondary>
             <div class="w-full sm:w-64">
                 <select name="scope" aria-label="{{ __('Capability Scope') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <option value="all" {{ $scopeFilter === 'all' || !$scopeFilter ? 'selected' : '' }}>{{ __('All Capability Scopes') }}</option>
@@ -149,7 +168,7 @@
                     <option value="settings" {{ $scopeFilter === 'settings' ? 'selected' : '' }}>{{ __('System Administration Modules') }}</option>
                 </select>
             </div>
-        </x-slot:more>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System) --}}
@@ -288,6 +307,10 @@
         
         {{-- Group 1: Edit & Matrix --}}
         <div class="py-1">
+            <a :href="activeMenu ? (`{{ route('tenant.settings.rbac.assignments') }}?role_id=${activeMenu.id}`) : '#'" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+                <i class="fas fa-list-check text-indigo-600 w-3.5"></i>
+                <span>{{ __('Assign Permissions') }}</span>
+            </a>
             <a :href="activeMenu ? `/admin/settings/rbac/${activeMenu.id}/edit` : '#'" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-pen-to-square text-cyan-600 w-3.5"></i>
                 <span>{{ __('Edit Role & Permissions') }}</span>

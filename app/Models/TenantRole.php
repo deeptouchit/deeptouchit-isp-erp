@@ -20,6 +20,46 @@ class TenantRole extends Model
     ];
 
     /**
+     * Request-scoped cache for active tenant role permissions.
+     * Cleared automatically whenever any TenantRole record is saved or deleted.
+     */
+    protected static array $activePermissionCache = [];
+
+    protected static function booted(): void
+    {
+        static::saved(function (TenantRole $role): void {
+            unset(static::$activePermissionCache["{$role->tenant_id}:{$role->name}"]);
+        });
+
+        static::deleted(function (TenantRole $role): void {
+            unset(static::$activePermissionCache["{$role->tenant_id}:{$role->name}"]);
+        });
+    }
+
+    public static function clearPermissionCache(): void
+    {
+        static::$activePermissionCache = [];
+    }
+
+    /**
+     * Resolve active permission keys strictly from the tenant_roles table.
+     */
+    public static function getActivePermissionsFor(int $tenantId, string $roleName): array
+    {
+        $cacheKey = "{$tenantId}:{$roleName}";
+        if (!array_key_exists($cacheKey, static::$activePermissionCache)) {
+            $role = static::where('tenant_id', $tenantId)
+                ->where('name', $roleName)
+                ->where('status', 'active')
+                ->first();
+
+            static::$activePermissionCache[$cacheKey] = is_array($role?->permissions) ? $role->permissions : [];
+        }
+
+        return static::$activePermissionCache[$cacheKey];
+    }
+
+    /**
      * Tenant Relationship
      */
     public function tenant(): BelongsTo
@@ -145,6 +185,10 @@ class TenantRole extends Model
                     'resellers.create' => 'Onboard New Sub-ISP Franchise Partner',
                     'resellers.edit' => 'Configure Bandwidth Quotas & Reseller Pricing',
                     'resellers.wallet' => 'Top-up / Adjust Reseller Prepaid Wallet Balance',
+                    'resellers.portal' => 'Provision & Reset Reseller Portal Accounts',
+                    'resellers.billing' => 'Manage Reseller Subscription & Wholesale Billing',
+                    'resellers.bandwidth' => 'Manage Reseller Bandwidth Allocations & Plans',
+                    'resellers.delete' => 'Archive or Delete Reseller Partner Records',
                 ],
             ],
             'Staff & Operations' => [
@@ -152,6 +196,10 @@ class TenantRole extends Model
                 'color' => 'blue',
                 'permissions' => [
                     'staff.view' => 'View ISP staff, attendance, activity logs and commissions',
+                    'staff.create' => 'Create and onboard new ISP or reseller staff accounts',
+                    'staff.edit' => 'Edit staff profiles, designations, roles, status and passwords',
+                    'staff.delete' => 'Delete ISP or reseller staff accounts',
+                    'staff.attendance' => 'Mark daily attendance, punch shifts and export attendance logs',
                 ],
             ],
             'Helpdesk & Field Operations' => [
@@ -183,11 +231,178 @@ class TenantRole extends Model
                     'settings.profile' => 'ISP Corporate Profile & Official Branding',
                     'settings.sms_gateway' => 'SMS / WhatsApp Gateway & Alert Templates',
                     'settings.automation' => 'Auto-Cut Rules, Auto-Billing & Cron Engine',
-                    'settings.rbac' => 'Role-Based Access Control & Permission Matrix',
+                    'settings.rbac' => 'Permissions, Roles, Role-Permission Assignments & User Accounts',
                     'settings.backup' => 'Automated Database Snapshot & Cloud Backup',
                     'settings.audit_logs' => 'Full Administrative Activity & Audit Trail',
                 ],
             ],
         ];
+    }
+
+    /**
+     * Return all valid permission keys defined in the catalog.
+     */
+    public static function allPermissionKeys(): array
+    {
+        $keys = [];
+        foreach (static::getPermissionCatalog() as $group) {
+            foreach (array_keys($group['permissions']) as $key) {
+                $keys[] = $key;
+            }
+        }
+        return $keys;
+    }
+
+    /**
+     * Return flattened permission catalog entries for the Permissions Directory page.
+     */
+    public static function permissionMetadata(): array
+    {
+        $items = [];
+        foreach (static::getPermissionCatalog() as $module => $group) {
+            foreach ($group['permissions'] as $key => $description) {
+                $items[] = [
+                    'key' => $key,
+                    'module' => $module,
+                    'scope' => strstr($key, '.', true) ?: $key,
+                    'description' => $description,
+                    'icon' => $group['icon'] ?? 'fa-key',
+                    'color' => $group['color'] ?? 'slate',
+                ];
+            }
+        }
+        return $items;
+    }
+
+    /**
+     * Ensure standard ISP default roles exist for a given tenant.
+     */
+    public static function ensureDefaultRolesForTenant(int $tenantId): void
+    {
+        if (static::where('tenant_id', $tenantId)->count() > 0) {
+            return;
+        }
+
+        $defaults = [
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'isp_admin',
+                'display_name' => 'ISP Super Admin',
+                'description' => 'Unrestricted full administrative access to all subscriber management, MikroTik/RADIUS network, billing, reports, and security settings.',
+                'color' => 'purple',
+                'icon' => 'fa-shield-halved',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => static::allPermissionKeys(),
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'isp_manager',
+                'display_name' => 'ISP Operations Manager',
+                'description' => 'Comprehensive operational management covering subscriber accounts, packages, customer billing, support tickets, and field technician dispatch.',
+                'color' => 'blue',
+                'icon' => 'fa-user-tie',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.export',
+                    'staff.view', 'staff.attendance',
+                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'billing.wholesale', 'billing.expenses', 'billing.ledger',
+                    'resellers.view', 'resellers.create', 'resellers.edit', 'resellers.wallet', 'resellers.billing', 'resellers.bandwidth',
+                    'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
+                    'reports.revenue', 'reports.collection', 'reports.inventory',
+                ],
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'isp_noc',
+                'display_name' => 'NOC & Network Engineer',
+                'description' => 'Dedicated network engineering role for MikroTik routers, FreeRADIUS auth, OLT/ONU provisioning, IP pool routing, and MRTG telemetry.',
+                'color' => 'indigo',
+                'icon' => 'fa-network-wired',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'customers.status_toggle',
+                    'network.routers', 'network.radius', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.disconnect_user',
+                    'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
+                    'reports.mrtg', 'reports.inventory', 'reports.btrc',
+                ],
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'isp_technician',
+                'display_name' => 'NOC & Field Technician',
+                'description' => 'Field and NOC technician role for OLT/ONU diagnostics, fiber installations, IP pools, and support tickets.',
+                'color' => 'indigo',
+                'icon' => 'fa-screwdriver-wrench',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'customers.status_toggle',
+                    'network.routers', 'network.radius', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.disconnect_user',
+                    'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
+                    'reports.mrtg', 'reports.inventory',
+                ],
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'isp_collector',
+                'display_name' => 'Billing & Cash Collector',
+                'description' => 'Field and counter billing collector role for searching subscribers, collecting bill payments, issuing POS/A4 money receipts, and daily cash closing.',
+                'color' => 'amber',
+                'icon' => 'fa-money-bill-wave',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'billing.invoices', 'billing.collect', 'billing.cash_handover', 'reports.collection',
+                ],
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'isp_support',
+                'display_name' => 'Customer Support & Helpdesk',
+                'description' => 'Front-desk customer service role for handling customer support inquiries, opening tickets, checking optical signal, and technician booking.',
+                'color' => 'cyan',
+                'icon' => 'fa-headset',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'network.olts_onus', 'support.tickets', 'support.field_jobs', 'support.installations', 'reports.inventory',
+                ],
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'isp_lineman',
+                'display_name' => 'Field Lineman & Fiber Splicer',
+                'description' => 'Field technician role for fiber drop cable pulling, core splicing, ONU optical power check, and executing assigned field work orders.',
+                'color' => 'emerald',
+                'icon' => 'fa-wrench',
+                'is_system' => false,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'network.olts_onus', 'support.field_jobs', 'support.installations',
+                ],
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'reseller_admin',
+                'display_name' => 'Sub-ISP Reseller Admin',
+                'description' => 'Partner sub-ISP role with dedicated wholesale account portal, sub-customer management, and bandwidth recharge controls.',
+                'color' => 'rose',
+                'icon' => 'fa-building-shield',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle',
+                    'billing.invoices', 'billing.collect', 'billing.wholesale',
+                    'support.tickets', 'support.escalations',
+                ],
+            ],
+        ];
+
+        foreach ($defaults as $roleData) {
+            static::create($roleData);
+        }
     }
 }

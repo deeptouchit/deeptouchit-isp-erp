@@ -410,6 +410,7 @@
                                 @endforeach
                             @else
                                 <option value="isp_manager">{{ __('ISP Manager (Operations & Team Lead)') }}</option>
+                                <option value="isp_noc">{{ __('NOC & Network Engineer') }}</option>
                                 <option value="isp_technician">{{ __('ISP Technician / NOC Field Engineer') }}</option>
                                 <option value="isp_collector">{{ __('ISP Bill Collector (Retail Billing)') }}</option>
                                 <option value="isp_admin">{{ __('ISP Administrator') }}</option>
@@ -474,8 +475,8 @@
                             <input type="password" 
                                    x-model="addForm.password" 
                                    required 
-                                   minlength="6"
-                                   placeholder="{{ __('Min 6 characters') }}" 
+                                   minlength="8"
+                                   placeholder="{{ __('Min 8 characters') }}"
                                    class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-hidden transition" />
                         </div>
                     </div>
@@ -555,6 +556,7 @@
                                 @endforeach
                             @else
                                 <option value="isp_manager">{{ __('ISP Manager (Operations & Team Lead)') }}</option>
+                                <option value="isp_noc">{{ __('NOC & Network Engineer') }}</option>
                                 <option value="isp_technician">{{ __('ISP NOC / Field Tech') }}</option>
                                 <option value="isp_collector">{{ __('ISP Bill Collector') }}</option>
                                 <option value="isp_admin">{{ __('ISP Administrator') }}</option>
@@ -833,8 +835,8 @@
                         <input type="password" 
                                x-model="newPassword" 
                                required 
-                               minlength="6"
-                               placeholder="{{ __('Minimum 6 characters') }}" 
+                               minlength="8"
+                               placeholder="{{ __('Minimum 8 characters') }}"
                                class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-hidden transition" />
                     </div>
                 </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Collector;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantCoverageZone;
@@ -24,6 +25,8 @@ use Illuminate\View\View;
 
 class TenantCollectorDashboardController extends Controller
 {
+    use ResolvesActiveTenant;
+
     protected function applyAssignedAreaScope(Builder $query, User $user, int $tenantId): Builder
     {
         $zones = TenantCoverageZone::where('tenant_id', $tenantId)
@@ -42,22 +45,6 @@ class TenantCollectorDashboardController extends Controller
                 $scope->orWhereIn('zone', $zoneNames);
             }
         });
-    }
-
-    /**
-     * Resolve active authenticated Tenant.
-     */
-    protected function getTenant()
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = Tenant::first();
-        }
-        return $tenant;
     }
 
     /**

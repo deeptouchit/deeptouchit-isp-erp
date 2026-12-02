@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
@@ -28,22 +29,7 @@ use Illuminate\View\View;
 
 class TenantCustomerInvoiceController extends Controller
 {
-    /**
-     * Get active tenant
-     */
-    protected function getTenant(): Tenant
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = Tenant::first();
-        }
-
-        return $tenant ?? abort(404, __('No active tenant found.'));
-    }
+    use ResolvesActiveTenant;
 
     /**
      * Display listing of Customer Invoices & Bills

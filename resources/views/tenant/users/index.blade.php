@@ -15,7 +15,7 @@
             <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-users-gear"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Users & Accounts') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Users') }}</h1>
         </div>
         <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <a href="{{ route('tenant.users.print') }}" target="_blank" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
@@ -118,13 +118,22 @@
     <x-owner.filter-toolbar
         :action="route('tenant.users.index')"
         :reset-url="route('tenant.users.index')"
-        :search-placeholder="__('Search by name, email, phone or staff ID...')"
-        :per-page="$perPage"
-        :per-page-options="[10, 20, 50, 100]"
-        :more-open="$isMoreOpen"
+        form-id="users-filter-form"
+        :search-value="$search ?? ''"
+        :show-more-open="$isMoreOpen"
         :active-more-count="$activeMoreCount"
     >
         <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-xs text-slate-400">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text" name="search" x-model="searchQuery" aria-label="{{ __('Search users') }}" placeholder="{{ __('Search by name, email, phone or staff ID...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-normal" />
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 cursor-pointer" title="{{ __('Clear search') }}">
+                    <i class="fas fa-xmark text-xs"></i>
+                </button>
+            </div>
+
             <select name="role" aria-label="{{ __('Role') }}" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <option value="all">{{ __('All Assigned Roles') }}</option>
                 @foreach($availableRoles as $role)
@@ -140,9 +149,15 @@
                 <option value="suspended" {{ $statusFilter === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
                 <option value="inactive" {{ $statusFilter === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
             </select>
+
+            <select name="per_page" aria-label="{{ __('Per Page') }}" class="w-full md:w-28 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                @foreach([10, 20, 50, 100] as $opt)
+                    <option value="{{ $opt }}" {{ (int) $perPage === $opt ? 'selected' : '' }}>{{ $opt }} / {{ __('page') }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
 
-        <x-slot:more>
+        <x-slot:secondary>
             <div class="w-full sm:w-56">
                 <select name="scope" aria-label="{{ __('Affiliation Scope') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <option value="all" {{ $scopeFilter === 'all' || !$scopeFilter ? 'selected' : '' }}>{{ __('All Affiliations') }}</option>
@@ -150,7 +165,7 @@
                     <option value="reseller" {{ $scopeFilter === 'reseller' ? 'selected' : '' }}>{{ __('Partner Sub-ISPs') }}</option>
                 </select>
             </div>
-        </x-slot:more>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System) --}}
@@ -369,7 +384,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Account Password') }} <span class="text-rose-500">*</span></label>
-                        <input type="password" name="password" required minlength="6" placeholder="{{ __('Min 6 characters') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <input type="password" name="password" required minlength="8" placeholder="{{ __('Min 8 characters') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Designation / Note') }}</label>
@@ -458,7 +473,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('New Password (Optional)') }}</label>
-                        <input type="password" name="password" minlength="6" placeholder="{{ __('Leave blank to keep current') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <input type="password" name="password" minlength="8" placeholder="{{ __('Leave blank to keep current') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Designation') }}</label>
@@ -567,7 +582,7 @@
                 @csrf
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('New Password') }} <span class="text-rose-500">*</span></label>
-                    <input type="password" name="new_password" required minlength="6" placeholder="{{ __('Enter new password') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <input type="password" name="new_password" required minlength="8" placeholder="{{ __('Min 8 characters') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 </div>
             </form>
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantCustomer;
@@ -26,24 +27,7 @@ use Illuminate\View\View;
 
 class TenantCustomerPaymentController extends Controller
 {
-    /**
-     * Resolve the active Tenant.
-     */
-    protected function getTenant(): Tenant
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = Tenant::first();
-        }
-        if (!$tenant) {
-            abort(404, __('ISP Tenant record not found.'));
-        }
-        return $tenant;
-    }
+    use ResolvesActiveTenant;
 
     /**
      * Process Customer Bill Payment / Advance Recharge.

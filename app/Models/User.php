@@ -131,7 +131,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Check if user has a specific permission
+     * Check if user has a specific permission strictly from their active TenantRole.
      */
     public function hasPermission(string $permission): bool
     {
@@ -143,22 +143,8 @@ class User extends Authenticatable
             return false;
         }
 
-        // Read current grants so permission revocation takes effect immediately,
-        // including in long-running workers and repeated requests in tests.
-        $role = TenantRole::where('tenant_id', $this->tenant_id)
-            ->where('name', $this->role)->where('status', 'active')->first();
-        $permissions = $role?->permissions ?? [];
-        if ($this->isCollector()) {
-            $permissions = array_merge($permissions, ['customers.view', 'billing.collect', 'billing.cash_handover', 'support.tickets']);
-        } elseif ($this->isTechnician()) {
-            $permissions = array_merge($permissions, [
-                'customers.view',
-                'network.olts_onus',
-                'support.tickets',
-                'support.field_jobs',
-                'support.installations',
-            ]);
-        }
+        $permissions = TenantRole::getActivePermissionsFor((int) $this->tenant_id, (string) $this->role);
+
         return in_array($permission, $permissions, true);
     }
 
@@ -206,6 +192,11 @@ class User extends Authenticatable
                 'label' => __('ISP Manager'),
                 'class' => 'bg-blue-50 text-blue-700 border-blue-200',
                 'icon' => 'fa-user-tie',
+            ],
+            'isp_noc' => [
+                'label' => __('NOC & Network Engineer'),
+                'class' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                'icon' => 'fa-network-wired',
             ],
             'isp_technician', 'technician' => [
                 'label' => __('NOC / Field Tech'),

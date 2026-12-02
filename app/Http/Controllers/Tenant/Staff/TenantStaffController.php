@@ -3,36 +3,71 @@
 namespace App\Http\Controllers\Tenant\Staff;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\TenantReseller;
+use App\Models\TenantRole;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TenantStaffController extends Controller
 {
-    /**
-     * Resolve active tenant safely.
-     */
-    protected function getTenant()
+    use ResolvesActiveTenant;
+
+    protected function authorizeStaffPermission(string $permission): void
     {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
+        if (!Auth::user()?->hasPermission($permission)) {
+            abort(403, __('Unauthorized action. Missing permission: :perm', ['perm' => $permission]));
         }
-        if (!$tenant) {
-            $tenant = \App\Models\Tenant::first();
+    }
+
+    protected function activeRoleNamesForTenant(int $tenantId): array
+    {
+        TenantRole::ensureDefaultRolesForTenant($tenantId);
+
+        return TenantRole::where('tenant_id', $tenantId)
+            ->where('status', 'active')
+            ->pluck('name')
+            ->all();
+    }
+
+    protected function ensureCanManagePrivilegedTarget(?User $targetUser = null, ?string $requestedRole = null): void
+    {
+        $actor = Auth::user();
+        $actorIsPrivileged = $actor && ($actor->isOwner() || $actor->isIspAdmin());
+
+        if ($targetUser && $targetUser->role === 'owner') {
+            abort(403, __('Tenant owner account cannot be modified here.'));
         }
-        if (!$tenant) {
-            abort(404, __('ISP Tenant record not found.'));
+
+        if ($requestedRole === 'owner') {
+            abort(403, __('The owner role cannot be assigned.'));
         }
-        return $tenant;
+
+        if (!$actorIsPrivileged) {
+            if (($targetUser && $targetUser->role === 'isp_admin') || $requestedRole === 'isp_admin') {
+                abort(403, __('Only an Owner or Super Admin can assign or manage Super Admin accounts.'));
+            }
+        }
+    }
+
+    protected function revokeUserSessions(User $user): void
+    {
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
     }
 
     /**
@@ -100,13 +135,14 @@ class TenantStaffController extends Controller
         $baseStaffQuery = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner');
         $totalEmployees = (clone $baseStaffQuery)->count();
         $managersCount = (clone $baseStaffQuery)->whereIn('role', ['isp_manager', 'isp_admin', 'manager', 'admin'])->count();
-        $techniciansCount = (clone $baseStaffQuery)->whereIn('role', ['isp_technician', 'technician', 'reseller_technician'])->count();
+        $techniciansCount = (clone $baseStaffQuery)->whereIn('role', ['isp_technician', 'isp_noc', 'technician', 'reseller_technician'])->count();
         $collectorsCount = (clone $baseStaffQuery)->whereIn('role', ['isp_collector', 'collector', 'reseller_collector'])->count();
         $ispStaffCount = (clone $baseStaffQuery)->whereNull('reseller_id')->count();
         $activeStaffCount = (clone $baseStaffQuery)->where('status', 'active')->count();
 
         // Available dynamic RBAC roles for assignment
-        $availableRoles = \App\Models\TenantRole::where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('is_system', 'desc')->get();
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+        $availableRoles = TenantRole::where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('is_system', 'desc')->get();
 
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($selectedResellerId) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
@@ -164,9 +200,17 @@ class TenantStaffController extends Controller
         if ($department === 'management') {
             $query->whereIn('role', ['isp_admin', 'isp_manager', 'admin', 'manager']);
         } elseif ($department === 'noc') {
-            $query->where('role', 'isp_technician')->where('designation', 'like', '%NOC%');
+            $query->where(function ($q) {
+                $q->where('role', 'isp_noc')
+                  ->orWhere(function ($q2) {
+                      $q2->where('role', 'isp_technician')->where('designation', 'like', '%NOC%');
+                  });
+            });
         } elseif ($department === 'field') {
-            $query->where('role', 'isp_technician')->where('designation', 'not like', '%NOC%');
+            $query->whereIn('role', ['isp_technician', 'isp_lineman'])
+                  ->where(function ($q) {
+                      $q->whereNull('designation')->orWhere('designation', 'not like', '%NOC%');
+                  });
         } elseif ($department === 'billing') {
             $query->whereIn('role', ['isp_collector', 'collector']);
         }
@@ -194,13 +238,19 @@ class TenantStaffController extends Controller
         $baseQuery = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->whereNull('reseller_id');
         $totalIspStaff = (clone $baseQuery)->count();
         $managersCount = (clone $baseQuery)->whereIn('role', ['isp_admin', 'isp_manager', 'admin', 'manager'])->count();
-        $nocCount = (clone $baseQuery)->where('role', 'isp_technician')->where('designation', 'like', '%NOC%')->count();
-        $fieldTechCount = (clone $baseQuery)->where('role', 'isp_technician')->count();
+        $nocCount = (clone $baseQuery)->where(function ($q) {
+            $q->where('role', 'isp_noc')
+              ->orWhere(function ($q2) {
+                  $q2->where('role', 'isp_technician')->where('designation', 'like', '%NOC%');
+              });
+        })->count();
+        $fieldTechCount = (clone $baseQuery)->whereIn('role', ['isp_technician', 'isp_noc'])->count();
         $collectorsCount = (clone $baseQuery)->whereIn('role', ['isp_collector', 'collector'])->count();
         $activeStaffCount = (clone $baseQuery)->where('status', 'active')->count();
 
         $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $availableRoles = \App\Models\TenantRole::where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('is_system', 'desc')->get();
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+        $availableRoles = TenantRole::where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('is_system', 'desc')->get();
 
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($shiftFilter) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
@@ -899,7 +949,11 @@ class TenantStaffController extends Controller
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        $this->authorizeStaffPermission('staff.create');
         $tenant = $this->getTenant();
+        $allowedRoles = $this->activeRoleNamesForTenant($tenant->id);
+
+        $this->ensureCanManagePrivilegedTarget(null, $request->input('role'));
 
         $validated = $request->validate([
             'name' => 'required|string|max:191',
@@ -911,13 +965,13 @@ class TenantStaffController extends Controller
             ],
             'phone' => 'nullable|string|max:50',
             'mobile' => 'nullable|string|max:50',
-            'role' => 'required|string|max:100',
-            'reseller_id' => 'nullable|exists:tenant_resellers,id',
+            'role' => ['required', 'string', 'max:100', Rule::in($allowedRoles)],
+            'reseller_id' => ['nullable', 'integer', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'designation' => 'nullable|string|max:100',
             'department_id' => 'nullable|integer',
             'shift' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:8|max:100',
         ]);
 
         // If reseller role, ensure reseller_id is present
@@ -1027,9 +1081,12 @@ class TenantStaffController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        $this->authorizeStaffPermission('staff.edit');
         $tenant = $this->getTenant();
+        $allowedRoles = $this->activeRoleNamesForTenant($tenant->id);
 
-        $user = User::where('tenant_id', $tenant->id)->findOrFail($id);
+        $user = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->findOrFail($id);
+        $this->ensureCanManagePrivilegedTarget($user, $request->input('role'));
 
         $validated = $request->validate([
             'name' => 'required|string|max:191',
@@ -1041,13 +1098,29 @@ class TenantStaffController extends Controller
             ],
             'phone' => 'nullable|string|max:50',
             'mobile' => 'nullable|string|max:50',
-            'role' => 'required|string|max:100',
-            'reseller_id' => 'nullable|exists:tenant_resellers,id',
+            'role' => ['required', 'string', 'max:100', Rule::in($allowedRoles)],
+            'reseller_id' => ['nullable', 'integer', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'designation' => 'nullable|string|max:100',
             'shift' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
-            'password' => 'nullable|string|min:6',
+            'password' => 'nullable|string|min:8|max:100',
         ]);
+
+        if ($user->role === 'isp_admin' && $validated['role'] !== 'isp_admin') {
+            $activeAdminCount = User::where('tenant_id', $tenant->id)
+                ->where('role', 'isp_admin')
+                ->where('status', 'active')
+                ->count();
+            if ($activeAdminCount <= 1) {
+                $msg = __('Cannot demote the sole active Super Admin account for this tenant.');
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : back()->with('error', $msg);
+            }
+        }
+
+        $roleChanged = $user->role !== $validated['role'];
+        $passwordChanged = !empty($validated['password']);
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
@@ -1059,11 +1132,15 @@ class TenantStaffController extends Controller
         $user->shift = $validated['shift'] ?? $user->shift;
         $user->address = $validated['address'] ?? $user->address;
 
-        if (!empty($validated['password'])) {
+        if ($passwordChanged) {
             $user->password = Hash::make($validated['password']);
         }
 
         $user->save();
+
+        if ($roleChanged || $passwordChanged) {
+            $this->revokeUserSessions($user);
+        }
 
         $msg = __("Employee ':name' updated successfully!", ['name' => $user->name]);
 
@@ -1083,16 +1160,33 @@ class TenantStaffController extends Controller
      */
     public function toggleStatus(Request $request, int $id): JsonResponse
     {
+        $this->authorizeStaffPermission('staff.edit');
         $tenant = $this->getTenant();
 
-        $user = User::where('tenant_id', $tenant->id)->findOrFail($id);
+        $user = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->findOrFail($id);
+        $this->ensureCanManagePrivilegedTarget($user);
 
         if ($user->id === Auth::id()) {
             return response()->json(['success' => false, 'message' => __('You cannot suspend your own logged-in account.')], 422);
         }
 
         $newStatus = $user->status === 'active' ? 'inactive' : 'active';
+
+        if ($user->role === 'isp_admin' && $newStatus !== 'active') {
+            $activeAdminCount = User::where('tenant_id', $tenant->id)
+                ->where('role', 'isp_admin')
+                ->where('status', 'active')
+                ->count();
+            if ($activeAdminCount <= 1) {
+                return response()->json(['success' => false, 'message' => __('Cannot suspend the sole active Super Admin account for this tenant.')], 422);
+            }
+        }
+
         $user->update(['status' => $newStatus]);
+
+        if ($newStatus !== 'active') {
+            $this->revokeUserSessions($user);
+        }
 
         $message = $newStatus === 'active'
             ? __("Employee ':name' status updated to Active!", ['name' => $user->name])
@@ -1111,14 +1205,18 @@ class TenantStaffController extends Controller
      */
     public function resetPassword(Request $request, int $id): JsonResponse
     {
+        $this->authorizeStaffPermission('staff.edit');
         $tenant = $this->getTenant();
 
         $validated = $request->validate([
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:8|max:100',
         ]);
 
-        $user = User::where('tenant_id', $tenant->id)->findOrFail($id);
-        $user->update(['password' => Hash::make($validated['password'])]);
+        $user = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->findOrFail($id);
+        $this->ensureCanManagePrivilegedTarget($user);
+
+        $user->password = Hash::make($validated['password']);
+        $this->revokeUserSessions($user);
 
         return response()->json([
             'success' => true,
@@ -1131,9 +1229,11 @@ class TenantStaffController extends Controller
      */
     public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        $this->authorizeStaffPermission('staff.delete');
         $tenant = $this->getTenant();
 
-        $user = User::where('tenant_id', $tenant->id)->findOrFail($id);
+        $user = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->findOrFail($id);
+        $this->ensureCanManagePrivilegedTarget($user);
 
         if ($user->id === Auth::id()) {
             $selfDeleteMsg = __('You cannot delete your own logged-in account.');
@@ -1143,7 +1243,19 @@ class TenantStaffController extends Controller
             return back()->with('error', $selfDeleteMsg);
         }
 
+        if ($user->role === 'isp_admin') {
+            $adminCount = User::where('tenant_id', $tenant->id)->where('role', 'isp_admin')->count();
+            if ($adminCount <= 1) {
+                $soleAdminMsg = __('Cannot delete the sole remaining Super Admin account for this tenant.');
+                if ($request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => $soleAdminMsg], 422);
+                }
+                return back()->with('error', $soleAdminMsg);
+            }
+        }
+
         $name = $user->name;
+        $this->revokeUserSessions($user);
         $user->delete();
 
         $deletedMsg = __("Employee ':name' deleted successfully!", ['name' => $name]);

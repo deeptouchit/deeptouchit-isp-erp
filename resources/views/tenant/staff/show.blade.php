@@ -19,7 +19,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-            @if(auth()->user()?->isCollector() || auth()->user()?->isTechnician())
+            @if(!auth()->user()?->hasPermission('staff.view'))
                 <a href="{{ route('tenant.customers.index') }}" 
                    class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200/80 transition inline-flex items-center gap-1.5 cursor-pointer">
                     <i class="fas fa-arrow-left text-[10px]"></i>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantBackup;
 use Carbon\Carbon;
@@ -21,24 +22,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantBackupController extends Controller
 {
-    /**
-     * Resolve active tenant safely.
-     */
-    protected function getTenant()
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = \App\Models\Tenant::first();
-        }
-        if (!$tenant) {
-            abort(404, __('ISP Tenant record not found.'));
-        }
-        return $tenant;
-    }
+    use ResolvesActiveTenant;
 
     /**
      * Display System Backup & Maintenance Dashboard

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantRole;
@@ -11,30 +12,63 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantUserController extends Controller
 {
-    /**
-     * Resolve active tenant safely.
-     */
-    protected function getTenant(): Tenant
+    use ResolvesActiveTenant;
+
+    protected function authorizeRbacAccess(): void
     {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = Tenant::find($user->tenant_id);
+        if (!Auth::user()?->hasPermission('settings.rbac')) {
+            abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
         }
-        if (!$tenant) {
-            $tenant = Tenant::first();
+    }
+
+    protected function activeRoleNamesForTenant(int $tenantId): array
+    {
+        TenantRole::ensureDefaultRolesForTenant($tenantId);
+
+        return TenantRole::where('tenant_id', $tenantId)
+            ->where('status', 'active')
+            ->pluck('name')
+            ->all();
+    }
+
+    protected function ensureCanManagePrivilegedTarget(?User $targetUser = null, ?string $requestedRole = null): void
+    {
+        $actor = Auth::user();
+        $actorIsPrivileged = $actor && ($actor->isOwner() || $actor->isIspAdmin());
+
+        if ($targetUser && $targetUser->role === 'owner') {
+            abort(403, __('Tenant owner account cannot be modified here.'));
         }
-        if (!$tenant) {
-            abort(404, __('ISP Tenant record not found.'));
+
+        if ($requestedRole === 'owner') {
+            abort(403, __('The owner role cannot be assigned.'));
         }
-        return $tenant;
+
+        if (!$actorIsPrivileged) {
+            if (($targetUser && $targetUser->role === 'isp_admin') || $requestedRole === 'isp_admin') {
+                abort(403, __('Only an Owner or Super Admin can assign or manage Super Admin accounts.'));
+            }
+        }
+    }
+
+    protected function revokeUserSessions(User $user): void
+    {
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
     }
 
     /**
@@ -42,8 +76,10 @@ class TenantUserController extends Controller
      */
     public function index(Request $request): View
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
+        TenantRole::ensureDefaultRolesForTenant($tenantId);
 
         $search = trim($request->input('search', ''));
         $roleFilter = $request->input('role', 'all');
@@ -138,7 +174,10 @@ class TenantUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
+        $allowedRoles = $this->activeRoleNamesForTenant($tenant->id);
+        $this->ensureCanManagePrivilegedTarget(null, $request->input('role'));
 
         $request->validate([
             'name' => 'required|string|max:100',
@@ -149,8 +188,8 @@ class TenantUserController extends Controller
                 Rule::unique('users', 'email')->where(fn ($q) => $q->where('tenant_id', $tenant->id)),
             ],
             'phone' => 'nullable|string|max:30',
-            'role' => 'required|string|max:50',
-            'password' => 'required|string|min:6|max:100',
+            'role' => ['required', 'string', 'max:50', Rule::in($allowedRoles)],
+            'password' => 'required|string|min:8|max:100',
             'status' => 'required|in:active,suspended,inactive',
             'designation' => 'nullable|string|max:100',
         ]);
@@ -190,6 +229,7 @@ class TenantUserController extends Controller
      */
     public function show($id): JsonResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
@@ -210,10 +250,14 @@ class TenantUserController extends Controller
      */
     public function update(Request $request, $id): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
+        $allowedRoles = $this->activeRoleNamesForTenant($tenant->id);
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
             ->findOrFail($id);
+
+        $this->ensureCanManagePrivilegedTarget($user, $request->input('role'));
 
         $request->validate([
             'name' => 'required|string|max:100',
@@ -226,8 +270,8 @@ class TenantUserController extends Controller
                     ->ignore($user->id),
             ],
             'phone' => 'nullable|string|max:30',
-            'role' => 'required|string|max:50',
-            'password' => 'nullable|string|min:6|max:100',
+            'role' => ['required', 'string', 'max:50', Rule::in($allowedRoles)],
+            'password' => 'nullable|string|min:8|max:100',
             'status' => 'required|in:active,suspended,inactive',
             'designation' => 'nullable|string|max:100',
         ]);
@@ -236,6 +280,20 @@ class TenantUserController extends Controller
         if (Auth::id() === $user->id && $request->status !== 'active') {
             return back()->with('error', __('You cannot suspend or deactivate your currently logged-in account.'));
         }
+
+        if ($user->role === 'isp_admin' && ($request->role !== 'isp_admin' || $request->status !== 'active')) {
+            $activeAdminCount = User::where('tenant_id', $tenant->id)
+                ->where('role', 'isp_admin')
+                ->where('status', 'active')
+                ->count();
+            if ($activeAdminCount <= 1) {
+                return back()->with('error', __('Cannot demote or suspend the sole active Super Admin account for this tenant.'));
+            }
+        }
+
+        $roleChanged = $user->role !== $request->role;
+        $passwordChanged = $request->filled('password');
+        $deactivated = $request->status !== 'active' && $user->status === 'active';
 
         $userData = [
             'name' => $request->name,
@@ -246,11 +304,15 @@ class TenantUserController extends Controller
             'designation' => $request->designation,
         ];
 
-        if ($request->filled('password')) {
+        if ($passwordChanged) {
             $userData['password'] = Hash::make($request->password);
         }
 
         $user->update($userData);
+
+        if ($roleChanged || $passwordChanged || $deactivated) {
+            $this->revokeUserSessions($user);
+        }
 
         TenantActivityLog::create([
             'tenant_id' => $tenant->id,
@@ -274,18 +336,38 @@ class TenantUserController extends Controller
      */
     public function toggleStatus(Request $request, $id): RedirectResponse|JsonResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
             ->findOrFail($id);
+
+        $this->ensureCanManagePrivilegedTarget($user);
 
         if (Auth::id() === $user->id) {
             $msg = __('You cannot suspend your own logged-in user account.');
             return $request->wantsJson() ? response()->json(['success' => false, 'message' => $msg], 422) : back()->with('error', $msg);
         }
 
-        $user->status = $user->status === 'active' ? 'suspended' : 'active';
+        $nextStatus = $user->status === 'active' ? 'suspended' : 'active';
+
+        if ($user->role === 'isp_admin' && $nextStatus !== 'active') {
+            $activeAdminCount = User::where('tenant_id', $tenant->id)
+                ->where('role', 'isp_admin')
+                ->where('status', 'active')
+                ->count();
+            if ($activeAdminCount <= 1) {
+                $msg = __('Cannot suspend the sole active Super Admin account for this tenant.');
+                return $request->wantsJson() ? response()->json(['success' => false, 'message' => $msg], 422) : back()->with('error', $msg);
+            }
+        }
+
+        $user->status = $nextStatus;
         $user->save();
+
+        if ($nextStatus !== 'active') {
+            $this->revokeUserSessions($user);
+        }
 
         $isActivated = $user->status === 'active';
         $activityDescription = $isActivated
@@ -325,17 +407,20 @@ class TenantUserController extends Controller
      */
     public function resetPassword(Request $request, $id): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
             ->findOrFail($id);
 
+        $this->ensureCanManagePrivilegedTarget($user);
+
         $request->validate([
-            'new_password' => 'required|string|min:6|max:100',
+            'new_password' => 'required|string|min:8|max:100',
         ]);
 
         $user->password = Hash::make($request->new_password);
-        $user->save();
+        $this->revokeUserSessions($user);
 
         TenantActivityLog::create([
             'tenant_id' => $tenant->id,
@@ -359,10 +444,13 @@ class TenantUserController extends Controller
      */
     public function destroy(Request $request, $id): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
             ->findOrFail($id);
+
+        $this->ensureCanManagePrivilegedTarget($user);
 
         if (Auth::id() === $user->id) {
             return back()->with('error', __('You cannot delete your own logged-in user account.'));
@@ -377,6 +465,7 @@ class TenantUserController extends Controller
 
         $userName = $user->name;
         $userEmail = $user->email;
+        $this->revokeUserSessions($user);
         $user->delete();
 
         TenantActivityLog::create([
@@ -401,6 +490,7 @@ class TenantUserController extends Controller
      */
     public function exportCsv(Request $request): StreamedResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $filename = 'users_directory_' . date('Y_m_d_His') . '.csv';
 
@@ -466,6 +556,7 @@ class TenantUserController extends Controller
      */
     public function printReport(Request $request): View
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $users = User::where('tenant_id', $tenant->id)

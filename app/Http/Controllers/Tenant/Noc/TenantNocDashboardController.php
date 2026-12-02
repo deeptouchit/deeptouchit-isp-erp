@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Noc;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\SupportTicket;
@@ -16,21 +17,7 @@ use Illuminate\View\View;
 
 class TenantNocDashboardController extends Controller
 {
-    /**
-     * Resolve active Tenant.
-     */
-    protected function getTenant()
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = Tenant::first();
-        }
-        return $tenant;
-    }
+    use ResolvesActiveTenant;
 
     /**
      * Display NOC & Field Tech Master Dashboard.

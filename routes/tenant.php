@@ -278,40 +278,55 @@ Route::middleware(['web'])->group(function () {
         });
 
         // 4. Staff Management & HRM Routes (Prefix: admin/staff)
-        Route::prefix('admin/staff')->name('tenant.staff.')->middleware('permission:staff.view')->group(function () {
-            Route::get('/', [TenantStaffController::class, 'index'])->name('index');
-            Route::get('/isp', [TenantStaffController::class, 'ispStaff'])->name('isp');
-            Route::get('/resellers', [TenantStaffController::class, 'resellerRoster'])->name('resellers');
-            Route::get('/attendance', [TenantStaffController::class, 'attendance'])->name('attendance');
-            Route::post('/attendance/mark', [TenantStaffController::class, 'markAttendance'])->name('attendance.mark');
-            Route::post('/attendance/punch', [TenantStaffController::class, 'quickPunch'])->name('attendance.punch');
-            Route::get('/attendance/export', [TenantStaffController::class, 'exportAttendanceCsv'])->name('attendance.export');
-            Route::get('/logs', [TenantStaffController::class, 'activityLogs'])->name('logs');
-            Route::get('/commissions', [TenantStaffController::class, 'commissions'])->name('commissions');
-            Route::post('/', [TenantStaffController::class, 'store'])->name('store');
-            Route::get('/{staff}', [TenantStaffController::class, 'show'])->whereNumber('staff')->name('show');
-            Route::put('/{staff}', [TenantStaffController::class, 'update'])->whereNumber('staff')->name('update');
-            Route::delete('/{staff}', [TenantStaffController::class, 'destroy'])->whereNumber('staff')->name('destroy');
-            Route::post('/{staff}/toggle-status', [TenantStaffController::class, 'toggleStatus'])->whereNumber('staff')->name('toggle-status');
-            Route::post('/{staff}/reset-password', [TenantStaffController::class, 'resetPassword'])->whereNumber('staff')->name('reset-password');
+        Route::prefix('admin/staff')->name('tenant.staff.')->group(function () {
+            Route::middleware('permission:staff.view')->group(function () {
+                Route::get('/', [TenantStaffController::class, 'index'])->name('index');
+                Route::get('/isp', [TenantStaffController::class, 'ispStaff'])->name('isp');
+                Route::get('/resellers', [TenantStaffController::class, 'resellerRoster'])->name('resellers');
+                Route::get('/logs', [TenantStaffController::class, 'activityLogs'])->name('logs');
+                Route::get('/commissions', [TenantStaffController::class, 'commissions'])->name('commissions');
+                Route::get('/{staff}', [TenantStaffController::class, 'show'])->whereNumber('staff')->name('show');
+            });
+
+            Route::middleware('permission:staff.attendance')->group(function () {
+                Route::get('/attendance', [TenantStaffController::class, 'attendance'])->name('attendance');
+                Route::post('/attendance/mark', [TenantStaffController::class, 'markAttendance'])->name('attendance.mark');
+                Route::post('/attendance/punch', [TenantStaffController::class, 'quickPunch'])->name('attendance.punch');
+                Route::get('/attendance/export', [TenantStaffController::class, 'exportAttendanceCsv'])->name('attendance.export');
+            });
+
+            Route::post('/', [TenantStaffController::class, 'store'])->middleware('permission:staff.create')->name('store');
+
+            Route::middleware('permission:staff.edit')->group(function () {
+                Route::put('/{staff}', [TenantStaffController::class, 'update'])->whereNumber('staff')->name('update');
+                Route::post('/{staff}/toggle-status', [TenantStaffController::class, 'toggleStatus'])->whereNumber('staff')->name('toggle-status');
+                Route::post('/{staff}/reset-password', [TenantStaffController::class, 'resetPassword'])->whereNumber('staff')->name('reset-password');
+            });
+
+            Route::delete('/{staff}', [TenantStaffController::class, 'destroy'])->whereNumber('staff')->middleware('permission:staff.delete')->name('destroy');
         });
 
         // 4b. Field Bill Collector Hub Routes (Prefix: admin/collector)
-        Route::prefix('admin/collector')->name('tenant.collector.')->middleware('role:isp_collector,collector,reseller_collector,isp_admin,isp_manager,admin,manager')->group(function () {
+        Route::prefix('admin/collector')->name('tenant.collector.')->middleware('permission:billing.collect,billing.cash_handover')->group(function () {
             Route::get('/dashboard', fn() => redirect()->route('tenant.dashboard'))->name('dashboard');
-            Route::get('/due-customers', [TenantCollectorDashboardController::class, 'dueCustomers'])->name('due-customers');
-            Route::get('/due-customers/print', [TenantCollectorDashboardController::class, 'printDueSheet'])->name('due-customers.print');
-            Route::get('/collect/{customer}', [TenantCollectorDashboardController::class, 'showCollectPage'])->whereNumber('customer')->name('collect-page');
-            Route::get('/receipt/{payment}', [TenantCollectorDashboardController::class, 'showThermalReceipt'])->whereNumber('payment')->name('receipt');
-            Route::get('/handover', [TenantCollectorDashboardController::class, 'handover'])->name('handover');
-            Route::post('/handover', [TenantCollectorDashboardController::class, 'submitHandover'])->name('handover.submit');
-            Route::post('/handover/store', [TenantCollectorDashboardController::class, 'submitHandover'])->name('handover.store');
-            Route::get('/handover/{id}', [TenantCollectorDashboardController::class, 'showHandover'])->whereNumber('id')->name('handover.show');
-            Route::post('/handover/{id}/approve', [TenantCollectorDashboardController::class, 'approveHandover'])->whereNumber('id')->middleware('role:isp_admin,isp_manager,admin,manager')->name('handover.approve');
-            Route::post('/handover/{id}/update', [TenantCollectorDashboardController::class, 'updateHandover'])->whereNumber('id')->middleware('role:isp_admin,isp_manager,admin,manager')->name('handover.update');
-            Route::post('/handover/{id}/delete', [TenantCollectorDashboardController::class, 'deleteHandover'])->whereNumber('id')->middleware('role:isp_admin,isp_manager,admin,manager')->name('handover.delete');
-            Route::post('/collect', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect');
-            Route::post('/collect-bill', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect-bill');
+            Route::middleware('permission:billing.collect')->group(function () {
+                Route::get('/due-customers', [TenantCollectorDashboardController::class, 'dueCustomers'])->name('due-customers');
+                Route::get('/due-customers/print', [TenantCollectorDashboardController::class, 'printDueSheet'])->name('due-customers.print');
+                Route::get('/collect/{customer}', [TenantCollectorDashboardController::class, 'showCollectPage'])->whereNumber('customer')->name('collect-page');
+                Route::get('/receipt/{payment}', [TenantCollectorDashboardController::class, 'showThermalReceipt'])->whereNumber('payment')->name('receipt');
+                Route::post('/collect', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect');
+                Route::post('/collect-bill', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect-bill');
+            });
+
+            Route::middleware('permission:billing.cash_handover')->group(function () {
+                Route::get('/handover', [TenantCollectorDashboardController::class, 'handover'])->name('handover');
+                Route::post('/handover', [TenantCollectorDashboardController::class, 'submitHandover'])->name('handover.submit');
+                Route::post('/handover/store', [TenantCollectorDashboardController::class, 'submitHandover'])->name('handover.store');
+                Route::get('/handover/{id}', [TenantCollectorDashboardController::class, 'showHandover'])->whereNumber('id')->name('handover.show');
+                Route::post('/handover/{id}/approve', [TenantCollectorDashboardController::class, 'approveHandover'])->whereNumber('id')->middleware('role:isp_admin,isp_manager,admin,manager')->name('handover.approve');
+                Route::post('/handover/{id}/update', [TenantCollectorDashboardController::class, 'updateHandover'])->whereNumber('id')->middleware('role:isp_admin,isp_manager,admin,manager')->name('handover.update');
+                Route::post('/handover/{id}/delete', [TenantCollectorDashboardController::class, 'deleteHandover'])->whereNumber('id')->middleware('role:isp_admin,isp_manager,admin,manager')->name('handover.delete');
+            });
         });
 
         // 4c. Direct Collector Handover Aliases (Prefix: collector)
@@ -505,7 +520,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // Subscription & Billing Routes (Prefix: admin/billing)
-        Route::prefix('admin/billing')->name('tenant.billing.')->middleware('role:isp_admin,admin,super_admin,owner')->group(function () {
+        Route::prefix('admin/billing')->name('tenant.billing.')->group(function () {
             Route::get('/', [TenantBillingController::class, 'dashboard'])->middleware('permission:billing.invoices')->name('dashboard');
             Route::get('/invoices', [TenantBillingController::class, 'invoices'])->middleware('permission:billing.invoices')->name('invoices');
             Route::get('/payments', [TenantBillingController::class, 'payments'])->middleware('permission:billing.invoices')->name('payments');
@@ -582,77 +597,94 @@ Route::middleware(['web'])->group(function () {
 
         // 9. System Settings & Administration Routes (Prefix: admin/settings)
         Route::get('/admin/settings', fn() => redirect()->route('tenant.settings.payment-gateways'));
-        Route::prefix('admin/settings')->name('tenant.settings.')->middleware('permission:settings.profile,settings.sms_gateway,settings.automation,settings.rbac,settings.backup,settings.audit_logs,billing.gateways')->group(function () {
+        Route::prefix('admin/settings')->name('tenant.settings.')->group(function () {
             // 1. ISP Company Profile & Branding
-            Route::get('/profile', [TenantProfileController::class, 'index'])->name('profile');
-            Route::post('/profile', [TenantProfileController::class, 'update'])->name('profile.update');
-            Route::post('/profile/test-email', [TenantProfileController::class, 'testEmailConnection'])->name('profile.test-email');
-            Route::get('/profile/print', [TenantProfileController::class, 'printCertificate'])->name('profile.print');
+            Route::middleware('permission:settings.profile')->group(function () {
+                Route::get('/profile', [TenantProfileController::class, 'index'])->name('profile');
+                Route::post('/profile', [TenantProfileController::class, 'update'])->name('profile.update');
+                Route::post('/profile/test-email', [TenantProfileController::class, 'testEmailConnection'])->name('profile.test-email');
+                Route::get('/profile/print', [TenantProfileController::class, 'printCertificate'])->name('profile.print');
+            });
 
             // 2. SMS & Notification Templates, Gateways & Delivery Logs
-            Route::get('/sms-gateway', [TenantSmsGatewayController::class, 'index'])->name('sms-gateway');
-            Route::post('/sms-gateway/gateways', [TenantSmsGatewayController::class, 'storeGateway'])->name('sms-gateway.gateways.store');
-            Route::put('/sms-gateway/gateways/{id}', [TenantSmsGatewayController::class, 'updateGateway'])->whereNumber('id')->name('sms-gateway.gateways.update');
-            Route::post('/sms-gateway/gateways/{id}/toggle-status', [TenantSmsGatewayController::class, 'toggleGatewayStatus'])->whereNumber('id')->name('sms-gateway.gateways.toggle-status');
-            Route::delete('/sms-gateway/gateways/{id}', [TenantSmsGatewayController::class, 'destroyGateway'])->whereNumber('id')->name('sms-gateway.gateways.delete');
-            Route::put('/sms-gateway/templates/{id}', [TenantSmsGatewayController::class, 'updateTemplate'])->whereNumber('id')->name('sms-gateway.templates.update');
-            Route::post('/sms-gateway/templates/{id}/toggle-status', [TenantSmsGatewayController::class, 'toggleTemplateStatus'])->whereNumber('id')->name('sms-gateway.templates.toggle-status');
-            Route::post('/sms-gateway/test', [TenantSmsGatewayController::class, 'testDispatch'])->name('sms-gateway.test');
-            Route::get('/sms-gateway/export', [TenantSmsGatewayController::class, 'exportCsv'])->name('sms-gateway.export');
-            Route::get('/sms-gateway/print', [TenantSmsGatewayController::class, 'printReport'])->name('sms-gateway.print');
-            Route::delete('/sms-gateway/logs/clear', [TenantSmsGatewayController::class, 'clearLogs'])->name('sms-gateway.logs.clear');
-            Route::delete('/sms-gateway/logs/{id}', [TenantSmsGatewayController::class, 'deleteLog'])->whereNumber('id')->name('sms-gateway.logs.delete');
+            Route::middleware('permission:settings.sms_gateway')->group(function () {
+                Route::get('/sms-gateway', [TenantSmsGatewayController::class, 'index'])->name('sms-gateway');
+                Route::post('/sms-gateway/gateways', [TenantSmsGatewayController::class, 'storeGateway'])->name('sms-gateway.gateways.store');
+                Route::put('/sms-gateway/gateways/{id}', [TenantSmsGatewayController::class, 'updateGateway'])->whereNumber('id')->name('sms-gateway.gateways.update');
+                Route::post('/sms-gateway/gateways/{id}/toggle-status', [TenantSmsGatewayController::class, 'toggleGatewayStatus'])->whereNumber('id')->name('sms-gateway.gateways.toggle-status');
+                Route::delete('/sms-gateway/gateways/{id}', [TenantSmsGatewayController::class, 'destroyGateway'])->whereNumber('id')->name('sms-gateway.gateways.delete');
+                Route::put('/sms-gateway/templates/{id}', [TenantSmsGatewayController::class, 'updateTemplate'])->whereNumber('id')->name('sms-gateway.templates.update');
+                Route::post('/sms-gateway/templates/{id}/toggle-status', [TenantSmsGatewayController::class, 'toggleTemplateStatus'])->whereNumber('id')->name('sms-gateway.templates.toggle-status');
+                Route::post('/sms-gateway/test', [TenantSmsGatewayController::class, 'testDispatch'])->name('sms-gateway.test');
+                Route::get('/sms-gateway/export', [TenantSmsGatewayController::class, 'exportCsv'])->name('sms-gateway.export');
+                Route::get('/sms-gateway/print', [TenantSmsGatewayController::class, 'printReport'])->name('sms-gateway.print');
+                Route::delete('/sms-gateway/logs/clear', [TenantSmsGatewayController::class, 'clearLogs'])->name('sms-gateway.logs.clear');
+                Route::delete('/sms-gateway/logs/{id}', [TenantSmsGatewayController::class, 'deleteLog'])->whereNumber('id')->name('sms-gateway.logs.delete');
+            });
 
             // 3. Automation & Auto-Cut Rules
-            Route::get('/automation', [TenantAutomationController::class, 'index'])->name('automation');
-            Route::post('/automation', [TenantAutomationController::class, 'update'])->name('automation.update');
-            Route::post('/automation/run/{task}', [TenantAutomationController::class, 'runJob'])->name('automation.run');
-            Route::get('/automation/export', [TenantAutomationController::class, 'exportCsv'])->name('automation.export');
-            Route::get('/automation/print', [TenantAutomationController::class, 'printPolicy'])->name('automation.print');
-            Route::delete('/automation/logs/clear', [TenantAutomationController::class, 'clearLogs'])->name('automation.logs.clear');
-            Route::delete('/automation/logs/{id}', [TenantAutomationController::class, 'deleteLog'])->whereNumber('id')->name('automation.logs.delete');
+            Route::middleware('permission:settings.automation')->group(function () {
+                Route::get('/automation', [TenantAutomationController::class, 'index'])->name('automation');
+                Route::post('/automation', [TenantAutomationController::class, 'update'])->name('automation.update');
+                Route::post('/automation/run/{task}', [TenantAutomationController::class, 'runJob'])->name('automation.run');
+                Route::get('/automation/export', [TenantAutomationController::class, 'exportCsv'])->name('automation.export');
+                Route::get('/automation/print', [TenantAutomationController::class, 'printPolicy'])->name('automation.print');
+                Route::delete('/automation/logs/clear', [TenantAutomationController::class, 'clearLogs'])->name('automation.logs.clear');
+                Route::delete('/automation/logs/{id}', [TenantAutomationController::class, 'deleteLog'])->whereNumber('id')->name('automation.logs.delete');
+            });
 
             // 4. Role-Based Access Control (RBAC) & Permissions
-            Route::get('/rbac', [TenantRbacController::class, 'index'])->name('rbac');
-            Route::get('/rbac/create', [TenantRbacController::class, 'create'])->name('rbac.create');
-            Route::post('/rbac', [TenantRbacController::class, 'store'])->name('rbac.store');
-            Route::get('/rbac/{id}', [TenantRbacController::class, 'show'])->whereNumber('id')->name('rbac.show');
-            Route::get('/rbac/{id}/edit', [TenantRbacController::class, 'edit'])->whereNumber('id')->name('rbac.edit');
-            Route::put('/rbac/{id}', [TenantRbacController::class, 'update'])->whereNumber('id')->name('rbac.update');
-            Route::delete('/rbac/{id}', [TenantRbacController::class, 'destroy'])->whereNumber('id')->name('rbac.destroy');
-            Route::post('/rbac/{id}/clone', [TenantRbacController::class, 'cloneRole'])->whereNumber('id')->name('rbac.clone');
-            Route::post('/rbac/{id}/toggle-status', [TenantRbacController::class, 'toggleStatus'])->whereNumber('id')->name('rbac.toggle-status');
-            Route::get('/rbac/export', [TenantRbacController::class, 'exportCsv'])->name('rbac.export');
-            Route::get('/rbac/print', [TenantRbacController::class, 'printReport'])->name('rbac.print');
+            Route::middleware('permission:settings.rbac')->group(function () {
+                Route::get('/permissions', [TenantRbacController::class, 'permissionsIndex'])->name('permissions');
+                Route::get('/rbac', [TenantRbacController::class, 'index'])->name('rbac');
+                Route::get('/rbac/assignments', [TenantRbacController::class, 'assignments'])->name('rbac.assignments');
+                Route::put('/rbac/{id}/permissions', [TenantRbacController::class, 'updateAssignments'])->whereNumber('id')->name('rbac.assignments.update');
+                Route::get('/rbac/create', [TenantRbacController::class, 'create'])->name('rbac.create');
+                Route::post('/rbac', [TenantRbacController::class, 'store'])->name('rbac.store');
+                Route::get('/rbac/{id}', [TenantRbacController::class, 'show'])->whereNumber('id')->name('rbac.show');
+                Route::get('/rbac/{id}/edit', [TenantRbacController::class, 'edit'])->whereNumber('id')->name('rbac.edit');
+                Route::put('/rbac/{id}', [TenantRbacController::class, 'update'])->whereNumber('id')->name('rbac.update');
+                Route::delete('/rbac/{id}', [TenantRbacController::class, 'destroy'])->whereNumber('id')->name('rbac.destroy');
+                Route::post('/rbac/{id}/clone', [TenantRbacController::class, 'cloneRole'])->whereNumber('id')->name('rbac.clone');
+                Route::post('/rbac/{id}/toggle-status', [TenantRbacController::class, 'toggleStatus'])->whereNumber('id')->name('rbac.toggle-status');
+                Route::get('/rbac/export', [TenantRbacController::class, 'exportCsv'])->name('rbac.export');
+                Route::get('/rbac/print', [TenantRbacController::class, 'printReport'])->name('rbac.print');
+            });
 
             // 5. System Backup & Maintenance
-            Route::get('/backup', [TenantBackupController::class, 'index'])->name('backup');
-            Route::post('/backup/snapshot', [TenantBackupController::class, 'createSnapshot'])->name('backup.snapshot');
-            Route::post('/backup/{id}/verify', [TenantBackupController::class, 'verifySnapshot'])->whereNumber('id')->name('backup.verify');
-            Route::get('/backup/{id}/download', [TenantBackupController::class, 'download'])->whereNumber('id')->name('backup.download');
-            Route::post('/backup/{id}/restore', [TenantBackupController::class, 'restore'])->whereNumber('id')->name('backup.restore');
-            Route::delete('/backup/{id}', [TenantBackupController::class, 'destroy'])->whereNumber('id')->name('backup.destroy');
-            Route::post('/backup/maintenance/{action}', [TenantBackupController::class, 'runMaintenance'])->name('backup.maintenance');
-            Route::get('/backup/export', [TenantBackupController::class, 'exportCsv'])->name('backup.export');
-            Route::get('/backup/print', [TenantBackupController::class, 'printReport'])->name('backup.print');
+            Route::middleware('permission:settings.backup')->group(function () {
+                Route::get('/backup', [TenantBackupController::class, 'index'])->name('backup');
+                Route::post('/backup/snapshot', [TenantBackupController::class, 'createSnapshot'])->name('backup.snapshot');
+                Route::post('/backup/{id}/verify', [TenantBackupController::class, 'verifySnapshot'])->whereNumber('id')->name('backup.verify');
+                Route::get('/backup/{id}/download', [TenantBackupController::class, 'download'])->whereNumber('id')->name('backup.download');
+                Route::post('/backup/{id}/restore', [TenantBackupController::class, 'restore'])->whereNumber('id')->name('backup.restore');
+                Route::delete('/backup/{id}', [TenantBackupController::class, 'destroy'])->whereNumber('id')->name('backup.destroy');
+                Route::post('/backup/maintenance/{action}', [TenantBackupController::class, 'runMaintenance'])->name('backup.maintenance');
+                Route::get('/backup/export', [TenantBackupController::class, 'exportCsv'])->name('backup.export');
+                Route::get('/backup/print', [TenantBackupController::class, 'printReport'])->name('backup.print');
+            });
 
             // 6. Activity & Audit Trail
-            Route::get('/audit-logs', [TenantAuditLogController::class, 'index'])->name('audit-logs');
-            Route::get('/audit-logs/{id}', [TenantAuditLogController::class, 'show'])->whereNumber('id')->name('audit-logs.show');
-            Route::delete('/audit-logs/{id}', [TenantAuditLogController::class, 'destroy'])->whereNumber('id')->name('audit-logs.destroy');
-            Route::post('/audit-logs/purge', [TenantAuditLogController::class, 'purge'])->name('audit-logs.purge');
-            Route::get('/audit-logs/export', [TenantAuditLogController::class, 'exportCsv'])->name('audit-logs.export');
-            Route::get('/audit-logs/print', [TenantAuditLogController::class, 'printReport'])->name('audit-logs.print');
+            Route::middleware('permission:settings.audit_logs')->group(function () {
+                Route::get('/audit-logs', [TenantAuditLogController::class, 'index'])->name('audit-logs');
+                Route::get('/audit-logs/{id}', [TenantAuditLogController::class, 'show'])->whereNumber('id')->name('audit-logs.show');
+                Route::delete('/audit-logs/{id}', [TenantAuditLogController::class, 'destroy'])->whereNumber('id')->name('audit-logs.destroy');
+                Route::post('/audit-logs/purge', [TenantAuditLogController::class, 'purge'])->name('audit-logs.purge');
+                Route::get('/audit-logs/export', [TenantAuditLogController::class, 'exportCsv'])->name('audit-logs.export');
+                Route::get('/audit-logs/print', [TenantAuditLogController::class, 'printReport'])->name('audit-logs.print');
+            });
 
             // 7. Payment Gateways (bKash & Nagad Merchant API)
-            Route::get('/payment-gateways', [TenantPaymentGatewayController::class, 'index'])->name('payment-gateways');
-            Route::post('/payment-gateways/bkash', [TenantPaymentGatewayController::class, 'updateBkash'])->name('payment-gateways.bkash');
-            Route::post('/payment-gateways/nagad', [TenantPaymentGatewayController::class, 'updateNagad'])->name('payment-gateways.nagad');
-            Route::post('/payment-gateways/bank-qr', [TenantPaymentGatewayController::class, 'updateBankQr'])->name('payment-gateways.bank-qr');
-            Route::post('/payment-gateways/toggle/{slug}', [TenantPaymentGatewayController::class, 'toggleGateway'])->name('payment-gateways.toggle');
-            Route::post('/payment-gateways/test/bkash', [TenantPaymentGatewayController::class, 'testBkash'])->name('payment-gateways.test.bkash');
-            Route::post('/payment-gateways/test/nagad', [TenantPaymentGatewayController::class, 'testNagad'])->name('payment-gateways.test.nagad');
-            Route::get('/gateways', fn() => redirect()->route('tenant.settings.payment-gateways'));
+            Route::middleware('permission:billing.gateways')->group(function () {
+                Route::get('/payment-gateways', [TenantPaymentGatewayController::class, 'index'])->name('payment-gateways');
+                Route::post('/payment-gateways/bkash', [TenantPaymentGatewayController::class, 'updateBkash'])->name('payment-gateways.bkash');
+                Route::post('/payment-gateways/nagad', [TenantPaymentGatewayController::class, 'updateNagad'])->name('payment-gateways.nagad');
+                Route::post('/payment-gateways/bank-qr', [TenantPaymentGatewayController::class, 'updateBankQr'])->name('payment-gateways.bank-qr');
+                Route::post('/payment-gateways/toggle/{slug}', [TenantPaymentGatewayController::class, 'toggleGateway'])->name('payment-gateways.toggle');
+                Route::post('/payment-gateways/test/bkash', [TenantPaymentGatewayController::class, 'testBkash'])->name('payment-gateways.test.bkash');
+                Route::post('/payment-gateways/test/nagad', [TenantPaymentGatewayController::class, 'testNagad'])->name('payment-gateways.test.nagad');
+                Route::get('/gateways', fn() => redirect()->route('tenant.settings.payment-gateways'));
+            });
         });
 
     });

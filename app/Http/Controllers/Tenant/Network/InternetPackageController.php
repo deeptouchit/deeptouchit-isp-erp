@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Tenant\Network;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
+use App\Models\Tenant;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantIpPool;
 use App\Models\TenantRouter;
@@ -14,32 +16,16 @@ use Illuminate\Support\Facades\Log;
 
 class InternetPackageController extends Controller
 {
+    use ResolvesActiveTenant;
+
     protected MikrotikApiService $mikrotikApiService;
+
     protected RadiusService $radiusService;
 
     public function __construct(MikrotikApiService $mikrotikApiService, RadiusService $radiusService)
     {
         $this->mikrotikApiService = $mikrotikApiService;
         $this->radiusService = $radiusService;
-    }
-
-    /**
-     * Helper to get tenant with ownership check.
-     */
-    protected function getTenant()
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = \App\Models\Tenant::first();
-        }
-        if (!$tenant) {
-            abort(404, __('ISP Tenant record not found.'));
-        }
-        return $tenant;
     }
 
     /**
@@ -58,13 +44,13 @@ class InternetPackageController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('package_name', 'like', "%{$search}%")
-                  ->orWhere('code', 'like', "%{$search}%")
-                  ->orWhere('local_address', 'like', "%{$search}%")
-                  ->orWhere('remote_address', 'like', "%{$search}%")
-                  ->orWhere('comment', 'like', "%{$search}%")
-                  ->orWhere('mikrotik_profile', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('package_name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%")
+                    ->orWhere('local_address', 'like', "%{$search}%")
+                    ->orWhere('remote_address', 'like', "%{$search}%")
+                    ->orWhere('comment', 'like', "%{$search}%")
+                    ->orWhere('mikrotik_profile', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
@@ -171,24 +157,24 @@ class InternetPackageController extends Controller
         ]);
 
         $packageName = trim($validated['package_name']);
-        $profileName = !empty($validated['name'])
+        $profileName = ! empty($validated['name'])
             ? trim($validated['name'])
-            : (!empty($validated['mikrotik_profile'])
+            : (! empty($validated['mikrotik_profile'])
                 ? trim($validated['mikrotik_profile'])
                 : preg_replace('/[^a-zA-Z0-9_-]/', '_', strtolower($packageName)));
 
-        $downloadSpeed = $validated['download_speed'] ?? (isset($validated['rate_download_mbps']) ? (string)$validated['rate_download_mbps'] : '10');
-        $uploadSpeed = $validated['upload_speed'] ?? (isset($validated['rate_upload_mbps']) ? (string)$validated['rate_upload_mbps'] : '10');
+        $downloadSpeed = $validated['download_speed'] ?? (isset($validated['rate_download_mbps']) ? (string) $validated['rate_download_mbps'] : '10');
+        $uploadSpeed = $validated['upload_speed'] ?? (isset($validated['rate_upload_mbps']) ? (string) $validated['rate_upload_mbps'] : '10');
 
         $remoteAddress = $validated['remote_address'] ?? null;
-        if (empty($remoteAddress) && !empty($validated['ip_pool_id'])) {
+        if (empty($remoteAddress) && ! empty($validated['ip_pool_id'])) {
             $pool = TenantIpPool::where('tenant_id', $tenant->id)->find($validated['ip_pool_id']);
             if ($pool) {
                 $remoteAddress = $pool->name;
             }
         }
 
-        $code = !empty($validated['code']) ? trim($validated['code']) : ('PKG-' . strtoupper(substr(md5($packageName . microtime()), 0, 4)));
+        $code = ! empty($validated['code']) ? trim($validated['code']) : ('PKG-'.strtoupper(substr(md5($packageName.microtime()), 0, 4)));
         $comment = $validated['comment'] ?? null;
         $description = $validated['description'] ?? null;
 
@@ -224,7 +210,7 @@ class InternetPackageController extends Controller
 
         if ($package->router_id && $request->boolean('sync_now', true)) {
             $syncRes = $this->pushPackageToRouter($package);
-            if (!empty($syncRes['success'])) {
+            if (! empty($syncRes['success'])) {
                 $flashMessage = __("Internet Package ':package' (:profile) created and synchronized with MikroTik (:router).", [
                     'package' => $package->package_name,
                     'profile' => $package->name,
@@ -298,17 +284,17 @@ class InternetPackageController extends Controller
         ]);
 
         $packageName = trim($validated['package_name']);
-        $profileName = !empty($validated['name'])
+        $profileName = ! empty($validated['name'])
             ? trim($validated['name'])
-            : (!empty($validated['mikrotik_profile'])
+            : (! empty($validated['mikrotik_profile'])
                 ? trim($validated['mikrotik_profile'])
                 : ($package->name ?: $package->mikrotik_profile));
 
-        $downloadSpeed = $validated['download_speed'] ?? (isset($validated['rate_download_mbps']) ? (string)$validated['rate_download_mbps'] : $package->download_speed);
-        $uploadSpeed = $validated['upload_speed'] ?? (isset($validated['rate_upload_mbps']) ? (string)$validated['rate_upload_mbps'] : $package->upload_speed);
+        $downloadSpeed = $validated['download_speed'] ?? (isset($validated['rate_download_mbps']) ? (string) $validated['rate_download_mbps'] : $package->download_speed);
+        $uploadSpeed = $validated['upload_speed'] ?? (isset($validated['rate_upload_mbps']) ? (string) $validated['rate_upload_mbps'] : $package->upload_speed);
 
         $remoteAddress = $validated['remote_address'] ?? null;
-        if (empty($remoteAddress) && !empty($validated['ip_pool_id'])) {
+        if (empty($remoteAddress) && ! empty($validated['ip_pool_id'])) {
             $pool = TenantIpPool::where('tenant_id', $tenant->id)->find($validated['ip_pool_id']);
             if ($pool) {
                 $remoteAddress = $pool->name;
@@ -348,7 +334,7 @@ class InternetPackageController extends Controller
 
         if ($package->router_id && ($request->boolean('sync_now') || $package->is_sync_mikrotik || $request->has('sync_now'))) {
             $syncRes = $this->pushPackageToRouter($package);
-            if (!empty($syncRes['success'])) {
+            if (! empty($syncRes['success'])) {
                 $flashMessage = __("Internet Package ':package' (:profile) updated and synchronized with MikroTik (:router).", [
                     'package' => $package->package_name,
                     'profile' => $package->name,
@@ -392,7 +378,7 @@ class InternetPackageController extends Controller
                     $this->mikrotikApiService->removePppProfile($package->router, $profileName);
                 }
             } catch (\Exception $e) {
-                Log::warning("Could not delete profile '{$profileName}' from MikroTik: " . $e->getMessage());
+                Log::warning("Could not delete profile '{$profileName}' from MikroTik: ".$e->getMessage());
             }
         }
 
@@ -413,7 +399,7 @@ class InternetPackageController extends Controller
         $tenant = $this->getTenant();
 
         $package = TenantInternetPackage::where('tenant_id', $tenant->id)->findOrFail($id);
-        $package->is_active = !$package->is_active;
+        $package->is_active = ! $package->is_active;
         $package->save();
 
         // Update RADIUS group
@@ -447,7 +433,7 @@ class InternetPackageController extends Controller
 
         $package = TenantInternetPackage::where('tenant_id', $tenant->id)->with(['router', 'ipPool'])->findOrFail($id);
 
-        if (!$package->router_id || !$package->router) {
+        if (! $package->router_id || ! $package->router) {
             $noRouterMessage = __("Cannot sync: Package ':name' has no assigned MikroTik Router.", ['name' => $package->name]);
             if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
                 return response()->json([
@@ -455,6 +441,7 @@ class InternetPackageController extends Controller
                     'message' => $noRouterMessage,
                 ], 422);
             }
+
             return redirect()->back()->with('error', $noRouterMessage);
         }
 
@@ -495,7 +482,7 @@ class InternetPackageController extends Controller
             // 1. Import PPPoE Profiles (/ppp/profile)
             if ($importType === 'pppoe' || $importType === 'both') {
                 $pullRes = $this->mikrotikApiService->pullPppProfiles($router);
-                if (!$pullRes['success']) {
+                if (! $pullRes['success']) {
                     return redirect()->route('tenant.network.packages')
                         ->with('error', __("Failed to connect to MikroTik ':router': :message", [
                             'router' => $router->name,
@@ -505,7 +492,7 @@ class InternetPackageController extends Controller
 
                 foreach ($pullRes['profiles'] as $p) {
                     $profileName = $p['name'] ?? null;
-                    if (!$profileName || in_array(strtolower($profileName), ['default', 'default-encryption'])) {
+                    if (! $profileName || in_array(strtolower($profileName), ['default', 'default-encryption'])) {
                         continue; // Skip MikroTik factory defaults
                     }
 
@@ -554,7 +541,7 @@ class InternetPackageController extends Controller
                         TenantInternetPackage::create(array_merge($data, [
                             'tenant_id' => $tenant->id,
                             'name' => ucwords(str_replace(['_', '-'], ' ', $profileName)),
-                            'code' => 'PKG-' . strtoupper(substr(md5($profileName), 0, 4)),
+                            'code' => 'PKG-'.strtoupper(substr(md5($profileName), 0, 4)),
                             'service_type' => 'pppoe',
                             'price' => 500.00,
                             'validity_days' => 30,
@@ -574,7 +561,7 @@ class InternetPackageController extends Controller
                 if ($hotspotRes['success']) {
                     foreach ($hotspotRes['profiles'] as $hp) {
                         $profileName = $hp['name'] ?? null;
-                        if (!$profileName || strtolower($profileName) === 'default') {
+                        if (! $profileName || strtolower($profileName) === 'default') {
                             continue;
                         }
 
@@ -600,7 +587,7 @@ class InternetPackageController extends Controller
                             'rate_upload' => $rates['upload_kbps'],
                             'rate_limit_formatted' => $rateLimit,
                             'ip_pool_id' => $poolId,
-                            'shared_users' => (int)($hp['shared_users'] ?? 1),
+                            'shared_users' => (int) ($hp['shared_users'] ?? 1),
                             'address_list' => $hp['address_list'] ?? null,
                             'parent_queue' => $hp['parent_queue'] ?? null,
                             'queue_type' => $hp['queue_type'] ?? null,
@@ -619,7 +606,7 @@ class InternetPackageController extends Controller
                             TenantInternetPackage::create(array_merge($data, [
                                 'tenant_id' => $tenant->id,
                                 'name' => ucwords(str_replace(['_', '-'], ' ', $profileName)),
-                                'code' => 'HOTSPOT-' . strtoupper(substr(md5($profileName), 0, 4)),
+                                'code' => 'HOTSPOT-'.strtoupper(substr(md5($profileName), 0, 4)),
                                 'service_type' => 'hotspot',
                                 'price' => 100.00,
                                 'validity_days' => 7,
@@ -642,7 +629,8 @@ class InternetPackageController extends Controller
                 ]));
 
         } catch (\Exception $e) {
-            Log::error("Failed to import packages from MikroTik Router #{$router->id}: " . $e->getMessage());
+            Log::error("Failed to import packages from MikroTik Router #{$router->id}: ".$e->getMessage());
+
             return redirect()->route('tenant.network.packages')
                 ->with('error', __('Import failed from MikroTik: :error', ['error' => $e->getMessage()]));
         }
@@ -654,7 +642,7 @@ class InternetPackageController extends Controller
     protected function pushPackageToRouter(TenantInternetPackage $package): array
     {
         $package->loadMissing(['router', 'ipPool']);
-        if (!$package->router_id || !$package->router) {
+        if (! $package->router_id || ! $package->router) {
             return ['success' => false, 'message' => __("Cannot sync: Package ':name' has no assigned MikroTik Router.", ['name' => $package->name])];
         }
 
@@ -688,7 +676,7 @@ class InternetPackageController extends Controller
                 );
             }
 
-            if (!empty($res['success'])) {
+            if (! empty($res['success'])) {
                 $package->update([
                     'is_sync_mikrotik' => true,
                     'mikrotik_profile' => $profileName,
@@ -698,7 +686,8 @@ class InternetPackageController extends Controller
             return $res;
 
         } catch (\Exception $e) {
-            Log::error("Failed to push package #{$package->id} to MikroTik: " . $e->getMessage());
+            Log::error("Failed to push package #{$package->id} to MikroTik: ".$e->getMessage());
+
             return [
                 'success' => false,
                 'message' => __('MikroTik Sync failed: :error', ['error' => $e->getMessage()]),
@@ -734,10 +723,10 @@ class InternetPackageController extends Controller
         $query = TenantIpPool::where('tenant_id', $tenant->id)
             ->where('status', '!=', 'disabled');
 
-        if (!empty($routerId) && $routerId !== 'all') {
-            $query->where(function($q) use ($routerId) {
+        if (! empty($routerId) && $routerId !== 'all') {
+            $query->where(function ($q) use ($routerId) {
                 $q->where('router_id', $routerId)
-                  ->orWhereNull('router_id');
+                    ->orWhereNull('router_id');
             });
         }
 
@@ -748,14 +737,14 @@ class InternetPackageController extends Controller
                     'router_id' => $p->router_id,
                     'name' => $p->name,
                     'type' => $p->pool_type,
-                    'range' => $p->addresses_display ?? ($p->range_start ? $p->range_start . '-' . $p->range_end : '')
+                    'range' => $p->addresses_display ?? ($p->range_start ? $p->range_start.'-'.$p->range_end : ''),
                 ];
             });
 
         return response()->json([
             'success' => true,
             'router_id' => $routerId,
-            'pools' => $pools
+            'pools' => $pools,
         ]);
     }
 }

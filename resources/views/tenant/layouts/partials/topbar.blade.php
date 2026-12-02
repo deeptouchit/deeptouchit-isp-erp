@@ -5,12 +5,9 @@
     $isActiveTenant = ($tenant->status ?? 'active') === 'active';
     $currentLocale = app()->getLocale();
 
-    $canViewCustomers = $authUser && !$authUser->isCollector() && !$authUser->isTechnician()
-        && ($authUser->isOwner() || $authUser->isIspAdmin() || $authUser->hasPermission('customers.view'));
-    $canViewTickets = $authUser && !$authUser->isCollector() && !$authUser->isTechnician()
-        && ($authUser->isOwner() || $authUser->isIspAdmin() || $authUser->hasPermission('support.tickets'));
-    $canViewSaasSubscription = $authUser
-        && ($authUser->isOwner() || $authUser->isIspAdmin() || in_array($authUser->role, ['admin', 'super_admin'], true));
+    $canViewCustomers = $authUser && $authUser->hasPermission('customers.view');
+    $canViewTickets = $authUser && $authUser->hasPermission('support.tickets');
+    $canViewSaasSubscription = $authUser && $authUser->hasPermission('billing.invoices');
 
     $firstName = trim(explode(' ', trim($authUser->name ?? 'Admin'))[0] ?? 'Admin');
     $avatarInitial = mb_strtoupper(mb_substr(trim($authUser->name ?? 'A'), 0, 1, 'UTF-8'), 'UTF-8') ?: 'A';

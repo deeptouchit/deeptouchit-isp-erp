@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Collector;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerPayment;
@@ -21,21 +22,7 @@ use Illuminate\Support\Facades\Log;
 
 class TenantCollectorPaymentController extends Controller
 {
-    /**
-     * Resolve active Tenant.
-     */
-    protected function getTenant()
-    {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = Tenant::find($user->tenant_id);
-        }
-        if (!$tenant) {
-            $tenant = Tenant::first();
-        }
-        return $tenant;
-    }
+    use ResolvesActiveTenant;
 
     /**
      * Collect bill from customer on field.

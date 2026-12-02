@@ -194,7 +194,7 @@
         <div class="card-header-scroll">
             <div class="btn-group">
 
-                @if(!$authUser?->isCollector())
+                @if($authUser?->hasPermission('customers.edit'))
                 <!-- 1. Update PPPoE credentials -->
                 <button type="button" 
                         @click="openPppoeModal()" 
@@ -202,7 +202,9 @@
                         data-title="{{ __('Update PPPoE Credentials') }}">
                     <i class="fas fa-user"></i>
                 </button>
+                @endif
 
+                @if($authUser?->hasPermission('customers.status_toggle'))
                 <!-- 2. Enable/Disable -->
                 <button type="button" 
                         @click="openStatusModal()" 
@@ -219,7 +221,7 @@
                         <i class="fas fa-mobile-screen-button"></i>
                     </button>
                 </form>
-                @if(!$authUser?->isCollector())
+                @if($authUser?->hasPermission('customers.edit'))
                 <form method="POST" action="{{ route('tenant.customers.portal-password.reset', $customer->id) }}" class="inline" data-portal-password-reset>
                     @csrf
                     <button type="submit" class="btn-hdr bg-amber-500 text-white" data-title="{{ __('Reset Portal Password') }}">
@@ -236,7 +238,7 @@
                     <i class="fas fa-chart-bar"></i>
                 </button>
 
-                @if(!$authUser?->isCollector())
+                @if($authUser?->hasPermission('customers.edit'))
                 <!-- 4. Change Package -->
                 <button type="button" 
                         @click="openPackageModal()" 
@@ -270,6 +272,7 @@
                 </button>
                 @endif
 
+                @if($authUser?->hasPermission('billing.collect'))
                 <!-- 9. Pay Now -->
                 <button type="button" 
                         @click="openPayModal()" 
@@ -277,8 +280,9 @@
                         data-title="{{ __('Pay Bill (Collect Payment)') }}">
                     <i class="fas fa-money-bill-wave"></i>
                 </button>
+                @endif
 
-                @if(!$authUser?->isCollector())
+                @if($authUser?->hasPermission('customers.edit') || $authUser?->hasPermission('resellers.edit'))
                 <!-- 11. Transfer to Reseller -->
                 <button type="button" 
                         @click="openTransferModal()" 

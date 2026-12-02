@@ -101,7 +101,7 @@
                 </button>
             @endif
 
-            @if(!$authUser || !$authUser->isCollector())
+            @if($authUser && $authUser->hasPermission('network.routers'))
             <!-- Two-Way Smart Sync (MikroTik <-> Software <-> FreeRADIUS) -->
             <button type="button" 
                     @click="syncAllMikrotik()"
@@ -399,7 +399,7 @@
                                         $initialMikrotik = $c->mikrotik_status ?: 'enabled';
                                         $isMktEnabled = ($initialMikrotik === 'enabled');
                                     @endphp
-                                    @if(!$authUser || !$authUser->isCollector())
+                                    @if($authUser && $authUser->hasPermission('customers.status_toggle'))
                                     <button type="button" 
                                             @click="toggleMikrotikState({{ $c->id }}, '{{ addslashes($c->username) }}', '{{ $initialMikrotik }}', $event)" 
                                             data-mikrotik-state="{{ $initialMikrotik }}"
@@ -592,6 +592,7 @@
                 <span>{{ __('View Full Profile') }}</span>
             </a>
 
+            @if($authUser && $authUser->hasPermission('billing.collect'))
             <!-- Receive Bill Payment (Direct Pay Modal) -->
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; openSinglePayModal(item)" 
@@ -599,8 +600,9 @@
                 <i class="fas fa-money-bill-wave text-emerald-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Receive Bill Payment') }}</span>
             </button>
+            @endif
 
-            @if(!$authUser || !$authUser->isCollector())
+            @if($authUser && $authUser->hasPermission('customers.edit'))
             <!-- Quick Renew Line -->
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; openRenewModal(item)" 
@@ -615,7 +617,9 @@
                 <i class="fas fa-pen-to-square text-indigo-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Edit Subscriber') }}</span>
             </a>
+            @endif
 
+            @if($authUser && $authUser->hasPermission('network.routers'))
             <!-- Sync to MikroTik & RADIUS -->
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; syncSingleMikrotik(item.id, item.name)" 
@@ -623,7 +627,9 @@
                 <i class="fas fa-arrows-rotate text-blue-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Sync MikroTik & RADIUS') }}</span>
             </button>
+            @endif
 
+            @if($authUser && $authUser->hasPermission('network.disconnect_user'))
             <!-- Kick Active Session -->
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; confirmKickSession(item.id, item.name)" 
@@ -631,7 +637,9 @@
                 <i class="fas fa-plug-circle-xmark text-rose-500 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Kick Active Session') }}</span>
             </button>
+            @endif
 
+            @if($authUser && $authUser->hasPermission('network.routers'))
             <!-- Ping Test IP -->
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; runPingTest(item.id, item.name, item.username)" 
@@ -642,8 +650,9 @@
             @endif
         </div>
 
-        @if(!$authUser || !$authUser->isCollector())
+        @if($authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.delete')))
         <div class="py-1">
+            @if($authUser->hasPermission('customers.status_toggle'))
             <!-- Enable / Disable Subscriber -->
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; toggleStatus(item.id)" 
@@ -652,7 +661,9 @@
                 <i class="fas w-3.5 text-center text-[11px]" :class="activeMenu?.status === 'active' ? 'fa-toggle-off text-rose-500' : 'fa-toggle-on text-emerald-600'"></i>
                 <span x-text="activeMenu?.status === 'active' ? i18n.disableSubscriber : i18n.enableSubscriber"></span>
             </button>
+            @endif
 
+            @if($authUser->hasPermission('customers.delete'))
             <!-- Delete Customer -->
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; confirmDelete(item.id, item.name)" 
@@ -660,6 +671,7 @@
                 <i class="fas fa-trash-can text-rose-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Delete Subscriber') }}</span>
             </button>
+            @endif
         </div>
         @endif
     </div>

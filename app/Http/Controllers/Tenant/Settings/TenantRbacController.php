@@ -3,36 +3,29 @@
 namespace App\Http\Controllers\Tenant\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantRole;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantRbacController extends Controller
 {
-    /**
-     * Resolve active tenant safely.
-     */
-    protected function getTenant()
+    use ResolvesActiveTenant;
+
+    protected function authorizeRbacAccess(): void
     {
-        $user = Auth::user();
-        $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
+        if (!Auth::user()?->hasPermission('settings.rbac')) {
+            abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
         }
-        if (!$tenant) {
-            $tenant = \App\Models\Tenant::first();
-        }
-        if (!$tenant) {
-            abort(404, __('ISP Tenant record not found.'));
-        }
-        return $tenant;
     }
 
     /**
@@ -40,6 +33,7 @@ class TenantRbacController extends Controller
      */
     public function index(Request $request): View
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -134,10 +128,206 @@ class TenantRbacController extends Controller
     }
 
     /**
+     * Display Master System Permissions Directory
+     */
+    public function permissionsIndex(Request $request): View
+    {
+        $this->authorizeRbacAccess();
+        $tenant = $this->getTenant();
+        $tenantId = $tenant->id;
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        TenantRole::ensureDefaultRolesForTenant($tenantId);
+
+        $search = trim((string) $request->input('search', ''));
+        $moduleFilter = (string) $request->input('module', 'all');
+        $scopeFilter = (string) $request->input('scope', 'all');
+        $perPage = (int) $request->input('per_page', 20);
+        if (!in_array($perPage, [10, 20, 50, 100], true)) {
+            $perPage = 20;
+        }
+
+        $catalog = TenantRole::getPermissionCatalog();
+        $allRoles = TenantRole::where('tenant_id', $tenantId)->get();
+        $allEntries = collect(TenantRole::permissionMetadata())->map(function (array $item) use ($allRoles) {
+            $rolesWithPerm = $allRoles->filter(function (TenantRole $role) use ($item) {
+                return $role->name === 'isp_admin' || in_array($item['key'], $role->permissions ?? [], true);
+            });
+            $item['roles_count'] = $rolesWithPerm->count();
+            $item['role_names'] = $rolesWithPerm->pluck('display_name')->values()->all();
+            return $item;
+        });
+
+        $filtered = $allEntries->filter(function (array $item) use ($search, $moduleFilter, $scopeFilter) {
+            if ($moduleFilter !== 'all' && $moduleFilter !== '' && $item['module'] !== $moduleFilter) {
+                return false;
+            }
+            if ($scopeFilter !== 'all' && $scopeFilter !== '' && $item['scope'] !== $scopeFilter) {
+                return false;
+            }
+            if ($search !== '') {
+                $needle = mb_strtolower($search);
+                $haystack = mb_strtolower($item['key'] . ' ' . $item['description'] . ' ' . __($item['description']) . ' ' . $item['module'] . ' ' . __($item['module']));
+                if (!str_contains($haystack, $needle)) {
+                    return false;
+                }
+            }
+            return true;
+        })->values();
+
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $permissions = new LengthAwarePaginator(
+            $filtered->forPage($currentPage, $perPage)->values(),
+            $filtered->count(),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        $modules = array_keys($catalog);
+        $scopes = $allEntries->pluck('scope')->unique()->values()->all();
+        $assignedKeys = $allRoles->flatMap(fn (TenantRole $r) => $r->name === 'isp_admin' ? TenantRole::allPermissionKeys() : ($r->permissions ?? []))->unique()->count();
+
+        $stats = [
+            'total_permissions' => $allEntries->count(),
+            'total_modules' => count($modules),
+            'active_roles' => $allRoles->where('status', 'active')->count(),
+            'assigned_permissions' => $assignedKeys,
+            'system_roles' => $allRoles->where('is_system', true)->count(),
+            'custom_roles' => $allRoles->where('is_system', false)->count(),
+        ];
+
+        return view('tenant.settings.permissions', compact(
+            'tenant',
+            'currencySymbol',
+            'permissions',
+            'modules',
+            'scopes',
+            'stats',
+            'search',
+            'moduleFilter',
+            'scopeFilter',
+            'perPage'
+        ));
+    }
+
+    /**
+     * Display Dedicated Role-Permission Assignment Matrix Page
+     */
+    public function assignments(Request $request): View
+    {
+        $this->authorizeRbacAccess();
+        $tenant = $this->getTenant();
+        $tenantId = $tenant->id;
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        TenantRole::ensureDefaultRolesForTenant($tenantId);
+
+        $roles = TenantRole::where('tenant_id', $tenantId)
+            ->orderBy('is_system', 'desc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $selectedRoleId = (int) $request->input('role_id', 0);
+        $selectedRole = $selectedRoleId > 0
+            ? $roles->firstWhere('id', $selectedRoleId)
+            : ($roles->firstWhere('name', 'isp_manager') ?? $roles->first());
+
+        if (!$selectedRole && $roles->isNotEmpty()) {
+            $selectedRole = $roles->first();
+        }
+
+        $permissionCatalog = TenantRole::getPermissionCatalog();
+        $allKeys = TenantRole::allPermissionKeys();
+        $selectedPermissions = $selectedRole
+            ? ($selectedRole->name === 'isp_admin' ? $allKeys : ($selectedRole->permissions ?? []))
+            : [];
+
+        $selectedRoleStaffCount = $selectedRole
+            ? User::where('tenant_id', $tenantId)->where('role', $selectedRole->name)->count()
+            : 0;
+
+        $stats = [
+            'total_roles' => $roles->count(),
+            'active_roles' => $roles->where('status', 'active')->count(),
+            'total_catalog_permissions' => count($allKeys),
+            'selected_permissions' => count($selectedPermissions),
+            'selected_staff' => $selectedRoleStaffCount,
+            'custom_roles' => $roles->where('is_system', false)->count(),
+        ];
+
+        return view('tenant.settings.rbac_assignments', compact(
+            'tenant',
+            'currencySymbol',
+            'roles',
+            'selectedRole',
+            'permissionCatalog',
+            'selectedPermissions',
+            'stats'
+        ));
+    }
+
+    /**
+     * Save Role-Permission Assignments for a specific role
+     */
+    public function updateAssignments(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $this->authorizeRbacAccess();
+        $tenant = $this->getTenant();
+        $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        if ($role->name === 'isp_admin') {
+            $msg = __('Primary ISP Super Admin role always retains full system permissions and cannot be altered.');
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 403);
+            }
+            return redirect()->route('tenant.settings.rbac.assignments', ['role_id' => $role->id])->with('error', $msg);
+        }
+
+        $allowedPermissionKeys = TenantRole::allPermissionKeys();
+
+        $validated = $request->validate([
+            'permissions' => 'nullable|array',
+            'permissions.*' => ['string', Rule::in($allowedPermissionKeys)],
+        ]);
+
+        $newPermissions = array_values(array_unique($validated['permissions'] ?? []));
+        $role->update(['permissions' => $newPermissions]);
+        TenantRole::clearPermissionCache();
+
+        TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => 'tenant',
+            'actor_id' => Auth::id() ?? 1,
+            'actor_name' => Auth::user()?->name ?? __('Admin'),
+            'event_type' => 'RBAC_PERMISSIONS_ASSIGNED',
+            'description' => __('Updated permission assignments for role \':display_name\' (:name): :count permissions enabled.', [
+                'display_name' => $role->display_name,
+                'name' => $role->name,
+                'count' => count($newPermissions),
+            ]),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        $msg = __('Permissions for \':name\' updated successfully (:count enabled).', [
+            'name' => __($role->display_name),
+            'count' => count($newPermissions),
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => $msg, 'permissions' => $newPermissions]);
+        }
+
+        return redirect()->route('tenant.settings.rbac.assignments', ['role_id' => $role->id])->with('success', $msg);
+    }
+
+    /**
      * Display standalone dedicated page to create a new role
      */
     public function create(Request $request): View
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $permissionCatalog = TenantRole::getPermissionCatalog();
@@ -160,6 +350,7 @@ class TenantRbacController extends Controller
      */
     public function edit($id): View
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
@@ -190,7 +381,9 @@ class TenantRbacController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
+        $allowedPermissionKeys = TenantRole::allPermissionKeys();
 
         $request->validate([
             'display_name' => 'required|string|max:100',
@@ -198,16 +391,22 @@ class TenantRbacController extends Controller
             'color' => 'required|string|in:purple,blue,indigo,emerald,amber,cyan,rose,sky,slate',
             'icon' => 'nullable|string|max:50',
             'permissions' => 'nullable|array',
+            'permissions.*' => ['string', Rule::in($allowedPermissionKeys)],
             'status' => 'required|in:active,disabled',
         ]);
 
         $baseSlug = Str::slug($request->display_name, '_');
+        if (empty($baseSlug) || in_array($baseSlug, ['owner', 'isp_admin'], true)) {
+            $baseSlug = ($baseSlug ?: 'custom_role') . '_custom';
+        }
         $slug = $baseSlug;
         $counter = 1;
         while (TenantRole::where('tenant_id', $tenant->id)->where('name', $slug)->exists()) {
             $slug = "{$baseSlug}_{$counter}";
             $counter++;
         }
+
+        $permissions = array_values(array_unique($request->input('permissions', [])));
 
         $role = TenantRole::create([
             'tenant_id' => $tenant->id,
@@ -217,7 +416,7 @@ class TenantRbacController extends Controller
             'color' => $request->color,
             'icon' => $request->icon ?: 'fa-shield-halved',
             'is_system' => false,
-            'permissions' => $request->permissions ?? [],
+            'permissions' => $permissions,
             'status' => $request->status,
         ]);
 
@@ -244,6 +443,7 @@ class TenantRbacController extends Controller
      */
     public function show($id): JsonResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -268,8 +468,15 @@ class TenantRbacController extends Controller
      */
     public function update(Request $request, $id): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        if ($role->name === 'isp_admin') {
+            return back()->with('error', __('Primary ISP Super Admin role cannot be modified or disabled.'));
+        }
+
+        $allowedPermissionKeys = TenantRole::allPermissionKeys();
 
         $request->validate([
             'display_name' => 'required|string|max:100',
@@ -277,15 +484,20 @@ class TenantRbacController extends Controller
             'color' => 'required|string|in:purple,blue,indigo,emerald,amber,cyan,rose,sky,slate',
             'icon' => 'nullable|string|max:50',
             'permissions' => 'nullable|array',
+            'permissions.*' => ['string', Rule::in($allowedPermissionKeys)],
             'status' => 'required|in:active,disabled',
         ]);
+
+        $permissions = $request->has('permissions')
+            ? array_values(array_unique($request->input('permissions', [])))
+            : ($role->permissions ?? []);
 
         $role->update([
             'display_name' => $request->display_name,
             'description' => $request->description,
             'color' => $request->color,
             'icon' => $request->icon ?: $role->icon,
-            'permissions' => $request->permissions ?? [],
+            'permissions' => $permissions,
             'status' => $request->status,
         ]);
 
@@ -312,6 +524,7 @@ class TenantRbacController extends Controller
      */
     public function cloneRole(Request $request, $id): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $sourceRole = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -361,6 +574,7 @@ class TenantRbacController extends Controller
      */
     public function toggleStatus(Request $request, $id)
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -412,6 +626,7 @@ class TenantRbacController extends Controller
      */
     public function destroy(Request $request, $id): RedirectResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -449,6 +664,7 @@ class TenantRbacController extends Controller
      */
     public function printReport(Request $request): View
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $roles = TenantRole::where('tenant_id', $tenant->id)->orderBy('is_system', 'desc')->get();
@@ -469,6 +685,7 @@ class TenantRbacController extends Controller
      */
     public function exportCsv(Request $request): StreamedResponse
     {
+        $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
         $filename = 'isp_rbac_roles_matrix_' . date('Y_m_d_His') . '.csv';
 
@@ -528,123 +745,6 @@ class TenantRbacController extends Controller
      */
     protected function ensureDefaultRolesExist(int $tenantId): void
     {
-        $count = TenantRole::where('tenant_id', $tenantId)->count();
-        if ($count > 0) {
-            return;
-        }
-
-        $defaults = [
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'isp_admin',
-                'display_name' => 'ISP Super Admin',
-                'description' => 'Unrestricted full administrative access to all subscriber management, MikroTik/RADIUS network, billing, reports, and security settings.',
-                'color' => 'purple',
-                'icon' => 'fa-shield-halved',
-                'is_system' => true,
-                'status' => 'active',
-                'permissions' => [
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'customers.status_toggle', 'customers.export',
-                    'network.routers', 'network.radius', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.disconnect_user',
-                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'billing.wholesale', 'billing.gateways', 'billing.expenses', 'billing.ledger',
-                    'resellers.view', 'resellers.create', 'resellers.edit', 'resellers.wallet',
-                    'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
-                    'reports.revenue', 'reports.collection', 'reports.mrtg', 'reports.btrc', 'reports.inventory',
-                    'settings.profile', 'settings.sms_gateway', 'settings.automation', 'settings.rbac', 'settings.backup', 'settings.audit_logs'
-                ],
-            ],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'isp_manager',
-                'display_name' => 'ISP Operations Manager',
-                'description' => 'Comprehensive operational management covering subscriber accounts, packages, customer billing, support tickets, and field technician dispatch.',
-                'color' => 'blue',
-                'icon' => 'fa-user-tie',
-                'is_system' => true,
-                'status' => 'active',
-                'permissions' => [
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.export',
-                    'staff.view',
-                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'billing.wholesale', 'billing.expenses', 'billing.ledger',
-                    'resellers.view', 'resellers.create', 'resellers.edit', 'resellers.wallet',
-                    'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
-                    'reports.revenue', 'reports.collection', 'reports.inventory'
-                ],
-            ],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'isp_noc',
-                'display_name' => 'NOC & Network Engineer',
-                'description' => 'Dedicated network engineering role for MikroTik routers, FreeRADIUS auth, OLT/ONU provisioning, IP pool routing, and MRTG telemetry.',
-                'color' => 'indigo',
-                'icon' => 'fa-network-wired',
-                'is_system' => true,
-                'status' => 'active',
-                'permissions' => [
-                    'customers.view', 'customers.status_toggle',
-                    'network.routers', 'network.radius', 'network.olts_onus', 'network.packages', 'network.ip_pools', 'network.disconnect_user',
-                    'support.tickets', 'support.field_jobs', 'support.installations', 'support.escalations', 'support.sla',
-                    'reports.mrtg', 'reports.inventory', 'reports.btrc'
-                ],
-            ],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'isp_collector',
-                'display_name' => 'Billing & Cash Collector',
-                'description' => 'Field and counter billing collector role for searching subscribers, collecting bill payments, issuing POS/A4 money receipts, and daily cash closing.',
-                'color' => 'amber',
-                'icon' => 'fa-money-bill-wave',
-                'is_system' => true,
-                'status' => 'active',
-                'permissions' => [
-                    'customers.view', 'billing.invoices', 'billing.collect', 'billing.cash_handover', 'reports.collection'
-                ],
-            ],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'isp_support',
-                'display_name' => 'Customer Support & Helpdesk',
-                'description' => 'Front-desk customer service role for handling customer support inquiries, opening tickets, checking optical signal, and technician booking.',
-                'color' => 'cyan',
-                'icon' => 'fa-headset',
-                'is_system' => true,
-                'status' => 'active',
-                'permissions' => [
-                    'customers.view', 'network.olts_onus', 'support.tickets', 'support.field_jobs', 'support.installations', 'reports.inventory'
-                ],
-            ],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'isp_lineman',
-                'display_name' => 'Field Lineman & Fiber Splicer',
-                'description' => 'Field technician role for fiber drop cable pulling, core splicing, ONU optical power check, and executing assigned field work orders.',
-                'color' => 'emerald',
-                'icon' => 'fa-wrench',
-                'is_system' => false,
-                'status' => 'active',
-                'permissions' => [
-                    'customers.view', 'network.olts_onus', 'support.field_jobs', 'support.installations'
-                ],
-            ],
-            [
-                'tenant_id' => $tenantId,
-                'name' => 'reseller_admin',
-                'display_name' => 'Sub-ISP Reseller Admin',
-                'description' => 'Partner sub-ISP role with dedicated wholesale account portal, sub-customer management, and bandwidth recharge controls.',
-                'color' => 'rose',
-                'icon' => 'fa-building-shield',
-                'is_system' => true,
-                'status' => 'active',
-                'permissions' => [
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle',
-                    'billing.invoices', 'billing.collect', 'billing.wholesale',
-                    'support.tickets', 'support.escalations'
-                ],
-            ],
-        ];
-
-        foreach ($defaults as $d) {
-            TenantRole::create($d);
-        }
+        TenantRole::ensureDefaultRolesForTenant($tenantId);
     }
 }

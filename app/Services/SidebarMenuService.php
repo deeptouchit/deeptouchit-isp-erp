@@ -102,23 +102,11 @@ class SidebarMenuService
             return config($user->isResellerCollector() ? 'menus.reseller_collector' : 'menus.reseller', []);
         }
 
-        if ($user->isCollector()) {
-            return config('menus.collector', []);
-        }
-
-        if ($user->isTechnician()) {
-            return config('menus.technician', []);
-        }
-
-        if ($user->role === 'isp_manager') {
-            return config('menus.manager', config('menus.admin', []));
-        }
-
         return config('menus.admin', []);
     }
 
     /**
-     * Determine whether user meets role OR permission criteria for a menu node.
+     * Determine whether user meets strict permission (or fallback role) criteria for a menu node.
      */
     protected static function userCanSee(User $user, array $item): bool
     {
@@ -132,24 +120,23 @@ class SidebarMenuService
             $permissions[] = $item['permission'];
         }
 
-        // Unconditional item within this role's dedicated menu file
-        if (empty($roles) && empty($permissions)) {
-            return true;
-        }
-
-        if (!empty($roles) && $user->hasRole(...$roles)) {
-            return true;
-        }
-
+        // Strict permission check whenever explicit permissions are declared on the menu item
         if (!empty($permissions)) {
             foreach ($permissions as $perm) {
                 if ($user->hasPermission($perm)) {
                     return true;
                 }
             }
+
+            return false;
         }
 
-        return false;
+        if (!empty($roles)) {
+            return $user->hasRole(...$roles);
+        }
+
+        // Unconditional item (e.g., Dashboard)
+        return true;
     }
 
     /**
