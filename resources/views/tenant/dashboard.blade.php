@@ -6,21 +6,63 @@
 @php
     $dashUser = auth()->user();
     $isResellerDash = $dashUser?->isResellerUser() ?? false;
-    $canViewCustomers = $dashUser?->hasPermission('customers.view') ?? false;
+    $canViewCustomers = ($dashUser?->hasPermission('customers.view') ?? false)
+        || ($dashUser?->hasPermission('customers.access') ?? false);
+    $canViewOnline = ($dashUser?->hasPermission('customers.online') ?? false)
+        || ($dashUser?->hasPermission('customers.online_access') ?? false);
     $canViewBilling = ($dashUser?->hasPermission('billing.invoices') ?? false)
         || ($dashUser?->hasPermission('billing.collect') ?? false)
+        || ($dashUser?->hasPermission('billing.payments_view') ?? false)
         || ($dashUser?->hasPermission('billing.cash_handover') ?? false)
         || ($dashUser?->hasPermission('reports.collection') ?? false);
-    $canViewSubscription = !$isResellerDash && (($dashUser?->hasPermission('subscription.view') ?? false)
-        || ($dashUser?->hasPermission('subscription.invoices') ?? false));
-    $canViewRouters = !$isResellerDash && ($dashUser?->hasPermission('network.routers') ?? false);
-    $canViewOlts = !$isResellerDash && ($dashUser?->hasPermission('network.olts_onus') ?? false);
-    $canViewTickets = $dashUser?->hasPermission('support.tickets') ?? false;
-    $canViewFieldJobs = !$isResellerDash && ($dashUser?->hasPermission('support.field_jobs') ?? false);
-    $customersDashUrl = $isResellerDash ? route('tenant.customers.index') : route('tenant.customers.index');
-    $dueInvoicesDashUrl = $isResellerDash ? route('tenant.finance.invoices', ['status' => 'due']) : route('tenant.finance.invoices', ['status' => 'due']);
-    $ticketsDashUrl = $isResellerDash ? route('tenant.tickets.index') : route('tenant.tickets.index');
-    $collectionsDashUrl = $isResellerDash ? route('tenant.finance.payments') : route('tenant.finance.payments');
+    $canViewSubscription = !$isResellerDash && (
+        ($dashUser?->hasPermission('subscription.view') ?? false)
+        || ($dashUser?->hasPermission('subscription.access') ?? false)
+        || ($dashUser?->hasPermission('subscription.invoices') ?? false)
+    );
+    $canViewRouters = !$isResellerDash && (
+        ($dashUser?->hasPermission('network.routers') ?? false)
+        || ($dashUser?->hasPermission('network.routers_access') ?? false)
+    );
+    $canViewOlts = !$isResellerDash && (
+        ($dashUser?->hasPermission('network.olts_onus') ?? false)
+        || ($dashUser?->hasPermission('network.olt_access') ?? false)
+    );
+    $canViewOnus = !$isResellerDash && (
+        ($dashUser?->hasPermission('network.onu_view') ?? false)
+        || ($dashUser?->hasPermission('network.onu_access') ?? false)
+        || ($dashUser?->hasPermission('network.olts_onus') ?? false)
+    );
+    $canViewResellers = !$isResellerDash && (
+        ($dashUser?->hasPermission('resellers.view') ?? false)
+        || ($dashUser?->hasPermission('resellers.access') ?? false)
+    );
+    $canViewTickets = ($dashUser?->hasPermission('support.tickets') ?? false)
+        || ($dashUser?->hasPermission('support.tickets_access') ?? false);
+    $canViewFieldJobs = !$isResellerDash && (
+        ($dashUser?->hasPermission('support.field_jobs') ?? false)
+        || ($dashUser?->hasPermission('support.field_jobs_access') ?? false)
+    );
+    $canViewInstallations = !$isResellerDash && (
+        ($dashUser?->hasPermission('support.installations') ?? false)
+        || ($dashUser?->hasPermission('support.installations_access') ?? false)
+    );
+    $canViewWallet = $isResellerDash && isset($availableBalance) && (
+        ($dashUser?->hasPermission('resellers.recharge') ?? false)
+        || ($dashUser?->hasPermission('resellers.wallet') ?? false)
+        || ($dashUser?->hasPermission('resellers.ledger') ?? false)
+    );
+
+    $customersDashUrl = route('tenant.customers.index');
+    $dueInvoicesDashUrl = (($dashUser?->hasPermission('billing.invoices') ?? false) || ($dashUser?->hasPermission('billing.invoices_access') ?? false))
+        ? route('tenant.finance.invoices', ['status' => 'due'])
+        : (($dashUser?->hasPermission('billing.collect') ?? false)
+            ? route('tenant.collector.due-customers')
+            : route('tenant.finance.cash-handover'));
+    $ticketsDashUrl = route('tenant.tickets.index');
+    $collectionsDashUrl = (($dashUser?->hasPermission('billing.invoices') ?? false) || ($dashUser?->hasPermission('billing.payments_view') ?? false))
+        ? route('tenant.finance.payments')
+        : route('tenant.collector.due-customers');
 
     $kpiCards = [];
     if ($canViewCustomers) {
@@ -35,21 +77,29 @@
     }
 
     $healthCards = [];
+    if ($canViewOnline) {
+        $healthCards[] = ['label' => __('Online Sessions'), 'value' => number_format($onlineSessionsCount ?? 0), 'href' => route('tenant.customers.online'), 'icon' => 'fa-signal', 'link_class' => 'hover:border-emerald-300', 'icon_class' => 'text-emerald-600'];
+    }
     if ($canViewRouters) {
         $healthCards[] = ['label' => __('Online Routers'), 'value' => $onlineRouters . ' / ' . $routerCount, 'href' => route('tenant.network.mikrotik'), 'icon' => 'fa-router', 'link_class' => 'hover:border-cyan-300', 'icon_class' => 'text-cyan-600'];
     }
     if ($canViewOlts) {
         $healthCards[] = ['label' => __('OLT Devices'), 'value' => number_format($oltCount), 'href' => route('tenant.network.olt'), 'icon' => 'fa-tower-broadcast', 'link_class' => 'hover:border-blue-300', 'icon_class' => 'text-blue-600'];
+    }
+    if ($canViewOnus) {
         $healthCards[] = ['label' => __('ONU / ONT'), 'value' => number_format($onuCount), 'href' => route('tenant.network.onu'), 'icon' => 'fa-server', 'link_class' => 'hover:border-purple-300', 'icon_class' => 'text-purple-600'];
+    }
+    if ($canViewResellers) {
+        $healthCards[] = ['label' => __('Resellers'), 'value' => number_format($resellerCount ?? 0), 'href' => route('tenant.resellers.index'), 'icon' => 'fa-handshake', 'link_class' => 'hover:border-indigo-300', 'icon_class' => 'text-indigo-600'];
     }
     if ($canViewTickets) {
         $healthCards[] = ['label' => __('Open Tickets'), 'value' => number_format($openTicketsCount), 'href' => $ticketsDashUrl, 'icon' => 'fa-headset', 'link_class' => 'hover:border-amber-300', 'icon_class' => 'text-amber-600'];
     }
-    if ($isResellerDash && isset($availableBalance)) {
-        $healthCards[] = ['label' => __('Wallet Balance'), 'value' => number_format((float) $availableBalance, 2), 'href' => route('tenant.resellers.recharge'), 'icon' => 'fa-wallet', 'link_class' => 'hover:border-purple-300', 'icon_class' => 'text-purple-600'];
+    if ($canViewWallet) {
+        $healthCards[] = ['label' => __('Wallet Balance'), 'amount' => (float) $availableBalance, 'href' => route('tenant.resellers.recharge'), 'icon' => 'fa-wallet', 'link_class' => 'hover:border-purple-300', 'icon_class' => 'text-purple-600'];
     }
 
-    $hasAnyDashboardModule = !empty($kpiCards) || !empty($healthCards) || $canViewSubscription || $canViewFieldJobs;
+    $hasAnyDashboardModule = !empty($kpiCards) || !empty($healthCards) || $canViewSubscription || $canViewFieldJobs || $canViewInstallations;
 @endphp
 
 <div class="space-y-3" x-data="{ activeMenu: null }" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
@@ -118,7 +168,11 @@
                     <a href="{{ $health['href'] }}" class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-xs flex items-center justify-between {{ $health['link_class'] }} transition">
                         <div class="min-w-0">
                             <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ $health['label'] }}</span>
-                            <span class="text-sm font-bold font-mono text-slate-800 block mt-0.5">{{ $health['value'] }}</span>
+                            @isset($health['amount'])
+                                <span class="text-sm font-bold font-mono text-slate-800 block mt-0.5">@currency($health['amount'])</span>
+                            @else
+                                <span class="text-sm font-bold font-mono text-slate-800 block mt-0.5">{{ $health['value'] }}</span>
+                            @endisset
                         </div>
                         <i class="fas {{ $health['icon'] }} {{ $health['icon_class'] }} text-sm"></i>
                     </a>
@@ -204,7 +258,7 @@
         @endif
 
         {{-- Subscription and support status --}}
-        @if($canViewSubscription || $canViewTickets || $canViewFieldJobs)
+        @if($canViewSubscription || $canViewTickets || $canViewFieldJobs || $canViewInstallations)
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 @if($canViewSubscription)
                     <div class="bg-white rounded-lg border border-slate-200 shadow-xs p-3">
@@ -238,6 +292,16 @@
                         </div>
                         <span class="text-xl font-bold font-mono text-cyan-700">{{ number_format($pendingFieldJobsCount) }}</span>
                         <span class="text-[10px] text-slate-500 block">{{ __('pending jobs') }}</span>
+                    </a>
+                @endif
+                @if($canViewInstallations)
+                    <a href="{{ route('tenant.tickets.installations') }}" class="bg-white rounded-lg border border-slate-200 shadow-xs p-3 hover:border-emerald-300 transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <h2 class="text-xs font-bold text-slate-800">{{ __('Installations') }}</h2>
+                            <i class="fas fa-plug text-emerald-600 text-xs"></i>
+                        </div>
+                        <span class="text-xl font-bold font-mono text-emerald-700">{{ number_format($pendingInstallationsCount ?? 0) }}</span>
+                        <span class="text-[10px] text-slate-500 block">{{ __('pending installations') }}</span>
                     </a>
                 @endif
             </div>
