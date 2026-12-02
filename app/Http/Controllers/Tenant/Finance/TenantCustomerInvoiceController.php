@@ -26,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantCustomerInvoiceController extends Controller
 {
@@ -1267,5 +1268,165 @@ class TenantCustomerInvoiceController extends Controller
                 $scope->orWhereIn('zone', $zoneNames);
             }
         });
+    }
+
+    /**
+     * Print a single customer invoice.
+     */
+    public function printInvoice(Request $request, int $id): View
+    {
+        $tenant = $this->getTenant();
+        $user = Auth::user();
+        $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
+        $reseller = $isResellerUser ? $user->reseller : null;
+
+        $query = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->with(['customer.package', 'package', 'creator']);
+        if ($isResellerUser) {
+            $query->where('reseller_id', $user->reseller_id);
+        } elseif ($user && $user->isCollector()) {
+            $this->applyCollectorInvoiceScope($query, $user, (int) $tenant->id);
+        }
+
+        $invoice = $query->findOrFail($id);
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        return view('reseller.customer_invoices.print', [
+            'authUser' => $user,
+            'reseller' => $reseller,
+            'tenant' => $tenant,
+            'invoice' => $invoice,
+            'currencySymbol' => $currencySymbol,
+        ]);
+    }
+
+    /**
+     * Print filtered customer invoices summary report.
+     */
+    public function printReport(Request $request): View
+    {
+        $tenant = $this->getTenant();
+        $user = Auth::user();
+        $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
+        $reseller = $isResellerUser ? $user->reseller : null;
+
+        [$query, $status, $month] = $this->buildReportInvoiceQuery($request, $tenant->id, $user);
+        $invoices = $query->get();
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        return view('reseller.customer_invoices.print_report', [
+            'authUser' => $user,
+            'reseller' => $reseller,
+            'tenant' => $tenant,
+            'invoices' => $invoices,
+            'currencySymbol' => $currencySymbol,
+            'status' => $status,
+            'month' => $month,
+        ]);
+    }
+
+    /**
+     * Export filtered customer invoices to CSV.
+     */
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $tenant = $this->getTenant();
+        $user = Auth::user();
+        $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
+        $reseller = $isResellerUser ? $user->reseller : null;
+
+        [$query] = $this->buildReportInvoiceQuery($request, $tenant->id, $user);
+        $invoices = $query->get();
+        $prefix = $reseller?->code ?? 'ISP';
+        $filename = 'customer_invoices_' . $prefix . '_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($invoices) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, [
+                '#', 'Invoice No', 'Billing Month', 'Customer ID', 'Customer Name',
+                'Phone', 'Package Profile', 'Bill Amount (BDT)', 'Discount (BDT)',
+                'Total Payable (BDT)', 'Paid Amount (BDT)', 'Due Amount (BDT)',
+                'Status', 'Issue Date', 'Paid Date',
+            ]);
+
+            foreach ($invoices as $idx => $inv) {
+                fputcsv($handle, [
+                    $idx + 1,
+                    $inv->invoice_no,
+                    $inv->billing_month,
+                    $inv->customer?->customer_id ?? 'N/A',
+                    $inv->customer?->name ?? 'N/A',
+                    $inv->customer?->phone ?? 'N/A',
+                    $inv->package?->name ?? ($inv->package_name ?? 'N/A'),
+                    (float) $inv->amount,
+                    (float) $inv->discount,
+                    (float) $inv->total_payable,
+                    (float) $inv->paid_amount,
+                    (float) $inv->due_amount,
+                    ucfirst($inv->status),
+                    $inv->issue_date ? Carbon::parse($inv->issue_date)->format('Y-m-d') : 'N/A',
+                    $inv->paid_at ? Carbon::parse($inv->paid_at)->format('Y-m-d') : 'N/A',
+                ]);
+            }
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
+    }
+
+    /**
+     * Build scoped invoice query for print/CSV exports.
+     */
+    private function buildReportInvoiceQuery(Request $request, int $tenantId, ?User $user): array
+    {
+        $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
+        $search = trim((string) $request->input('search', ''));
+        $status = (string) $request->input('status', 'all');
+        $month = (string) $request->input('month', 'all');
+        $packageId = (string) $request->input('package_id', 'all');
+
+        $query = TenantCustomerInvoice::where('tenant_id', $tenantId)
+            ->with(['customer.package', 'package'])
+            ->latest('id');
+
+        if ($isResellerUser) {
+            $query->where('reseller_id', $user->reseller_id);
+        } elseif ($user && $user->isCollector()) {
+            $this->applyCollectorInvoiceScope($query, $user, $tenantId);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('invoice_no', 'like', "%{$search}%")
+                  ->orWhere('notes', 'like', "%{$search}%")
+                  ->orWhereHas('customer', function ($cq) use ($search) {
+                      $cq->where('name', 'like', "%{$search}%")
+                         ->orWhere('customer_id', 'like', "%{$search}%")
+                         ->orWhere('username', 'like', "%{$search}%")
+                         ->orWhere('phone', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($status !== 'all' && $status !== '') {
+            if (in_array($status, ['due', 'unpaid'], true)) {
+                $query->whereIn('status', ['unpaid', 'partial', 'partially_paid', 'due', 'overdue']);
+            } elseif (in_array($status, ['partial', 'partially_paid'], true)) {
+                $query->whereIn('status', ['partial', 'partially_paid']);
+            } else {
+                $query->where('status', $status);
+            }
+        }
+
+        if ($month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $query->where('billing_month', $month);
+        }
+
+        if ($packageId !== 'all' && $packageId !== '') {
+            $query->where('package_id', (int) $packageId);
+        }
+
+        return [$query, $status, $month];
     }
 }

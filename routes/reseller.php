@@ -4,7 +4,6 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Reseller\ResellerBandwidthController;
 use App\Http\Controllers\Reseller\ResellerCollectionController;
 use App\Http\Controllers\Reseller\ResellerCustomerController;
-use App\Http\Controllers\Reseller\ResellerCustomerInvoiceController;
 use App\Http\Controllers\Reseller\ResellerDashboardController;
 use App\Http\Controllers\Reseller\ResellerInvoiceController;
 use App\Http\Controllers\Reseller\ResellerLedgerController;
@@ -209,11 +208,11 @@ Route::middleware(['web'])->group(function () {
 
             // Customer Invoices (Unified with TenantCustomerInvoiceController)
             Route::get('/reseller/customer-invoices', [TenantCustomerInvoiceController::class, 'index'])->name('reseller.customer-invoices.index');
-            Route::get('/reseller/customer-invoices/export', [ResellerCustomerInvoiceController::class, 'exportCsv'])->name('reseller.customer-invoices.export');
-            Route::get('/reseller/customer-invoices/print-report', [ResellerCustomerInvoiceController::class, 'printReport'])->name('reseller.customer-invoices.print-report');
+            Route::get('/reseller/customer-invoices/export', [TenantCustomerInvoiceController::class, 'exportCsv'])->name('reseller.customer-invoices.export');
+            Route::get('/reseller/customer-invoices/print-report', [TenantCustomerInvoiceController::class, 'printReport'])->name('reseller.customer-invoices.print-report');
             Route::get('/reseller/customer-invoices/{id}', [TenantCustomerInvoiceController::class, 'show'])->whereNumber('id')->name('reseller.customer-invoices.show');
             Route::post('/reseller/customer-invoices/{id}/pay', [TenantCustomerInvoiceController::class, 'recordPayment'])->whereNumber('id')->name('reseller.customer-invoices.pay');
-            Route::get('/reseller/customer-invoices/{id}/print', [ResellerCustomerInvoiceController::class, 'printInvoice'])->whereNumber('id')->name('reseller.customer-invoices.print');
+            Route::get('/reseller/customer-invoices/{id}/print', [TenantCustomerInvoiceController::class, 'printInvoice'])->whereNumber('id')->name('reseller.customer-invoices.print');
 
             // Wallet Transaction Ledger
             Route::get('/reseller/ledger', [ResellerLedgerController::class, 'index'])->name('reseller.ledger.index');
