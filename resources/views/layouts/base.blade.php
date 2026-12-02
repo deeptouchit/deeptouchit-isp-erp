@@ -41,17 +41,21 @@
                     document.documentElement.classList.add('sidebar-collapsed');
                 }
             } catch(e) {}
-            document.addEventListener('DOMContentLoaded', function() {
+            function markUiReady() {
                 requestAnimationFrame(function() {
-                    requestAnimationFrame(function() {
-                        document.documentElement.classList.add('ui-ready');
-                    });
+                    document.documentElement.classList.add('ui-ready');
                 });
-            });
+            }
+            window.addEventListener('load', markUiReady, { once: true });
+            setTimeout(markUiReady, 800);
         })();
     </script>
     <style>
         /* Instant Stable Sidebar & Viewport Dimensions - Zero Layout Shift (Anti-FOUC) */
+        html {
+            overflow-y: scroll;
+            scrollbar-gutter: stable;
+        }
         html:not(.ui-ready) * {
             transition: none !important;
             animation: none !important;
@@ -286,6 +290,9 @@
             font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
             font-weight: 900;
             font-style: normal;
+            display: inline-block;
+            min-width: 1em;
+            text-align: center;
         }
         body .font-sans {
             font-family: inherit !important;
