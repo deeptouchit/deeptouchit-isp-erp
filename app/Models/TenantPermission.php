@@ -33,18 +33,18 @@ class TenantPermission extends Model
     public static function moduleOptions(): array
     {
         return [
-            'dashboard' => 'Dashboard & Overview',
-            'subscription' => 'My Subscription (SaaS)',
-            'upstream' => 'Upstream Carrier Accounting',
-            'network' => 'Network, MikroTik & RADIUS',
-            'resellers' => 'Sub-ISP & Resellers',
+            'dashboard' => 'Dashboard',
+            'subscription' => 'My Subscription',
+            'upstream' => 'Upstream Bandwidth',
+            'network' => 'Network & Infra',
+            'resellers' => 'Resellers & Wholesale',
             'staff' => 'Staff & HRM',
-            'customers' => 'Subscribers & CRM',
-            'billing' => 'Billing, Invoices & Financials',
-            'reports' => 'Reports & Compliance',
-            'support' => 'Helpdesk & Field Support',
-            'settings' => 'Settings & Administration',
-            'users' => 'Users & Access Control',
+            'customers' => 'Customers & CRM',
+            'billing' => 'Billing & Payment',
+            'reports' => 'Reports & Analytics',
+            'support' => 'Helpdesk & Support',
+            'settings' => 'Settings & Admin',
+            'users' => 'User & Access Control',
         ];
     }
 
@@ -53,20 +53,7 @@ class TenantPermission extends Model
      */
     public static function moduleGroupMap(): array
     {
-        return [
-            'dashboard' => 'Dashboard & Overview',
-            'subscription' => 'My Subscription (SaaS)',
-            'upstream' => 'Upstream Carrier Accounting',
-            'network' => 'Network, MikroTik & FreeRADIUS',
-            'resellers' => 'Sub-ISP & Reseller Network',
-            'staff' => 'Staff & HRM',
-            'customers' => 'Subscriber Management (CRM)',
-            'billing' => 'Billing, Invoices & Financials',
-            'reports' => 'Reports & Regulatory Compliance',
-            'support' => 'Helpdesk & Field Operations',
-            'settings' => 'Settings & Administration',
-            'users' => 'Users & Access Control',
-        ];
+        return static::moduleOptions();
     }
 
     /**
