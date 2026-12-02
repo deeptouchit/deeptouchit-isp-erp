@@ -154,8 +154,10 @@ class TenantDashboardController extends Controller
         $paidInvoicesTotal = 0.0;
         $dueInvoicesCount = $dueCustomers;
         $revenueGrowthPct = null;
+        $collectionRate = null;
         $recentPayments = collect();
         $dailyCollectionBars = [];
+        $paymentMethodBreakdown = collect();
 
         if ($canViewBilling) {
             if (Schema::hasTable('tenant_customer_payments')) {
@@ -183,8 +185,23 @@ class TenantDashboardController extends Controller
                     $key = $dateObj->toDateString();
                     $dailyCollectionBars[] = [
                         'label'  => $dateObj->format('D'),
+                        'date'   => $dateObj->format('d M'),
                         'amount' => (float) ($dailyTotals[$key] ?? 0),
                     ];
+                }
+
+                if (Schema::hasColumn('tenant_customer_payments', 'payment_method')) {
+                    $paymentMethodBreakdown = (clone $paymentQuery)
+                        ->where('created_at', '>=', $periodStart)
+                        ->selectRaw("COALESCE(NULLIF(payment_method, ''), 'Cash') as method, SUM(amount) as total")
+                        ->groupBy('method')
+                        ->orderByDesc('total')
+                        ->limit(4)
+                        ->get()
+                        ->map(fn ($r) => [
+                            'method' => ucfirst((string) $r->method),
+                            'total'  => (float) $r->total,
+                        ]);
                 }
             }
 
@@ -194,11 +211,22 @@ class TenantDashboardController extends Controller
                     ->whereIn('status', ['unpaid', 'due', 'partial', 'overdue'])
                     ->count();
             }
+
+            $totalBilledDenominator = $paidInvoicesTotal + $totalOutstandingDue;
+            if ($totalBilledDenominator > 0) {
+                $collectionRate = round(($paidInvoicesTotal / $totalBilledDenominator) * 100, 1);
+            }
         }
 
         // 6. Network & Reseller Hardware Metrics
         $routerCount = $canViewRouters && Schema::hasTable('tenant_routers') ? TenantRouter::where('tenant_id', $tenant->id)->count() : 0;
         $onlineRouters = $canViewRouters && Schema::hasTable('tenant_routers') ? TenantRouter::where('tenant_id', $tenant->id)->where('status', 'online')->count() : 0;
+        $offlineRouters = max(0, $routerCount - $onlineRouters);
+        $lastRouterSyncAt = null;
+        if ($canViewRouters && $routerCount > 0 && Schema::hasColumn('tenant_routers', 'last_synced_at')) {
+            $lastRouterSyncAt = TenantRouter::where('tenant_id', $tenant->id)->max('last_synced_at');
+        }
+        $hasOnlineColumn = Schema::hasTable('tenant_customers') && Schema::hasColumn('tenant_customers', 'is_online');
         $oltCount = $canViewOlts && Schema::hasTable('tenant_olts') ? TenantOlt::where('tenant_id', $tenant->id)->count() : 0;
         $onuCount = $canViewOnus && Schema::hasTable('tenant_onus') ? TenantOnu::where('tenant_id', $tenant->id)->count() : 0;
         $resellerCount = $canViewResellers && Schema::hasTable('tenant_resellers') ? TenantReseller::where('tenant_id', $tenant->id)->count() : 0;
@@ -243,6 +271,7 @@ class TenantDashboardController extends Controller
                 'bg'    => 'bg-emerald-50 text-emerald-600 border-emerald-200',
                 'dot'   => 'bg-emerald-500',
                 'title' => __('New connection: :name', ['name' => $cust->name ?? $cust->username ?? __('Subscriber')]),
+                'href'  => route('tenant.customers.show', $cust->id),
                 'time'  => $cust->created_at,
             ]);
         }
@@ -255,6 +284,7 @@ class TenantDashboardController extends Controller
                 'title'  => __('Payment received'),
                 'amount' => (float) $pay->amount,
                 'meta'   => $pay->customer?->name ?? $pay->invoice_no ?? ('#' . $pay->id),
+                'href'   => route('tenant.finance.payments'),
                 'time'   => $pay->created_at,
             ]);
         }
@@ -266,6 +296,7 @@ class TenantDashboardController extends Controller
                 'bg'    => $isUrgent ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-blue-50 text-blue-600 border-blue-200',
                 'dot'   => $isUrgent ? 'bg-amber-500' : 'bg-sky-500',
                 'title' => \Illuminate\Support\Str::limit($tkt->subject ?? __('Support Ticket'), 38),
+                'href'  => route('tenant.tickets.show', $tkt->id),
                 'time'  => $tkt->created_at,
             ]);
         }
@@ -316,14 +347,19 @@ class TenantDashboardController extends Controller
             'customerGrowthPct',
             'packageBreakdown',
             'onlineSessionsCount',
+            'hasOnlineColumn',
             'todayCollection',
             'monthlyRevenue',
             'paidInvoicesTotal',
             'revenueGrowthPct',
+            'collectionRate',
+            'paymentMethodBreakdown',
             'totalOutstandingDue',
             'dailyCollectionBars',
             'routerCount',
             'onlineRouters',
+            'offlineRouters',
+            'lastRouterSyncAt',
             'oltCount',
             'onuCount',
             'resellerCount',
