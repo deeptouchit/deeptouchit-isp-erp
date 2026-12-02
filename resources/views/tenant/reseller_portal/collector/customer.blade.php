@@ -13,7 +13,7 @@
             <span x-text="online ? @js(__('Online')) : @js(__('Offline'))">{{ ($customer->is_online ?? false) ? __('Online') : __('Offline') }}</span>
         </span>
     </div>
-    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs">
         @foreach([['Customer ID', $customer->customer_id], ['Phone', $customer->phone], ['PPPoE', $customer->username], ['Zone / Area', $customer->zone], ['Package Profile', $customer->package_display_name], ['Status', ucfirst($customer->status)], ['Expiry Date', optional($customer->expiry_date)->format('d M Y')]] as [$label, $value])
             <div>
                 <dt class="text-xs text-slate-500">{{ __($label) }}</dt>
@@ -27,7 +27,7 @@
     </dl>
     @if($due > 0)
         <form method="POST" action="{{ route('reseller.customers.pay-bill', $customer->id) }}" x-data="{ sending: false }" @submit="sending = true"
-              class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+              class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
             @csrf
             <h2 class="text-sm font-bold text-slate-800">{{ __('Collect Cash') }}</h2>
             <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
@@ -44,7 +44,7 @@
             </div>
         </form>
     @else
-        <div class="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-600">{{ __('No outstanding balance.') }}</div>
+        <div class="rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">{{ __('No outstanding balance.') }}</div>
     @endif
 </div>
 @endsection

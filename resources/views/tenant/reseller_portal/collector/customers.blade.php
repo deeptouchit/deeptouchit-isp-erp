@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-[5px] sm:px-3.5 sm:py-2.5 shadow-xs">
         <h1 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="fas fa-users text-cyan-600" aria-hidden="true"></i>{{ __($filters['status'] === 'due' ? 'Due Customers' : 'Assigned Customers') }}
         </h1>
@@ -23,7 +23,7 @@
     ]])
     <form method="GET" action="{{ route('reseller.customers.index') }}"
           x-data="{ showMoreFilters: @js($filters['minimum_due'] !== null), searchQuery: @js($filters['search']) }"
-          class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
+          class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5">
         <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'" aria-hidden="true"></i>

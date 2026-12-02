@@ -14,7 +14,7 @@
 <div class="space-y-3" x-data="bulkPaymentManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
     <!-- 1. Top Header Bar (Icon + Title + Actions ONLY) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-layer-group"></i>
@@ -124,7 +124,7 @@
     </div>
 
     <!-- 3. Filter Toolbar & Selection Controls -->
-    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs space-y-2.5">
+    <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-xs space-y-2.5">
         <form method="GET" action="{{ route('reseller.customers.bulk-payments') }}" class="space-y-2.5">
             
             <!-- Quick Selection Toolbar -->
@@ -244,8 +244,8 @@
     </div>
 
     <!-- 4. Master Table (<table class="saas-table"> Pure CSS System) -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto m-[3px]">
             <table class="saas-table">
                 <thead>
                     <tr>
@@ -400,7 +400,7 @@
     </div>
 
     <!-- 5. TABLE BOTTOM LIVE FINANCIAL STRIP & SUBMISSION BOX -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 space-y-4">
+    <div class="bg-white rounded-lg border border-slate-200 shadow-xs p-4 space-y-4">
         
         <!-- Live Financial Calculation Cards (4 Cards) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

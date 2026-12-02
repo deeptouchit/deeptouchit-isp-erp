@@ -161,7 +161,7 @@
     </div>
 
     <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 2.C) -->
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
+    <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
          x-data="{ showMoreFilters: {{ $activeMoreCount ? 'true' : 'false' }} }">
         <form method="GET" action="{{ route('reseller.customers.index') }}" class="space-y-2.5">
             @foreach($monthFilters as $filter => $month)
@@ -432,7 +432,7 @@
          x-cloak 
          @click.away="activeMenu = null"
          :style="menuPos ? `position: fixed; top: ${menuPos.top}; bottom: ${menuPos.bottom}; right: ${menuPos.right}; left: ${menuPos.left};` : ''"
-         class="z-50 w-52 bg-white rounded-xl shadow-xl border border-slate-200/90 py-1 text-xs text-slate-700 animate-in fade-in duration-100 divide-y divide-slate-100">
+         class="z-50 w-52 bg-white rounded-lg shadow-xl border border-slate-200/90 py-1 text-xs text-slate-700 animate-in fade-in duration-100 divide-y divide-slate-100">
         
         <!-- Group 1: Diagnostics & Customer Operations -->
         <div class="py-1">

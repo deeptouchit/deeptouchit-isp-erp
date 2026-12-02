@@ -1,7 +1,7 @@
 @php
     $speedFilterCount = (int) ($speedTier !== 'all');
 @endphp
-<div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
+<div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
      x-data="{ showMoreFilters: @js($speedFilterCount > 0), searchQuery: @js($search) }">
     <form method="GET" action="{{ route($filterRoute) }}" class="space-y-2.5">
         <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-wrap">

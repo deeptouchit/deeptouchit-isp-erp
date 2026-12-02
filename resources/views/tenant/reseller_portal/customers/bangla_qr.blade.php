@@ -14,7 +14,7 @@
 <div class="max-w-4xl mx-auto space-y-4" x-data="banglaQrPaymentManager()">
 
     <!-- Top Header Bar (Strict Master Rule: Back Arrow + Clean Title ONLY) -->
-    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
+    <div class="bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
             <a href="{{ route('reseller.customers.show', $customer->id) }}" 
                class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition cursor-pointer shadow-2xs"
@@ -43,7 +43,7 @@
         <div class="md:col-span-5 space-y-3">
             
             <!-- Bangla QR Interactive Display Card -->
-            <div class="bg-white p-4 rounded-xl border border-teal-200/90 shadow-xs space-y-3.5 qr-scanner-card text-center">
+            <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-teal-200/90 shadow-xs space-y-3.5 qr-scanner-card text-center">
                 
                 <!-- Badge -->
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-bold bg-teal-100 text-teal-900 border border-teal-200">
@@ -125,7 +125,7 @@
             </div>
 
             <!-- Reseller Commission Live Telemetry Box -->
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
                         <div class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">
@@ -173,7 +173,7 @@
         <div class="md:col-span-7 space-y-3">
             
             <!-- Subscriber Profile Strip -->
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
                         <div class="w-9 h-9 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center font-bold text-xs">
@@ -210,7 +210,7 @@
             </div>
 
             <!-- Bangla QR Payment Form Card -->
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
                 
                 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                     <div class="w-6 h-6 rounded-md bg-teal-100 text-teal-700 flex items-center justify-center text-xs">

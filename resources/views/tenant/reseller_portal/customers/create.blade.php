@@ -6,7 +6,7 @@
 <div class="max-w-4xl mx-auto space-y-4">
     
     {{-- 1. Top Header Bar (Rule 4: Back button + Title ONLY) --}}
-    <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex items-center justify-between bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <a href="{{ route('reseller.customers.index') }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition border border-slate-200/80 cursor-pointer">
                 <i class="fas fa-arrow-left text-xs"></i>
@@ -23,7 +23,7 @@
         @csrf
 
         {{-- Section 1: Basic & Contact Information --}}
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
             <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <i class="fas fa-user text-cyan-600 text-xs"></i>
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">{{ __('Company Information') }}</h2>
@@ -115,7 +115,7 @@
         </div>
 
         {{-- Section 2: PPPoE & Internet Package --}}
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
             <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <i class="fas fa-network-wired text-cyan-600 text-xs"></i>
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">{{ __('Packages & Rates') }}</h2>
@@ -229,7 +229,7 @@
         </div>
 
         {{-- Submit Button Area (Rule 4: Centralized submit) --}}
-        <div class="flex items-center justify-end gap-2 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div class="flex items-center justify-end gap-2 bg-white p-3.5 rounded-lg border border-slate-200 shadow-xs">
             <a href="{{ route('reseller.customers.index') }}" class="px-4 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg transition cursor-pointer">
                 {{ __('Cancel') }}
             </a>

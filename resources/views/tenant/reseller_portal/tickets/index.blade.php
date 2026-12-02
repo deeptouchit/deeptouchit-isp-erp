@@ -10,14 +10,14 @@
 <div class="space-y-3" x-data="ticketManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
     {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-headset"></i>
             </div>
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Support Tickets') }}</h1>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
             <a href="{{ route('reseller.tickets.print', $reportQuery) }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
@@ -119,7 +119,7 @@
     @php($moreCount = (int) ($priority !== 'all'))
     <form method="GET" action="{{ route('reseller.tickets.index') }}"
           x-data="{ showMoreFilters: @js($moreCount > 0), searchQuery: @js($search) }"
-          class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
+          class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5">
         <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none"
@@ -176,8 +176,8 @@
     </form>
 
     {{-- 4. MASTER COMPACT TABLE (AGENTS.md Rule 2.D: Max 5-7 Minimal Columns) --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto m-[3px]">
             <table class="saas-table">
                 <thead>
                     <tr>
@@ -274,7 +274,7 @@
     {{-- 5. FLOATING 3-DOT ACTION MENU (AGENTS.md Rule 2.E) --}}
     <div x-show="activeMenu"
          @click.outside="activeMenu = null"
-         class="fixed z-50 bg-white rounded-xl border border-slate-200 shadow-xl py-1 w-44 text-xs space-y-0.5"
+         class="fixed z-50 bg-white rounded-lg border border-slate-200 shadow-xl py-1 w-44 text-xs space-y-0.5"
          :style="menuPos"
          style="display: none;"
          x-cloak>

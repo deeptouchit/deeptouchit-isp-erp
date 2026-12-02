@@ -1,6 +1,6 @@
 <div x-data="{ target: null, menuPos: {} }" @scroll.window="target = null" @resize.window="target = null" @keydown.escape.window="target = null"
-     class="bg-white border border-slate-200 rounded-xl shadow-xs">
-    <div class="overflow-x-auto" @scroll="target = null">
+     class="bg-white border border-slate-200 rounded-md shadow-xs">
+    <div class="overflow-x-auto m-[3px]" @scroll="target = null">
         <table class="saas-table">
             <thead>
                 <tr>
@@ -61,7 +61,7 @@
         </table>
     </div>
     <div x-show="target" x-cloak :style="menuPos" @click.outside="target = null"
-         class="fixed z-50 rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+         class="fixed z-50 rounded-lg border border-slate-200 bg-white p-1 shadow-xl">
         <a :href="target" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-cyan-50 hover:text-cyan-700">
             {{ __('View Details') }}
         </a>
