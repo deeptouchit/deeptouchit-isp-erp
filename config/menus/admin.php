@@ -9,6 +9,7 @@ return [
     // 1. Standalone Top Main Menu: Overview Dashboard
     [
         'title'              => 'Dashboard',
+        'exclude_reseller' => true,
         'route'              => 'tenant.dashboard',
         'active'             => ['tenant.dashboard*'],
         'icon'               => 'fas fa-house-chimney',
@@ -20,6 +21,7 @@ return [
     // 2. My Subscription
     [
         'title'       => 'My Subscription',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-file-invoice-dollar',
         'color'       => 'blue',
         'active'      => ['tenant.billing*'],
@@ -54,6 +56,7 @@ return [
     // 3. Upstream Bandwidth
     [
         'title'       => 'Upstream Bandwidth',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-tower-broadcast',
         'color'       => 'blue',
         'active'      => ['tenant.upstream*'],
@@ -90,6 +93,7 @@ return [
     // 4. Network & Infra
     [
         'title'       => 'Network & Infra',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-network-wired',
         'color'       => 'blue',
         'active'      => ['tenant.network*'],
@@ -111,6 +115,7 @@ return [
     // 5. Reseller Partners
     [
         'title'       => 'Reseller Partners',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-handshake',
         'color'       => 'cyan',
         'active'      => ['tenant.resellers.index*', 'tenant.resellers.show*', 'tenant.resellers.import*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*'],
@@ -146,6 +151,7 @@ return [
     // 6. Wholesale Bandwidth
     [
         'title'       => 'Wholesale Bandwidth',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-network-wired',
         'color'       => 'cyan',
         'active'      => ['tenant.resellers.bandwidth*', 'tenant.resellers.bandwidth-plans*', 'tenant.resellers.invoices*', 'tenant.resellers.capacity*'],
@@ -186,6 +192,7 @@ return [
     // 7. Reseller Accounts
     [
         'title'       => 'Reseller Accounts',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-wallet',
         'color'       => 'cyan',
         'active'      => ['tenant.resellers.recharge*', 'tenant.resellers.wallets*', 'tenant.resellers.ledger*'],
@@ -220,6 +227,7 @@ return [
     // 8. Staff & HRM
     [
         'title'       => 'Staff & HRM',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-user-tie',
         'color'       => 'indigo',
         'active'      => ['tenant.staff*', 'tenant.hrm*'],
@@ -238,6 +246,7 @@ return [
     // 9. Customers & CRM
     [
         'title'       => 'Customers & CRM',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-users-line',
         'color'       => 'cyan',
         'active'      => ['tenant.customers*'],
@@ -279,7 +288,7 @@ return [
                 'active_color'       => 'rose',
                 'permission'         => 'customers.view',
                 'matrix_permissions' => ['customers.view', 'customers.status_toggle', 'billing.collect'],
-                'keywords'           => 'expired subscribers customers list overdue validity মেয়াদ উত্তীর্ণ এক্সপায়ার',
+                'keywords'           => 'expired subscribers customers list overdue validity à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦‰à¦¤à§à¦¤à§€à¦°à§à¦£ à¦à¦•à§à¦¸à¦ªà¦¾à¦¯à¦¼à¦¾à¦°',
             ],
             [
                 'title'              => 'Due Customers',
@@ -291,7 +300,7 @@ return [
                 'active_color'       => 'amber',
                 'permission'         => 'customers.view',
                 'matrix_permissions' => ['customers.view', 'billing.collect'],
-                'keywords'           => 'due overdue billing suspended unpaid customers বকেয়া',
+                'keywords'           => 'due overdue billing suspended unpaid customers à¦¬à¦•à§‡à§Ÿà¦¾',
             ],
             [
                 'title'              => 'Disconnected',
@@ -303,7 +312,7 @@ return [
                 'active_color'       => 'rose',
                 'permission'         => 'customers.view',
                 'matrix_permissions' => ['customers.view', 'customers.status_toggle', 'customers.delete'],
-                'keywords'           => 'disconnected churned closed users left equipment return onu return status inactive বন্ধ ডিসকানেক্ট ৬০ দিন',
+                'keywords'           => 'disconnected churned closed users left equipment return onu return status inactive à¦¬à¦¨à§à¦§ à¦¡à¦¿à¦¸à¦•à¦¾à¦¨à§‡à¦•à§à¦Ÿ à§¬à§¦ à¦¦à¦¿à¦¨',
             ],
             [
                 'title'              => 'Bulk Payments',
@@ -326,6 +335,7 @@ return [
     // 10. Billing & Payment
     [
         'title'       => 'Billing & Payment',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-coins',
         'color'       => 'amber',
         'active'      => ['tenant.finance*', 'tenant.collector*', 'tenant.accounts*', 'tenant.erp*'],
@@ -419,6 +429,7 @@ return [
     // 11. Reports & Analytics
     [
         'title'       => 'Reports & Analytics',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-chart-line',
         'color'       => 'rose',
         'active'      => ['tenant.reports*', 'tenant.analytics*', 'tenant.compliance*'],
@@ -436,6 +447,7 @@ return [
     // 12. Helpdesk & Support
     [
         'title'       => 'Helpdesk & Support',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-headset',
         'color'       => 'blue',
         'active'      => ['tenant.tickets*', 'tenant.helpdesk*', 'tenant.support*'],
@@ -453,6 +465,7 @@ return [
     // 13. Settings & Admin
     [
         'title'       => 'Settings & Admin',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
         'active'      => ['tenant.settings.profile*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
@@ -470,6 +483,7 @@ return [
     // 14. User & Access Control (Separated Canonical Pages: Permissions, Roles, Role-Permission Assignment, Users)
     [
         'title'       => 'User & Access Control',
+        'exclude_reseller' => true,
         'icon'        => 'fas fa-user-shield',
         'color'       => 'slate',
         'active'      => ['tenant.settings.permissions*', 'tenant.settings.rbac*', 'tenant.settings.audit*', 'tenant.users*'],
@@ -483,4 +497,702 @@ return [
             ['title' => 'Activity & Audit Trail',     'route' => 'tenant.settings.audit-logs',       'active' => ['tenant.settings.audit*'],                            'permissions' => ['settings.audit_logs', 'settings.audit_manage'],                              'matrix_permissions' => ['settings.audit_logs', 'settings.audit_manage'],                              'keywords' => 'activity audit trail full audit logs admin staff actions security login logs telemetry'],
         ],
     ],
+
+    // =========================================================================
+    // Sub-ISP Reseller and Reseller Collector Menus (Unified Config)
+    // =========================================================================
+    array (
+      'title' => 'Dashboard',
+      'route' => 'reseller.dashboard',
+      'active' =>
+      array (
+        0 => 'reseller.dashboard*',
+      ),
+      'icon' => 'fas fa-chart-pie',
+      'color' => 'purple',
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'reseller_collector',
+        4 => 'reseller_technician',
+        5 => 'admin',
+        6 => 'manager',
+        7 => 'collector',
+        8 => 'technician',
+      ),
+      'keywords' => 'dashboard home overview metrics analytics',
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Customers & CRM',
+      'icon' => 'fas fa-users-line',
+      'color' => 'cyan',
+      'active' =>
+      array (
+        0 => 'reseller.customers*',
+      ),
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'reseller_collector',
+        4 => 'reseller_technician',
+        5 => 'admin',
+        6 => 'manager',
+        7 => 'collector',
+        8 => 'technician',
+      ),
+      'keywords' => 'customers crm subscribers retail users pppoe online sessions expired due zones areas disconnected master database onboard new create add',
+      'children' =>
+      array (
+        0 =>
+        array (
+          'title' => 'Coverage Zones',
+          'route' => 'reseller.customers.zones',
+          'active' =>
+          array (
+            0 => 'reseller.customers.zones*',
+          ),
+          'roles' =>
+          array (
+            0 => 'reseller_admin',
+            1 => 'reseller_owner',
+            2 => 'reseller_manager',
+            3 => 'admin',
+            4 => 'manager',
+          ),
+          'keywords' => 'customer zones areas division district thana pop zone area mapping coverage location territory',
+        ),
+        1 =>
+        array (
+          'title' => 'All Customers',
+          'route' => 'reseller.customers.index',
+          'active' =>
+          array (
+            0 => 'reseller.customers.index',
+            1 => 'reseller.customers.create',
+            2 => 'reseller.customers.edit',
+            3 => 'reseller.customers.show',
+          ),
+          'exclude_routes' =>
+          array (
+            0 => 'reseller.customers.expired*',
+            1 => 'reseller.customers.due*',
+            2 => 'reseller.customers.online*',
+            3 => 'reseller.customers.disconnected*',
+            4 => 'reseller.customers.zones*',
+            5 => 'reseller.customers.bulk-payments*',
+            6 => 'reseller.customers.monthly-analytics*',
+          ),
+          'require_no_status' => true,
+          'require_no_params' =>
+          array (
+            0 => 'online_status',
+          ),
+          'keywords' => 'all customers master database direct reseller subscribers list clients onboard create add',
+        ),
+        2 =>
+        array (
+          'title' => 'Online Sessions',
+          'route' => 'reseller.customers.online',
+          'fallback_route' => 'reseller.customers.index',
+          'fallback_params' =>
+          array (
+            'online_status' => 'online',
+          ),
+          'params_match' =>
+          array (
+            'online_status' => 'online',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.customers.online*',
+            1 => 'reseller.customers.index',
+          ),
+          'keywords' => 'online pppoe live active sessions uptime ip allocation nas radius',
+        ),
+        3 =>
+        array (
+          'title' => 'Expired Customers',
+          'route' => 'reseller.customers.expired',
+          'fallback_route' => 'reseller.customers.index',
+          'fallback_params' =>
+          array (
+            'status' => 'expired',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.customers.expired*',
+          ),
+          'status_in' =>
+          array (
+            0 => 'expired',
+          ),
+          'active_color' => 'rose',
+          'keywords' => 'expired subscribers customers list overdue validity à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦‰à¦¤à§à¦¤à§€à¦°à§à¦£ à¦à¦•à§à¦¸à¦ªà¦¾à¦¯à¦¼à¦¾à¦°',
+        ),
+        4 =>
+        array (
+          'title' => 'Due Customers',
+          'roles' =>
+          array (
+            0 => 'reseller_admin',
+            1 => 'reseller_owner',
+            2 => 'reseller_manager',
+            3 => 'reseller_collector',
+            4 => 'admin',
+            5 => 'manager',
+            6 => 'collector',
+          ),
+          'route' => 'reseller.customers.due',
+          'fallback_route' => 'reseller.customers.index',
+          'fallback_params' =>
+          array (
+            'status' => 'due',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.customers.due*',
+          ),
+          'status_in' =>
+          array (
+            0 => 'due',
+          ),
+          'active_color' => 'amber',
+          'keywords' => 'due overdue billing suspended unpaid customers à¦¬à¦•à§‡à§Ÿà¦¾',
+        ),
+        5 =>
+        array (
+          'title' => 'Disconnected',
+          'route' => 'reseller.customers.disconnected',
+          'fallback_route' => 'reseller.customers.index',
+          'fallback_params' =>
+          array (
+            'status' => 'disconnected',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.customers.disconnected*',
+            1 => 'reseller.customers.expired-60*',
+          ),
+          'status_in' =>
+          array (
+            0 => 'disconnected',
+            1 => 'expired_60',
+          ),
+          'active_color' => 'rose',
+          'keywords' => 'disconnected churned closed users left equipment return onu return status inactive à¦¬à¦¨à§à¦§ à¦¡à¦¿à¦¸à¦•à¦¾à¦¨à§‡à¦•à§à¦Ÿ à§¬à§¦ à¦¦à¦¿à¦¨',
+        ),
+        6 =>
+        array (
+          'title' => 'Bulk Payments',
+          'roles' =>
+          array (
+            0 => 'reseller_admin',
+            1 => 'reseller_owner',
+            2 => 'reseller_manager',
+            3 => 'admin',
+            4 => 'manager',
+          ),
+          'route' => 'reseller.customers.bulk-payments',
+          'active' =>
+          array (
+            0 => 'reseller.customers.bulk-payments*',
+          ),
+          'keywords' => 'bulk payments batch bill receive pay reseller commission dues',
+        ),
+        7 =>
+        array (
+          'title' => 'Monthly Analytics',
+          'route' => 'reseller.customers.monthly-analytics',
+          'roles' =>
+          array (
+            0 => 'reseller_admin',
+            1 => 'reseller_owner',
+            2 => 'reseller_manager',
+            3 => 'admin',
+            4 => 'manager',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.customers.monthly-analytics*',
+          ),
+          'keywords' => 'monthly analytics growth recharge new customers report cohorts trends cohorts billing month',
+        ),
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Billing & Payment',
+      'icon' => 'fas fa-coins',
+      'color' => 'amber',
+      'active' =>
+      array (
+        0 => 'reseller.customer-invoices*',
+        1 => 'reseller.collections*',
+        2 => 'reseller.invoices*',
+        3 => 'reseller.finance.cash-handover*',
+        4 => 'reseller.finance.gateway-transactions*',
+        5 => 'reseller.finance.expenses*',
+        6 => 'reseller.finance.ledger*',
+      ),
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'admin',
+        4 => 'manager',
+      ),
+      'keywords' => 'billing invoices payments collections wholesale',
+      'children' =>
+      array (
+        0 =>
+        array (
+          'title' => 'Due Invoices',
+          'route' => 'reseller.customer-invoices.index',
+          'params' =>
+          array (
+            'status' => 'due',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.customer-invoices.index',
+          ),
+          'not_status_in' =>
+          array (
+            0 => 'paid',
+          ),
+          'keywords' => 'due unpaid overdue partial customer invoices',
+        ),
+        1 =>
+        array (
+          'title' => 'Paid Invoices',
+          'route' => 'reseller.customer-invoices.index',
+          'params' =>
+          array (
+            'status' => 'paid',
+          ),
+          'params_match' =>
+          array (
+            'status' => 'paid',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.customer-invoices.index',
+          ),
+          'keywords' => 'paid settled customer invoices receipts',
+        ),
+        2 =>
+        array (
+          'title' => 'Collector Collections',
+          'route' => 'reseller.collections.index',
+          'active' =>
+          array (
+            0 => 'reseller.collections*',
+          ),
+        ),
+        3 =>
+        array (
+          'title' => 'Cash Handover',
+          'route' => 'reseller.finance.cash-handover',
+          'active' =>
+          array (
+            0 => 'reseller.finance.cash-handover*',
+          ),
+        ),
+        4 =>
+        array (
+          'title' => 'Wholesale Invoices',
+          'route' => 'reseller.invoices.index',
+          'active' =>
+          array (
+            0 => 'reseller.invoices*',
+          ),
+        ),
+        5 =>
+        array (
+          'title' => 'Gateway Payments',
+          'route' => 'reseller.finance.gateway-transactions',
+          'active' =>
+          array (
+            0 => 'reseller.finance.gateway-transactions*',
+          ),
+        ),
+        6 =>
+        array (
+          'title' => 'Income & Expenses',
+          'route' => 'reseller.finance.expenses',
+          'active' =>
+          array (
+            0 => 'reseller.finance.expenses*',
+          ),
+        ),
+        7 =>
+        array (
+          'title' => 'Accounts & Ledger',
+          'route' => 'reseller.finance.ledger',
+          'active' =>
+          array (
+            0 => 'reseller.finance.ledger*',
+          ),
+        ),
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Collections',
+      'route' => 'reseller.collections.index',
+      'active' =>
+      array (
+        0 => 'reseller.collections*',
+      ),
+      'icon' => 'fas fa-receipt',
+      'color' => 'blue',
+      'roles' =>
+      array (
+        0 => 'reseller_collector',
+        1 => 'collector',
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Cash Handover',
+      'route' => 'reseller.finance.cash-handover',
+      'active' =>
+      array (
+        0 => 'reseller.finance.cash-handover*',
+      ),
+      'icon' => 'fas fa-vault',
+      'color' => 'amber',
+      'roles' =>
+      array (
+        0 => 'reseller_collector',
+        1 => 'collector',
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Wallet & Balance',
+      'icon' => 'fas fa-wallet',
+      'color' => 'emerald',
+      'active' =>
+      array (
+        0 => 'reseller.recharge*',
+        1 => 'reseller.ledger*',
+      ),
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'admin',
+        4 => 'manager',
+      ),
+      'children' =>
+      array (
+        0 =>
+        array (
+          'title' => 'Balance Recharge',
+          'route' => 'reseller.recharge.index',
+          'active' =>
+          array (
+            0 => 'reseller.recharge*',
+          ),
+        ),
+        1 =>
+        array (
+          'title' => 'Balance Deductions',
+          'route' => 'reseller.ledger.index',
+          'params' =>
+          array (
+            'type' => 'DEBIT',
+          ),
+          'active' =>
+          array (
+            0 => 'reseller.ledger*',
+          ),
+          'params_match' =>
+          array (
+            'type' => 'DEBIT',
+          ),
+        ),
+        2 =>
+        array (
+          'title' => 'Transaction Ledger',
+          'route' => 'reseller.ledger.index',
+          'active' =>
+          array (
+            0 => 'reseller.ledger*',
+          ),
+          'exclude_params' =>
+          array (
+            'type' => 'DEBIT',
+          ),
+        ),
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Packages & Rates',
+      'icon' => 'fas fa-boxes-stacked',
+      'color' => 'cyan',
+      'active' =>
+      array (
+        0 => 'reseller.packages*',
+        1 => 'reseller.margins*',
+      ),
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'admin',
+        4 => 'manager',
+      ),
+      'children' =>
+      array (
+        0 =>
+        array (
+          'title' => 'Available Packages',
+          'route' => 'reseller.packages.index',
+          'active' =>
+          array (
+            0 => 'reseller.packages*',
+          ),
+          'roles' =>
+          array (
+            0 => 'reseller_admin',
+            1 => 'reseller_owner',
+            2 => 'reseller_manager',
+            3 => 'admin',
+            4 => 'manager',
+          ),
+        ),
+        1 =>
+        array (
+          'title' => 'Margin & Profit Rates',
+          'route' => 'reseller.margins.index',
+          'active' =>
+          array (
+            0 => 'reseller.margins*',
+          ),
+          'roles' =>
+          array (
+            0 => 'reseller_admin',
+            1 => 'reseller_owner',
+            2 => 'admin',
+          ),
+        ),
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Staff & Team',
+      'icon' => 'fas fa-users-gear',
+      'color' => 'cyan',
+      'active' =>
+      array (
+        0 => 'reseller.staff*',
+      ),
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'admin',
+        4 => 'manager',
+      ),
+      'children' =>
+      array (
+        0 =>
+        array (
+          'title' => 'Staff Directory',
+          'route' => 'reseller.staff.index',
+          'active' =>
+          array (
+            0 => 'reseller.staff*',
+          ),
+        ),
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Bandwidth Usage',
+      'route' => 'reseller.bandwidth.index',
+      'active' =>
+      array (
+        0 => 'reseller.bandwidth*',
+      ),
+      'icon' => 'fas fa-chart-line',
+      'color' => 'purple',
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'reseller_technician',
+        4 => 'admin',
+        5 => 'manager',
+        6 => 'technician',
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Support & Tickets',
+      'route' => 'reseller.tickets.index',
+      'active' =>
+      array (
+        0 => 'reseller.tickets*',
+      ),
+      'icon' => 'fas fa-headset',
+      'color' => 'purple',
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'reseller_collector',
+        4 => 'reseller_technician',
+        5 => 'admin',
+        6 => 'manager',
+        7 => 'collector',
+        8 => 'technician',
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'My Profile',
+      'route' => 'reseller.profile',
+      'active' =>
+      array (
+        0 => 'reseller.profile*',
+      ),
+      'icon' => 'fas fa-id-card',
+      'color' => 'purple',
+      'roles' =>
+      array (
+        0 => 'reseller_admin',
+        1 => 'reseller_owner',
+        2 => 'reseller_manager',
+        3 => 'reseller_collector',
+        4 => 'reseller_technician',
+        5 => 'admin',
+        6 => 'manager',
+        7 => 'collector',
+        8 => 'technician',
+      ),
+      'reseller_only' => true,
+      'reseller_collector_only' => false,
+    ),
+    array (
+      'title' => 'Dashboard',
+      'route' => 'reseller.dashboard',
+      'active' =>
+      array (
+        0 => 'reseller.dashboard',
+      ),
+      'icon' => 'fas fa-chart-pie',
+      'color' => 'cyan',
+      'reseller_only' => true,
+      'reseller_collector_only' => true,
+    ),
+    array (
+      'title' => 'Assigned Customers',
+      'route' => 'reseller.customers.index',
+      'active' =>
+      array (
+        0 => 'reseller.customers.index',
+        1 => 'reseller.customers.show',
+      ),
+      'not_status_in' =>
+      array (
+        0 => 'due',
+      ),
+      'icon' => 'fas fa-users',
+      'color' => 'cyan',
+      'reseller_only' => true,
+      'reseller_collector_only' => true,
+    ),
+    array (
+      'title' => 'Due Customers',
+      'route' => 'reseller.customers.index',
+      'active' =>
+      array (
+        0 => 'reseller.customers.index',
+      ),
+      'params' =>
+      array (
+        'status' => 'due',
+      ),
+      'params_match' =>
+      array (
+        'status' => 'due',
+      ),
+      'icon' => 'fas fa-file-invoice-dollar',
+      'color' => 'amber',
+      'reseller_only' => true,
+      'reseller_collector_only' => true,
+    ),
+    array (
+      'title' => 'My Collections',
+      'route' => 'reseller.collections.index',
+      'active' =>
+      array (
+        0 => 'reseller.collections*',
+      ),
+      'icon' => 'fas fa-receipt',
+      'color' => 'emerald',
+      'reseller_only' => true,
+      'reseller_collector_only' => true,
+    ),
+    array (
+      'title' => 'Cash Handover',
+      'route' => 'reseller.finance.cash-handover',
+      'active' =>
+      array (
+        0 => 'reseller.finance.cash-handover*',
+      ),
+      'icon' => 'fas fa-vault',
+      'color' => 'amber',
+      'reseller_only' => true,
+      'reseller_collector_only' => true,
+    ),
+    array (
+      'title' => 'Support & Tickets',
+      'route' => 'reseller.tickets.index',
+      'active' =>
+      array (
+        0 => 'reseller.tickets*',
+      ),
+      'icon' => 'fas fa-headset',
+      'color' => 'cyan',
+      'reseller_only' => true,
+      'reseller_collector_only' => true,
+    ),
+    array (
+      'title' => 'My Profile',
+      'route' => 'reseller.profile',
+      'active' =>
+      array (
+        0 => 'reseller.profile*',
+      ),
+      'icon' => 'fas fa-id-card',
+      'color' => 'cyan',
+      'reseller_only' => true,
+      'reseller_collector_only' => true,
+    ),
 ];

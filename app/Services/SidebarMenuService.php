@@ -94,14 +94,10 @@ class SidebarMenuService
     }
 
     /**
-     * Load role-specific config menu tree from config/menus/*.php.
+     * Load unified config menu tree from config/menus/admin.php.
      */
     protected static function loadConfigMenusForUser(User $user): array
     {
-        if ($user->isResellerUser()) {
-            return config($user->isResellerCollector() ? 'menus.reseller_collector' : 'menus.reseller', []);
-        }
-
         return config('menus.admin', []);
     }
 
@@ -110,6 +106,18 @@ class SidebarMenuService
      */
     protected static function userCanSee(User $user, array $item): bool
     {
+        if (!empty($item['reseller_only']) && !$user->isResellerUser()) {
+            return false;
+        }
+
+        if (isset($item['reseller_collector_only']) && (bool) $item['reseller_collector_only'] !== $user->isResellerCollector()) {
+            return false;
+        }
+
+        if (!empty($item['exclude_reseller']) && $user->isResellerUser()) {
+            return false;
+        }
+
         if ($user->isOwner() || $user->isIspAdmin()) {
             return true;
         }
