@@ -262,7 +262,7 @@ trait HandlesResellerCustomerPortal
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.customers.reseller_index', compact(
+        return view('tenant.customers.index', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -320,7 +320,7 @@ trait HandlesResellerCustomerPortal
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.customers.reseller_create', compact(
+        return view('tenant.customers.create', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -587,7 +587,7 @@ trait HandlesResellerCustomerPortal
             ? $this->eligibleCollectors($tenantId, $resellerId)->orderBy('name')->get(['id', 'name'])
             : null;
 
-        return view('tenant.customers.reseller_show', compact(
+        return view('tenant.customers.show', compact(
             'eligibleCollectors',
             'authUser',
             'reseller',
@@ -714,7 +714,7 @@ trait HandlesResellerCustomerPortal
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.customers.reseller_edit', compact(
+        return view('tenant.customers.edit', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -2114,7 +2114,7 @@ trait HandlesResellerCustomerPortal
         $customers = $query->get();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.customers.reseller_print', compact(
+        return view('tenant.customers.print', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -2908,7 +2908,7 @@ trait HandlesResellerCustomerPortal
             'reseller_available' => $resellerAvailableBalance,
         ];
 
-        return view('tenant.customers.reseller_bulk_payments', compact(
+        return view('tenant.customers.bulk_payments', compact(
             'tenant',
             'reseller',
             'currencySymbol',
@@ -2983,7 +2983,7 @@ trait HandlesResellerCustomerPortal
         $totalResellerCommission = ($totalGrossBill * $commissionRate) / 100;
         $totalAdminShare = max(0, $totalGrossBill - $totalResellerCommission);
 
-        return view('tenant.customers.reseller_bulk_payments_print', compact(
+        return view('tenant.customers.bulk_payments_print', compact(
             'tenant',
             'reseller',
             'currencySymbol',
