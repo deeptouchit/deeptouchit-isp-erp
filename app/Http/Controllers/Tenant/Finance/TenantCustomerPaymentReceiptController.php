@@ -562,7 +562,7 @@ class TenantCustomerPaymentReceiptController extends Controller
         }
 
         $reseller = $isResellerUser ? $user->reseller : null;
-        return view('reseller.collections.receipt', [
+        return view('tenant.reseller_portal.collections.receipt', [
             'authUser' => $user,
             'reseller' => $reseller,
             'tenant' => $tenant,
@@ -1148,7 +1148,7 @@ class TenantCustomerPaymentReceiptController extends Controller
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $reseller = $isResellerUser ? $user->reseller : null;
 
-        return view('reseller.collections.print', [
+        return view('tenant.reseller_portal.collections.print', [
             'authUser' => $user,
             'reseller' => $reseller,
             'tenant' => $tenant,

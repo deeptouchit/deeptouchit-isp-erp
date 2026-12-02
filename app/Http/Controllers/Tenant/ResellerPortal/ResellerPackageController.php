@@ -28,7 +28,7 @@ class ResellerPackageController extends Controller
         $commissionRate = $stats['commission_rate'];
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.packages.index', compact(
+        return view('tenant.reseller_portal.packages.index', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -154,7 +154,7 @@ class ResellerPackageController extends Controller
         $commissionRate = (float) ($reseller->commission_rate ?? 0);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.packages.print', compact(
+        return view('tenant.reseller_portal.packages.print', compact(
             'authUser',
             'reseller',
             'tenant',

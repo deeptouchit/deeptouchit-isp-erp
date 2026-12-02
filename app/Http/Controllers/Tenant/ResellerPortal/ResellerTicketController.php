@@ -116,7 +116,7 @@ class ResellerTicketController extends Controller
             'closed' => $closedTickets,
         ];
 
-        return view('reseller.tickets.index', compact(
+        return view('tenant.reseller_portal.tickets.index', compact(
             'user',
             'reseller',
             'tenant',
@@ -248,7 +248,7 @@ class ResellerTicketController extends Controller
             ->with(['publicMessages.user', 'publicMessages.attachments'])
             ->findOrFail($id);
 
-        return view('reseller.tickets.show', compact('user', 'reseller', 'tenant', 'ticket') + ['departments' => self::DEPARTMENTS]);
+        return view('tenant.reseller_portal.tickets.show', compact('user', 'reseller', 'tenant', 'ticket') + ['departments' => self::DEPARTMENTS]);
     }
 
     /**
@@ -430,7 +430,7 @@ class ResellerTicketController extends Controller
         [$user, $reseller, $tenant] = $this->getResellerData();
         $tickets = $this->filteredTickets($reseller, $this->filters($request))->get();
 
-        return view('reseller.tickets.print', compact('user', 'reseller', 'tenant', 'tickets') + ['departments' => self::DEPARTMENTS]);
+        return view('tenant.reseller_portal.tickets.print', compact('user', 'reseller', 'tenant', 'tickets') + ['departments' => self::DEPARTMENTS]);
     }
 
     public function downloadAttachment(int $id, int $attachment): StreamedResponse

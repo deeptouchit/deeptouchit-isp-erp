@@ -167,7 +167,7 @@ class ResellerStaffController extends Controller
             'total_collected_amount' => $currentMonthCollections,
         ];
 
-        return view('reseller.staff.index', compact(
+        return view('tenant.reseller_portal.staff.index', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -496,7 +496,7 @@ class ResellerStaffController extends Controller
         [$authUser, $reseller, $tenant] = $this->getResellerData();
         $staff = $this->staffQuery($authUser, $this->filters($request))->get();
 
-        return view('reseller.staff.print', compact('authUser', 'reseller', 'tenant', 'staff') + ['roleLabels' => self::ROLE_LABELS]);
+        return view('tenant.reseller_portal.staff.print', compact('authUser', 'reseller', 'tenant', 'staff') + ['roleLabels' => self::ROLE_LABELS]);
     }
 
     /**

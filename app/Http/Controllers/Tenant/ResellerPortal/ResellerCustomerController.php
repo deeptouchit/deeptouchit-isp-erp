@@ -258,7 +258,7 @@ class ResellerCustomerController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.customers.index', compact(
+        return view('tenant.reseller_portal.customers.index', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -316,7 +316,7 @@ class ResellerCustomerController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.customers.create', compact(
+        return view('tenant.reseller_portal.customers.create', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -583,7 +583,7 @@ class ResellerCustomerController extends Controller
             ? $this->eligibleCollectors($tenantId, $resellerId)->orderBy('name')->get(['id', 'name'])
             : null;
 
-        return view('reseller.customers.show', compact(
+        return view('tenant.reseller_portal.customers.show', compact(
             'eligibleCollectors',
             'authUser',
             'reseller',
@@ -710,7 +710,7 @@ class ResellerCustomerController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.customers.edit', compact(
+        return view('tenant.reseller_portal.customers.edit', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -1809,7 +1809,7 @@ class ResellerCustomerController extends Controller
         $estimatedCommission = round(($defaultAmount * $commissionRate) / 100, 2);
         $netIspAmount = max(0, $defaultAmount - $estimatedCommission);
 
-        return view('reseller.customers.bangla_qr', compact(
+        return view('tenant.reseller_portal.customers.bangla_qr', compact(
             'tenant',
             'authUser',
             'reseller',
@@ -2110,7 +2110,7 @@ class ResellerCustomerController extends Controller
         $customers = $query->get();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.customers.print', compact(
+        return view('tenant.reseller_portal.customers.print', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -2904,7 +2904,7 @@ class ResellerCustomerController extends Controller
             'reseller_available' => $resellerAvailableBalance,
         ];
 
-        return view('reseller.customers.bulk_payments', compact(
+        return view('tenant.reseller_portal.customers.bulk_payments', compact(
             'tenant',
             'reseller',
             'currencySymbol',
@@ -2979,7 +2979,7 @@ class ResellerCustomerController extends Controller
         $totalResellerCommission = ($totalGrossBill * $commissionRate) / 100;
         $totalAdminShare = max(0, $totalGrossBill - $totalResellerCommission);
 
-        return view('reseller.customers.bulk_payments_print', compact(
+        return view('tenant.reseller_portal.customers.bulk_payments_print', compact(
             'tenant',
             'reseller',
             'currencySymbol',

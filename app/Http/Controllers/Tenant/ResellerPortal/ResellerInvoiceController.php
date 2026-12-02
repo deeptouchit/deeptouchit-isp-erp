@@ -121,7 +121,7 @@ class ResellerInvoiceController extends Controller
 
         $currencySymbol = '৳';
 
-        return view('reseller.invoices.index', compact(
+        return view('tenant.reseller_portal.invoices.index', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -419,7 +419,7 @@ class ResellerInvoiceController extends Controller
         $totalDue = $invoices->sum('due_amount');
         $currencySymbol = '৳';
 
-        return view('reseller.invoices.print_statement', compact(
+        return view('tenant.reseller_portal.invoices.print_statement', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -462,7 +462,7 @@ class ResellerInvoiceController extends Controller
 
         $currencySymbol = '৳';
 
-        return view('reseller.invoices.print_single', compact(
+        return view('tenant.reseller_portal.invoices.print_single', compact(
             'authUser',
             'reseller',
             'tenant',

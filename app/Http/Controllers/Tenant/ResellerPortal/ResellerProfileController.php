@@ -81,7 +81,7 @@ class ResellerProfileController extends Controller
             ];
         }
 
-        return view('reseller.profile.index', compact('user', 'reseller', 'tenant', 'stats', 'isResellerAdmin'));
+        return view('tenant.reseller_portal.profile.index', compact('user', 'reseller', 'tenant', 'stats', 'isResellerAdmin'));
     }
 
     /**
@@ -280,6 +280,6 @@ class ResellerProfileController extends Controller
             abort(403);
         }
 
-        return view('reseller.profile.certificate', compact('user', 'reseller', 'tenant'));
+        return view('tenant.reseller_portal.profile.certificate', compact('user', 'reseller', 'tenant'));
     }
 }

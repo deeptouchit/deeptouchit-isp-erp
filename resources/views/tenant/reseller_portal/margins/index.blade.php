@@ -112,7 +112,7 @@
 
     </div>
 
-    @include('reseller.packages.filters', ['filterRoute' => 'reseller.margins.index'])
+    @include('tenant.reseller_portal.packages.filters', ['filterRoute' => 'reseller.margins.index'])
 
     {{-- 4. MASTER COMPACT TABLE (AGENTS.md Rule 2.D: Max 5-7 Minimal Columns) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">

@@ -130,7 +130,7 @@ class ResellerLedgerController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.ledger.index', compact(
+        return view('tenant.reseller_portal.ledger.index', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -249,7 +249,7 @@ class ResellerLedgerController extends Controller
         $totalDebits = $transactions->where('type', 'DEBIT')->sum('amount');
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.ledger.print', compact(
+        return view('tenant.reseller_portal.ledger.print', compact(
             'authUser',
             'reseller',
             'tenant',

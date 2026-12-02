@@ -251,7 +251,7 @@ class TenantDashboardController extends Controller
 
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
 
-        return view('reseller.dashboard', compact(
+        return view('tenant.reseller_portal.dashboard', compact(
             'authUser', 'reseller', 'tenant', 'stats',
             'topDueCustomers', 'offlineCustomerList', 'recentPayments', 'recentTickets', 'currencySymbol'
         ));

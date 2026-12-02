@@ -112,7 +112,7 @@
 
     </div>
 
-    @include('reseller.packages.filters', ['filterRoute' => 'reseller.packages.index'])
+    @include('tenant.reseller_portal.packages.filters', ['filterRoute' => 'reseller.packages.index'])
 
     {{-- 4. MASTER COMPACT TABLE (AGENTS.md Rule 2.D: Compact .saas-table with Bandwidth Breakdown) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
