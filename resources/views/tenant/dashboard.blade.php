@@ -4,55 +4,7 @@
 
 @section('content')
 @php
-    $dashUser = auth()->user();
-    $isResellerDash = $dashUser?->isResellerUser() ?? false;
-    $canViewCustomers = ($dashUser?->hasPermission('customers.view') ?? false)
-        || ($dashUser?->hasPermission('customers.access') ?? false);
-    $canViewOnline = ($dashUser?->hasPermission('customers.online') ?? false)
-        || ($dashUser?->hasPermission('customers.online_access') ?? false);
-    $canViewBilling = ($dashUser?->hasPermission('billing.invoices') ?? false)
-        || ($dashUser?->hasPermission('billing.collect') ?? false)
-        || ($dashUser?->hasPermission('billing.payments_view') ?? false)
-        || ($dashUser?->hasPermission('billing.cash_handover') ?? false)
-        || ($dashUser?->hasPermission('reports.collection') ?? false);
-    $canViewSubscription = !$isResellerDash && (
-        ($dashUser?->hasPermission('subscription.view') ?? false)
-        || ($dashUser?->hasPermission('subscription.access') ?? false)
-        || ($dashUser?->hasPermission('subscription.invoices') ?? false)
-    );
-    $canViewRouters = !$isResellerDash && (
-        ($dashUser?->hasPermission('network.routers') ?? false)
-        || ($dashUser?->hasPermission('network.routers_access') ?? false)
-    );
-    $canViewOlts = !$isResellerDash && (
-        ($dashUser?->hasPermission('network.olts_onus') ?? false)
-        || ($dashUser?->hasPermission('network.olt_access') ?? false)
-    );
-    $canViewOnus = !$isResellerDash && (
-        ($dashUser?->hasPermission('network.onu_view') ?? false)
-        || ($dashUser?->hasPermission('network.onu_access') ?? false)
-        || ($dashUser?->hasPermission('network.olts_onus') ?? false)
-    );
-    $canViewResellers = !$isResellerDash && (
-        ($dashUser?->hasPermission('resellers.view') ?? false)
-        || ($dashUser?->hasPermission('resellers.access') ?? false)
-    );
-    $canViewTickets = ($dashUser?->hasPermission('support.tickets') ?? false)
-        || ($dashUser?->hasPermission('support.tickets_access') ?? false);
-    $canViewFieldJobs = !$isResellerDash && (
-        ($dashUser?->hasPermission('support.field_jobs') ?? false)
-        || ($dashUser?->hasPermission('support.field_jobs_access') ?? false)
-    );
-    $canViewInstallations = !$isResellerDash && (
-        ($dashUser?->hasPermission('support.installations') ?? false)
-        || ($dashUser?->hasPermission('support.installations_access') ?? false)
-    );
-    $canViewWallet = $isResellerDash && isset($availableBalance) && (
-        ($dashUser?->hasPermission('resellers.recharge') ?? false)
-        || ($dashUser?->hasPermission('resellers.wallet') ?? false)
-        || ($dashUser?->hasPermission('resellers.ledger') ?? false)
-    );
-
+    $dashUser = $user ?? auth()->user();
     $customersDashUrl = route('tenant.customers.index');
     $dueInvoicesDashUrl = (($dashUser?->hasPermission('billing.invoices') ?? false) || ($dashUser?->hasPermission('billing.invoices_access') ?? false))
         ? route('tenant.finance.invoices', ['status' => 'due'])
@@ -102,7 +54,7 @@
     $hasAnyDashboardModule = !empty($kpiCards) || !empty($healthCards) || $canViewSubscription || $canViewFieldJobs || $canViewInstallations;
 @endphp
 
-<div class="space-y-3" x-data="{ activeMenu: null }" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+<div class="space-y-3">
     {{-- Top header --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
         <div class="flex min-w-0 items-center gap-2">
