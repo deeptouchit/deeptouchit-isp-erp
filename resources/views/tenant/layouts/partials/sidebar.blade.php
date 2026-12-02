@@ -96,15 +96,20 @@
 </style>
 @endpush
 
-<!-- Sleek Compact Left Sidebar (Fixed 240px on Desktop, Hidden Off-Canvas on Mobile Until Opened) -->
+<!-- Sleek Compact Left Sidebar (Fixed 240px or 68px Collapsed on Desktop, Off-Canvas on Mobile) -->
 <aside class="sidebar-fixed fixed inset-y-0 left-0 z-50 w-60 -translate-x-full lg:translate-x-0 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-out"
-       :class="mobileSidebar ? 'translate-x-0 shadow-xl' : '-translate-x-full lg:translate-x-0'">
+       :class="[
+           mobileSidebar ? 'translate-x-0 shadow-xl' : '-translate-x-full lg:translate-x-0',
+           sidebarCollapsed ? 'sidebar-collapsed' : ''
+       ]">
     
     <!-- Compact Brand Header (Aligned 56px Height with Topbar) -->
-    <div class="h-14 flex-shrink-0 flex items-center justify-between px-2.5 gap-1.5 border-b border-slate-200 bg-white">
+    <div class="h-14 flex-shrink-0 flex items-center border-b border-slate-200 bg-white"
+         :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5 gap-1.5'">
         <a href="{{ route('tenant.dashboard') }}" 
-           class="flex items-center gap-2 min-w-0 flex-1 group"
-           title="{{ $brandName }}">
+           class="flex items-center gap-2 min-w-0 group"
+           :class="sidebarCollapsed ? 'justify-center' : 'flex-1'"
+           :title='sidebarCollapsed ? {!! json_encode($brandName . " — " . __($consoleRoleLabel), JSON_HEX_APOS) !!} : {!! json_encode($brandName, JSON_HEX_APOS) !!}'>
             @if(!$brandSquareIconUrl && $brandLogoUrl)
                 {{-- Wide horizontal logo fallback when no square icon/favicon is configured --}}
                 <div class="sidebar-brand-wide flex-1 min-w-0 flex flex-col justify-center">
@@ -171,7 +176,8 @@
     </div>
 
     <!-- Config-Driven Navigation Menu (Loaded from config/menus/*.php via SidebarMenuService) -->
-    <div class="sidebar-nav-container flex-1 overflow-y-auto p-2 space-y-1">
+    <div class="sidebar-nav-container flex-1 overflow-y-auto p-2 space-y-1"
+         @click="if (sidebarCollapsed) { toggleSidebar(); }">
         @foreach($sidebarMenus as $item)
             @if($item['type'] === 'link')
                 <a href="{{ $item['url'] }}" 

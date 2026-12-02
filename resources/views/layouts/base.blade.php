@@ -36,6 +36,11 @@
     {{-- Instant Stable Sidebar & Viewport Anti-FOUC Init Script & Styles --}}
     <script>
         (function() {
+            try {
+                if (localStorage.getItem('isp_sidebar_collapsed') === '1') {
+                    document.documentElement.classList.add('sidebar-collapsed');
+                }
+            } catch(e) {}
             document.addEventListener('DOMContentLoaded', function() {
                 requestAnimationFrame(function() {
                     requestAnimationFrame(function() {
