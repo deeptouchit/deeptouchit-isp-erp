@@ -443,7 +443,7 @@ class RbacSecurityAndAccessControlTest extends TestCase
             ->assertDontSee('Recent Collections')
             ->assertDontSee('Monthly Revenue');
 
-        $this->actingAs($manager)->getJson('/collector/handover')->assertForbidden();
+        $this->actingAs($manager)->getJson(route('tenant.collector.handover'))->assertForbidden();
         $this->actingAs($manager)->getJson(route('tenant.customers.index'))->assertForbidden();
         $this->actingAs($manager)->getJson(route('tenant.settings.rbac'))->assertForbidden();
     }

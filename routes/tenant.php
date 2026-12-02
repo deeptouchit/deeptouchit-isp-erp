@@ -82,33 +82,33 @@ Route::middleware(['web'])->group(function () {
     });
 
     // 2. Authenticated ISP Tenant Portal Routes
-    Route::middleware(['auth', EnsureTenantUser::class])->group(function () {
+    Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('tenant.')->group(function () {
 
         // Logout
-        Route::post('/admin/logout', [TenantAuthController::class, 'logout'])->name('tenant.logout');
+        Route::post('/logout', [TenantAuthController::class, 'logout'])->name('logout');
 
         // Dashboard
-        Route::get('/admin/dashboard', [TenantDashboardController::class, 'index'])->name('tenant.dashboard');
-        Route::get('/admin', fn () => redirect()->route('tenant.dashboard'))->name('tenant.dashboard.base');
+        Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/', fn () => redirect()->route('tenant.dashboard'))->name('dashboard.base');
 
         // Live Header Notifications
         Route::controller(NotificationController::class)->group(function () {
-            Route::get('/admin/notifications', 'unreadList')->name('tenant.notifications.unread');
-            Route::post('/admin/notifications/{id}/read', 'markAsRead')->name('tenant.notifications.read');
-            Route::post('/admin/notifications/mark-all-read', 'markAllAsRead')->name('tenant.notifications.mark-all-read');
+            Route::get('/notifications', 'unreadList')->name('notifications.unread');
+            Route::post('/notifications/{id}/read', 'markAsRead')->name('notifications.read');
+            Route::post('/notifications/mark-all-read', 'markAllAsRead')->name('notifications.mark-all-read');
         });
 
         // Staff / User Profile (https://somitysoft.com/admin/profile)
         Route::controller(TenantProfileController::class)->group(function () {
-            Route::get('/admin/profile', 'userProfile')->name('tenant.profile');
-            Route::put('/admin/profile', 'updateUserProfile')->name('tenant.profile.update');
-            Route::post('/admin/profile/password', 'updatePassword')->name('tenant.profile.password');
-            Route::get('/admin/profile/export', 'exportProfileCsv')->name('tenant.profile.export');
-            Route::get('/admin/profile/certificate', 'printCertificate')->name('tenant.profile.certificate');
+            Route::get('/profile', 'userProfile')->name('profile');
+            Route::put('/profile', 'updateUserProfile')->name('profile.update');
+            Route::post('/profile/password', 'updatePassword')->name('profile.password');
+            Route::get('/profile/export', 'exportProfileCsv')->name('profile.export');
+            Route::get('/profile/certificate', 'printCertificate')->name('profile.certificate');
         });
 
         // Network Infrastructure & Engine Management (Prefix: admin/network)
-        Route::prefix('admin/network')->name('tenant.network.')->group(function () {
+        Route::prefix('network')->name('network.')->group(function () {
             // MikroTik Routers Fleet Management
             Route::controller(MikrotikController::class)->group(function () {
                 Route::get('/mikrotik', 'index')->middleware('permission:network.routers_access,network.routers')->name('mikrotik');
@@ -240,7 +240,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // Reseller Network Management (Prefix: admin/resellers)
-        Route::prefix('admin/resellers')->name('tenant.resellers.')->group(function () {
+        Route::prefix('resellers')->name('resellers.')->group(function () {
             // 2. Subscriptions & Billing (Panel Licenses & Renewals)
             Route::controller(ResellerSubscriptionController::class)->group(function () {
                 Route::get('/subscriptions', 'index')->middleware('permission:resellers.subscriptions_access,resellers.subscriptions')->name('subscriptions');
@@ -344,7 +344,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // 10. System Users & Login Accounts (Prefix: admin/users)
-        Route::prefix('admin/users')->name('tenant.users.')->group(function () {
+        Route::prefix('users')->name('users.')->group(function () {
             Route::middleware('permission:settings.rbac,users.view')->group(function () {
                 Route::controller(TenantUserController::class)->group(function () {
                     Route::get('/', 'index')->name('index');
@@ -365,7 +365,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // 4. Staff Management & HRM Routes (Prefix: admin/staff)
-        Route::prefix('admin/staff')->name('tenant.staff.')->group(function () {
+        Route::prefix('staff')->name('staff.')->group(function () {
             Route::middleware('permission:staff.view')->group(function () {
                 Route::controller(TenantStaffController::class)->group(function () {
                     Route::get('/', 'index')->name('index');
@@ -403,7 +403,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // 4b. Field Bill Collector Hub Routes (Prefix: admin/collector)
-        Route::prefix('admin/collector')->name('tenant.collector.')->middleware('permission:billing.collect_access,billing.collect,billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
+        Route::prefix('collector')->name('collector.')->middleware('permission:billing.collect_access,billing.collect,billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
             Route::get('/dashboard', fn () => redirect()->route('tenant.dashboard'))->name('dashboard');
             Route::middleware('permission:billing.collect')->group(function () {
                 Route::controller(TenantCollectorDashboardController::class)->group(function () {
@@ -434,27 +434,9 @@ Route::middleware(['web'])->group(function () {
             });
         });
 
-        // 4c. Direct Collector Handover Aliases (Prefix: collector)
-        Route::prefix('collector')->middleware('permission:billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
-            Route::middleware('permission:billing.cash_handover')->group(function () {
-                Route::controller(TenantCollectorDashboardController::class)->group(function () {
-                    Route::get('/handover', 'handover');
-                    Route::post('/handover', 'submitHandover');
-                    Route::post('/handover/store', 'submitHandover');
-                    Route::get('/handover/{id}', 'showHandover')->whereNumber('id');
-                });
-            });
-            Route::middleware('permission:billing.handover_approve')->group(function () {
-                Route::controller(TenantCollectorDashboardController::class)->group(function () {
-                    Route::post('/handover/{id}/approve', 'approveHandover')->whereNumber('id');
-                    Route::post('/handover/{id}/update', 'updateHandover')->whereNumber('id');
-                    Route::post('/handover/{id}/delete', 'deleteHandover')->whereNumber('id');
-                });
-            });
-        });
 
         // 5. Customer Management (CRM & Subscribers) Routes (Prefix: admin/customers)
-        Route::prefix('admin/customers')->name('tenant.customers.')->group(function () {
+        Route::prefix('customers')->name('customers.')->group(function () {
             Route::middleware('permission:customers.view')->group(function () {
                 Route::controller(TenantCustomerController::class)->group(function () {
                     Route::get('/', 'index')->name('index');
@@ -564,7 +546,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // Billing & Finance (Prefix: admin/finance)
-        Route::prefix('admin/finance')->name('tenant.finance.')->group(function () {
+        Route::prefix('finance')->name('finance.')->group(function () {
             // 1. Customer Invoices & Billing Catch-Up
             Route::middleware('permission:billing.catchup')->group(function () {
                 Route::get('/billing-catchup', [TenantCustomerInvoiceController::class, 'billingCatchUp'])->name('billing-catchup');
@@ -708,7 +690,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // 7. Reports & Analytics Routes (Prefix: admin/reports)
-        Route::prefix('admin/reports')->name('tenant.reports.')->group(function () {
+        Route::prefix('reports')->name('reports.')->group(function () {
             Route::controller(TenantRevenueReportController::class)->group(function () {
                 Route::get('/revenue', 'index')->middleware('permission:reports.revenue_access,reports.revenue')->name('revenue');
                 Route::get('/revenue/export', 'exportCsv')->middleware('permission:reports.export,reports.revenue_access,reports.revenue')->name('revenue.export');
@@ -742,7 +724,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // Subscription & Billing Routes (Prefix: admin/billing)
-        Route::prefix('admin/billing')->name('tenant.billing.')->group(function () {
+        Route::prefix('billing')->name('billing.')->group(function () {
             Route::controller(TenantBillingController::class)->group(function () {
                 Route::get('/', 'dashboard')->middleware('permission:subscription.access,subscription.view')->name('dashboard');
                 Route::get('/invoices', 'invoices')->middleware('permission:subscription.invoices_access,subscription.invoices')->name('invoices');
@@ -755,7 +737,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // Upstream Bandwidth & Carrier Accounting (Prefix: admin/upstream)
-        Route::prefix('admin/upstream')->name('tenant.upstream.')->group(function () {
+        Route::prefix('upstream')->name('upstream.')->group(function () {
             Route::controller(TenantUpstreamController::class)->group(function () {
                 Route::get('/', 'index')->middleware('permission:upstream.access,upstream.view,upstream.manage')->name('index');
                 Route::post('/providers', 'storeProvider')->middleware('permission:upstream.create,upstream.manage')->name('provider.store');
@@ -782,7 +764,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // Helpdesk & Support Tickets Routes (Prefix: admin/support)
-        Route::prefix('admin/support')->name('tenant.tickets.')->group(function () {
+        Route::prefix('support')->name('tickets.')->group(function () {
             // Support Tickets
             Route::middleware('permission:support.tickets')->group(function () {
                 Route::controller(TenantTicketController::class)->group(function () {
@@ -854,9 +836,9 @@ Route::middleware(['web'])->group(function () {
             });
         });
 
-        // 9. System Settings & Administration Routes (Prefix: admin/settings)
-        Route::get('/admin/settings', fn () => redirect()->route('tenant.settings.payment-gateways'));
-        Route::prefix('admin/settings')->name('tenant.settings.')->group(function () {
+        // 9. System Settings & Administration Routes (Prefix: settings)
+        Route::get('/settings', fn () => redirect()->route('tenant.settings.payment-gateways'))->name('settings.base');
+        Route::prefix('settings')->name('settings.')->group(function () {
             // 1. ISP Company Profile & Branding
             Route::middleware('permission:settings.profile')->group(function () {
                 Route::get('/profile', [TenantProfileController::class, 'index'])->name('profile');
