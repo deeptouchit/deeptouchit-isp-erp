@@ -241,8 +241,8 @@
                             <label for="collect_amount" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                                 {{ __('Collection Amount') }} <span class="text-rose-500">*</span>
                             </label>
-                            <div class="relative">
-                                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400 text-xs">{{ $currencySymbol }}</span>
+                            <div class="flex items-center h-[36px] bg-slate-50 border border-slate-200 rounded-lg overflow-hidden focus-within:bg-white focus-within:border-cyan-500 transition">
+                                <span class="px-2.5 h-full flex items-center bg-slate-100 border-r border-slate-200 font-mono font-bold text-[11px] text-slate-600 flex-shrink-0 select-none">{{ $currencySymbol }}</span>
                                 <input id="collect_amount"
                                        type="number"
                                        name="amount"
@@ -251,7 +251,7 @@
                                        step="0.01"
                                        min="0.01"
                                        required
-                                       class="w-full h-[36px] pl-7 pr-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold font-mono text-slate-900 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                       class="flex-1 min-w-0 h-full px-2.5 bg-transparent border-0 text-sm font-bold font-mono text-slate-900 focus:outline-hidden">
                             </div>
                         </div>
 
@@ -352,10 +352,18 @@
                     </div>
 
                     {{-- Submit Footer --}}
-                    <div class="pt-1 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100">
-                        <div class="flex items-center justify-between sm:justify-start gap-2 text-xs">
-                            <span class="text-slate-500 font-medium">{{ __('Total Credit:') }}</span>
-                            <span class="font-mono font-bold text-sm text-slate-900" x-text="formatMoney(Number(amount || 0) + Number(discount || 0))"></span>
+                    <div class="pt-1.5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between sm:justify-start gap-x-4 gap-y-1 text-xs">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-slate-500 font-medium">{{ __('Total Credit:') }}</span>
+                                <span class="font-mono font-bold text-sm text-slate-900" x-text="formatMoney(Number(amount || 0) + Number(discount || 0))"></span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-slate-500 font-medium">{{ __('Remaining Due:') }}</span>
+                                <span class="font-mono font-bold text-xs"
+                                      :class="Math.max(0, totalDue - (Number(amount || 0) + Number(discount || 0))) > 0 ? 'text-rose-600' : 'text-emerald-600'"
+                                      x-text="formatMoney(Math.max(0, totalDue - (Number(amount || 0) + Number(discount || 0))))"></span>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
