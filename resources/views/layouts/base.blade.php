@@ -52,10 +52,7 @@
     </script>
     <style>
         /* Instant Stable Sidebar & Viewport Dimensions - Zero Layout Shift (Anti-FOUC) */
-        html:not(.ui-ready) aside.sidebar-fixed,
-        html:not(.ui-ready) aside.sidebar-fixed *,
-        html:not(.ui-ready) .main-viewport,
-        html:not(.ui-ready) header {
+        html:not(.ui-ready) * {
             transition: none !important;
             animation: none !important;
         }
@@ -497,10 +494,9 @@
         window.sortSaasTable = sortTable;
         window.initSaasTableSort = initSaasTableSort;
 
+        initSaasTableSort();
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', initSaasTableSort);
-        } else {
-            initSaasTableSort();
         }
 
         document.addEventListener('alpine:initialized', function() {
