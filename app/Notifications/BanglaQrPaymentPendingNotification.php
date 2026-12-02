@@ -46,7 +46,7 @@ class BanglaQrPaymentPendingNotification extends Notification
         $currencySymbol = Setting::get('currency_symbol', '৳', $tenantId);
 
         $link = $isReseller
-            ? route('reseller.customers.show', $this->customer->id)
+            ? route('tenant.customers.show', $this->customer->id)
             : route('tenant.customers.show', $this->customer->id);
 
         return [

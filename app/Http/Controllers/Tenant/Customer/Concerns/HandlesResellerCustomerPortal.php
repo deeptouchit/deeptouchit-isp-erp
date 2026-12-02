@@ -488,7 +488,7 @@ trait HandlesResellerCustomerPortal
             ]);
         }
 
-        return redirect()->route('reseller.customers.index')->with('success', $message);
+        return redirect()->route('tenant.customers.index')->with('success', $message);
     }
 
     /**
@@ -825,7 +825,7 @@ trait HandlesResellerCustomerPortal
             ]);
         }
 
-        return redirect()->route('reseller.customers.index')->with('success', $message);
+        return redirect()->route('tenant.customers.index')->with('success', $message);
     }
 
     /**
@@ -1265,7 +1265,7 @@ trait HandlesResellerCustomerPortal
         // Direct bKash Tokenized Merchant API Checkout Gateway Integration
         // -----------------------------------------------------------------
         if ($paymentMethod === 'bkash') {
-            $callbackUrl = route('reseller.customers.bkash.callback', $customer->id);
+            $callbackUrl = route('tenant.customers.bkash.callback', $customer->id);
             $bkashService = BkashPaymentService::forTenant($tenantId);
 
             $result = $bkashService->createGenericCheckoutSession(
@@ -1384,7 +1384,7 @@ trait HandlesResellerCustomerPortal
                 ]);
             }
 
-            return redirect()->route('reseller.customers.show', $customer->id)
+            return redirect()->route('tenant.customers.show', $customer->id)
                 ->with('success', $successMsg);
         }
 
@@ -1609,19 +1609,19 @@ trait HandlesResellerCustomerPortal
         $status = $request->input('status');
 
         if (!$paymentId) {
-            return redirect()->route('reseller.customers.show', $customer->id)
+            return redirect()->route('tenant.customers.show', $customer->id)
                 ->with('error', 'bKash payment session was invalid or closed.');
         }
 
         if ($status === 'cancel') {
             Cache::forget("bkash_cust_pay_{$paymentId}");
-            return redirect()->route('reseller.customers.show', $customer->id)
+            return redirect()->route('tenant.customers.show', $customer->id)
                 ->with('error', 'bKash payment was cancelled.');
         }
 
         if ($status === 'failure') {
             Cache::forget("bkash_cust_pay_{$paymentId}");
-            return redirect()->route('reseller.customers.show', $customer->id)
+            return redirect()->route('tenant.customers.show', $customer->id)
                 ->with('error', 'bKash payment failed or was declined.');
         }
 
@@ -1636,11 +1636,11 @@ trait HandlesResellerCustomerPortal
                 ->first();
 
             if ($existing) {
-                return redirect()->route('reseller.customers.show', $customer->id)
+                return redirect()->route('tenant.customers.show', $customer->id)
                     ->with('success', "Payment already processed (Receipt #{$existing->invoice_no}, TrxID: {$existing->transaction_id}).");
             }
 
-            return redirect()->route('reseller.customers.show', $customer->id)
+            return redirect()->route('tenant.customers.show', $customer->id)
                 ->with('error', 'Payment session expired. Please try paying again.');
         }
 
@@ -1650,7 +1650,7 @@ trait HandlesResellerCustomerPortal
         Cache::forget("bkash_cust_pay_{$paymentId}");
 
         if (!($result['success'] ?? false)) {
-            return redirect()->route('reseller.customers.show', $customer->id)
+            return redirect()->route('tenant.customers.show', $customer->id)
                 ->with('error', $result['message'] ?? 'Failed to execute bKash payment verification.');
         }
 
@@ -1783,7 +1783,7 @@ trait HandlesResellerCustomerPortal
             $successMessage .= " Commission of ৳" . number_format($resellerCommission, 2) . " credited to your wallet.";
         }
 
-        return redirect()->route('reseller.customers.show', $customer->id)
+        return redirect()->route('tenant.customers.show', $customer->id)
             ->with('success', $successMessage);
     }
 
@@ -1875,7 +1875,7 @@ trait HandlesResellerCustomerPortal
             ]);
         }
 
-        return redirect()->route('reseller.customers.index')->with('success', $message);
+        return redirect()->route('tenant.customers.index')->with('success', $message);
     }
 
     /**
@@ -2807,6 +2807,7 @@ trait HandlesResellerCustomerPortal
      */
     public function bulkPaymentPage(Request $request): View
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
@@ -2929,6 +2930,7 @@ trait HandlesResellerCustomerPortal
      */
     public function printBulkPayments(Request $request): View
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;
@@ -3002,6 +3004,7 @@ trait HandlesResellerCustomerPortal
      */
     public function processBulkPayment(Request $request): JsonResponse
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         [$authUser, $reseller, $tenant] = $this->getCustomerResellerData();
         $resellerId = $reseller?->id;
         $tenantId = $tenant?->id;

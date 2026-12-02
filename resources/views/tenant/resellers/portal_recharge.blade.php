@@ -30,11 +30,11 @@
                 <i class="fas fa-file-invoice-dollar text-xs"></i>
                 <span>{{ __('Manual Deposit') }}</span>
             </button>
-            <a href="{{ route('reseller.recharge.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.recharge.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
             </a>
-            <a href="{{ route('reseller.recharge.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.recharge.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
@@ -129,7 +129,7 @@
     @endphp
     <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
          x-data="{ showMoreFilters: @js($activeMoreCount > 0), searchQuery: @js($search) }">
-        <form method="GET" action="{{ route('reseller.recharge.index') }}" class="space-y-2.5">
+        <form method="GET" action="{{ route('tenant.resellers.recharge') }}" class="space-y-2.5">
             <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-wrap">
                 <div class="relative flex-1 min-w-[200px]">
                     <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none"
@@ -176,7 +176,7 @@
                     <button type="submit" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center gap-1.5">
                         <i class="fas fa-filter text-[10px]"></i><span>{{ __('Filter') }}</span>
                     </button>
-                    <a href='{{ route('reseller.recharge.index') }}' class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
+                    <a href='{{ route('tenant.resellers.recharge') }}' class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
                         <i class="fas fa-rotate-left text-[10px]"></i><span>{{ __('Reset') }}</span>
                     </a>
                 </div>
@@ -206,7 +206,7 @@
                     <li class="flex items-center justify-between gap-2">
                         <span>{{ $checkout->initiated_at?->translatedFormat('d M Y H:i') }} ? @currency($checkout->amount)</span>
                         <a class="text-cyan-700 font-semibold hover:underline"
-                           href="{{ route('reseller.recharge.bkash.callback', ['paymentID' => $checkout->gateway_response['payment_id']]) }}">{{ __('Check Payment Status') }}</a>
+                           href="{{ route('tenant.resellers.recharge.bkash.callback', ['paymentID' => $checkout->gateway_response['payment_id']]) }}">{{ __('Check Payment Status') }}</a>
                     </li>
                 @endforeach
             </ul>
@@ -377,7 +377,7 @@
             </div>
 
             {{-- Form Body --}}
-            <form action="{{ route('reseller.recharge.store') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('tenant.resellers.recharge.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="p-4 space-y-3">
 
@@ -861,7 +861,7 @@ function rechargeManager() {
             this.onlineError = null;
 
             try {
-                const response = await fetch("{{ route('reseller.recharge.bkash.initiate') }}", {
+                const response = await fetch("{{ route('tenant.resellers.recharge.bkash.initiate') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -947,7 +947,7 @@ function rechargeManager() {
             this.onlineError = null;
 
             try {
-                const response = await fetch("{{ route('reseller.recharge.online') }}", {
+                const response = await fetch("{{ route('tenant.resellers.recharge.online') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

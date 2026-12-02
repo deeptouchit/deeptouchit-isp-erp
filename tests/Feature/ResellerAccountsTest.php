@@ -28,15 +28,15 @@ class ResellerAccountsTest extends TestCase
         $foreignCategory = TenantExpenseCategory::create([
             'tenant_id' => $tenant->id, 'reseller_id' => $other->id, 'name' => 'Other Rent', 'type' => 'EXPENSE',
         ]);
-        $category = $this->actingAs($admin)->postJson(route('reseller.finance.expenses.category'), [
+        $category = $this->actingAs($admin)->postJson(route('tenant.finance.expenses.category'), [
             'name' => 'Office Rent', 'type' => 'EXPENSE',
         ])->assertOk()->json('category.id');
         $voucher = ['category_id' => $category, 'type' => 'EXPENSE', 'title' => 'Office Voucher', 'amount' => 25,
             'payment_method' => 'CASH', 'transaction_date' => today()->toDateString()];
-        $id = $this->postJson(route('reseller.finance.expenses.store'), $voucher)->assertOk()->json('voucher.id');
+        $id = $this->postJson(route('tenant.finance.expenses.store'), $voucher)->assertOk()->json('voucher.id');
         $this->assertDatabaseHas('tenant_expense_transactions', ['id' => $id, 'reseller_id' => $own->id]);
-        $this->postJson(route('reseller.finance.expenses.store'), array_replace($voucher, ['category_id' => $foreignCategory->id]))->assertNotFound();
-        $this->actingAs($otherAdmin)->getJson(route('reseller.finance.expenses.show', $id))->assertNotFound();
+        $this->postJson(route('tenant.finance.expenses.store'), array_replace($voucher, ['category_id' => $foreignCategory->id]))->assertNotFound();
+        $this->actingAs($otherAdmin)->getJson(route('tenant.finance.expenses.show', $id))->assertNotFound();
 
         foreach ([[$own, 'OWN', 100, 40], [$other, 'OTHER', 900, 300]] as [$reseller, $code, $collected, $paid]) {
             $customer = TenantCustomer::create([
@@ -61,24 +61,24 @@ class ResellerAccountsTest extends TestCase
             'status' => 'approved', 'handed_over_amount' => 100,
         ]);
 
-        $this->actingAs($admin)->get(route('reseller.finance.expenses'))
+        $this->actingAs($admin)->get(route('tenant.finance.expenses'))
             ->assertOk()->assertViewHas('grossTotalIncome', 100.0)->assertViewHas('totalExpenses', 65.0);
-        $expenseCsv = $this->get(route('reseller.finance.expenses.export', ['type' => 'EXPENSE']))
+        $expenseCsv = $this->get(route('tenant.finance.expenses.export', ['type' => 'EXPENSE']))
             ->assertOk()->streamedContent();
         $this->assertStringContainsString('Office Voucher', $expenseCsv);
         $this->assertStringContainsString('WS-OWN', $expenseCsv);
         $this->assertStringNotContainsString('COL-OWN', $expenseCsv);
         $this->assertStringNotContainsString('WS-OTHER', $expenseCsv);
 
-        $ledger = $this->get(route('reseller.finance.ledger'))->assertOk();
+        $ledger = $this->get(route('tenant.finance.ledger'))->assertOk();
         $this->assertSame(35.0, $ledger->viewData('kpi')['net_profit']);
         $this->assertSame(40.0, $ledger->viewData('pnl')['total_cogs']);
         $this->assertSame(40.0, $ledger->viewData('cashbook')['bank_out']);
         $this->assertSame(100.0, $ledger->viewData('cashbook')['approved_handovers']);
         $this->assertSame(35.0, $ledger->viewData('cashbook')['total_net']);
-        $print = $this->get(route('reseller.finance.ledger.print', ['tab' => 'pnl']))->assertOk();
+        $print = $this->get(route('tenant.finance.ledger.print', ['tab' => 'pnl']))->assertOk();
         $this->assertSame(35.0, $print->viewData('pnl')['net_profit']);
-        $csv = $this->get(route('reseller.finance.ledger.export'))->assertOk()->streamedContent();
+        $csv = $this->get(route('tenant.finance.ledger.export'))->assertOk()->streamedContent();
         $this->assertStringContainsString('WS-OWN', $csv);
         $this->assertStringNotContainsString('WS-OTHER', $csv);
     }

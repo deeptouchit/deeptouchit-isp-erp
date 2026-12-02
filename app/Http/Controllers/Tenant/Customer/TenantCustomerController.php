@@ -46,10 +46,6 @@ class TenantCustomerController extends Controller
      */
     public function index(Request $request): View
     {
-        if ($this->isResellerPortal()) {
-            return $this->resellerPortalIndex($request);
-        }
-
         $tenant = $this->getTenant();
 
         $search = $request->input('search');
@@ -65,15 +61,23 @@ class TenantCustomerController extends Controller
         $ponFilter = $request->input('pon_port');
 
         $authUser = Auth::user();
-        $isIspCollector = $authUser && $authUser->isCollector() && empty($authUser->reseller_id);
-        $isIspTechnician = $authUser && $authUser->isTechnician() && empty($authUser->reseller_id);
+        $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
+        $isResellerCollector = $authUser && $authUser->isResellerCollector();
+        $isIspCollector = $authUser && $authUser->isCollector() && $resellerIdScope === null;
+        $isIspTechnician = $authUser && $authUser->isTechnician() && $resellerIdScope === null;
 
         // Dropdown datasets
-        $allResellers = ($isIspCollector || $isIspTechnician) ? collect() : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $allResellers = ($resellerIdScope !== null || $isIspCollector || $isIspTechnician)
+            ? collect()
+            : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->orderBy('name')->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $allOlts = TenantOlt::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $allCollectors = User::where('tenant_id', $tenant->id)->where('role', 'like', '%collector%')->orderBy('name')->get();
+        $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $allCollectors = User::where('tenant_id', $tenant->id)
+            ->where('role', 'like', '%collector%')
+            ->when($resellerIdScope !== null, fn ($q) => $q->where('reseller_id', $resellerIdScope))
+            ->orderBy('name')
+            ->get();
 
         $ponQuery = TenantOnu::where('tenant_id', $tenant->id);
         if ($oltFilter) {
@@ -86,45 +90,24 @@ class TenantCustomerController extends Controller
             ->pluck('pon_port')
             ->values();
         
-        $distinctZonesQuery = TenantCustomer::where('tenant_id', $tenant->id);
-        if ($isIspTechnician) {
-            $distinctZonesQuery->whereNull('reseller_id');
+        $hasZoneCol = Schema::hasColumn('tenant_customers', 'zone');
+        if ($hasZoneCol) {
+            $distinctZonesQuery = TenantCustomer::where('tenant_id', $tenant->id);
+            $this->applyCustomerActorScope($distinctZonesQuery, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
+            $distinctZones = $distinctZonesQuery
+                ->whereNotNull('zone')
+                ->distinct()
+                ->pluck('zone')
+                ->filter()
+                ->values();
+        } else {
+            $distinctZones = collect();
         }
-        if ($isIspCollector) {
-            $distinctZonesQuery->whereNull('reseller_id');
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('name');
-            $distinctZonesQuery->where(function ($scope) use ($authUser, $zoneIds, $zoneNames) {
-                $scope->where('assigned_collector_id', $authUser->id);
-                if ($zoneIds->isNotEmpty()) $scope->orWhereIn('zone_id', $zoneIds);
-                if ($zoneNames->isNotEmpty()) $scope->orWhereIn('zone', $zoneNames);
-            });
-        }
-        $distinctZones = $distinctZonesQuery
-            ->whereNotNull('zone')
-            ->distinct('zone')
-            ->pluck('zone')
-            ->filter()
-            ->values();
 
         // Customer Query
         $query = TenantCustomer::where('tenant_id', $tenant->id)
             ->with(['reseller', 'package', 'router', 'olt', 'collector']);
-
-        if ($isIspTechnician) {
-            $query->whereNull('reseller_id');
-        }
-
-        if ($isIspCollector) {
-            $query->whereNull('reseller_id');
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('name');
-            $query->where(function ($scope) use ($authUser, $zoneIds, $zoneNames) {
-                $scope->where('assigned_collector_id', $authUser->id);
-                if ($zoneIds->isNotEmpty()) $scope->orWhereIn('zone_id', $zoneIds);
-                if ($zoneNames->isNotEmpty()) $scope->orWhereIn('zone', $zoneNames);
-            });
-        }
+        $this->applyCustomerActorScope($query, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -294,19 +277,7 @@ class TenantCustomerController extends Controller
 
         // Compute 6 KPI Summary Metrics
         $baseQuery = TenantCustomer::where('tenant_id', $tenant->id);
-        if ($isIspTechnician) {
-            $baseQuery->whereNull('reseller_id');
-        }
-        if ($isIspCollector) {
-            $baseQuery->whereNull('reseller_id');
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('name');
-            $baseQuery->where(function ($scope) use ($authUser, $zoneIds, $zoneNames) {
-                $scope->where('assigned_collector_id', $authUser->id);
-                if ($zoneIds->isNotEmpty()) $scope->orWhereIn('zone_id', $zoneIds);
-                if ($zoneNames->isNotEmpty()) $scope->orWhereIn('zone', $zoneNames);
-            });
-        }
+        $this->applyCustomerActorScope($baseQuery, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
         $totalCustomers = (clone $baseQuery)->count();
         $onlineSessionsCount = (clone $baseQuery)->where('online_status', 'online')->count();
         $ispDirectCount = (clone $baseQuery)->whereNull('reseller_id')->count();
@@ -339,19 +310,7 @@ class TenantCustomerController extends Controller
         $zoneStatsQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->whereNotNull('zone')
             ->where('zone', '!=', '');
-        if ($isIspTechnician) {
-            $zoneStatsQuery->whereNull('reseller_id');
-        }
-        if ($isIspCollector) {
-            $zoneStatsQuery->whereNull('reseller_id');
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $authUser->id)->pluck('name');
-            $zoneStatsQuery->where(function ($scope) use ($authUser, $zoneIds, $zoneNames) {
-                $scope->where('assigned_collector_id', $authUser->id);
-                if ($zoneIds->isNotEmpty()) $scope->orWhereIn('zone_id', $zoneIds);
-                if ($zoneNames->isNotEmpty()) $scope->orWhereIn('zone', $zoneNames);
-            });
-        }
+        $this->applyCustomerActorScope($zoneStatsQuery, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
         $zoneStats = $zoneStatsQuery
             ->select(
                 'zone',
@@ -402,21 +361,80 @@ class TenantCustomerController extends Controller
         ));
     }
 
+    private function applyCustomerActorScope(
+        \Illuminate\Database\Eloquent\Builder $query,
+        ?User $authUser,
+        int $tenantId,
+        ?int $resellerIdScope,
+        bool $isIspTechnician,
+        bool $isIspCollector,
+        bool $isResellerCollector
+    ): void {
+        if ($resellerIdScope !== null) {
+            $query->where('reseller_id', $resellerIdScope);
+            if ($isResellerCollector && $authUser) {
+                $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : 'coverage_zone_id';
+                $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)
+                    ->where('reseller_id', $resellerIdScope)
+                    ->where('staff_id', $authUser->id)
+                    ->pluck('id');
+                $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)
+                    ->where('reseller_id', $resellerIdScope)
+                    ->where('staff_id', $authUser->id)
+                    ->pluck('name');
+                $query->where(function ($scope) use ($authUser, $zoneColumn, $zoneIds, $zoneNames) {
+                    $scope->where('assigned_collector_id', $authUser->id);
+                    if ($zoneIds->isNotEmpty()) {
+                        $scope->orWhereIn($zoneColumn, $zoneIds);
+                    }
+                    if ($zoneNames->isNotEmpty()) {
+                        $scope->orWhereIn('zone', $zoneNames);
+                    }
+                });
+            }
+            return;
+        }
+
+        if ($isIspTechnician) {
+            $query->whereNull('reseller_id');
+            return;
+        }
+
+        if ($isIspCollector && $authUser) {
+            $query->whereNull('reseller_id');
+            $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)->where('staff_id', $authUser->id)->pluck('id');
+            $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)->where('staff_id', $authUser->id)->pluck('name');
+            $query->where(function ($scope) use ($authUser, $zoneIds, $zoneNames) {
+                $scope->where('assigned_collector_id', $authUser->id);
+                if ($zoneIds->isNotEmpty()) {
+                    $scope->orWhereIn('zone_id', $zoneIds);
+                }
+                if ($zoneNames->isNotEmpty()) {
+                    $scope->orWhereIn('zone', $zoneNames);
+                }
+            });
+        }
+    }
+
     /**
      * Show Onboard New Customer form page.
      */
     public function create(Request $request): View
     {
-        if ($this->isResellerPortal()) {
-            return $this->resellerPortalCreate();
-        }
-
         $tenant = $this->getTenant();
+        $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector(), 403);
+        $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
+
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
-        $allOlts = TenantOlt::where('tenant_id', $tenant->id)->get();
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
-        $coverageZones = TenantCoverageZone::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
+        $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->get();
+        $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
+        $coverageZones = TenantCoverageZone::where('tenant_id', $tenant->id)
+            ->when($resellerIdScope !== null, fn ($q) => $q->where('reseller_id', $resellerIdScope))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
         $allZones = $coverageZones->pluck('name');
         $allPonPorts = TenantOnu::where('tenant_id', $tenant->id)
             ->whereNotNull('pon_port')
@@ -788,15 +806,17 @@ class TenantCustomerController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse|View
     {
-        if ($this->isResellerPortal()) {
-            return $this->resellerPortalShow($request, $id);
-        }
-
         $tenant = $this->getTenant();
+        $authUser = Auth::user();
+        $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
+        $isResellerCollector = $authUser && $authUser->isResellerCollector();
+        $isIspCollector = $authUser && $authUser->isCollector() && $resellerIdScope === null;
+        $isIspTechnician = $authUser && $authUser->isTechnician() && $resellerIdScope === null;
 
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)
-            ->with(['reseller', 'package', 'router', 'olt', 'collector', 'payments.collector'])
-            ->findOrFail($id);
+        $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->with(['reseller', 'package', 'router', 'olt', 'collector', 'payments.collector']);
+        $this->applyCustomerActorScope($customerQuery, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
+        $customer = $customerQuery->findOrFail($id);
 
         if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
             return response()->json([
@@ -806,7 +826,7 @@ class TenantCustomerController extends Controller
                     'customer_id' => $customer->customer_id,
                     'name' => $customer->name,
                     'username' => $customer->username,
-                    'password' => $customer->password,
+                    
                     'phone' => $customer->phone,
                     'alt_phone' => $customer->alt_phone,
                     'email' => $customer->email,
@@ -857,7 +877,7 @@ class TenantCustomerController extends Controller
 
         // Dedicated Page View
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
+        $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $recentPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->where('customer_id', $customer->id)
@@ -945,17 +965,22 @@ class TenantCustomerController extends Controller
      */
     public function edit(Request $request, int $id): View
     {
-        if ($this->isResellerPortal()) {
-            return $this->resellerPortalEdit($id);
-        }
-
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector(), 403);
+        $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
+
+        $customer = TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerIdScope !== null, fn ($q) => $q->where('reseller_id', $resellerIdScope))
+            ->findOrFail($id);
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
-        $allOlts = TenantOlt::where('tenant_id', $tenant->id)->get();
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
-        $coverageZones = TenantCoverageZone::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->get();
+        $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
+        $coverageZones = TenantCoverageZone::where('tenant_id', $tenant->id)
+            ->when($resellerIdScope !== null, fn ($q) => $q->where('reseller_id', $resellerIdScope))
+            ->orderBy('name')
+            ->get();
         $allZones = $coverageZones->pluck('name');
         $allPonPorts = TenantOnu::where('tenant_id', $tenant->id)
             ->whereNotNull('pon_port')
@@ -2267,7 +2292,7 @@ class TenantCustomerController extends Controller
             'description' => __("Updated PPPoE credentials for ':name' (User: :username, Password: :password).", [
                 'name' => $customer->name,
                 'username' => $customer->username,
-                'password' => $customer->password,
+                
             ]),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
@@ -2279,7 +2304,7 @@ class TenantCustomerController extends Controller
                 ? __("PPPoE username & password updated and synced successfully! (MikroTik: :mikrotik)", ['mikrotik' => $mikrotikDetail])
                 : __("PPPoE username & password updated and synced successfully!"),
             'username' => $customer->username,
-            'password' => $customer->password,
+            
         ]);
     }
 
@@ -4244,7 +4269,7 @@ class TenantCustomerController extends Controller
     public function monthlyAnalytics(Request $request)
     {
         $user = $request->user();
-        $resellerPortal = $request->routeIs('reseller.customers.monthly-analytics');
+        $resellerPortal = Auth::user()?->reseller_id !== null;
         if ($resellerPortal) {
             abort_unless($user?->tenant && $user->reseller && (int) $user->reseller->tenant_id === (int) $user->tenant_id, 403);
         }

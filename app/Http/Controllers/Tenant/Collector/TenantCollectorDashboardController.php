@@ -1293,7 +1293,7 @@ class TenantCollectorDashboardController extends Controller
             return $payment;
         }, 3);
 
-        $receiptUrl = route('reseller.collections.receipt', $payment->id);
+        $receiptUrl = route('tenant.finance.payments.show', $payment->id);
 
         return $request->expectsJson()
             ? response()->json(['success' => true, 'invoice_no' => $payment->invoice_no, 'receipt_url' => $receiptUrl])

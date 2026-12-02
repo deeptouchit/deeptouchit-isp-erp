@@ -18,11 +18,11 @@
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Commission & Profit Rates') }}</h1>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap justify-start sm:justify-end">
-            <a href="{{ route('reseller.margins.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.margins.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
             </a>
-            <a href="{{ route('reseller.margins.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.margins.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
@@ -112,7 +112,7 @@
 
     </div>
 
-    @include('tenant.network.packages_filters', ['filterRoute' => 'reseller.margins.index'])
+    @include('tenant.network.packages_filters', ['filterRoute' => 'tenant.resellers.margins'])
 
     {{-- 4. MASTER COMPACT TABLE (AGENTS.md Rule 2.D: Max 5-7 Minimal Columns) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">

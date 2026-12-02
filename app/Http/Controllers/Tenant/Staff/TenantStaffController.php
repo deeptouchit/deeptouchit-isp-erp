@@ -1505,7 +1505,7 @@ class TenantStaffController extends Controller
                 return response()->json(['success' => true, 'message' => $msg, 'user' => $user]);
             }
 
-            return redirect()->route('reseller.staff.index')->with('success', $msg);
+            return redirect()->route('tenant.staff.index')->with('success', $msg);
         } catch (\Throwable $e) {
             DB::rollBack();
             if ($request->wantsJson()) {
@@ -1571,7 +1571,7 @@ class TenantStaffController extends Controller
                 return response()->json(['success' => true, 'message' => $msg, 'user' => $user]);
             }
 
-            return redirect()->route('reseller.staff.index')->with('success', $msg);
+            return redirect()->route('tenant.staff.index')->with('success', $msg);
         } catch (\Throwable $e) {
             DB::rollBack();
             if ($request->wantsJson()) {
@@ -1596,7 +1596,7 @@ class TenantStaffController extends Controller
             return response()->json(['success' => true, 'message' => $msg]);
         }
 
-        return redirect()->route('reseller.staff.index')->with('success', $msg);
+        return redirect()->route('tenant.staff.index')->with('success', $msg);
     }
 
     private function resellerPortalToggleStatus(Request $request, int $id): JsonResponse

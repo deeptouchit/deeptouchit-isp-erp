@@ -475,7 +475,7 @@ class ResellerInvoiceController extends Controller
                 ]);
             }
 
-            return redirect()->route('reseller.invoices.index')->with('success', $msg);
+            return redirect()->route('tenant.resellers.invoices')->with('success', $msg);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             DB::rollBack();
             throw $e;

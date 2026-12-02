@@ -276,7 +276,7 @@
 
                             <!-- 5. Subscribers Count -->
                             <td class="text-center font-mono">
-                                <a href="{{ route($resellerPortal ? 'reseller.customers.index' : 'tenant.customers.index', ['zone' => $z->name]) }}"
+                                <a href="{{ route($resellerPortal ? 'tenant.customers.index' : 'tenant.customers.index', ['zone' => $z->name]) }}"
                                    class="inline-flex items-center gap-1 font-bold text-xs {{ $subCount > 0 ? 'text-cyan-700 hover:text-cyan-900 underline' : 'text-slate-400' }}"
                                    title="{{ __('View Subscribers') }}">
                                     <span>{{ $subCount }}</span>
@@ -368,7 +368,7 @@
             </button>
             @endif
 
-            <a :href="'{{ route($resellerPortal ? 'reseller.customers.index' : 'tenant.customers.index') }}?zone=' + encodeURIComponent(activeMenu ? activeMenu.name : '')"
+            <a :href="'{{ route($resellerPortal ? 'tenant.customers.index' : 'tenant.customers.index') }}?zone=' + encodeURIComponent(activeMenu ? activeMenu.name : '')"
                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-users text-blue-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('View Subscribers') }}</span>

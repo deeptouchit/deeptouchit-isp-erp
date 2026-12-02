@@ -47,14 +47,14 @@ class ResellerGatewayPaymentsTest extends TestCase
             ])->save();
         }
 
-        $this->actingAs($admin)->get(route('reseller.finance.gateway-transactions', ['period' => 'all']))->assertOk()
+        $this->actingAs($admin)->get(route('tenant.finance.gateway-transactions', ['period' => 'all']))->assertOk()
             ->assertViewHas('transactions', fn ($transactions) => $transactions->pluck('transaction_id')->all() === ['OWN-GATEWAY']);
         $ownId = TenantGatewayTransaction::where('transaction_id', 'OWN-GATEWAY')->value('id');
         $otherId = TenantGatewayTransaction::where('transaction_id', 'OTHER-GATEWAY')->value('id');
-        $this->getJson(route('reseller.finance.gateway-transactions.show', $ownId))->assertOk()
+        $this->getJson(route('tenant.finance.gateway-transactions.show', $ownId))->assertOk()
             ->assertJsonPath('transaction.gateway_payload', []);
-        $this->getJson(route('reseller.finance.gateway-transactions.show', $otherId))->assertNotFound();
-        $csv = $this->get(route('reseller.finance.gateway-transactions.export', ['period' => 'all']))->assertOk()->streamedContent();
+        $this->getJson(route('tenant.finance.gateway-transactions.show', $otherId))->assertNotFound();
+        $csv = $this->get(route('tenant.finance.gateway-transactions.export', ['period' => 'all']))->assertOk()->streamedContent();
         $this->assertStringContainsString('OWN-GATEWAY', $csv);
         $this->assertStringNotContainsString('OTHER-GATEWAY', $csv);
     }

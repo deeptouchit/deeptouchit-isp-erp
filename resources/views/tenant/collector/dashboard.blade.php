@@ -19,8 +19,8 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 truncate whitespace-nowrap">{{ __('Dashboard') }}</h1>
         </div>
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a class="h-[32px] px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap" href="{{ route('reseller.customers.index', ['status' => 'due']) }}">{{ __('Due Customers') }}</a>
-            <a class="h-[32px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap" href="{{ route('reseller.finance.cash-handover') }}">{{ __('Cash Handover') }}</a>
+            <a class="h-[32px] px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap" href="{{ route('tenant.customers.index', ['status' => 'due']) }}">{{ __('Due Customers') }}</a>
+            <a class="h-[32px] px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap" href="{{ route('tenant.finance.cash-handover') }}">{{ __('Cash Handover') }}</a>
         </div>
     </div>
     @include('tenant.collector.kpis', ['cards' => [
@@ -35,7 +35,7 @@
         <section class="lg:col-span-2 bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
             <div class="px-3 py-2 flex items-center justify-between border-b border-slate-100">
                 <h2 class="text-xs font-bold text-slate-800">{{ __('Due Customers') }}</h2>
-                <a href="{{ route('reseller.customers.index', ['status' => 'due']) }}" class="text-[11px] font-semibold text-cyan-700 hover:underline">{{ __('View All') }}</a>
+                <a href="{{ route('tenant.customers.index', ['status' => 'due']) }}" class="text-[11px] font-semibold text-cyan-700 hover:underline">{{ __('View All') }}</a>
             </div>
             <div class="m-[3px] overflow-x-auto">
                 <table class="saas-table">
@@ -56,7 +56,7 @@
                                 <td class="text-center font-mono text-slate-700 whitespace-nowrap">{{ $cust->phone ?: '—' }}</td>
                                 <td class="text-right font-mono font-bold text-rose-600 whitespace-nowrap">@currency($cust->due_amount)</td>
                                 <td class="text-center whitespace-nowrap">
-                                    <a href="{{ route('reseller.customers.show', $cust->id) }}" class="px-2 py-1 rounded bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-semibold whitespace-nowrap">{{ __('Collect') }}</a>
+                                    <a href="{{ route('tenant.customers.show', $cust->id) }}" class="px-2 py-1 rounded bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-semibold whitespace-nowrap">{{ __('Collect') }}</a>
                                 </td>
                             </tr>
                         @empty
@@ -71,10 +71,10 @@
         <section class="bg-white rounded-lg border border-slate-200 shadow-xs p-3">
             <h2 class="text-xs font-bold text-slate-800 border-b border-slate-100 pb-2 mb-3">{{ __('Actions') }}</h2>
             <div class="grid grid-cols-2 gap-2">
-                <a href="{{ route('reseller.customers.index') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-users text-cyan-600 mr-1"></i>{{ __('Customers') }}</a>
-                <a href="{{ route('reseller.collections.index') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-receipt text-cyan-600 mr-1"></i>{{ __('Payment Receipts') }}</a>
-                <a href="{{ route('reseller.finance.cash-handover') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-vault text-cyan-600 mr-1"></i>{{ __('Cash Handover') }}</a>
-                <a href="{{ route('reseller.tickets.index') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-headset text-cyan-600 mr-1"></i>{{ __('Support') }}</a>
+                <a href="{{ route('tenant.customers.index') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-users text-cyan-600 mr-1"></i>{{ __('Customers') }}</a>
+                <a href="{{ route('tenant.finance.payments') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-receipt text-cyan-600 mr-1"></i>{{ __('Payment Receipts') }}</a>
+                <a href="{{ route('tenant.finance.cash-handover') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-vault text-cyan-600 mr-1"></i>{{ __('Cash Handover') }}</a>
+                <a href="{{ route('tenant.tickets.index') }}" class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 hover:border-cyan-300 hover:text-cyan-700"><i class="fas fa-headset text-cyan-600 mr-1"></i>{{ __('Support') }}</a>
             </div>
         </section>
     </div>

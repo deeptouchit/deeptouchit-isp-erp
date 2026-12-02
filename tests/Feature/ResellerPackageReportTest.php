@@ -55,15 +55,15 @@ class ResellerPackageReportTest extends TestCase
             'bn' => ['খুচরা মূল্য', 'প্যাকেজের বিবরণ ও মূল্য'],
             'en' => ['Retail Rate', 'Package Specifications & Rates'],
         ] as $locale => [$rateLabel, $detailsLabel]) {
-            $this->withSession(['locale' => $locale])->get(route('reseller.packages.index', $filters))
+            $this->withSession(['locale' => $locale])->get(route('tenant.network.packages', $filters))
                 ->assertOk()
                 ->assertSee($rateLabel)
                 ->assertSee($detailsLabel)
                 ->assertSeeInOrder(['no-sort">#</th>', '<td class="text-center font-mono">1</td>', 'Catalog-37M</td>'], false);
         }
 
-        foreach (['reseller.packages', 'reseller.margins'] as $group) {
-            $result = $this->get(route("$group.index", $filters))->assertOk();
+        foreach (['tenant.network.packages', 'tenant.resellers.margins'] as $group) {
+            $result = $this->get(route($group, $filters))->assertOk();
             $this->assertSame([$package], $result->viewData('packages')->pluck('id')->all());
             $this->assertSame(20.0, $result->viewData('stats')['total_monthly_profit']);
             $this->assertSame(2, $result->viewData('stats')['active_subscribers']);
@@ -76,10 +76,10 @@ class ResellerPackageReportTest extends TestCase
             $this->assertStringNotContainsString('Catalog-10M', $csv);
         }
 
-        $this->getJson(route('reseller.margins.show', $package))->assertOk()
+        $this->getJson(route('tenant.resellers.margins.show', $package))->assertOk()
             ->assertJsonPath('data.monthly_revenue', 80)->assertJsonPath('data.monthly_profit', 20);
-        $this->get(route('reseller.margins.print', $filters))->assertOk()->assertViewHas('totalProfit', 20.0);
-        $this->actingAs($this->partner($other))->getJson(route('reseller.margins.show', $package))->assertOk()
+        $this->get(route('tenant.resellers.margins.print', $filters))->assertOk()->assertViewHas('totalProfit', 20.0);
+        $this->actingAs($this->partner($other))->getJson(route('tenant.resellers.margins.show', $package))->assertOk()
             ->assertJsonPath('data.monthly_profit', 150);
     }
 

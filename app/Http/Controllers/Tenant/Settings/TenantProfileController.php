@@ -259,6 +259,10 @@ class TenantProfileController extends Controller
      */
     public function userProfile(Request $request): View
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalIndex($request);
+        }
+
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $user = auth()->user();
@@ -290,6 +294,10 @@ class TenantProfileController extends Controller
      */
     public function updateUserProfile(Request $request)
     {
+        if ($this->isResellerPortal()) {
+            return $this->resellerPortalUpdate($request);
+        }
+
         $tenant = $this->getTenant();
         $user = auth()->user();
 

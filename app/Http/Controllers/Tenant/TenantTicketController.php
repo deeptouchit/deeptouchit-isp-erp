@@ -757,7 +757,7 @@ class TenantTicketController extends Controller
 
             DB::commit();
 
-            return redirect()->route('reseller.tickets.show', $ticket->id)->with('success', __('Support ticket created.'));
+            return redirect()->route('tenant.tickets.show', $ticket->id)->with('success', __('Support ticket created.'));
         } catch (\Throwable $e) {
             DB::rollBack();
             if ($storedPath) {
@@ -995,7 +995,7 @@ class TenantTicketController extends Controller
                     'sender_name' => $senderName,
                     'is_from_host' => $isFromHost,
                     'time_ago' => $ticket->updated_at ? $ticket->updated_at->locale(app()->getLocale())->diffForHumans() : '',
-                    'url' => route('reseller.tickets.show', $ticket->id),
+                    'url' => route('tenant.tickets.show', $ticket->id),
                 ];
             });
 

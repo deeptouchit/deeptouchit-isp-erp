@@ -56,7 +56,7 @@ class ResellerMonthlyAnalyticsTest extends TestCase
         ]);
 
         $filters = ['year' => 2026, 'scope' => 'all', 'reseller_id' => $other->id, 'zone' => 'Shared Zone'];
-        $report = $this->actingAs($admin)->get(route('reseller.customers.monthly-analytics', $filters))->assertOk();
+        $report = $this->actingAs($admin)->get(route('tenant.customers.monthly-analytics', $filters))->assertOk();
         $latest = $report->viewData('rows')[0];
         $this->assertSame('2026-11', $latest['month_key']);
         $this->assertSame(1, $latest['new_customers'], json_encode($latest));
@@ -64,20 +64,20 @@ class ResellerMonthlyAnalyticsTest extends TestCase
         $this->assertSame(1, $latest['non_recharged_customers']);
         $this->assertSame(125.0, $latest['collection']);
 
-        $csv = $this->get(route('reseller.customers.monthly-analytics', $filters + ['export' => 'csv']))
+        $csv = $this->get(route('tenant.customers.monthly-analytics', $filters + ['export' => 'csv']))
             ->assertOk()->assertDownload('monthly_customer_analytics_2026.csv')->streamedContent();
         $this->assertStringContainsString(',125,', $csv);
         $this->assertStringNotContainsString(',999,', $csv);
 
         foreach (['created_month' => $paid->id, 'recharged_month' => $paid->id, 'unpaid_month' => $unpaid->id] as $filter => $id) {
-            $this->get(route('reseller.customers.index', [$filter => '2026-11', 'zone' => 'Shared Zone']))
+            $this->get(route('tenant.customers.index', [$filter => '2026-11', 'zone' => 'Shared Zone']))
                 ->assertOk()->assertViewHas('customers', fn ($customers) => $customers->pluck('id')->all() === [$id]);
         }
 
         $collector = User::factory()->create([
             'tenant_id' => $tenant->id, 'reseller_id' => $own->id, 'role' => 'reseller_collector', 'status' => 'active',
         ]);
-        $this->actingAs($collector)->getJson(route('reseller.customers.monthly-analytics'))->assertForbidden();
+        $this->actingAs($collector)->getJson(route('tenant.customers.monthly-analytics'))->assertForbidden();
     }
 
     private function customer(TenantReseller $reseller, string $code, string $createdAt): TenantCustomer

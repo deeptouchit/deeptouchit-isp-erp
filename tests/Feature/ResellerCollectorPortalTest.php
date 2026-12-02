@@ -22,34 +22,34 @@ class ResellerCollectorPortalTest extends TestCase
     {
         [$collector, $own, $teammate, $foreign] = $this->accounts();
         $this->actingAs($collector)->withSession(['locale' => 'en']);
-        $this->get(route('reseller.dashboard'))->assertOk()->assertSee('Assigned Customers')->assertSee('My Collections')
+        $this->get(route('tenant.dashboard'))->assertOk()->assertSee('Assigned Customers')->assertSee('My Collections')
             ->assertSee($own->name)->assertDontSee($teammate->name)->assertDontSee($foreign->name)
-            ->assertDontSee(route('reseller.recharge.index'), false);
-        $this->get(route('reseller.customers.index', ['status' => 'due']))->assertOk()->assertSee($own->name)
+            ->assertDontSee(route('tenant.resellers.recharge'), false);
+        $this->get(route('tenant.customers.index', ['status' => 'due']))->assertOk()->assertSee($own->name)
             ->assertDontSee($teammate->name)->assertDontSee('router-password');
-        $this->getJson(route('reseller.customers.show', $own))->assertOk()->assertJsonMissingPath('customer.password');
-        $this->getJson(route('reseller.customers.show', $teammate))->assertNotFound();
-        $this->getJson(route('reseller.customers.show', $foreign))->assertNotFound();
-        $this->get(route('reseller.customers.show', $own))->assertOk()->assertSee('Collect Payment')->assertDontSee('router-password');
-        $this->get(route('reseller.customers.print'))->assertOk()->assertSee($own->name)->assertDontSee($foreign->name);
+        $this->getJson(route('tenant.customers.show', $own))->assertOk()->assertJsonMissingPath('customer.password');
+        $this->getJson(route('tenant.customers.show', $teammate))->assertNotFound();
+        $this->getJson(route('tenant.customers.show', $foreign))->assertNotFound();
+        $this->get(route('tenant.customers.show', $own))->assertOk()->assertSee('Collect Payment')->assertDontSee('router-password');
+        $this->get(route('tenant.customers.print'))->assertOk()->assertSee($own->name)->assertDontSee($foreign->name);
 
-        $csv = $this->get(route('reseller.customers.export', ['preset' => 'technical']))->assertOk()->streamedContent();
+        $csv = $this->get(route('tenant.customers.export', ['preset' => 'technical']))->assertOk()->streamedContent();
         $this->assertStringContainsString($own->name, $csv);
         $this->assertStringNotContainsString($teammate->name, $csv);
         $this->assertStringNotContainsString('router-password', $csv);
 
-        $this->getJson(route('reseller.customers.create'))->assertForbidden();
-        $this->putJson(route('reseller.customers.update', $own))->assertForbidden();
-        $this->postJson(route('reseller.customers.update-pppoe', $own))->assertForbidden();
-        $this->postJson(route('reseller.customers.bulk-payments.process'))->assertForbidden();
-        $this->getJson(route('reseller.bandwidth.traffic'))->assertForbidden();
+        $this->getJson(route('tenant.customers.create'))->assertForbidden();
+        $this->putJson(route('tenant.customers.update', $own))->assertForbidden();
+        $this->postJson(route('tenant.customers.update-pppoe', $own))->assertForbidden();
+        $this->postJson(route('tenant.customers.bulk-payments.process'))->assertForbidden();
+        $this->getJson(route('tenant.resellers.bandwidth.traffic'))->assertForbidden();
 
         $otherTicket = SupportTicket::create([
             'tenant_id' => $collector->tenant_id, 'reseller_id' => $collector->reseller_id,
             'user_id' => $teammate->assigned_collector_id, 'ticket_number' => 'COL-TEST-001',
             'subject' => 'Other collector ticket', 'department' => 'general', 'priority' => 'medium', 'status' => 'open',
         ]);
-        $this->get(route('reseller.tickets.show', $otherTicket))->assertNotFound();
+        $this->get(route('tenant.tickets.show', $otherTicket))->assertNotFound();
     }
 
     public function test_cash_payment_retries_reuse_receipt_and_apply_financial_changes_once(): void
@@ -63,8 +63,8 @@ class ResellerCollectorPortalTest extends TestCase
 
         $this->actingAs($collector);
         $input = ['request_key' => (string) Str::uuid(), 'amount' => '60.00', 'payment_method' => 'cash'];
-        $this->postJson(route('reseller.customers.pay-bill', $teammate), $input)->assertNotFound();
-        $url = route('reseller.customers.pay-bill', $customer);
+        $this->postJson(route('tenant.customers.pay-bill', $teammate), $input)->assertNotFound();
+        $url = route('tenant.customers.pay-bill', $customer);
         $this->postJson($url, ['payment_method' => 'bank_transfer'] + $input)->assertUnprocessable();
         $receipt = $this->postJson($url, $input)->assertOk()->json('invoice_no');
         $receiptUrl = $this->postJson($url, $input)->assertOk()->assertJsonPath('invoice_no', $receipt)->json('receipt_url');
@@ -79,7 +79,7 @@ class ResellerCollectorPortalTest extends TestCase
         $this->assertSame('partial', $invoice->status);
 
         $this->getJson($receiptUrl)->assertOk()->assertJsonPath('receipt_no', $receipt);
-        $this->get(route('reseller.collections.index'))->assertOk()->assertSee($receipt);
+        $this->get(route('tenant.finance.payments'))->assertOk()->assertSee($receipt);
         $this->actingAs(User::findOrFail($teammate->assigned_collector_id))->getJson($receiptUrl)->assertNotFound();
     }
 
@@ -90,13 +90,13 @@ class ResellerCollectorPortalTest extends TestCase
             'tenant_id' => $collector->tenant_id, 'reseller_id' => $collector->reseller_id,
             'role' => 'reseller_admin', 'status' => 'active',
         ]);
-        $route = route('reseller.customers.assign-collector', $own);
+        $route = route('tenant.customers.assign-collector', $own);
         $this->actingAs($collector)->postJson($route, ['assigned_collector_id' => $teammate->assigned_collector_id])->assertForbidden();
         $this->actingAs($admin)->postJson($route, ['assigned_collector_id' => $foreign->assigned_collector_id])->assertUnprocessable();
         $this->postJson($route, ['assigned_collector_id' => $teammate->assigned_collector_id])->assertOk();
         $this->assertEquals($teammate->assigned_collector_id, $own->refresh()->assigned_collector_id);
-        $this->actingAs($collector)->getJson(route('reseller.customers.show', $own))->assertNotFound();
-        $this->actingAs(User::findOrFail($teammate->assigned_collector_id))->getJson(route('reseller.customers.show', $own))->assertOk();
+        $this->actingAs($collector)->getJson(route('tenant.customers.show', $own))->assertNotFound();
+        $this->actingAs(User::findOrFail($teammate->assigned_collector_id))->getJson(route('tenant.customers.show', $own))->assertOk();
     }
 
     private function accounts(): array

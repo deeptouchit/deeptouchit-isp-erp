@@ -46,7 +46,7 @@ class NotificationController extends Controller
                 if ($ticketId) {
                     try {
                         $link = $isReseller
-                            ? route('reseller.tickets.show', $ticketId)
+                            ? route('tenant.tickets.show', $ticketId)
                             : route('tenant.tickets.show', $ticketId);
                     } catch (\Throwable $e) {
                         $link = $data['link'] ?? '#';

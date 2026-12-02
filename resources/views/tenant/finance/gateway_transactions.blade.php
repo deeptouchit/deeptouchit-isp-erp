@@ -1,7 +1,7 @@
 @extends('tenant.layouts.app')
 
 @php
-    $gatewayRoute = $resellerPortal ? 'reseller.finance.gateway-transactions' : 'tenant.finance.gateway-transactions';
+    $gatewayRoute = $resellerPortal ? 'tenant.finance.gateway-transactions' : 'tenant.finance.gateway-transactions';
 @endphp
 
 @section('title', __('Online Gateway Transactions') . ' - ' . ($tenant->company_name ?? $tenant->name))

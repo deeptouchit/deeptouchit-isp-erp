@@ -1,7 +1,7 @@
 @extends('tenant.layouts.app')
 
 @php
-    $ledgerRoute = $resellerPortal ? 'reseller.finance.ledger' : 'tenant.finance.ledger';
+    $ledgerRoute = $resellerPortal ? 'tenant.finance.ledger' : 'tenant.finance.ledger';
 @endphp
 
 @section('title', __('Financial Statements & General Ledger') . ' - ' . ($tenant->company_name ?? $tenant->name))

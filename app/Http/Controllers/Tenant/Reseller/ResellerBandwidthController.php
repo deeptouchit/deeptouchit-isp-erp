@@ -1006,7 +1006,7 @@ class ResellerBandwidthController extends Controller
                 ]);
             }
 
-            return redirect()->route('reseller.bandwidth.index')->with('success', $successMsg);
+            return redirect()->route('tenant.resellers.bandwidth')->with('success', $successMsg);
         } catch (\Throwable $e) {
             DB::rollBack();
             if ($request->wantsJson()) {

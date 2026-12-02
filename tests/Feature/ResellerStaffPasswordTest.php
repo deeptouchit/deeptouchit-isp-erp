@@ -18,10 +18,10 @@ class ResellerStaffPasswordTest extends TestCase
     {
         [$admin, $staff, $other, $owner] = $this->accounts();
         $this->actingAs($admin)->withSession(['locale' => 'en']);
-        $this->get(route('reseller.staff.index'))->assertOk()->assertSee('Reset Password')
+        $this->get(route('tenant.staff.index'))->assertOk()->assertSee('Reset Password')
             ->assertSee($staff->email)->assertDontSee($other->email);
 
-        $route = fn (User $user) => route('reseller.staff.reset-password', $user->id);
+        $route = fn (User $user) => route('tenant.staff.reset-password', $user->id);
         $input = ['current_password' => 'ActorPassword', 'password' => 'NewStaffPassword', 'password_confirmation' => 'NewStaffPassword'];
         $this->postJson($route($other), $input)->assertNotFound();
         $this->postJson($route($owner), $input)->assertForbidden();

@@ -20,8 +20,8 @@
             <i class="fas fa-users text-cyan-600" aria-hidden="true"></i>{{ __($filters['status'] === 'due' ? 'Due Customers' : 'Assigned Customers') }}
         </h1>
         <div class="flex gap-2">
-            <a class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold" href="{{ route('reseller.customers.export', $filters) }}">{{ __('Export CSV') }}</a>
-            <a class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold" target="_blank" rel="noopener" href="{{ route('reseller.customers.print', $filters) }}">{{ __('Print Report') }}</a>
+            <a class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold" href="{{ route('tenant.customers.export', $filters) }}">{{ __('Export CSV') }}</a>
+            <a class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold" target="_blank" rel="noopener" href="{{ route('tenant.customers.print', $filters) }}">{{ __('Print Report') }}</a>
         </div>
     </div>
     @include('tenant.collector.kpis', ['cards' => [
@@ -32,7 +32,7 @@
         ['Due Amount', 'outstanding', 'fa-coins', true],
         ['Matching Customers', 'matches', 'fa-filter', false],
     ]])
-    <form method="GET" action="{{ route('reseller.customers.index') }}"
+    <form method="GET" action="{{ route('tenant.customers.index') }}"
           x-data="{ showMoreFilters: @js($filters['minimum_due'] !== null), searchQuery: @js($filters['search']) }"
           class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5">
         <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
@@ -70,7 +70,7 @@
                 <button type="submit" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center gap-1.5">
                     <i class="fas fa-filter text-[10px]" aria-hidden="true"></i>{{ __('Filter') }}
                 </button>
-                <a href="{{ route('reseller.customers.index') }}" class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
+                <a href="{{ route('tenant.customers.index') }}" class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
                     <i class="fas fa-rotate-left text-[10px]" aria-hidden="true"></i>{{ __('Reset') }}
                 </a>
             </div>

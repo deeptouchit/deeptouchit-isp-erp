@@ -8,7 +8,7 @@
 
 @section('content')
 @php
-    $customerRoutePrefix = $resellerPortal ? 'reseller.customers.' : 'tenant.customers.';
+    $customerRoutePrefix = $resellerPortal ? 'tenant.customers.' : 'tenant.customers.';
     $drilldownFilters = $resellerPortal ? ['zone' => $zone] : ['scope' => $scope, 'reseller_id' => $resellerId, 'zone' => $zone];
     $currSym = $currencySymbol ?? 'à§³';
     $currPos = $currencyPosition ?? 'left';

@@ -45,17 +45,19 @@ class ResellerRechargeSafetyTest extends TestCase
         $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']);
 
         $payload = ['amount' => 50, 'gateway_channel' => 'BANK_GATEWAY', 'trx_id' => ' wallet-reference '];
-        $result = $this->actingAs($partner)->postJson(route('reseller.recharge.online'), $payload)
+        $result = $this->actingAs($partner)->postJson(route('tenant.resellers.recharge.online'), $payload)
             ->assertOk()->assertJsonPath('recharge.status', 'PENDING')->assertJsonPath('recharge.total_credited', '0.00');
         $id = $result->json('recharge.id');
         $this->assertSame(30.0, (float) $reseller->fresh()->wallet_balance);
         $this->assertDatabaseCount('tenant_reseller_wallet_transactions', 0);
 
-        $this->actingAs($otherPartner)->postJson(route('reseller.recharge.online'), $payload)
+        $this->actingAs($otherPartner)->postJson(route('tenant.resellers.recharge.online'), $payload)
             ->assertUnprocessable()->assertJsonValidationErrors('gateway_trx_id');
-        $this->getJson(route('reseller.recharge.receipt', $id))->assertNotFound();
+        $this->getJson(route('tenant.resellers.recharge.receipt', $id))->assertNotFound();
 
-        $this->actingAs($admin)->getJson(route('reseller.ledger.index'))->assertForbidden();
+        $collector = User::factory()->create(['tenant_id' => $tenant->id, 'reseller_id' => $reseller->id, 'role' => 'reseller_collector', 'status' => 'active']);
+        $this->actingAs($collector)->getJson(route('tenant.resellers.ledger'))->assertForbidden();
+        $this->actingAs($admin);
         $this->postJson(route('tenant.resellers.recharge.approve', $id))->assertOk();
         $this->postJson(route('tenant.resellers.recharge.approve', $id))->assertUnprocessable();
         $this->assertSame(80.0, (float) $reseller->fresh()->wallet_balance);
@@ -100,12 +102,12 @@ class ResellerRechargeSafetyTest extends TestCase
             }
             return Http::response([], 404);
         });
-        $this->actingAs($partner)->postJson(route('reseller.recharge.bkash.initiate'), ['amount' => 50])->assertOk();
+        $this->actingAs($partner)->postJson(route('tenant.resellers.recharge.bkash.initiate'), ['amount' => 50])->assertOk();
         $this->assertDatabaseHas('payment_transactions', ['transaction_reference' => 'reseller-bkash:TEST-PAY-ID', 'status' => 'pending']);
         $this->assertSame(0, PaymentTransaction::withoutWalletCheckouts()->count());
-        $this->get(route('reseller.recharge.index'))->assertOk()
+        $this->get(route('tenant.resellers.recharge'))->assertOk()
             ->assertViewHas('pendingCheckouts', fn ($checkouts) => $checkouts->count() === 1);
-        $callback = route('reseller.recharge.bkash.callback', ['paymentID' => 'TEST-PAY-ID', 'status' => 'success']);
+        $callback = route('tenant.resellers.recharge.bkash.callback', ['paymentID' => 'TEST-PAY-ID', 'status' => 'success']);
         $this->actingAs($otherPartner)->get($callback)->assertNotFound();
         $this->actingAs($partner)->get($callback)->assertRedirect()->assertSessionHas('error');
         $this->assertSame(100.0, (float) $reseller->fresh()->wallet_balance);
@@ -125,19 +127,19 @@ class ResellerRechargeSafetyTest extends TestCase
             'tenant_id' => $tenant->id, 'reseller_id' => $reseller->id, 'invoice_no' => 'WS-WALLET-02',
             'billing_month' => now()->format('Y-m'), 'total_amount' => 120, 'due_amount' => 120, 'payment_status' => 'unpaid',
         ]);
-        $this->actingAs($otherPartner)->postJson(route('reseller.invoices.pay-wallet', $invoice))->assertNotFound();
-        $this->actingAs($partner)->postJson(route('reseller.invoices.pay-wallet', $invoice))->assertOk();
-        $this->postJson(route('reseller.invoices.pay-wallet', $invoice))->assertUnprocessable();
-        $this->postJson(route('reseller.invoices.pay-wallet', $anotherInvoice))->assertUnprocessable();
+        $this->actingAs($otherPartner)->postJson(route('tenant.resellers.invoices.pay-wallet', $invoice))->assertNotFound();
+        $this->actingAs($partner)->postJson(route('tenant.resellers.invoices.pay-wallet', $invoice))->assertOk();
+        $this->postJson(route('tenant.resellers.invoices.pay-wallet', $invoice))->assertUnprocessable();
+        $this->postJson(route('tenant.resellers.invoices.pay-wallet', $anotherInvoice))->assertUnprocessable();
         $this->assertSame(30.0, (float) $reseller->fresh()->wallet_balance);
         $this->assertDatabaseCount('tenant_reseller_wallet_transactions', 2);
 
         $filters = ['type' => 'DEBIT', 'date_from' => today()->toDateString(), 'date_to' => today()->toDateString()];
-        $this->get(route('reseller.ledger.index', $filters))->assertOk()
+        $this->get(route('tenant.resellers.ledger', $filters))->assertOk()
             ->assertViewHas('stats', fn ($stats) => $stats['total_debits'] === 120.0 && $stats['total_credits'] === 0.0);
-        $this->get(route('reseller.ledger.print', $filters))->assertOk()
+        $this->get(route('tenant.resellers.ledger.print', $filters))->assertOk()
             ->assertViewHas('transactions', fn ($rows) => $rows->pluck('reference_no')->all() === ['WS-WALLET-01']);
-        $csv = $this->get(route('reseller.ledger.export', $filters))->assertOk()->streamedContent();
+        $csv = $this->get(route('tenant.resellers.ledger.export', $filters))->assertOk()->streamedContent();
         $this->assertStringContainsString('WS-WALLET-01', $csv);
         $this->assertStringNotContainsString('GATEWAY-TX-1', $csv);
     }

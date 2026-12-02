@@ -52,22 +52,22 @@ class ResellerCashHandoverTest extends TestCase
             'payment_method' => 'cash', 'status' => 'completed', 'paid_at' => now(),
         ]);
 
-        $this->actingAs($manager)->get(route('reseller.finance.cash-handover'))->assertOk();
-        $this->getJson(route('reseller.finance.cash-handover.collector-cash'))->assertOk()->assertJsonPath('receipts_count', 1);
+        $this->actingAs($manager)->get(route('tenant.finance.cash-handover'))->assertOk();
+        $this->getJson(route('tenant.finance.cash-handover.collector-cash'))->assertOk()->assertJsonPath('receipts_count', 1);
         $payload = ['collector_id' => $manager->id, 'handover_date' => today()->toDateString(), 'shift_type' => 'daily', 'handed_over_amount' => 100];
-        $id = $this->postJson(route('reseller.finance.cash-handover.store'), $payload)
+        $id = $this->postJson(route('tenant.finance.cash-handover.store'), $payload)
             ->assertOk()->assertJsonPath('success', true)->json('handover_id');
         $this->assertDatabaseHas('tenant_customer_payments', ['id' => $receipt, 'handover_id' => $id]);
         $this->assertDatabaseHas('tenant_daily_cash_handovers', ['id' => $id, 'reseller_id' => $reseller->id, 'status' => 'pending']);
-        $this->postJson(route('reseller.finance.cash-handover.store'), $payload)->assertUnprocessable();
-        $this->postJson(route('reseller.finance.cash-handover.approve', $id))->assertForbidden();
+        $this->postJson(route('tenant.finance.cash-handover.store'), $payload)->assertUnprocessable();
+        $this->postJson(route('tenant.finance.cash-handover.approve', $id))->assertForbidden();
 
-        $this->actingAs($otherAdmin)->getJson(route('reseller.finance.cash-handover.show', $id))->assertNotFound();
-        $this->postJson(route('reseller.finance.cash-handover.approve', $id))->assertNotFound();
+        $this->actingAs($otherAdmin)->getJson(route('tenant.finance.cash-handover.show', $id))->assertNotFound();
+        $this->postJson(route('tenant.finance.cash-handover.approve', $id))->assertNotFound();
 
-        $this->actingAs($admin)->postJson(route('reseller.finance.cash-handover.approve', $id))->assertOk();
+        $this->actingAs($admin)->postJson(route('tenant.finance.cash-handover.approve', $id))->assertOk();
         $this->assertSame('approved', TenantDailyCashHandover::findOrFail($id)->status);
-        $this->postJson(route('reseller.finance.cash-handover.reject', $id))->assertUnprocessable();
+        $this->postJson(route('tenant.finance.cash-handover.reject', $id))->assertUnprocessable();
     }
 
     private function staff(TenantReseller $reseller, string $role): User

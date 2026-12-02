@@ -18,11 +18,11 @@
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ $type === 'DEBIT' ? __('Balance Deductions') : __('Transaction Ledger') }}</h1>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap justify-start sm:justify-end">
-            <a href="{{ route('reseller.ledger.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.ledger.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
             </a>
-            <a href="{{ route('reseller.ledger.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.ledger.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
@@ -117,7 +117,7 @@
     @endphp
     <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
          x-data="{ showMoreFilters: @js($activeMoreCount > 0), searchQuery: @js($search) }">
-        <form method="GET" action="{{ route('reseller.ledger.index') }}" class="space-y-2.5">
+        <form method="GET" action="{{ route('tenant.resellers.ledger') }}" class="space-y-2.5">
             <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-wrap">
                 <div class="relative flex-1 min-w-[200px]">
                     <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none"
@@ -163,7 +163,7 @@
                     <button type="submit" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center gap-1.5">
                         <i class="fas fa-filter text-[10px]"></i><span>{{ __('Filter') }}</span>
                     </button>
-                    <a href='{{ route('reseller.ledger.index', $type === 'DEBIT' ? ['type' => 'DEBIT'] : []) }}' class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
+                    <a href='{{ route('tenant.resellers.ledger', $type === 'DEBIT' ? ['type' => 'DEBIT'] : []) }}' class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
                         <i class="fas fa-rotate-left text-[10px]"></i><span>{{ __('Reset') }}</span>
                     </a>
                 </div>

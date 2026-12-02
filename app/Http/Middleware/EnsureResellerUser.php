@@ -64,7 +64,7 @@ class EnsureResellerUser
             || ($reseller->panel_expiry_date && $reseller->panel_expiry_date->endOfDay()->isPast()
                 && strtoupper((string) $reseller->panel_billing_status) !== 'GRACE_PERIOD');
 
-        if ($isPanelExpired && !$request->routeIs('reseller.logout', 'reseller.invoices.*', 'reseller.recharge.*')) {
+        if ($isPanelExpired && !$request->routeIs('tenant.logout', 'tenant.resellers.invoices.*', 'tenant.resellers.recharge.*')) {
             $expiredMsg = "আপনার রিসেলার প্যানেলের ({$reseller->name}) মেয়াদ শেষ হয়ে গেছে (Expired)। পুনরায় চালু করতে ইনভয়েস পরিশোধ করুন অথবা অ্যাডমিনের সাথে যোগাযোগ করুন।";
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $expiredMsg], 403);
@@ -77,13 +77,13 @@ class EnsureResellerUser
 
         if ($user->isResellerCollector()) {
             abort_unless($request->routeIs(
-                'reseller.index', 'reseller.dashboard', 'reseller.logout', 'reseller.notifications.*',
-                'reseller.customers.index', 'reseller.customers.show', 'reseller.customers.zones', 'reseller.customers.sync-online', 'reseller.customers.pay-bill',
-                'reseller.customers.payment', 'reseller.customers.export', 'reseller.customers.print',
-                'reseller.collections.index', 'reseller.collections.receipt', 'reseller.collections.export', 'reseller.collections.print',
-                'reseller.finance.cash-handover', 'reseller.finance.cash-handover.store',
-                'reseller.finance.cash-handover.collector-cash', 'reseller.finance.cash-handover.show',
-                'reseller.finance.cash-handover.export', 'reseller.tickets.*', 'reseller.profile', 'reseller.profile.update', 'reseller.profile.password',
+                'tenant.dashboard', 'tenant.dashboard', 'tenant.logout', 'tenant.notifications.*',
+                'tenant.customers.index', 'tenant.customers.show', 'tenant.customers.zones', 'tenant.customers.sync-online', 'tenant.customers.pay-bill',
+                'tenant.customers.payment', 'tenant.customers.export', 'tenant.customers.print',
+                'tenant.finance.payments', 'tenant.finance.payments.show', 'tenant.finance.payments.export', 'tenant.finance.payments.print',
+                'tenant.finance.cash-handover', 'tenant.finance.cash-handover.store',
+                'tenant.finance.cash-handover.collector-cash', 'tenant.finance.cash-handover.show',
+                'tenant.finance.cash-handover.export', 'tenant.tickets.*', 'tenant.profile', 'tenant.profile.update', 'tenant.profile.password',
             ), 403);
         }
 

@@ -18,11 +18,11 @@
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Wholesale Invoices') }}</h1>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap justify-start sm:justify-end">
-            <a href="{{ route('reseller.invoices.print-report', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.invoices.print-report', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
             </a>
-            <a href="{{ route('reseller.invoices.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.resellers.invoices.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
@@ -114,7 +114,7 @@
 
     {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (AGENTS.md Rule 2.C) --}}
     <div class="bg-white p-2.5 sm:p-3 rounded-lg border border-slate-200 shadow-xs space-y-2">
-        <form method="GET" action="{{ route('reseller.invoices.index') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-2 items-center">
+        <form method="GET" action="{{ route('tenant.resellers.invoices') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-2 items-center">
             
             <!-- Search Box (MD: 4 Cols) -->
             <div class="relative md:col-span-4">
@@ -166,7 +166,7 @@
                     <i class="fas fa-filter text-[10px]"></i>
                     <span>Filter</span>
                 </button>
-                <a href="{{ route('reseller.invoices.index') }}" class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-1.5 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
+                <a href="{{ route('tenant.resellers.invoices') }}" class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-1.5 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer">
                     <i class="fas fa-rotate-left text-[10px]"></i>
                     <span>Reset</span>
                 </a>

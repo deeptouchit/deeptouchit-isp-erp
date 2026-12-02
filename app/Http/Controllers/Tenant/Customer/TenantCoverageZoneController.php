@@ -22,7 +22,7 @@ class TenantCoverageZoneController extends Controller
     {
         $user = Auth::user();
         $tenant = $user?->tenant;
-        if (request()->routeIs('reseller.customers.zones*')) {
+        if ($user?->reseller_id !== null) {
             abort_unless($tenant && $user->reseller && (int) $user->reseller->tenant_id === (int) $tenant->id, 403);
 
             return $tenant;
@@ -36,9 +36,7 @@ class TenantCoverageZoneController extends Controller
 
     protected function indexRoute(): string
     {
-        return request()->routeIs('reseller.customers.zones*')
-            ? 'reseller.customers.zones'
-            : 'tenant.customers.zones';
+        return 'tenant.customers.zones';
     }
 
     /**
@@ -293,7 +291,7 @@ class TenantCoverageZoneController extends Controller
         $topZoneName = $topZoneData ? ($topZoneData->zone . ' (' . $topZoneData->total . ')') : __('None');
 
         $zoneRoute = $this->indexRoute();
-        $resellerPortal = $zoneRoute === 'reseller.customers.zones';
+        $resellerPortal = $zoneRoute === 'tenant.customers.zones';
         $canManageZones = !$resellerPortal || $user->isResellerAdmin();
 
         return view('tenant.customers.zones', compact(
@@ -384,6 +382,7 @@ class TenantCoverageZoneController extends Controller
      */
     public function store(Request $request)
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         $tenant = $this->getTenant();
 
         $validated = $request->validate([
@@ -454,6 +453,7 @@ class TenantCoverageZoneController extends Controller
      */
     public function update(Request $request, $id)
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         $tenant = $this->getTenant();
         $zone = $this->findScopedZone($tenant, $id);
 
@@ -514,6 +514,7 @@ class TenantCoverageZoneController extends Controller
      */
     public function toggleStatus(Request $request, $id)
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         $tenant = $this->getTenant();
         $zone = $this->findScopedZone($tenant, $id);
 
@@ -540,6 +541,7 @@ class TenantCoverageZoneController extends Controller
      */
     public function destroy(Request $request, $id)
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         $tenant = $this->getTenant();
         $zone = $this->findScopedZone($tenant, $id);
 
@@ -583,6 +585,7 @@ class TenantCoverageZoneController extends Controller
      */
     public function downloadSampleTemplate()
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="zones_and_sub_areas_template.csv"',
@@ -621,6 +624,7 @@ class TenantCoverageZoneController extends Controller
      */
     public function importProcess(Request $request)
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         $tenant = $this->getTenant();
         $user = Auth::user();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
@@ -917,6 +921,7 @@ class TenantCoverageZoneController extends Controller
      */
     public function updateSubAreas(Request $request, $id)
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403);
         $tenant = $this->getTenant();
         $zone = $this->findScopedZone($tenant, $id);
 

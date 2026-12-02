@@ -44,12 +44,7 @@ class TenantAuthController extends Controller
             return \Illuminate\Support\Facades\Route::has('owner.dashboard') ? route('owner.dashboard') : url('/owner/dashboard');
         }
 
-        // 2. Reseller Sub-ISP Partner Tier
-        if (!empty($user->reseller_id) || (method_exists($user, 'isResellerUser') && $user->isResellerUser())) {
-            return \Illuminate\Support\Facades\Route::has('reseller.dashboard') ? route('reseller.dashboard') : url('/reseller/dashboard');
-        }
-
-        // 3. ISP Core HQ Tier (All ISP Roles: Admin, Manager, Collector, Technician) -> https://somitysoft.com/admin/dashboard
+        // 2. ISP & Sub-ISP Unified Portal -> https://somitysoft.com/admin/dashboard
         return \Illuminate\Support\Facades\Route::has('tenant.dashboard') ? route('tenant.dashboard') : url('/admin/dashboard');
     }
 

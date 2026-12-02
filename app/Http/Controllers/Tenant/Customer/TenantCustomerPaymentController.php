@@ -32,8 +32,12 @@ class TenantCustomerPaymentController extends Controller
     /**
      * Process Customer Bill Payment / Advance Recharge.
      */
-    public function receivePayment(Request $request, int $id): JsonResponse
+    public function receivePayment(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        if (Auth::user()?->reseller_id !== null) {
+            return app(TenantCustomerController::class)->payBill($request, $id);
+        }
+
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
         $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
@@ -387,6 +391,10 @@ class TenantCustomerPaymentController extends Controller
      */
     public function bulkPaymentPage(Request $request): View
     {
+        if (Auth::user()?->reseller_id !== null) {
+            return app(TenantCustomerController::class)->bulkPaymentPage($request);
+        }
+
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
@@ -528,6 +536,10 @@ class TenantCustomerPaymentController extends Controller
      */
     public function printBulkPayments(Request $request): View
     {
+        if (Auth::user()?->reseller_id !== null) {
+            return app(TenantCustomerController::class)->printBulkPayments($request);
+        }
+
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
@@ -629,6 +641,10 @@ class TenantCustomerPaymentController extends Controller
      */
     public function processBulkPayment(Request $request): JsonResponse
     {
+        if (Auth::user()?->reseller_id !== null) {
+            return app(TenantCustomerController::class)->processBulkPayment($request);
+        }
+
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
 

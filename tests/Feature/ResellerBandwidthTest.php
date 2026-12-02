@@ -52,22 +52,22 @@ class ResellerBandwidthTest extends TestCase
         [$tenant, $reseller, $user] = $this->resellerAccount();
         $this->actingAs($user)->withSession(['locale' => 'en']);
 
-        $this->get(route('reseller.bandwidth.index'))
+        $this->get(route('tenant.resellers.bandwidth'))
             ->assertOk()
             ->assertSee('No bandwidth allocation configured.')
             ->assertDontSee('Subscriber Name');
         $this->assertDatabaseCount('tenant_reseller_bandwidth', 0);
-        $this->getJson(route('reseller.bandwidth.traffic'))
+        $this->getJson(route('tenant.resellers.bandwidth.traffic'))
             ->assertOk()->assertJsonPath('state', 'unconfigured')->assertJsonPath('current_download', null);
 
         TenantResellerBandwidth::create([
             'tenant_id' => $tenant->id, 'reseller_id' => $reseller->id, 'notes' => 'Baseline dedicated wholesale pipeline',
             'interface_name' => 'ether1-wan', 'vlan_id' => 100, 'total_bandwidth_mbps' => 500,
         ]);
-        $this->get(route('reseller.bandwidth.print'))->assertOk()->assertSee('No bandwidth allocation configured.');
+        $this->get(route('tenant.resellers.bandwidth.print'))->assertOk()->assertSee('No bandwidth allocation configured.');
 
         $this->actingAs(User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']));
-        $this->getJson(route('reseller.bandwidth.traffic'))->assertForbidden();
+        $this->getJson(route('tenant.resellers.bandwidth.traffic'))->assertForbidden();
     }
 
     public function test_it_measures_only_the_assigned_queue_and_does_not_fake_missing_samples(): void
@@ -86,7 +86,7 @@ class ResellerBandwidthTest extends TestCase
                 ->andReturn(['upload' => 200, 'download' => 300], ['upload' => 200, 'download' => 75000300], null);
         });
 
-        $url = route('reseller.bandwidth.traffic');
+        $url = route('tenant.resellers.bandwidth.traffic');
         $this->actingAs($user)->getJson($url)->assertOk()->assertJsonPath('state', 'sampling');
         $this->getJson($url)->assertOk()->assertJsonPath('current_download', null);
         $record = Cache::get($key);
@@ -98,8 +98,8 @@ class ResellerBandwidthTest extends TestCase
         $this->assertGreaterThan(90, $response->json('current_download'));
         $this->assertLessThanOrEqual(100, $response->json('current_download'));
         $this->assertEquals(round($response->json('current_download'), 1), $response->json('utilization_percent'));
-        $this->withSession(['locale' => 'en'])->get(route('reseller.bandwidth.print'))->assertOk()->assertSee('Latest Bandwidth Measurement');
-        $csv = $this->get(route('reseller.bandwidth.export'))->assertOk()->streamedContent();
+        $this->withSession(['locale' => 'en'])->get(route('tenant.resellers.bandwidth.print'))->assertOk()->assertSee('Latest Bandwidth Measurement');
+        $csv = $this->get(route('tenant.resellers.bandwidth.export'))->assertOk()->streamedContent();
         $this->assertStringContainsString('Download Mbps', $csv);
         $this->assertStringNotContainsString('Subscriber Name', $csv);
 
@@ -147,9 +147,9 @@ class ResellerBandwidthTest extends TestCase
             );
         });
 
-        $url = route('reseller.bandwidth.traffic');
+        $url = route('tenant.resellers.bandwidth.traffic');
         $this->actingAs($user)->withSession(['locale' => 'en']);
-        $this->get(route('reseller.bandwidth.index'))->assertOk()
+        $this->get(route('tenant.resellers.bandwidth'))->assertOk()
             ->assertSee('Active PPPoE Sessions')
             ->assertSee('function bandwidthMonitor()', false)
             ->assertSee('return value == null ?', false)
@@ -176,9 +176,9 @@ class ResellerBandwidthTest extends TestCase
 
         $ageSamples();
         $this->getJson($url)->assertOk()->assertJsonPath('state', 'partial')->assertJsonPath('active_sessions', 1);
-        $this->get(route('reseller.bandwidth.print'))->assertOk()
+        $this->get(route('tenant.resellers.bandwidth.print'))->assertOk()
             ->assertSee('Partial traffic measurement')->assertDontSee('scope-two');
-        $this->postJson(route('reseller.bandwidth.request-upgrade'))->assertForbidden();
+        $this->postJson(route('tenant.resellers.bandwidth.request-upgrade'))->assertForbidden();
     }
 
     private function resellerAccount(string $billingType = 'BANDWIDTH_WHOLESALE'): array

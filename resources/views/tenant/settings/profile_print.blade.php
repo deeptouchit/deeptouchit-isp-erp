@@ -39,7 +39,7 @@
 
     <!-- Action Bar -->
     <div class="max-w-4xl w-full mb-4 flex items-center justify-between no-print">
-        <a href="{{ route('reseller.profile') }}" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition shadow-xs flex items-center gap-1.5">
+        <a href="{{ route('tenant.profile') }}" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition shadow-xs flex items-center gap-1.5">
             ← {{ __('Back to Profile') }}
         </a>
         <button onclick="window.print()" class="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">

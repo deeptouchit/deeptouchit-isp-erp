@@ -50,7 +50,7 @@ class TicketActivityNotification extends Notification
         $isReseller = method_exists($notifiable, 'isResellerUser') ? $notifiable->isResellerUser() : false;
         
         $link = $isReseller
-            ? route('reseller.tickets.show', $this->ticket->id)
+            ? route('tenant.tickets.show', $this->ticket->id)
             : route('tenant.tickets.show', $this->ticket->id);
 
         return [

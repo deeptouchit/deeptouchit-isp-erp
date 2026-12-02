@@ -16,7 +16,7 @@
 @if(auth()->user()?->reseller_id !== null)
 <div class="max-w-4xl mx-auto space-y-4" x-data="collectorCustomerStatus()" x-init="start()">
     <div class="rounded-xl border border-slate-200 bg-white p-3 flex items-center gap-2 shadow-xs">
-        <a href="{{ route('reseller.customers.index') }}" aria-label="{{ __('Assigned Customers') }}" class="w-8 h-8 rounded-lg bg-slate-100 inline-flex items-center justify-center text-slate-700"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>
+        <a href="{{ route('tenant.customers.index') }}" aria-label="{{ __('Assigned Customers') }}" class="w-8 h-8 rounded-lg bg-slate-100 inline-flex items-center justify-center text-slate-700"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>
         <h1 class="text-sm font-bold text-slate-800">{{ $customer->name }}</h1>
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border"
               :class="online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'">
@@ -37,7 +37,7 @@
         </div>
     </dl>
     @if($due > 0)
-        <form method="POST" action="{{ route('reseller.customers.pay-bill', $customer->id) }}" x-data="{ sending: false }" @submit="sending = true"
+        <form method="POST" action="{{ route('tenant.customers.pay-bill', $customer->id) }}" x-data="{ sending: false }" @submit="sending = true"
               class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
             @csrf
             <h2 class="text-sm font-bold text-slate-800">{{ __('Collect Cash') }}</h2>

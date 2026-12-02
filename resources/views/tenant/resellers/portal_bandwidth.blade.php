@@ -13,8 +13,8 @@
             <button type="button" @click="refresh()" :disabled="loading" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 disabled:opacity-50">
                 <i class="fas fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i> {{ __('Refresh') }}
             </button>
-            <a href="{{ route('reseller.bandwidth.export') }}" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 inline-flex items-center gap-1.5"><i class="fas fa-file-csv" aria-hidden="true"></i>{{ __('Export CSV') }}</a>
-            <a href="{{ route('reseller.bandwidth.print') }}" target="_blank" rel="noopener" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 inline-flex items-center gap-1.5"><i class="fas fa-print" aria-hidden="true"></i>{{ __('Print') }}</a>
+            <a href="{{ route('tenant.resellers.bandwidth.export') }}" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 inline-flex items-center gap-1.5"><i class="fas fa-file-csv" aria-hidden="true"></i>{{ __('Export CSV') }}</a>
+            <a href="{{ route('tenant.resellers.bandwidth.print') }}" target="_blank" rel="noopener" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 inline-flex items-center gap-1.5"><i class="fas fa-print" aria-hidden="true"></i>{{ __('Print') }}</a>
             @if($wholesale)
                 <button type="button" @click="openUpgradeModal = true" class="h-[34px] px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white"><i class="fas fa-bolt" aria-hidden="true"></i> {{ __('Request Bandwidth Upgrade') }}</button>
             @endif
@@ -203,7 +203,7 @@
             </div>
 
             <!-- Body Form -->
-            <form action="{{ route('reseller.bandwidth.request-upgrade') }}" method="POST">
+            <form action="{{ route('tenant.resellers.bandwidth.request-upgrade') }}" method="POST">
                 @csrf
                 <div class="p-4 space-y-3">
                     @if($errors->any())
@@ -330,7 +330,7 @@ function allocationFilters(pipelines) {
 }
 
 function bandwidthMonitor() {
-    const endpoint = @js(route('reseller.bandwidth.traffic'));
+    const endpoint = @js(route('tenant.resellers.bandwidth.traffic'));
     const locale = @js(app()->getLocale());
     const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const emptyReading = { active_sessions: null, current_download: null, current_upload: null, utilization_percent: null, timestamp: null };

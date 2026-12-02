@@ -17,10 +17,10 @@
     $canViewOlts = !$isResellerDash && ($dashUser?->hasPermission('network.olts_onus') ?? false);
     $canViewTickets = $dashUser?->hasPermission('support.tickets') ?? false;
     $canViewFieldJobs = !$isResellerDash && ($dashUser?->hasPermission('support.field_jobs') ?? false);
-    $customersDashUrl = $isResellerDash ? route('reseller.customers.index') : route('tenant.customers.index');
-    $dueInvoicesDashUrl = $isResellerDash ? route('reseller.customer-invoices.index', ['status' => 'due']) : route('tenant.finance.invoices', ['status' => 'due']);
-    $ticketsDashUrl = $isResellerDash ? route('reseller.tickets.index') : route('tenant.tickets.index');
-    $collectionsDashUrl = $isResellerDash ? route('reseller.collections.index') : route('tenant.finance.payments');
+    $customersDashUrl = $isResellerDash ? route('tenant.customers.index') : route('tenant.customers.index');
+    $dueInvoicesDashUrl = $isResellerDash ? route('tenant.finance.invoices', ['status' => 'due']) : route('tenant.finance.invoices', ['status' => 'due']);
+    $ticketsDashUrl = $isResellerDash ? route('tenant.tickets.index') : route('tenant.tickets.index');
+    $collectionsDashUrl = $isResellerDash ? route('tenant.finance.payments') : route('tenant.finance.payments');
 
     $kpiCards = [];
     if ($canViewCustomers) {
@@ -46,7 +46,7 @@
         $healthCards[] = ['label' => __('Open Tickets'), 'value' => number_format($openTicketsCount), 'href' => $ticketsDashUrl, 'icon' => 'fa-headset', 'link_class' => 'hover:border-amber-300', 'icon_class' => 'text-amber-600'];
     }
     if ($isResellerDash && isset($availableBalance)) {
-        $healthCards[] = ['label' => __('Wallet Balance'), 'value' => number_format((float) $availableBalance, 2), 'href' => route('reseller.recharge.index'), 'icon' => 'fa-wallet', 'link_class' => 'hover:border-purple-300', 'icon_class' => 'text-purple-600'];
+        $healthCards[] = ['label' => __('Wallet Balance'), 'value' => number_format((float) $availableBalance, 2), 'href' => route('tenant.resellers.recharge'), 'icon' => 'fa-wallet', 'link_class' => 'hover:border-purple-300', 'icon_class' => 'text-purple-600'];
     }
 
     $hasAnyDashboardModule = !empty($kpiCards) || !empty($healthCards) || $canViewSubscription || $canViewFieldJobs;

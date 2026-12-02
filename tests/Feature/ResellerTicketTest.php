@@ -28,23 +28,23 @@ class ResellerTicketTest extends TestCase
         $own->messages()->create(['message' => 'Internal ISP note', 'sender_type' => 'tenant', 'is_internal_note' => true]);
 
         $filters = ['priority' => 'high'];
-        $this->get(route('reseller.tickets.index', $filters))->assertOk()->assertSee('Matching ticket')
+        $this->get(route('tenant.tickets.index', $filters))->assertOk()->assertSee('Matching ticket')
             ->assertSee('More Filters')->assertSee('no-sort">#</th>', false)
             ->assertDontSee($excluded->subject)->assertDontSee($foreign->subject);
-        $this->withSession(['locale' => 'bn'])->get(route('reseller.tickets.index', $filters))->assertOk()
+        $this->withSession(['locale' => 'bn'])->get(route('tenant.tickets.index', $filters))->assertOk()
             ->assertSee('টিকেট নম্বর বা বিষয় দিয়ে খুঁজুন');
-        $this->get(route('reseller.tickets.print', $filters))->assertOk()
+        $this->get(route('tenant.tickets.print', $filters))->assertOk()
             ->assertSee($own->subject)->assertDontSee($excluded->subject)->assertDontSee($foreign->subject);
-        $csv = $this->get(route('reseller.tickets.export', $filters))->assertOk()->streamedContent();
+        $csv = $this->get(route('tenant.tickets.export', $filters))->assertOk()->streamedContent();
         $this->assertStringContainsString($own->subject, $csv);
         $this->assertStringNotContainsString($excluded->subject, $csv);
         $this->assertStringNotContainsString($foreign->subject, $csv);
 
-        $this->get(route('reseller.tickets.show', $own))->assertOk()->assertSee('Public support response')->assertDontSee('Internal ISP note');
-        $this->getJson(route('reseller.tickets.topbar-messages'))->assertOk()->assertSee('Public support response')->assertDontSee('Internal ISP note');
-        $this->get(route('reseller.tickets.show', $foreign))->assertNotFound();
-        $this->postJson(route('reseller.tickets.reply', $foreign), ['message' => 'Cross-reseller reply'])->assertNotFound();
-        $this->postJson(route('reseller.tickets.close', $foreign))->assertNotFound();
+        $this->get(route('tenant.tickets.show', $own))->assertOk()->assertSee('Public support response')->assertDontSee('Internal ISP note');
+        $this->getJson(route('tenant.tickets.topbar-messages'))->assertOk()->assertSee('Public support response')->assertDontSee('Internal ISP note');
+        $this->get(route('tenant.tickets.show', $foreign))->assertNotFound();
+        $this->postJson(route('tenant.tickets.reply', $foreign), ['message' => 'Cross-reseller reply'])->assertNotFound();
+        $this->postJson(route('tenant.tickets.close', $foreign))->assertNotFound();
     }
 
     public function test_reseller_can_create_reply_and_close_with_authorized_attachment_downloads(): void
@@ -53,7 +53,7 @@ class ResellerTicketTest extends TestCase
         Notification::fake();
         Storage::fake('local');
         Storage::fake('public');
-        $this->actingAs($user)->post(route('reseller.tickets.store'), [
+        $this->actingAs($user)->post(route('tenant.tickets.store'), [
             'subject' => 'Connectivity issue', 'department' => 'network', 'priority' => 'high',
             'message' => 'Please check the connection.',
             'attachment' => UploadedFile::fake()->createWithContent('diagnostics.txt', 'Sample log contents'),
@@ -64,16 +64,16 @@ class ResellerTicketTest extends TestCase
         Storage::disk('local')->assertExists($file->file_path);
         Storage::disk('public')->assertMissing($file->file_path);
 
-        $download = route('reseller.tickets.attachments.download', [$ticket->id, $file->id]);
+        $download = route('tenant.tickets.attachments.download', [$ticket->id, $file->id]);
         $this->get($download)->assertOk()->assertDownload('diagnostics.txt')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->actingAs($otherUser)->get($download)->assertNotFound();
-        $this->actingAs($user)->post(route('reseller.tickets.reply', $ticket), ['message' => 'Connection still down.'])
+        $this->actingAs($user)->post(route('tenant.tickets.reply', $ticket), ['message' => 'Connection still down.'])
             ->assertSessionHasNoErrors();
         $this->assertSame(2, $ticket->publicMessages()->count());
 
-        $this->postJson(route('reseller.tickets.close', $ticket))->assertOk()->assertJsonPath('success', true);
+        $this->postJson(route('tenant.tickets.close', $ticket))->assertOk()->assertJsonPath('success', true);
         $this->assertSame('closed', $ticket->refresh()->status);
-        $this->postJson(route('reseller.tickets.reply', $ticket), ['message' => 'Blocked reply.'])->assertUnprocessable();
+        $this->postJson(route('tenant.tickets.reply', $ticket), ['message' => 'Blocked reply.'])->assertUnprocessable();
         $this->assertSame(2, $ticket->publicMessages()->count());
     }
 

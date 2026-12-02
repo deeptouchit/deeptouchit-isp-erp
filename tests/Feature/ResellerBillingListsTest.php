@@ -45,14 +45,14 @@ class ResellerBillingListsTest extends TestCase
 
         $this->actingAs($admin);
         $filters = ['status' => 'due', 'search' => 'INV', 'month' => '2026-11'];
-        foreach (['index', 'print-report'] as $route) {
-            $this->get(route('reseller.customer-invoices.' . $route, $filters))->assertOk()
+        foreach (['tenant.finance.invoices', 'tenant.finance.invoices.print-report'] as $routeName) {
+            $this->get(route($routeName, $filters))->assertOk()
                 ->assertViewHas('invoices', fn ($invoices) => $invoices->pluck('invoice_no')->all() === ['INV-PARTIAL']);
         }
-        $invoiceCsv = $this->get(route('reseller.customer-invoices.export', $filters))->assertOk()->streamedContent();
+        $invoiceCsv = $this->get(route('tenant.finance.invoices.export', $filters))->assertOk()->streamedContent();
         $this->assertStringContainsString('INV-PARTIAL', $invoiceCsv);
         $this->assertStringNotContainsString('INV-PAID', $invoiceCsv);
-        $this->get(route('reseller.customer-invoices.index', ['status' => 'paid']))->assertOk()
+        $this->get(route('tenant.finance.invoices', ['status' => 'paid']))->assertOk()
             ->assertViewHas('invoices', fn ($invoices) => $invoices->pluck('invoice_no')->all() === ['INV-PAID']);
 
         foreach ([$collector->id => 'OWN-RECEIPT', $otherCollector->id => 'OTHER-RECEIPT'] as $collectorId => $receipt) {
@@ -65,16 +65,16 @@ class ResellerBillingListsTest extends TestCase
 
         $this->actingAs($collector);
         $filters = ['status' => 'paid', 'period' => 'all'];
-        $this->get(route('reseller.collections.index', $filters))->assertOk()
+        $this->get(route('tenant.finance.payments', $filters))->assertOk()
             ->assertViewHas('payments', fn ($payments) => $payments->pluck('invoice_no')->all() === ['OWN-RECEIPT']);
-        $this->get(route('reseller.collections.print', $filters))->assertOk()
+        $this->get(route('tenant.finance.payments.print', $filters))->assertOk()
             ->assertViewHas('payments', fn ($payments) => $payments->pluck('invoice_no')->all() === ['OWN-RECEIPT']);
-        $paymentCsv = $this->get(route('reseller.collections.export', $filters))->assertOk()->streamedContent();
+        $paymentCsv = $this->get(route('tenant.finance.payments.export', $filters))->assertOk()->streamedContent();
         $this->assertStringContainsString('OWN-RECEIPT', $paymentCsv);
         $this->assertStringNotContainsString('OTHER-RECEIPT', $paymentCsv);
         $otherPayment = TenantCustomerPayment::where('invoice_no', 'OTHER-RECEIPT')->firstOrFail();
-        $this->getJson(route('reseller.collections.receipt', $otherPayment))->assertNotFound();
-        $this->postJson(route('reseller.collections.approve', $otherPayment))->assertForbidden();
+        $this->getJson(route('tenant.finance.payments.show', $otherPayment))->assertNotFound();
+        $this->postJson(route('tenant.finance.payments.approve', $otherPayment))->assertForbidden();
     }
 
     private function billingUser(TenantReseller $reseller, string $role): User

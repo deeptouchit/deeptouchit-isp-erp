@@ -43,12 +43,12 @@ class TenantCashHandoverController extends Controller
 
     private function resellerPortal(): bool
     {
-        return request()->routeIs('reseller.finance.cash-handover*');
+        return Auth::user()?->reseller_id !== null;
     }
 
     private function handoverRoute(): string
     {
-        return $this->resellerPortal() ? 'reseller.finance.cash-handover' : 'tenant.finance.cash-handover';
+        return 'tenant.finance.cash-handover';
     }
 
     private function canVerify(): bool

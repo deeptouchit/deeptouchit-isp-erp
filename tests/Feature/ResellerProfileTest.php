@@ -19,18 +19,18 @@ class ResellerProfileTest extends TestCase
     {
         [$tenant, $reseller, $admin] = $this->account();
         $this->actingAs($admin)->withSession(['locale' => 'en']);
-        $this->get(route('reseller.profile'))->assertOk()->assertSee('Partner Profile')
+        $this->get(route('tenant.profile'))->assertOk()->assertSee('Partner Profile')
             ->assertSee('Login Email')->assertDontSee('noc@isp.com')->assertSee('Admin Name');
 
         $admin->update(['name' => 'আজাদ ইসলাম']);
-        $response = $this->withSession(['locale' => 'bn'])->get(route('reseller.profile'))->assertOk()
+        $response = $this->withSession(['locale' => 'bn'])->get(route('tenant.profile'))->assertOk()
             ->assertSee('অ্যাডমিনের নাম')
             ->assertDontSee('Admin Name')
             ->assertSee('class="w-full space-y-4"', false)
             ->assertDontSee('�');
         $this->assertMatchesRegularExpression('/text-xl shadow-xs">\s*আ\s*<\/div>/u', $response->getContent());
 
-        $this->put(route('reseller.profile.update'), [
+        $this->put(route('tenant.profile.update'), [
             'user_name' => 'Updated Admin', 'user_email' => 'new-login@example.com',
             'contact_person' => '=Example', 'mobile' => '01710000331',
             'commission_rate' => 99, 'tenant_id' => 999,
@@ -42,9 +42,9 @@ class ResellerProfileTest extends TestCase
         $this->assertSame('new-login@example.com', $admin->refresh()->email);
         $this->assertNull($admin->email_verified_at);
 
-        $csv = $this->get(route('reseller.profile.export'))->assertOk()->streamedContent();
+        $csv = $this->get(route('tenant.profile.export'))->assertOk()->streamedContent();
         $this->assertStringContainsString("'=Example", $csv);
-        $this->get(route('reseller.profile.certificate'))->assertOk()->assertSee($reseller->name);
+        $this->get(route('tenant.profile.certificate'))->assertOk()->assertSee($reseller->name);
     }
 
     public function test_staff_can_change_personal_profile_and_avatar_without_business_access(): void
@@ -57,18 +57,18 @@ class ResellerProfileTest extends TestCase
         Storage::fake('public');
         Storage::disk('public')->put('avatars/old.png', 'old avatar');
         $this->actingAs($staff)->withSession(['locale' => 'bn']);
-        $this->get(route('reseller.profile'))->assertOk()->assertSee('প্রোফাইল সংরক্ষণ করুন')->assertDontSee('wallet_balance');
-        $this->get(route('reseller.profile.export'))->assertForbidden();
-        $this->get(route('reseller.profile.certificate'))->assertForbidden();
+        $this->get(route('tenant.profile'))->assertOk()->assertSee('প্রোফাইল সংরক্ষণ করুন')->assertDontSee('wallet_balance');
+        $this->get(route('tenant.profile.export'))->assertForbidden();
+        $this->get(route('tenant.profile.certificate'))->assertForbidden();
 
         $profile = ['user_name' => 'Updated Staff', 'user_email' => $staff->email, 'contact_person' => 'Injected'];
-        $this->put(route('reseller.profile.update'), $profile + [
+        $this->put(route('tenant.profile.update'), $profile + [
             'avatar' => UploadedFile::fake()->createWithContent('bad.png', 'invalid image'),
         ])->assertSessionHasErrorsIn('profile', ['avatar']);
         Storage::disk('public')->assertExists('avatars/old.png');
 
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9fkAAAAASUVORK5CYII=');
-        $this->put(route('reseller.profile.update'), $profile + [
+        $this->put(route('tenant.profile.update'), $profile + [
             'avatar' => UploadedFile::fake()->createWithContent('avatar.png', $png),
         ])->assertSessionHasNoErrors();
         $newAvatar = $staff->refresh()->avatar;
@@ -76,7 +76,7 @@ class ResellerProfileTest extends TestCase
         Storage::disk('public')->assertMissing('avatars/old.png');
         $this->assertNotSame('Injected', $reseller->refresh()->contact_person);
 
-        $this->put(route('reseller.profile.update'), $profile + ['remove_avatar' => true])->assertSessionHasNoErrors();
+        $this->put(route('tenant.profile.update'), $profile + ['remove_avatar' => true])->assertSessionHasNoErrors();
         $this->assertNull($staff->refresh()->avatar);
         Storage::disk('public')->assertMissing($newAvatar);
     }
@@ -87,19 +87,19 @@ class ResellerProfileTest extends TestCase
         $current = 'OriginalPassword';
         $admin->forceFill(['password' => Hash::make($current), 'remember_token' => 'old-token'])->save();
         $this->actingAs($admin);
-        $this->post(route('reseller.profile.password'), [
+        $this->post(route('tenant.profile.password'), [
             'current_password' => 'WrongPassword', 'password' => 'NewPassword90', 'password_confirmation' => 'NewPassword90',
         ])->assertSessionHasErrorsIn('password', ['current_password']);
         $this->assertTrue(Hash::check($current, $admin->refresh()->password));
 
-        $this->post(route('reseller.profile.password'), [
+        $this->post(route('tenant.profile.password'), [
             'current_password' => $current, 'password' => 'NewPassword90', 'password_confirmation' => 'NewPassword90',
         ])->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check('NewPassword90', $admin->refresh()->password));
         $this->assertNotSame('old-token', $admin->getRememberToken());
 
         $unlinked = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']);
-        $this->actingAs($unlinked)->get(route('reseller.profile'))->assertForbidden();
+        $this->actingAs($unlinked)->get(route('tenant.profile.export'))->assertForbidden();
     }
 
     private function account(): array

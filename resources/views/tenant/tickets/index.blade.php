@@ -24,11 +24,11 @@
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Support Tickets') }}</h1>
         </div>
         <div class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
-            <a href="{{ route('reseller.tickets.print', $reportQuery) }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.tickets.print', $reportQuery) }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
             </a>
-            <a href="{{ route('reseller.tickets.export', $reportQuery) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.tickets.export', $reportQuery) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
@@ -123,7 +123,7 @@
     </div>
 
     @php $moreCount = (int) ($priority !== 'all'); @endphp
-    <form method="GET" action="{{ route('reseller.tickets.index') }}"
+    <form method="GET" action="{{ route('tenant.tickets.index') }}"
           x-data="{ showMoreFilters: @js($moreCount > 0), searchQuery: @js($search) }"
           class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5">
         <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
@@ -167,7 +167,7 @@
                 <button type="submit" class="h-[34px] px-3 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
                     <i class="fas fa-filter text-[10px]" aria-hidden="true"></i>{{ __('Filter') }}
                 </button>
-                <a href="{{ route('reseller.tickets.index') }}" class="h-[34px] px-2.5 py-0 rounded-lg border border-slate-200/80 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1">
+                <a href="{{ route('tenant.tickets.index') }}" class="h-[34px] px-2.5 py-0 rounded-lg border border-slate-200/80 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1">
                     <i class="fas fa-rotate-left text-[10px]" aria-hidden="true"></i>{{ __('Reset') }}
                 </a>
             </div>
@@ -206,14 +206,14 @@
 
                             <!-- 2. Ticket ID -->
                             <td class="text-center font-mono font-bold text-cyan-700">
-                                <a href="{{ route('reseller.tickets.show', $ticket->id) }}" class="hover:underline">
+                                <a href="{{ route('tenant.tickets.show', $ticket->id) }}" class="hover:underline">
                                     {{ $ticket->ticket_number }}
                                 </a>
                             </td>
 
                             <!-- 3. Subject (Single data) -->
                             <td class="font-semibold text-slate-800">
-                                <a href="{{ route('reseller.tickets.show', $ticket->id) }}" class="hover:text-purple-700 transition">
+                                <a href="{{ route('tenant.tickets.show', $ticket->id) }}" class="hover:text-purple-700 transition">
                                     {{ $ticket->subject }}
                                 </a>
                             </td>
@@ -242,8 +242,8 @@
                                 <button type="button"
                                         @click.stop="toggleMenu(@js([
                                             'id' => $ticket->id,
-                                            'showUrl' => route('reseller.tickets.show', $ticket->id),
-                                            'closeUrl' => $ticket->isOpen() ? route('reseller.tickets.close', $ticket->id) : null,
+                                            'showUrl' => route('tenant.tickets.show', $ticket->id),
+                                            'closeUrl' => $ticket->isOpen() ? route('tenant.tickets.close', $ticket->id) : null,
                                         ]), $event)"
                                         aria-label="{{ __('Ticket actions') }}"
                                         class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition flex items-center justify-center mx-auto cursor-pointer">
@@ -329,7 +329,7 @@
             </div>
 
             <!-- Body Form -->
-            <form action="{{ route('reseller.tickets.store') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('tenant.tickets.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="p-4 space-y-3">
                     <!-- Subject -->

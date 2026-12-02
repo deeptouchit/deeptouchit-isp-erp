@@ -46,14 +46,14 @@
             </button>
 
             <!-- Due Customers List -->
-            <a href="{{ route('reseller.customers.index', ['status' => 'due']) }}" 
+            <a href="{{ route('tenant.customers.index', ['status' => 'due']) }}" 
                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-arrow-left text-[10px]"></i>
                 <span>{{ __('Due Customers') }}</span>
             </a>
 
             <!-- Customer Master -->
-            <a href="{{ route('reseller.customers.index') }}" 
+            <a href="{{ route('tenant.customers.index') }}" 
                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-users text-[10px]"></i>
                 <span>{{ __('All Customers') }}</span>
@@ -136,7 +136,7 @@
 
     <!-- 3. Filter Toolbar & Selection Controls -->
     <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-xs space-y-2.5">
-        <form method="GET" action="{{ route('reseller.customers.bulk-payments') }}" class="space-y-2.5">
+        <form method="GET" action="{{ route('tenant.customers.bulk-payments') }}" class="space-y-2.5">
             
             <!-- Quick Selection Toolbar -->
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
@@ -243,7 +243,7 @@
                         <i class="fas fa-filter text-[10px]"></i>
                         <span>Filter</span>
                     </button>
-                    <a href="{{ route('reseller.customers.bulk-payments') }}" 
+                    <a href="{{ route('tenant.customers.bulk-payments') }}" 
                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-1.5 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
                        title="Reset Filters">
                         <i class="fas fa-rotate-left text-[10px]"></i>
@@ -299,14 +299,14 @@
 
                             <!-- 1. Customer ID -->
                             <td class="font-mono text-cyan-800 font-semibold">
-                                <a href="{{ route('reseller.customers.show', $c->id) }}" target="_blank" class="hover:underline hover:text-cyan-600">
+                                <a href="{{ route('tenant.customers.show', $c->id) }}" target="_blank" class="hover:underline hover:text-cyan-600">
                                     {{ $c->customer_id }}
                                 </a>
                             </td>
 
                             <!-- 2. Name -->
                             <td class="font-medium text-slate-900">
-                                <a href="{{ route('reseller.customers.show', $c->id) }}" target="_blank" class="hover:underline hover:text-cyan-600">
+                                <a href="{{ route('tenant.customers.show', $c->id) }}" target="_blank" class="hover:underline hover:text-cyan-600">
                                     {{ $c->name }}
                                 </a>
                             </td>
@@ -1143,7 +1143,7 @@ function bulkPaymentManager() {
         },
 
         printSelectedOrAll() {
-            let url = new URL("{{ route('reseller.customers.bulk-payments.print') }}", window.location.origin);
+            let url = new URL("{{ route('tenant.customers.bulk-payments.print') }}", window.location.origin);
             const currentParams = new URLSearchParams(window.location.search);
             currentParams.forEach((val, key) => url.searchParams.set(key, val));
             if (this.selectedIds.length > 0 && this.selectedIds.length < this.tableRows.length) {
@@ -1223,7 +1223,7 @@ function bulkPaymentManager() {
             this.loading = true;
 
             try {
-                const res = await fetch(`{{ route('reseller.customers.bulk-payments.process') }}`, {
+                const res = await fetch(`{{ route('tenant.customers.bulk-payments.process') }}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

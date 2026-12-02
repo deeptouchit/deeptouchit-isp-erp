@@ -25,11 +25,11 @@
         </div>
         <div class="flex items-center gap-2">
             @if($isResellerAdmin)
-                <a href="{{ route('reseller.profile.certificate') }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+                <a href="{{ route('tenant.profile.certificate') }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                     <i class="fas fa-certificate text-purple-600 text-xs"></i>
                     <span>{{ __('Authorization Certificate') }}</span>
                 </a>
-                <a href="{{ route('reseller.profile.export') }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+                <a href="{{ route('tenant.profile.export') }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                     <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                     <span>{{ __('Export CSV') }}</span>
                 </a>
@@ -283,7 +283,7 @@
 
     {{-- TAB 1: BUSINESS / PERSONAL PROFILE & CONTACT INFO --}}
     <div x-show="activeTab === 'business' || activeTab === 'personal'" class="w-full space-y-4">
-        <form id="profileForm" action="{{ route('reseller.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form id="profileForm" action="{{ route('tenant.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
             @csrf
             @method('PUT')
 
@@ -586,7 +586,7 @@
 
             </div>
 
-            <form action="{{ route('reseller.profile.password') }}" method="POST" class="max-w-xl space-y-4">
+            <form action="{{ route('tenant.profile.password') }}" method="POST" class="max-w-xl space-y-4">
                 @csrf
 
                 <!-- Current Password -->

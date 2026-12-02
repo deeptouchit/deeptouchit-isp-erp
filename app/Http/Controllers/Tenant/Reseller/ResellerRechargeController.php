@@ -724,7 +724,7 @@ class ResellerRechargeController extends Controller
             ]);
         }
 
-        return redirect()->route('reseller.recharge.index')->with('success', $successMsg);
+        return redirect()->route('tenant.resellers.recharge')->with('success', $successMsg);
     }
 
     private function resellerPortalReceipt(int $id): JsonResponse
@@ -860,7 +860,7 @@ class ResellerRechargeController extends Controller
         ]);
 
         $amount = (float) $validated['amount'];
-        $callbackUrl = route('reseller.recharge.bkash.callback');
+        $callbackUrl = route('tenant.resellers.recharge.bkash.callback');
         $result = BkashPaymentService::forTenant($tenant->id)->createResellerCheckoutSession(
             $amount,
             (string) ($reseller->code ?? ('RES-' . $reseller->id)),
@@ -906,7 +906,7 @@ class ResellerRechargeController extends Controller
         [$authUser, $reseller, $tenant] = $this->getResellerData();
         $paymentId = trim($request->string('paymentID')->toString());
         if ($paymentId === '' || strlen($paymentId) > 200) {
-            return redirect()->route('reseller.recharge.index')->with('error', __('Invalid bKash payment reference.'));
+            return redirect()->route('tenant.resellers.recharge')->with('error', __('Invalid bKash payment reference.'));
         }
 
         $session = PaymentTransaction::where('tenant_id', $tenant->id)
@@ -921,7 +921,7 @@ class ResellerRechargeController extends Controller
                 ->where('notes', 'like', 'Instant bKash API Checkout Clearance (PaymentID: ' . addcslashes($paymentId, '%_\\\\') . ', TrxID: %')
                 ->first();
             if ($legacyRecharge) {
-                return redirect()->route('reseller.recharge.index')->with('success', __('This recharge was already credited.'));
+                return redirect()->route('tenant.resellers.recharge')->with('success', __('This recharge was already credited.'));
             }
 
             $legacy = Cache::get("bkash_reseller_session_{$paymentId}");
@@ -942,7 +942,7 @@ class ResellerRechargeController extends Controller
             && (int) ($session->gateway_response['reseller_id'] ?? 0) === (int) $reseller->id, 404);
 
         if ($session->status !== 'successful' && in_array($request->input('status'), ['cancel', 'failure'], true)) {
-            return redirect()->route('reseller.recharge.index')->with('error', __('The checkout was cancelled or failed. You can check the payment status again.'));
+            return redirect()->route('tenant.resellers.recharge')->with('error', __('The checkout was cancelled or failed. You can check the payment status again.'));
         }
 
         $result = BkashPaymentService::forTenant($tenant->id)->executeResellerPayment($paymentId, $session, $request->input('status') === 'success');
@@ -952,9 +952,9 @@ class ResellerRechargeController extends Controller
             $trxId = $result['trx_id'] ?? $paymentId;
             $newBalance = number_format((float) ($result['new_balance'] ?? 0), 2);
             $rechargeNo = $result['recharge']->recharge_no ?? '';
-            return redirect()->route('reseller.recharge.index')->with('success', "Payment successful! Wallet credited with ৳{$amount} via bKash. Voucher #{$rechargeNo} generated (TrxID: {$trxId}). Updated Balance: ৳{$newBalance}");
+            return redirect()->route('tenant.resellers.recharge')->with('success', "Payment successful! Wallet credited with ৳{$amount} via bKash. Voucher #{$rechargeNo} generated (TrxID: {$trxId}). Updated Balance: ৳{$newBalance}");
         }
 
-        return redirect()->route('reseller.recharge.index')->with('error', $result['message'] ?? 'Failed to complete bKash payment.');
+        return redirect()->route('tenant.resellers.recharge')->with('error', $result['message'] ?? 'Failed to complete bKash payment.');
     }
 }

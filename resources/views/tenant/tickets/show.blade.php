@@ -15,7 +15,7 @@
     {{-- Top Header Bar (AGENTS.md Rule 4: Back Arrow + Clear Title ONLY) --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
-            <a href="{{ route('reseller.tickets.index') }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition cursor-pointer" title="{{ __('Back to Tickets') }}">
+            <a href="{{ route('tenant.tickets.index') }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition cursor-pointer" title="{{ __('Back to Tickets') }}">
                 <i class="fas fa-arrow-left"></i>
             </a>
             <div>
@@ -38,7 +38,7 @@
 
         <div class="flex items-center gap-2">
             @if($ticket->isOpen())
-                <form action="{{ route('reseller.tickets.close', $ticket->id) }}" method="POST">
+                <form action="{{ route('tenant.tickets.close', $ticket->id) }}" method="POST">
                     @csrf
                     <button type="submit" onclick="return confirm(@js(__('Mark this support ticket as closed?')))" class="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fas fa-check-circle text-xs"></i>
@@ -112,7 +112,7 @@
                 @if($msg->attachments && $msg->attachments->count() > 0)
                     <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
                         @foreach($msg->attachments as $att)
-                            <a href="{{ route('reseller.tickets.attachments.download', [$ticket->id, $att->id]) }}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 text-[11px] font-medium border border-slate-200 transition flex items-center gap-1.5">
+                            <a href="{{ route('tenant.tickets.attachments.download', [$ticket->id, $att->id]) }}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 text-[11px] font-medium border border-slate-200 transition flex items-center gap-1.5">
                                 <i class="fas fa-paperclip text-[10px]"></i>
                                 <span class="truncate max-w-xs">{{ $att->file_name }}</span>
                             </a>
@@ -131,7 +131,7 @@
                 <span>{{ __('Send Reply') }}</span>
             </h3>
 
-            <form action="{{ route('reseller.tickets.reply', $ticket->id) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+            <form action="{{ route('tenant.tickets.reply', $ticket->id) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                 @csrf
                 <div>
                     <textarea name="message"

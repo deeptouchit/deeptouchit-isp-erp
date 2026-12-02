@@ -16,7 +16,7 @@
     <!-- Top Header Bar (Strict Master Rule: Back Arrow + Clean Title ONLY) -->
     <div class="bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-            <a href="{{ route('reseller.customers.show', $customer->id) }}" 
+            <a href="{{ route('tenant.customers.show', $customer->id) }}" 
                class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition cursor-pointer shadow-2xs"
                title="{{ __('Back to Customer Profile') }}">
                 <i class="fas fa-arrow-left text-xs"></i>
@@ -303,7 +303,7 @@
 
                     <!-- Submit Button Area (Strict Master Rule 4) -->
                     <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
-                        <a href="{{ route('reseller.customers.show', $customer->id) }}" 
+                        <a href="{{ route('tenant.customers.show', $customer->id) }}" 
                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-4 py-2 rounded-lg transition shadow-2xs cursor-pointer">
                             {{ __('Cancel') }}
                         </a>
@@ -364,7 +364,7 @@ function banglaQrPaymentManager() {
 
             this.isLoading = true;
             try {
-                const response = await fetch(`{{ route('reseller.customers.pay-bill', $customer->id) }}`, {
+                const response = await fetch(`{{ route('tenant.customers.pay-bill', $customer->id) }}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -376,7 +376,7 @@ function banglaQrPaymentManager() {
 
                 const res = await response.json();
                 if (res.success) {
-                    window.location.href = `{{ route('reseller.customers.show', $customer->id) }}?payment_success=1`;
+                    window.location.href = `{{ route('tenant.customers.show', $customer->id) }}?payment_success=1`;
                 } else {
                     let errMsg = res.message || 'Failed to process Bangla QR payment.';
                     if (res.errors) {

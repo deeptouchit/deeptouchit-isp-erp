@@ -18,7 +18,7 @@
         
         <!-- Action Bar -->
         <div class="flex items-center justify-between no-print pb-3 border-b border-slate-200">
-            <a href="{{ route('reseller.tickets.index') }}" class="px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs">
+            <a href="{{ route('tenant.tickets.index') }}" class="px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs">
                 ← {{ __('Back to Tickets') }}
             </a>
             <button onclick="window.print()" class="px-4 py-1 rounded bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">

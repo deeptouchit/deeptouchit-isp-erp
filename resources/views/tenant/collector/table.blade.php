@@ -35,8 +35,8 @@
                         <td class="text-right font-mono" data-sort-value="{{ $customer->due_amount }}">@currency($customer->due_amount)</td>
                         <td class="text-center">{{ $customer->expiry_date?->format('d M Y') ?? '--' }}</td>
                         <td class="text-center">
-                            <button type="button" aria-label="{{ __('Action') }}" :aria-expanded="target === @js(route('reseller.customers.show', $customer->id))"
-                                    @click.stop="const url = @js(route('reseller.customers.show', $customer->id));
+                            <button type="button" aria-label="{{ __('Action') }}" :aria-expanded="target === @js(route('tenant.customers.show', $customer->id))"
+                                    @click.stop="const url = @js(route('tenant.customers.show', $customer->id));
                                         if (target === url) { target = null; return; }
                                         const rect = $el.getBoundingClientRect();
                                         menuPos = { right: Math.max(10, innerWidth - rect.right) + 'px',
@@ -53,7 +53,7 @@
                         <td colspan="14" class="py-8 text-center">
                             <i class="fas fa-users text-cyan-600 mb-2" aria-hidden="true"></i>
                             <p class="font-semibold text-slate-700">{{ __('No assigned customers match your filters.') }}</p>
-                            <a href="{{ route('reseller.customers.index') }}" class="mt-2 inline-block font-semibold text-cyan-700">{{ __('Assigned Customers') }}</a>
+                            <a href="{{ route('tenant.customers.index') }}" class="mt-2 inline-block font-semibold text-cyan-700">{{ __('Assigned Customers') }}</a>
                         </td>
                     </tr>
                 @endforelse

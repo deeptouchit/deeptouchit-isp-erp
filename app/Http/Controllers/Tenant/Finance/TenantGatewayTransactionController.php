@@ -35,7 +35,7 @@ class TenantGatewayTransactionController extends Controller
      */
     private function resellerPortal(): bool
     {
-        return request()->routeIs('reseller.finance.gateway-transactions*');
+        return Auth::user()?->reseller_id !== null;
     }
 
     private function transactions(Tenant $tenant): \Illuminate\Database\Eloquent\Builder

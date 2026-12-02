@@ -33,6 +33,6 @@ class EnsureResellerAdmin
             ], 403);
         }
 
-        return redirect()->route('reseller.dashboard')->with('warning', 'আপনার এই মডিউলে প্রবেশের অনুমতি নেই। এটি শুধুমাত্র রিসেলার অ্যাডমিনের জন্য সংরক্ষিত।');
+        return redirect()->route('tenant.dashboard')->with('warning', 'আপনার এই মডিউলে প্রবেশের অনুমতি নেই। এটি শুধুমাত্র রিসেলার অ্যাডমিনের জন্য সংরক্ষিত।');
     }
 }

@@ -503,10 +503,10 @@ return [
     // =========================================================================
     array (
       'title' => 'Dashboard',
-      'route' => 'reseller.dashboard',
+      'route' => 'tenant.dashboard',
       'active' =>
       array (
-        0 => 'reseller.dashboard*',
+        0 => 'tenant.dashboard*',
       ),
       'icon' => 'fas fa-chart-pie',
       'color' => 'purple',
@@ -552,10 +552,10 @@ return [
         0 =>
         array (
           'title' => 'Coverage Zones',
-          'route' => 'reseller.customers.zones',
+          'route' => 'tenant.customers.zones',
           'active' =>
           array (
-            0 => 'reseller.customers.zones*',
+            0 => 'tenant.customers.zones*',
           ),
           'roles' =>
           array (
@@ -570,23 +570,23 @@ return [
         1 =>
         array (
           'title' => 'All Customers',
-          'route' => 'reseller.customers.index',
+          'route' => 'tenant.customers.index',
           'active' =>
           array (
-            0 => 'reseller.customers.index',
-            1 => 'reseller.customers.create',
-            2 => 'reseller.customers.edit',
-            3 => 'reseller.customers.show',
+            0 => 'tenant.customers.index',
+            1 => 'tenant.customers.create',
+            2 => 'tenant.customers.edit',
+            3 => 'tenant.customers.show',
           ),
           'exclude_routes' =>
           array (
-            0 => 'reseller.customers.expired*',
-            1 => 'reseller.customers.due*',
-            2 => 'reseller.customers.online*',
-            3 => 'reseller.customers.disconnected*',
-            4 => 'reseller.customers.zones*',
-            5 => 'reseller.customers.bulk-payments*',
-            6 => 'reseller.customers.monthly-analytics*',
+            0 => 'tenant.customers.expired*',
+            1 => 'tenant.customers.due*',
+            2 => 'tenant.customers.online*',
+            3 => 'tenant.customers.kick-sessioned*',
+            4 => 'tenant.customers.zones*',
+            5 => 'tenant.customers.bulk-payments*',
+            6 => 'tenant.customers.monthly-analytics*',
           ),
           'require_no_status' => true,
           'require_no_params' =>
@@ -598,8 +598,8 @@ return [
         2 =>
         array (
           'title' => 'Online Sessions',
-          'route' => 'reseller.customers.online',
-          'fallback_route' => 'reseller.customers.index',
+          'route' => 'tenant.customers.online',
+          'fallback_route' => 'tenant.customers.index',
           'fallback_params' =>
           array (
             'online_status' => 'online',
@@ -610,23 +610,23 @@ return [
           ),
           'active' =>
           array (
-            0 => 'reseller.customers.online*',
-            1 => 'reseller.customers.index',
+            0 => 'tenant.customers.online*',
+            1 => 'tenant.customers.index',
           ),
           'keywords' => 'online pppoe live active sessions uptime ip allocation nas radius',
         ),
         3 =>
         array (
           'title' => 'Expired Customers',
-          'route' => 'reseller.customers.expired',
-          'fallback_route' => 'reseller.customers.index',
+          'route' => 'tenant.customers.expired',
+          'fallback_route' => 'tenant.customers.index',
           'fallback_params' =>
           array (
             'status' => 'expired',
           ),
           'active' =>
           array (
-            0 => 'reseller.customers.expired*',
+            0 => 'tenant.customers.expired*',
           ),
           'status_in' =>
           array (
@@ -648,15 +648,15 @@ return [
             5 => 'manager',
             6 => 'collector',
           ),
-          'route' => 'reseller.customers.due',
-          'fallback_route' => 'reseller.customers.index',
+          'route' => 'tenant.customers.due',
+          'fallback_route' => 'tenant.customers.index',
           'fallback_params' =>
           array (
             'status' => 'due',
           ),
           'active' =>
           array (
-            0 => 'reseller.customers.due*',
+            0 => 'tenant.customers.due*',
           ),
           'status_in' =>
           array (
@@ -668,16 +668,16 @@ return [
         5 =>
         array (
           'title' => 'Disconnected',
-          'route' => 'reseller.customers.disconnected',
-          'fallback_route' => 'reseller.customers.index',
+          'route' => 'tenant.customers.kick-sessioned',
+          'fallback_route' => 'tenant.customers.index',
           'fallback_params' =>
           array (
             'status' => 'disconnected',
           ),
           'active' =>
           array (
-            0 => 'reseller.customers.disconnected*',
-            1 => 'reseller.customers.expired-60*',
+            0 => 'tenant.customers.kick-sessioned*',
+            1 => 'tenant.customers.expired-60*',
           ),
           'status_in' =>
           array (
@@ -698,17 +698,17 @@ return [
             3 => 'admin',
             4 => 'manager',
           ),
-          'route' => 'reseller.customers.bulk-payments',
+          'route' => 'tenant.customers.bulk-payments',
           'active' =>
           array (
-            0 => 'reseller.customers.bulk-payments*',
+            0 => 'tenant.customers.bulk-payments*',
           ),
           'keywords' => 'bulk payments batch bill receive pay reseller commission dues',
         ),
         7 =>
         array (
           'title' => 'Monthly Analytics',
-          'route' => 'reseller.customers.monthly-analytics',
+          'route' => 'tenant.customers.monthly-analytics',
           'roles' =>
           array (
             0 => 'reseller_admin',
@@ -719,7 +719,7 @@ return [
           ),
           'active' =>
           array (
-            0 => 'reseller.customers.monthly-analytics*',
+            0 => 'tenant.customers.monthly-analytics*',
           ),
           'keywords' => 'monthly analytics growth recharge new customers report cohorts trends cohorts billing month',
         ),
@@ -736,10 +736,10 @@ return [
         0 => 'reseller.customer-invoices*',
         1 => 'reseller.collections*',
         2 => 'reseller.invoices*',
-        3 => 'reseller.finance.cash-handover*',
-        4 => 'reseller.finance.gateway-transactions*',
-        5 => 'reseller.finance.expenses*',
-        6 => 'reseller.finance.ledger*',
+        3 => 'tenant.finance.cash-handover*',
+        4 => 'tenant.finance.gateway-transactions*',
+        5 => 'tenant.finance.expenses*',
+        6 => 'tenant.finance.ledger*',
       ),
       'roles' =>
       array (
@@ -755,14 +755,14 @@ return [
         0 =>
         array (
           'title' => 'Due Invoices',
-          'route' => 'reseller.customer-invoices.index',
+          'route' => 'tenant.finance.invoices',
           'params' =>
           array (
             'status' => 'due',
           ),
           'active' =>
           array (
-            0 => 'reseller.customer-invoices.index',
+            0 => 'tenant.finance.invoices',
           ),
           'not_status_in' =>
           array (
@@ -773,7 +773,7 @@ return [
         1 =>
         array (
           'title' => 'Paid Invoices',
-          'route' => 'reseller.customer-invoices.index',
+          'route' => 'tenant.finance.invoices',
           'params' =>
           array (
             'status' => 'paid',
@@ -784,14 +784,14 @@ return [
           ),
           'active' =>
           array (
-            0 => 'reseller.customer-invoices.index',
+            0 => 'tenant.finance.invoices',
           ),
           'keywords' => 'paid settled customer invoices receipts',
         ),
         2 =>
         array (
           'title' => 'Collector Collections',
-          'route' => 'reseller.collections.index',
+          'route' => 'tenant.finance.payments',
           'active' =>
           array (
             0 => 'reseller.collections*',
@@ -800,16 +800,16 @@ return [
         3 =>
         array (
           'title' => 'Cash Handover',
-          'route' => 'reseller.finance.cash-handover',
+          'route' => 'tenant.finance.cash-handover',
           'active' =>
           array (
-            0 => 'reseller.finance.cash-handover*',
+            0 => 'tenant.finance.cash-handover*',
           ),
         ),
         4 =>
         array (
           'title' => 'Wholesale Invoices',
-          'route' => 'reseller.invoices.index',
+          'route' => 'tenant.resellers.invoices',
           'active' =>
           array (
             0 => 'reseller.invoices*',
@@ -818,28 +818,28 @@ return [
         5 =>
         array (
           'title' => 'Gateway Payments',
-          'route' => 'reseller.finance.gateway-transactions',
+          'route' => 'tenant.finance.gateway-transactions',
           'active' =>
           array (
-            0 => 'reseller.finance.gateway-transactions*',
+            0 => 'tenant.finance.gateway-transactions*',
           ),
         ),
         6 =>
         array (
           'title' => 'Income & Expenses',
-          'route' => 'reseller.finance.expenses',
+          'route' => 'tenant.finance.expenses',
           'active' =>
           array (
-            0 => 'reseller.finance.expenses*',
+            0 => 'tenant.finance.expenses*',
           ),
         ),
         7 =>
         array (
           'title' => 'Accounts & Ledger',
-          'route' => 'reseller.finance.ledger',
+          'route' => 'tenant.finance.ledger',
           'active' =>
           array (
-            0 => 'reseller.finance.ledger*',
+            0 => 'tenant.finance.ledger*',
           ),
         ),
       ),
@@ -848,7 +848,7 @@ return [
     ),
     array (
       'title' => 'Collections',
-      'route' => 'reseller.collections.index',
+      'route' => 'tenant.finance.payments',
       'active' =>
       array (
         0 => 'reseller.collections*',
@@ -865,10 +865,10 @@ return [
     ),
     array (
       'title' => 'Cash Handover',
-      'route' => 'reseller.finance.cash-handover',
+      'route' => 'tenant.finance.cash-handover',
       'active' =>
       array (
-        0 => 'reseller.finance.cash-handover*',
+        0 => 'tenant.finance.cash-handover*',
       ),
       'icon' => 'fas fa-vault',
       'color' => 'amber',
@@ -902,7 +902,7 @@ return [
         0 =>
         array (
           'title' => 'Balance Recharge',
-          'route' => 'reseller.recharge.index',
+          'route' => 'tenant.resellers.recharge',
           'active' =>
           array (
             0 => 'reseller.recharge*',
@@ -911,7 +911,7 @@ return [
         1 =>
         array (
           'title' => 'Balance Deductions',
-          'route' => 'reseller.ledger.index',
+          'route' => 'tenant.resellers.ledger',
           'params' =>
           array (
             'type' => 'DEBIT',
@@ -928,7 +928,7 @@ return [
         2 =>
         array (
           'title' => 'Transaction Ledger',
-          'route' => 'reseller.ledger.index',
+          'route' => 'tenant.resellers.ledger',
           'active' =>
           array (
             0 => 'reseller.ledger*',
@@ -964,7 +964,7 @@ return [
         0 =>
         array (
           'title' => 'Available Packages',
-          'route' => 'reseller.packages.index',
+          'route' => 'tenant.network.packages',
           'active' =>
           array (
             0 => 'reseller.packages*',
@@ -981,7 +981,7 @@ return [
         1 =>
         array (
           'title' => 'Margin & Profit Rates',
-          'route' => 'reseller.margins.index',
+          'route' => 'tenant.resellers.margins',
           'active' =>
           array (
             0 => 'reseller.margins*',
@@ -1018,7 +1018,7 @@ return [
         0 =>
         array (
           'title' => 'Staff Directory',
-          'route' => 'reseller.staff.index',
+          'route' => 'tenant.staff.index',
           'active' =>
           array (
             0 => 'reseller.staff*',
@@ -1030,7 +1030,7 @@ return [
     ),
     array (
       'title' => 'Bandwidth Usage',
-      'route' => 'reseller.bandwidth.index',
+      'route' => 'tenant.resellers.bandwidth',
       'active' =>
       array (
         0 => 'reseller.bandwidth*',
@@ -1052,7 +1052,7 @@ return [
     ),
     array (
       'title' => 'Support & Tickets',
-      'route' => 'reseller.tickets.index',
+      'route' => 'tenant.tickets.index',
       'active' =>
       array (
         0 => 'reseller.tickets*',
@@ -1076,10 +1076,10 @@ return [
     ),
     array (
       'title' => 'My Profile',
-      'route' => 'reseller.profile',
+      'route' => 'tenant.profile',
       'active' =>
       array (
-        0 => 'reseller.profile*',
+        0 => 'tenant.profile*',
       ),
       'icon' => 'fas fa-id-card',
       'color' => 'purple',
@@ -1100,10 +1100,10 @@ return [
     ),
     array (
       'title' => 'Dashboard',
-      'route' => 'reseller.dashboard',
+      'route' => 'tenant.dashboard',
       'active' =>
       array (
-        0 => 'reseller.dashboard',
+        0 => 'tenant.dashboard',
       ),
       'icon' => 'fas fa-chart-pie',
       'color' => 'cyan',
@@ -1112,11 +1112,11 @@ return [
     ),
     array (
       'title' => 'Assigned Customers',
-      'route' => 'reseller.customers.index',
+      'route' => 'tenant.customers.index',
       'active' =>
       array (
-        0 => 'reseller.customers.index',
-        1 => 'reseller.customers.show',
+        0 => 'tenant.customers.index',
+        1 => 'tenant.customers.show',
       ),
       'not_status_in' =>
       array (
@@ -1129,10 +1129,10 @@ return [
     ),
     array (
       'title' => 'Due Customers',
-      'route' => 'reseller.customers.index',
+      'route' => 'tenant.customers.index',
       'active' =>
       array (
-        0 => 'reseller.customers.index',
+        0 => 'tenant.customers.index',
       ),
       'params' =>
       array (
@@ -1149,7 +1149,7 @@ return [
     ),
     array (
       'title' => 'My Collections',
-      'route' => 'reseller.collections.index',
+      'route' => 'tenant.finance.payments',
       'active' =>
       array (
         0 => 'reseller.collections*',
@@ -1161,10 +1161,10 @@ return [
     ),
     array (
       'title' => 'Cash Handover',
-      'route' => 'reseller.finance.cash-handover',
+      'route' => 'tenant.finance.cash-handover',
       'active' =>
       array (
-        0 => 'reseller.finance.cash-handover*',
+        0 => 'tenant.finance.cash-handover*',
       ),
       'icon' => 'fas fa-vault',
       'color' => 'amber',
@@ -1173,7 +1173,7 @@ return [
     ),
     array (
       'title' => 'Support & Tickets',
-      'route' => 'reseller.tickets.index',
+      'route' => 'tenant.tickets.index',
       'active' =>
       array (
         0 => 'reseller.tickets*',
@@ -1185,10 +1185,10 @@ return [
     ),
     array (
       'title' => 'My Profile',
-      'route' => 'reseller.profile',
+      'route' => 'tenant.profile',
       'active' =>
       array (
-        0 => 'reseller.profile*',
+        0 => 'tenant.profile*',
       ),
       'icon' => 'fas fa-id-card',
       'color' => 'cyan',

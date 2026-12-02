@@ -482,9 +482,12 @@ class TenantRole extends Model
                 'status' => 'active',
                 'permissions' => [
                     'dashboard.view',
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.online', 'customers.zones',
-                    'billing.invoices', 'billing.invoices_create', 'billing.collect', 'billing.wholesale', 'billing.cash_handover', 'billing.collector_reports', 'billing.export',
-                    'support.tickets', 'support.tickets_create', 'support.escalations',
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'customers.status_toggle', 'customers.online', 'customers.zones', 'customers.export', 'customers.analytics', 'customers.portal',
+                    'network.disconnect_user', 'network.packages',
+                    'billing.invoices', 'billing.invoices_create', 'billing.collect', 'billing.wholesale', 'billing.cash_handover', 'billing.handover_approve', 'billing.collector_reports', 'billing.export', 'billing.expenses', 'billing.expenses_manage', 'billing.ledger', 'billing.gateways', 'billing.payments_approve',
+                    'resellers.bandwidth', 'resellers.billing', 'resellers.ledger', 'resellers.recharge',
+                    'staff.view', 'staff.create', 'staff.edit', 'staff.delete',
+                    'support.tickets', 'support.tickets_create', 'support.tickets_manage', 'support.escalations',
                 ],
             ],
             [
@@ -498,8 +501,11 @@ class TenantRole extends Model
                 'status' => 'active',
                 'permissions' => [
                     'dashboard.view',
-                    'customers.view', 'customers.create', 'customers.edit', 'customers.zones',
-                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'support.tickets', 'support.tickets_create',
+                    'customers.view', 'customers.create', 'customers.edit', 'customers.status_toggle', 'customers.online', 'customers.zones', 'customers.export',
+                    'network.disconnect_user',
+                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'billing.export',
+                    'staff.view', 'staff.edit',
+                    'support.tickets', 'support.tickets_create', 'support.tickets_manage',
                 ],
             ],
             [
@@ -513,7 +519,9 @@ class TenantRole extends Model
                 'status' => 'active',
                 'permissions' => [
                     'dashboard.view',
-                    'customers.view', 'billing.invoices', 'billing.collect', 'billing.cash_handover',
+                    'customers.view', 'customers.online', 'customers.zones', 'customers.export',
+                    'billing.invoices', 'billing.collect', 'billing.cash_handover', 'billing.export',
+                    'support.tickets', 'support.tickets_create',
                 ],
             ],
         ];

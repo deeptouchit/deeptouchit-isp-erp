@@ -14,7 +14,7 @@ trait ScopesResellerAccounts
 {
     private function resellerAccountPortal(): bool
     {
-        return request()->routeIs('reseller.finance.expenses*', 'reseller.finance.ledger*');
+        return request()->user()?->reseller_id !== null;
     }
 
     private function accountReseller(Tenant $tenant): int

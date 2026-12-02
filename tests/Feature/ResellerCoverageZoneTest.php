@@ -68,7 +68,7 @@ class ResellerCoverageZoneTest extends TestCase
             'monthly_bill' => 500,
         ]);
 
-        $this->actingAs($admin)->get(route('reseller.customers.zones', [
+        $this->actingAs($admin)->get(route('tenant.customers.zones', [
             'reseller_id' => $other->id,
             'occupancy' => 'empty',
         ]))->assertOk()
@@ -76,11 +76,11 @@ class ResellerCoverageZoneTest extends TestCase
             ->assertViewHas('zoneMetrics', fn ($metrics) => $metrics[$ownZone->id]['subscribers_count'] === 0)
             ->assertDontSee('REMOTE');
 
-        $this->putJson(route('reseller.customers.zones.update', $otherZone), ['name' => 'Outside Scope'])
+        $this->putJson(route('tenant.customers.zones.update', $otherZone), ['name' => 'Outside Scope'])
             ->assertNotFound();
 
         $csv = UploadedFile::fake()->createWithContent('zones.csv', "name,code\nOutside Scope,REMOTE\nImported Area,LOCAL-2\n");
-        $this->postJson(route('reseller.customers.zones.import'), [
+        $this->postJson(route('tenant.customers.zones.import'), [
             'file' => $csv,
             'duplicate_action' => 'update',
             'default_reseller_id' => $other->id,
@@ -89,21 +89,21 @@ class ResellerCoverageZoneTest extends TestCase
         $this->assertSame('Shared Area', $otherZone->fresh()->name);
         $this->assertDatabaseHas('tenant_coverage_zones', ['code' => 'LOCAL-2', 'reseller_id' => $reseller->id]);
 
-        $created = $this->postJson(route('reseller.customers.zones.store'), [
+        $created = $this->postJson(route('tenant.customers.zones.store'), [
             'name' => 'New Area',
             'reseller_id' => $other->id,
         ])->assertOk()->assertJsonPath('zone.reseller_id', $reseller->id)->json('zone.id');
 
-        $this->putJson(route('reseller.customers.zones.update', $created), [
+        $this->putJson(route('tenant.customers.zones.update', $created), [
             'name' => 'Renamed Area',
             'code' => 'NEW-AREA',
         ])->assertOk()->assertJsonPath('zone.name', 'Renamed Area');
-        $this->postJson(route('reseller.customers.zones.sub-areas', $created), [
+        $this->postJson(route('tenant.customers.zones.sub-areas', $created), [
             'sub_areas' => ['East', 'West'],
         ])->assertOk()->assertJsonPath('sub_areas', ['East', 'West']);
-        $this->postJson(route('reseller.customers.zones.toggle-status', $created))
+        $this->postJson(route('tenant.customers.zones.toggle-status', $created))
             ->assertOk()->assertJsonPath('is_active', false);
-        $this->get(route('reseller.customers.zones.import-template'))->assertOk();
+        $this->get(route('tenant.customers.zones.import-template'))->assertOk();
 
         $collector = User::factory()->create([
             'tenant_id' => $tenant->id,
@@ -111,12 +111,12 @@ class ResellerCoverageZoneTest extends TestCase
             'role' => 'reseller_collector',
             'status' => 'active',
         ]);
-        $this->actingAs($collector)->get(route('reseller.customers.zones'))
+        $this->actingAs($collector)->get(route('tenant.customers.zones'))
             ->assertOk()->assertDontSee('Add New Zone');
-        $this->postJson(route('reseller.customers.zones.store'), ['name' => 'Forbidden Area'])
+        $this->postJson(route('tenant.customers.zones.store'), ['name' => 'Forbidden Area'])
             ->assertForbidden();
 
-        $this->actingAs($admin)->deleteJson(route('reseller.customers.zones.destroy', $ownZone))->assertOk();
+        $this->actingAs($admin)->deleteJson(route('tenant.customers.zones.destroy', $ownZone))->assertOk();
         $this->assertModelMissing($ownZone);
         $this->assertModelExists($otherZone);
     }

@@ -50,7 +50,7 @@ class TenantExpenseAccountController extends Controller
      */
     private function expenseRoute(): string
     {
-        return $this->resellerAccountPortal() ? 'reseller.finance.expenses' : 'tenant.finance.expenses';
+        return $this->resellerAccountPortal() ? 'tenant.finance.expenses' : 'tenant.finance.expenses';
     }
 
     public function index(Request $request): View

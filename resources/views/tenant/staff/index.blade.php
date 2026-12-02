@@ -24,11 +24,11 @@
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Staff Directory') }}</h1>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap justify-start sm:justify-end">
-            <a href="{{ route('reseller.staff.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.staff.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
             </a>
-            <a href="{{ route('reseller.staff.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
+            <a href="{{ route('tenant.staff.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
@@ -125,7 +125,7 @@
     {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (AGENTS.md Rule 2.C) --}}
     <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
          x-data="{ showMoreFilters: @js($roleFilter !== 'all'), searchQuery: @js($search) }">
-        <form method="GET" action="{{ route('reseller.staff.index') }}" class="space-y-2.5">
+        <form method="GET" action="{{ route('tenant.staff.index') }}" class="space-y-2.5">
             <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-wrap">
                 <div class="relative flex-1 min-w-[200px]">
                     <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
@@ -162,7 +162,7 @@
                     <button type="submit" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center gap-1.5">
                         <i class="fas fa-filter text-[10px]"></i><span>{{ __('Filter') }}</span>
                     </button>
-                    <a href="{{ route('reseller.staff.index') }}" class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
+                    <a href="{{ route('tenant.staff.index') }}" class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
                         <i class="fas fa-rotate-left text-[10px]"></i><span>{{ __('Reset') }}</span>
                     </a>
                 </div>
@@ -251,7 +251,7 @@
                                         ]) + [
                                             'canManage' => in_array($staff->id, $manageableIds, true),
                                             'roleLabel' => __($roleLabels[$staff->role] ?? $staff->role),
-                                            'resetUrl' => in_array($staff->id, $manageableIds, true) ? route('reseller.staff.reset-password', $staff->id) : null,
+                                            'resetUrl' => in_array($staff->id, $manageableIds, true) ? route('tenant.staff.reset-password', $staff->id) : null,
                                         ]) }}, $event)"
                                         class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition flex items-center justify-center mx-auto cursor-pointer">
                                     <i class="fas fa-ellipsis-v text-[10px]"></i>
@@ -401,7 +401,7 @@
             </div>
 
             <!-- Body Form -->
-            <form action="{{ route('reseller.staff.store') }}" method="POST">
+            <form action="{{ route('tenant.staff.store') }}" method="POST">
                 @csrf
                 <div class="p-4 space-y-3">
                     <!-- Full Name & Phone -->

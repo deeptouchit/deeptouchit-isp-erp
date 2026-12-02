@@ -67,7 +67,7 @@ class ResellerRechargeStatusNotification extends Notification
             'title' => $title,
             'message' => $message,
             'sender_name' => 'ISP Administration',
-            'link' => route('reseller.recharge.index'),
+            'link' => route('tenant.resellers.recharge'),
             'created_at' => now()->toIso8601String(),
         ];
     }
