@@ -3,7 +3,6 @@
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Reseller\ResellerBandwidthController;
 use App\Http\Controllers\Reseller\ResellerCustomerController;
-use App\Http\Controllers\Reseller\ResellerDashboardController;
 use App\Http\Controllers\Reseller\ResellerInvoiceController;
 use App\Http\Controllers\Reseller\ResellerLedgerController;
 use App\Http\Controllers\Reseller\ResellerMarginController;
@@ -13,6 +12,7 @@ use App\Http\Controllers\Reseller\ResellerRechargeController;
 use App\Http\Controllers\Reseller\ResellerStaffController;
 use App\Http\Controllers\Reseller\ResellerTicketController;
 use App\Http\Controllers\Tenant\Auth\TenantAuthController;
+use App\Http\Controllers\Tenant\TenantDashboardController;
 use App\Http\Controllers\Tenant\Customer\TenantCoverageZoneController;
 use App\Http\Controllers\Tenant\Customer\TenantCustomerController;
 use App\Http\Controllers\Tenant\Finance\TenantCashHandoverController;
@@ -47,8 +47,8 @@ Route::middleware(['web'])->group(function () {
         // Logout
         Route::post('/reseller/logout', [TenantAuthController::class, 'logout'])->name('reseller.logout');
 
-        // Landing Dashboard
-        Route::get('/reseller/dashboard', [ResellerDashboardController::class, 'index'])->name('reseller.dashboard');
+        // Landing Dashboard (Unified with TenantDashboardController)
+        Route::get('/reseller/dashboard', [TenantDashboardController::class, 'index'])->name('reseller.dashboard');
         Route::get('/reseller', fn() => redirect()->route('reseller.dashboard'))->name('reseller.index');
 
         // Live Header Notifications
