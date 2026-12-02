@@ -96,9 +96,9 @@
 </style>
 @endpush
 
-<!-- Sleek Compact Left Sidebar (Fixed 240px on Desktop) -->
-<aside class="sidebar-fixed fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200 flex flex-col lg:w-60"
-       :class="mobileSidebar ? 'translate-x-0 shadow-xl w-60' : '-translate-x-full lg:translate-x-0'">
+<!-- Sleek Compact Left Sidebar (Fixed 240px on Desktop, Hidden Off-Canvas on Mobile Until Opened) -->
+<aside class="sidebar-fixed fixed inset-y-0 left-0 z-50 w-60 -translate-x-full lg:translate-x-0 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-out"
+       :class="mobileSidebar ? 'translate-x-0 shadow-xl' : '-translate-x-full lg:translate-x-0'">
     
     <!-- Compact Brand Header (Aligned 56px Height with Topbar) -->
     <div class="h-14 flex-shrink-0 flex items-center justify-between px-2.5 gap-1.5 border-b border-slate-200 bg-white">
