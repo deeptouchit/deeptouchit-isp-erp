@@ -29,7 +29,15 @@
 @endpush
 
 @section('content')
-<div class="space-y-3" x-data="cashHandoverManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+@php
+    $authUser = Auth::user();
+    $canExportHandover = $authUser?->hasPermission('billing.export') || $authUser?->hasPermission('billing.cash_handover');
+@endphp
+<div class="space-y-3"
+     x-data="cashHandoverManager()"
+     @scroll.window="activeMenu = null"
+     @resize.window="activeMenu = null"
+     @keydown.escape.window="activeMenu = null; createModal.open = false; voucherModal.open = false; approveModal.open = false; rejectModal.open = false">
 
     <!-- 1. Top Header Bar (Mobile Header Card Rule) -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
@@ -42,13 +50,15 @@
             </h1>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="grid {{ $canExportHandover ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if($canExportHandover)
             <!-- Export CSV -->
             <a href="{{ route($handoverRoute . '.export', request()->query()) }}"
                class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-[11px] sm:text-xs rounded-lg transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
                 <i class="fas fa-file-csv text-emerald-600 text-xs"></i>
                 <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
+            @endif
 
             <!-- New Handover Button -->
             <button type="button" 
@@ -186,7 +196,7 @@
                         <th class="text-center font-semibold">{{ __('Collector Staff') }}</th>
                         <th class="text-center font-semibold">{{ __('Handed Over') }}</th>
                         <th class="text-center font-semibold">{{ __('Discrepancy') }}</th>
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="text-center font-semibold">{{ __('Date') }}</th>
                         <th class="w-14 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -303,26 +313,17 @@
 
         <!-- Pagination Footer -->
         @if($handovers->hasPages())
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/90 flex items-center justify-between text-xs text-slate-600">
-                <div>
-                    {!! __('Showing :first to :last of :total vouchers', [
-                        'first' => '<span class="font-semibold">' . ($handovers->firstItem() ?? 0) . '</span>',
-                        'last' => '<span class="font-semibold">' . ($handovers->lastItem() ?? 0) . '</span>',
-                        'total' => '<span class="font-semibold">' . $handovers->total() . '</span>',
-                    ]) !!}
-                </div>
-                <div>
-                    {{ $handovers->links() }}
-                </div>
+            <div class="p-2.5 border-t border-slate-200 bg-slate-50/60">
+                {{ $handovers->links() }}
             </div>
         @endif
     </div>
 
     <!-- 5. Global Floating 3-Dot Action Menu (AGENTS.md Rule 2.E) -->
-    <div x-show="activeMenu" 
-         x-cloak 
+    <div x-show="activeMenu"
+         x-cloak
          @click.away="activeMenu = null"
-         class="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl w-52 py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100"
+         class="fixed z-50 bg-white border border-slate-200 rounded-lg shadow-xl w-52 py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100"
          :style="`top: ${menuPos.top}; bottom: ${menuPos.bottom}; right: ${menuPos.right}; left: ${menuPos.left};`"
          style="display: none;">
         
@@ -361,9 +362,9 @@
     </div>
 
     <!-- 6. Production-Grade Natural Modal: Submit Daily Cash Handover -->
-    <div x-show="createModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+    <div x-show="createModal.open"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -520,17 +521,17 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                    <button type="button" 
-                            @click="createModal.open = false" 
+                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                    <button type="button"
+                            @click="createModal.open = false"
                             :disabled="createModal.loading"
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
+                            class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
                         {{ __('Cancel') }}
                     </button>
 
-                    <button type="submit" 
+                    <button type="submit"
                             :disabled="createModal.loading"
-                            class="bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-semibold text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                            class="h-[36px] bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                         <i class="fas" :class="createModal.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                         <span x-text="createModal.loading ? i18n.submittingHandover : i18n.submitHandoverVoucher"></span>
                     </button>
@@ -540,9 +541,9 @@
     </div>
 
     <!-- 7. Production-Grade Natural Modal: View / Print Handover Voucher (Dual Layout) -->
-    <div x-show="voucherModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+    <div x-show="voucherModal.open"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -693,15 +694,15 @@
             </div>
 
             <!-- Footer -->
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2 no-print">
-                <button type="button" 
-                        @click="voucherModal.open = false" 
-                        class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 no-print">
+                <button type="button"
+                        @click="voucherModal.open = false"
+                        class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
                     {{ __('Close') }}
                 </button>
-                <button type="button" 
-                        @click="printVoucher()" 
-                        class="bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                <button type="button"
+                        @click="printVoucher()"
+                        class="h-[36px] bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                     <i class="fas fa-print"></i>
                     <span>{{ __('Print Voucher') }}</span>
                 </button>
@@ -709,10 +710,11 @@
         </div>
     </div>
 
+    @if($canVerify)
     <!-- 8. Production-Grade Natural Modal: Verify & Approve Handover -->
-    <div x-show="approveModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+    <div x-show="approveModal.open"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
          style="display: none;">
         
         <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-sm overflow-hidden"
@@ -757,15 +759,15 @@
                     </div>
                 </div>
 
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                    <button type="button" 
-                            @click="approveModal.open = false" 
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
+                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                    <button type="button"
+                            @click="approveModal.open = false"
+                            class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
                         {{ __('Cancel') }}
                     </button>
-                    <button type="submit" 
-                            :disabled="approveModal.loading" 
-                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                    <button type="submit"
+                            :disabled="approveModal.loading"
+                            class="h-[36px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                         <i class="fas" :class="approveModal.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                         <span x-text="approveModal.loading ? i18n.approving : i18n.approveAndReceiveCash"></span>
                     </button>
@@ -775,9 +777,9 @@
     </div>
 
     <!-- 9. Production-Grade Natural Modal: Reject Handover -->
-    <div x-show="rejectModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+    <div x-show="rejectModal.open"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
          style="display: none;">
         
         <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-sm overflow-hidden"
@@ -812,15 +814,15 @@
                     </div>
                 </div>
 
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                    <button type="button" 
-                            @click="rejectModal.open = false" 
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
+                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                    <button type="button"
+                            @click="rejectModal.open = false"
+                            class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
                         {{ __('Cancel') }}
                     </button>
-                    <button type="submit" 
-                            :disabled="rejectModal.loading" 
-                            class="bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                    <button type="submit"
+                            :disabled="rejectModal.loading"
+                            class="h-[36px] bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                         <i class="fas" :class="rejectModal.loading ? 'fa-spinner fa-spin' : 'fa-ban'"></i>
                         <span x-text="rejectModal.loading ? i18n.rejecting : i18n.confirmRejection"></span>
                     </button>
@@ -828,6 +830,7 @@
             </form>
         </div>
     </div>
+    @endif
 
     <!-- 10. Global Toast Alert -->
     <div x-show="toast.show" 

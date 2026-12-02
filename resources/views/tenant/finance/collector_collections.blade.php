@@ -28,7 +28,11 @@
 @endpush
 
 @section('content')
-<div class="space-y-3" x-data="collectorCollectionsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+@php
+    $authUser = Auth::user();
+    $canExportCollections = $authUser?->hasPermission('billing.export') || $authUser?->hasPermission('billing.collector_reports');
+@endphp
+<div class="space-y-3" x-data="collectorCollectionsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null" @keydown.escape.window="activeMenu = null">
 
     {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200/90 shadow-2xs">
@@ -41,23 +45,25 @@
             </h1>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="grid {{ $canExportCollections ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             {{-- Print Summary Statement --}}
-            <button type="button" 
-                    @click="window.print()" 
+            <button type="button"
+                    @click="window.print()"
                     class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3 rounded-lg border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                     title="{{ __('Print Summary Statement') }}">
                 <i class="fas fa-print text-cyan-600 text-xs"></i>
                 <span class="truncate">{{ __('Print') }}</span>
             </button>
 
+            @if($canExportCollections)
             {{-- Export CSV Stream --}}
-            <a href="{{ route('tenant.finance.collector-collections.export', request()->query()) }}" 
+            <a href="{{ route('tenant.finance.collector-collections.export', request()->query()) }}"
                class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3.5 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                title="{{ __('Export Summary CSV') }}">
                 <i class="fas fa-file-csv text-xs"></i>
                 <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
+            @endif
         </div>
     </div>
 
@@ -326,7 +332,7 @@ function collectorCollectionsManager() {
         submitSearchNow() {
             clearTimeout(this.searchDebounceTimer);
             this.isSearching = false;
-            const form = document.getElementById('collectorFilterForm');
+            const form = document.getElementById('collector-collections-filter-form');
             if (form) form.submit();
         },
 
@@ -340,7 +346,7 @@ function collectorCollectionsManager() {
             this.totalMatchingRows = null;
 
             this.$nextTick(() => {
-                const form = document.getElementById('collectorFilterForm');
+                const form = document.getElementById('collector-collections-filter-form');
                 if (form) form.submit();
             });
         }
