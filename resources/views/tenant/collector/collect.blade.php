@@ -1,6 +1,6 @@
 @extends('tenant.layouts.app')
 
-@section('title', 'Collection Terminal • ' . ($customer->customer_id ?: $customer->username) . ' - ' . ($tenant->company_name ?? $tenant->name ?? 'ISP Management'))
+@section('title', __('Collect Bill') . ' • ' . ($customer->customer_id ?: $customer->username))
 
 @push('styles')
 <style>
@@ -10,234 +10,469 @@
 </style>
 @endpush
 
+@php
+    $monthlyRate = (float) ($customer->monthly_bill ?? ($customer->package?->price ?? 0));
+    $totalDue = (float) ($customer->due_amount ?? 0);
+    $defaultAmount = $totalDue > 0 ? $totalDue : $monthlyRate;
+    $expiryFormatted = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : __('Not Set');
+    $expiryIso = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('Y-m-d') : '';
+    $coverageName = (is_object($customer->zone) ? ($customer->zone->name ?? '') : $customer->zone)
+        ?: ($customer->coverageZone?->name ?: '—');
+    $statusBadge = match (strtolower((string) ($customer->status ?? 'active'))) {
+        'active' => ['label' => __('Active'), 'class' => 'text-emerald-700', 'icon_cls' => 'border-emerald-200 bg-emerald-50 text-emerald-600'],
+        'expired' => ['label' => __('Expired'), 'class' => 'text-rose-700', 'icon_cls' => 'border-rose-200 bg-rose-50 text-rose-600'],
+        'due', 'suspended' => ['label' => __('Due'), 'class' => 'text-amber-700', 'icon_cls' => 'border-amber-200 bg-amber-50 text-amber-600'],
+        default => ['label' => __(ucfirst((string) ($customer->status ?? 'Active'))), 'class' => 'text-slate-700', 'icon_cls' => 'border-slate-200 bg-slate-50 text-slate-600'],
+    };
+    $hasPhone = !empty($customer->phone);
+    if ($hasPhone) {
+        $cleanPhone = preg_replace('/[^0-9]/', '', $customer->phone);
+        $intlPhone = str_starts_with($cleanPhone, '0') ? '88' . $cleanPhone : $cleanPhone;
+        $waMsg = rawurlencode("Dear Customer ({$customer->username}), your internet bill due is " . number_format($totalDue, 2) . ". Please pay your bill to keep your internet active. Thank you - " . ($tenant->company_name ?? 'ISP'));
+    }
+@endphp
+
 @section('content')
 <div class="space-y-3" x-data="billingTerminal()">
-    
-    {{-- 1. TOP HEADER BAR --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-4 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-            <a href="{{ route('tenant.collector.due-customers') }}" 
-               class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition shadow-2xs cursor-pointer"
-               title="Back to Due List">
+
+    {{-- 1. COMPACT HEADER CARD (AGENTS.md Rule 3 & Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <a href="{{ route('tenant.collector.due-customers') }}"
+               class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition flex-shrink-0"
+               title="{{ __('Back to Due List') }}">
                 <i class="fas fa-arrow-left"></i>
             </a>
-            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
                 <i class="fas fa-cash-register"></i>
             </div>
-            <div>
-                <h1 class="text-sm font-bold text-slate-800 tracking-tight flex items-center gap-2">
-                    <span>POS Collection Terminal</span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        {{ $customer->customer_id ?: $customer->username }}
-                    </span>
-                </h1>
-            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">
+                {{ __('Collect Bill') }} — {{ $customer->customer_id ?: $customer->username }}
+            </h1>
         </div>
-        
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            @if(!empty($customer->phone))
-                <a href="tel:{{ $customer->phone }}" 
-                   class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                   title="Call Customer">
-                    <i class="fas fa-phone text-emerald-600 text-[10px]"></i>
-                    <span>{{ $customer->phone }}</span>
-                </a>
 
-                @php
-                    $cleanPhone = preg_replace('/[^0-9]/', '', $customer->phone);
-                    $intlPhone = str_starts_with($cleanPhone, '0') ? '88' . $cleanPhone : $cleanPhone;
-                    $waMsg = rawurlencode("Dear Customer ({$customer->username}), your internet bill due is Tk " . number_format((float)$customer->due_amount, 2) . ". Please pay your bill to keep your internet active. Thank you - " . ($tenant->company_name ?? 'ISP'));
-                @endphp
-                <a href="https://wa.me/{{ $intlPhone }}?text={{ $waMsg }}" 
+        <div class="grid {{ $hasPhone ? 'grid-cols-3' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if($hasPhone)
+                <a href="tel:{{ $customer->phone }}"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fas fa-phone text-emerald-600 text-[11px]"></i>
+                    <span class="truncate">{{ __('Call') }}</span>
+                </a>
+                <a href="https://wa.me/{{ $intlPhone }}?text={{ $waMsg }}"
                    target="_blank"
-                   class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold border border-emerald-200 transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                   title="Send WhatsApp Reminder">
+                   rel="noopener noreferrer"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-emerald-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                     <i class="fab fa-whatsapp text-emerald-600 text-xs"></i>
-                    <span>WhatsApp</span>
+                    <span class="truncate">{{ __('WhatsApp') }}</span>
                 </a>
             @endif
-
-            <a href="{{ route('tenant.collector.due-customers') }}" 
-               class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
-                <i class="fas fa-list text-[10px]"></i>
-                <span>Due Customers List</span>
+            <a href="{{ route('tenant.collector.due-customers') }}"
+               class="h-[32px] sm:h-[34px] px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-list text-[11px]"></i>
+                <span class="truncate">{{ __('Due List') }}</span>
             </a>
         </div>
     </div>
 
-    {{-- SUCCESS ALERT BANNER --}}
+    {{-- 2. GLOBAL 6-CARD KPI STRIP (AGENTS.md Rule 4) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total Due') }}</span>
+                <span class="text-[13px] font-bold font-mono text-rose-700 leading-tight block truncate">@currency($totalDue)</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-triangle-exclamation"></i>
+            </div>
+        </div>
+
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Monthly Rate') }}</span>
+                <span class="text-[13px] font-bold font-mono text-cyan-700 leading-tight block truncate">@currency($monthlyRate)</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-cyan-200 bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-coins"></i>
+            </div>
+        </div>
+
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Status') }}</span>
+                <span class="text-[12px] font-bold {{ $statusBadge['class'] }} leading-tight block truncate">{{ $statusBadge['label'] }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border {{ $statusBadge['icon_cls'] }} flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-circle-dot"></i>
+            </div>
+        </div>
+
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Current Expiry') }}</span>
+                <span class="text-[12px] font-bold font-mono {{ $customer->status === 'expired' ? 'text-rose-700' : 'text-slate-700' }} leading-tight block truncate">{{ $expiryFormatted }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-calendar"></i>
+            </div>
+        </div>
+
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('New Expiry') }}</span>
+                <span class="text-[12px] font-bold font-mono text-emerald-700 leading-tight block truncate" x-text="calcNewExpiry()">{{ $expiryFormatted }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+        </div>
+
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Package') }}</span>
+                <span class="text-[12px] font-bold text-indigo-700 leading-tight block truncate">{{ $customer->package_display_name ?: __('Not Set') }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-indigo-200 bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-gauge-high"></i>
+            </div>
+        </div>
+    </div>
+
+    {{-- ALERTS --}}
     @if(session('success'))
-        <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center justify-between shadow-2xs">
-            <div class="flex items-center gap-2">
-                <i class="fas fa-circle-check text-emerald-600 text-sm"></i>
+        <div class="p-2.5 sm:p-3 bg-emerald-50 border border-emerald-200 rounded-md text-xs text-emerald-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2 min-w-0">
+                <i class="fas fa-circle-check text-emerald-600 text-sm flex-shrink-0"></i>
                 <span class="font-medium">{{ session('success') }}</span>
             </div>
             @if(session('payment_success_id'))
-                <a href="{{ route('tenant.collector.receipt', session('payment_success_id')) }}" 
+                <a href="{{ route('tenant.collector.receipt', session('payment_success_id')) }}"
                    target="_blank"
-                   class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5">
-                    <i class="fas fa-print text-[10px]"></i>
-                    <span>Print 58mm/80mm Slip</span>
+                   class="h-[32px] px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fas fa-print text-[11px]"></i>
+                    <span>{{ __('Print Thermal Slip') }}</span>
                 </a>
             @endif
         </div>
     @endif
 
-    @if(session('error'))
-        <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2 shadow-2xs">
-            <i class="fas fa-circle-exclamation text-rose-600 text-sm"></i>
-            <span class="font-medium">{{ session('error') }}</span>
+    @if(session('error') || $errors->any())
+        <div class="p-2.5 sm:p-3 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800 flex items-start gap-2 shadow-2xs">
+            <i class="fas fa-circle-exclamation text-rose-600 text-sm mt-0.5 flex-shrink-0"></i>
+            <div class="space-y-0.5">
+                @if(session('error'))
+                    <p class="font-medium">{{ session('error') }}</p>
+                @endif
+                @foreach($errors->all() as $err)
+                    <p class="font-medium">{{ $err }}</p>
+                @endforeach
+            </div>
         </div>
     @endif
 
-    {{-- 2. MAIN TWO-COLUMN TERMINAL LAYOUT --}}
+    {{-- 3. MOBILE-FIRST 2-COLUMN WORKSPACE (Payment First on Mobile, Side-by-Side on Desktop) --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-        
-        {{-- LEFT PANEL (4 Columns on desktop): Subscriber 360° Profile & Network Intel --}}
-        <div class="lg:col-span-5 space-y-3">
-            
-            {{-- Card 1: Identity & Subscription Card --}}
-            <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-3">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <div class="flex items-center gap-2">
-                        <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-700 border border-cyan-200 flex items-center justify-center text-xs">
-                            <i class="fas fa-user-check"></i>
-                        </div>
-                        <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Subscriber Profile</h2>
+
+        {{-- PAYMENT CHECKOUT FORM (Order 1 on Mobile, Right 7 cols on Desktop) --}}
+        <div class="lg:col-span-7 lg:order-2 order-1">
+            <form action="{{ route('tenant.collector.collect-bill') }}"
+                  method="POST"
+                  @submit="submitting = true"
+                  class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                @csrf
+                <input type="hidden" name="customer_id" value="{{ $customer->id }}">
+                <input type="hidden" name="extend_validity" :value="extendValidity ? '1' : '0'">
+                <input type="hidden" name="months" :value="extendValidity ? months : 1">
+
+                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-700 border border-cyan-200 flex items-center justify-center text-[11px] flex-shrink-0">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </span>
+                        <h2 class="text-xs font-bold text-slate-800 truncate">{{ __('Payment Entry') }}</h2>
                     </div>
-                    @if($customer->status === 'expired')
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                            Cut-Off / Expired
-                        </span>
-                    @else
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Active Subscriber
-                        </span>
-                    @endif
+                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[11px] font-bold whitespace-nowrap"
+                          x-text="formatMoney(Number(amount || 0) + Number(discount || 0))"></span>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="p-3 sm:p-4 space-y-3.5">
+                    {{-- Quick Amount Presets --}}
                     <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Subscriber Name</span>
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                            {{ __('Quick Amount Presets') }}
+                        </span>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button"
+                                    @click="selectPreset('full_due')"
+                                    :class="presetType === 'full_due' ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
+                                    class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('Full Due') }}</span>
+                                <span class="font-mono font-bold text-xs">@currency($totalDue)</span>
+                            </button>
+
+                            <button type="button"
+                                    @click="selectPreset('1_month')"
+                                    :class="presetType === '1_month' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
+                                    class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('1 Month') }}</span>
+                                <span class="font-mono font-bold text-xs">@currency($monthlyRate)</span>
+                            </button>
+
+                            <button type="button"
+                                    @click="selectPreset('2_months')"
+                                    :class="presetType === '2_months' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
+                                    class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('2 Months') }}</span>
+                                <span class="font-mono font-bold text-xs">@currency($monthlyRate * 2)</span>
+                            </button>
+
+                            <button type="button"
+                                    @click="selectPreset('3_months')"
+                                    :class="presetType === '3_months' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
+                                    class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('3 Months') }}</span>
+                                <span class="font-mono font-bold text-xs">@currency($monthlyRate * 3)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Core Form Grid --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                        <div class="sm:col-span-2 md:col-span-1">
+                            <label for="collect_amount" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                {{ __('Collection Amount') }} <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400 text-xs">{{ $currencySymbol }}</span>
+                                <input id="collect_amount"
+                                       type="number"
+                                       name="amount"
+                                       x-model="amount"
+                                       @input="presetType = 'custom'"
+                                       step="0.01"
+                                       min="0.01"
+                                       required
+                                       class="w-full h-[36px] pl-7 pr-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold font-mono text-slate-900 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="collect_validity" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                {{ __('Extend Validity') }}
+                            </label>
+                            <select id="collect_validity"
+                                    x-model="validityChoice"
+                                    @change="onValidityChange()"
+                                    class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                <option value="0">{{ __('Due Only (No Extension)') }}</option>
+                                <option value="1">{{ __('1 Month (+30 Days)') }}</option>
+                                <option value="2">{{ __('2 Months (+60 Days)') }}</option>
+                                <option value="3">{{ __('3 Months (+90 Days)') }}</option>
+                                <option value="6">{{ __('6 Months (+180 Days)') }}</option>
+                                <option value="12">{{ __('12 Months (1 Year)') }}</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="collect_method" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                {{ __('Payment Method') }} <span class="text-rose-500">*</span>
+                            </label>
+                            <select id="collect_method"
+                                    name="payment_method"
+                                    x-model="paymentMethod"
+                                    required
+                                    class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                <option value="cash">{{ __('Cash in Hand') }}</option>
+                                <option value="bkash">{{ __('bKash') }}</option>
+                                <option value="nagad">{{ __('Nagad') }}</option>
+                                <option value="rocket">{{ __('Rocket') }}</option>
+                                <option value="bank">{{ __('Bank Deposit') }}</option>
+                                <option value="pos">{{ __('POS Terminal') }}</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="collect_discount" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                {{ __('Discount / Waiver') }}
+                            </label>
+                            <input id="collect_discount"
+                                   type="number"
+                                   name="discount"
+                                   x-model="discount"
+                                   step="0.01"
+                                   min="0"
+                                   placeholder="0.00"
+                                   class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        </div>
+
+                        <div>
+                            <label for="collect_trx" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                {{ __('TrxID / Ref No') }}
+                            </label>
+                            <input id="collect_trx"
+                                   type="text"
+                                   name="trx_id"
+                                   x-model="trxId"
+                                   placeholder="e.g. 9J83KL41N"
+                                   class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        </div>
+
+                        <div class="sm:col-span-2 md:col-span-1">
+                            <label for="collect_notes" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                {{ __('Collection Note') }}
+                            </label>
+                            <input id="collect_notes"
+                                   type="text"
+                                   name="notes"
+                                   placeholder="{{ __('Optional note...') }}"
+                                   class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        </div>
+                    </div>
+
+                    {{-- Compact Automation Toggles --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <input type="hidden" name="reactivate_line" value="0">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+                            <input type="checkbox"
+                                   name="reactivate_line"
+                                   value="1"
+                                   checked
+                                   class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-slate-300 flex-shrink-0">
+                            <span class="font-semibold">{{ __('Auto-Reactivate MikroTik Line') }}</span>
+                        </label>
+
+                        <input type="hidden" name="send_sms" value="0">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+                            <input type="checkbox"
+                                   name="send_sms"
+                                   value="1"
+                                   checked
+                                   class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-slate-300 flex-shrink-0">
+                            <span class="font-semibold">{{ __('Send Instant SMS Receipt') }}</span>
+                        </label>
+                    </div>
+
+                    {{-- Submit Footer --}}
+                    <div class="pt-1 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100">
+                        <div class="flex items-center justify-between sm:justify-start gap-2 text-xs">
+                            <span class="text-slate-500 font-medium">{{ __('Total Credit:') }}</span>
+                            <span class="font-mono font-bold text-sm text-slate-900" x-text="formatMoney(Number(amount || 0) + Number(discount || 0))"></span>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
+                            <a href="{{ route('tenant.collector.due-customers') }}"
+                               class="h-[36px] px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs inline-flex items-center justify-center transition whitespace-nowrap">
+                                {{ __('Cancel') }}
+                            </a>
+                            <button type="submit"
+                                    :disabled="submitting"
+                                    class="h-[36px] px-4 sm:px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white font-bold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                <i class="fas" :class="submitting ? 'fa-circle-notch fa-spin' : 'fa-circle-check'"></i>
+                                <span x-text="submitting ? @js(__('Processing...')) : @js(__('Confirm & Collect'))"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        {{-- SUBSCRIBER DETAILS & RECENT RECEIPTS (Order 2 on Mobile, Left 5 cols on Desktop) --}}
+        <div class="lg:col-span-5 lg:order-1 order-2 space-y-3">
+
+            {{-- Subscriber & Connection Info Card --}}
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center text-[11px] flex-shrink-0">
+                            <i class="fas fa-user-check"></i>
+                        </span>
+                        <h2 class="text-xs font-bold text-slate-800 truncate">{{ __('Subscriber & Connection') }}</h2>
+                    </div>
+                    <span class="font-mono text-[11px] font-semibold text-slate-600 truncate">{{ $customer->username }}</span>
+                </div>
+
+                <div class="p-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                    <div class="min-w-0">
+                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Name') }}</span>
                         <span class="font-bold text-slate-800 truncate block">{{ $customer->name ?: $customer->username }}</span>
                     </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">PPPoE Username</span>
-                        <span class="font-mono font-semibold text-slate-900 truncate block">{{ $customer->username }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Guardian / Father Name</span>
-                        <span class="font-medium text-slate-700 truncate block">{{ $customer->father_name ?: '—' }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Mobile Phone</span>
+                    <div class="min-w-0">
+                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Mobile') }}</span>
                         <span class="font-mono font-semibold text-slate-800 truncate block">{{ $customer->phone ?: '—' }}</span>
                     </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Coverage Area</span>
-                        <span class="font-medium text-slate-700 truncate block">
-                            {{ (is_object($customer->zone) ? ($customer->zone->name ?? '') : $customer->zone) ?: ($customer->coverageZone?->name ?: ($customer->address ?: '—')) }}
-                        </span>
+                    <div class="min-w-0">
+                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Zone') }}</span>
+                        <span class="font-medium text-slate-700 truncate block">{{ $coverageName }}</span>
                     </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Current Expiry</span>
-                        <span class="font-mono font-bold {{ $customer->status === 'expired' ? 'text-rose-600' : 'text-slate-800' }} truncate block">
-                            {{ $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : 'Not Set' }}
-                        </span>
+                    <div class="min-w-0">
+                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('MikroTik') }}</span>
+                        <span class="font-medium text-slate-700 truncate block">{{ $customer->router?->name ?? __('Default') }}</span>
                     </div>
-                </div>
-
-                @if(!empty($customer->address))
-                    <div class="pt-2 border-t border-slate-100 text-xs">
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Customer Address</span>
-                        <span class="text-slate-600 block">{{ $customer->address }}</span>
+                    <div class="min-w-0">
+                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('IP / Type') }}</span>
+                        <span class="font-mono text-slate-700 truncate block">{{ ($customer->ip_address ?: 'Dynamic') }} · {{ strtoupper($customer->connection_type ?: 'PPPoE') }}</span>
                     </div>
-                @endif
-            </div>
-
-            {{-- Card 2: Package & Network Telemetry --}}
-            <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-3">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <div class="flex items-center gap-2">
-                        <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center text-xs">
-                            <i class="fas fa-network-wired"></i>
+                    <div class="min-w-0">
+                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Father / Guardian') }}</span>
+                        <span class="font-medium text-slate-700 truncate block">{{ $customer->father_name ?: '—' }}</span>
+                    </div>
+                    @if(!empty($customer->address))
+                        <div class="col-span-2 pt-1.5 border-t border-slate-100 min-w-0">
+                            <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Address') }}</span>
+                            <span class="text-slate-600 block break-words">{{ $customer->address }}</span>
                         </div>
-                        <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Package & Router</h2>
-                    </div>
-                    <span class="font-mono font-bold text-xs text-indigo-700">
-                        @currency($customer->monthly_bill ?? ($customer->package?->price ?? 0)) / mo
-                    </span>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Assigned Package</span>
-                        <span class="font-bold text-slate-800 truncate block">{{ $customer->package_display_name }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Assigned MikroTik</span>
-                        <span class="font-medium text-slate-700 truncate block">{{ $customer->router?->name ?? 'Default Router' }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">IP Address</span>
-                        <span class="font-mono text-slate-700 truncate block">{{ $customer->ip_address ?: 'Dynamic / Auto' }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 font-medium uppercase block">Connection Type</span>
-                        <span class="font-mono uppercase font-semibold text-slate-700 truncate block">{{ $customer->connection_type ?: 'PPPoE' }}</span>
-                    </div>
+                    @endif
                 </div>
             </div>
 
-            {{-- Card 3: Recent Payment Receipts (Last 5) --}}
-            <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <div class="flex items-center gap-2">
-                        <div class="w-6 h-6 rounded-md bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-xs">
+            {{-- Recent Receipts Table Card (AGENTS.md Rule 6) --}}
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+                <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-[11px] flex-shrink-0">
                             <i class="fas fa-receipt"></i>
-                        </div>
-                        <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Recent Receipts</h2>
+                        </span>
+                        <h2 class="text-xs font-bold text-slate-800 truncate">{{ __('Recent Receipts') }}</h2>
                     </div>
-                    <span class="text-[10px] text-slate-400 font-medium">Last 5 Payments</span>
+                    <span class="text-[10px] text-slate-500 font-medium whitespace-nowrap">{{ __('Last 5') }}</span>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="saas-table w-full text-xs">
+                <div class="m-[3px] overflow-x-auto">
+                    <table class="saas-table">
                         <thead>
                             <tr>
-                                <th class="text-left py-1">Date</th>
-                                <th class="text-right py-1">Amount</th>
-                                <th class="text-center py-1">Method</th>
-                                <th class="text-center py-1 no-sort">Slip</th>
+                                <th class="text-center font-semibold">{{ __('Date') }}</th>
+                                <th class="text-center font-semibold">{{ __('Method') }}</th>
+                                <th class="text-center font-semibold">{{ __('Amount') }}</th>
+                                <th class="w-12 text-center font-semibold no-sort">{{ __('Slip') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($recentPayments as $p)
                                 <tr>
-                                    <td class="font-mono text-slate-600 text-[11px] whitespace-nowrap">
+                                    <td class="text-center font-mono text-slate-600 text-xs whitespace-nowrap">
                                         {{ \Carbon\Carbon::parse($p->paid_at ?: $p->created_at)->format('d M Y') }}
                                     </td>
-                                    <td class="text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
-                                        @currency($p->amount)
-                                    </td>
                                     <td class="text-center whitespace-nowrap">
-                                        <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-100 text-slate-700 uppercase">
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200 uppercase">
                                             {{ $p->payment_method }}
                                         </span>
                                     </td>
+                                    <td class="text-right font-mono font-semibold text-emerald-700 whitespace-nowrap">
+                                        @currency($p->amount)
+                                    </td>
                                     <td class="text-center whitespace-nowrap">
-                                        <a href="{{ route('tenant.collector.receipt', $p->id) }}" 
+                                        <a href="{{ route('tenant.collector.receipt', $p->id) }}"
                                            target="_blank"
                                            class="w-6 h-6 rounded bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-cyan-600 border border-slate-200 inline-flex items-center justify-center text-[10px] transition"
-                                           title="Print POS Thermal Slip">
+                                           title="{{ __('Print Thermal Slip') }}">
                                             <i class="fas fa-print"></i>
                                         </a>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-3 text-slate-400 text-xs">
-                                        No recent payments on record.
+                                    <td colspan="4" class="text-center py-4 text-slate-400 text-xs">
+                                        {{ __('No recent payments on record.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -248,251 +483,51 @@
 
         </div>
 
-        {{-- RIGHT PANEL (7 Columns on desktop): POS Payment & Expiry Extension Engine --}}
-        <div class="lg:col-span-7 space-y-3">
-            
-            <form action="{{ route('tenant.collector.collect-bill') }}" method="POST" class="space-y-3">
-                @csrf
-                <input type="hidden" name="customer_id" value="{{ $customer->id }}">
-
-                {{-- Outstanding Due Highlight Hero Strip --}}
-                <div class="bg-gradient-to-r from-rose-50 via-rose-50/70 to-amber-50 p-3.5 rounded-xl border border-rose-200/90 shadow-2xs flex items-center justify-between">
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-rose-700 tracking-wider block">Total Outstanding Balance</span>
-                        <div class="text-xl font-extrabold font-mono text-rose-700 leading-tight">
-                            @currency($customer->due_amount ?? 0)
-                        </div>
-                        <span class="text-[11px] text-slate-500 font-normal">
-                            Package Rate: <strong class="font-mono text-slate-700">@currency($customer->monthly_bill ?? ($customer->package?->price ?? 0))</strong> / month
-                        </span>
-                    </div>
-
-                    <div class="text-right">
-                        <span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Live Renewal Preview</span>
-                        <div class="text-sm font-bold font-mono text-emerald-700" x-text="calcNewExpiry()">
-                            {{ $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : 'Auto from Today' }}
-                        </div>
-                        <span class="text-[10px] text-slate-400" x-text="'Extension: +' + months + ' month(s)'"></span>
-                    </div>
-                </div>
-
-                {{-- Checkout Card --}}
-                <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-4">
-                    
-                    {{-- 1. Preset Selector Buttons --}}
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Quick Amount Presets
-                        </label>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            <button type="button" 
-                                    @click="selectPreset('full_due')" 
-                                    :class="presetType === 'full_due' ? 'bg-rose-600 text-white border-rose-600 shadow-xs ring-2 ring-rose-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
-                                    class="py-2 px-2.5 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
-                                <span class="text-[10px] uppercase font-bold opacity-80">Full Due</span>
-                                <span class="font-mono font-bold">@currency($customer->due_amount ?? 0)</span>
-                            </button>
-
-                            <button type="button" 
-                                    @click="selectPreset('1_month')" 
-                                    :class="presetType === '1_month' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs ring-2 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
-                                    class="py-2 px-2.5 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
-                                <span class="text-[10px] uppercase font-bold opacity-80">1 Month</span>
-                                <span class="font-mono font-bold">@currency($customer->monthly_bill ?? ($customer->package?->price ?? 0))</span>
-                            </button>
-
-                            <button type="button" 
-                                    @click="selectPreset('2_months')" 
-                                    :class="presetType === '2_months' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs ring-2 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
-                                    class="py-2 px-2.5 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
-                                <span class="text-[10px] uppercase font-bold opacity-80">2 Months</span>
-                                <span class="font-mono font-bold">@currency(($customer->monthly_bill ?? ($customer->package?->price ?? 0)) * 2)</span>
-                            </button>
-
-                            <button type="button" 
-                                    @click="selectPreset('3_months')" 
-                                    :class="presetType === '3_months' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs ring-2 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
-                                    class="py-2 px-2.5 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
-                                <span class="text-[10px] uppercase font-bold opacity-80">3 Months</span>
-                                <span class="font-mono font-bold">@currency(($customer->monthly_bill ?? ($customer->package?->price ?? 0)) * 3)</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- 2. Input Fields Grid --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        
-                        {{-- Collection Amount --}}
-                        <div class="sm:col-span-2">
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                Collection Amount (Tk) <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative">
-                                <span class="absolute left-3 top-1/2 -translate-y-1/2 font-bold font-mono text-slate-400 text-sm">Tk</span>
-                                <input type="number" 
-                                       name="amount" 
-                                       x-model="amount" 
-                                       @input="presetType = 'custom'"
-                                       step="0.01" 
-                                       min="0.01" 
-                                       required 
-                                       class="w-full h-[40px] pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-base font-bold font-mono text-slate-900 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                            </div>
-                        </div>
-
-                        {{-- Validity Months Added --}}
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                Extend Validity
-                            </label>
-                            <select name="months" 
-                                    x-model="months" 
-                                    class="w-full h-[40px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                                <option value="0">0 Months (Due Only)</option>
-                                <option value="1">1 Month (+30 Days)</option>
-                                <option value="2">2 Months (+60 Days)</option>
-                                <option value="3">3 Months (+90 Days)</option>
-                                <option value="6">6 Months (+180 Days)</option>
-                                <option value="12">12 Months (1 Year)</option>
-                            </select>
-                        </div>
-
-                        {{-- Payment Method --}}
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                Payment Method <span class="text-rose-500">*</span>
-                            </label>
-                            <select name="payment_method" 
-                                    x-model="paymentMethod" 
-                                    required 
-                                    class="w-full h-[38px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                                <option value="cash">Cash in Hand</option>
-                                <option value="bkash">bKash</option>
-                                <option value="nagad">Nagad</option>
-                                <option value="rocket">Rocket</option>
-                                <option value="bank">Bank Deposit</option>
-                                <option value="pos">POS Terminal</option>
-                            </select>
-                        </div>
-
-                        {{-- Discount / Waiver --}}
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                Discount / Waiver (Tk)
-                            </label>
-                            <input type="number" 
-                                   name="discount" 
-                                   x-model="discount" 
-                                   step="0.01" 
-                                   min="0" 
-                                   placeholder="0.00" 
-                                   class="w-full h-[38px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                        </div>
-
-                        {{-- TrxID (for digital payments) --}}
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                TrxID / Ref No
-                            </label>
-                            <input type="text" 
-                                   name="trx_id" 
-                                   x-model="trxId" 
-                                   placeholder="e.g. 9J83KL41N" 
-                                   class="w-full h-[38px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                        </div>
-                    </div>
-
-                    {{-- Collection Notes --}}
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                            Collection Note (Optional)
-                        </label>
-                        <input type="text" 
-                               name="notes" 
-                               placeholder="e.g. Doorstep payment collected by {{ $authUser->name }}" 
-                               class="w-full h-[36px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                    </div>
-
-                    {{-- 3. Enterprise Network Automation Switches --}}
-                    <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-2.5">
-                        <span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">
-                            Network & Billing Automations
-                        </span>
-
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" 
-                                       name="reactivate_line" 
-                                       value="1" 
-                                       checked 
-                                       class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-slate-300">
-                                <div>
-                                    <span class="text-xs font-semibold text-slate-800 block">Auto-Reactivate MikroTik Line</span>
-                                    <span class="text-[10.5px] text-slate-500 block">Enables PPPoE secret & disconnects stale session</span>
-                                </div>
-                            </label>
-
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" 
-                                       name="send_sms" 
-                                       value="1" 
-                                       checked 
-                                       class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-slate-300">
-                                <div>
-                                    <span class="text-xs font-semibold text-slate-800 block">Send Instant SMS Receipt</span>
-                                    <span class="text-[10.5px] text-slate-500 block">Dispatches SMS confirmation with new expiry date</span>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    {{-- 4. Submit Area --}}
-                    <div class="pt-2 flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] text-slate-400 font-medium uppercase block">Total Payable Relief</span>
-                            <span class="font-mono font-bold text-sm text-slate-800" x-text="'Tk ' + (Number(amount || 0) + Number(discount || 0)).toFixed(2)"></span>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            <a href="{{ route('tenant.collector.due-customers') }}" 
-                               class="h-[38px] px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs inline-flex items-center justify-center transition cursor-pointer">
-                                Cancel
-                            </a>
-
-                            <button type="submit" 
-                                    class="h-[38px] px-6 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs shadow-xs transition inline-flex items-center justify-center gap-2 cursor-pointer">
-                                <i class="fas fa-check-circle text-sm"></i>
-                                <span>Confirm & Collect Bill</span>
-                            </button>
-                        </div>
-                    </div>
-
-                </div>
-            </form>
-
-        </div>
-
     </div>
-
 </div>
 @endsection
 
 @push('scripts')
 <script>
 function billingTerminal() {
+    const monthlyRate = {{ $monthlyRate }};
+    const totalDue = {{ $totalDue }};
+    const defaultMonths = {{ $totalDue > 0 ? max(1, (int) round($totalDue / max(1, $monthlyRate))) : 1 }};
+
     return {
-        amount: {{ (float)($customer->due_amount > 0 ? $customer->due_amount : ($customer->monthly_bill ?? ($customer->package?->price ?? 0))) }},
+        amount: {{ $defaultAmount }},
         discount: 0,
-        months: 1,
+        months: defaultMonths,
+        validityChoice: String(defaultMonths),
+        extendValidity: true,
         paymentMethod: 'cash',
         trxId: '',
-        presetType: '{{ $customer->due_amount > 0 ? "full_due" : "1_month" }}',
-        monthlyRate: {{ (float)($customer->monthly_bill ?? ($customer->package?->price ?? 0)) }},
-        totalDue: {{ (float)($customer->due_amount ?? 0) }},
-        currentExpiryDate: '{{ $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format("Y-m-d") : "" }}',
+        presetType: '{{ $totalDue > 0 ? "full_due" : "1_month" }}',
+        monthlyRate: monthlyRate,
+        totalDue: totalDue,
+        currentExpiryDate: @js($expiryIso),
+        currencySymbol: @js($currencySymbol),
+        submitting: false,
+
+        formatMoney(val) {
+            const num = Number(val || 0);
+            return `${this.currencySymbol} ${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        },
+
+        onValidityChange() {
+            const val = parseInt(this.validityChoice, 10) || 0;
+            if (val <= 0) {
+                this.extendValidity = false;
+                this.months = 1;
+            } else {
+                this.extendValidity = true;
+                this.months = val;
+            }
+        },
 
         selectPreset(type) {
             this.presetType = type;
+            this.extendValidity = true;
             if (type === 'full_due') {
                 this.amount = this.totalDue > 0 ? this.totalDue : this.monthlyRate;
                 this.months = Math.max(1, Math.round(this.amount / (this.monthlyRate || 1)));
@@ -506,14 +541,16 @@ function billingTerminal() {
                 this.amount = this.monthlyRate * 3;
                 this.months = 3;
             }
+            this.validityChoice = String(this.months);
         },
 
         calcNewExpiry() {
-            const monthsToAdd = parseInt(this.months, 10) || 0;
-            if (monthsToAdd <= 0) {
-                return this.currentExpiryDate || 'Unchanged';
+            if (!this.extendValidity) {
+                return this.currentExpiryDate
+                    ? new Date(this.currentExpiryDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : @js(__('Unchanged'));
             }
-
+            const monthsToAdd = parseInt(this.months, 10) || 0;
             let base = new Date();
             if (this.currentExpiryDate) {
                 const cur = new Date(this.currentExpiryDate);
@@ -521,10 +558,8 @@ function billingTerminal() {
                     base = cur;
                 }
             }
-
             const newDate = new Date(base.getFullYear(), base.getMonth() + monthsToAdd, base.getDate());
-            const options = { day: '2-digit', month: 'short', year: 'numeric' };
-            return newDate.toLocaleDateString('en-GB', options);
+            return newDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         }
     };
 }
