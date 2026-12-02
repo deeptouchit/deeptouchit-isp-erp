@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Reseller\ResellerCollectorController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerCollectorController;
 use App\Http\Controllers\Tenant\Collector\TenantCollectorDashboardController;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;

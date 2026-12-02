@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Reseller;
+namespace App\Http\Controllers\Tenant\ResellerPortal;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -8,12 +8,12 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class ResellerMarginController extends Controller
+class ResellerPackageController extends Controller
 {
     use ResellerPackageReport;
 
     /**
-     * Display Partner Margin & Profit Rates Analytics.
+     * Display Assigned Internet Packages & Margin Rates.
      */
     public function index(Request $request): View
     {
@@ -28,7 +28,7 @@ class ResellerMarginController extends Controller
         $commissionRate = $stats['commission_rate'];
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('reseller.margins.index', compact(
+        return view('reseller.packages.index', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -46,7 +46,7 @@ class ResellerMarginController extends Controller
     }
 
     /**
-     * Show detailed package margin simulation as JSON.
+     * Show detailed package specs and profit margins as JSON.
      */
     public function show(int $id): JsonResponse
     {
@@ -65,63 +65,75 @@ class ResellerMarginController extends Controller
             'success' => true,
             'data' => [
                 'id' => $pkg->id,
-                'name' => $pkg->name ?: ($pkg->mikrotik_profile ?: $pkg->package_name),
                 'package_name' => $pkg->name ?: ($pkg->mikrotik_profile ?: $pkg->package_name),
+                'name' => $pkg->name,
+                'code' => $pkg->code,
+                'service_type' => $pkg->service_type ?? 'PPPoE',
                 'download_speed' => $pkg->download_speed,
                 'upload_speed' => $pkg->upload_speed,
+                'bdix_speed' => $pkg->bdix_speed,
+                'youtube_speed' => $pkg->youtube_speed,
+                'facebook_speed' => $pkg->facebook_speed,
+                'validity_days' => $pkg->validity_days ?? 30,
+                'validity_unit' => $pkg->validity_unit ?? 'Days',
                 'price' => $retailPrice,
-                'wholesale_cost' => $wholesaleCost,
-                'profit_margin' => $profitMargin,
                 'commission_rate' => $commissionRate,
+                'profit_margin' => $profitMargin,
+                'wholesale_cost' => $wholesaleCost,
+                'mikrotik_profile' => $pkg->mikrotik_profile ?? 'default',
                 'active_subscribers' => $activeCount,
-                'monthly_revenue' => (float) ($metrics?->monthly_revenue ?? 0),
-                'monthly_profit' => (float) ($metrics?->estimated_margin ?? 0),
+                'total_revenue' => (float) ($metrics?->monthly_revenue ?? 0),
+                'total_profit' => (float) ($metrics?->estimated_margin ?? 0),
+                'description' => $pkg->description,
             ]
         ]);
     }
 
     /**
-     * Export Margin & Profit Rates Schedule as CSV.
+     * Export Packages Tariff Sheet to CSV.
      */
     public function exportCsv(Request $request): StreamedResponse
     {
         [$authUser, $reseller, $tenant] = $this->getResellerData();
         [$query] = $this->filteredPackages($request, $tenant->id);
         $packages = (clone $query)->orderBy('price')->orderBy('id')->get();
-        $subscriberCounts = $this->subscriberMetrics($query, $reseller);
         $commissionRate = (float) ($reseller->commission_rate ?? 0);
         $currency = $tenant->currency_code ?? config('app.currency', 'BDT');
-        $filename = 'margin_rates_' . ($reseller->code ?? 'RES') . '_' . now()->format('Ymd_His') . '.csv';
+        $filename = 'available_packages_' . ($reseller->code ?? 'RES') . '_' . now()->format('Ymd_His') . '.csv';
 
-        return response()->streamDownload(function () use ($packages, $subscriberCounts, $commissionRate, $reseller, $currency) {
+        return response()->streamDownload(function () use ($packages, $commissionRate, $reseller, $currency) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, [
                 '#',
-                'MikroTik Profile',
+                'Package Name',
+                'Download Speed (Mbps)',
+                'Upload Speed (Mbps)',
+                'BDIX Speed (Mbps)',
                 'Retail Price (' . $currency . ')',
-                'Partner Wholesale Cost (' . $currency . ')',
-                'Margin Per User (' . $currency . ')',
+                'Wholesale Cost (' . $currency . ')',
+                'Margin Amount (' . $currency . ')',
                 'Commission Rate (%)',
-                'Active Subscribers',
-                'Estimated Monthly Margin (' . $currency . ')'
+                'Validity (Days)',
+                'Service Type'
             ]);
 
             foreach ($packages as $idx => $p) {
                 $retail = (float) $p->price;
                 $margin = $reseller->calculateCommissionAmount($retail);
-                $cost = $reseller->calculateResellerCost($retail);
-                $activeSubs = $subscriberCounts->get($p->id)?->active_subscribers ?? 0;
-                $totalProfit = (float) ($subscriberCounts->get($p->id)?->estimated_margin ?? 0);
+                $wholesale = $reseller->calculateResellerCost($retail);
 
                 fputcsv($handle, [
                     $idx + 1,
                     $p->name ?: ($p->mikrotik_profile ?: $p->package_name),
+                    $p->download_speed,
+                    $p->upload_speed,
+                    $p->bdix_speed ?? $p->download_speed,
                     $retail,
-                    $cost,
+                    $wholesale,
                     $margin,
                     $commissionRate . '%',
-                    $activeSubs,
-                    $totalProfit
+                    $p->validity_days ?? 30,
+                    $p->service_type ?? 'PPPoE'
                 ]);
             }
             fclose($handle);
@@ -132,7 +144,7 @@ class ResellerMarginController extends Controller
     }
 
     /**
-     * Print Commercial Margin Schedule.
+     * Print Package Tariff & Rate Sheet Report.
      */
     public function printReport(Request $request): View
     {
@@ -141,20 +153,14 @@ class ResellerMarginController extends Controller
         $packages = (clone $query)->orderBy('price')->orderBy('id')->get();
         $commissionRate = (float) ($reseller->commission_rate ?? 0);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $subscriberCounts = $this->subscriberMetrics($query, $reseller);
-        $totalSubscribers = (int) $subscriberCounts->sum('active_subscribers');
-        $totalProfit = (float) $subscriberCounts->sum('estimated_margin');
 
-        return view('reseller.margins.print', compact(
+        return view('reseller.packages.print', compact(
             'authUser',
             'reseller',
             'tenant',
             'packages',
-            'subscriberCounts',
             'commissionRate',
-            'currencySymbol',
-            'totalSubscribers',
-            'totalProfit'
+            'currencySymbol'
         ));
     }
 }

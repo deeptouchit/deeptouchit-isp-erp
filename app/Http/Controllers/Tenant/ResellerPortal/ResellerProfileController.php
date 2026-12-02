@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Reseller;
+namespace App\Http\Controllers\Tenant\ResellerPortal;
 
 use App\Http\Controllers\Controller;
 use App\Models\TenantActivityLog;

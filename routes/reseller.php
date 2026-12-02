@@ -1,16 +1,16 @@
 <?php
 
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\Reseller\ResellerBandwidthController;
-use App\Http\Controllers\Reseller\ResellerCustomerController;
-use App\Http\Controllers\Reseller\ResellerInvoiceController;
-use App\Http\Controllers\Reseller\ResellerLedgerController;
-use App\Http\Controllers\Reseller\ResellerMarginController;
-use App\Http\Controllers\Reseller\ResellerPackageController;
-use App\Http\Controllers\Reseller\ResellerProfileController;
-use App\Http\Controllers\Reseller\ResellerRechargeController;
-use App\Http\Controllers\Reseller\ResellerStaffController;
-use App\Http\Controllers\Reseller\ResellerTicketController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerBandwidthController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerCustomerController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerInvoiceController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerLedgerController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerMarginController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerPackageController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerProfileController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerRechargeController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerStaffController;
+use App\Http\Controllers\Tenant\ResellerPortal\ResellerTicketController;
 use App\Http\Controllers\Tenant\Auth\TenantAuthController;
 use App\Http\Controllers\Tenant\TenantDashboardController;
 use App\Http\Controllers\Tenant\Customer\TenantCoverageZoneController;
