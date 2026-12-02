@@ -153,6 +153,9 @@ class TenantCustomerInvoiceController extends Controller
         if ($dateTo) {
             $query->whereDate('created_at', '<=', $dateTo);
         }
+        if (!empty($selectedMonth) && $selectedMonth !== 'all') {
+            $query->where('billing_month', $selectedMonth);
+        }
 
         if (empty($dateFrom) && empty($dateTo) && !empty($selectedMonth) && $selectedMonth !== 'all') {
             $query->where('billing_month', $selectedMonth);
@@ -266,7 +269,10 @@ class TenantCustomerInvoiceController extends Controller
                     ->whereColumn('tenant_customer_invoices.customer_id', 'tenant_customers.id')
                     ->where('tenant_customer_invoices.tenant_id', $tenant->id)
                     ->where(function ($q) {
-                        $q->whereRaw("tenant_customer_invoices.billing_month = DATE_FORMAT(tenant_customers.expiry_date, '%Y-%m')")
+                        $monthExpr = DB::connection()->getDriverName() === 'sqlite'
+                            ? "strftime('%Y-%m', tenant_customers.expiry_date)"
+                            : "DATE_FORMAT(tenant_customers.expiry_date, '%Y-%m')";
+                        $q->whereRaw("tenant_customer_invoices.billing_month = {$monthExpr}")
                           ->orWhereRaw("DATE(tenant_customer_invoices.due_date) = DATE(tenant_customers.expiry_date)");
                     });
             });
@@ -876,7 +882,10 @@ class TenantCustomerInvoiceController extends Controller
                     ->whereColumn('tenant_customer_invoices.customer_id', 'tenant_customers.id')
                     ->where('tenant_customer_invoices.tenant_id', $tenant->id)
                     ->where(function ($q) {
-                        $q->whereRaw("tenant_customer_invoices.billing_month = DATE_FORMAT(tenant_customers.expiry_date, '%Y-%m')")
+                        $monthExpr = DB::connection()->getDriverName() === 'sqlite'
+                            ? "strftime('%Y-%m', tenant_customers.expiry_date)"
+                            : "DATE_FORMAT(tenant_customers.expiry_date, '%Y-%m')";
+                        $q->whereRaw("tenant_customer_invoices.billing_month = {$monthExpr}")
                           ->orWhereRaw("DATE(tenant_customer_invoices.due_date) = DATE(tenant_customers.expiry_date)");
                     });
             });

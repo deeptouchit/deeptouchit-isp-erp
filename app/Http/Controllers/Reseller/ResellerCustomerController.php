@@ -91,8 +91,9 @@ class ResellerCustomerController extends Controller
             $query->where(function ($scope) use ($collectorId, $tenantId, $resellerId) {
                 $scope->where('assigned_collector_id', $collectorId)
                     ->orWhereExists(function ($zone) use ($collectorId, $tenantId, $resellerId) {
+                        $zoneCol = Schema::hasColumn('tenant_customers', 'zone_id') ? 'tenant_customers.zone_id' : 'tenant_customers.coverage_zone_id';
                         $zone->selectRaw('1')->from('tenant_coverage_zones')
-                            ->whereColumn('tenant_coverage_zones.id', 'tenant_customers.zone_id')
+                            ->whereColumn('tenant_coverage_zones.id', $zoneCol)
                             ->where('tenant_coverage_zones.tenant_id', $tenantId)
                             ->where('tenant_coverage_zones.reseller_id', $resellerId)
                             ->where('tenant_coverage_zones.staff_id', $collectorId);
@@ -194,14 +195,20 @@ class ResellerCustomerController extends Controller
             ->orderBy('price')
             ->get();
 
-        $zones = TenantCustomer::where('tenant_id', $tenantId)
-            ->where('reseller_id', $resellerId)
-            ->whereNotNull('zone')
-            ->where('zone', '!=', '')
-            ->distinct('zone')
-            ->pluck('zone')
-            ->sort()
-            ->values();
+        $zones = Schema::hasColumn('tenant_customers', 'zone')
+            ? TenantCustomer::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->whereNotNull('zone')
+                ->where('zone', '!=', '')
+                ->distinct('zone')
+                ->pluck('zone')
+                ->sort()
+                ->values()
+            : \App\Models\TenantCoverageZone::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->orderBy('name')
+                ->pluck('name')
+                ->values();
 
         $routers = TenantRouter::where('tenant_id', $tenantId)
             ->orderBy('name')
@@ -216,8 +223,9 @@ class ResellerCustomerController extends Controller
             $kpiBase->where(function ($scope) use ($collectorId, $tenantId, $resellerId) {
                 $scope->where('assigned_collector_id', $collectorId)
                     ->orWhereExists(function ($zone) use ($collectorId, $tenantId, $resellerId) {
+                        $zoneCol = Schema::hasColumn('tenant_customers', 'zone_id') ? 'tenant_customers.zone_id' : 'tenant_customers.coverage_zone_id';
                         $zone->selectRaw('1')->from('tenant_coverage_zones')
-                            ->whereColumn('tenant_coverage_zones.id', 'tenant_customers.zone_id')
+                            ->whereColumn('tenant_coverage_zones.id', $zoneCol)
                             ->where('tenant_coverage_zones.tenant_id', $tenantId)
                             ->where('tenant_coverage_zones.reseller_id', $resellerId)
                             ->where('tenant_coverage_zones.staff_id', $collectorId);
@@ -291,14 +299,20 @@ class ResellerCustomerController extends Controller
             ->orderBy('name')
             ->get();
 
-        $zones = TenantCustomer::where('tenant_id', $tenantId)
-            ->where('reseller_id', $resellerId)
-            ->whereNotNull('zone')
-            ->where('zone', '!=', '')
-            ->distinct('zone')
-            ->pluck('zone')
-            ->sort()
-            ->values();
+        $zones = Schema::hasColumn('tenant_customers', 'zone')
+            ? TenantCustomer::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->whereNotNull('zone')
+                ->where('zone', '!=', '')
+                ->distinct('zone')
+                ->pluck('zone')
+                ->sort()
+                ->values()
+            : \App\Models\TenantCoverageZone::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->orderBy('name')
+                ->pluck('name')
+                ->values();
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
@@ -493,39 +507,42 @@ class ResellerCustomerController extends Controller
                 || TenantCoverageZone::where('tenant_id', $tenantId)
                     ->where('reseller_id', $resellerId)
                     ->where('staff_id', $request->user()->id)
-                    ->where('id', $customer->zone_id)
+                    ->where('id', $customer->zone_id ?? $customer->coverage_zone_id)
                     ->exists(),
                 404
             );
         }
 
         if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
+            $customerData = [
+                'id' => $customer->id,
+                'customer_id' => $customer->customer_id,
+                'name' => $customer->name,
+                'username' => $customer->username,
+                'phone' => $customer->phone,
+                'alt_phone' => $customer->alt_phone,
+                'email' => $customer->email,
+                'address' => $customer->address,
+                'zone' => $customer->zone,
+                'status' => $customer->status,
+                'online_status' => $customer->online_status,
+                'monthly_bill' => (float) $customer->monthly_bill,
+                'due_amount' => (float) $customer->due_amount,
+                'wallet_balance' => (float) $customer->wallet_balance,
+                'expiry_date' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('d M Y') : 'N/A',
+                'expiry_raw' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('Y-m-d') : '',
+                'package_name' => $customer->package?->mikrotik_profile ?? ($customer->package?->name ?? ($customer->package_name ?? 'N/A')),
+                'router_name' => $customer->router?->name ?? 'Default Gateway',
+                'ip_address' => $customer->ip_address,
+                'mac_address' => $customer->mac_address,
+                'onu_mac_sn' => $customer->onu_mac_sn,
+            ];
+            if (!$request->user()->isResellerCollector()) {
+                $customerData['password'] = $customer->password;
+            }
             return response()->json([
                 'success' => true,
-                'customer' => [
-                    'id' => $customer->id,
-                    'customer_id' => $customer->customer_id,
-                    'name' => $customer->name,
-                    'username' => $customer->username,
-                    'password' => $customer->password,
-                    'phone' => $customer->phone,
-                    'alt_phone' => $customer->alt_phone,
-                    'email' => $customer->email,
-                    'address' => $customer->address,
-                    'zone' => $customer->zone,
-                    'status' => $customer->status,
-                    'online_status' => $customer->online_status,
-                    'monthly_bill' => (float) $customer->monthly_bill,
-                    'due_amount' => (float) $customer->due_amount,
-                    'wallet_balance' => (float) $customer->wallet_balance,
-                    'expiry_date' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('d M Y') : 'N/A',
-                    'expiry_raw' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('Y-m-d') : '',
-                    'package_name' => $customer->package?->mikrotik_profile ?? ($customer->package?->name ?? ($customer->package_name ?? 'N/A')),
-                    'router_name' => $customer->router?->name ?? 'Default Gateway',
-                    'ip_address' => $customer->ip_address,
-                    'mac_address' => $customer->mac_address,
-                    'onu_mac_sn' => $customer->onu_mac_sn,
-                ],
+                'customer' => $customerData,
             ]);
         }
 
@@ -676,14 +693,20 @@ class ResellerCustomerController extends Controller
             ->orderBy('name')
             ->get();
 
-        $zones = TenantCustomer::where('tenant_id', $tenantId)
-            ->where('reseller_id', $resellerId)
-            ->whereNotNull('zone')
-            ->where('zone', '!=', '')
-            ->distinct('zone')
-            ->pluck('zone')
-            ->sort()
-            ->values();
+        $zones = Schema::hasColumn('tenant_customers', 'zone')
+            ? TenantCustomer::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->whereNotNull('zone')
+                ->where('zone', '!=', '')
+                ->distinct('zone')
+                ->pluck('zone')
+                ->sort()
+                ->values()
+            : \App\Models\TenantCoverageZone::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->orderBy('name')
+                ->pluck('name')
+                ->values();
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 

@@ -10,7 +10,7 @@
 <div class="space-y-3" x-data="profileManager()">
 
     {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-id-card"></i>
@@ -282,7 +282,7 @@
             @method('PUT')
 
             <!-- User Profile & Avatar Card -->
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
                 <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
                     <h3 class="text-xs font-bold text-slate-800">{{ __('Personal Profile') }}</h3>
                     <span class="text-[10.5px] text-slate-400 font-medium">{{ __('Avatar & Login Information') }}</span>
@@ -394,7 +394,7 @@
 
             @if($isResellerAdmin)
                 <!-- Business Details Card (Admin Only) -->
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                         <h3 class="text-xs font-bold text-slate-800">{{ __('Business Information') }}</h3>
                         <span class="px-2.5 py-0.5 rounded text-[10.5px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
@@ -511,7 +511,7 @@
     @if($isResellerAdmin)
         {{-- TAB 2: FINANCIAL & TARIFF TERMS (Admin Only) --}}
         <div x-show="activeTab === 'financial'" class="space-y-4" style="display: none;">
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-xs font-bold text-slate-800">{{ __('Billing & Rate Details') }}</h3>
                     <span class="px-2.5 py-0.5 rounded text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -574,7 +574,7 @@
 
     {{-- TAB: ACCOUNT SECURITY & PASSWORD (All Roles) --}}
     <div x-show="activeTab === 'security'" class="space-y-4" style="display: none;">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
             <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
                 <h3 class="text-xs font-bold text-slate-800">{{ __('Change Password') }}</h3>
 
@@ -659,7 +659,7 @@
     @if($isResellerAdmin)
         {{-- TAB 4: HOST ISP NETWORK & UPSTREAM INFO (Admin Only) --}}
         <div x-show="activeTab === 'upstream'" class="space-y-4" style="display: none;">
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
                 <div class="border-b border-slate-100 pb-3">
                     <h3 class="text-xs font-bold text-slate-800">{{ __('ISP Information') }}</h3>
                 </div>

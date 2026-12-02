@@ -13,7 +13,7 @@
     {{-- ==================== RESELLER COLLECTOR DASHBOARD ==================== --}}
     
     {{-- 1. TOP HEADER BAR (Collector) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-hand-holding-dollar"></i>
@@ -123,7 +123,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         
         <!-- Card 1: à¦•à¦¾à¦²à§‡à¦•à¦¶à¦¨ à¦“ à¦¸à¦¾à¦°à¦¾à¦‚à¦¶ -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -165,7 +165,7 @@
         </div>
 
         <!-- Card 2: à¦œà¦°à§à¦°à¦¿ à¦¬à¦•à§‡à§Ÿà¦¾ à¦—à§à¦°à¦¾à¦¹à¦• à¦¤à¦¾à¦²à¦¿à¦•à¦¾ -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -210,7 +210,7 @@
         </div>
 
         <!-- Card 3: à¦¸à¦¾à¦®à§à¦ªà§à¦°à¦¤à¦¿à¦• à¦†à¦¦à¦¾à§Ÿ à¦“ à¦®à¦¾à¦¨à¦¿ à¦°à¦¿à¦¸à¦¿à¦Ÿ -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -258,7 +258,7 @@
     {{-- ==================== RESELLER TECHNICIAN DASHBOARD ==================== --}}
     
     {{-- 1. TOP HEADER BAR (Technician) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-screwdriver-wrench"></i>
@@ -372,7 +372,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         
         <!-- Card 1: à¦¸à¦¾à¦®à§à¦ªà§à¦°à¦¤à¦¿à¦• à¦¸à¦¾à¦ªà§‹à¦°à§à¦Ÿ à¦“ à¦…à¦­à¦¿à¦¯à§‹à¦— à¦Ÿà¦¿à¦•à¦¿à¦Ÿ -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -419,7 +419,7 @@
         </div>
 
         <!-- Card 2: à¦…à¦«à¦²à¦¾à¦‡à¦¨ à¦“ à¦¸à¦‚à¦¯à§‹à¦— à¦¬à¦¿à¦šà§à¦›à¦¿à¦¨à§à¦¨ à¦—à§à¦°à¦¾à¦¹à¦• à¦¤à¦¾à¦²à¦¿à¦•à¦¾ -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -466,7 +466,7 @@
         </div>
 
         <!-- Card 3: à¦¨à§‡à¦Ÿà¦“à§Ÿà¦¾à¦°à§à¦• à¦“ à¦¬à§à¦¯à¦¾à¦¨à§à¦¡à¦‰à¦‡à¦¥ à¦…à¦¬à¦¸à§à¦¥à¦¾ -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -520,7 +520,7 @@
     {{-- ==================== RESELLER ADMIN / PARTNER DASHBOARD ==================== --}}
     
     {{-- 1. TOP HEADER BAR (Reseller Admin) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-handshake-angle"></i>
@@ -630,7 +630,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         
         <!-- Module Card 1: Partner Business & Agreement -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -676,7 +676,7 @@
         </div>
 
         <!-- Module Card 2: Wallet & Purchasing Power -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
@@ -722,7 +722,7 @@
         </div>
 
         <!-- Module Card 3: Operations & Quick Hub -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
+        <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">

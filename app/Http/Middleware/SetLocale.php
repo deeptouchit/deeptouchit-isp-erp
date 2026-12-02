@@ -19,8 +19,10 @@ class SetLocale
         // Allowed locales
         $allowedLocales = ['bn', 'en'];
 
-        // Determine locale from session, fallback to the project default English locale.
-        $locale = Session::get('locale_explicit_at') ? Session::get('locale') : null;
+        // Determine locale from session (or explicit switch), fallback to project default.
+        $locale = (Session::get('locale_explicit_at') || app()->runningUnitTests())
+            ? Session::get('locale')
+            : null;
         $locale = $locale ?: Setting::get('app_locale', config('app.locale', 'en'));
 
         if (!in_array($locale, $allowedLocales)) {

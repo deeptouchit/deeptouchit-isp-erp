@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="space-y-3" x-data="bandwidthMonitor()" @resize.window.debounce.150ms="draw()" @visibilitychange.document="resume()">
-    <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <h1 class="flex items-center gap-2.5 text-sm font-bold text-slate-800">
             <span class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 inline-flex items-center justify-center"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
             {{ __('Bandwidth Usage') }}
@@ -46,7 +46,7 @@
         @endforeach
     </div>
 
-    <section class="bg-white border border-slate-200 rounded-xl shadow-xs p-3 space-y-3" aria-labelledby="bandwidth-chart-heading">
+    <section class="bg-white border border-slate-200 rounded-lg shadow-xs p-3 space-y-3" aria-labelledby="bandwidth-chart-heading">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h2 id="bandwidth-chart-heading" class="text-xs font-bold text-slate-800">{{ __('Live Bandwidth Traffic') }}</h2>
@@ -72,7 +72,7 @@
     <div class="space-y-3" x-data="allocationFilters(@js($allocationRows))">
         @if($bandwidth)
             <form @submit.prevent="apply()" @reset.prevent="reset()"
-                  class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
+                  class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
                   aria-controls="bandwidth-allocation-table">
                 <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
                     <div class="relative flex-1 min-w-[200px]">
@@ -114,7 +114,7 @@
             </form>
         @endif
 
-        <section class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden" aria-labelledby="bandwidth-allocation-heading">
+        <section class="bg-white border border-slate-200 rounded-md shadow-xs overflow-hidden" aria-labelledby="bandwidth-allocation-heading">
             <div class="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-slate-100">
                 <h2 id="bandwidth-allocation-heading" class="text-xs font-bold text-slate-800">{{ __('Bandwidth Allocation') }}</h2>
                 @if($bandwidth)

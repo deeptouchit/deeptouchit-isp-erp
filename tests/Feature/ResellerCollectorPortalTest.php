@@ -30,7 +30,7 @@ class ResellerCollectorPortalTest extends TestCase
         $this->getJson(route('reseller.customers.show', $own))->assertOk()->assertJsonMissingPath('customer.password');
         $this->getJson(route('reseller.customers.show', $teammate))->assertNotFound();
         $this->getJson(route('reseller.customers.show', $foreign))->assertNotFound();
-        $this->get(route('reseller.customers.show', $own))->assertOk()->assertSee('Collect Cash')->assertDontSee('router-password');
+        $this->get(route('reseller.customers.show', $own))->assertOk()->assertSee('Collect Payment')->assertDontSee('router-password');
         $this->get(route('reseller.customers.print'))->assertOk()->assertSee($own->name)->assertDontSee($foreign->name);
 
         $csv = $this->get(route('reseller.customers.export', ['preset' => 'technical']))->assertOk()->streamedContent();

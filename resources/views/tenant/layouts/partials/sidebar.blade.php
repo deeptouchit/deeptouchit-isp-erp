@@ -226,7 +226,7 @@
     <div class="sidebar-user-footer p-2.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between">
         <div class="flex items-center gap-2 overflow-hidden">
             <div class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex-shrink-0 flex items-center justify-center font-bold text-[10px]">
-                {{ strtoupper(substr($authUser->name ?? 'A', 0, 1)) }}
+                {{ mb_strtoupper(mb_substr(trim($authUser->name ?? 'A'), 0, 1, 'UTF-8'), 'UTF-8') ?: 'A' }}
             </div>
             <div class="sidebar-user-text flex flex-col overflow-hidden leading-none">
                 <span class="text-[11px] font-bold text-slate-800 truncate">{{ $authUser?->name ?? 'Admin' }}</span>

@@ -133,7 +133,7 @@
         'customerId' => (int) $customer->id,
         'customerStatus' => (string) $customer->status,
         'pppoeUsername' => (string) ($customer->username ?? ''),
-        'pppoePassword' => (string) ($customer->password ?? ''),
+        'pppoePassword' => auth()->user()?->isResellerCollector() ? '' : (string) ($customer->password ?? ''),
         'ipAddress' => (string) ($customer->ip_address ?? '127.0.0.1'),
         'packageId' => (string) ($currentPackage?->id ?? ($customer->package_id ?? '')),
         'packageName' => (string) ($currentPackage ? ($currentPackage->package_name ?: $currentPackage->name) : ($customer->package_name ?: 'Custom Plan')),
@@ -558,16 +558,20 @@
                                     </div>
                                     <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                                     <div class="flex items-center justify-end gap-1.5 flex-1 truncate pl-1">
-                                        <span class="font-mono text-[11px] font-semibold text-slate-800 truncate" 
-                                              x-text="showPassword ? '{{ addslashes($customer->password ?? '') }}' : 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢'">
-                                            â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢
+                                        @if(!auth()->user()?->isResellerCollector())
+                                        <span class="font-mono text-[11px] font-semibold text-slate-800 truncate"
+                                              x-text="showPassword ? '{{ addslashes($customer->password ?? '') }}' : '••••••••'">
+                                            ••••••••
                                         </span>
-                                        <button type="button" 
-                                                @click="showPassword = !showPassword" 
+                                        <button type="button"
+                                                @click="showPassword = !showPassword"
                                                 class="text-slate-400 hover:text-slate-700 text-[10px] focus:outline-none cursor-pointer"
                                                 :title="showPassword ? 'Hide Password' : 'Show Password'">
                                             <i class="fas" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
                                         </button>
+                                        @else
+                                        <span class="font-mono text-[11px] font-semibold text-slate-500">••••••••</span>
+                                        @endif
                                     </div>
                                 </div>
 

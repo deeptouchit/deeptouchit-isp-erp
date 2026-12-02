@@ -10,7 +10,7 @@
 <div class="space-y-3" x-data="staffManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
     {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action buttons ONLY - Strictly No Subtitles) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
                 <i class="fas fa-users-gear"></i>
@@ -117,7 +117,7 @@
     </div>
 
     {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (AGENTS.md Rule 2.C) --}}
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
+    <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
          x-data="{ showMoreFilters: @js($roleFilter !== 'all'), searchQuery: @js($search) }">
         <form method="GET" action="{{ route('reseller.staff.index') }}" class="space-y-2.5">
             <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-wrap">
@@ -177,7 +177,7 @@
        class="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800"></p>
 
     {{-- 4. MASTER COMPACT TABLE (AGENTS.md Rule 2.D: Max 5-7 Minimal Columns) --}}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
             <table class="saas-table">
                 <thead>
@@ -282,7 +282,7 @@
          x-cloak 
          @click.outside="activeMenu = null"
          :style="menuPos"
-         class="fixed z-50 w-48 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs text-slate-700 font-medium space-y-0.5"
+         class="fixed z-50 w-48 bg-white rounded-lg border border-slate-200 shadow-xl py-1 text-xs text-slate-700 font-medium space-y-0.5"
          style="display: none;">
         
         <button type="button" 
