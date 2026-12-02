@@ -30,10 +30,10 @@
                 <i class="fas fa-file-csv text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
-            <a href="{{ route('tenant.settings.rbac.create') }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+            <button type="button" @click="openQuickCreateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Create Role') }}</span>
-            </a>
+            </button>
         </div>
     </div>
 
@@ -180,7 +180,7 @@
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">{{ __('Role Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('Classification') }}</th>
+                        <th class="text-center font-semibold">{{ __('Role Key') }}</th>
                         <th class="text-center font-semibold">{{ __('Assigned Staff') }}</th>
                         <th class="text-center font-semibold">{{ __('Capabilities') }}</th>
                         <th class="text-center font-semibold">{{ __('Status') }}</th>
@@ -191,7 +191,7 @@
                     @forelse($roles as $index => $role)
                         @php
                             $badge = $role->badge;
-                            $permCount = count($role->permissions ?? []);
+                            $permCount = $role->name === 'isp_admin' ? $stats['total_permissions'] : count($role->permissions ?? []);
                             $staffCount = $role->staff_count;
                         @endphp
                         <tr>
@@ -207,22 +207,19 @@
                                         <i class="fas {{ $badge['icon'] }}"></i>
                                     </span>
                                     <span>{{ __($badge['label']) }}</span>
+                                    @if($role->is_system)
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">{{ __('System') }}</span>
+                                    @else
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">{{ __('Custom') }}</span>
+                                    @endif
                                 </a>
                             </td>
 
-                            {{-- Classification (Center) --}}
+                            {{-- Role Key (Center) --}}
                             <td class="text-center whitespace-nowrap">
-                                @if($role->is_system)
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 inline-flex items-center gap-1">
-                                        <i class="fas fa-lock text-[8.5px]"></i>
-                                        <span>{{ __('System Preset') }}</span>
-                                    </span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 inline-flex items-center gap-1">
-                                        <i class="fas fa-user-gear text-[8.5px]"></i>
-                                        <span>{{ __('Custom Role') }}</span>
-                                    </span>
-                                @endif
+                                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10.5px]">
+                                    {{ $role->name }}
+                                </span>
                             </td>
 
                             {{-- Assigned Staff (Center) --}}
@@ -233,11 +230,14 @@
                                 </button>
                             </td>
 
-                            {{-- Capabilities (Center) --}}
+                            {{-- Capabilities (Center - links directly to Split Matrix) --}}
                             <td class="text-center whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono {{ $permCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600' }}">
-                                    {{ __(':count Capabilities', ['count' => $permCount]) }}
-                                </span>
+                                <a href="{{ route('tenant.settings.rbac.assignments', ['role_id' => $role->id]) }}"
+                                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono transition {{ $permCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}"
+                                   title="{{ __('Assign Permissions') }}">
+                                    <i class="fas fa-key text-[9px]"></i>
+                                    <span>{{ __(':count Keys', ['count' => $permCount]) }}</span>
+                                </a>
                             </td>
 
                             {{-- Status (Center) --}}
@@ -258,7 +258,7 @@
                             {{-- Action 3-Dot Menu (Center) --}}
                             <td class="text-center whitespace-nowrap">
                                 <button type="button" 
-                                        @click="toggleMenu({{ json_encode(['id' => $role->id, 'name' => $role->name, 'display_name' => $role->display_name, 'display_label' => __($badge['label']), 'is_system' => $role->is_system, 'status' => $role->status, 'staff_count' => $staffCount]) }}, $event)"
+                                        @click="toggleMenu({{ json_encode(['id' => $role->id, 'name' => $role->name, 'display_name' => $role->display_name, 'display_label' => __($badge['label']), 'description' => $role->description ?? '', 'color' => $role->color ?? 'cyan', 'is_system' => $role->is_system, 'status' => $role->status, 'staff_count' => $staffCount]) }}, $event)"
                                         class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                                         title="{{ __('Actions') }}">
                                     <i class="fas fa-ellipsis-v text-[10px]"></i>
@@ -311,6 +311,12 @@
                 <i class="fas fa-list-check text-indigo-600 w-3.5"></i>
                 <span>{{ __('Assign Permissions') }}</span>
             </a>
+            <template x-if="activeMenu && activeMenu.name !== 'isp_admin'">
+                <button type="button" @click="openQuickEditModal(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+                    <i class="fas fa-pen text-amber-600 w-3.5"></i>
+                    <span>{{ __('Quick Edit Name') }}</span>
+                </button>
+            </template>
             <a :href="activeMenu ? `/admin/settings/rbac/${activeMenu.id}/edit` : '#'" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-pen-to-square text-cyan-600 w-3.5"></i>
                 <span>{{ __('Edit Role & Permissions') }}</span>
@@ -499,6 +505,137 @@
         </div>
     </div>
 
+    {{-- MODAL 3: QUICK CREATE ROLE MODAL --}}
+    <div x-show="showCreateModal"
+         x-cloak
+         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+         @keydown.escape.window="showCreateModal = false">
+        <div @click.away="showCreateModal = false"
+             class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden my-6 flex flex-col">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Add New Role') }}</h3>
+                        <span class="text-[10px] text-slate-500">{{ __('Create role profile and assign permissions afterwards') }}</span>
+                    </div>
+                </div>
+                <button type="button" @click="showCreateModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <form id="quickCreateRoleForm" method="POST" action="{{ route('tenant.settings.rbac.store') }}" class="p-4 space-y-3 text-xs">
+                @csrf
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Role Name') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="display_name" required placeholder="{{ __('e.g. Senior NOC, Billing Officer') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Badge Color') }}</label>
+                        <select name="color" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                            <option value="cyan">{{ __('Cyan') }}</option>
+                            <option value="blue">{{ __('Blue') }}</option>
+                            <option value="indigo">{{ __('Indigo') }}</option>
+                            <option value="emerald">{{ __('Emerald') }}</option>
+                            <option value="amber">{{ __('Amber') }}</option>
+                            <option value="rose">{{ __('Rose') }}</option>
+                            <option value="purple">{{ __('Purple') }}</option>
+                            <option value="slate">{{ __('Slate') }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Status') }}</label>
+                        <select name="status" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                            <option value="active">{{ __('Active') }}</option>
+                            <option value="disabled">{{ __('Disabled') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Role Description') }}</label>
+                    <input type="text" name="description" placeholder="{{ __('Short summary of responsibilities...') }}" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                </div>
+            </form>
+
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between gap-2">
+                <a href="{{ route('tenant.settings.rbac.create') }}" class="text-cyan-700 hover:underline text-[11px] font-semibold">{{ __('Full Builder') }} →</a>
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="showCreateModal = false" class="h-[34px] px-3 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium cursor-pointer">{{ __('Cancel') }}</button>
+                    <button type="submit" form="quickCreateRoleForm" class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-medium cursor-pointer">{{ __('Save Role') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- MODAL 4: QUICK EDIT ROLE MODAL --}}
+    <div x-show="showEditModal"
+         x-cloak
+         class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+         @keydown.escape.window="showEditModal = false">
+        <div @click.away="showEditModal = false"
+             class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden my-6 flex flex-col">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs flex-shrink-0">
+                        <i class="fas fa-pen"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Edit Role Details') }}</h3>
+                        <span class="text-[10px] text-slate-500 font-mono" x-text="editForm.name"></span>
+                    </div>
+                </div>
+                <button type="button" @click="showEditModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <form id="quickEditRoleForm" method="POST" :action="`/admin/settings/rbac/${editForm.id}`" class="p-4 space-y-3 text-xs">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Role Name') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="display_name" x-model="editForm.display_name" required class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Badge Color') }}</label>
+                        <select name="color" x-model="editForm.color" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                            <option value="cyan">{{ __('Cyan') }}</option>
+                            <option value="blue">{{ __('Blue') }}</option>
+                            <option value="indigo">{{ __('Indigo') }}</option>
+                            <option value="emerald">{{ __('Emerald') }}</option>
+                            <option value="amber">{{ __('Amber') }}</option>
+                            <option value="rose">{{ __('Rose') }}</option>
+                            <option value="purple">{{ __('Purple') }}</option>
+                            <option value="sky">{{ __('Sky') }}</option>
+                            <option value="slate">{{ __('Slate') }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Status') }}</label>
+                        <select name="status" x-model="editForm.status" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                            <option value="active">{{ __('Active') }}</option>
+                            <option value="disabled">{{ __('Disabled') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Role Description') }}</label>
+                    <input type="text" name="description" x-model="editForm.description" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                </div>
+            </form>
+
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button type="button" @click="showEditModal = false" class="h-[34px] px-3 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium cursor-pointer">{{ __('Cancel') }}</button>
+                <button type="submit" form="quickEditRoleForm" class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-medium cursor-pointer">{{ __('Update Role') }}</button>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -512,11 +649,30 @@ function rbacManager() {
         // Modals state
         showMatrixModal: false,
         showStaffModal: false,
+        showCreateModal: false,
+        showEditModal: false,
+        editForm: { id: null, name: '', display_name: '', description: '', color: 'cyan', status: 'active' },
 
         // Data containers
         selectedRole: null,
         selectedRoleBadge: null,
         assignedStaffList: [],
+
+        openQuickCreateModal() {
+            this.showCreateModal = true;
+        },
+
+        openQuickEditModal(role) {
+            this.editForm = {
+                id: role.id,
+                name: role.name,
+                display_name: role.display_name,
+                description: role.description || '',
+                color: role.color || 'cyan',
+                status: role.status || 'active',
+            };
+            this.showEditModal = true;
+        },
 
         toggleMenu(item, event) {
             if (this.activeMenu?.id === item.id) {

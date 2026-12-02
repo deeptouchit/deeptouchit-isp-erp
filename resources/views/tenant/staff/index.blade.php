@@ -410,7 +410,7 @@
                                 @endforeach
                             @else
                                 <option value="isp_manager">{{ __('ISP Manager (Operations & Team Lead)') }}</option>
-                                <option value="isp_noc">{{ __('NOC & Network Engineer') }}</option>
+                                <option value="isp_noc">{{ __('NOC Engineer') }}</option>
                                 <option value="isp_technician">{{ __('ISP Technician / NOC Field Engineer') }}</option>
                                 <option value="isp_collector">{{ __('ISP Bill Collector (Retail Billing)') }}</option>
                                 <option value="isp_admin">{{ __('ISP Administrator') }}</option>
@@ -556,7 +556,7 @@
                                 @endforeach
                             @else
                                 <option value="isp_manager">{{ __('ISP Manager (Operations & Team Lead)') }}</option>
-                                <option value="isp_noc">{{ __('NOC & Network Engineer') }}</option>
+                                <option value="isp_noc">{{ __('NOC Engineer') }}</option>
                                 <option value="isp_technician">{{ __('ISP NOC / Field Tech') }}</option>
                                 <option value="isp_collector">{{ __('ISP Bill Collector') }}</option>
                                 <option value="isp_admin">{{ __('ISP Administrator') }}</option>

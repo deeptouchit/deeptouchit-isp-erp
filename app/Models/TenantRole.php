@@ -281,31 +281,27 @@ class TenantRole extends Model
     }
 
     /**
-     * Ensure standard ISP default roles exist for a given tenant.
+     * Authoritative standard ISP role definitions for a tenant.
      */
-    public static function ensureDefaultRolesForTenant(int $tenantId): void
+    public static function defaultRoleDefinitions(int $tenantId): array
     {
-        if (static::where('tenant_id', $tenantId)->count() > 0) {
-            return;
-        }
-
-        $defaults = [
+        return [
             [
                 'tenant_id' => $tenantId,
                 'name' => 'isp_admin',
-                'display_name' => 'ISP Super Admin',
-                'description' => 'Unrestricted full administrative access to all subscriber management, MikroTik/RADIUS network, billing, reports, and security settings.',
+                'display_name' => 'Super Admin',
+                'description' => 'Full administrative control over subscribers, MikroTik/RADIUS network, billing, reports, and security.',
                 'color' => 'purple',
                 'icon' => 'fa-shield-halved',
                 'is_system' => true,
                 'status' => 'active',
-                'permissions' => static::allPermissionKeys(),
+                'permissions' => static::allPermissionKeys($tenantId),
             ],
             [
                 'tenant_id' => $tenantId,
                 'name' => 'isp_manager',
-                'display_name' => 'ISP Operations Manager',
-                'description' => 'Comprehensive operational management covering subscriber accounts, packages, customer billing, support tickets, and field technician dispatch.',
+                'display_name' => 'Operations Manager',
+                'description' => 'Manages subscriber accounts, staff operations, billing collections, resellers, and field tickets.',
                 'color' => 'blue',
                 'icon' => 'fa-user-tie',
                 'is_system' => true,
@@ -322,8 +318,8 @@ class TenantRole extends Model
             [
                 'tenant_id' => $tenantId,
                 'name' => 'isp_noc',
-                'display_name' => 'NOC & Network Engineer',
-                'description' => 'Dedicated network engineering role for MikroTik routers, FreeRADIUS auth, OLT/ONU provisioning, IP pool routing, and MRTG telemetry.',
+                'display_name' => 'NOC Engineer',
+                'description' => 'Handles MikroTik routers, FreeRADIUS, OLT/ONU provisioning, IP pools, and MRTG monitoring.',
                 'color' => 'indigo',
                 'icon' => 'fa-network-wired',
                 'is_system' => true,
@@ -338,9 +334,9 @@ class TenantRole extends Model
             [
                 'tenant_id' => $tenantId,
                 'name' => 'isp_technician',
-                'display_name' => 'NOC & Field Technician',
-                'description' => 'Field and NOC technician role for OLT/ONU diagnostics, fiber installations, IP pools, and support tickets.',
-                'color' => 'indigo',
+                'display_name' => 'Field Technician',
+                'description' => 'Handles field installations, ONU optical diagnostics, IP pools, and assigned support tickets.',
+                'color' => 'teal',
                 'icon' => 'fa-screwdriver-wrench',
                 'is_system' => true,
                 'status' => 'active',
@@ -354,8 +350,8 @@ class TenantRole extends Model
             [
                 'tenant_id' => $tenantId,
                 'name' => 'isp_collector',
-                'display_name' => 'Billing & Cash Collector',
-                'description' => 'Field and counter billing collector role for searching subscribers, collecting bill payments, issuing POS/A4 money receipts, and daily cash closing.',
+                'display_name' => 'Bill Collector',
+                'description' => 'Collects subscriber payments, issues receipts, and submits daily cash handover.',
                 'color' => 'amber',
                 'icon' => 'fa-money-bill-wave',
                 'is_system' => true,
@@ -367,8 +363,8 @@ class TenantRole extends Model
             [
                 'tenant_id' => $tenantId,
                 'name' => 'isp_support',
-                'display_name' => 'Customer Support & Helpdesk',
-                'description' => 'Front-desk customer service role for handling customer support inquiries, opening tickets, checking optical signal, and technician booking.',
+                'display_name' => 'Customer Support',
+                'description' => 'Handles customer inquiries, support tickets, optical signal checks, and technician scheduling.',
                 'color' => 'cyan',
                 'icon' => 'fa-headset',
                 'is_system' => true,
@@ -380,11 +376,11 @@ class TenantRole extends Model
             [
                 'tenant_id' => $tenantId,
                 'name' => 'isp_lineman',
-                'display_name' => 'Field Lineman & Fiber Splicer',
-                'description' => 'Field technician role for fiber drop cable pulling, core splicing, ONU optical power check, and executing assigned field work orders.',
+                'display_name' => 'Fiber Technician',
+                'description' => 'Handles fiber cable pulling, splicing, ONU power checks, and field work orders.',
                 'color' => 'emerald',
                 'icon' => 'fa-wrench',
-                'is_system' => false,
+                'is_system' => true,
                 'status' => 'active',
                 'permissions' => [
                     'customers.view', 'network.olts_onus', 'support.field_jobs', 'support.installations',
@@ -393,8 +389,8 @@ class TenantRole extends Model
             [
                 'tenant_id' => $tenantId,
                 'name' => 'reseller_admin',
-                'display_name' => 'Sub-ISP Reseller Admin',
-                'description' => 'Partner sub-ISP role with dedicated wholesale account portal, sub-customer management, and bandwidth recharge controls.',
+                'display_name' => 'Reseller Admin',
+                'description' => 'Sub-ISP partner administrator managing retail subscribers, billing, and wallet recharges.',
                 'color' => 'rose',
                 'icon' => 'fa-building-shield',
                 'is_system' => true,
@@ -405,10 +401,81 @@ class TenantRole extends Model
                     'support.tickets', 'support.escalations',
                 ],
             ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'reseller_manager',
+                'display_name' => 'Reseller Manager',
+                'description' => 'Sub-ISP branch manager handling subscriber operations, collections, and tickets.',
+                'color' => 'sky',
+                'icon' => 'fa-user-gear',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'customers.create', 'customers.edit',
+                    'billing.invoices', 'billing.collect', 'support.tickets',
+                ],
+            ],
+            [
+                'tenant_id' => $tenantId,
+                'name' => 'reseller_collector',
+                'display_name' => 'Reseller Collector',
+                'description' => 'Sub-ISP field collector handling due collections and daily cash handover.',
+                'color' => 'slate',
+                'icon' => 'fa-hand-holding-dollar',
+                'is_system' => true,
+                'status' => 'active',
+                'permissions' => [
+                    'customers.view', 'billing.invoices', 'billing.collect', 'billing.cash_handover',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Ensure standard ISP default roles exist for a given tenant (initial seed only).
+     */
+    public static function ensureDefaultRolesForTenant(int $tenantId): void
+    {
+        if (static::where('tenant_id', $tenantId)->count() > 0) {
+            return;
+        }
+
+        foreach (static::defaultRoleDefinitions($tenantId) as $roleData) {
+            static::create($roleData);
+        }
+    }
+
+    /**
+     * Standardize legacy system role names and backfill missing default roles for an existing tenant.
+     */
+    public static function syncStandardRolesForTenant(int $tenantId): void
+    {
+        $legacyDisplayNames = [
+            'ISP Super Admin',
+            'ISP Operations Manager',
+            'NOC & Network Engineer',
+            'NOC & Field Technician',
+            'Billing & Cash Collector',
+            'Customer Support & Helpdesk',
+            'Field Lineman & Fiber Splicer',
+            'Sub-ISP Reseller Admin',
         ];
 
-        foreach ($defaults as $roleData) {
-            static::create($roleData);
+        foreach (static::defaultRoleDefinitions($tenantId) as $def) {
+            $existing = static::where('tenant_id', $tenantId)->where('name', $def['name'])->first();
+            if (!$existing) {
+                static::create($def);
+                continue;
+            }
+
+            if (in_array($existing->display_name, $legacyDisplayNames, true) || empty($existing->display_name)) {
+                $existing->display_name = $def['display_name'];
+                $existing->description = $def['description'];
+            }
+            if ($def['is_system'] && !$existing->is_system) {
+                $existing->is_system = true;
+            }
+            $existing->save();
         }
     }
 }

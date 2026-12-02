@@ -184,22 +184,22 @@ class User extends Authenticatable
 
         return match ($this->role) {
             'isp_admin' => [
-                'label' => __('ISP Super Admin'),
+                'label' => __('Super Admin'),
                 'class' => 'bg-purple-50 text-purple-700 border-purple-200',
                 'icon' => 'fa-shield-halved',
             ],
             'isp_manager' => [
-                'label' => __('ISP Manager'),
+                'label' => __('Operations Manager'),
                 'class' => 'bg-blue-50 text-blue-700 border-blue-200',
                 'icon' => 'fa-user-tie',
             ],
             'isp_noc' => [
-                'label' => __('NOC & Network Engineer'),
+                'label' => __('NOC Engineer'),
                 'class' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
                 'icon' => 'fa-network-wired',
             ],
             'isp_technician', 'technician' => [
-                'label' => __('NOC / Field Tech'),
+                'label' => __('Field Technician'),
                 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                 'icon' => 'fa-screwdriver-wrench',
             ],
@@ -208,23 +208,33 @@ class User extends Authenticatable
                 'class' => 'bg-amber-50 text-amber-700 border-amber-200',
                 'icon' => 'fa-money-bill-wave',
             ],
+            'isp_support' => [
+                'label' => __('Customer Support'),
+                'class' => 'bg-cyan-50 text-cyan-700 border-cyan-200',
+                'icon' => 'fa-headset',
+            ],
+            'isp_lineman' => [
+                'label' => __('Fiber Technician'),
+                'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'icon' => 'fa-wrench',
+            ],
             'reseller_admin' => [
-                'label' => __('Sub-ISP Admin'),
+                'label' => __('Reseller Admin'),
                 'class' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
                 'icon' => 'fa-crown',
             ],
             'reseller_manager' => [
-                'label' => __('Sub-ISP Manager'),
+                'label' => __('Reseller Manager'),
                 'class' => 'bg-sky-50 text-sky-700 border-sky-200',
                 'icon' => 'fa-user-gear',
             ],
             'reseller_technician' => [
-                'label' => __('Sub-ISP Tech'),
+                'label' => __('Reseller Technician'),
                 'class' => 'bg-teal-50 text-teal-700 border-teal-200',
                 'icon' => 'fa-wrench',
             ],
             'reseller_collector' => [
-                'label' => __('Sub-ISP Collector'),
+                'label' => __('Reseller Collector'),
                 'class' => 'bg-orange-50 text-orange-700 border-orange-200',
                 'icon' => 'fa-hand-holding-dollar',
             ],

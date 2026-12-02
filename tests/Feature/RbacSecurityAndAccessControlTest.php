@@ -211,7 +211,7 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $this->assertFalse($collector->hasPermission('billing.collect'));
         $this->assertFalse($technician->hasPermission('network.routers'));
         $this->assertTrue($noc->hasPermission('network.routers'));
-        $this->assertSame('NOC & Network Engineer', $noc->role_badge['label']);
+        $this->assertSame('NOC Engineer', $noc->role_badge['label']);
 
         $this->actingAs($collector)->getJson(route('tenant.collector.due-customers'))->assertForbidden();
         $this->actingAs($technician)->getJson(route('tenant.network.mikrotik'))->assertForbidden();
@@ -269,8 +269,9 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $this->actingAs($admin)
             ->get(route('tenant.settings.rbac'))
             ->assertOk()
-            ->assertSee('ISP Operations Manager')
-            ->assertSee('NOC & Field Technician');
+            ->assertSee('Operations Manager')
+            ->assertSee('Field Technician')
+            ->assertSee('Reseller Manager');
 
         // Create custom role rejects invalid permission key
         $this->actingAs($admin)
