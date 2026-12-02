@@ -29,10 +29,18 @@
 @endpush
 
 @section('content')
-<div class="space-y-3" 
-     x-data="invoiceManager()" 
-     @scroll.window="activeMenu = null" 
-     @resize.window="activeMenu = null">
+@php
+    $authUser = Auth::user();
+    $canCreateInvoice = $authUser?->hasPermission('billing.invoices_create') ?? false;
+    $canCollectPayment = $authUser?->hasPermission('billing.collect') ?? false;
+    $canDeleteInvoice = $authUser?->hasPermission('billing.invoices_delete') ?? false;
+    $showCatchUpBtn = $canCreateInvoice && isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0;
+@endphp
+<div class="space-y-3"
+     x-data="invoiceManager()"
+     @scroll.window="activeMenu = null"
+     @resize.window="activeMenu = null"
+     @keydown.escape.window="activeMenu = null; createModal.open = false; payModal.open = false; viewModal.open = false">
 
     <!-- Toast Notification Banner -->
     <div x-show="toast.show" 
@@ -74,10 +82,11 @@
             </h1>
         </div>
 
-        <div class="grid {{ isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0 ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
-            @if(isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0)
+        @if($canCreateInvoice)
+        <div class="grid {{ $showCatchUpBtn ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if($showCatchUpBtn)
             <!-- Billing Catch-Up Queue Quick Link -->
-            <a href="{{ route('tenant.finance.billing-catchup') }}" 
+            <a href="{{ route('tenant.finance.billing-catchup') }}"
                class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                title="{{ __(':count uninvoiced subscribers in catch-up queue', ['count' => $uninvoicedQueueCount]) }}">
                 <i class="fas fa-bolt text-amber-600 text-[11px]"></i>
@@ -87,13 +96,14 @@
             @endif
 
             <!-- Create Custom Invoice Button -->
-            <button type="button" 
-                    @click="openCreateModal()" 
+            <button type="button"
+                    @click="openCreateModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[11px]"></i>
                 <span class="truncate">{{ __('Custom Invoice') }}</span>
             </button>
         </div>
+        @endif
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards) -->
@@ -180,12 +190,15 @@
     @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.finance.invoices')"
-        :reset-url="route('tenant.finance.invoices')"
+        :reset-url="request()->filled('status') ? route('tenant.finance.invoices', ['status' => request('status')]) : route('tenant.finance.invoices')"
         form-id="finance-invoices-filter-form"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"
         :search-value="request('search', '')">
         <x-slot:primary>
+            @if(request()->filled('status'))
+                <input type="hidden" name="status" value="{{ request('status') }}">
+            @endif
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
                 <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search invoice #, customer, mobile...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
@@ -228,7 +241,7 @@
                         @if(!$isDueOnly)
                             <th class="text-center font-semibold">{{ __('Collector') }}</th>
                         @endif
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         @if(!$isDueOnly)
                             <th class="text-center font-semibold">{{ __('Paid At') }}</th>
                         @endif
@@ -391,12 +404,14 @@
                                     </div>
                                     <h3 class="text-xs font-semibold text-slate-800">{{ __('No Invoices Found') }}</h3>
                                     <p class="text-[11px] text-slate-500">{{ __('No customer invoices matched your selected filters.') }}</p>
+                                    @if($canCreateInvoice)
                                     <div class="pt-1">
                                         <button type="button" @click="openCreateModal()" class="h-[34px] py-0 px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                                             <i class="fas fa-plus text-[10px]"></i>
                                             <span>{{ __('+ Custom Invoice') }}</span>
                                         </button>
                                     </div>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -414,38 +429,41 @@
     </div>
 
     <!-- 5. Floating Action Dropdown Menu -->
-    <div x-show="activeMenu !== null" 
-         x-cloak 
+    <div x-show="activeMenu !== null"
+         x-cloak
          @click.outside="activeMenu = null"
          :style="{ top: menuPos.top, bottom: menuPos.bottom, right: menuPos.right, left: menuPos.left }"
-         class="fixed z-50 w-48 bg-white rounded-xl shadow-2xl border border-slate-200 py-1 text-left text-xs divide-y divide-slate-100"
+         class="fixed z-50 w-48 bg-white rounded-lg shadow-2xl border border-slate-200 py-1 text-left text-xs divide-y divide-slate-100"
          style="display: none;">
-        
+
         <div class="py-1">
             <!-- View & Print Invoice -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; openViewModal(item.id)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; openViewModal(item.id)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-print text-cyan-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('View & Print Bill') }}</span>
             </button>
 
+            @if($canCollectPayment)
             <!-- Receive Payment (if due exists) -->
             <template x-if="activeMenu && activeMenu.due_amount > 0">
-                <button type="button" 
-                        @click="const item = activeMenu; activeMenu = null; openPayModal(item)" 
+                <button type="button"
+                        @click="const item = activeMenu; activeMenu = null; openPayModal(item)"
                         class="w-full px-3 py-1.5 hover:bg-slate-50 text-emerald-700 font-semibold flex items-center gap-2 transition text-left cursor-pointer">
                     <i class="fas fa-hand-holding-dollar text-emerald-600 w-3.5 text-center text-[11px]"></i>
                     <span>{{ __('Receive Payment') }}</span>
                 </button>
             </template>
+            @endif
         </div>
 
-        <div class="py-1">
+        @if($canDeleteInvoice)
+        <div class="py-1" x-show="activeMenu && activeMenu.paid_amount == 0">
             <!-- Cancel Invoice -->
             <template x-if="activeMenu && activeMenu.status !== 'cancelled' && activeMenu.paid_amount == 0">
-                <button type="button" 
-                        @click="const item = activeMenu; activeMenu = null; cancelInvoice(item.id, item.invoice_no)" 
+                <button type="button"
+                        @click="const item = activeMenu; activeMenu = null; cancelInvoice(item.id, item.invoice_no)"
                         class="w-full px-3 py-1.5 hover:bg-slate-50 text-amber-700 flex items-center gap-2 transition text-left cursor-pointer">
                     <i class="fas fa-ban text-amber-500 w-3.5 text-center text-[11px]"></i>
                     <span>{{ __('Cancel Invoice') }}</span>
@@ -454,20 +472,22 @@
 
             <!-- Delete Invoice (Unpaid Only) -->
             <template x-if="activeMenu && activeMenu.paid_amount == 0">
-                <button type="button" 
-                        @click="const item = activeMenu; activeMenu = null; deleteInvoice(item.id, item.invoice_no)" 
+                <button type="button"
+                        @click="const item = activeMenu; activeMenu = null; deleteInvoice(item.id, item.invoice_no)"
                         class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
                     <i class="fas fa-trash-can text-rose-500 w-3.5 text-center text-[11px]"></i>
                     <span>{{ __('Delete Invoice') }}</span>
                 </button>
             </template>
         </div>
+        @endif
     </div>
 
     <!-- 6. Production-Grade Natural Modal: Create Custom Invoice -->
-    <div x-show="createModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+    @if($canCreateInvoice)
+    <div x-show="createModal.open"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -691,17 +711,17 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                    <button type="button" 
-                            @click="createModal.open = false" 
+                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                    <button type="button"
+                            @click="createModal.open = false"
                             :disabled="createModal.loading"
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
+                            class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
                         {{ __('Cancel') }}
                     </button>
 
-                    <button type="submit" 
+                    <button type="submit"
                             :disabled="createModal.loading || !createModal.form.customer_id || !createModal.form.amount"
-                            class="bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white font-medium text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                            class="h-[36px] bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                         <i class="fas" :class="createModal.loading ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
                         <span x-text="createModal.loading ? i18n.creating : i18n.createInvoice"></span>
                     </button>
@@ -709,11 +729,13 @@
             </form>
         </div>
     </div>
+    @endif
 
     <!-- 8. Production-Grade Natural Modal: Receive Payment -->
-    <div x-show="payModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+    @if($canCollectPayment)
+    <div x-show="payModal.open"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -767,7 +789,7 @@
                     </div>
 
                     <!-- Payment Amount & Discount Grid -->
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                         <div class="space-y-1">
                             <label class="block text-slate-700 font-semibold text-[11px]">
                                 {{ __('Amount Paying (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span>
@@ -835,17 +857,17 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                    <button type="button" 
-                            @click="payModal.open = false" 
+                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                    <button type="button"
+                            @click="payModal.open = false"
                             :disabled="payModal.loading"
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
+                            class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
                         {{ __('Cancel') }}
                     </button>
 
-                    <button type="submit" 
+                    <button type="submit"
                             :disabled="payModal.loading || !payModal.form.amount_paying"
-                            class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-medium text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                            class="h-[36px] bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                         <i class="fas" :class="payModal.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                         <span x-text="payModal.loading ? i18n.recording : i18n.confirmPayment"></span>
                     </button>
@@ -853,11 +875,12 @@
             </form>
         </div>
     </div>
+    @endif
 
     <!-- 9. Production-Grade Natural Modal: Full Printable Invoice & POS Receipt Modal -->
-    <div x-show="viewModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+    <div x-show="viewModal.open"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -902,18 +925,18 @@
             </div>
 
             <!-- Invoice Printable Document Area -->
-            <div id="printableInvoiceArea" class="p-6 text-xs max-h-[75vh] overflow-y-auto space-y-4 bg-white">
-                
+            <div id="printableInvoiceArea" class="p-3.5 sm:p-6 text-xs max-h-[75vh] overflow-y-auto space-y-4 bg-white">
+
                 <!-- Invoice Top Branding & Meta -->
-                <div class="flex justify-between items-start border-b border-slate-200 pb-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start gap-3 border-b border-slate-200 pb-3 sm:pb-4">
                     <div>
                         <h2 class="text-base font-bold text-slate-900 tracking-tight" x-text="viewModal.invoice?.company_name"></h2>
                         <p class="text-[11px] text-slate-500" x-text="viewModal.invoice?.company_address || i18n.ispFallback"></p>
                         <p class="text-[11px] text-slate-500" x-text="i18n.hotlineLabel.replace(':phone', viewModal.invoice?.company_phone || '--')"></p>
                     </div>
-                    <div class="text-right space-y-0.5">
+                    <div class="sm:text-right space-y-0.5">
                         <span class="inline-block px-2.5 py-0.5 rounded text-[10.5px] font-bold uppercase tracking-wider mb-1 border"
-                              :class="viewModal.invoice?.status_badge?.class" 
+                              :class="viewModal.invoice?.status_badge?.class"
                               x-text="viewModal.invoice?.status_badge?.label">
                         </span>
                         <p class="font-mono text-xs font-bold text-slate-900" x-text="i18n.invLabel.replace(':invoice', viewModal.invoice?.invoice_no || '')"></p>
@@ -923,7 +946,7 @@
                 </div>
 
                 <!-- Billed To Grid -->
-                <div class="grid grid-cols-2 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200/80">
                     <div class="space-y-0.5">
                         <span class="text-[9.5px] uppercase font-bold text-slate-400 block tracking-wider">{{ __('Billed To (Subscriber)') }}</span>
                         <p class="text-xs font-bold text-slate-900" x-text="viewModal.invoice?.customer_name"></p>
@@ -931,7 +954,7 @@
                         <p class="font-mono text-[11px] text-slate-600" x-text="i18n.mobileLabel.replace(':phone', viewModal.invoice?.customer_phone || '--')"></p>
                     </div>
 
-                    <div class="space-y-0.5 text-right">
+                    <div class="space-y-0.5 sm:text-right">
                         <span class="text-[9.5px] uppercase font-bold text-slate-400 block tracking-wider">{{ __('Service Scope & Area') }}</span>
                         <p class="text-xs font-semibold text-slate-800" x-text="viewModal.invoice?.reseller_name"></p>
                         <p class="text-[11px] text-slate-600" x-text="i18n.zoneLabel.replace(':zone', viewModal.invoice?.customer_zone || '--')"></p>
@@ -940,7 +963,7 @@
                 </div>
 
                 <!-- Invoice Line Items Table -->
-                <div class="border border-slate-200 rounded-lg overflow-hidden">
+                <div class="border border-slate-200 rounded-lg overflow-x-auto">
                     <table class="w-full text-left border-collapse text-xs">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-700">
                             <tr>
@@ -1009,21 +1032,19 @@
             </div>
 
             <!-- Modal Footer (No Print) -->
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between no-print">
-                <button type="button" 
-                        @click="viewModal.open = false" 
-                        class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 no-print">
+                <button type="button"
+                        @click="viewModal.open = false"
+                        class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
                     {{ __('Close') }}
                 </button>
 
-                <div class="flex items-center gap-2">
-                    <button type="button" 
-                            @click="window.print()" 
-                            class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
-                        <i class="fas fa-print text-[11px]"></i>
-                        <span>{{ __('Print Bill') }}</span>
-                    </button>
-                </div>
+                <button type="button"
+                        @click="window.print()"
+                        class="h-[36px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
+                    <i class="fas fa-print text-[11px]"></i>
+                    <span>{{ __('Print Bill') }}</span>
+                </button>
             </div>
         </div>
     </div>
