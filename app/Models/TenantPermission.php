@@ -126,8 +126,10 @@ class TenantPermission extends Model
         static::ensureDefaultPermissionsForTenant($tenantId);
 
         $now = now();
+        $catalogKeys = [];
         foreach (TenantRole::getPermissionCatalog() as $groupName => $group) {
             foreach ($group['permissions'] as $key => $description) {
+                $catalogKeys[] = $key;
                 $module = strtolower(strstr($key, '.', true) ?: $key);
                 static::where('tenant_id', $tenantId)
                     ->where('name', $key)
@@ -139,6 +141,13 @@ class TenantPermission extends Model
                         'updated_at' => $now,
                     ]);
             }
+        }
+
+        if (!empty($catalogKeys)) {
+            static::where('tenant_id', $tenantId)
+                ->where('is_system', true)
+                ->whereNotIn('name', $catalogKeys)
+                ->delete();
         }
     }
 }

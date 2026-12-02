@@ -1,60 +1,60 @@
 <?php
 
-use App\Http\Controllers\Tenant\Auth\TenantAuthController;
-use App\Http\Controllers\Tenant\TenantBillingController;
-use App\Http\Controllers\Tenant\TenantDashboardController;
-use App\Http\Controllers\Tenant\TenantTicketController;
-use App\Http\Controllers\Tenant\Upstream\TenantUpstreamController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\Tenant\Network\MikrotikController;
-use App\Http\Controllers\Tenant\Network\NasController;
-use App\Http\Controllers\Tenant\Network\InternetPackageController;
-use App\Http\Controllers\Tenant\Network\OltController;
-use App\Http\Controllers\Tenant\Network\OnuController;
-use App\Http\Controllers\Tenant\Network\IpPoolController;
-use App\Http\Controllers\Tenant\Network\VlanController;
-use App\Http\Controllers\Tenant\Network\NetworkMapController;
-use App\Http\Controllers\Tenant\Reseller\ResellerDirectoryController;
-use App\Http\Controllers\Tenant\Reseller\ResellerSubscriptionController;
-use App\Http\Controllers\Tenant\Reseller\ResellerInvoiceController;
-use App\Http\Controllers\Tenant\Reseller\ResellerWalletController;
-use App\Http\Controllers\Tenant\Reseller\ResellerLedgerController;
-use App\Http\Controllers\Tenant\Reseller\ResellerRechargeController;
-use App\Http\Controllers\Tenant\Reseller\ResellerBandwidthController;
-use App\Http\Controllers\Tenant\Reseller\ResellerBandwidthPlanController;
-use App\Http\Controllers\Tenant\Staff\TenantStaffController;
+use App\Http\Controllers\Tenant\Auth\TenantAuthController;
 use App\Http\Controllers\Tenant\Collector\TenantCollectorDashboardController;
 use App\Http\Controllers\Tenant\Collector\TenantCollectorPaymentController;
+use App\Http\Controllers\Tenant\Customer\TenantCoverageZoneController;
 use App\Http\Controllers\Tenant\Customer\TenantCustomerController;
 use App\Http\Controllers\Tenant\Customer\TenantCustomerPaymentController;
-use App\Http\Controllers\Tenant\Customer\TenantCoverageZoneController;
+use App\Http\Controllers\Tenant\Finance\TenantCashHandoverController;
+use App\Http\Controllers\Tenant\Finance\TenantCollectorCollectionReportController;
 use App\Http\Controllers\Tenant\Finance\TenantCustomerInvoiceController;
 use App\Http\Controllers\Tenant\Finance\TenantCustomerPaymentReceiptController;
-use App\Http\Controllers\Tenant\Finance\TenantCollectorCollectionReportController;
-use App\Http\Controllers\Tenant\Finance\TenantCashHandoverController;
-use App\Http\Controllers\Tenant\Finance\TenantWholesaleBillingController;
-use App\Http\Controllers\Tenant\Finance\TenantGatewayTransactionController;
 use App\Http\Controllers\Tenant\Finance\TenantExpenseAccountController;
 use App\Http\Controllers\Tenant\Finance\TenantFinancialLedgerController;
-use App\Http\Controllers\Tenant\Report\TenantRevenueReportController;
-use App\Http\Controllers\Tenant\Report\TenantCollectionReportController;
-use App\Http\Controllers\Tenant\Report\TenantMrtgReportController;
-use App\Http\Controllers\Tenant\Report\TenantBtrcReportController;
-use App\Http\Controllers\Tenant\Report\TenantInventoryReportController;
+use App\Http\Controllers\Tenant\Finance\TenantGatewayTransactionController;
+use App\Http\Controllers\Tenant\Finance\TenantWholesaleBillingController;
 use App\Http\Controllers\Tenant\Helpdesk\TenantFieldJobController;
 use App\Http\Controllers\Tenant\Helpdesk\TenantInstallationTaskController;
 use App\Http\Controllers\Tenant\Helpdesk\TenantResellerEscalationController;
 use App\Http\Controllers\Tenant\Helpdesk\TenantSlaAnalyticsController;
-use App\Http\Controllers\Tenant\Settings\TenantProfileController;
-use App\Http\Controllers\Tenant\Settings\TenantSmsGatewayController;
-use App\Http\Controllers\Tenant\Settings\TenantAutomationController;
-use App\Http\Controllers\Tenant\Settings\TenantRbacController;
-use App\Http\Controllers\Tenant\Settings\TenantBackupController;
+use App\Http\Controllers\Tenant\Network\InternetPackageController;
+use App\Http\Controllers\Tenant\Network\IpPoolController;
+use App\Http\Controllers\Tenant\Network\MikrotikController;
+use App\Http\Controllers\Tenant\Network\NasController;
+use App\Http\Controllers\Tenant\Network\NetworkMapController;
+use App\Http\Controllers\Tenant\Network\OltController;
+use App\Http\Controllers\Tenant\Network\OnuController;
+use App\Http\Controllers\Tenant\Network\SimpleQueueController;
+use App\Http\Controllers\Tenant\Network\VlanController;
+use App\Http\Controllers\Tenant\Report\TenantBtrcReportController;
+use App\Http\Controllers\Tenant\Report\TenantCollectionReportController;
+use App\Http\Controllers\Tenant\Report\TenantInventoryReportController;
+use App\Http\Controllers\Tenant\Report\TenantMrtgReportController;
+use App\Http\Controllers\Tenant\Report\TenantRevenueReportController;
+use App\Http\Controllers\Tenant\Reseller\ResellerBandwidthController;
+use App\Http\Controllers\Tenant\Reseller\ResellerBandwidthPlanController;
+use App\Http\Controllers\Tenant\Reseller\ResellerDirectoryController;
+use App\Http\Controllers\Tenant\Reseller\ResellerInvoiceController;
+use App\Http\Controllers\Tenant\Reseller\ResellerLedgerController;
+use App\Http\Controllers\Tenant\Reseller\ResellerRechargeController;
+use App\Http\Controllers\Tenant\Reseller\ResellerSubscriptionController;
+use App\Http\Controllers\Tenant\Reseller\ResellerWalletController;
 use App\Http\Controllers\Tenant\Settings\TenantAuditLogController;
+use App\Http\Controllers\Tenant\Settings\TenantAutomationController;
+use App\Http\Controllers\Tenant\Settings\TenantBackupController;
 use App\Http\Controllers\Tenant\Settings\TenantPaymentGatewayController;
+use App\Http\Controllers\Tenant\Settings\TenantProfileController;
+use App\Http\Controllers\Tenant\Settings\TenantRbacController;
+use App\Http\Controllers\Tenant\Settings\TenantSmsGatewayController;
+use App\Http\Controllers\Tenant\Settings\TenantUserController;
+use App\Http\Controllers\Tenant\Staff\TenantStaffController;
+use App\Http\Controllers\Tenant\TenantBillingController;
+use App\Http\Controllers\Tenant\TenantDashboardController;
+use App\Http\Controllers\Tenant\TenantTicketController;
+use App\Http\Controllers\Tenant\Upstream\TenantUpstreamController;
 use App\Http\Middleware\EnsureTenantUser;
-use App\Http\Middleware\EnsureResellerAdmin;
-use App\Http\Middleware\EnsureResellerUser;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -68,7 +68,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['web'])->group(function () {
 
     // Friendly alias for the ISP tenant portal entry point.
-    Route::get('/tenant', fn() => redirect('/admin'))->name('tenant.alias');
+    Route::get('/tenant', fn () => redirect('/admin'))->name('tenant.alias');
 
     // 1. Guest Authentication Routes
     Route::middleware('guest')->group(function () {
@@ -85,9 +85,9 @@ Route::middleware(['web'])->group(function () {
         // Logout
         Route::post('/admin/logout', [TenantAuthController::class, 'logout'])->name('tenant.logout');
 
-        // Landing Dashboard (https://somitysoft.com/admin/dashboard)
+        // Dashboard
         Route::get('/admin/dashboard', [TenantDashboardController::class, 'index'])->name('tenant.dashboard');
-        Route::get('/admin', fn() => redirect()->route('tenant.dashboard'))->name('tenant.dashboard.base');
+        Route::get('/admin', fn () => redirect()->route('tenant.dashboard'))->name('tenant.dashboard.base');
 
         // Live Header Notifications
         Route::get('/admin/notifications', [NotificationController::class, 'unreadList'])->name('tenant.notifications.unread');
@@ -105,113 +105,113 @@ Route::middleware(['web'])->group(function () {
         Route::prefix('admin/network')->name('tenant.network.')->group(function () {
             // MikroTik Routers Fleet Management
             Route::get('/mikrotik', [MikrotikController::class, 'index'])->middleware('permission:network.routers')->name('mikrotik');
-            Route::get('/mikrotik/create', [MikrotikController::class, 'create'])->middleware('permission:network.routers')->middleware('permission:network.configure,network.create')->name('mikrotik.create');
-            Route::post('/mikrotik', [MikrotikController::class, 'store'])->middleware('permission:network.routers')->middleware('permission:network.configure,network.create')->name('mikrotik.store');
+            Route::get('/mikrotik/create', [MikrotikController::class, 'create'])->middleware('permission:network.routers')->middleware('permission:network.routers_create,network.create')->name('mikrotik.create');
+            Route::post('/mikrotik', [MikrotikController::class, 'store'])->middleware('permission:network.routers')->middleware('permission:network.routers_create,network.create')->name('mikrotik.store');
             Route::post('/mikrotik/test-connection', [MikrotikController::class, 'testConnection'])->middleware(['permission:network.routers', 'throttle:10,1'])->name('mikrotik.test');
             Route::get('/mikrotik/{router}', [MikrotikController::class, 'show'])->middleware('permission:network.routers')->name('mikrotik.show');
-            Route::get('/mikrotik/{router}/edit', [MikrotikController::class, 'edit'])->middleware('permission:network.routers')->middleware('permission:network.configure,network.edit')->name('mikrotik.edit');
-            Route::put('/mikrotik/{router}', [MikrotikController::class, 'update'])->middleware('permission:network.routers')->middleware('permission:network.configure,network.edit')->name('mikrotik.update');
-            Route::delete('/mikrotik/{router}', [MikrotikController::class, 'destroy'])->middleware('permission:network.routers')->middleware('permission:network.delete')->name('mikrotik.destroy');
-            Route::post('/mikrotik/{router}/sync', [MikrotikController::class, 'sync'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:20,1,mikrotik_sync'])->name('mikrotik.sync');
+            Route::get('/mikrotik/{router}/edit', [MikrotikController::class, 'edit'])->middleware('permission:network.routers')->middleware('permission:network.routers_edit,network.edit')->name('mikrotik.edit');
+            Route::put('/mikrotik/{router}', [MikrotikController::class, 'update'])->middleware('permission:network.routers')->middleware('permission:network.routers_edit,network.edit')->name('mikrotik.update');
+            Route::delete('/mikrotik/{router}', [MikrotikController::class, 'destroy'])->middleware('permission:network.routers')->middleware('permission:network.routers_delete,network.delete')->name('mikrotik.destroy');
+            Route::post('/mikrotik/{router}/sync', [MikrotikController::class, 'sync'])->middleware(['permission:network.routers', 'permission:network.routers_configure,network.configure', 'throttle:20,1,mikrotik_sync'])->name('mikrotik.sync');
             Route::get('/mikrotik/{router}/interfaces', [MikrotikController::class, 'interfaces'])->middleware('permission:network.routers')->name('mikrotik.interfaces');
             Route::get('/mikrotik/{router}/sessions', [MikrotikController::class, 'sessions'])->middleware('permission:network.routers')->name('mikrotik.sessions');
-            Route::post('/mikrotik/{router}/reboot', [MikrotikController::class, 'reboot'])->middleware(['permission:network.routers', 'permission:network.reboot', 'throttle:3,1,mikrotik_reboot'])->name('mikrotik.reboot');
-            Route::post('/mikrotik/{router}/shutdown', [MikrotikController::class, 'shutdown'])->middleware(['permission:network.routers', 'permission:network.reboot', 'throttle:3,1,mikrotik_shutdown'])->name('mikrotik.shutdown');
-            Route::patch('/mikrotik/{router}/toggle-status', [MikrotikController::class, 'toggleStatus'])->middleware('permission:network.routers')->middleware('permission:network.configure,network.edit')->name('mikrotik.toggle-status');
+            Route::post('/mikrotik/{router}/reboot', [MikrotikController::class, 'reboot'])->middleware(['permission:network.routers', 'permission:network.routers_reboot,network.reboot', 'throttle:3,1,mikrotik_reboot'])->name('mikrotik.reboot');
+            Route::post('/mikrotik/{router}/shutdown', [MikrotikController::class, 'shutdown'])->middleware(['permission:network.routers', 'permission:network.routers_reboot,network.reboot', 'throttle:3,1,mikrotik_shutdown'])->name('mikrotik.shutdown');
+            Route::patch('/mikrotik/{router}/toggle-status', [MikrotikController::class, 'toggleStatus'])->middleware('permission:network.routers')->middleware('permission:network.routers_edit,network.edit')->name('mikrotik.toggle-status');
             Route::get('/mikrotik/{router}/traffic-stream', [MikrotikController::class, 'trafficStream'])->middleware(['permission:network.routers', 'throttle:20,1'])->name('mikrotik.traffic-stream');
             Route::get('/mikrotik/{router}/telemetry', [MikrotikController::class, 'telemetry'])->middleware('permission:network.routers')->name('mikrotik.telemetry');
             Route::get('/mikrotik/{router}/overview', [MikrotikController::class, 'overviewSnapshot'])->middleware('permission:network.routers')->name('mikrotik.overview');
-            Route::post('/mikrotik/{router}/backup', [MikrotikController::class, 'backup'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:5,1,mikrotik_backup'])->name('mikrotik.backup');
-            Route::get('/mikrotik/{router}/export-config', [MikrotikController::class, 'exportConfig'])->middleware(['permission:network.routers', 'permission:network.configure', 'throttle:10,1,mikrotik_export'])->name('mikrotik.export-config');
+            Route::post('/mikrotik/{router}/backup', [MikrotikController::class, 'backup'])->middleware(['permission:network.routers', 'permission:network.routers_export,network.routers_configure,network.configure', 'throttle:5,1,mikrotik_backup'])->name('mikrotik.backup');
+            Route::get('/mikrotik/{router}/export-config', [MikrotikController::class, 'exportConfig'])->middleware(['permission:network.routers_export,network.routers', 'permission:network.routers_export,network.routers_export,network.routers_configure,network.configure', 'throttle:10,1,mikrotik_export'])->name('mikrotik.export-config');
 
             // NAS & FreeRADIUS Management
             Route::get('/nas', [NasController::class, 'index'])->middleware('permission:network.radius')->name('nas');
-            Route::get('/nas/create', [NasController::class, 'create'])->middleware('permission:network.radius')->middleware('permission:network.configure,network.create')->name('nas.create');
-            Route::post('/nas', [NasController::class, 'store'])->middleware('permission:network.radius')->middleware('permission:network.configure,network.create')->name('nas.store');
+            Route::get('/nas/create', [NasController::class, 'create'])->middleware('permission:network.radius')->middleware('permission:network.radius_create,network.create')->name('nas.create');
+            Route::post('/nas', [NasController::class, 'store'])->middleware('permission:network.radius')->middleware('permission:network.radius_create,network.create')->name('nas.store');
             Route::get('/nas/freeradius-config', [NasController::class, 'downloadClientsConf'])->middleware('permission:network.radius')->middleware(['permission:network.radius_export', 'throttle:6,1'])->name('nas.config');
             Route::get('/nas/{nas}', [NasController::class, 'show'])->whereNumber('nas')->middleware('permission:network.radius')->name('nas.show');
-            Route::get('/nas/{nas}/edit', [NasController::class, 'edit'])->middleware('permission:network.radius')->middleware('permission:network.configure,network.edit')->name('nas.edit');
-            Route::put('/nas/{nas}', [NasController::class, 'update'])->middleware('permission:network.radius')->middleware('permission:network.configure,network.edit')->name('nas.update');
-            Route::delete('/nas/{nas}', [NasController::class, 'destroy'])->middleware('permission:network.radius')->middleware('permission:network.delete')->name('nas.destroy');
-            Route::patch('/nas/{nas}/toggle-status', [NasController::class, 'toggleStatus'])->middleware('permission:network.radius')->middleware('permission:network.configure,network.edit')->name('nas.toggle-status');
+            Route::get('/nas/{nas}/edit', [NasController::class, 'edit'])->middleware('permission:network.radius')->middleware('permission:network.radius_edit,network.edit')->name('nas.edit');
+            Route::put('/nas/{nas}', [NasController::class, 'update'])->middleware('permission:network.radius')->middleware('permission:network.radius_edit,network.edit')->name('nas.update');
+            Route::delete('/nas/{nas}', [NasController::class, 'destroy'])->middleware('permission:network.radius')->middleware('permission:network.radius_delete,network.delete')->name('nas.destroy');
+            Route::patch('/nas/{nas}/toggle-status', [NasController::class, 'toggleStatus'])->middleware('permission:network.radius')->middleware('permission:network.radius_edit,network.edit')->name('nas.toggle-status');
             Route::post('/nas/{nas}/test-coa', [NasController::class, 'testCoA'])->middleware('permission:network.radius')->middleware(['permission:network.radius_diagnose', 'throttle:6,1'])->name('nas.test-coa');
 
             // Bandwidth & Internet Packages Management
             Route::get('/packages', [InternetPackageController::class, 'index'])->middleware('permission:network.packages')->name('packages');
             Route::get('/packages/export', [InternetPackageController::class, 'exportCsv'])->middleware('permission:network.packages')->name('packages.export');
             Route::get('/packages/print', [InternetPackageController::class, 'printReport'])->middleware('permission:network.packages')->name('packages.print');
-            Route::get('/packages/create', [InternetPackageController::class, 'create'])->middleware('permission:network.packages')->middleware('permission:network.configure,network.create')->name('packages.create');
-            Route::post('/packages', [InternetPackageController::class, 'store'])->middleware('permission:network.packages')->middleware('permission:network.configure,network.create')->name('packages.store');
-            Route::post('/packages/import-mikrotik', [InternetPackageController::class, 'importFromMikrotik'])->middleware('permission:network.packages')->middleware('permission:network.configure,network.create')->name('packages.import-mikrotik');
+            Route::get('/packages/create', [InternetPackageController::class, 'create'])->middleware('permission:network.packages')->middleware('permission:network.packages_create,network.create')->name('packages.create');
+            Route::post('/packages', [InternetPackageController::class, 'store'])->middleware('permission:network.packages')->middleware('permission:network.packages_create,network.create')->name('packages.store');
+            Route::post('/packages/import-mikrotik', [InternetPackageController::class, 'importFromMikrotik'])->middleware('permission:network.packages')->middleware('permission:network.packages_create,network.create')->name('packages.import-mikrotik');
             Route::get('/packages/router-pools/{routerId}', [InternetPackageController::class, 'getRouterIpPools'])->middleware('permission:network.packages')->name('packages.router-pools');
             Route::get('/packages/{id}', [InternetPackageController::class, 'show'])->whereNumber('id')->middleware('permission:network.packages')->name('packages.show');
-            Route::get('/packages/{package}/edit', [InternetPackageController::class, 'edit'])->middleware('permission:network.packages')->middleware('permission:network.configure,network.edit')->name('packages.edit');
-            Route::put('/packages/{package}', [InternetPackageController::class, 'update'])->middleware('permission:network.packages')->middleware('permission:network.configure,network.edit')->name('packages.update');
-            Route::delete('/packages/{package}', [InternetPackageController::class, 'destroy'])->middleware('permission:network.packages')->middleware('permission:network.delete')->name('packages.destroy');
-            Route::patch('/packages/{package}/toggle-status', [InternetPackageController::class, 'toggleStatus'])->middleware('permission:network.packages')->middleware('permission:network.configure,network.edit')->name('packages.toggle-status');
-            Route::post('/packages/{package}/sync', [InternetPackageController::class, 'syncMikrotik'])->middleware('permission:network.packages')->middleware('permission:network.configure')->name('packages.sync');
+            Route::get('/packages/{package}/edit', [InternetPackageController::class, 'edit'])->middleware('permission:network.packages')->middleware('permission:network.packages_edit,network.edit')->name('packages.edit');
+            Route::put('/packages/{package}', [InternetPackageController::class, 'update'])->middleware('permission:network.packages')->middleware('permission:network.packages_edit,network.edit')->name('packages.update');
+            Route::delete('/packages/{package}', [InternetPackageController::class, 'destroy'])->middleware('permission:network.packages')->middleware('permission:network.packages_delete,network.delete')->name('packages.destroy');
+            Route::patch('/packages/{package}/toggle-status', [InternetPackageController::class, 'toggleStatus'])->middleware('permission:network.packages')->middleware('permission:network.packages_edit,network.edit')->name('packages.toggle-status');
+            Route::post('/packages/{package}/sync', [InternetPackageController::class, 'syncMikrotik'])->middleware('permission:network.packages')->middleware('permission:network.packages_configure,network.configure')->name('packages.sync');
 
             // OLT & Optical Network Infrastructure
             Route::get('/olt', [OltController::class, 'index'])->middleware('permission:network.olts_onus')->name('olt');
-            Route::get('/olt/create', [OltController::class, 'create'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure,network.create')->name('olt.create');
-            Route::post('/olt', [OltController::class, 'store'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure,network.create')->name('olt.store');
+            Route::get('/olt/create', [OltController::class, 'create'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_create,network.create')->name('olt.create');
+            Route::post('/olt', [OltController::class, 'store'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_create,network.create')->name('olt.store');
             Route::post('/olt/test-connection', [OltController::class, 'testConnection'])->middleware('permission:network.olts_onus')->name('olt.test');
             Route::get('/olt/{olt}', [OltController::class, 'show'])->middleware('permission:network.olts_onus')->name('olt.show');
-            Route::get('/olt/{olt}/edit', [OltController::class, 'edit'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure,network.edit')->name('olt.edit');
-            Route::put('/olt/{olt}', [OltController::class, 'update'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure,network.edit')->name('olt.update');
-            Route::delete('/olt/{olt}', [OltController::class, 'destroy'])->middleware('permission:network.olts_onus')->middleware('permission:network.delete')->name('olt.destroy');
-            Route::post('/olt/{olt}/sync', [OltController::class, 'sync'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure')->name('olt.sync');
-            Route::post('/olt/{olt}/reboot-onu', [OltController::class, 'rebootOnu'])->middleware('permission:network.olts_onus')->middleware('permission:network.reboot')->name('olt.reboot-onu');
+            Route::get('/olt/{olt}/edit', [OltController::class, 'edit'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_edit,network.edit')->name('olt.edit');
+            Route::put('/olt/{olt}', [OltController::class, 'update'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_edit,network.edit')->name('olt.update');
+            Route::delete('/olt/{olt}', [OltController::class, 'destroy'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_delete,network.delete')->name('olt.destroy');
+            Route::post('/olt/{olt}/sync', [OltController::class, 'sync'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_configure,network.configure')->name('olt.sync');
+            Route::post('/olt/{olt}/reboot-onu', [OltController::class, 'rebootOnu'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_reboot,network.reboot')->name('olt.reboot-onu');
             Route::get('/olt/{olt}/autofind', [OltController::class, 'autofind'])->middleware('permission:network.olts_onus')->name('olt.autofind');
             Route::get('/olt/{olt}/telemetry', [OltController::class, 'telemetry'])->middleware('permission:network.olts_onus')->name('olt.telemetry');
             Route::get('/olt/{olt}/port-stats', [OltController::class, 'portStats'])->middleware('permission:network.olts_onus')->name('olt.port-stats');
-            Route::post('/olt/{olt}/port-stats/reset', [OltController::class, 'resetPortStats'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure')->name('olt.port-stats.reset');
+            Route::post('/olt/{olt}/port-stats/reset', [OltController::class, 'resetPortStats'])->middleware('permission:network.olts_onus')->middleware('permission:network.olt_configure,network.configure')->name('olt.port-stats.reset');
             Route::get('/onu', [OnuController::class, 'index'])->middleware('permission:network.olts_onus')->name('onu');
-            Route::get('/onu/operations/{operation}', [OnuController::class, 'operationStatus'])->middleware('permission:network.olts_onus')->name('onu.operation-status');
-            Route::post('/onu/sync-all', [OnuController::class, 'syncAll'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure')->name('onu.sync-all');
-            Route::post('/onu/auto-link', [OnuController::class, 'autoLink'])->middleware('permission:network.olts_onus')->middleware('permission:network.configure')->name('onu.auto-link');
-            Route::delete('/onu/bulk-delete-offline', [OnuController::class, 'bulkDeleteOffline'])->middleware('permission:network.olts_onus')->middleware('permission:network.delete')->name('onu.bulk-delete-offline');
-            Route::get('/onu/{onu}', [OnuController::class, 'show'])->middleware('permission:network.olts_onus')->name('onu.show');
-            Route::put('/onu/{onu}', [OnuController::class, 'update'])->middleware(['permission:network.olts_onus', 'permission:network.configure,network.edit', 'throttle:20,1'])->name('onu.update');
-            Route::post('/onu/{onu}/reboot', [OnuController::class, 'reboot'])->middleware(['permission:network.olts_onus', 'permission:network.reboot', 'throttle:6,1'])->name('onu.reboot');
-            Route::post('/onu/{onu}/factory-reset', [OnuController::class, 'factoryReset'])->middleware(['permission:network.olts_onus', 'permission:network.configure', 'throttle:3,1'])->name('onu.factory-reset');
-            Route::get('/onu/{onu}/optical', [OnuController::class, 'optical'])->middleware(['permission:network.olts_onus', 'throttle:20,1'])->name('onu.optical');
+            Route::get('/onu/operations/{operation}', [OnuController::class, 'operationStatus'])->middleware('permission:network.onu_view,network.olts_onus')->name('onu.operation-status');
+            Route::post('/onu/sync-all', [OnuController::class, 'syncAll'])->middleware('permission:network.onu_view,network.olts_onus')->middleware('permission:network.onu_configure,network.configure')->name('onu.sync-all');
+            Route::post('/onu/auto-link', [OnuController::class, 'autoLink'])->middleware('permission:network.onu_view,network.olts_onus')->middleware('permission:network.onu_configure,network.configure')->name('onu.auto-link');
+            Route::delete('/onu/bulk-delete-offline', [OnuController::class, 'bulkDeleteOffline'])->middleware('permission:network.onu_view,network.olts_onus')->middleware('permission:network.onu_delete,network.delete')->name('onu.bulk-delete-offline');
+            Route::get('/onu/{onu}', [OnuController::class, 'show'])->middleware('permission:network.onu_view,network.olts_onus')->name('onu.show');
+            Route::put('/onu/{onu}', [OnuController::class, 'update'])->middleware(['permission:network.onu_view,network.olts_onus', 'permission:network.onu_edit,network.edit', 'throttle:20,1'])->name('onu.update');
+            Route::post('/onu/{onu}/reboot', [OnuController::class, 'reboot'])->middleware(['permission:network.onu_view,network.olts_onus', 'permission:network.onu_reboot,network.reboot', 'throttle:6,1'])->name('onu.reboot');
+            Route::post('/onu/{onu}/factory-reset', [OnuController::class, 'factoryReset'])->middleware(['permission:network.onu_view,network.olts_onus', 'permission:network.onu_configure,network.configure', 'throttle:3,1'])->name('onu.factory-reset');
+            Route::get('/onu/{onu}/optical', [OnuController::class, 'optical'])->middleware(['permission:network.onu_view,network.olts_onus', 'throttle:20,1'])->name('onu.optical');
 
             // IP Pools
             Route::get('/ip-pools', [IpPoolController::class, 'index'])->middleware('permission:network.ip_pools')->name('ip-pools');
-            Route::get('/ip-pools/create', [IpPoolController::class, 'create'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure,network.create')->name('ip-pools.create');
-            Route::post('/ip-pools', [IpPoolController::class, 'store'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure,network.create')->name('ip-pools.store');
-            Route::post('/ip-pools/import-mikrotik', [IpPoolController::class, 'importFromMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure,network.create')->name('ip-pools.import-mikrotik');
+            Route::get('/ip-pools/create', [IpPoolController::class, 'create'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_create,network.create')->name('ip-pools.create');
+            Route::post('/ip-pools', [IpPoolController::class, 'store'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_create,network.create')->name('ip-pools.store');
+            Route::post('/ip-pools/import-mikrotik', [IpPoolController::class, 'importFromMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_create,network.create')->name('ip-pools.import-mikrotik');
             Route::get('/ip-pools/{ipPool}', [IpPoolController::class, 'show'])->middleware('permission:network.ip_pools')->name('ip-pools.show');
-            Route::get('/ip-pools/{ipPool}/edit', [IpPoolController::class, 'edit'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure,network.edit')->name('ip-pools.edit');
-            Route::put('/ip-pools/{ipPool}', [IpPoolController::class, 'update'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure,network.edit')->name('ip-pools.update');
-            Route::delete('/ip-pools/{ipPool}', [IpPoolController::class, 'destroy'])->middleware('permission:network.ip_pools')->middleware('permission:network.delete')->name('ip-pools.destroy');
-            Route::patch('/ip-pools/{ipPool}/toggle-status', [IpPoolController::class, 'toggleStatus'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure,network.edit')->name('ip-pools.toggle-status');
-            Route::post('/ip-pools/{ipPool}/sync', [IpPoolController::class, 'syncMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.configure')->name('ip-pools.sync');
+            Route::get('/ip-pools/{ipPool}/edit', [IpPoolController::class, 'edit'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_edit,network.edit')->name('ip-pools.edit');
+            Route::put('/ip-pools/{ipPool}', [IpPoolController::class, 'update'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_edit,network.edit')->name('ip-pools.update');
+            Route::delete('/ip-pools/{ipPool}', [IpPoolController::class, 'destroy'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_delete,network.delete')->name('ip-pools.destroy');
+            Route::patch('/ip-pools/{ipPool}/toggle-status', [IpPoolController::class, 'toggleStatus'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_edit,network.edit')->name('ip-pools.toggle-status');
+            Route::post('/ip-pools/{ipPool}/sync', [IpPoolController::class, 'syncMikrotik'])->middleware('permission:network.ip_pools')->middleware('permission:network.ip_pools_configure,network.configure')->name('ip-pools.sync');
 
             // Simple Queues
-            Route::get('/queues',                        [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'index'])            ->middleware('permission:network.queues')->name('queues');
-            Route::post('/queues',                       [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'store'])            ->middleware('permission:network.queues')->middleware('permission:network.configure,network.create')->name('queues.store');
-            Route::put('/queues/{simpleQueue}',          [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'update'])           ->middleware('permission:network.queues')->middleware('permission:network.configure,network.edit')->name('queues.update');
-            Route::delete('/queues/{simpleQueue}',       [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'destroy'])          ->middleware('permission:network.queues')->middleware('permission:network.delete')->name('queues.destroy');
-            Route::post('/queues/{simpleQueue}/sync',    [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'sync'])             ->middleware('permission:network.queues')->middleware('permission:network.configure')->name('queues.sync');
-            Route::patch('/queues/{simpleQueue}/toggle', [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'toggleStatus'])     ->middleware('permission:network.queues')->middleware('permission:network.configure,network.edit')->name('queues.toggle');
-            Route::post('/queues/import-mikrotik',       [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'importFromMikrotik'])->middleware('permission:network.queues')->middleware('permission:network.configure,network.create')->name('queues.import-mikrotik');
-            Route::post('/queues/sync-all',              [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'syncAll'])             ->middleware('permission:network.queues')->middleware('permission:network.configure')->name('queues.sync-all');
-            Route::get('/queues/queue-types/{router}',   [\App\Http\Controllers\Tenant\Network\SimpleQueueController::class, 'queueTypes'])->middleware('permission:network.queues')->name('queues.queue-types');
+            Route::get('/queues', [SimpleQueueController::class, 'index'])->middleware('permission:network.queues')->name('queues');
+            Route::post('/queues', [SimpleQueueController::class, 'store'])->middleware('permission:network.queues')->middleware('permission:network.queues_create,network.create')->name('queues.store');
+            Route::put('/queues/{simpleQueue}', [SimpleQueueController::class, 'update'])->middleware('permission:network.queues')->middleware('permission:network.queues_edit,network.edit')->name('queues.update');
+            Route::delete('/queues/{simpleQueue}', [SimpleQueueController::class, 'destroy'])->middleware('permission:network.queues')->middleware('permission:network.queues_delete,network.delete')->name('queues.destroy');
+            Route::post('/queues/{simpleQueue}/sync', [SimpleQueueController::class, 'sync'])->middleware('permission:network.queues')->middleware('permission:network.queues_configure,network.configure')->name('queues.sync');
+            Route::patch('/queues/{simpleQueue}/toggle', [SimpleQueueController::class, 'toggleStatus'])->middleware('permission:network.queues')->middleware('permission:network.queues_edit,network.edit')->name('queues.toggle');
+            Route::post('/queues/import-mikrotik', [SimpleQueueController::class, 'importFromMikrotik'])->middleware('permission:network.queues')->middleware('permission:network.queues_create,network.create')->name('queues.import-mikrotik');
+            Route::post('/queues/sync-all', [SimpleQueueController::class, 'syncAll'])->middleware('permission:network.queues')->middleware('permission:network.queues_configure,network.configure')->name('queues.sync-all');
+            Route::get('/queues/queue-types/{router}', [SimpleQueueController::class, 'queueTypes'])->middleware('permission:network.queues')->name('queues.queue-types');
 
             // VLANs & Network Map
             Route::get('/vlans', [VlanController::class, 'index'])->middleware('permission:network.vlans')->name('vlans');
-            Route::get('/vlans/create', [VlanController::class, 'create'])->middleware('permission:network.vlans')->middleware('permission:network.configure,network.create')->name('vlans.create');
-            Route::post('/vlans', [VlanController::class, 'store'])->middleware('permission:network.vlans')->middleware('permission:network.configure,network.create')->name('vlans.store');
-            Route::post('/vlans/import-mikrotik', [VlanController::class, 'importFromMikrotik'])->middleware('permission:network.vlans')->middleware('permission:network.configure,network.create')->name('vlans.import-mikrotik');
+            Route::get('/vlans/create', [VlanController::class, 'create'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_create,network.create')->name('vlans.create');
+            Route::post('/vlans', [VlanController::class, 'store'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_create,network.create')->name('vlans.store');
+            Route::post('/vlans/import-mikrotik', [VlanController::class, 'importFromMikrotik'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_create,network.create')->name('vlans.import-mikrotik');
             Route::get('/vlans/router-interfaces/{router}', [VlanController::class, 'getRouterInterfaces'])->middleware('permission:network.vlans')->name('vlans.router-interfaces');
-            Route::get('/vlans/{vlan}/edit', [VlanController::class, 'edit'])->middleware('permission:network.vlans')->middleware('permission:network.configure,network.edit')->name('vlans.edit');
+            Route::get('/vlans/{vlan}/edit', [VlanController::class, 'edit'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_edit,network.edit')->name('vlans.edit');
             Route::get('/vlans/{vlan}', [VlanController::class, 'show'])->middleware('permission:network.vlans')->name('vlans.show');
-            Route::put('/vlans/{vlan}', [VlanController::class, 'update'])->middleware('permission:network.vlans')->middleware('permission:network.configure,network.edit')->name('vlans.update');
-            Route::delete('/vlans/{vlan}', [VlanController::class, 'destroy'])->middleware('permission:network.vlans')->middleware('permission:network.delete')->name('vlans.destroy');
-            Route::patch('/vlans/{vlan}/toggle-status', [VlanController::class, 'toggleStatus'])->middleware('permission:network.vlans')->middleware('permission:network.configure,network.edit')->name('vlans.toggle-status');
-            Route::post('/vlans/{vlan}/sync', [VlanController::class, 'syncMikrotik'])->middleware('permission:network.vlans')->middleware('permission:network.configure')->name('vlans.sync');
+            Route::put('/vlans/{vlan}', [VlanController::class, 'update'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_edit,network.edit')->name('vlans.update');
+            Route::delete('/vlans/{vlan}', [VlanController::class, 'destroy'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_delete,network.delete')->name('vlans.destroy');
+            Route::patch('/vlans/{vlan}/toggle-status', [VlanController::class, 'toggleStatus'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_edit,network.edit')->name('vlans.toggle-status');
+            Route::post('/vlans/{vlan}/sync', [VlanController::class, 'syncMikrotik'])->middleware('permission:network.vlans')->middleware('permission:network.vlans_configure,network.configure')->name('vlans.sync');
             Route::get('/map', [NetworkMapController::class, 'index'])->middleware('permission:network.map')->name('map');
         });
 
@@ -219,25 +219,25 @@ Route::middleware(['web'])->group(function () {
         Route::prefix('admin/resellers')->name('tenant.resellers.')->group(function () {
             // 2. Subscriptions & Billing (Panel Licenses & Renewals)
             Route::get('/subscriptions', [ResellerSubscriptionController::class, 'index'])->middleware('permission:resellers.subscriptions')->name('subscriptions');
-            Route::post('/subscriptions/renew', [ResellerSubscriptionController::class, 'renew'])->middleware('permission:resellers.subscriptions,resellers.billing')->name('subscriptions.renew');
-            Route::post('/subscriptions/generate-bills', [ResellerSubscriptionController::class, 'generateMonthlyBills'])->middleware('permission:resellers.subscriptions,resellers.billing')->name('subscriptions.generate-bills');
-            Route::post('/subscriptions/update-charge', [ResellerSubscriptionController::class, 'updatePanelCharge'])->middleware('permission:resellers.subscriptions,resellers.billing')->name('subscriptions.update-charge');
-            Route::post('/subscriptions/{id}/toggle-status', [ResellerSubscriptionController::class, 'togglePanelStatus'])->whereNumber('id')->middleware('permission:resellers.subscriptions,resellers.billing')->name('subscriptions.toggle-status');
+            Route::post('/subscriptions/renew', [ResellerSubscriptionController::class, 'renew'])->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions')->name('subscriptions.renew');
+            Route::post('/subscriptions/generate-bills', [ResellerSubscriptionController::class, 'generateMonthlyBills'])->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions')->name('subscriptions.generate-bills');
+            Route::post('/subscriptions/update-charge', [ResellerSubscriptionController::class, 'updatePanelCharge'])->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions')->name('subscriptions.update-charge');
+            Route::post('/subscriptions/{id}/toggle-status', [ResellerSubscriptionController::class, 'togglePanelStatus'])->whereNumber('id')->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions')->name('subscriptions.toggle-status');
 
             // 3. Invoices & Receipts (Subscription & Bandwidth Invoices)
             Route::get('/invoices', [ResellerInvoiceController::class, 'index'])->middleware('permission:resellers.billing,billing.wholesale')->name('invoices');
-            Route::get('/invoices/export', [ResellerInvoiceController::class, 'exportCsv'])->middleware('permission:resellers.billing,billing.wholesale')->name('invoices.export');
-            Route::get('/invoices/print-report', [ResellerInvoiceController::class, 'printReport'])->middleware('permission:resellers.billing,billing.wholesale')->name('invoices.print-report');
+            Route::get('/invoices/export', [ResellerInvoiceController::class, 'exportCsv'])->middleware('permission:resellers.billing_export,resellers.billing,billing.wholesale')->name('invoices.export');
+            Route::get('/invoices/print-report', [ResellerInvoiceController::class, 'printReport'])->middleware('permission:resellers.billing_export,resellers.billing,billing.wholesale')->name('invoices.print-report');
             Route::get('/invoices/{id}', [ResellerInvoiceController::class, 'show'])->whereNumber('id')->middleware('permission:resellers.billing,billing.wholesale')->name('invoices.show');
-            Route::post('/invoices/{id}/pay', [ResellerInvoiceController::class, 'recordPayment'])->whereNumber('id')->middleware('permission:resellers.billing,billing.wholesale')->name('invoices.pay');
-            Route::post('/invoices/{id}/pay-wallet', [ResellerInvoiceController::class, 'payWithWallet'])->whereNumber('id')->middleware('permission:resellers.billing,billing.wholesale')->name('invoices.pay-wallet');
+            Route::post('/invoices/{id}/pay', [ResellerInvoiceController::class, 'recordPayment'])->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing,billing.wholesale')->name('invoices.pay');
+            Route::post('/invoices/{id}/pay-wallet', [ResellerInvoiceController::class, 'payWithWallet'])->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing,billing.wholesale')->name('invoices.pay-wallet');
             Route::get('/invoices/{id}/print', [ResellerInvoiceController::class, 'printInvoice'])->whereNumber('id')->middleware('permission:resellers.billing,billing.wholesale')->name('invoices.print');
-            Route::delete('/invoices/{id}', [ResellerInvoiceController::class, 'destroy'])->whereNumber('id')->middleware('permission:resellers.billing')->name('invoices.destroy');
+            Route::delete('/invoices/{id}', [ResellerInvoiceController::class, 'destroy'])->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing')->name('invoices.destroy');
 
             // 3b. Reseller Margin & Profit Rates
             Route::get('/margins', [ResellerDirectoryController::class, 'marginsIndex'])->middleware('permission:resellers.billing,billing.wholesale')->name('margins');
-            Route::get('/margins/export', [ResellerDirectoryController::class, 'marginsExportCsv'])->middleware('permission:resellers.billing,billing.wholesale')->name('margins.export');
-            Route::get('/margins/print', [ResellerDirectoryController::class, 'marginsPrintReport'])->middleware('permission:resellers.billing,billing.wholesale')->name('margins.print');
+            Route::get('/margins/export', [ResellerDirectoryController::class, 'marginsExportCsv'])->middleware('permission:resellers.billing_export,resellers.billing,billing.wholesale')->name('margins.export');
+            Route::get('/margins/print', [ResellerDirectoryController::class, 'marginsPrintReport'])->middleware('permission:resellers.billing_export,resellers.billing,billing.wholesale')->name('margins.print');
             Route::get('/margins/{id}', [ResellerDirectoryController::class, 'marginsShow'])->whereNumber('id')->middleware('permission:resellers.billing,billing.wholesale')->name('margins.show');
 
             // 4. Wallets & Balances (Prepaid Balances, Credit Limits & Overdrafts)
@@ -247,28 +247,28 @@ Route::middleware(['web'])->group(function () {
 
             // 5. Recharge & Adjustment Ledger (Audit Logs & Transaction Vouchers)
             Route::get('/ledger', [ResellerLedgerController::class, 'index'])->middleware('permission:resellers.ledger')->name('ledger');
-            Route::get('/ledger/export', [ResellerLedgerController::class, 'exportCsv'])->middleware('permission:resellers.ledger')->name('ledger.export');
-            Route::get('/ledger/print', [ResellerLedgerController::class, 'printReport'])->middleware('permission:resellers.ledger')->name('ledger.print');
+            Route::get('/ledger/export', [ResellerLedgerController::class, 'exportCsv'])->middleware('permission:resellers.ledger_export,resellers.ledger')->name('ledger.export');
+            Route::get('/ledger/print', [ResellerLedgerController::class, 'printReport'])->middleware('permission:resellers.ledger_export,resellers.ledger')->name('ledger.print');
             Route::get('/ledger/{id}', [ResellerLedgerController::class, 'show'])->whereNumber('id')->middleware('permission:resellers.ledger')->name('ledger.show');
 
             // 6. Recharge History & Payment Requests (Online PGW, Bank & Cash Top-ups)
             Route::get('/recharge', [ResellerRechargeController::class, 'index'])->middleware('permission:resellers.recharge')->name('recharge');
-            Route::post('/recharge', [ResellerRechargeController::class, 'store'])->middleware('permission:resellers.recharge,resellers.wallet')->name('recharge.store');
-            Route::post('/recharge/online', [ResellerRechargeController::class, 'onlineRecharge'])->middleware('permission:resellers.recharge,resellers.wallet')->name('recharge.online');
-            Route::post('/recharge/bkash/initiate', [ResellerRechargeController::class, 'initiateBkashCheckout'])->middleware('permission:resellers.recharge,resellers.wallet')->name('recharge.bkash.initiate');
-            Route::get('/recharge/bkash/callback', [ResellerRechargeController::class, 'handleBkashCallback'])->middleware('permission:resellers.recharge,resellers.wallet')->name('recharge.bkash.callback');
+            Route::post('/recharge', [ResellerRechargeController::class, 'store'])->middleware('permission:resellers.recharge_create,resellers.recharge,resellers.wallet')->name('recharge.store');
+            Route::post('/recharge/online', [ResellerRechargeController::class, 'onlineRecharge'])->middleware('permission:resellers.recharge_create,resellers.recharge,resellers.wallet')->name('recharge.online');
+            Route::post('/recharge/bkash/initiate', [ResellerRechargeController::class, 'initiateBkashCheckout'])->middleware('permission:resellers.recharge_create,resellers.recharge,resellers.wallet')->name('recharge.bkash.initiate');
+            Route::get('/recharge/bkash/callback', [ResellerRechargeController::class, 'handleBkashCallback'])->middleware('permission:resellers.recharge_create,resellers.recharge,resellers.wallet')->name('recharge.bkash.callback');
             Route::get('/recharge/export', [ResellerRechargeController::class, 'exportCsv'])->middleware('permission:resellers.recharge')->name('recharge.export');
             Route::get('/recharge/print', [ResellerRechargeController::class, 'printReport'])->middleware('permission:resellers.recharge')->name('recharge.print');
-            Route::post('/recharge/{id}/approve', [ResellerRechargeController::class, 'approve'])->whereNumber('id')->middleware('permission:resellers.recharge,resellers.wallet')->name('recharge.approve');
-            Route::post('/recharge/{id}/reject', [ResellerRechargeController::class, 'reject'])->whereNumber('id')->middleware('permission:resellers.recharge,resellers.wallet')->name('recharge.reject');
+            Route::post('/recharge/{id}/approve', [ResellerRechargeController::class, 'approve'])->whereNumber('id')->middleware('permission:resellers.recharge_approve,resellers.recharge,resellers.wallet')->name('recharge.approve');
+            Route::post('/recharge/{id}/reject', [ResellerRechargeController::class, 'reject'])->whereNumber('id')->middleware('permission:resellers.recharge_approve,resellers.recharge,resellers.wallet')->name('recharge.reject');
             Route::get('/recharge/{id}/receipt', [ResellerRechargeController::class, 'receipt'])->whereNumber('id')->middleware('permission:resellers.recharge,resellers.wallet')->name('recharge.receipt');
 
             // 7. Bandwidth Allocation & Wholesale MRTG (Committed CIR, Burstable MIR, VLAN & Router Simple Queues)
             Route::get('/bandwidth', [ResellerBandwidthController::class, 'index'])->middleware('permission:resellers.bandwidth')->name('bandwidth');
             Route::get('/bandwidth/traffic', [ResellerBandwidthController::class, 'trafficTelemetry'])->middleware('permission:resellers.bandwidth')->name('bandwidth.traffic');
             Route::post('/bandwidth/request-upgrade', [ResellerBandwidthController::class, 'requestUpgrade'])->middleware('permission:resellers.bandwidth')->name('bandwidth.request-upgrade');
-            Route::get('/bandwidth/export', [ResellerBandwidthController::class, 'exportCsv'])->middleware('permission:resellers.bandwidth')->name('bandwidth.export');
-            Route::get('/bandwidth/print', [ResellerBandwidthController::class, 'printReport'])->middleware('permission:resellers.bandwidth')->name('bandwidth.print');
+            Route::get('/bandwidth/export', [ResellerBandwidthController::class, 'exportCsv'])->middleware('permission:resellers.bandwidth_export,resellers.bandwidth')->name('bandwidth.export');
+            Route::get('/bandwidth/print', [ResellerBandwidthController::class, 'printReport'])->middleware('permission:resellers.bandwidth_export,resellers.bandwidth')->name('bandwidth.print');
             Route::get('/capacity', [ResellerBandwidthController::class, 'capacity'])->middleware('permission:resellers.capacity')->name('capacity');
             Route::post('/bandwidth', [ResellerBandwidthController::class, 'saveAllocation'])->middleware('permission:resellers.bandwidth')->name('bandwidth.save');
             Route::post('/bandwidth/{id}/sync', [ResellerBandwidthController::class, 'syncMikrotik'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth.sync');
@@ -280,11 +280,11 @@ Route::middleware(['web'])->group(function () {
             Route::get('/bandwidth/invoices/{id}/receipt', [ResellerBandwidthController::class, 'printReceipt'])->whereNumber('id')->middleware('permission:resellers.billing')->name('bandwidth.invoice.receipt');
 
             // 7b. Wholesale Bandwidth Rate Plans / Tariff Cards
-            Route::get('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'index'])->middleware('permission:resellers.bandwidth')->name('bandwidth-plans');
-            Route::post('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'store'])->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.store');
-            Route::post('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'update'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.update');
+            Route::get('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'index'])->middleware('permission:resellers.bandwidth_plans,resellers.bandwidth')->name('bandwidth-plans');
+            Route::post('/bandwidth-plans', [ResellerBandwidthPlanController::class, 'store'])->middleware('permission:resellers.bandwidth_plans_create,resellers.bandwidth')->name('bandwidth-plans.store');
+            Route::post('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'update'])->whereNumber('id')->middleware('permission:resellers.bandwidth_plans_edit,resellers.bandwidth')->name('bandwidth-plans.update');
             Route::post('/bandwidth-plans/{id}/toggle-status', [ResellerBandwidthPlanController::class, 'toggleStatus'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.toggle-status');
-            Route::delete('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'destroy'])->whereNumber('id')->middleware('permission:resellers.bandwidth')->name('bandwidth-plans.destroy');
+            Route::delete('/bandwidth-plans/{id}', [ResellerBandwidthPlanController::class, 'destroy'])->whereNumber('id')->middleware('permission:resellers.bandwidth_plans_delete,resellers.bandwidth')->name('bandwidth-plans.destroy');
 
             // 1. Reseller Directory & Onboarding (All Resellers List, Contact Details & Profiles)
             Route::get('/', [ResellerDirectoryController::class, 'index'])->middleware('permission:resellers.view')->name('index');
@@ -304,18 +304,18 @@ Route::middleware(['web'])->group(function () {
         // 10. System Users & Login Accounts (Prefix: admin/users)
         Route::prefix('admin/users')->name('tenant.users.')->group(function () {
             Route::middleware('permission:settings.rbac,users.view')->group(function () {
-                Route::get('/', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'index'])->name('index');
-                Route::get('/export', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'exportCsv'])->name('export');
-                Route::get('/print', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'printReport'])->name('print');
-                Route::get('/{id}', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'show'])->whereNumber('id')->name('show');
+                Route::get('/', [TenantUserController::class, 'index'])->name('index');
+                Route::get('/export', [TenantUserController::class, 'exportCsv'])->name('export');
+                Route::get('/print', [TenantUserController::class, 'printReport'])->name('print');
+                Route::get('/{id}', [TenantUserController::class, 'show'])->whereNumber('id')->name('show');
             });
-            Route::post('/', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'store'])->middleware('permission:settings.rbac,users.create')->name('store');
+            Route::post('/', [TenantUserController::class, 'store'])->middleware('permission:settings.rbac,users.create')->name('store');
             Route::middleware('permission:settings.rbac,users.edit')->group(function () {
-                Route::put('/{id}', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'update'])->whereNumber('id')->name('update');
-                Route::post('/{id}/toggle-status', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'toggleStatus'])->whereNumber('id')->name('toggle-status');
-                Route::post('/{id}/reset-password', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'resetPassword'])->whereNumber('id')->name('reset-password');
+                Route::put('/{id}', [TenantUserController::class, 'update'])->whereNumber('id')->name('update');
+                Route::post('/{id}/toggle-status', [TenantUserController::class, 'toggleStatus'])->whereNumber('id')->name('toggle-status');
+                Route::post('/{id}/reset-password', [TenantUserController::class, 'resetPassword'])->whereNumber('id')->name('reset-password');
             });
-            Route::delete('/{id}', [\App\Http\Controllers\Tenant\Settings\TenantUserController::class, 'destroy'])->whereNumber('id')->middleware('permission:settings.rbac,users.delete')->name('destroy');
+            Route::delete('/{id}', [TenantUserController::class, 'destroy'])->whereNumber('id')->middleware('permission:settings.rbac,users.delete')->name('destroy');
         });
 
         // 4. Staff Management & HRM Routes (Prefix: admin/staff)
@@ -352,7 +352,7 @@ Route::middleware(['web'])->group(function () {
 
         // 4b. Field Bill Collector Hub Routes (Prefix: admin/collector)
         Route::prefix('admin/collector')->name('tenant.collector.')->middleware('permission:billing.collect,billing.cash_handover,billing.handover_approve')->group(function () {
-            Route::get('/dashboard', fn() => redirect()->route('tenant.dashboard'))->name('dashboard');
+            Route::get('/dashboard', fn () => redirect()->route('tenant.dashboard'))->name('dashboard');
             Route::middleware('permission:billing.collect')->group(function () {
                 Route::get('/due-customers', [TenantCollectorDashboardController::class, 'dueCustomers'])->name('due-customers');
                 Route::get('/due-customers/print', [TenantCollectorDashboardController::class, 'printDueSheet'])->name('due-customers.print');
@@ -654,15 +654,15 @@ Route::middleware(['web'])->group(function () {
 
             // Invoices & Bills
             Route::get('/invoices', [TenantUpstreamController::class, 'invoices'])->middleware('permission:upstream.invoices')->name('invoices');
-            Route::post('/invoices', [TenantUpstreamController::class, 'storeInvoice'])->middleware('permission:upstream.invoices')->name('invoice.store');
-            Route::delete('/invoices/{id}', [TenantUpstreamController::class, 'destroyInvoice'])->middleware('permission:upstream.delete,upstream.invoices')->whereNumber('id')->name('invoice.destroy');
+            Route::post('/invoices', [TenantUpstreamController::class, 'storeInvoice'])->middleware('permission:upstream.invoices_create,upstream.invoices')->name('invoice.store');
+            Route::delete('/invoices/{id}', [TenantUpstreamController::class, 'destroyInvoice'])->middleware('permission:upstream.invoices_delete,upstream.delete,upstream.invoices')->whereNumber('id')->name('invoice.destroy');
 
             // Payments & Vouchers
             Route::get('/payments', [TenantUpstreamController::class, 'payments'])->middleware('permission:upstream.payments')->name('payments');
-            Route::post('/payments', [TenantUpstreamController::class, 'storePayment'])->middleware('permission:upstream.payments')->name('payment.store');
+            Route::post('/payments', [TenantUpstreamController::class, 'storePayment'])->middleware('permission:upstream.payments_create,upstream.payments')->name('payment.store');
             Route::get('/payments/{id}/voucher', [TenantUpstreamController::class, 'voucher'])->middleware('permission:upstream.payments')->whereNumber('id')->name('payment.voucher');
             Route::post('/payments/{id}/reverse', [TenantUpstreamController::class, 'reversePayment'])->middleware('permission:upstream.payments')->whereNumber('id')->name('payment.reverse');
-            Route::delete('/payments/{id}', [TenantUpstreamController::class, 'destroyPayment'])->middleware('permission:upstream.delete,upstream.payments')->whereNumber('id')->name('payment.destroy');
+            Route::delete('/payments/{id}', [TenantUpstreamController::class, 'destroyPayment'])->middleware('permission:upstream.payments_delete,upstream.delete,upstream.payments')->whereNumber('id')->name('payment.destroy');
         });
 
         // Helpdesk & Support Tickets Routes (Prefix: admin/support)
@@ -696,7 +696,7 @@ Route::middleware(['web'])->group(function () {
                 Route::get('/field-jobs/{id}/print', [TenantFieldJobController::class, 'printJobSheet'])->whereNumber('id')->name('field-jobs.print');
                 Route::get('/field-jobs/export', [TenantFieldJobController::class, 'exportCsv'])->name('field-jobs.export');
             });
-            Route::delete('/field-jobs/{id}', [TenantFieldJobController::class, 'destroy'])->middleware('permission:support.delete')->whereNumber('id')->name('field-jobs.destroy');
+            Route::delete('/field-jobs/{id}', [TenantFieldJobController::class, 'destroy'])->middleware('permission:support.field_jobs_delete,support.delete')->whereNumber('id')->name('field-jobs.destroy');
 
             // 3. New Installation Tasks & Provisioning Pipeline
             Route::middleware('permission:support.installations')->group(function () {
@@ -706,7 +706,7 @@ Route::middleware(['web'])->group(function () {
                 Route::get('/installations/{id}/print', [TenantInstallationTaskController::class, 'printActivationSlip'])->whereNumber('id')->name('installations.print');
                 Route::get('/installations/export', [TenantInstallationTaskController::class, 'exportCsv'])->name('installations.export');
             });
-            Route::delete('/installations/{id}', [TenantInstallationTaskController::class, 'destroy'])->middleware('permission:support.delete')->whereNumber('id')->name('installations.destroy');
+            Route::delete('/installations/{id}', [TenantInstallationTaskController::class, 'destroy'])->middleware('permission:support.installations_delete,support.delete')->whereNumber('id')->name('installations.destroy');
 
             // 4. Sub-ISP & Reseller Technical Escalations
             Route::middleware('permission:support.escalations')->group(function () {
@@ -716,7 +716,7 @@ Route::middleware(['web'])->group(function () {
                 Route::get('/escalations/{id}/print', [TenantResellerEscalationController::class, 'printReport'])->whereNumber('id')->name('escalations.print');
                 Route::get('/escalations/export', [TenantResellerEscalationController::class, 'exportCsv'])->name('escalations.export');
             });
-            Route::delete('/escalations/{id}', [TenantResellerEscalationController::class, 'destroy'])->middleware('permission:support.delete')->whereNumber('id')->name('escalations.destroy');
+            Route::delete('/escalations/{id}', [TenantResellerEscalationController::class, 'destroy'])->middleware('permission:support.escalations_delete,support.delete')->whereNumber('id')->name('escalations.destroy');
 
             // 5. Helpdesk, NOC & Field SLA Analytics & Performance Scorecard
             Route::middleware('permission:support.sla')->group(function () {
@@ -727,7 +727,7 @@ Route::middleware(['web'])->group(function () {
         });
 
         // 9. System Settings & Administration Routes (Prefix: admin/settings)
-        Route::get('/admin/settings', fn() => redirect()->route('tenant.settings.payment-gateways'));
+        Route::get('/admin/settings', fn () => redirect()->route('tenant.settings.payment-gateways'));
         Route::prefix('admin/settings')->name('tenant.settings.')->group(function () {
             // 1. ISP Company Profile & Branding
             Route::middleware('permission:settings.profile')->group(function () {
@@ -834,7 +834,7 @@ Route::middleware(['web'])->group(function () {
                 Route::post('/payment-gateways/test/bkash', [TenantPaymentGatewayController::class, 'testBkash'])->name('payment-gateways.test.bkash');
                 Route::post('/payment-gateways/test/nagad', [TenantPaymentGatewayController::class, 'testNagad'])->name('payment-gateways.test.nagad');
             });
-            Route::get('/gateways', fn() => redirect()->route('tenant.settings.payment-gateways'));
+            Route::get('/gateways', fn () => redirect()->route('tenant.settings.payment-gateways'));
         });
 
     });
