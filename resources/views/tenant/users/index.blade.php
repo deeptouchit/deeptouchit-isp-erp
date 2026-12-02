@@ -367,7 +367,9 @@
                         <select name="role" required class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('Select a Role...') }}</option>
                             @foreach($availableRoles as $role)
-                                <option value="{{ $role->name }}">{{ __($role->display_name) }}</option>
+                                @if($role->name !== 'isp_admin' || auth()->user()?->isOwner() || auth()->user()?->isIspAdmin())
+                                    <option value="{{ $role->name }}">{{ __($role->display_name) }}</option>
+                                @endif
                             @endforeach
                         </select>
                     </div>
@@ -456,7 +458,9 @@
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Assigned RBAC Role') }} <span class="text-rose-500">*</span></label>
                         <select name="role" x-model="editUserForm.role" required class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             @foreach($availableRoles as $role)
-                                <option value="{{ $role->name }}">{{ __($role->display_name) }}</option>
+                                @if($role->name !== 'isp_admin' || auth()->user()?->isOwner() || auth()->user()?->isIspAdmin())
+                                    <option value="{{ $role->name }}">{{ __($role->display_name) }}</option>
+                                @endif
                             @endforeach
                         </select>
                     </div>

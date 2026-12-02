@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Models\TenantActivityLog;
+use App\Models\TenantPermission;
 use App\Models\TenantRole;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -128,7 +129,7 @@ class TenantRbacController extends Controller
     }
 
     /**
-     * Display Master System Permissions Directory
+     * Display Master System Permissions Directory (Dynamic + CRUD)
      */
     public function permissionsIndex(Request $request): View
     {
@@ -138,62 +139,81 @@ class TenantRbacController extends Controller
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
         TenantRole::ensureDefaultRolesForTenant($tenantId);
+        TenantPermission::ensureDefaultPermissionsForTenant($tenantId);
 
         $search = trim((string) $request->input('search', ''));
-        $moduleFilter = (string) $request->input('module', 'all');
-        $scopeFilter = (string) $request->input('scope', 'all');
-        $perPage = (int) $request->input('per_page', 20);
-        if (!in_array($perPage, [10, 20, 50, 100], true)) {
-            $perPage = 20;
+        $groupFilter = trim((string) $request->input('group_name', 'all'));
+        $moduleFilter = trim((string) $request->input('module', 'all'));
+        $perPage = (int) $request->input('per_page', 15);
+        if (!in_array($perPage, [15, 20, 50, 100], true)) {
+            $perPage = 15;
         }
 
-        $catalog = TenantRole::getPermissionCatalog();
         $allRoles = TenantRole::where('tenant_id', $tenantId)->get();
-        $allEntries = collect(TenantRole::permissionMetadata())->map(function (array $item) use ($allRoles) {
-            $rolesWithPerm = $allRoles->filter(function (TenantRole $role) use ($item) {
-                return $role->name === 'isp_admin' || in_array($item['key'], $role->permissions ?? [], true);
+        $allPermissions = TenantPermission::where('tenant_id', $tenantId)
+            ->orderBy('group_name', 'asc')
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $query = TenantPermission::where('tenant_id', $tenantId);
+
+        if ($groupFilter !== 'all' && $groupFilter !== '') {
+            $query->where('group_name', $groupFilter);
+        }
+
+        if ($moduleFilter !== 'all' && $moduleFilter !== '') {
+            $query->where('module', $moduleFilter);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('group_name', 'like', "%{$search}%")
+                  ->orWhere('module', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
             });
-            $item['roles_count'] = $rolesWithPerm->count();
-            $item['role_names'] = $rolesWithPerm->pluck('display_name')->values()->all();
-            return $item;
+        }
+
+        $permissions = $query->orderBy('group_name', 'asc')
+            ->orderBy('name', 'asc')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $permissions->getCollection()->transform(function (TenantPermission $perm) use ($allRoles) {
+            $rolesWithPerm = $allRoles->filter(function (TenantRole $role) use ($perm) {
+                return $role->name === 'isp_admin' || in_array($perm->name, $role->permissions ?? [], true);
+            });
+            $perm->setAttribute('roles_count', $rolesWithPerm->count());
+            $perm->setAttribute('role_names', $rolesWithPerm->pluck('display_name')->values()->all());
+            return $perm;
         });
 
-        $filtered = $allEntries->filter(function (array $item) use ($search, $moduleFilter, $scopeFilter) {
-            if ($moduleFilter !== 'all' && $moduleFilter !== '' && $item['module'] !== $moduleFilter) {
-                return false;
+        $groupOptions = [];
+        foreach (TenantPermission::moduleGroupMap() as $groupTitle) {
+            $groupOptions[$groupTitle] = $groupTitle;
+        }
+        foreach ($allPermissions->pluck('group_name')->unique()->filter() as $dbGroup) {
+            if (!isset($groupOptions[$dbGroup])) {
+                $groupOptions[$dbGroup] = $dbGroup;
             }
-            if ($scopeFilter !== 'all' && $scopeFilter !== '' && $item['scope'] !== $scopeFilter) {
-                return false;
-            }
-            if ($search !== '') {
-                $needle = mb_strtolower($search);
-                $haystack = mb_strtolower($item['key'] . ' ' . $item['description'] . ' ' . __($item['description']) . ' ' . $item['module'] . ' ' . __($item['module']));
-                if (!str_contains($haystack, $needle)) {
-                    return false;
-                }
-            }
-            return true;
-        })->values();
+        }
 
-        $currentPage = LengthAwarePaginator::resolveCurrentPage();
-        $permissions = new LengthAwarePaginator(
-            $filtered->forPage($currentPage, $perPage)->values(),
-            $filtered->count(),
-            $perPage,
-            $currentPage,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
+        $moduleOptions = TenantPermission::moduleOptions();
+        $moduleGroupMap = TenantPermission::moduleGroupMap();
 
-        $modules = array_keys($catalog);
-        $scopes = $allEntries->pluck('scope')->unique()->values()->all();
-        $assignedKeys = $allRoles->flatMap(fn (TenantRole $r) => $r->name === 'isp_admin' ? TenantRole::allPermissionKeys() : ($r->permissions ?? []))->unique()->count();
+        $assignedKeysCount = $allRoles
+            ->flatMap(fn (TenantRole $r) => $r->name === 'isp_admin'
+                ? $allPermissions->pluck('name')->all()
+                : ($r->permissions ?? []))
+            ->unique()
+            ->count();
 
         $stats = [
-            'total_permissions' => $allEntries->count(),
-            'total_modules' => count($modules),
+            'total_permissions' => $allPermissions->count(),
+            'total_modules' => count($groupOptions),
+            'custom_permissions' => $allPermissions->where('is_system', false)->count(),
+            'assigned_permissions' => $assignedKeysCount,
             'active_roles' => $allRoles->where('status', 'active')->count(),
-            'assigned_permissions' => $assignedKeys,
-            'system_roles' => $allRoles->where('is_system', true)->count(),
             'custom_roles' => $allRoles->where('is_system', false)->count(),
         ];
 
@@ -201,18 +221,222 @@ class TenantRbacController extends Controller
             'tenant',
             'currencySymbol',
             'permissions',
-            'modules',
-            'scopes',
+            'groupOptions',
+            'moduleOptions',
+            'moduleGroupMap',
             'stats',
             'search',
+            'groupFilter',
             'moduleFilter',
-            'scopeFilter',
             'perPage'
         ));
     }
 
     /**
-     * Display Dedicated Role-Permission Assignment Matrix Page
+     * Store a newly created tenant permission key.
+     */
+    public function storePermission(Request $request): RedirectResponse
+    {
+        $this->authorizeRbacAccess();
+        $tenant = $this->getTenant();
+        TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
+
+        $resolved = $this->resolvePermissionInput($request);
+        $request->merge($resolved);
+
+        $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:120',
+                'regex:/^[a-z0-9][a-z0-9._-]*$/',
+                Rule::unique('tenant_permissions', 'name')->where('tenant_id', $tenant->id),
+            ],
+            'module' => 'required|string|max:60|regex:/^[a-z0-9][a-z0-9_-]*$/',
+            'group_name' => 'required|string|max:120',
+            'description' => 'nullable|string|max:255',
+        ]);
+
+        $perm = TenantPermission::create([
+            'tenant_id' => $tenant->id,
+            'name' => $resolved['name'],
+            'module' => $resolved['module'],
+            'group_name' => $resolved['group_name'],
+            'description' => $request->input('description') ?: __('Custom permission :key', ['key' => $resolved['name']]),
+            'guard_name' => 'web',
+            'is_system' => false,
+        ]);
+
+        TenantRole::clearPermissionCache();
+
+        TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => 'tenant',
+            'actor_id' => Auth::id() ?? 1,
+            'actor_name' => Auth::user()?->name ?? __('Admin'),
+            'event_type' => 'RBAC_PERMISSION_CREATED',
+            'description' => __('Created permission key \':name\' in group \':group\'.', [
+                'name' => $perm->name,
+                'group' => $perm->group_name,
+            ]),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return redirect()->route('tenant.settings.permissions')
+            ->with('success', __("Permission key ':name' created successfully.", ['name' => $perm->name]));
+    }
+
+    /**
+     * Update an existing permission key / metadata.
+     */
+    public function updatePermission(Request $request, int $id): RedirectResponse
+    {
+        $this->authorizeRbacAccess();
+        $tenant = $this->getTenant();
+        $perm = TenantPermission::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $resolved = $this->resolvePermissionInput($request);
+        if ($perm->is_system) {
+            $resolved['name'] = $perm->name;
+            $resolved['module'] = $perm->module;
+        }
+        $request->merge($resolved);
+
+        $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:120',
+                'regex:/^[a-z0-9][a-z0-9._-]*$/',
+                Rule::unique('tenant_permissions', 'name')
+                    ->where('tenant_id', $tenant->id)
+                    ->ignore($perm->id),
+            ],
+            'module' => 'required|string|max:60',
+            'group_name' => 'required|string|max:120',
+            'description' => 'nullable|string|max:255',
+        ]);
+
+        $oldName = $perm->name;
+
+        $perm->update([
+            'name' => $resolved['name'],
+            'module' => $resolved['module'],
+            'group_name' => $resolved['group_name'],
+            'description' => $request->input('description') ?: $perm->description,
+        ]);
+
+        // Keep existing role assignments aligned if custom key was renamed
+        if (!$perm->is_system && $oldName !== $resolved['name']) {
+            TenantRole::where('tenant_id', $tenant->id)->get()->each(function (TenantRole $role) use ($oldName, $resolved) {
+                $perms = $role->permissions ?? [];
+                if (in_array($oldName, $perms, true)) {
+                    $updated = array_values(array_unique(array_map(
+                        fn ($p) => $p === $oldName ? $resolved['name'] : $p,
+                        $perms
+                    )));
+                    $role->update(['permissions' => $updated]);
+                }
+            });
+        }
+
+        TenantRole::clearPermissionCache();
+
+        TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => 'tenant',
+            'actor_id' => Auth::id() ?? 1,
+            'actor_name' => Auth::user()?->name ?? __('Admin'),
+            'event_type' => 'RBAC_PERMISSION_UPDATED',
+            'description' => __('Updated permission key \':name\' in group \':group\'.', [
+                'name' => $perm->name,
+                'group' => $perm->group_name,
+            ]),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return redirect()->route('tenant.settings.permissions')
+            ->with('success', __("Permission key ':name' updated successfully.", ['name' => $perm->name]));
+    }
+
+    /**
+     * Delete a custom permission key.
+     */
+    public function destroyPermission(Request $request, int $id): RedirectResponse
+    {
+        $this->authorizeRbacAccess();
+        $tenant = $this->getTenant();
+        $perm = TenantPermission::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        if ($perm->is_system) {
+            return redirect()->route('tenant.settings.permissions')
+                ->with('error', __('Built-in system permission keys cannot be deleted.'));
+        }
+
+        $deletedName = $perm->name;
+        $perm->delete();
+
+        // Remove deleted key from any tenant roles
+        TenantRole::where('tenant_id', $tenant->id)->get()->each(function (TenantRole $role) use ($deletedName) {
+            $perms = $role->permissions ?? [];
+            if (in_array($deletedName, $perms, true)) {
+                $role->update([
+                    'permissions' => array_values(array_filter($perms, fn ($p) => $p !== $deletedName)),
+                ]);
+            }
+        });
+
+        TenantRole::clearPermissionCache();
+
+        TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => 'tenant',
+            'actor_id' => Auth::id() ?? 1,
+            'actor_name' => Auth::user()?->name ?? __('Admin'),
+            'event_type' => 'RBAC_PERMISSION_DELETED',
+            'description' => __('Deleted custom permission key \':name\'.', ['name' => $deletedName]),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return redirect()->route('tenant.settings.permissions')
+            ->with('success', __("Permission key ':name' deleted successfully.", ['name' => $deletedName]));
+    }
+
+    /**
+     * Normalize module prefix, dot-separated key name, and target group_name.
+     */
+    protected function resolvePermissionInput(Request $request): array
+    {
+        $module = strtolower(trim((string) $request->input('module', '')));
+        if ($module === 'custom' && $request->filled('custom_module')) {
+            $module = strtolower(trim((string) $request->input('custom_module')));
+        }
+        $module = preg_replace('/[^a-z0-9_-]/', '', $module) ?: '';
+
+        $rawName = strtolower(trim((string) $request->input('name', '')));
+        $fullName = ($module !== '' && !str_contains($rawName, '.'))
+            ? $module . '.' . $rawName
+            : $rawName;
+
+        $resolvedModule = strtolower(strstr($fullName, '.', true) ?: ($module ?: 'custom'));
+
+        $groupName = trim((string) $request->input('group_name', ''));
+        if ($groupName === '') {
+            $groupName = TenantPermission::defaultGroupForPermission($fullName);
+        }
+
+        return [
+            'name' => $fullName,
+            'module' => $resolvedModule,
+            'group_name' => $groupName,
+        ];
+    }
+
+    /**
+     * Display Dedicated Sidebar-Mapped Split-Panel Role-Permission Assignment Matrix
      */
     public function assignments(Request $request): View
     {
@@ -222,6 +446,7 @@ class TenantRbacController extends Controller
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
         TenantRole::ensureDefaultRolesForTenant($tenantId);
+        TenantPermission::ensureDefaultPermissionsForTenant($tenantId);
 
         $roles = TenantRole::where('tenant_id', $tenantId)
             ->orderBy('is_system', 'desc')
@@ -237,11 +462,120 @@ class TenantRbacController extends Controller
             $selectedRole = $roles->first();
         }
 
-        $permissionCatalog = TenantRole::getPermissionCatalog();
-        $allKeys = TenantRole::allPermissionKeys();
+        $allPermissionRecords = TenantPermission::where('tenant_id', $tenantId)
+            ->orderBy('group_name', 'asc')
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $permLookup = $allPermissionRecords->keyBy('name');
+        $allKeys = $allPermissionRecords->pluck('name')->all();
+
         $selectedPermissions = $selectedRole
             ? ($selectedRole->name === 'isp_admin' ? $allKeys : ($selectedRole->permissions ?? []))
             : [];
+
+        // Build authoritative Sidebar-Mapped Matrix Sections (just like singel-school-erp)
+        $navSections = [];
+        $mappedKeys = [];
+
+        foreach (config('menus.admin', []) as $menuGroup) {
+            if (empty($menuGroup['children']) || !is_array($menuGroup['children'])) {
+                continue;
+            }
+
+            $items = [];
+            $groupExplicitPerms = [];
+
+            foreach ($menuGroup['children'] as $child) {
+                $childPerms = [];
+                if (!empty($child['permission'])) {
+                    $childPerms[] = $child['permission'];
+                }
+                if (!empty($child['permissions']) && is_array($child['permissions'])) {
+                    $childPerms = array_merge($childPerms, $child['permissions']);
+                }
+                $childPerms = array_values(array_unique(array_filter(
+                    $childPerms,
+                    fn ($p) => $permLookup->has($p)
+                )));
+
+                if (empty($childPerms)) {
+                    continue;
+                }
+
+                foreach ($childPerms as $p) {
+                    $mappedKeys[$p] = true;
+                    $groupExplicitPerms[$p] = true;
+                }
+
+                $items[] = [
+                    'label' => $child['title'],
+                    'permissions' => $childPerms,
+                ];
+            }
+
+            // Include granular action permissions sharing prefixes from this menu group (e.g. customers.create/edit/delete, staff.create/edit/delete)
+            $prefixes = [];
+            $parentPerms = $menuGroup['permissions'] ?? [];
+            foreach (array_merge(array_keys($groupExplicitPerms), $parentPerms) as $pk) {
+                $pref = strstr((string) $pk, '.', true);
+                if ($pref) {
+                    $prefixes[$pref] = true;
+                }
+            }
+
+            // Do not absorb unrelated billing.gateways into Billing if mapped in Settings, etc.: only pick prefix perms NOT mapped anywhere else
+            $extraGroupPerms = [];
+            foreach ($allKeys as $k) {
+                if (isset($mappedKeys[$k])) {
+                    continue;
+                }
+                $kPref = strstr($k, '.', true);
+                if ($kPref && isset($prefixes[$kPref])) {
+                    // Only absorb billing.* inside Billing & Payment, settings.* inside Settings unless settings.rbac/audit_logs
+                    if ($k === 'settings.rbac' || $k === 'settings.audit_logs') {
+                        continue;
+                    }
+                    if ($k === 'billing.gateways' && ($menuGroup['title'] ?? '') === 'Settings & Admin') {
+                        continue;
+                    }
+                    $extraGroupPerms[] = $k;
+                    $mappedKeys[$k] = true;
+                }
+            }
+
+            if (!empty($extraGroupPerms)) {
+                $items[] = [
+                    'label' => ($menuGroup['title'] ?? 'Module') . ' — Actions & Operations',
+                    'permissions' => $extraGroupPerms,
+                ];
+            }
+
+            if (!empty($items)) {
+                $navSections[] = [
+                    'title' => $menuGroup['title'],
+                    'icon' => $menuGroup['icon'] ?? 'fas fa-folder',
+                    'items' => $items,
+                ];
+            }
+        }
+
+        // Catch-all for any unmapped or custom permissions grouped by their group_name
+        $remainingPerms = $allPermissionRecords->filter(fn (TenantPermission $p) => !isset($mappedKeys[$p->name]));
+        if ($remainingPerms->isNotEmpty()) {
+            $customItems = [];
+            foreach ($remainingPerms->groupBy('group_name') as $gName => $gPerms) {
+                $customItems[] = [
+                    'label' => $gName,
+                    'permissions' => $gPerms->pluck('name')->values()->all(),
+                ];
+            }
+            $navSections[] = [
+                'title' => 'Extended & Custom Permissions',
+                'icon' => 'fas fa-puzzle-piece',
+                'items' => $customItems,
+            ];
+        }
 
         $selectedRoleStaffCount = $selectedRole
             ? User::where('tenant_id', $tenantId)->where('role', $selectedRole->name)->count()
@@ -261,7 +595,8 @@ class TenantRbacController extends Controller
             'currencySymbol',
             'roles',
             'selectedRole',
-            'permissionCatalog',
+            'navSections',
+            'permLookup',
             'selectedPermissions',
             'stats'
         ));
@@ -274,6 +609,7 @@ class TenantRbacController extends Controller
     {
         $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
+        TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
         $role = TenantRole::where('tenant_id', $tenant->id)->findOrFail($id);
 
         if ($role->name === 'isp_admin') {
@@ -284,7 +620,7 @@ class TenantRbacController extends Controller
             return redirect()->route('tenant.settings.rbac.assignments', ['role_id' => $role->id])->with('error', $msg);
         }
 
-        $allowedPermissionKeys = TenantRole::allPermissionKeys();
+        $allowedPermissionKeys = TenantRole::allPermissionKeys($tenant->id);
 
         $validated = $request->validate([
             'permissions' => 'nullable|array',
@@ -383,7 +719,8 @@ class TenantRbacController extends Controller
     {
         $this->authorizeRbacAccess();
         $tenant = $this->getTenant();
-        $allowedPermissionKeys = TenantRole::allPermissionKeys();
+        TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
+        $allowedPermissionKeys = TenantRole::allPermissionKeys($tenant->id);
 
         $request->validate([
             'display_name' => 'required|string|max:100',
@@ -476,7 +813,8 @@ class TenantRbacController extends Controller
             return back()->with('error', __('Primary ISP Super Admin role cannot be modified or disabled.'));
         }
 
-        $allowedPermissionKeys = TenantRole::allPermissionKeys();
+        TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
+        $allowedPermissionKeys = TenantRole::allPermissionKeys($tenant->id);
 
         $request->validate([
             'display_name' => 'required|string|max:100',

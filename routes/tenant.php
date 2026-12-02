@@ -636,6 +636,9 @@ Route::middleware(['web'])->group(function () {
             // 4. Role-Based Access Control (RBAC) & Permissions
             Route::middleware('permission:settings.rbac')->group(function () {
                 Route::get('/permissions', [TenantRbacController::class, 'permissionsIndex'])->name('permissions');
+                Route::post('/permissions', [TenantRbacController::class, 'storePermission'])->name('permissions.store');
+                Route::put('/permissions/{id}', [TenantRbacController::class, 'updatePermission'])->whereNumber('id')->name('permissions.update');
+                Route::delete('/permissions/{id}', [TenantRbacController::class, 'destroyPermission'])->whereNumber('id')->name('permissions.destroy');
                 Route::get('/rbac', [TenantRbacController::class, 'index'])->name('rbac');
                 Route::get('/rbac/assignments', [TenantRbacController::class, 'assignments'])->name('rbac.assignments');
                 Route::put('/rbac/{id}/permissions', [TenantRbacController::class, 'updateAssignments'])->whereNumber('id')->name('rbac.assignments.update');

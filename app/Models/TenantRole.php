@@ -240,9 +240,9 @@ class TenantRole extends Model
     }
 
     /**
-     * Return all valid permission keys defined in the catalog.
+     * Return all valid permission keys defined in the catalog (plus custom DB keys for tenant).
      */
-    public static function allPermissionKeys(): array
+    public static function allPermissionKeys(?int $tenantId = null): array
     {
         $keys = [];
         foreach (static::getPermissionCatalog() as $group) {
@@ -250,6 +250,12 @@ class TenantRole extends Model
                 $keys[] = $key;
             }
         }
+
+        if ($tenantId !== null && \Illuminate\Support\Facades\Schema::hasTable('tenant_permissions')) {
+            $dbKeys = TenantPermission::where('tenant_id', $tenantId)->pluck('name')->all();
+            $keys = array_values(array_unique(array_merge($keys, $dbKeys)));
+        }
+
         return $keys;
     }
 

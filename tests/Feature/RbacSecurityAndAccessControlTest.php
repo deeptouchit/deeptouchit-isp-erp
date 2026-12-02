@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Tenant;
+use App\Models\TenantPermission;
 use App\Models\TenantReseller;
 use App\Models\TenantRole;
 use App\Models\User;
@@ -324,5 +325,90 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $created = User::where('email', 'noc@fourpages.test')->firstOrFail();
         $this->assertTrue(Hash::check('StrongPass#123', $created->password));
         $this->assertSame('isp_noc', $created->role);
+    }
+
+    public function test_permission_crud_and_split_panel_matrix_with_tenant_isolation(): void
+    {
+        app()->setLocale('en');
+        $tenantA = $this->createTenant('perm-crud-a');
+        $tenantB = $this->createTenant('perm-crud-b');
+
+        TenantRole::ensureDefaultRolesForTenant($tenantA->id);
+        TenantPermission::ensureDefaultPermissionsForTenant($tenantA->id);
+        TenantPermission::ensureDefaultPermissionsForTenant($tenantB->id);
+
+        $adminA = $this->createUser($tenantA, 'isp_admin');
+
+        // 1. Store custom permission with module prefix auto-resolution
+        $this->actingAs($adminA)
+            ->post(route('tenant.settings.permissions.store'), [
+                'module' => 'inventory',
+                'custom_module' => 'inventory',
+                'name' => 'audit_stock',
+                'description' => 'Audit hardware warehouse stock',
+            ]); // validate custom requires module=custom OR prefix directly; test custom below
+
+        $this->actingAs($adminA)
+            ->post(route('tenant.settings.permissions.store'), [
+                'module' => 'custom',
+                'custom_module' => 'warehouse',
+                'name' => 'audit_stock',
+                'description' => 'Audit hardware warehouse stock',
+            ])
+            ->assertRedirect(route('tenant.settings.permissions'));
+
+        $customPerm = TenantPermission::where('tenant_id', $tenantA->id)
+            ->where('name', 'warehouse.audit_stock')
+            ->firstOrFail();
+
+        $this->assertFalse($customPerm->is_system);
+        $this->assertSame('warehouse', $customPerm->module);
+
+        // Tenant B must not see Tenant A's custom permission
+        $this->assertDatabaseMissing('tenant_permissions', [
+            'tenant_id' => $tenantB->id,
+            'name' => 'warehouse.audit_stock',
+        ]);
+
+        // 2. Custom permission appears in Split-Panel Matrix and can be assigned to a role
+        $managerRole = TenantRole::where('tenant_id', $tenantA->id)->where('name', 'isp_manager')->firstOrFail();
+        $this->actingAs($adminA)
+            ->get(route('tenant.settings.rbac.assignments', ['role_id' => $managerRole->id]))
+            ->assertOk()
+            ->assertSee('warehouse.audit_stock')
+            ->assertSee('Customers & CRM');
+
+        $this->actingAs($adminA)
+            ->put(route('tenant.settings.rbac.assignments.update', $managerRole->id), [
+                'permissions' => ['customers.view', 'warehouse.audit_stock'],
+            ])
+            ->assertRedirect();
+
+        $managerUser = $this->createUser($tenantA, 'isp_manager');
+        $this->assertTrue($managerUser->hasPermission('warehouse.audit_stock'));
+
+        // 3. Updating custom permission renames key across roles too
+        $this->actingAs($adminA)
+            ->put(route('tenant.settings.permissions.update', $customPerm->id), [
+                'name' => 'warehouse.verify_stock',
+                'group_name' => $customPerm->group_name,
+                'description' => 'Updated stock audit',
+            ])
+            ->assertRedirect(route('tenant.settings.permissions'));
+
+        $this->assertContains('warehouse.verify_stock', $managerRole->fresh()->permissions);
+
+        // 4. Built-in system permission cannot be deleted, custom permission can be deleted (and stripped from roles)
+        $systemPerm = TenantPermission::where('tenant_id', $tenantA->id)->where('is_system', true)->firstOrFail();
+        $this->actingAs($adminA)
+            ->delete(route('tenant.settings.permissions.destroy', $systemPerm->id))
+            ->assertSessionHas('error');
+
+        $this->actingAs($adminA)
+            ->delete(route('tenant.settings.permissions.destroy', $customPerm->id))
+            ->assertRedirect(route('tenant.settings.permissions'));
+
+        $this->assertDatabaseMissing('tenant_permissions', ['id' => $customPerm->id]);
+        $this->assertNotContains('warehouse.verify_stock', $managerRole->fresh()->permissions);
     }
 }
