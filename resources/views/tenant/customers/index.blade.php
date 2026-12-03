@@ -3,6 +3,17 @@
 @php
     $authUser = auth()->user();
     $isReseller = !empty($authUser?->reseller_id);
+    $canSyncOnline = $authUser && ($authUser->hasPermission('customers.online_access') || $authUser->hasPermission('customers.online'));
+    $canMikrotikSync = $authUser && ($authUser->hasPermission('customers.mikrotik_sync') || $authUser->hasPermission('customers.edit') || $authUser->hasPermission('network.routers'));
+    $canImportRouter = $authUser && ($authUser->hasPermission('customers.import') || $authUser->hasPermission('customers.create')) && ($authUser->hasPermission('network.routers') || $authUser->hasPermission('customers.mikrotik_sync'));
+    $canImportCsv = $authUser && ($authUser->hasPermission('customers.import') || $authUser->hasPermission('customers.create'));
+    $canExportCustomers = $authUser && $authUser->hasPermission('customers.export');
+    $canCreateCustomer = $authUser && $authUser->hasPermission('customers.create');
+    $canBulkCollect = $authUser && ($authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
+    $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
+    $canToggleStatus = $authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.edit'));
+    $canDeleteCustomer = $authUser && $authUser->hasPermission('customers.delete');
+    $canDisconnectUser = $authUser && ($authUser->hasPermission('network.disconnect_user') || $authUser->hasPermission('customers.online_access') || $authUser->hasPermission('customers.online'));
     $currencySymbol = $currencySymbol ?? ($tenant->currency_symbol ?? '৳');
     $isDirectRoute = request()->routeIs('tenant.customers.direct*') || ($scopeFilter ?? '') === 'isp';
     $isDueRoute = request()->routeIs('tenant.customers.due*') || ($statusFilter ?? '') === 'due';
@@ -75,86 +86,96 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ $pageTitle }}</h1>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto flex-shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto flex-shrink-0">
+            @if($canSyncOnline)
             <!-- Refresh Live Sessions (MikroTik + FreeRADIUS) -->
-            <button type="button" 
+            <button type="button"
                     @click="syncOnlineSessions()"
                     :disabled="isSyncing"
-                    class="px-2.5 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-emerald-200 cursor-pointer disabled:opacity-50"
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-2.5 py-0 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-emerald-200 whitespace-nowrap cursor-pointer disabled:opacity-50"
                     title="{{ __('Query MikroTik and FreeRADIUS for live active PPPoE sessions') }}">
                 <i class="fas fa-satellite-dish text-emerald-600 text-[11px]" :class="{'fa-spin': isSyncing}"></i>
                 <span class="truncate" x-text="isSyncing ? i18n.checking : i18n.refreshSessions">{{ __('Refresh Sessions') }}</span>
             </button>
+            @endif
 
-            @if($isOnlineRoute)
+            @if($isOnlineRoute && $canSyncOnline)
                 <!-- Real-time Live RX/TX Streaming Monitor Toggle Button -->
-                <button type="button" 
+                <button type="button"
                         @click="toggleTableLiveStream()"
-                        class="px-3 py-1.5 rounded-md font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border cursor-pointer select-none"
-                        :class="isTableLiveStreaming 
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 ring-2 ring-emerald-400/40 hover:bg-emerald-100' 
+                        class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-md font-semibold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border whitespace-nowrap cursor-pointer select-none"
+                        :class="isTableLiveStreaming
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 ring-2 ring-emerald-400/40 hover:bg-emerald-100'
                             : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'"
                         title="{{ __('Click to toggle continuous real-time RX / TX bandwidth monitoring (Live 2s refresh)') }}">
-                    <span class="w-2 h-2 rounded-full" 
+                    <span class="w-2 h-2 rounded-full"
                           :class="isTableLiveStreaming ? 'bg-emerald-500 animate-ping' : 'bg-purple-500'"></span>
                     <i class="fas fa-chart-line text-[11px]" :class="isTableLiveStreaming ? 'text-emerald-700' : 'text-purple-600'"></i>
                     <span x-text="isTableLiveStreaming ? i18n.liveRealtimeOn : i18n.checkSpeedsRxTx">{{ __('Check Speeds (RX/TX)') }}</span>
                 </button>
             @endif
 
-            @if($authUser && $authUser->hasPermission('network.routers'))
+            @if($canMikrotikSync && !$isReseller)
             <!-- Two-Way Smart Sync (MikroTik <-> Software <-> FreeRADIUS) -->
-            <button type="button" 
+            <button type="button"
                     @click="syncAllMikrotik()"
                     :disabled="isSyncing"
-                    class="px-2.5 py-1.5 rounded-md bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-cyan-200 cursor-pointer disabled:opacity-50"
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-2.5 py-0 rounded-md bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-cyan-200 whitespace-nowrap cursor-pointer disabled:opacity-50"
                     title="{{ __('Intelligent Two-Way Sync between MikroTik, Software DB & FreeRADIUS') }}">
                 <i class="fas fa-arrows-rotate text-cyan-600 text-[11px]" :class="{'fa-spin': isSyncing}"></i>
                 <span class="truncate" x-text="isSyncing ? i18n.syncing : i18n.twoWaySmartSync">{{ __('2-Way Smart Sync') }}</span>
             </button>
+            @endif
 
+            @if($canImportRouter && !$isReseller)
             <!-- Dedicated Import from MikroTik Router Button -->
-            <button type="button" 
+            <button type="button"
                     @click="openMikrotikImportModal()"
-                    class="px-2.5 py-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-indigo-200 cursor-pointer"
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-2.5 py-0 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-indigo-200 whitespace-nowrap cursor-pointer"
                     title="{{ __('Import / Pull existing subscriber records from MikroTik /ppp/secret') }}">
                 <i class="fas fa-network-wired text-indigo-600 text-[11px]"></i>
                 <span class="truncate">{{ __('Import Router') }}</span>
             </button>
+            @endif
 
-            @if($isDueRoute)
+            @if($isDueRoute && $canBulkCollect)
                 <!-- Direct Bulk Payments Page Link -->
-                <a href="{{ route('tenant.customers.bulk-payments') }}" 
-                   class="px-3 py-1.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                <a href="{{ route('tenant.customers.bulk-payments') }}"
+                   class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 py-0 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-layer-group text-[11px]"></i>
                     <span>{{ __('Bulk Payments') }}</span>
                 </a>
             @elseif(!$isOnlineRoute && !$isDisconnectedRoute)
+                @if($canImportCsv)
                 <!-- Bulk Import CSV -->
-                <button type="button" 
+                <button type="button"
                         @click="openImportModal()"
-                        class="px-2.5 py-1.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-amber-200 cursor-pointer"
+                        class="h-[32px] sm:h-[34px] px-2 sm:px-2.5 py-0 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-amber-200 whitespace-nowrap cursor-pointer"
                         title="{{ __('Bulk import subscriber records from CSV/Excel') }}">
                     <i class="fas fa-file-arrow-up text-amber-600 text-[11px]"></i>
                     <span>{{ __('Import CSV') }}</span>
                 </button>
+                @endif
 
+                @if($canExportCustomers)
                 <!-- Export Database Modal -->
-                <button type="button" 
+                <button type="button"
                         @click="openExportModal()"
-                        class="px-2.5 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-emerald-200 cursor-pointer"
+                        class="h-[32px] sm:h-[34px] px-2 sm:px-2.5 py-0 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1.5 shadow-2xs border border-emerald-200 whitespace-nowrap cursor-pointer"
                         title="{{ __('Export customer records to Excel CSV with presets and filters') }}">
                     <i class="fas fa-file-arrow-down text-emerald-600 text-[11px]"></i>
                     <span>{{ __('Export Data') }}</span>
                 </button>
+                @endif
 
+                @if($canCreateCustomer)
                 <!-- Onboard New Customer Button (Dedicated Full Page) -->
-                <a href="{{ route('tenant.customers.create') }}" 
-                   class="col-span-2 sm:col-span-1 px-3.5 py-1.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                <a href="{{ route('tenant.customers.create') }}"
+                   class="col-span-2 sm:col-span-1 h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 py-0 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-user-plus text-[11px]"></i>
                     <span>{{ __('+ Onboard Customer') }}</span>
                 </a>
-            @endif
+                @endif
             @endif
         </div>
     </div>
@@ -593,57 +614,57 @@
                 <span>{{ __('View Full Profile') }}</span>
             </a>
 
-            @if($authUser && $authUser->hasPermission('billing.collect'))
+            @if($canBulkCollect)
             <!-- Receive Bill Payment (Direct Pay Modal) -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; openSinglePayModal(item)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; openSinglePayModal(item)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-money-bill-wave text-emerald-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Receive Bill Payment') }}</span>
             </button>
             @endif
 
-            @if($authUser && $authUser->hasPermission('customers.edit'))
+            @if($canEditCustomer)
             <!-- Quick Renew Line -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; openRenewModal(item)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; openRenewModal(item)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-bolt text-teal-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Quick Renew Line') }}</span>
             </button>
 
             <!-- Edit Subscriber (Dedicated Full Page) -->
-            <a :href="'{{ url('admin/customers') }}/' + (activeMenu ? activeMenu.id : '') + '/edit'" 
+            <a :href="'{{ url('admin/customers') }}/' + (activeMenu ? activeMenu.id : '') + '/edit'"
                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-pen-to-square text-indigo-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Edit Subscriber') }}</span>
             </a>
             @endif
 
-            @if($authUser && $authUser->hasPermission('network.routers'))
+            @if($canMikrotikSync)
             <!-- Sync to MikroTik & RADIUS -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; syncSingleMikrotik(item.id, item.name)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; syncSingleMikrotik(item.id, item.name)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-arrows-rotate text-blue-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Sync MikroTik & RADIUS') }}</span>
             </button>
             @endif
 
-            @if($authUser && $authUser->hasPermission('network.disconnect_user'))
+            @if($canDisconnectUser)
             <!-- Kick Active Session -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; confirmKickSession(item.id, item.name)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; confirmKickSession(item.id, item.name)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-plug-circle-xmark text-rose-500 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Kick Active Session') }}</span>
             </button>
             @endif
 
-            @if($authUser && $authUser->hasPermission('network.routers'))
+            @if($canSyncOnline || $canMikrotikSync)
             <!-- Ping Test IP -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; runPingTest(item.id, item.name, item.username)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; runPingTest(item.id, item.name, item.username)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-cyan-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-terminal text-cyan-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Ping Test IP') }}</span>
@@ -651,12 +672,12 @@
             @endif
         </div>
 
-        @if($authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.delete')))
+        @if($canToggleStatus || $canDeleteCustomer)
         <div class="py-1">
-            @if($authUser->hasPermission('customers.status_toggle'))
+            @if($canToggleStatus)
             <!-- Enable / Disable Subscriber -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; toggleStatus(item.id)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; toggleStatus(item.id)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 transition text-left cursor-pointer"
                     :class="activeMenu?.status === 'active' ? 'text-rose-700 hover:text-rose-800' : 'text-emerald-700 hover:text-emerald-800'">
                 <i class="fas w-3.5 text-center text-[11px]" :class="activeMenu?.status === 'active' ? 'fa-toggle-off text-rose-500' : 'fa-toggle-on text-emerald-600'"></i>
@@ -664,10 +685,10 @@
             </button>
             @endif
 
-            @if($authUser->hasPermission('customers.delete'))
+            @if($canDeleteCustomer)
             <!-- Delete Customer -->
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; confirmDelete(item.id, item.name)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; confirmDelete(item.id, item.name)"
                     class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-trash-can text-rose-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Delete Subscriber') }}</span>

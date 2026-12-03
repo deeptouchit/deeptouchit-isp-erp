@@ -44,26 +44,42 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Monthly Analytics') }}</h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a href="{{ request()->fullUrlWithQuery(['export' => 'csv']) }}"
-               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] sm:text-xs border border-emerald-200 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
-               title="{{ __('Export Monthly Report as CSV') }}">
-                <i class="fas fa-file-excel text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
+        @php
+            $maAuth = auth()->user();
+            $maCanExport = $maAuth && ($maAuth->hasPermission('customers.export') || $maAuth->hasPermission('customers.analytics') || $maAuth->hasPermission('customers.analytics_access'));
+            $maCanBulk = $maAuth && ($maAuth->hasPermission('billing.collect_access') || $maAuth->hasPermission('billing.collect'));
+            $maCanCustomers = $maAuth && ($maAuth->hasPermission('customers.access') || $maAuth->hasPermission('customers.view'));
+            $maBtnCount = ($maCanExport ? 1 : 0) + ($maCanBulk ? 1 : 0) + ($maCanCustomers ? 1 : 0);
+            $maGridClass = $maBtnCount === 3 ? 'grid-cols-3' : ($maBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+        @endphp
+        @if($maBtnCount > 0)
+            <div class="grid {{ $maGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                @if($maCanExport)
+                <a href="{{ request()->fullUrlWithQuery(['export' => 'csv']) }}"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] sm:text-xs border border-emerald-200 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
+                   title="{{ __('Export Monthly Report as CSV') }}">
+                    <i class="fas fa-file-excel text-[11px]"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
+                </a>
+                @endif
 
-            <a href="{{ route($customerRoutePrefix . 'bulk-payments') }}"
-               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-[11px] sm:text-xs border border-cyan-200 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer">
-                <i class="fas fa-layer-group text-[10px]"></i>
-                <span class="truncate">{{ __('Bulk Payments') }}</span>
-            </a>
+                @if($maCanBulk)
+                <a href="{{ route($customerRoutePrefix . 'bulk-payments') }}"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 font-semibold text-[11px] sm:text-xs border border-cyan-200 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer">
+                    <i class="fas fa-layer-group text-[10px]"></i>
+                    <span class="truncate">{{ __('Bulk Payments') }}</span>
+                </a>
+                @endif
 
-            <a href="{{ route($customerRoutePrefix . 'index') }}"
-               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-users text-[10px]"></i>
-                <span class="truncate">{{ __('All Customers') }}</span>
-            </a>
-        </div>
+                @if($maCanCustomers)
+                <a href="{{ route($customerRoutePrefix . 'index') }}"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-users text-[10px]"></i>
+                    <span class="truncate">{{ __('All Customers') }}</span>
+                </a>
+                @endif
+            </div>
+        @endif
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards) -->

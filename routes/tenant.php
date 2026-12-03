@@ -441,7 +441,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
     // 5. Customer Management (CRM & Subscribers) Routes (Prefix: admin/customers)
     Route::prefix('customers')->name('customers.')->group(function () {
-        Route::middleware('permission:customers.view')->group(function () {
+        Route::middleware('permission:customers.access,customers.view')->group(function () {
             Route::controller(TenantCustomerController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/direct', 'index')->defaults('scope', 'isp')->name('direct');
@@ -467,7 +467,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // Live Online Sessions & Traffic
-        Route::middleware('permission:customers.online')->group(function () {
+        Route::middleware('permission:customers.online_access,customers.online')->group(function () {
             Route::get('/online', [TenantCustomerController::class, 'index'])->defaults('online_status', 'online')->name('online');
             Route::post('/sync-online-sessions', [TenantCustomerController::class, 'syncOnlineSessions'])->name('sync-online');
         });
@@ -507,14 +507,18 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::get('/{customer}/edit', 'edit')->whereNumber('customer')->name('edit');
                 Route::put('/{customer}', 'update')->whereNumber('customer')->name('update');
                 Route::post('/{customer}/renew', 'renewSubscription')->whereNumber('customer')->name('renew');
-                Route::post('/{customer}/sync-mikrotik', 'syncMikrotik')->whereNumber('customer')->name('sync-mikrotik');
-                Route::post('/sync-all-mikrotik', 'syncAllMikrotik')->name('sync-all-mikrotik');
-                Route::post('/two-way-sync', 'twoWaySmartSync')->name('two-way-sync');
                 Route::post('/{customer}/update-pppoe', 'updatePppoe')->whereNumber('customer')->name('update-pppoe');
                 Route::post('/{customer}/update-package', 'updatePackage')->whereNumber('customer')->name('update-package');
                 Route::post('/{customer}/assign-collector', 'assignCollector')->whereNumber('customer')->name('assign-collector');
                 Route::post('/{customer}/transfer-reseller', 'transferReseller')->whereNumber('customer')->name('transfer-reseller');
                 Route::post('/{customer}/update-note', 'updateNote')->whereNumber('customer')->name('update-note');
+            });
+        });
+        Route::middleware('permission:customers.mikrotik_sync,customers.edit')->group(function () {
+            Route::controller(TenantCustomerController::class)->group(function () {
+                Route::post('/{customer}/sync-mikrotik', 'syncMikrotik')->whereNumber('customer')->name('sync-mikrotik');
+                Route::post('/sync-all-mikrotik', 'syncAllMikrotik')->name('sync-all-mikrotik');
+                Route::post('/two-way-sync', 'twoWaySmartSync')->name('two-way-sync');
             });
         });
         Route::middleware('permission:customers.status_toggle,customers.edit')->group(function () {

@@ -35,30 +35,43 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-            <!-- Print Statement / Demand Sheet -->
-            <button type="button" 
-                    @click="printSelectedOrAll()" 
-                    class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                    title="Print Bulk Bill Demand & Due Statement">
-                <i class="fas fa-print text-[11px]"></i>
-                <span>{{ __('Print Sheet') }}</span>
-            </button>
+        @php
+            $bpAuth = auth()->user();
+            $bpCanPrint = $bpAuth && ($bpAuth->hasPermission('billing.export') || $bpAuth->hasPermission('billing.collect') || $bpAuth->hasPermission('billing.collect_access'));
+            $bpCanCustomers = $bpAuth && ($bpAuth->hasPermission('customers.access') || $bpAuth->hasPermission('customers.view'));
+            $bpBtnCount = ($bpCanPrint ? 1 : 0) + ($bpCanCustomers ? 2 : 0);
+            $bpGridClass = $bpBtnCount === 3 ? 'grid-cols-3' : ($bpBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+        @endphp
+        @if($bpBtnCount > 0)
+            <div class="grid {{ $bpGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                @if($bpCanPrint)
+                <!-- Print Statement / Demand Sheet -->
+                <button type="button"
+                        @click="printSelectedOrAll()"
+                        class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
+                        title="Print Bulk Bill Demand & Due Statement">
+                    <i class="fas fa-print text-[11px]"></i>
+                    <span class="truncate">{{ __('Print Sheet') }}</span>
+                </button>
+                @endif
 
-            <!-- Due Customers List -->
-            <a href="{{ route('tenant.customers.index', ['status' => 'due']) }}" 
-               class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-arrow-left text-[10px]"></i>
-                <span>{{ __('Due Customers') }}</span>
-            </a>
+                @if($bpCanCustomers)
+                <!-- Due Customers List -->
+                <a href="{{ route('tenant.customers.index', ['status' => 'due']) }}"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-arrow-left text-[10px]"></i>
+                    <span class="truncate">{{ __('Due Customers') }}</span>
+                </a>
 
-            <!-- Customer Master -->
-            <a href="{{ route('tenant.customers.index') }}" 
-               class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-users text-[10px]"></i>
-                <span>{{ __('All Customers') }}</span>
-            </a>
-        </div>
+                <!-- Customer Master -->
+                <a href="{{ route('tenant.customers.index') }}"
+                   class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-users text-[10px]"></i>
+                    <span class="truncate">{{ __('All Customers') }}</span>
+                </a>
+                @endif
+            </div>
+        @endif
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards) -->
