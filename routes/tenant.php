@@ -88,6 +88,9 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
     // Dashboard
     Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/network-live', [TenantDashboardController::class, 'networkLive'])
+        ->middleware('permission:network.routers_access,network.routers,customers.online_access,customers.online')
+        ->name('dashboard.network-live');
     Route::get('/', fn () => redirect()->route('tenant.dashboard'))->name('dashboard.base');
 
     // Live Header Notifications
@@ -97,7 +100,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::post('/notifications/mark-all-read', 'markAllAsRead')->name('notifications.mark-all-read');
     });
 
-    // Staff / User Profile (https://somitysoft.com/admin/profile)
+    // Staff / User Profile
     Route::controller(TenantProfileController::class)->group(function () {
         Route::get('/profile', 'userProfile')->name('profile');
         Route::put('/profile', 'updateUserProfile')->name('profile.update');

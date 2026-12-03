@@ -249,89 +249,90 @@
         @if($showNetworkCard || $showTrendCard)
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
                 @if($showNetworkCard)
-                    <div class="{{ $showTrendCard ? 'lg:col-span-7' : 'lg:col-span-12' }} dash-network-card relative overflow-hidden rounded-lg border border-cyan-300/80 dark:border-cyan-800/70 shadow-xs p-4 flex flex-col justify-between gap-3">
+                    @php
+                        $initOnlineRouters = $cachedNetworkLive['online_routers'] ?? $onlineRouters;
+                        $initTotalRouters = $cachedNetworkLive['total_routers'] ?? $routerCount;
+                        $initSessions = $cachedNetworkLive['pppoe_sessions'] ?? ($onlineSessionsCount ?? 0);
+                        $initUsageMbps = $cachedNetworkLive['current_usage_mbps'] ?? null;
+                        $initCapMbps = ($cachedNetworkLive['total_bandwidth_mbps'] ?? $totalBandwidthMbps) ?: 0;
+                        $initUtilPct = $cachedNetworkLive['utilization_percent'] ?? $gaugePercent;
+                    @endphp
+                    <div x-data="dashboardNetworkOverview({
+                            endpoint: @js(route('tenant.dashboard.network-live')),
+                            onlineRouters: {{ (int) $initOnlineRouters }},
+                            totalRouters: {{ (int) $initTotalRouters }},
+                            pppoeSessions: {{ (int) $initSessions }},
+                            hasOnlineColumn: {{ ($hasOnlineColumn ?? false) ? 'true' : 'false' }},
+                            currentUsageMbps: {{ $initUsageMbps !== null ? (float) $initUsageMbps : 'null' }},
+                            totalBandwidthMbps: {{ (float) $initCapMbps }},
+                            utilizationPercent: {{ $initUtilPct !== null ? (int) $initUtilPct : 'null' }}
+                        })"
+                        class="{{ $showTrendCard ? 'lg:col-span-7' : 'lg:col-span-12' }} dash-network-card relative overflow-hidden rounded-lg border border-cyan-300/80 dark:border-cyan-800/70 shadow-xs p-4 flex flex-col justify-between gap-3">
                         <div class="relative z-10 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-900/90 border border-cyan-200 dark:border-cyan-800 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shadow-xs flex-shrink-0">
+                                <div class="w-9 h-9 rounded-full bg-white/95 dark:bg-slate-900/90 border border-cyan-200 dark:border-cyan-800 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shadow-xs flex-shrink-0">
                                     <i class="fas fa-tower-cell"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('Network Overview') }}</h2>
-                                    <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate">{{ __('Live network status, routers & connection health.') }}</p>
+                                    <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">{{ __('Network Overview') }}</h2>
+                                    <p class="text-[11px] text-slate-700/85 dark:text-slate-300 truncate">{{ __('Live network status, bandwidth usage and connection health.') }}</p>
                                 </div>
                             </div>
-                            @if(!empty($lastRouterSyncAt))
-                                <span class="hidden sm:inline-flex text-[10px] font-medium text-cyan-800 dark:text-cyan-200 bg-white/75 dark:bg-slate-900/70 px-2 py-0.5 rounded border border-cyan-200/70 dark:border-cyan-800/60 whitespace-nowrap">
-                                    {{ __('Synced') }}: {{ \Illuminate\Support\Carbon::parse($lastRouterSyncAt)->diffForHumans() }}
-                                </span>
-                            @endif
                         </div>
 
                         <div class="relative z-10 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                            <div class="sm:col-span-7 space-y-1.5">
+                            <div class="sm:col-span-6 space-y-1.5">
                                 @if($canViewRouters)
-                                    <div class="bg-white/85 dark:bg-slate-900/80 rounded-md px-3 py-1.5 border border-white dark:border-slate-800 flex items-center justify-between text-xs">
+                                    <div class="bg-white/92 dark:bg-slate-900/85 rounded-xl px-3.5 py-1.5 shadow-xs flex items-center justify-between text-xs">
                                         <span class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-                                            <span class="w-2 h-2 rounded-full {{ $netDotClass }}"></span>
+                                            <span class="w-2.5 h-2.5 rounded-full" :class="statusDotClass"></span>
                                             {{ __('Core Network') }}
                                         </span>
-                                        <span class="font-bold {{ $netStatusClass }}">{{ $netStatusLabel }}</span>
+                                        <span class="font-bold" :class="statusTextClass" x-text="statusLabel">{{ $netStatusLabel }}</span>
                                     </div>
-                                    <a href="{{ route('tenant.network.mikrotik') }}" class="bg-white/85 hover:bg-white dark:bg-slate-900/80 dark:hover:bg-slate-900 rounded-md px-3 py-1.5 border border-white dark:border-slate-800 flex items-center justify-between text-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                                    <a href="{{ route('tenant.network.mikrotik') }}" class="bg-white/92 hover:bg-white dark:bg-slate-900/85 dark:hover:bg-slate-900 rounded-xl px-3.5 py-1.5 shadow-xs flex items-center justify-between text-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                                         <span class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-                                            <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
+                                            <span class="w-2.5 h-2.5 rounded-full" :class="onlineRouters > 0 ? 'bg-emerald-500' : 'bg-slate-400'"></span>
                                             {{ __('MikroTik Routers') }}
                                         </span>
                                         <span class="font-mono font-bold text-slate-800 dark:text-slate-100">
-                                            <span class="{{ $onlineRouters > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500' }}">{{ $onlineRouters }} {{ __('Online') }}</span>
-                                            @if(($offlineRouters ?? 0) > 0)
-                                                · <span class="text-rose-600 dark:text-rose-400">{{ $offlineRouters }} {{ __('Offline') }}</span>
-                                            @endif
-                                            / {{ $routerCount }}
+                                            <span :class="onlineRouters > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'" x-text="onlineRouters + ' {{ __('Online') }}'">{{ $initOnlineRouters }} {{ __('Online') }}</span>
+                                            <span> / </span>
+                                            <span x-text="totalRouters">{{ $initTotalRouters }}</span>
                                         </span>
                                     </a>
                                 @endif
                                 @if($canViewOnline)
-                                    <a href="{{ route('tenant.customers.online') }}" class="bg-white/85 hover:bg-white dark:bg-slate-900/80 dark:hover:bg-slate-900 rounded-md px-3 py-1.5 border border-white dark:border-slate-800 flex items-center justify-between text-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                                    <a href="{{ route('tenant.customers.online') }}" class="bg-white/92 hover:bg-white dark:bg-slate-900/85 dark:hover:bg-slate-900 rounded-xl px-3.5 py-1.5 shadow-xs flex items-center justify-between text-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                                         <span class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-                                            <span class="w-2 h-2 rounded-full {{ ($hasOnlineColumn ?? false) ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                                            <span class="w-2.5 h-2.5 rounded-full" :class="(pppoeSessions > 0 || hasOnlineColumn) ? 'bg-emerald-500' : 'bg-slate-400'"></span>
                                             {{ __('PPPoE Sessions') }}
                                         </span>
-                                        <span class="font-mono font-bold text-slate-800 dark:text-slate-100">
-                                            {{ ($hasOnlineColumn ?? false) ? number_format($onlineSessionsCount ?? 0) : __('Unavailable') }}
+                                        <span class="font-mono font-bold text-slate-800 dark:text-slate-100" x-text="formattedSessions">
+                                            {{ ($hasOnlineColumn ?? false) ? number_format($initSessions) : __('Unavailable') }}
                                         </span>
-                                    </a>
-                                @endif
-                                @if($canViewOlts || $canViewOnus)
-                                    <a href="{{ $canViewOlts ? route('tenant.network.olt') : route('tenant.network.onu') }}" class="bg-white/85 hover:bg-white dark:bg-slate-900/80 dark:hover:bg-slate-900 rounded-md px-3 py-1.5 border border-white dark:border-slate-800 flex items-center justify-between text-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                                        <span class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-                                            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                                            {{ __('OLT / ONU') }}
-                                        </span>
-                                        <span class="font-mono font-bold text-slate-800 dark:text-slate-100">{{ number_format($oltCount) }} / {{ number_format($onuCount) }}</span>
                                     </a>
                                 @endif
                                 @if($canViewRouters)
-                                    <div class="bg-white/85 dark:bg-slate-900/80 rounded-md px-3 py-1.5 border border-white dark:border-slate-800 flex items-center justify-between text-xs">
+                                    <div class="bg-white/92 dark:bg-slate-900/85 rounded-xl px-3.5 py-1.5 shadow-xs flex items-center justify-between text-xs">
                                         <span class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
                                             <i class="fas fa-gauge-high text-cyan-600 dark:text-cyan-400 text-[11px]"></i>
                                             {{ __('Total Bandwidth') }}
                                         </span>
-                                        <span class="font-mono font-bold text-slate-800 dark:text-slate-100">{{ $bandwidthText }}</span>
+                                        <span class="font-mono font-bold text-slate-800 dark:text-slate-100" x-text="formattedCapacity">{{ $bandwidthText }}</span>
                                     </div>
                                 @endif
                             </div>
 
-                            <div class="sm:col-span-5 flex flex-col items-center justify-center">
-                                <svg viewBox="0 0 120 72" class="w-36 h-24 overflow-visible" aria-hidden="true">
-                                    <path d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="currentColor" class="text-slate-200 dark:text-slate-700" stroke-width="11" stroke-linecap="round" />
-                                    @if($gaugePercent !== null)
-                                        <path d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="#0284c7" stroke-width="11" stroke-linecap="round" stroke-dasharray="{{ $gaugeDash }} 157" />
-                                    @endif
+                            <div class="sm:col-span-4 flex flex-col items-center justify-center">
+                                <svg viewBox="0 0 120 72" class="w-40 h-26 overflow-visible" aria-hidden="true">
+                                    <path d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="currentColor" class="text-white/85 dark:text-slate-700" stroke-width="11" stroke-linecap="round" />
+                                    <path d="M 10 62 A 50 50 0 0 1 110 62" fill="none" stroke="#0284c7" stroke-width="11" stroke-linecap="round" :stroke-dasharray="gaugeDash + ' 157'" stroke-dasharray="{{ $gaugeDash }} 157" />
                                 </svg>
-                                <div class="text-center -mt-9">
-                                    <div class="text-lg font-bold font-mono text-slate-800 dark:text-slate-100">{{ $gaugePercent !== null ? $gaugePercent . '%' : __('N/A') }}</div>
-                                    <div class="text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">{{ $routerCount > 0 ? __('Router Availability') : __('No Routers') }}</div>
+                                <div class="text-center -mt-10">
+                                    <div class="text-lg font-bold font-mono text-slate-900 dark:text-slate-100" x-text="formattedUsage">{{ $initUsageMbps !== null ? number_format($initUsageMbps, 2) . ' Mbps' : ($gaugePercent !== null ? $gaugePercent . '%' : __('N/A')) }}</div>
+                                    <div class="text-[10px] font-semibold text-slate-700 dark:text-slate-300" x-text="currentUsageMbps !== null ? '{{ __('Current Usage') }}' : '{{ $routerCount > 0 ? __('Router Availability') : __('No Routers') }}'">{{ $initUsageMbps !== null ? __('Current Usage') : ($routerCount > 0 ? __('Router Availability') : __('No Routers')) }}</div>
+                                    <div class="text-[10px] font-bold text-cyan-800 dark:text-cyan-300 mt-0.5" x-show="utilizationSubtext" x-text="utilizationSubtext"></div>
                                 </div>
                             </div>
                         </div>
@@ -602,3 +603,89 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+function dashboardNetworkOverview(config) {
+    return {
+        endpoint: config.endpoint,
+        onlineRouters: config.onlineRouters || 0,
+        totalRouters: config.totalRouters || 0,
+        pppoeSessions: config.pppoeSessions || 0,
+        hasOnlineColumn: !!config.hasOnlineColumn,
+        currentUsageMbps: config.currentUsageMbps,
+        totalBandwidthMbps: config.totalBandwidthMbps || 0,
+        utilizationPercent: config.utilizationPercent,
+        timer: null,
+        init() {
+            this.fetchLive();
+            this.timer = setInterval(() => this.fetchLive(), 20000);
+        },
+        async fetchLive() {
+            if (!this.endpoint || document.hidden) return;
+            try {
+                const res = await fetch(this.endpoint, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data.success) return;
+                this.onlineRouters = data.online_routers ?? this.onlineRouters;
+                this.totalRouters = data.total_routers ?? this.totalRouters;
+                if (data.has_live_traffic || this.hasOnlineColumn) {
+                    this.pppoeSessions = data.pppoe_sessions ?? this.pppoeSessions;
+                }
+                this.currentUsageMbps = data.current_usage_mbps;
+                this.totalBandwidthMbps = data.total_bandwidth_mbps ?? this.totalBandwidthMbps;
+                this.utilizationPercent = data.utilization_percent ?? this.utilizationPercent;
+            } catch (e) {}
+        },
+        get statusLabel() {
+            if (this.totalRouters <= 0) return @js(__('Not Configured'));
+            if (this.onlineRouters >= this.totalRouters) return @js(__('Online'));
+            if (this.onlineRouters > 0) return @js(__('Degraded'));
+            return @js(__('Offline'));
+        },
+        get statusTextClass() {
+            if (this.totalRouters <= 0) return 'text-slate-500';
+            if (this.onlineRouters >= this.totalRouters) return 'text-emerald-600 dark:text-emerald-400';
+            if (this.onlineRouters > 0) return 'text-amber-600 dark:text-amber-400';
+            return 'text-rose-600 dark:text-rose-400';
+        },
+        get statusDotClass() {
+            if (this.totalRouters <= 0) return 'bg-slate-400';
+            if (this.onlineRouters >= this.totalRouters) return 'bg-emerald-500';
+            if (this.onlineRouters > 0) return 'bg-amber-500';
+            return 'bg-rose-500';
+        },
+        get formattedSessions() {
+            if (!this.hasOnlineColumn && this.currentUsageMbps === null && this.pppoeSessions === 0) {
+                return @js(__('Unavailable'));
+            }
+            return Number(this.pppoeSessions || 0).toLocaleString();
+        },
+        formatBw(mbps) {
+            if (!mbps || mbps <= 0) return @js(__('Unavailable'));
+            if (mbps >= 1000) return (mbps / 1000).toFixed(2) + ' Gbps';
+            return Number(mbps).toFixed(mbps >= 100 ? 0 : 2) + ' Mbps';
+        },
+        get formattedCapacity() {
+            return this.formatBw(this.totalBandwidthMbps);
+        },
+        get formattedUsage() {
+            if (this.currentUsageMbps !== null) return this.formatBw(this.currentUsageMbps);
+            if (this.utilizationPercent !== null) return this.utilizationPercent + '%';
+            return @js(__('N/A'));
+        },
+        get utilizationSubtext() {
+            if (this.currentUsageMbps !== null && this.totalBandwidthMbps > 0 && this.utilizationPercent !== null) {
+                return this.utilizationPercent + '% of ' + this.formatBw(this.totalBandwidthMbps);
+            }
+            return '';
+        },
+        get gaugeDash() {
+            const pct = this.utilizationPercent !== null ? Math.max(0, Math.min(100, this.utilizationPercent)) : 0;
+            return ((pct / 100) * 157).toFixed(1);
+        }
+    };
+}
+</script>
+@endpush
