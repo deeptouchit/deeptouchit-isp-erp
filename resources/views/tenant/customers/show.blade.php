@@ -335,7 +335,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-stretch">
                 <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
                     <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
-                        <div class="space-y-2.5">
+                        <div class="space-y-2.5 flex-1 flex flex-col">
                             <!-- Unified Profile & Package Header (Single Center Line) -->
                             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -377,7 +377,7 @@
                             <div class="border-t border-slate-100"></div>
 
                             <!-- Single-Column Attributes List (Profile + Subscription) -->
-                            <div class="divide-y divide-slate-100 [&>div]:py-1 text-[11px]">
+                            <div class="flex-1 flex flex-col justify-between divide-y divide-slate-100 [&>div]:flex-1 [&>div]:py-1 text-[11px]">
                                 <!-- Guardian -->
                                 <div class="flex items-center leading-tight whitespace-nowrap">
                                     <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
@@ -453,8 +453,6 @@
                                         {{ $customer->thana ?: ($customer->sub_zone ?: __('N/A')) }}
                                     </span>
                                 </div>
-
-                                <div class="border-t border-slate-100 my-1"></div>
 
                                 <!-- Bandwidth / Speed -->
                                 <div class="flex items-center leading-tight whitespace-nowrap">
