@@ -461,59 +461,57 @@
 
                 @if($canViewBilling)
                     <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col justify-between gap-2.5">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <i class="fas fa-coins text-emerald-600 dark:text-emerald-400 text-sm"></i>
+                                <i class="fas fa-coins text-teal-600 dark:text-teal-400 text-sm"></i>
                                 <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('Billing Summary') }}</h2>
                             </div>
-                            <a href="{{ $collectionsDashUrl }}" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded">{{ __('View All') }} →</a>
+                            <form method="GET" action="{{ route('tenant.dashboard') }}" class="inline-flex">
+                                <select name="period" onchange="this.form.submit()" aria-label="{{ __('Billing Summary Period') }}" class="h-[26px] px-2 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                                    <option value="30d" @selected(($period ?? '30d') === '30d')>{{ __('Last 30 Days') }}</option>
+                                    <option value="month" @selected(($period ?? '30d') === 'month')>{{ __('This Month') }}</option>
+                                    <option value="7d" @selected(($period ?? '30d') === '7d')>{{ __('Last 7 Days') }}</option>
+                                </select>
+                            </form>
                         </div>
-                        <div class="dash-billing-hero rounded-lg border border-emerald-200/70 dark:border-emerald-800/60 p-3 flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="text-base font-bold font-mono text-slate-900 dark:text-slate-100">@currency($monthlyRevenue)</div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap">
-                                    <span>{{ __('Total Revenue') }}</span>
-                                    @if($revenueGrowthPct !== null)
-                                        <span class="font-bold {{ $revenueGrowthPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">{{ $revenueGrowthPct >= 0 ? '↑' : '↓' }} {{ abs($revenueGrowthPct) }}%</span>
-                                    @endif
-                                    @if(isset($collectionRate) && $collectionRate !== null)
-                                        <span class="text-emerald-700 dark:text-emerald-300 font-semibold">· {{ $collectionRate }}% {{ __('collected') }}</span>
-                                    @endif
+                        <div class="dash-billing-hero rounded-lg border border-emerald-200/70 dark:border-emerald-800/60 p-3 flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-9 h-9 rounded-lg bg-emerald-100/90 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-sm flex-shrink-0">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">@currency($monthlyRevenue)</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap">
+                                        <span>{{ __('Total Revenue') }}</span>
+                                        @if($revenueGrowthPct !== null)
+                                            <span class="font-bold {{ $revenueGrowthPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">{{ $revenueGrowthPct >= 0 ? '↑ +' : '↓ ' }}{{ abs($revenueGrowthPct) }}%</span>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
-                            <div class="flex items-end gap-1 h-9 flex-shrink-0">
+                            <div class="flex items-end gap-1 h-10 flex-shrink-0">
                                 @foreach($dailyCollectionBars ?? [] as $bar)
                                     @php $bh = max(15, (int) round(($bar['amount'] / $barMax) * 100)); @endphp
-                                    <span class="w-2 rounded-t bg-emerald-400/80 dark:bg-emerald-500/70" style="height: {{ $bh }}%" title="{{ $bar['label'] }}"></span>
+                                    <span class="w-1.5 rounded-t-sm bg-emerald-400/80 dark:bg-emerald-500/70" style="height: {{ $bh }}%" title="{{ $bar['label'] }}"></span>
                                 @endforeach
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div class="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 p-2.5 flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-check"></i></span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <a href="{{ $collectionsDashUrl }}" class="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 p-2.5 flex items-center gap-2.5 hover:border-emerald-300 dark:hover:border-emerald-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                                <span class="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-[11px] flex-shrink-0"><i class="fas fa-check"></i></span>
                                 <div class="min-w-0">
-                                    <div class="text-xs font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($paidInvoicesTotal)</div>
+                                    <div class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($paidInvoicesTotal)</div>
                                     <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ __('Paid Invoices') }}</div>
                                 </div>
-                            </div>
-                            <a href="{{ $dueInvoicesDashUrl }}" class="rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 p-2.5 flex items-center gap-2 hover:border-amber-300 dark:hover:border-amber-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                                <span class="w-6 h-6 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-exclamation"></i></span>
+                            </a>
+                            <a href="{{ $dueInvoicesDashUrl }}" class="rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 p-2.5 flex items-center gap-2.5 hover:border-amber-300 dark:hover:border-amber-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                                <span class="w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300 flex items-center justify-center text-[11px] flex-shrink-0"><i class="fas fa-exclamation"></i></span>
                                 <div class="min-w-0">
-                                    <div class="text-xs font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($totalOutstandingDue)</div>
+                                    <div class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($totalOutstandingDue)</div>
                                     <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ __('Due Invoices') }}</div>
                                 </div>
                             </a>
                         </div>
-                        @if(!empty($paymentMethodBreakdown) && $paymentMethodBreakdown->isNotEmpty())
-                            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                @foreach($paymentMethodBreakdown as $pm)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-600 dark:text-slate-300">
-                                        <span>{{ $pm['method'] }}:</span>
-                                        <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">@currency($pm['total'])</span>
-                                    </span>
-                                @endforeach
-                            </div>
-                        @endif
                     </div>
                 @endif
 
@@ -638,7 +636,7 @@
         }
     };
 
-    setInterval(refreshSummary, 30000);
+    setInterval(refreshSummary, 10000);
 })();
 
 function dashboardCollectionTrend(config) {
