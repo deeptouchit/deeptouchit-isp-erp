@@ -155,6 +155,7 @@ class TenantDashboardController extends Controller
 
         // 5. Financial Metrics & Daily Collection Series (100% real DB)
         $todayCollection = 0.0;
+        $thisMonthCollection = 0.0;
         $monthlyRevenue = 0.0;
         $paidInvoicesTotal = 0.0;
         $dueInvoicesCount = $dueCustomers;
@@ -174,6 +175,7 @@ class TenantDashboardController extends Controller
                     ->when($isCollectorRole && $hasCollectedBy, fn ($q) => $q->where('collected_by', $user->id));
 
                 $todayCollection = (float) ((clone $paymentQuery)->whereDate('created_at', today())->sum('amount') ?? 0);
+                $thisMonthCollection = (float) ((clone $paymentQuery)->where('created_at', '>=', now()->startOfMonth())->sum('amount') ?? 0);
                 $monthlyRevenue = (float) ((clone $paymentQuery)->where('created_at', '>=', $periodStart)->sum('amount') ?? 0);
                 $prevRevenue = (float) ((clone $paymentQuery)->whereBetween('created_at', [$prevPeriodStart, $prevPeriodEnd])->sum('amount') ?? 0);
                 if ($prevRevenue > 0) {
@@ -370,6 +372,7 @@ class TenantDashboardController extends Controller
             'onlineSessionsCount',
             'hasOnlineColumn',
             'todayCollection',
+            'thisMonthCollection',
             'monthlyRevenue',
             'paidInvoicesTotal',
             'revenueGrowthPct',

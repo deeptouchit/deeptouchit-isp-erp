@@ -86,10 +86,9 @@
     }
     if ($canViewBilling) {
         $kpiCards[] = [
-            'label' => __("Today's Collection"),
-            'amount' => $todayCollection,
-            'badge' => __('Today'),
-            'badge_class' => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300',
+            'label' => __('This Month Collection'),
+            'amount' => $thisMonthCollection ?? $monthlyRevenue,
+            'badge' => null,
             'href' => $collectionsDashUrl,
             'icon' => 'fa-hand-holding-dollar',
             'icon_class' => 'bg-cyan-100/80 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-300',
