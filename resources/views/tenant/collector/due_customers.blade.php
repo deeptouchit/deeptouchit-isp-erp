@@ -1,9 +1,9 @@
 @extends('tenant.layouts.app')
 
-@section('title', (auth()->user()?->reseller_id !== null ? (__($filters['status'] === 'due' ? 'Due Customers' : 'Assigned Customers')) : (__('Due & Expired Customers') . ' - ' . ($tenant->company_name ?? $tenant->name ?? 'ISP Management'))))
+@section('title', (isset($filters) ? (__($filters['status'] === 'due' ? 'Due Customers' : 'Assigned Customers')) : (__('Due & Expired Customers') . ' - ' . ($tenant->company_name ?? $tenant->name ?? 'ISP Management'))))
 
 @push('styles')
-@if(auth()->user()?->reseller_id === null)
+@if(!isset($filters))
 <style>
         @media print {
             .no-print { display: none !important; }
@@ -13,7 +13,7 @@
 @endpush
 
 @section('content')
-@if(auth()->user()?->reseller_id !== null)
+@if(isset($filters))
 <div class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-[5px] sm:px-3.5 sm:py-2.5 shadow-xs">
         <h1 class="flex items-center gap-2 text-sm font-bold text-slate-800">
