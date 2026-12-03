@@ -139,7 +139,15 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            @if(!auth()->user()?->isResellerUser())
+                <select name="reseller_id" aria-label="{{ __('Filter by Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+                    <option value="">{{ __('All Partners') }}</option>
+                    @foreach($allResellers ?? [] as $res)
+                        <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
                 <option value="">{{ __('All Statuses') }}</option>
                 <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
                 <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
@@ -152,6 +160,12 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            <select name="role" aria-label="{{ __('Filter by Role') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="">{{ __('All Roles') }}</option>
+                @foreach(['reseller_admin' => 'Partner Admin', 'reseller_manager' => 'Branch Manager', 'reseller_operator' => 'Desk Operator', 'reseller_collector' => 'Bill Collector', 'reseller_technician' => 'Field Technician'] as $rk => $rl)
+                    <option value="{{ $rk }}" {{ request('role') === $rk ? 'selected' : '' }}>{{ __($rl) }}</option>
+                @endforeach
+            </select>
             <select name="shift" aria-label="{{ __('Filter by Shift') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
                 <option value="">{{ __('All Shifts') }}</option>
                 <option value="Morning (08:00 - 16:00)" {{ request('shift') === 'Morning (08:00 - 16:00)' ? 'selected' : '' }}>{{ __('Morning') }}</option>

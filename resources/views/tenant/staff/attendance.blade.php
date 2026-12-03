@@ -157,6 +157,13 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <input type="date" name="date" aria-label="{{ __('Date') }}" title="{{ __('Date') }}" value="{{ $selectedDate ?? request('date', today()->toDateString()) }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
+                <option value="">{{ __('All Statuses') }}</option>
+                @foreach(['present' => 'Present', 'late' => 'Late', 'field_duty' => 'Field Duty', 'half_day' => 'Half Day', 'on_leave' => 'On Leave', 'absent' => 'Absent'] as $sk => $sl)
+                    <option value="{{ $sk }}" {{ ($statusFilter ?? '') === $sk ? 'selected' : '' }}>{{ __($sl) }}</option>
+                @endforeach
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -165,7 +172,20 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <input type="date" name="date" aria-label="{{ __('Date') }}" title="{{ __('Date') }}" value="{{ request('date') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+            <select name="shift" aria-label="{{ __('Filter by Shift') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="">{{ __('All Shifts') }}</option>
+                <option value="Morning (08:00 - 16:00)" {{ ($shiftFilter ?? '') === 'Morning (08:00 - 16:00)' ? 'selected' : '' }}>{{ __('Morning') }}</option>
+                <option value="Evening (16:00 - 00:00)" {{ ($shiftFilter ?? '') === 'Evening (16:00 - 00:00)' ? 'selected' : '' }}>{{ __('Evening') }}</option>
+                <option value="Night (00:00 - 08:00)" {{ ($shiftFilter ?? '') === 'Night (00:00 - 08:00)' ? 'selected' : '' }}>{{ __('Night') }}</option>
+            </select>
+            @if(!auth()->user()?->isResellerUser())
+                <select name="reseller_id" aria-label="{{ __('Filter by Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
+                    <option value="">{{ __('All Partners') }}</option>
+                    @foreach($allResellers ?? [] as $res)
+                        <option value="{{ $res->id }}" {{ (string) ($selectedResellerId ?? '') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                    @endforeach
+                </select>
+            @endif
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 

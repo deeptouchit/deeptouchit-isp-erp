@@ -117,6 +117,13 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <input type="month" name="month" aria-label="{{ __('Month') }}" title="{{ __('Month') }}" value="{{ $selectedMonth ?? request('month', now()->format('Y-m')) }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="role" aria-label="{{ __('Filter by Role') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="">{{ __('All Roles') }}</option>
+                @foreach(['isp_collector' => 'ISP Collector', 'reseller_collector' => 'Reseller Collector', 'isp_manager' => 'ISP Manager', 'reseller_manager' => 'Reseller Manager'] as $rk => $rl)
+                    <option value="{{ $rk }}" {{ ($roleFilter ?? '') === $rk ? 'selected' : '' }}>{{ __($rl) }}</option>
+                @endforeach
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -125,7 +132,15 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <input type="month" name="month" aria-label="{{ __('Month') }}" title="{{ __('Month') }}" value="{{ request('month') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+            <input type="number" step="0.5" min="0" max="100" name="rate" aria-label="{{ __('Commission Rate (%)') }}" title="{{ __('Commission Rate (%)') }}" value="{{ $commissionRate ?? 2.5 }}" placeholder="{{ __('Rate %') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-28">
+            @if(!auth()->user()?->isResellerUser())
+                <select name="reseller_id" aria-label="{{ __('Filter by Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
+                    <option value="">{{ __('All Partners') }}</option>
+                    @foreach($allResellers ?? [] as $res)
+                        <option value="{{ $res->id }}" {{ (string) ($selectedResellerId ?? '') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                    @endforeach
+                </select>
+            @endif
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 

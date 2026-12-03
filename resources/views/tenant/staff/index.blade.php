@@ -134,62 +134,39 @@
 
     </div>
 
-    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (AGENTS.md Rule 2.C) --}}
-    <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ showMoreFilters: @js($roleFilter !== 'all'), searchQuery: @js($search) }">
-        <form method="GET" action="{{ route('tenant.staff.index') }}" class="space-y-2.5">
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-wrap">
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
-                    <input type="search" name="search" value="{{ $search }}" x-model="searchQuery" aria-label="{{ __('Search') }}"
-                           placeholder="{{ __('Search staff name, ID, phone...') }}"
-                           class="h-[34px] w-full pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-                    <button type="button" x-show="searchQuery" x-cloak aria-label="{{ __('Clear Search') }}"
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').requestSubmit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
-                </div>
-                <select name="status" aria-label="{{ __('Account Status') }}" onchange="this.form.requestSubmit()"
-                        class="h-[34px] w-full md:w-32 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                    @foreach(['all' => 'All Status', 'active' => 'Active', 'inactive' => 'Inactive'] as $value => $label)
-                        <option value="{{ $value }}" @selected($statusFilter === $value)>{{ __($label) }}</option>
-                    @endforeach
-                </select>
-                <select name="per_page" aria-label="{{ __('Rows per page') }}" onchange="this.form.requestSubmit()"
-                        class="h-[34px] w-full md:w-28 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                    @foreach($pageSizes as $size)
-                        <option value="{{ $size }}" @selected($perPage === $size)>{{ __(':count / page', ['count' => $size]) }}</option>
-                    @endforeach
-                </select>
-                <button type="button" @click="showMoreFilters = !showMoreFilters" :aria-expanded="showMoreFilters"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold flex items-center justify-center gap-1.5">
-                    <i class="fas fa-sliders-h text-[10px]"></i><span>{{ __('More Filters') }}</span>
-                    @if($roleFilter !== 'all')
-                        <span class="px-1.5 rounded-full bg-cyan-600 text-white text-[9px]">1</span>
-                    @endif
-                    <i class="fas text-[9px]" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (AGENTS.md Rule 5) --}}
+    <x-owner.filter-toolbar
+        :action="route('tenant.staff.index')"
+        :reset-url="route('tenant.staff.index')"
+        form-id="reseller-staff-filter-form"
+        :show-more-button="false"
+        :search-value="$search ?? ''">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search staff') }}" placeholder="{{ __('Search staff name, ID, phone...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak aria-label="{{ __('Clear Search') }}" @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-                <div class="flex items-center gap-1.5 md:ml-auto">
-                    <button type="submit" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center gap-1.5">
-                        <i class="fas fa-filter text-[10px]"></i><span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.staff.index') }}" class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
-                        <i class="fas fa-rotate-left text-[10px]"></i><span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-            <div x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <select name="role" aria-label="{{ __('Staff Role') }}" onchange="this.form.requestSubmit()"
-                        class="h-[34px] w-full sm:w-44 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                    <option value="all">{{ __('All Roles') }}</option>
-                    @foreach($roleLabels as $value => $label)
-                        <option value="{{ $value }}" @selected($roleFilter === $value)>{{ __($label) }}{{ str_starts_with($value, 'reseller_') ? '' : ' (' . __('Legacy') . ')' }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </form>
-    </div>
+            <select name="role" aria-label="{{ __('Staff Role') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all">{{ __('All Roles') }}</option>
+                @foreach($roleLabels as $value => $label)
+                    <option value="{{ $value }}" @selected($roleFilter === $value)>{{ __($label) }}{{ str_starts_with($value, 'reseller_') ? '' : ' (' . __('Legacy') . ')' }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="{{ __('Account Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
+                @foreach(['all' => 'All Status', 'active' => 'Active', 'inactive' => 'Inactive'] as $value => $label)
+                    <option value="{{ $value }}" @selected($statusFilter === $value)>{{ __($label) }}</option>
+                @endforeach
+            </select>
+            <select name="per_page" aria-label="{{ __('Rows per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                @foreach($pageSizes as $size)
+                    <option value="{{ $size }}" @selected($perPage === $size)>{{ __(':count / page', ['count' => $size]) }}</option>
+                @endforeach
+            </select>
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
 
     <p x-show="resetMessage" x-text="resetMessage" x-cloak role="status"
        class="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800"></p>
@@ -893,7 +870,13 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="role" aria-label="{{ __('Filter by Role') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="">{{ __('All Roles') }}</option>
+                @foreach($availableRoles ?? [] as $r)
+                    <option value="{{ $r->name }}" {{ request('role') === $r->name ? 'selected' : '' }}>{{ $r->display_name ?? $r->name }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
                 <option value="">{{ __('All Statuses') }}</option>
                 <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
                 <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
@@ -906,11 +889,16 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <select name="shift" aria-label="{{ __('Filter by Shift') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
-                <option value="">{{ __('All Shifts') }}</option>
-                <option value="Morning (08:00 - 16:00)" {{ request('shift') === 'Morning (08:00 - 16:00)' ? 'selected' : '' }}>{{ __('Morning') }}</option>
-                <option value="Evening (16:00 - 00:00)" {{ request('shift') === 'Evening (16:00 - 00:00)' ? 'selected' : '' }}>{{ __('Evening') }}</option>
-                <option value="Night (00:00 - 08:00)" {{ request('shift') === 'Night (00:00 - 08:00)' ? 'selected' : '' }}>{{ __('Night') }}</option>
+            <select name="scope" aria-label="{{ __('Filter by Scope') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="">{{ __('All Scopes') }}</option>
+                <option value="isp" {{ request('scope') === 'isp' ? 'selected' : '' }}>{{ __('ISP Core HQ') }}</option>
+                <option value="reseller" {{ request('scope') === 'reseller' ? 'selected' : '' }}>{{ __('Reseller Partners') }}</option>
+            </select>
+            <select name="reseller_id" aria-label="{{ __('Filter by Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
+                <option value="">{{ __('All Partners') }}</option>
+                @foreach($allResellers ?? [] as $res)
+                    <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                @endforeach
             </select>
         </x-slot:secondary>
     </x-owner.filter-toolbar>

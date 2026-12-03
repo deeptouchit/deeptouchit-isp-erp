@@ -127,6 +127,13 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <input type="date" name="date" aria-label="{{ __('Date') }}" title="{{ __('Date') }}" value="{{ request('date') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="event_type" aria-label="{{ __('Event Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+                <option value="">{{ __('All Events') }}</option>
+                @foreach($distinctEvents ?? [] as $evt)
+                    <option value="{{ $evt }}" {{ ($eventTypeFilter ?? '') === $evt ? 'selected' : '' }}>{{ $evt }}</option>
+                @endforeach
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -135,7 +142,12 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <input type="date" name="date" aria-label="{{ __('Date') }}" title="{{ __('Date') }}" value="{{ request('date') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+            <select name="actor_id" aria-label="{{ __('Filter by Staff') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-52">
+                <option value="">{{ __('All Staff') }}</option>
+                @foreach($allStaff ?? [] as $st)
+                    <option value="{{ $st->id }}" {{ (string) ($actorFilter ?? '') === (string) $st->id ? 'selected' : '' }}>{{ $st->name }}</option>
+                @endforeach
+            </select>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 

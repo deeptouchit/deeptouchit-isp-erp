@@ -231,7 +231,7 @@ class TenantStaffController extends Controller
         $canPrintStaff = $authUser->hasPermission('staff.view') || $canExportStaff;
 
         // 2-Tier Filter Drawer State
-        $activeMoreCount = (!empty($selectedResellerId) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
+        $activeMoreCount = (!empty($scopeFilter) ? 1 : 0) + (!empty($selectedResellerId) ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
 
         return view('tenant.staff.index', compact(
@@ -381,7 +381,7 @@ class TenantStaffController extends Controller
         $canPrintStaff = $authUser->hasPermission('staff.view') || $canExportStaff;
 
         // 2-Tier Filter Drawer State
-        $activeMoreCount = (!empty($shiftFilter) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
+        $activeMoreCount = (!empty($roleFilter) ? 1 : 0) + (!empty($shiftFilter) ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
 
         return view('tenant.staff.isp', compact(
@@ -520,7 +520,7 @@ class TenantStaffController extends Controller
         $canEditStaff = $authUser->hasPermission('staff.edit');
 
         // 2-Tier Filter Drawer State
-        $activeMoreCount = (!empty($shiftFilter) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
+        $activeMoreCount = (!empty($roleFilter) ? 1 : 0) + (!empty($shiftFilter) ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
 
         return view('tenant.staff.resellers', compact(
@@ -640,7 +640,7 @@ class TenantStaffController extends Controller
         $absentLeaveCount = (clone $todayAttQuery)->whereIn('status', ['absent', 'on_leave'])->count();
 
         // 2-Tier Filter Drawer State
-        $activeMoreCount = (!empty($selectedResellerId) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0) + (!empty($shiftFilter) ? 1 : 0);
+        $activeMoreCount = (!empty($shiftFilter) ? 1 : 0) + (!empty($selectedResellerId) && !$authUser->isResellerUser() ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
 
         return view('tenant.staff.attendance', compact(
@@ -742,7 +742,7 @@ class TenantStaffController extends Controller
         })->count();
 
         // 2-Tier Filter Drawer State
-        $activeMoreCount = (!empty($actorFilter) ? 1 : 0) + (!empty($eventTypeFilter) ? 1 : 0);
+        $activeMoreCount = (!empty($actorFilter) ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
 
         return view('tenant.staff.logs', compact(
@@ -1153,8 +1153,7 @@ class TenantStaffController extends Controller
             return $emp;
         });
 
-        $activeMoreCount = ($selectedResellerId !== '' ? 1 : 0)
-            + ($roleFilter !== '' ? 1 : 0)
+        $activeMoreCount = ($selectedResellerId !== '' && !$authUser->isResellerUser() ? 1 : 0)
             + ($request->has('rate') && (float) $request->input('rate') !== 2.5 ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
