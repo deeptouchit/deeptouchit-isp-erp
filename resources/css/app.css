@@ -4,6 +4,7 @@
 @source "../js";
 
 @theme {
+    --font-sans: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --color-hslate-50: #f8fafc;
     --color-hslate-200: #e2e8f0;
     --color-hslate-400: #94a3b8;
