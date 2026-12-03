@@ -323,15 +323,13 @@
         </div>
     </div>
 
-    <!-- Main 2-Section Grid Layout (Left: 8 Cols | Right: 4 Cols) -->
-    <div class="grid grid-cols-12 gap-3.5 items-start">
-        
-        <!-- Left Section (8 of 12 Columns on Large Screens) -->
-        <div class="col-span-12 lg:col-span-8 space-y-3.5">
-            <div class="grid grid-cols-12 gap-3.5 items-stretch">
+    @php
+        $onu = $customer->onu_device;
+    @endphp
 
-                <!-- 1. Unified Subscriber Profile & Subscription Card (Full Width of Left Section) -->
-                <div class="col-span-12 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
+    <!-- Main 3-Cards-Per-Row Grid Layout -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-stretch">
+                <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
                     <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
                         <div class="space-y-2.5">
                             <!-- Unified Profile & Package Header -->
@@ -382,7 +380,7 @@
                                 <div class="space-y-1.5 text-[11px]">
                                     <!-- Guardian -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-user-shield text-slate-400 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Guardian') }}</span>
                                         </div>
@@ -394,7 +392,7 @@
 
                                     <!-- Mobile -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-mobile-alt text-slate-400 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Mobile') }}</span>
                                         </div>
@@ -410,7 +408,7 @@
 
                                     <!-- Portal Login ID -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-id-badge text-cyan-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Portal Login') }}</span>
                                         </div>
@@ -422,7 +420,7 @@
 
                                     <!-- Reseller -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-store text-rose-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Reseller') }}</span>
                                         </div>
@@ -434,7 +432,7 @@
 
                                     <!-- Area / Zone -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-map-marked-alt text-blue-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Area / Zone') }}</span>
                                         </div>
@@ -446,7 +444,7 @@
 
                                     <!-- Sub Area -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-map-signs text-amber-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Sub Area') }}</span>
                                         </div>
@@ -461,7 +459,7 @@
                                 <div class="space-y-1.5 text-[11px] sm:border-l sm:border-slate-100 sm:pl-4">
                                     <!-- Bandwidth / Speed -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-tachometer-alt text-cyan-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Bandwidth') }}</span>
                                         </div>
@@ -474,7 +472,7 @@
 
                                     <!-- Monthly Fee -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-money-bill-wave text-emerald-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Monthly Fee') }}</span>
                                         </div>
@@ -486,7 +484,7 @@
 
                                     <!-- Billing Type -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-credit-card text-blue-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Billing Type') }}</span>
                                         </div>
@@ -499,7 +497,7 @@
 
                                     <!-- Expire Date -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-calendar-times text-rose-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Expire Date') }}</span>
                                         </div>
@@ -512,7 +510,7 @@
 
                                     <!-- Grace Period -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-hourglass-half text-amber-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Grace Period') }}</span>
                                         </div>
@@ -525,7 +523,7 @@
 
                                     <!-- Auto-Cut System -->
                                     <div class="flex items-center leading-tight whitespace-nowrap">
-                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <div class="w-[76px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                             <i class="fas fa-shield-halved text-emerald-500 w-3.5 text-center text-[10px]"></i>
                                             <span class="text-[10px] font-medium text-slate-600">{{ __('Auto-Cut') }}</span>
                                         </div>
@@ -574,467 +572,6 @@
                     </div>
                     @endif
                 </div>
-            </div>
-
-            <!-- 5. User Financial Ledger, Invoices & Session History Section (Below the 3 Info Cards in Left Section) -->
-            @php
-                $formatSessionBytes = function($bytes) {
-                    if (!$bytes || $bytes <= 0) return '0 B';
-                    $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-                    $i = min(4, (int)floor(log((float)$bytes, 1024)));
-                    return round($bytes / pow(1024, $i), 2) . ' ' . $units[$i];
-                };
-                $formatDurationSecs = function($seconds) {
-                    if (!$seconds || $seconds <= 0) return '0s';
-                    $h = floor($seconds / 3600);
-                    $m = floor(($seconds % 3600) / 60);
-                    $s = $seconds % 60;
-                    $res = [];
-                    if ($h > 0) $res[] = "{$h}h";
-                    if ($m > 0) $res[] = "{$m}m";
-                    if ($s > 0 || empty($res)) $res[] = "{$s}s";
-                    return implode(' ', $res);
-                };
-            @endphp
-
-            <!-- 5. User Billing Invoices & Money Receipts Card -->
-            <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-teal-600">
-                <!-- Header with Quick Action -->
-                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded bg-teal-50 border border-teal-200 text-teal-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                            <i class="fas fa-file-invoice-dollar text-xs"></i>
-                        </div>
-                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
-                             {{ __('Invoices') }}
-                        </h3>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-teal-100 text-teal-800 font-bold border border-teal-200 whitespace-nowrap">
-                            {{ $recentPayments->count() === 1 ? __('Latest :count Invoice', ['count' => 1]) : __('Latest :count Invoices', ['count' => $recentPayments->count()]) }}
-                        </span>
-                        @if($canCollectBilling)
-                        <button type="button" 
-                                @click="openPayModal()" 
-                                class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] rounded transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer">
-                            <i class="fas fa-money-bill-wave text-[10px]"></i>
-                            <span>{{ __('Collect Payment') }}</span>
-                        </button>
-                        @endif
-                    </div>
-                </div>
-
-                <!-- Invoices & Payment Money Receipts Table -->
-                @if($recentPayments->count() > 0)
-                    <div class="m-[3px] overflow-x-auto">
-                        <table class="saas-table w-full">
-                            <thead>
-                                <tr>
-                                    <th class="w-8 text-center">#</th>
-                                    <th class="text-center">{{ __('Invoice') }}</th>
-                                    <th class="text-center">{{ __('Month') }}</th>
-                                    <th class="text-center">{{ __('Paid Amount') }}</th>
-                                    <th class="text-center">{{ __('Payment Method') }}</th>
-                                    <th class="text-center">{{ __('Paid Date') }}</th>
-                                    <th class="text-center no-sort">{{ __('Status') }}</th>
-                                    <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($recentPayments->take(12) as $idx => $payment)
-                                    <tr>
-                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $idx + 1 }}</td>
-                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            {{ $payment->invoice_no }}
-                                        </td>
-                                        <td class="font-medium text-slate-700 whitespace-nowrap">
-                                            {{ $payment->billing_month ?: __('Regular') }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
-                                            @currency($payment->amount)
-                                        </td>
-                                        <td class="capitalize whitespace-nowrap">
-                                            <span class="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-700">
-                                                @if(in_array(strtolower($payment->payment_method), ['bkash', 'nagad', 'rocket']))
-                                                    <i class="fas fa-mobile-alt text-pink-500 text-[10px]"></i>
-                                                @elseif(strtolower($payment->payment_method) === 'cash')
-                                                    <i class="fas fa-money-bill-wave text-emerald-500 text-[10px]"></i>
-                                                @elseif(strtolower($payment->payment_method) === 'bank_transfer')
-                                                    <i class="fas fa-university text-blue-500 text-[10px]"></i>
-                                                @else
-                                                    <i class="fas fa-credit-card text-indigo-500 text-[10px]"></i>
-                                                @endif
-                                                <span>{{ __($payment->payment_method_name) }}</span>
-                                            </span>
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
-                                            {{ $payment->paid_at ? $payment->paid_at->format('d M Y, h:i A') : $payment->created_at->format('d M Y, h:i A') }}
-                                        </td>
-                                        <td class="text-center">
-                                            @php
-                                                $badge = $payment->status_badge;
-                                            @endphp
-                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase {{ $badge['class'] ?? 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
-                                                <span class="w-1.5 h-1.5 rounded-full {{ $badge['dot'] ?? 'bg-emerald-500' }}"></span>
-                                                <span>{{ __($badge['label'] ?? strtoupper($payment->status)) }}</span>
-                                            </span>
-                                        </td>
-                                        <td class="text-center">
-                                            <div class="flex items-center justify-center gap-1">
-                                                @if(strtolower($payment->status) === 'pending' && $canApprovePayments)
-                                                    <button type="button" 
-                                                            @click="approvePayment({{ $payment->id }}, '{{ $payment->invoice_no }}')"
-                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] transition shadow-2xs cursor-pointer"
-                                                            title="{{ __('Approve Payment & Activate Line') }}">
-                                                        <i class="fas fa-check-circle text-[9px]"></i>
-                                                        <span>{{ __('Approve') }}</span>
-                                                    </button>
-                                                @endif
-                                                <a href="{{ route('tenant.customers.payments.receipt', $payment->id) }}" 
-                                                   target="_blank"
-                                                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 text-slate-700 font-semibold text-[10px] transition shadow-2xs cursor-pointer"
-                                                   title="{{ __('View & Print Money Receipt') }}">
-                                                    <i class="fas fa-print text-[9px]"></i>
-                                                    <span>{{ __('Receipt') }}</span>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <div class="p-4 sm:p-5 text-center space-y-2">
-                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                            <i class="fas fa-file-invoice-dollar text-sm text-teal-600"></i>
-                        </div>
-                        <div class="space-y-0.5">
-                            <h4 class="text-xs font-bold text-slate-700">{{ __('No Billing Transactions Recorded') }}</h4>
-                            <p class="text-[11px] text-slate-500">{{ __('Collect bill payment to generate official money receipts and record customer ledger transactions.') }}</p>
-                        </div>
-                        @if($canCollectBilling)
-                        <button type="button" 
-                                @click="openPayModal()" 
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-md transition shadow-2xs cursor-pointer">
-                            <i class="fas fa-receipt text-[10px]"></i>
-                            <span>{{ __('Collect First Payment') }}</span>
-                        </button>
-                        @endif
-                    </div>
-                @endif
-            </div>
-
-            <!-- 6. Dedicated RADIUS PPPoE Sessions & Connection History Card -->
-            <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-blue-600">
-                <!-- Header -->
-                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                            <i class="fas fa-network-wired text-xs"></i>
-                        </div>
-                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
-                            {{ __('RADIUS PPPoE Sessions & Connection History') }}
-                        </h3>
-                    </div>
-
-                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-blue-100 text-blue-800 font-bold border border-blue-200 whitespace-nowrap">
-                        {{ $recentSessions->count() === 1 ? __('Latest :count Session', ['count' => 1]) : __('Latest :count Sessions', ['count' => $recentSessions->count()]) }}
-                    </span>
-                </div>
-
-                <!-- RADIUS Online Sessions Table -->
-                @if($recentSessions->count() > 0)
-                    <div class="m-[3px] overflow-x-auto">
-                        <table class="saas-table w-full">
-                            <thead>
-                                <tr>
-                                    <th class="w-8 text-center">#</th>
-                                    <th class="text-center">{{ __('Framed IP') }}</th>
-                                    <th class="text-center">{{ __('Caller MAC (Device)') }}</th>
-                                    <th class="text-center">{{ __('NAS / Router IP') }}</th>
-                                    <th class="text-center">{{ __('Connected (Start)') }}</th>
-                                    <th class="text-center">{{ __('Disconnected (Stop)') }}</th>
-                                    <th class="text-center">{{ __('Duration') }}</th>
-                                    <th class="text-center">{{ __('Download (Rx)') }}</th>
-                                    <th class="text-center">{{ __('Upload (Tx)') }}</th>
-                                    <th class="text-center">{{ __('Total Usage') }}</th>
-                                    <th class="text-center no-sort">{{ __('Termination Cause') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($recentSessions->take(12) as $sIdx => $session)
-                                    @php
-                                        $rx = (int)($session->acctoutputoctets ?? 0);
-                                        $tx = (int)($session->acctinputoctets ?? 0);
-                                        $tot = $rx + $tx;
-                                        $isLiveSession = empty($session->acctstoptime);
-                                    @endphp
-                                    <tr>
-                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $sIdx + 1 }}</td>
-                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            {{ $session->framedipaddress ?: __('Dynamic') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
-                                            {{ $session->callingstationid ?: __('N/A') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
-                                            {{ $session->nasipaddress ?: __('N/A') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
-                                            {{ $session->acctstarttime ? Carbon\Carbon::parse($session->acctstarttime)->format('d M Y, h:i A') : __('N/A') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
-                                            @if($isLiveSession)
-                                                <span class="inline-flex items-center gap-1 text-emerald-600 font-bold font-sans text-[10px]">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                                                    {{ __('Active Session') }}
-                                                </span>
-                                            @else
-                                                {{ Carbon\Carbon::parse($session->acctstoptime)->format('d M Y, h:i A') }}
-                                            @endif
-                                        </td>
-                                        <td class="font-mono text-slate-800 font-semibold text-[10.5px]">
-                                            {{ $formatDurationSecs((int)($session->acctsessiontime ?? 0)) }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-emerald-700">
-                                            {{ $formatSessionBytes($rx) }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-blue-700">
-                                            {{ $formatSessionBytes($tx) }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-slate-900">
-                                            {{ $formatSessionBytes($tot) }}
-                                        </td>
-                                        <td class="text-center">
-                                            @if($isLiveSession)
-                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">{{ __('ONLINE') }}</span>
-                                            @else
-                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-medium font-mono bg-slate-100 text-slate-600 border border-slate-200">{{ $session->acctterminatecause ?: __('User-Request') }}</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <div class="p-4 sm:p-5 text-center space-y-1.5">
-                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                            <i class="fas fa-network-wired text-sm text-blue-600"></i>
-                        </div>
-                        <h4 class="text-xs font-bold text-slate-700">{{ __('No RADIUS Session Records Found') }}</h4>
-                        <p class="text-[11px] text-slate-500">{!! __('Historical PPPoE login and accounting sessions for :username will appear here.', ['username' => '<code class="font-mono font-bold">' . e($customer->username) . '</code>']) !!}</p>
-                    </div>
-                @endif
-            </div>
-
-            <!-- 7. Dedicated Activity & Audit Trail Table Card -->
-            <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-purple-600">
-                <!-- Header -->
-                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded bg-purple-50 border border-purple-200 text-purple-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                            <i class="fas fa-history text-xs"></i>
-                        </div>
-                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
-                            {{ __('Customer Activity & Audit Trail') }}
-                        </h3>
-                    </div>
-
-                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-purple-100 text-purple-800 font-bold border border-purple-200 whitespace-nowrap">
-                        {{ $activityLogs->count() === 1 ? __('Latest :count Log Entry', ['count' => 1]) : __('Latest :count Log Entries', ['count' => $activityLogs->count()]) }}
-                    </span>
-                </div>
-
-                <!-- Audit Trail Table -->
-                @if($activityLogs->count() > 0)
-                    <div class="m-[3px] overflow-x-auto">
-                        <table class="saas-table w-full">
-                            <thead>
-                                <tr>
-                                    <th class="w-8 text-center">#</th>
-                                    <th class="text-center">{{ __('Event Type') }}</th>
-                                    <th class="text-center">{{ __('Activity Description') }}</th>
-                                    <th class="text-center">{{ __('IP Address') }}</th>
-                                    <th class="text-center">{{ __('Timestamp') }}</th>
-                                    <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($activityLogs->take(12) as $lIdx => $log)
-                                    <tr>
-                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $lIdx + 1 }}</td>
-                                        <td class="font-mono font-bold text-cyan-800 text-[10.5px] whitespace-nowrap">
-                                            {{ $log->event_type ?: __('ACTIVITY') }}
-                                        </td>
-                                        <td class="text-slate-800 text-[11px] truncate max-w-[280px] whitespace-nowrap" title="{{ $log->description }}">
-                                            {{ Str::limit($log->description, 30) }}
-                                        </td>
-                                        <td class="font-mono text-slate-500 text-[10.5px] text-center whitespace-nowrap">
-                                            {{ $log->ip_address ?: __('N/A') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px] text-center whitespace-nowrap">
-                                            {{ $log->created_at->format('d M Y, h:i A') }}
-                                        </td>
-                                        <td class="text-center whitespace-nowrap">
-                                            <button type="button" 
-                                                    @click="openLogDetails({{ json_encode([
-                                                        'id' => $log->id,
-                                                        'event_type' => $log->event_type ?: __('ACTIVITY'),
-                                                        'description' => $log->description,
-                                                        'actor_name' => $log->actor_name ?: __('System Admin'),
-                                                        'actor_type' => $log->actor_type ? class_basename($log->actor_type) : __('User'),
-                                                        'ip_address' => $log->ip_address ?: __('N/A'),
-                                                        'user_agent' => $log->user_agent ?: __('N/A'),
-                                                        'metadata' => $log->metadata,
-                                                        'created_at' => $log->created_at->format('d M Y, h:i:s A'),
-                                                    ]) }})"
-                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-purple-50 hover:text-purple-700 border border-slate-200 text-slate-700 font-semibold text-[10px] transition shadow-2xs cursor-pointer"
-                                                    title="{{ __('View Activity Details') }}">
-                                                <i class="fas fa-eye text-[9px]"></i>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <div class="p-4 sm:p-5 text-center space-y-1.5">
-                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                            <i class="fas fa-history text-sm text-purple-600"></i>
-                        </div>
-                        <h4 class="text-xs font-bold text-slate-700">{{ __('No Activity Logs Found') }}</h4>
-                        <p class="text-[11px] text-slate-500">{{ __('System actions and billing transactions related to this subscriber will be recorded here.') }}</p>
-                    </div>
-                @endif
-            </div>
-        </div>
-
-        @php
-            $onu = $customer->onu_device;
-        @endphp
-
-        <!-- Right Section (4 of 12 Columns on Large Screens) -->
-        <div class="col-span-12 lg:col-span-4 space-y-3.5">
-            
-            <!-- MikroTik Traffic Graph Card (Placed directly above Device & Optical Details) -->
-            <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-indigo-600">
-                <div class="p-3 space-y-2.5">
-                    <!-- Clean Header: Icon + Title ONLY (Master Rule compliant: No Cross, No Subtitle) -->
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                                <i class="fas fa-chart-area text-xs text-indigo-600"></i>
-                            </div>
-                            <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ __('Traffic Graph') }}">
-                                {{ __('Traffic Graph') }}
-                            </h3>
-                        </div>
-
-                        <!-- Live Pulse / Online Badge -->
-                        <div class="flex items-center gap-1.5">
-                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase border"
-                                  :class="traffic.is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'">
-                                <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'"></span>
-                                <span x-text="traffic.is_online ? i18n.onlineUpper : i18n.offlineUpper">{{ ($customer->is_online ?? false) ? __('ONLINE') : __('OFFLINE') }}</span>
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Tabs Below Header: 5 Min | 1 Hour | 1 Day | 7 Days -->
-                    <div class="grid grid-cols-4 gap-1 p-0.5 rounded bg-slate-100 border border-slate-200 text-[9.5px] font-semibold">
-                        <button type="button" 
-                                @click="setTrafficPeriod('5m')" 
-                                class="py-0.5 text-center rounded transition cursor-pointer"
-                                :class="trafficPeriod === '5m' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
-                            {{ __('5 Min') }}
-                        </button>
-                        <button type="button" 
-                                @click="setTrafficPeriod('1h')" 
-                                class="py-0.5 text-center rounded transition cursor-pointer"
-                                :class="trafficPeriod === '1h' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
-                            {{ __('1 Hour') }}
-                        </button>
-                        <button type="button" 
-                                @click="setTrafficPeriod('1d')" 
-                                class="py-0.5 text-center rounded transition cursor-pointer"
-                                :class="trafficPeriod === '1d' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
-                            {{ __('1 Day') }}
-                        </button>
-                        <button type="button" 
-                                @click="setTrafficPeriod('7d')" 
-                                class="py-0.5 text-center rounded transition cursor-pointer"
-                                :class="trafficPeriod === '7d' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
-                            {{ __('7 Days') }}
-                        </button>
-                    </div>
-
-                    <!-- MikroTik-Style Traffic Canvas Box (Light Theme) -->
-                    <div class="relative bg-white rounded border border-slate-200 overflow-hidden shadow-2xs font-mono">
-                        <!-- Canvas Container -->
-                        <div class="relative w-full h-32 bg-white cursor-crosshair">
-                            <canvas id="mikrotikTrafficCanvas" class="w-full h-full block bg-white"></canvas>
-                            
-                            <!-- Offline Overlay if client is offline -->
-                            <div x-show="!traffic.is_online" class="absolute inset-0 bg-slate-100/90 backdrop-blur-2xs flex flex-col items-center justify-center text-slate-500 gap-1">
-                                <i class="fas fa-signal-slash text-sm text-slate-400"></i>
-                                <span class="text-[9.5px] font-mono font-medium text-slate-600">{{ __('Client is Offline') }}</span>
-                            </div>
-                        </div>
-
-                        <!-- MikroTik MRTG Telemetry Legend Table -->
-                        <div class="border-t border-slate-200 bg-slate-50/70 text-[9.5px] font-mono divide-y divide-slate-100">
-                            <!-- Table Header -->
-                            <div class="grid grid-cols-3 px-2 py-1 bg-slate-100/80 font-bold text-slate-600 text-[9px] uppercase tracking-wider">
-                                <div>{{ __('Metric') }}</div>
-                                <div class="text-right text-emerald-700 flex items-center justify-end gap-1">
-                                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-xs inline-block"></span>
-                                    <span>{{ __('Rx (In)') }}</span>
-                                </div>
-                                <div class="text-right text-blue-700 flex items-center justify-end gap-1">
-                                    <span class="w-1.5 h-1.5 bg-blue-500 rounded-xs inline-block"></span>
-                                    <span>{{ __('Tx (Out)') }}</span>
-                                </div>
-                            </div>
-                            <!-- Current Row -->
-                            <div class="grid grid-cols-3 px-2 py-0.5 items-center hover:bg-white transition">
-                                <span class="text-slate-500 font-medium">{{ __('Current:') }}</span>
-                                <span class="text-right font-bold text-emerald-700 font-mono" x-text="currentPeriodStats.rx_curr">0.00 Mbps</span>
-                                <span class="text-right font-bold text-blue-700 font-mono" x-text="currentPeriodStats.tx_curr">0.00 Mbps</span>
-                            </div>
-                            <!-- Average Row -->
-                            <div class="grid grid-cols-3 px-2 py-0.5 items-center hover:bg-white transition">
-                                <span class="text-slate-500 font-medium">{{ __('Average:') }}</span>
-                                <span class="text-right font-semibold text-emerald-700 font-mono" x-text="currentPeriodStats.rx_avg || '0.00 Mbps'">0.00 Mbps</span>
-                                <span class="text-right font-semibold text-blue-700 font-mono" x-text="currentPeriodStats.tx_avg || '0.00 Mbps'">0.00 Mbps</span>
-                            </div>
-                            <!-- Max (Peak) Row -->
-                            <div class="grid grid-cols-3 px-2 py-0.5 items-center hover:bg-white transition">
-                                <span class="text-slate-500 font-medium">{{ __('Peak (Max):') }}</span>
-                                <span class="text-right font-bold text-emerald-800 font-mono" x-text="currentPeriodStats.rx_max">0.00 Mbps</span>
-                                <span class="text-right font-bold text-blue-800 font-mono" x-text="currentPeriodStats.tx_max">0.00 Mbps</span>
-                            </div>
-                            <!-- Total Volume Row -->
-                            <div class="grid grid-cols-3 px-2 py-1 items-center bg-slate-100/50 font-semibold border-t border-slate-200">
-                                <span class="text-slate-600">{{ __('Total Volume:') }}</span>
-                                <span class="text-right font-bold text-emerald-800 font-mono" x-text="currentPeriodStats.rx_total">0 B</span>
-                                <span class="text-right font-bold text-blue-800 font-mono" x-text="currentPeriodStats.tx_total">0 B</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Footer Action -->
-                <button type="button" 
-                        @click="openRxtxModal()" 
-                        class="w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
-                    <i class="fas fa-layer-group text-[10px]"></i>
-                    <span>{{ __('Detailed Live Telemetry & Logs') }}</span>
-                </button>
-            </div>
 
             <!-- 4. Unified Network, Telemetry & Optical Device Card -->
             <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600">
@@ -1374,6 +911,458 @@
                 </div>
             </div>
 
+            <!-- MikroTik Traffic Graph Card (Placed directly above Device & Optical Details) -->
+            <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-indigo-600">
+                <div class="p-3 space-y-2.5">
+                    <!-- Clean Header: Icon + Title ONLY (Master Rule compliant: No Cross, No Subtitle) -->
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-2xs flex-shrink-0">
+                                <i class="fas fa-chart-area text-xs text-indigo-600"></i>
+                            </div>
+                            <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ __('Traffic Graph') }}">
+                                {{ __('Traffic Graph') }}
+                            </h3>
+                        </div>
+
+                        <!-- Live Pulse / Online Badge -->
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase border"
+                                  :class="traffic.is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'">
+                                <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'"></span>
+                                <span x-text="traffic.is_online ? i18n.onlineUpper : i18n.offlineUpper">{{ ($customer->is_online ?? false) ? __('ONLINE') : __('OFFLINE') }}</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Tabs Below Header: 5 Min | 1 Hour | 1 Day | 7 Days -->
+                    <div class="grid grid-cols-4 gap-1 p-0.5 rounded bg-slate-100 border border-slate-200 text-[9.5px] font-semibold">
+                        <button type="button" 
+                                @click="setTrafficPeriod('5m')" 
+                                class="py-0.5 text-center rounded transition cursor-pointer"
+                                :class="trafficPeriod === '5m' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
+                            {{ __('5 Min') }}
+                        </button>
+                        <button type="button" 
+                                @click="setTrafficPeriod('1h')" 
+                                class="py-0.5 text-center rounded transition cursor-pointer"
+                                :class="trafficPeriod === '1h' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
+                            {{ __('1 Hour') }}
+                        </button>
+                        <button type="button" 
+                                @click="setTrafficPeriod('1d')" 
+                                class="py-0.5 text-center rounded transition cursor-pointer"
+                                :class="trafficPeriod === '1d' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
+                            {{ __('1 Day') }}
+                        </button>
+                        <button type="button" 
+                                @click="setTrafficPeriod('7d')" 
+                                class="py-0.5 text-center rounded transition cursor-pointer"
+                                :class="trafficPeriod === '7d' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'">
+                            {{ __('7 Days') }}
+                        </button>
+                    </div>
+
+                    <!-- MikroTik-Style Traffic Canvas Box (Light Theme) -->
+                    <div class="relative bg-white rounded border border-slate-200 overflow-hidden shadow-2xs font-mono">
+                        <!-- Canvas Container -->
+                        <div class="relative w-full h-32 bg-white cursor-crosshair">
+                            <canvas id="mikrotikTrafficCanvas" class="w-full h-full block bg-white"></canvas>
+                            
+                            <!-- Offline Overlay if client is offline -->
+                            <div x-show="!traffic.is_online" class="absolute inset-0 bg-slate-100/90 backdrop-blur-2xs flex flex-col items-center justify-center text-slate-500 gap-1">
+                                <i class="fas fa-signal-slash text-sm text-slate-400"></i>
+                                <span class="text-[9.5px] font-mono font-medium text-slate-600">{{ __('Client is Offline') }}</span>
+                            </div>
+                        </div>
+
+                        <!-- MikroTik MRTG Telemetry Legend Table -->
+                        <div class="border-t border-slate-200 bg-slate-50/70 text-[9.5px] font-mono divide-y divide-slate-100">
+                            <!-- Table Header -->
+                            <div class="grid grid-cols-3 px-2 py-1 bg-slate-100/80 font-bold text-slate-600 text-[9px] uppercase tracking-wider">
+                                <div>{{ __('Metric') }}</div>
+                                <div class="text-right text-emerald-700 flex items-center justify-end gap-1">
+                                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-xs inline-block"></span>
+                                    <span>{{ __('Rx (In)') }}</span>
+                                </div>
+                                <div class="text-right text-blue-700 flex items-center justify-end gap-1">
+                                    <span class="w-1.5 h-1.5 bg-blue-500 rounded-xs inline-block"></span>
+                                    <span>{{ __('Tx (Out)') }}</span>
+                                </div>
+                            </div>
+                            <!-- Current Row -->
+                            <div class="grid grid-cols-3 px-2 py-0.5 items-center hover:bg-white transition">
+                                <span class="text-slate-500 font-medium">{{ __('Current:') }}</span>
+                                <span class="text-right font-bold text-emerald-700 font-mono" x-text="currentPeriodStats.rx_curr">0.00 Mbps</span>
+                                <span class="text-right font-bold text-blue-700 font-mono" x-text="currentPeriodStats.tx_curr">0.00 Mbps</span>
+                            </div>
+                            <!-- Average Row -->
+                            <div class="grid grid-cols-3 px-2 py-0.5 items-center hover:bg-white transition">
+                                <span class="text-slate-500 font-medium">{{ __('Average:') }}</span>
+                                <span class="text-right font-semibold text-emerald-700 font-mono" x-text="currentPeriodStats.rx_avg || '0.00 Mbps'">0.00 Mbps</span>
+                                <span class="text-right font-semibold text-blue-700 font-mono" x-text="currentPeriodStats.tx_avg || '0.00 Mbps'">0.00 Mbps</span>
+                            </div>
+                            <!-- Max (Peak) Row -->
+                            <div class="grid grid-cols-3 px-2 py-0.5 items-center hover:bg-white transition">
+                                <span class="text-slate-500 font-medium">{{ __('Peak (Max):') }}</span>
+                                <span class="text-right font-bold text-emerald-800 font-mono" x-text="currentPeriodStats.rx_max">0.00 Mbps</span>
+                                <span class="text-right font-bold text-blue-800 font-mono" x-text="currentPeriodStats.tx_max">0.00 Mbps</span>
+                            </div>
+                            <!-- Total Volume Row -->
+                            <div class="grid grid-cols-3 px-2 py-1 items-center bg-slate-100/50 font-semibold border-t border-slate-200">
+                                <span class="text-slate-600">{{ __('Total Volume:') }}</span>
+                                <span class="text-right font-bold text-emerald-800 font-mono" x-text="currentPeriodStats.rx_total">0 B</span>
+                                <span class="text-right font-bold text-blue-800 font-mono" x-text="currentPeriodStats.tx_total">0 B</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Action -->
+                <button type="button" 
+                        @click="openRxtxModal()" 
+                        class="w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
+                    <i class="fas fa-layer-group text-[10px]"></i>
+                    <span>{{ __('Detailed Live Telemetry & Logs') }}</span>
+                </button>
+            </div>
+
+            <!-- 5. User Financial Ledger, Invoices & Session History Section (Below the 3 Info Cards in Left Section) -->
+            @php
+                $formatSessionBytes = function($bytes) {
+                    if (!$bytes || $bytes <= 0) return '0 B';
+                    $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+                    $i = min(4, (int)floor(log((float)$bytes, 1024)));
+                    return round($bytes / pow(1024, $i), 2) . ' ' . $units[$i];
+                };
+                $formatDurationSecs = function($seconds) {
+                    if (!$seconds || $seconds <= 0) return '0s';
+                    $h = floor($seconds / 3600);
+                    $m = floor(($seconds % 3600) / 60);
+                    $s = $seconds % 60;
+                    $res = [];
+                    if ($h > 0) $res[] = "{$h}h";
+                    if ($m > 0) $res[] = "{$m}m";
+                    if ($s > 0 || empty($res)) $res[] = "{$s}s";
+                    return implode(' ', $res);
+                };
+            @endphp
+
+            <!-- 5. User Billing Invoices & Money Receipts Card -->
+            <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-teal-600">
+                <!-- Header with Quick Action -->
+                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded bg-teal-50 border border-teal-200 text-teal-600 flex items-center justify-center shadow-2xs flex-shrink-0">
+                            <i class="fas fa-file-invoice-dollar text-xs"></i>
+                        </div>
+                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
+                             {{ __('Invoices') }}
+                        </h3>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-teal-100 text-teal-800 font-bold border border-teal-200 whitespace-nowrap">
+                            {{ $recentPayments->count() === 1 ? __('Latest :count Invoice', ['count' => 1]) : __('Latest :count Invoices', ['count' => $recentPayments->count()]) }}
+                        </span>
+                        @if($canCollectBilling)
+                        <button type="button" 
+                                @click="openPayModal()" 
+                                class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] rounded transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer">
+                            <i class="fas fa-money-bill-wave text-[10px]"></i>
+                            <span>{{ __('Collect Payment') }}</span>
+                        </button>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Invoices & Payment Money Receipts Table -->
+                @if($recentPayments->count() > 0)
+                    <div class="m-[3px] overflow-x-auto">
+                        <table class="saas-table w-full">
+                            <thead>
+                                <tr>
+                                    <th class="w-8 text-center">#</th>
+                                    <th class="text-center">{{ __('Invoice') }}</th>
+                                    <th class="text-center">{{ __('Month') }}</th>
+                                    <th class="text-center">{{ __('Paid Amount') }}</th>
+                                    <th class="text-center">{{ __('Payment Method') }}</th>
+                                    <th class="text-center">{{ __('Paid Date') }}</th>
+                                    <th class="text-center no-sort">{{ __('Status') }}</th>
+                                    <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($recentPayments->take(12) as $idx => $payment)
+                                    <tr>
+                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $idx + 1 }}</td>
+                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
+                                            {{ $payment->invoice_no }}
+                                        </td>
+                                        <td class="font-medium text-slate-700 whitespace-nowrap">
+                                            {{ $payment->billing_month ?: __('Regular') }}
+                                        </td>
+                                        <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                                            @currency($payment->amount)
+                                        </td>
+                                        <td class="capitalize whitespace-nowrap">
+                                            <span class="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-700">
+                                                @if(in_array(strtolower($payment->payment_method), ['bkash', 'nagad', 'rocket']))
+                                                    <i class="fas fa-mobile-alt text-pink-500 text-[10px]"></i>
+                                                @elseif(strtolower($payment->payment_method) === 'cash')
+                                                    <i class="fas fa-money-bill-wave text-emerald-500 text-[10px]"></i>
+                                                @elseif(strtolower($payment->payment_method) === 'bank_transfer')
+                                                    <i class="fas fa-university text-blue-500 text-[10px]"></i>
+                                                @else
+                                                    <i class="fas fa-credit-card text-indigo-500 text-[10px]"></i>
+                                                @endif
+                                                <span>{{ __($payment->payment_method_name) }}</span>
+                                            </span>
+                                        </td>
+                                        <td class="font-mono text-slate-600 text-[10.5px]">
+                                            {{ $payment->paid_at ? $payment->paid_at->format('d M Y, h:i A') : $payment->created_at->format('d M Y, h:i A') }}
+                                        </td>
+                                        <td class="text-center">
+                                            @php
+                                                $badge = $payment->status_badge;
+                                            @endphp
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase {{ $badge['class'] ?? 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
+                                                <span class="w-1.5 h-1.5 rounded-full {{ $badge['dot'] ?? 'bg-emerald-500' }}"></span>
+                                                <span>{{ __($badge['label'] ?? strtoupper($payment->status)) }}</span>
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="flex items-center justify-center gap-1">
+                                                @if(strtolower($payment->status) === 'pending' && $canApprovePayments)
+                                                    <button type="button" 
+                                                            @click="approvePayment({{ $payment->id }}, '{{ $payment->invoice_no }}')"
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] transition shadow-2xs cursor-pointer"
+                                                            title="{{ __('Approve Payment & Activate Line') }}">
+                                                        <i class="fas fa-check-circle text-[9px]"></i>
+                                                        <span>{{ __('Approve') }}</span>
+                                                    </button>
+                                                @endif
+                                                <a href="{{ route('tenant.customers.payments.receipt', $payment->id) }}" 
+                                                   target="_blank"
+                                                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 text-slate-700 font-semibold text-[10px] transition shadow-2xs cursor-pointer"
+                                                   title="{{ __('View & Print Money Receipt') }}">
+                                                    <i class="fas fa-print text-[9px]"></i>
+                                                    <span>{{ __('Receipt') }}</span>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="p-4 sm:p-5 text-center space-y-2">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fas fa-file-invoice-dollar text-sm text-teal-600"></i>
+                        </div>
+                        <div class="space-y-0.5">
+                            <h4 class="text-xs font-bold text-slate-700">{{ __('No Billing Transactions Recorded') }}</h4>
+                            <p class="text-[11px] text-slate-500">{{ __('Collect bill payment to generate official money receipts and record customer ledger transactions.') }}</p>
+                        </div>
+                        @if($canCollectBilling)
+                        <button type="button" 
+                                @click="openPayModal()" 
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-md transition shadow-2xs cursor-pointer">
+                            <i class="fas fa-receipt text-[10px]"></i>
+                            <span>{{ __('Collect First Payment') }}</span>
+                        </button>
+                        @endif
+                    </div>
+                @endif
+            </div>
+
+            <!-- 6. Dedicated RADIUS PPPoE Sessions & Connection History Card -->
+            <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-blue-600">
+                <!-- Header -->
+                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shadow-2xs flex-shrink-0">
+                            <i class="fas fa-network-wired text-xs"></i>
+                        </div>
+                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
+                            {{ __('RADIUS PPPoE Sessions & Connection History') }}
+                        </h3>
+                    </div>
+
+                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-blue-100 text-blue-800 font-bold border border-blue-200 whitespace-nowrap">
+                        {{ $recentSessions->count() === 1 ? __('Latest :count Session', ['count' => 1]) : __('Latest :count Sessions', ['count' => $recentSessions->count()]) }}
+                    </span>
+                </div>
+
+                <!-- RADIUS Online Sessions Table -->
+                @if($recentSessions->count() > 0)
+                    <div class="m-[3px] overflow-x-auto">
+                        <table class="saas-table w-full">
+                            <thead>
+                                <tr>
+                                    <th class="w-8 text-center">#</th>
+                                    <th class="text-center">{{ __('Framed IP') }}</th>
+                                    <th class="text-center">{{ __('Caller MAC (Device)') }}</th>
+                                    <th class="text-center">{{ __('NAS / Router IP') }}</th>
+                                    <th class="text-center">{{ __('Connected (Start)') }}</th>
+                                    <th class="text-center">{{ __('Disconnected (Stop)') }}</th>
+                                    <th class="text-center">{{ __('Duration') }}</th>
+                                    <th class="text-center">{{ __('Download (Rx)') }}</th>
+                                    <th class="text-center">{{ __('Upload (Tx)') }}</th>
+                                    <th class="text-center">{{ __('Total Usage') }}</th>
+                                    <th class="text-center no-sort">{{ __('Termination Cause') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($recentSessions->take(12) as $sIdx => $session)
+                                    @php
+                                        $rx = (int)($session->acctoutputoctets ?? 0);
+                                        $tx = (int)($session->acctinputoctets ?? 0);
+                                        $tot = $rx + $tx;
+                                        $isLiveSession = empty($session->acctstoptime);
+                                    @endphp
+                                    <tr>
+                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $sIdx + 1 }}</td>
+                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
+                                            {{ $session->framedipaddress ?: __('Dynamic') }}
+                                        </td>
+                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                            {{ $session->callingstationid ?: __('N/A') }}
+                                        </td>
+                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                            {{ $session->nasipaddress ?: __('N/A') }}
+                                        </td>
+                                        <td class="font-mono text-slate-600 text-[10.5px]">
+                                            {{ $session->acctstarttime ? Carbon\Carbon::parse($session->acctstarttime)->format('d M Y, h:i A') : __('N/A') }}
+                                        </td>
+                                        <td class="font-mono text-slate-600 text-[10.5px]">
+                                            @if($isLiveSession)
+                                                <span class="inline-flex items-center gap-1 text-emerald-600 font-bold font-sans text-[10px]">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                                                    {{ __('Active Session') }}
+                                                </span>
+                                            @else
+                                                {{ Carbon\Carbon::parse($session->acctstoptime)->format('d M Y, h:i A') }}
+                                            @endif
+                                        </td>
+                                        <td class="font-mono text-slate-800 font-semibold text-[10.5px]">
+                                            {{ $formatDurationSecs((int)($session->acctsessiontime ?? 0)) }}
+                                        </td>
+                                        <td class="text-right font-mono font-bold text-emerald-700">
+                                            {{ $formatSessionBytes($rx) }}
+                                        </td>
+                                        <td class="text-right font-mono font-bold text-blue-700">
+                                            {{ $formatSessionBytes($tx) }}
+                                        </td>
+                                        <td class="text-right font-mono font-bold text-slate-900">
+                                            {{ $formatSessionBytes($tot) }}
+                                        </td>
+                                        <td class="text-center">
+                                            @if($isLiveSession)
+                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">{{ __('ONLINE') }}</span>
+                                            @else
+                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-medium font-mono bg-slate-100 text-slate-600 border border-slate-200">{{ $session->acctterminatecause ?: __('User-Request') }}</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="p-4 sm:p-5 text-center space-y-1.5">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fas fa-network-wired text-sm text-blue-600"></i>
+                        </div>
+                        <h4 class="text-xs font-bold text-slate-700">{{ __('No RADIUS Session Records Found') }}</h4>
+                        <p class="text-[11px] text-slate-500">{!! __('Historical PPPoE login and accounting sessions for :username will appear here.', ['username' => '<code class="font-mono font-bold">' . e($customer->username) . '</code>']) !!}</p>
+                    </div>
+                @endif
+            </div>
+
+            <!-- 7. Dedicated Activity & Audit Trail Table Card -->
+            <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-purple-600">
+                <!-- Header -->
+                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded bg-purple-50 border border-purple-200 text-purple-600 flex items-center justify-center shadow-2xs flex-shrink-0">
+                            <i class="fas fa-history text-xs"></i>
+                        </div>
+                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
+                            {{ __('Customer Activity & Audit Trail') }}
+                        </h3>
+                    </div>
+
+                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-purple-100 text-purple-800 font-bold border border-purple-200 whitespace-nowrap">
+                        {{ $activityLogs->count() === 1 ? __('Latest :count Log Entry', ['count' => 1]) : __('Latest :count Log Entries', ['count' => $activityLogs->count()]) }}
+                    </span>
+                </div>
+
+                <!-- Audit Trail Table -->
+                @if($activityLogs->count() > 0)
+                    <div class="m-[3px] overflow-x-auto">
+                        <table class="saas-table w-full">
+                            <thead>
+                                <tr>
+                                    <th class="w-8 text-center">#</th>
+                                    <th class="text-center">{{ __('Event Type') }}</th>
+                                    <th class="text-center">{{ __('Activity Description') }}</th>
+                                    <th class="text-center">{{ __('IP Address') }}</th>
+                                    <th class="text-center">{{ __('Timestamp') }}</th>
+                                    <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($activityLogs->take(12) as $lIdx => $log)
+                                    <tr>
+                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $lIdx + 1 }}</td>
+                                        <td class="font-mono font-bold text-cyan-800 text-[10.5px] whitespace-nowrap">
+                                            {{ $log->event_type ?: __('ACTIVITY') }}
+                                        </td>
+                                        <td class="text-slate-800 text-[11px] truncate max-w-[280px] whitespace-nowrap" title="{{ $log->description }}">
+                                            {{ Str::limit($log->description, 30) }}
+                                        </td>
+                                        <td class="font-mono text-slate-500 text-[10.5px] text-center whitespace-nowrap">
+                                            {{ $log->ip_address ?: __('N/A') }}
+                                        </td>
+                                        <td class="font-mono text-slate-600 text-[10.5px] text-center whitespace-nowrap">
+                                            {{ $log->created_at->format('d M Y, h:i A') }}
+                                        </td>
+                                        <td class="text-center whitespace-nowrap">
+                                            <button type="button" 
+                                                    @click="openLogDetails({{ json_encode([
+                                                        'id' => $log->id,
+                                                        'event_type' => $log->event_type ?: __('ACTIVITY'),
+                                                        'description' => $log->description,
+                                                        'actor_name' => $log->actor_name ?: __('System Admin'),
+                                                        'actor_type' => $log->actor_type ? class_basename($log->actor_type) : __('User'),
+                                                        'ip_address' => $log->ip_address ?: __('N/A'),
+                                                        'user_agent' => $log->user_agent ?: __('N/A'),
+                                                        'metadata' => $log->metadata,
+                                                        'created_at' => $log->created_at->format('d M Y, h:i:s A'),
+                                                    ]) }})"
+                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-purple-50 hover:text-purple-700 border border-slate-200 text-slate-700 font-semibold text-[10px] transition shadow-2xs cursor-pointer"
+                                                    title="{{ __('View Activity Details') }}">
+                                                <i class="fas fa-eye text-[9px]"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="p-4 sm:p-5 text-center space-y-1.5">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fas fa-history text-sm text-purple-600"></i>
+                        </div>
+                        <h4 class="text-xs font-bold text-slate-700">{{ __('No Activity Logs Found') }}</h4>
+                        <p class="text-[11px] text-slate-500">{{ __('System actions and billing transactions related to this subscriber will be recorded here.') }}</p>
+                    </div>
+                @endif
+            </div>
+
             <!-- 5. Customer Note & Remarks Card (Placed Directly Under Device & Optical Details) -->
             <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-amber-500">
                 <div class="p-3 space-y-2.5">
@@ -1423,9 +1412,6 @@
                 </button>
                 @endif
             </div>
-
-        </div>
-
     </div>
 
     <!-- Modal Component Includes -->
