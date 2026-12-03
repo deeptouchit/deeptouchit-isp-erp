@@ -225,6 +225,9 @@ class TenantStaffController extends Controller
             ->orderBy('is_system', 'desc')
             ->get();
 
+        $canCreateStaff = $authUser->hasPermission('staff.create');
+        $canEditStaff = $authUser->hasPermission('staff.edit');
+
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($selectedResellerId) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
@@ -234,6 +237,8 @@ class TenantStaffController extends Controller
             'employees',
             'allResellers',
             'availableRoles',
+            'canCreateStaff',
+            'canEditStaff',
             'totalEmployees',
             'managersCount',
             'techniciansCount',
@@ -1597,6 +1602,10 @@ class TenantStaffController extends Controller
         $roleLabels = self::RESELLER_ROLE_LABELS;
         $assignableRoles = $this->assignableResellerRoles($authUser);
         $manageableIds = $staffMembers->getCollection()->filter(fn (User $staff) => $this->canManageResellerStaff($authUser, $staff))->modelKeys();
+        $canCreateStaff = $authUser->hasPermission('staff.create') && !empty($assignableRoles);
+        $canEditStaff = $authUser->hasPermission('staff.edit');
+        $canExportStaff = $authUser->hasPermission('staff.export') || $authUser->hasPermission('staff.create') || $authUser->isResellerAdmin();
+        $canPrintStaff = $authUser->hasPermission('staff.view') || $authUser->hasPermission('staff.export') || $authUser->isResellerAdmin();
 
         $baseStaffQuery = User::where('tenant_id', $tenantId)->where('reseller_id', $resellerId);
         $payments = TenantCustomerPayment::where('tenant_id', $tenantId);
@@ -1627,7 +1636,11 @@ class TenantStaffController extends Controller
             'pageSizes',
             'roleLabels',
             'assignableRoles',
-            'manageableIds'
+            'manageableIds',
+            'canCreateStaff',
+            'canEditStaff',
+            'canExportStaff',
+            'canPrintStaff'
         ) + $filters);
     }
 
@@ -1867,6 +1880,7 @@ class TenantStaffController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         [$authUser, $reseller, $tenant] = $this->getResellerData();
+        abort_unless($authUser->hasPermission('staff.export') || $authUser->hasPermission('staff.create') || $authUser->isResellerAdmin(), 403);
         $fileName = 'reseller_staff_' . date('Ymd_His') . '.csv';
 
         $staff = $this->resellerStaffQuery($authUser, $this->resellerStaffFilters($request))->cursor();
@@ -1901,6 +1915,7 @@ class TenantStaffController extends Controller
     public function printReport(Request $request): View
     {
         [$authUser, $reseller, $tenant] = $this->getResellerData();
+        abort_unless($authUser->hasPermission('staff.view') || $authUser->hasPermission('staff.export') || $authUser->isResellerAdmin(), 403);
         $staff = $this->resellerStaffQuery($authUser, $this->resellerStaffFilters($request))->get();
 
         return view('tenant.staff.print', compact('authUser', 'reseller', 'tenant', 'staff') + ['roleLabels' => self::RESELLER_ROLE_LABELS]);
