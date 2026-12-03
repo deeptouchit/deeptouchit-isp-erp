@@ -227,6 +227,8 @@ class TenantStaffController extends Controller
 
         $canCreateStaff = $authUser->hasPermission('staff.create');
         $canEditStaff = $authUser->hasPermission('staff.edit');
+        $canExportStaff = $authUser->hasPermission('staff.export') || $canCreateStaff || $authUser->isOwner() || $authUser->isIspAdmin();
+        $canPrintStaff = $authUser->hasPermission('staff.view') || $canExportStaff;
 
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($selectedResellerId) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
@@ -239,6 +241,8 @@ class TenantStaffController extends Controller
             'availableRoles',
             'canCreateStaff',
             'canEditStaff',
+            'canExportStaff',
+            'canPrintStaff',
             'totalEmployees',
             'managersCount',
             'techniciansCount',
@@ -373,6 +377,8 @@ class TenantStaffController extends Controller
 
         $canCreateStaff = $authUser->hasPermission('staff.create');
         $canEditStaff = $authUser->hasPermission('staff.edit');
+        $canExportStaff = $authUser->hasPermission('staff.export') || $canCreateStaff || $authUser->isOwner() || $authUser->isIspAdmin();
+        $canPrintStaff = $authUser->hasPermission('staff.view') || $canExportStaff;
 
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($shiftFilter) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
@@ -385,6 +391,8 @@ class TenantStaffController extends Controller
             'availableRoles',
             'canCreateStaff',
             'canEditStaff',
+            'canExportStaff',
+            'canPrintStaff',
             'totalIspStaff',
             'managersCount',
             'nocCount',
@@ -1877,13 +1885,46 @@ class TenantStaffController extends Controller
         return response()->json(['message' => __('Staff password reset successfully.')]);
     }
 
+    protected function ispExportStaffQuery(User $actor, int $tenantId, Request $request): Builder
+    {
+        $search = trim((string) $request->input('search', ''));
+        $scopeFilter = $request->input('scope');
+        $selectedResellerId = $request->input('reseller_id');
+        $roleFilter = $request->input('role');
+        $statusFilter = $request->input('status');
+
+        return $this->scopedDirectoryStaffQuery($actor, $tenantId)
+            ->with(['reseller'])
+            ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                $sub->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('mobile', 'like', "%{$search}%")
+                    ->orWhere('staff_id', 'like', "%{$search}%")
+                    ->orWhere('designation', 'like', "%{$search}%");
+            }))
+            ->when($scopeFilter === 'isp', fn ($q) => $q->whereNull('reseller_id'))
+            ->when($scopeFilter === 'reseller', fn ($q) => $q->whereNotNull('reseller_id'))
+            ->when($selectedResellerId, fn ($q) => $q->where('reseller_id', $selectedResellerId))
+            ->when($roleFilter, fn ($q) => $q->where('role', $roleFilter))
+            ->when($statusFilter, fn ($q) => $q->where('status', $statusFilter))
+            ->latest('id');
+    }
+
     public function exportCsv(Request $request): StreamedResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-        abort_unless($authUser->hasPermission('staff.export') || $authUser->hasPermission('staff.create') || $authUser->isResellerAdmin(), 403);
-        $fileName = 'reseller_staff_' . date('Ymd_His') . '.csv';
-
-        $staff = $this->resellerStaffQuery($authUser, $this->resellerStaffFilters($request))->cursor();
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            abort_unless($authUser->hasPermission('staff.export') || $authUser->hasPermission('staff.create') || $authUser->isResellerAdmin(), 403);
+            $fileName = 'reseller_staff_' . date('Ymd_His') . '.csv';
+            $staff = $this->resellerStaffQuery($authUser, $this->resellerStaffFilters($request))->cursor();
+        } else {
+            $authUser = Auth::user();
+            $tenant = $this->getTenant();
+            abort_unless($authUser && ($authUser->hasPermission('staff.export') || $authUser->hasPermission('staff.create') || $authUser->isOwner() || $authUser->isIspAdmin()), 403);
+            $fileName = 'isp_staff_' . date('Ymd_His') . '.csv';
+            $staff = $this->ispExportStaffQuery($authUser, $tenant->id, $request)->cursor();
+        }
 
         return response()->streamDownload(function () use ($staff) {
             $handle = fopen('php://output', 'w');
@@ -1900,7 +1941,7 @@ class TenantStaffController extends Controller
                     $s->email,
                     $s->salary_amount,
                     strtoupper($s->status),
-                    $s->created_at->format('Y-m-d'),
+                    optional($s->created_at)->format('Y-m-d') ?? '',
                 ];
                 $row = array_map(fn ($value) => is_string($value) && preg_match('/^(?:\s*[=+@-]|[\t\r\n])/', $value) ? "'" . $value : $value, $row);
                 fputcsv($handle, $row, escape: '');
@@ -1914,9 +1955,17 @@ class TenantStaffController extends Controller
 
     public function printReport(Request $request): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-        abort_unless($authUser->hasPermission('staff.view') || $authUser->hasPermission('staff.export') || $authUser->isResellerAdmin(), 403);
-        $staff = $this->resellerStaffQuery($authUser, $this->resellerStaffFilters($request))->get();
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            abort_unless($authUser->hasPermission('staff.view') || $authUser->hasPermission('staff.export') || $authUser->isResellerAdmin(), 403);
+            $staff = $this->resellerStaffQuery($authUser, $this->resellerStaffFilters($request))->get();
+        } else {
+            $authUser = Auth::user();
+            $tenant = $this->getTenant();
+            $reseller = null;
+            abort_unless($authUser && ($authUser->hasPermission('staff.view') || $authUser->hasPermission('staff.export') || $authUser->isOwner() || $authUser->isIspAdmin()), 403);
+            $staff = $this->ispExportStaffQuery($authUser, $tenant->id, $request)->get();
+        }
 
         return view('tenant.staff.print', compact('authUser', 'reseller', 'tenant', 'staff') + ['roleLabels' => self::RESELLER_ROLE_LABELS]);
     }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ __('Staff & Collectors Roster') }} - {{ $reseller->name ?? __('Partner') }}</title>
+    <title>{{ __('Staff & Collectors Roster') }} - {{ $reseller->name ?? ($tenant->company_name ?? $tenant->name ?? __('ISP Headquarters')) }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -47,16 +47,20 @@
         <!-- 1. Header -->
         <div class="flex items-start justify-between border-b border-slate-200 pb-4">
             <div>
-                <h1 class="text-lg font-bold text-slate-900 tracking-tight">{{ $reseller->name ?? __('Sub-ISP Partner') }}</h1>
-                <p class="text-[11px] text-slate-500">{{ __('Authorized Partner') }} • {{ $tenant->company_name ?? __('ISP Management Network') }}</p>
+                <h1 class="text-lg font-bold text-slate-900 tracking-tight">{{ $reseller ? $reseller->name : ($tenant->company_name ?? $tenant->name ?? __('ISP Headquarters')) }}</h1>
+                <p class="text-[11px] text-slate-500">{{ $reseller ? __('Authorized Partner') : __('ISP Staff & Operations Roster') }} • {{ $tenant->company_name ?? __('ISP Management Network') }}</p>
                 <div class="mt-1 text-[10.5px] text-slate-600 font-mono">
-                    <div>{{ __('Contact') }}: {{ $reseller->mobile ?? __('N/A') }} • Email: {{ $reseller->email ?? __('N/A') }}</div>
-                    <div>{{ __('Address') }}: {{ $reseller->address ?? __('Territory Zone') }}</div>
+                    <div>{{ __('Contact') }}: {{ $reseller->mobile ?? ($tenant->phone ?? __('N/A')) }} • Email: {{ $reseller->email ?? ($tenant->email ?? __('N/A')) }}</div>
+                    <div>{{ __('Address') }}: {{ $reseller->address ?? ($tenant->address ?? __('Headquarters')) }}</div>
                 </div>
             </div>
             <div class="text-right">
                 <div class="inline-block px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-800 font-mono font-bold text-xs border border-cyan-200">
-                    {{ __('PARTNER ID') }}: {{ $reseller->code ?? __('N/A') }}
+                    @if($reseller)
+                        {{ __('PARTNER ID') }}: {{ $reseller->code ?? __('N/A') }}
+                    @else
+                        {{ __('ISP CORE') }}: {{ $tenant->subdomain ?? 'HQ' }}
+                    @endif
                 </div>
                 <div class="text-[11px] text-slate-500 font-mono mt-1.5">{{ __('Total Staff') }}: {{ count($staff) }}</div>
                 <div class="text-[10px] text-slate-400 font-mono mt-0.5">{{ __('Date') }}: {{ now()->format('F d, Y') }}</div>

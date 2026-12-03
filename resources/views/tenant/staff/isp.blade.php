@@ -41,15 +41,35 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('ISP Staff') }}</h1>
         </div>
 
-        @if($canCreateStaff ?? false)
-            <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
-                <!-- Onboard ISP Staff Button -->
-                <button type="button"
-                        @click="openAddModal()"
-                        class="h-[32px] sm:h-[34px] py-0 px-3 sm:px-3.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                    <i class="fas fa-user-plus text-[11px]"></i>
-                    <span class="truncate">{{ __('Onboard ISP Staff') }}</span>
-                </button>
+        @php
+            $ispStaffHeaderBtnCount = (($canPrintStaff ?? false) ? 1 : 0) + (($canExportStaff ?? false) ? 1 : 0) + (($canCreateStaff ?? false) ? 1 : 0);
+            $ispStaffHeaderGridClass = $ispStaffHeaderBtnCount === 3 ? 'grid-cols-3' : ($ispStaffHeaderBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+        @endphp
+        @if($ispStaffHeaderBtnCount > 0)
+            <div class="grid {{ $ispStaffHeaderGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                @if($canPrintStaff ?? false)
+                    <a href="{{ route('tenant.staff.print', array_merge(request()->query(), ['scope' => 'isp'])) }}" target="_blank"
+                       class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-print text-slate-500 text-[11px]"></i>
+                        <span class="truncate">{{ __('Print Statement') }}</span>
+                    </a>
+                @endif
+                @if($canExportStaff ?? false)
+                    <a href="{{ route('tenant.staff.export', array_merge(request()->query(), ['scope' => 'isp'])) }}"
+                       class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-file-csv text-emerald-600 text-[11px]"></i>
+                        <span class="truncate">{{ __('Export CSV') }}</span>
+                    </a>
+                @endif
+                @if($canCreateStaff ?? false)
+                    <!-- Onboard ISP Staff Button -->
+                    <button type="button"
+                            @click="openAddModal()"
+                            class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-user-plus text-[11px]"></i>
+                        <span class="truncate">{{ __('Add Staff') }}</span>
+                    </button>
+                @endif
             </div>
         @endif
     </div>
