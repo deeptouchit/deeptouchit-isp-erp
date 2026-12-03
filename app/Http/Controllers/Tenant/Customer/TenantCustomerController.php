@@ -46,15 +46,63 @@ class TenantCustomerController extends Controller
      */
     public function index(Request $request): View
     {
+        return view('tenant.customers.index', $this->buildListingViewData($request));
+    }
+
+    /**
+     * Display Live Online Sessions.
+     */
+    public function online(Request $request): View
+    {
+        return view('tenant.customers.online', $this->buildListingViewData($request, [
+            'online_status' => 'online',
+        ]));
+    }
+
+    /**
+     * Display Expired Customers.
+     */
+    public function expired(Request $request): View
+    {
+        return view('tenant.customers.expired', $this->buildListingViewData($request, [
+            'status' => 'expired',
+        ]));
+    }
+
+    /**
+     * Display Due Customers.
+     */
+    public function due(Request $request): View
+    {
+        return view('tenant.customers.due', $this->buildListingViewData($request, [
+            'status' => 'due',
+        ]));
+    }
+
+    /**
+     * Display Disconnected / Archived Customers.
+     */
+    public function disconnected(Request $request): View
+    {
+        return view('tenant.customers.disconnected', $this->buildListingViewData($request, [
+            'status' => $request->route('status', 'disconnected'),
+        ]));
+    }
+
+    /**
+     * Shared customer listing query, scoping, KPI summary, and dropdown builder.
+     */
+    protected function buildListingViewData(Request $request, array $fixedDefaults = []): array
+    {
         $tenant = $this->getTenant();
 
         $search = $request->input('search');
-        $scopeFilter = $request->input('scope') ?: $request->route('scope'); // 'all', 'isp', 'reseller'
+        $scopeFilter = $fixedDefaults['scope'] ?? ($request->input('scope') ?: $request->route('scope')); // 'all', 'isp', 'reseller'
         $selectedResellerId = $request->input('reseller_id');
-        $statusFilter = $request->input('status') ?: $request->route('status');
+        $statusFilter = $fixedDefaults['status'] ?? ($request->input('status') ?: $request->route('status'));
         $zoneFilter = $request->input('zone');
         $packageFilter = $request->input('package_id');
-        $onlineFilter = $request->input('online_status') ?: $request->route('online_status');
+        $onlineFilter = $fixedDefaults['online_status'] ?? ($request->input('online_status') ?: $request->route('online_status'));
         $connectionType = $request->input('connection_type');
         $routerFilter = $request->input('router_id');
         $oltFilter = $request->input('olt_id');
@@ -325,10 +373,35 @@ class TenantCustomerController extends Controller
             ->get();
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $isReseller = $resellerIdScope !== null;
+        $canSyncOnline = $authUser && ($authUser->hasPermission('customers.online_access') || $authUser->hasPermission('customers.online'));
+        $canMikrotikSync = $authUser && ($authUser->hasPermission('customers.mikrotik_sync') || $authUser->hasPermission('customers.edit') || $authUser->hasPermission('network.routers'));
+        $canImportRouter = $authUser && ($authUser->hasPermission('customers.import') || $authUser->hasPermission('customers.create')) && ($authUser->hasPermission('network.routers') || $authUser->hasPermission('customers.mikrotik_sync'));
+        $canImportCsv = $authUser && ($authUser->hasPermission('customers.import') || $authUser->hasPermission('customers.create'));
+        $canExportCustomers = $authUser && $authUser->hasPermission('customers.export');
+        $canCreateCustomer = $authUser && $authUser->hasPermission('customers.create');
+        $canBulkCollect = $authUser && ($authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
+        $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
+        $canToggleStatus = $authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.edit'));
+        $canDeleteCustomer = $authUser && $authUser->hasPermission('customers.delete');
+        $canDisconnectUser = $authUser && ($authUser->hasPermission('network.disconnect_user') || $authUser->hasPermission('customers.online_access') || $authUser->hasPermission('customers.online'));
 
-        return view('tenant.customers.index', compact(
+        return compact(
             'tenant',
+            'authUser',
             'currencySymbol',
+            'isReseller',
+            'canSyncOnline',
+            'canMikrotikSync',
+            'canImportRouter',
+            'canImportCsv',
+            'canExportCustomers',
+            'canCreateCustomer',
+            'canBulkCollect',
+            'canEditCustomer',
+            'canToggleStatus',
+            'canDeleteCustomer',
+            'canDisconnectUser',
             'customers',
             'allResellers',
             'allPackages',
@@ -358,7 +431,7 @@ class TenantCustomerController extends Controller
             'ponFilter',
             'distinctPonPorts',
             'perPage'
-        ));
+        );
     }
 
     private function applyCustomerActorScope(

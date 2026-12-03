@@ -449,10 +449,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::controller(TenantCustomerController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/direct', 'index')->defaults('scope', 'isp')->name('direct');
-                Route::get('/due', 'index')->defaults('status', 'due')->name('due');
-                Route::get('/expired', 'index')->defaults('status', 'expired')->name('expired');
-                Route::get('/expired-60-days', 'index')->defaults('status', 'expired_60')->name('expired-60');
-                Route::get('/disconnected', 'index')->defaults('status', 'disconnected')->name('disconnected');
+                Route::get('/due', 'due')->name('due');
+                Route::get('/expired', 'expired')->name('expired');
+                Route::get('/expired-60-days', 'disconnected')->defaults('status', 'expired_60')->name('expired-60');
+                Route::get('/disconnected', 'disconnected')->name('disconnected');
                 Route::get('/quick-search', 'quickSearch')->name('quick-search');
                 Route::get('/{customer}', 'show')->whereNumber('customer')->name('show');
             });
@@ -472,7 +472,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
         // Live Online Sessions & Traffic
         Route::middleware('permission:customers.online_access,customers.online')->group(function () {
-            Route::get('/online', [TenantCustomerController::class, 'index'])->defaults('online_status', 'online')->name('online');
+            Route::get('/online', [TenantCustomerController::class, 'online'])->name('online');
             Route::post('/sync-online-sessions', [TenantCustomerController::class, 'syncOnlineSessions'])->name('sync-online');
         });
         Route::middleware('permission:customers.view,customers.online')->group(function () {
