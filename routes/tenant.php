@@ -91,6 +91,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
     Route::get('/dashboard/network-live', [TenantDashboardController::class, 'networkLive'])
         ->middleware('permission:network.routers_access,network.routers,customers.online_access,customers.online')
         ->name('dashboard.network-live');
+    Route::get('/dashboard/collection-trend-live', [TenantDashboardController::class, 'collectionTrendLive'])
+        ->name('dashboard.collection-trend-live');
     Route::get('/', fn () => redirect()->route('tenant.dashboard'))->name('dashboard.base');
 
     // Live Header Notifications
