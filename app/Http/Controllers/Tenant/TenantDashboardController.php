@@ -162,10 +162,14 @@ class TenantDashboardController extends Controller
         $dailyCollectionBars = [];
         $paymentMethodBreakdown = collect();
 
+        $isCollectorRole = $user && in_array($user->role ?? '', ['isp_collector', 'collector', 'reseller_collector'], true);
+        $hasCollectedBy = Schema::hasTable('tenant_customer_payments') && Schema::hasColumn('tenant_customer_payments', 'collected_by');
+
         if ($canViewBilling) {
             if (Schema::hasTable('tenant_customer_payments')) {
                 $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-                    ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId));
+                    ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
+                    ->when($isCollectorRole && $hasCollectedBy, fn ($q) => $q->where('collected_by', $user->id));
 
                 $todayCollection = (float) ((clone $paymentQuery)->whereDate('created_at', today())->sum('amount') ?? 0);
                 $monthlyRevenue = (float) ((clone $paymentQuery)->where('created_at', '>=', $periodStart)->sum('amount') ?? 0);
@@ -177,17 +181,19 @@ class TenantDashboardController extends Controller
                 $paidInvoicesTotal = $monthlyRevenue;
                 $recentPayments = (clone $paymentQuery)->with('customer')->latest('id')->limit(5)->get();
 
+                $trendDays = $period === '7d' ? 6 : ($period === 'month' ? max(0, now()->day - 1) : 29);
+                $trendStart = now()->subDays($trendDays)->startOfDay();
                 $dailyTotals = (clone $paymentQuery)
-                    ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+                    ->where('created_at', '>=', $trendStart)
                     ->selectRaw('DATE(created_at) as day, SUM(amount) as total')
                     ->groupBy('day')
                     ->pluck('total', 'day');
 
-                for ($d = 6; $d >= 0; $d--) {
+                for ($d = $trendDays; $d >= 0; $d--) {
                     $dateObj = now()->subDays($d);
                     $key = $dateObj->toDateString();
                     $dailyCollectionBars[] = [
-                        'label'  => $dateObj->format('D'),
+                        'label'  => $trendDays <= 7 ? $dateObj->format('D') : $dateObj->format('d'),
                         'date'   => $dateObj->format('d M'),
                         'amount' => (float) ($dailyTotals[$key] ?? 0),
                     ];
@@ -420,20 +426,26 @@ class TenantDashboardController extends Controller
             return response()->json(['success' => false, 'message' => __('Collection data is unavailable.')], 404);
         }
 
+        $isCollectorRole = in_array($user->role ?? '', ['isp_collector', 'collector', 'reseller_collector'], true);
+        $hasCollectedBy = Schema::hasColumn('tenant_customer_payments', 'collected_by');
+        $period = in_array($request->query('period'), ['7d', '30d', 'month'], true) ? $request->query('period') : '30d';
+        $trendDays = $period === '7d' ? 6 : ($period === 'month' ? max(0, now()->day - 1) : 29);
+
         $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->when($reseller?->id, fn ($query) => $query->where('reseller_id', $reseller->id));
+            ->when($reseller?->id, fn ($query) => $query->where('reseller_id', $reseller->id))
+            ->when($isCollectorRole && $hasCollectedBy, fn ($query) => $query->where('collected_by', $user->id));
         $dailyTotals = (clone $paymentQuery)
-            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+            ->where('created_at', '>=', now()->subDays($trendDays)->startOfDay())
             ->selectRaw('DATE(created_at) as day, SUM(amount) as total')
             ->groupBy('day')
             ->pluck('total', 'day');
 
         $bars = [];
-        for ($daysAgo = 6; $daysAgo >= 0; $daysAgo--) {
+        for ($daysAgo = $trendDays; $daysAgo >= 0; $daysAgo--) {
             $date = now()->subDays($daysAgo);
             $amount = (float) ($dailyTotals[$date->toDateString()] ?? 0);
             $bars[] = [
-                'label' => $date->format('D'),
+                'label' => $trendDays <= 7 ? $date->format('D') : $date->format('d'),
                 'date' => $date->format('d M'),
                 'amount' => $amount,
                 'formatted' => currency($amount),

@@ -341,8 +341,13 @@
                 @endif
 
                 @if($showTrendCard)
+                    @php
+                        $trendTitle = ($period ?? '30d') === '7d'
+                            ? __('Collection Trend (7 Days)')
+                            : (($period ?? '30d') === 'month' ? __('Collection Trend (This Month)') : __('Collection Trend (30 Days)'));
+                    @endphp
                     <div x-data="dashboardCollectionTrend({
-                        endpoint: @js(route('tenant.dashboard.collection-trend-live')),
+                        endpoint: @js(route('tenant.dashboard.collection-trend-live', ['period' => $period ?? '30d'])),
                         bars: @js($chartNodes),
                         todayFormatted: @js(currency($todayCollection)),
                         axisLabels: @js([currency($barMax), currency($barMax * 0.5), currency(0)])
@@ -353,7 +358,7 @@
                                     <i class="fas fa-chart-area"></i>
                                 </span>
                                 <div>
-                                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('Collection Trend (7 Days)') }}</h2>
+                                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $trendTitle }}</h2>
                                     <div class="flex items-center gap-3 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                                         <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-sky-500"></i>{{ __('Collection') }}</span>
                                         <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-emerald-400"></i>{{ __('Live') }}</span>
@@ -390,7 +395,9 @@
                                     </template>
                                 </svg>
                                 <div class="ml-[42px] flex items-center justify-between pr-2 text-[10px] font-medium text-slate-400">
-                                    <template x-for="bar in bars" :key="bar.date"><span x-text="bar.label"></span></template>
+                                    <template x-for="(bar, index) in bars" :key="bar.date">
+                                        <span x-show="bars.length <= 10 || index === 0 || index === bars.length - 1 || index % 5 === 0" x-text="bar.label"></span>
+                                    </template>
                                 </div>
                             </div>
                             <div x-show="!hasData" class="h-full flex flex-col items-center justify-center py-8 text-center text-xs text-slate-400">
@@ -405,7 +412,7 @@
 
         {{-- Bottom Row: Customer Summary + Billing Summary + Recent Activities --}}
         @if($canViewCustomers || $canViewBilling || $canViewTickets)
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div id="dashboard-summary-cards" class="grid grid-cols-1 lg:grid-cols-3 gap-3">
                 @if($canViewCustomers)
                     <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col justify-between">
                         <div class="flex items-center justify-between mb-3">
@@ -429,8 +436,8 @@
                                 }
                                 $donutGradient = !empty($donutStops) ? implode(', ', $donutStops) : '#e2e8f0 0% 100%';
                             @endphp
-                            <div class="relative w-24 h-24 rounded-full flex-shrink-0 flex items-center justify-center" style="background: conic-gradient({{ $donutGradient }});">
-                                <div class="w-15 h-15 rounded-full bg-white dark:bg-slate-900 flex flex-col items-center justify-center shadow-xs">
+                            <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full flex-shrink-0 flex items-center justify-center" style="background: conic-gradient({{ $donutGradient }});">
+                                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white dark:bg-slate-900 flex flex-col items-center justify-center shadow-xs">
                                     <span class="text-xs font-bold font-mono text-slate-800 dark:text-slate-100">{{ number_format($totalCustomers) }}</span>
                                     <span class="text-[9px] text-slate-400">{{ __('Customers') }}</span>
                                 </div>
@@ -520,9 +527,9 @@
                             <a href="{{ $ticketsDashUrl }}" class="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded">{{ __('View All') }} →</a>
                         @endif
                     </div>
-                    <div class="space-y-2">
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
                         @forelse($recentActivities ?? [] as $act)
-                            <a href="{{ $act['href'] ?? '#' }}" class="flex items-center justify-between gap-2 text-xs rounded-md p-1 -mx-1 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                            <a href="{{ $act['href'] ?? '#' }}" class="flex items-center justify-between gap-2 text-xs rounded-md py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="w-6 h-6 rounded-md border {{ $act['bg'] }} flex items-center justify-center text-[10px] flex-shrink-0">
                                         <i class="fas {{ $act['icon'] }}"></i>
@@ -614,6 +621,26 @@
 
 @push('scripts')
 <script>
+(() => {
+    const refreshSummary = async () => {
+        const current = document.getElementById('dashboard-summary-cards');
+        if (!current || document.hidden || current.contains(document.activeElement)) return;
+
+        try {
+            const response = await fetch(window.location.href, { headers: { 'Accept': 'text/html' }, cache: 'no-store' });
+            if (!response.ok || response.redirected) throw new Error('Dashboard refresh failed');
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const updated = page.getElementById('dashboard-summary-cards');
+            if (!updated) throw new Error('Dashboard summary is unavailable');
+            current.replaceWith(updated);
+        } catch (error) {
+            console.warn('Dashboard summary refresh failed:', error);
+        }
+    };
+
+    setInterval(refreshSummary, 30000);
+})();
+
 function dashboardCollectionTrend(config) {
     return {
         endpoint: config.endpoint,
