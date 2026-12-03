@@ -41,7 +41,6 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Income & Expenses') }}</h1>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
         @php
             $expAuth = auth()->user();
             $expCanCreate = $expAuth && ($expAuth->hasPermission('billing.expenses_create') || $expAuth->hasPermission('billing.expenses_manage') || $expAuth->hasPermission('billing.expenses'));

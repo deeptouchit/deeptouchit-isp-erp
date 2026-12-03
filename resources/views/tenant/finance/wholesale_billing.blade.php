@@ -41,7 +41,6 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Wholesale Billing') }}</h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5">
         @php
             $wbAuth = auth()->user();
             $wbCanCreate = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_create') || $wbAuth->hasPermission('billing.wholesale'));
