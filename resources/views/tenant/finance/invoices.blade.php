@@ -32,7 +32,7 @@
 @php
     $authUser = Auth::user();
     $canCreateInvoice = $authUser?->hasPermission('billing.invoices_create') ?? false;
-    $canCollectPayment = $authUser?->hasPermission('billing.collect') ?? false;
+    $canCollectPayment = ($authUser?->hasPermission('billing.collect') || $authUser?->hasPermission('billing.collect_access')) ?? false;
     $canDeleteInvoice = $authUser?->hasPermission('billing.invoices_delete') ?? false;
     $showCatchUpBtn = $canCreateInvoice && isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0;
 @endphp

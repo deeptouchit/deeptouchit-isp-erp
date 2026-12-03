@@ -42,26 +42,43 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
-            <button type="button" @click="openVoucherModal('EXPENSE')" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-                <i class="fas fa-minus-circle text-[11px]"></i>
-                <span class="truncate">{{ __('Record Expense') }}</span>
-            </button>
+        @php
+            $expAuth = auth()->user();
+            $expCanCreate = $expAuth && ($expAuth->hasPermission('billing.expenses_create') || $expAuth->hasPermission('billing.expenses_manage') || $expAuth->hasPermission('billing.expenses'));
+            $expCanManage = $expAuth && ($expAuth->hasPermission('billing.expenses_manage') || $expAuth->hasPermission('billing.expenses'));
+            $expCanExport = $expAuth && ($expAuth->hasPermission('billing.export') || $expAuth->hasPermission('billing.expenses') || $expAuth->hasPermission('billing.expenses_access'));
+            $expBtnCount = ($expCanCreate ? 2 : 0) + ($expCanManage ? 1 : 0) + ($expCanExport ? 1 : 0);
+            $expGridClass = $expBtnCount >= 3 ? 'grid-cols-2 sm:flex' : ($expBtnCount === 2 ? 'grid-cols-2 sm:flex' : 'grid-cols-1 sm:flex');
+        @endphp
+        @if($expBtnCount > 0)
+            <div class="grid {{ $expGridClass }} sm:items-center gap-1.5 sm:gap-2">
+                @if($expCanCreate)
+                <button type="button" @click="openVoucherModal('EXPENSE')" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-minus-circle text-[11px]"></i>
+                    <span class="truncate">{{ __('Record Expense') }}</span>
+                </button>
 
-            <button type="button" @click="openVoucherModal('INCOME')" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus-circle text-[11px]"></i>
-                <span class="truncate">{{ __('Record Income') }}</span>
-            </button>
+                <button type="button" @click="openVoucherModal('INCOME')" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-plus-circle text-[11px]"></i>
+                    <span class="truncate">{{ __('Record Income') }}</span>
+                </button>
+                @endif
 
-            <button type="button" @click="showCategoryModal = true" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap cursor-pointer">
-                <i class="fas fa-folder-tree text-indigo-600 text-[11px]"></i>
-                <span class="truncate">{{ __('Chart of Accounts') }}</span>
-            </button>
+                @if($expCanManage)
+                <button type="button" @click="showCategoryModal = true" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-folder-tree text-indigo-600 text-[11px]"></i>
+                    <span class="truncate">{{ __('Chart of Accounts') }}</span>
+                </button>
+                @endif
 
-            <a href="{{ route($expenseRoute . '.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
-                <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
-        </div>
+                @if($expCanExport)
+                <a href="{{ route($expenseRoute . '.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
+                    <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
+                </a>
+                @endif
+            </div>
+        @endif
     </div>
 
     {{-- 2. KPI Summary Strip (Strictly 6 Cards - AGENTS.md Rule 2.B) --}}

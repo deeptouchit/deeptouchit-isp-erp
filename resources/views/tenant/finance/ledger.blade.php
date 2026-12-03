@@ -22,19 +22,25 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('General Ledger') }}</h1>
         </div>
         
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
-            <a href="{{ route($ledgerRoute . '.export', request()->query()) }}"
-               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
-                <i class="fas fa-file-csv text-emerald-600 text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
-            <a href="{{ route($ledgerRoute . '.print', request()->query()) }}"
-               target="_blank" 
-               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 flex sm:inline-flex items-center justify-center gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs rounded-lg shadow-xs transition whitespace-nowrap">
-                <i class="fas fa-print text-[11px]"></i>
-                <span class="truncate">{{ __('Print Statement') }}</span>
-            </a>
-        </div>
+        @php
+            $lgAuth = auth()->user();
+            $lgCanExport = $lgAuth && ($lgAuth->hasPermission('billing.export') || $lgAuth->hasPermission('billing.ledger'));
+        @endphp
+        @if($lgCanExport)
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+                <a href="{{ route($ledgerRoute . '.export', request()->query()) }}"
+                   class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
+                    <i class="fas fa-file-csv text-emerald-600 text-[11px]"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
+                </a>
+                <a href="{{ route($ledgerRoute . '.print', request()->query()) }}"
+                   target="_blank"
+                   class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 flex sm:inline-flex items-center justify-center gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs rounded-lg shadow-xs transition whitespace-nowrap">
+                    <i class="fas fa-print text-[11px]"></i>
+                    <span class="truncate">{{ __('Print Statement') }}</span>
+                </a>
+            </div>
+        @endif
     </div>
 
     {{-- 2. KPI SUMMARY STRIP (6 CARDS STRICTLY - AGENTS.md Rule 2.B) --}}

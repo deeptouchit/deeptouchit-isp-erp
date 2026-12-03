@@ -108,19 +108,30 @@
             </h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        @php
+            $dcAuth = auth()->user();
+            $dcCanPrint = $dcAuth && ($dcAuth->hasPermission('billing.export') || $dcAuth->hasPermission('billing.collect') || $dcAuth->hasPermission('billing.collect_access'));
+            $dcCanHandover = $dcAuth && ($dcAuth->hasPermission('billing.cash_handover_access') || $dcAuth->hasPermission('billing.cash_handover') || $dcAuth->hasPermission('billing.handover_approve'));
+            $dcBtnCount = ($dcCanPrint ? 1 : 0) + ($dcCanHandover ? 1 : 0) + 1;
+            $dcGridClass = $dcBtnCount === 3 ? 'grid-cols-3' : ($dcBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+        @endphp
+        <div class="grid {{ $dcGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if($dcCanPrint)
             <a href="{{ Route::has('tenant.collector.due-customers.print') ? route('tenant.collector.due-customers.print', request()->query()) : url('/admin/collector/due-customers/print?' . http_build_query(request()->query())) }}"
                target="_blank"
                class="h-[30px] sm:h-[32px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-print text-cyan-600 text-[10px]"></i>
                 <span>{{ __('Print Sheet') }}</span>
             </a>
+            @endif
 
+            @if($dcCanHandover)
             <a href="{{ route('tenant.collector.handover') }}"
                class="h-[30px] sm:h-[32px] px-2 sm:px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] sm:text-xs font-semibold border border-amber-200/90 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-hand-holding-dollar text-amber-600 text-[10px]"></i>
                 <span>{{ __('Handover') }}</span>
             </a>
+            @endif
 
             <a href="{{ route('tenant.collector.dashboard') }}"
                class="h-[30px] sm:h-[32px] px-2 sm:px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap">

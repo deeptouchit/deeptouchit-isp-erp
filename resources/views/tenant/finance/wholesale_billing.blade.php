@@ -42,21 +42,35 @@
         </div>
 
         <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5">
-            <button type="button" @click="openBatchGenerateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-                <i class="fas fa-bolt text-[11px]"></i>
-                <span class="truncate">{{ __('Generate Monthly Bills') }}</span>
-            </button>
+        @php
+            $wbAuth = auth()->user();
+            $wbCanCreate = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_create') || $wbAuth->hasPermission('billing.wholesale'));
+            $wbCanExport = $wbAuth && ($wbAuth->hasPermission('billing.export') || $wbAuth->hasPermission('billing.wholesale') || $wbAuth->hasPermission('billing.wholesale_access'));
+            $wbBtnCount = ($wbCanCreate ? 2 : 0) + ($wbCanExport ? 1 : 0);
+            $wbGridClass = $wbBtnCount === 3 ? 'grid-cols-3' : ($wbBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+        @endphp
+        @if($wbBtnCount > 0)
+            <div class="grid {{ $wbGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                @if($wbCanCreate)
+                <button type="button" @click="openBatchGenerateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-bolt text-[11px]"></i>
+                    <span class="truncate">{{ __('Generate Monthly Bills') }}</span>
+                </button>
 
-            <button type="button" @click="openCreateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus text-[11px]"></i>
-                <span class="truncate">{{ __('Create Custom Invoice') }}</span>
-            </button>
+                <button type="button" @click="openCreateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-plus text-[11px]"></i>
+                    <span class="truncate">{{ __('Create Custom Invoice') }}</span>
+                </button>
+                @endif
 
-            <a href="{{ route('tenant.finance.wholesale-billing.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
-                <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
-        </div>
+                @if($wbCanExport)
+                <a href="{{ route('tenant.finance.wholesale-billing.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
+                    <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
+                </a>
+                @endif
+            </div>
+        @endif
     </div>
 
     {{-- 2. KPI Summary Strip (Strictly 6 Cards) --}}

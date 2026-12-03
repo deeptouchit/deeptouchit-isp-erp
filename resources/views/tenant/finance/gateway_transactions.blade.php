@@ -22,12 +22,18 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Gateway Transactions') }}</h1>
         </div>
 
-        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a href="{{ route($gatewayRoute . '.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
-                <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
-        </div>
+        @php
+            $gtAuth = auth()->user();
+            $gtCanExport = $gtAuth && ($gtAuth->hasPermission('billing.export') || $gtAuth->hasPermission('billing.gateways') || $gtAuth->hasPermission('billing.gateways_access'));
+        @endphp
+        @if($gtCanExport)
+            <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
+                <a href="{{ route($gatewayRoute . '.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
+                    <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
+                </a>
+            </div>
+        @endif
     </div>
 
     {{-- 2. KPI Summary Strip (Strictly 6 Cards) --}}

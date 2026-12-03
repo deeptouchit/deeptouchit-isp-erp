@@ -50,24 +50,33 @@
             </h1>
         </div>
 
-        <div class="grid {{ $canExportHandover ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
-            @if($canExportHandover)
-            <!-- Export CSV -->
-            <a href="{{ route($handoverRoute . '.export', request()->query()) }}"
-               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-[11px] sm:text-xs rounded-lg transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
-                <i class="fas fa-file-csv text-emerald-600 text-xs"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
-            @endif
+        @php
+            $chAuth = auth()->user();
+            $canCreateHandover = $chAuth && ($chAuth->hasPermission('billing.cash_handover_create') || $chAuth->hasPermission('billing.cash_handover'));
+            $chBtnCount = ($canExportHandover ? 1 : 0) + ($canCreateHandover ? 1 : 0);
+        @endphp
+        @if($chBtnCount > 0)
+            <div class="grid {{ $chBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                @if($canExportHandover)
+                <!-- Export CSV -->
+                <a href="{{ route($handoverRoute . '.export', request()->query()) }}"
+                   class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-[11px] sm:text-xs rounded-lg transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
+                    <i class="fas fa-file-csv text-emerald-600 text-xs"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
+                </a>
+                @endif
 
-            <!-- New Handover Button -->
-            <button type="button" 
-                    @click="openCreateModal()" 
-                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] sm:text-xs rounded-lg transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer">
-                <i class="fas fa-plus text-xs"></i>
-                <span class="truncate">{{ __('New Cash Handover') }}</span>
-            </button>
-        </div>
+                @if($canCreateHandover)
+                <!-- New Handover Button -->
+                <button type="button"
+                        @click="openCreateModal()"
+                        class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] sm:text-xs rounded-lg transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span class="truncate">{{ __('New Cash Handover') }}</span>
+                </button>
+                @endif
+            </div>
+        @endif
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards - AGENTS.md Rule 2.B) -->

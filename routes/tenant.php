@@ -409,33 +409,37 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
     // 4b. Field Bill Collector Hub Routes (Prefix: admin/collector)
     Route::prefix('collector')->name('collector.')->middleware('permission:billing.collect_access,billing.collect,billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
         Route::get('/dashboard', fn () => redirect()->route('tenant.dashboard'))->name('dashboard');
-        Route::middleware('permission:billing.collect')->group(function () {
+        Route::middleware('permission:billing.collect_access,billing.collect,billing.payments_view')->group(function () {
             Route::controller(TenantCollectorDashboardController::class)->group(function () {
                 Route::get('/due-customers', 'dueCustomers')->name('due-customers');
-                Route::get('/due-customers/print', 'printDueSheet')->name('due-customers.print');
-                Route::get('/collect/{customer}', 'showCollectPage')->whereNumber('customer')->name('collect-page');
                 Route::get('/receipt/{payment}', 'showThermalReceipt')->whereNumber('payment')->name('receipt');
             });
+        });
+        Route::get('/due-customers/print', [TenantCollectorDashboardController::class, 'printDueSheet'])->middleware('permission:billing.export,billing.collect_access,billing.collect')->name('due-customers.print');
+        Route::middleware('permission:billing.collect,billing.collect_access')->group(function () {
+            Route::get('/collect/{customer}', [TenantCollectorDashboardController::class, 'showCollectPage'])->whereNumber('customer')->name('collect-page');
             Route::post('/collect', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect');
             Route::post('/collect-bill', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect-bill');
         });
 
-        Route::middleware('permission:billing.cash_handover')->group(function () {
+        Route::middleware('permission:billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
             Route::controller(TenantCollectorDashboardController::class)->group(function () {
                 Route::get('/handover', 'handover')->name('handover');
-                Route::post('/handover', 'submitHandover')->name('handover.submit');
-                Route::post('/handover/store', 'submitHandover')->name('handover.store');
                 Route::get('/handover/{id}', 'showHandover')->whereNumber('id')->name('handover.show');
             });
+        });
+        Route::middleware('permission:billing.cash_handover_create,billing.cash_handover')->group(function () {
+            Route::post('/handover', [TenantCollectorDashboardController::class, 'submitHandover'])->name('handover.submit');
+            Route::post('/handover/store', [TenantCollectorDashboardController::class, 'submitHandover'])->name('handover.store');
         });
 
         Route::middleware('permission:billing.handover_approve')->group(function () {
             Route::controller(TenantCollectorDashboardController::class)->group(function () {
                 Route::post('/handover/{id}/approve', 'approveHandover')->whereNumber('id')->name('handover.approve');
                 Route::post('/handover/{id}/update', 'updateHandover')->whereNumber('id')->name('handover.update');
-                Route::post('/handover/{id}/delete', 'deleteHandover')->whereNumber('id')->name('handover.delete');
             });
         });
+        Route::post('/handover/{id}/delete', [TenantCollectorDashboardController::class, 'deleteHandover'])->middleware('permission:billing.handover_delete,billing.handover_approve')->whereNumber('id')->name('handover.delete');
     });
 
 
@@ -554,25 +558,25 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
     // Billing & Finance (Prefix: admin/finance)
     Route::prefix('finance')->name('finance.')->group(function () {
         // 1. Customer Invoices & Billing Catch-Up
-        Route::middleware('permission:billing.catchup')->group(function () {
-            Route::get('/billing-catchup', [TenantCustomerInvoiceController::class, 'billingCatchUp'])->name('billing-catchup');
-            Route::post('/billing-catchup/execute', [TenantCustomerInvoiceController::class, 'executeBillingCatchUp'])->name('billing-catchup.execute');
-        });
-        Route::middleware('permission:billing.invoices')->group(function () {
+        Route::get('/billing-catchup', [TenantCustomerInvoiceController::class, 'billingCatchUp'])->middleware('permission:billing.catchup_access,billing.catchup')->name('billing-catchup');
+        Route::post('/billing-catchup/execute', [TenantCustomerInvoiceController::class, 'executeBillingCatchUp'])->middleware('permission:billing.catchup_run,billing.catchup')->name('billing-catchup.execute');
+        Route::middleware('permission:billing.invoices_access,billing.invoices,billing.payments_view')->group(function () {
             Route::controller(TenantCustomerInvoiceController::class)->group(function () {
                 Route::get('/invoices', 'index')->name('invoices');
-                Route::get('/invoices/export', 'exportCsv')->name('invoices.export');
-                Route::get('/invoices/print-report', 'printReport')->name('invoices.print-report');
                 Route::get('/invoices/{id}', 'show')->whereNumber('id')->name('invoices.show');
                 Route::get('/invoices/{id}/print', 'printInvoice')->whereNumber('id')->name('invoices.print');
             });
         });
-        Route::middleware('permission:billing.invoices_create')->group(function () {
+        Route::middleware('permission:billing.export,billing.invoices_access,billing.invoices')->group(function () {
+            Route::get('/invoices/export', [TenantCustomerInvoiceController::class, 'exportCsv'])->name('invoices.export');
+            Route::get('/invoices/print-report', [TenantCustomerInvoiceController::class, 'printReport'])->name('invoices.print-report');
+        });
+        Route::middleware('permission:billing.invoices_create,billing.invoices')->group(function () {
             Route::post('/invoices', [TenantCustomerInvoiceController::class, 'store'])->name('invoices.store');
             Route::post('/invoices/generate-monthly', [TenantCustomerInvoiceController::class, 'generateMonthlyInvoices'])->name('invoices.generate-monthly');
         });
         Route::post('/invoices/{id}/pay', [TenantCustomerInvoiceController::class, 'recordPayment'])->middleware('permission:billing.collect_access,billing.collect')->whereNumber('id')->name('invoices.pay');
-        Route::middleware('permission:billing.invoices_delete')->group(function () {
+        Route::middleware('permission:billing.invoices_delete,billing.invoices')->group(function () {
             Route::post('/invoices/{id}/cancel', [TenantCustomerInvoiceController::class, 'cancel'])->whereNumber('id')->name('invoices.cancel');
             Route::delete('/invoices/{id}', [TenantCustomerInvoiceController::class, 'destroy'])->whereNumber('id')->name('invoices.destroy');
         });
@@ -595,23 +599,23 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 2b. Collector Collections Summary & Receipts Audit
-        Route::middleware('permission:billing.collector_reports')->group(function () {
+        Route::middleware('permission:billing.collector_reports_access,billing.collector_reports')->group(function () {
             Route::controller(TenantCollectorCollectionReportController::class)->group(function () {
                 Route::get('/collector-collections', 'index')->name('collector-collections');
-                Route::get('/collector-collections/export', 'exportCsv')->name('collector-collections.export');
                 Route::get('/collector-collections/{collector}', 'showDetails')->name('collector-collections.show');
             });
         });
+        Route::get('/collector-collections/export', [TenantCollectorCollectionReportController::class, 'exportCsv'])->middleware('permission:billing.export,billing.collector_reports_access,billing.collector_reports')->name('collector-collections.export');
 
         // 3. Daily Cash Handover & Closing
-        Route::middleware('permission:billing.cash_handover')->group(function () {
+        Route::middleware('permission:billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
             Route::controller(TenantCashHandoverController::class)->group(function () {
                 Route::get('/cash-handover', 'index')->name('cash-handover');
-                Route::post('/cash-handover', 'store')->name('cash-handover.store');
                 Route::get('/cash-handover/collector-cash', 'getCollectorPendingCash')->name('cash-handover.collector-cash');
                 Route::get('/cash-handover/{id}', 'show')->whereNumber('id')->name('cash-handover.show');
             });
         });
+        Route::post('/cash-handover', [TenantCashHandoverController::class, 'store'])->middleware('permission:billing.cash_handover_create,billing.cash_handover')->name('cash-handover.store');
         Route::get('/cash-handover/export', [TenantCashHandoverController::class, 'exportCsv'])->middleware('permission:billing.export,billing.cash_handover_access,billing.cash_handover')->name('cash-handover.export');
         Route::middleware('permission:billing.handover_approve')->group(function () {
             Route::post('/cash-handover/{id}/approve', [TenantCashHandoverController::class, 'approve'])->whereNumber('id')->name('cash-handover.approve');
@@ -619,49 +623,55 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 3b. Collector Portal & Hub
-        Route::middleware('permission:billing.collect')->group(function () {
+        Route::middleware('permission:billing.collect_access,billing.collect,billing.payments_view')->group(function () {
             Route::controller(TenantCollectorDashboardController::class)->group(function () {
                 Route::get('/collector/dashboard', 'index')->name('collector.dashboard');
                 Route::get('/collector/due-customers', 'dueCustomers')->name('collector.due-customers');
-                Route::get('/collector/due-customers/print', 'printDueSheet')->name('collector.due-customers.print');
-                Route::get('/collector/collect/{customer}', 'showCollectPage')->whereNumber('customer')->name('collector.collect-page');
                 Route::get('/collector/receipt/{payment}', 'showThermalReceipt')->whereNumber('payment')->name('collector.receipt');
             });
+        });
+        Route::get('/collector/due-customers/print', [TenantCollectorDashboardController::class, 'printDueSheet'])->middleware('permission:billing.export,billing.collect_access,billing.collect')->name('collector.due-customers.print');
+        Route::middleware('permission:billing.collect,billing.collect_access')->group(function () {
+            Route::get('/collector/collect/{customer}', [TenantCollectorDashboardController::class, 'showCollectPage'])->whereNumber('customer')->name('collector.collect-page');
             Route::post('/collector/collect', [TenantCollectorPaymentController::class, 'collectBill'])->name('collector.collect');
             Route::post('/collector/collect-bill', [TenantCollectorPaymentController::class, 'collectBill'])->name('collector.collect-bill');
         });
-        Route::middleware('permission:billing.cash_handover')->group(function () {
+        Route::middleware('permission:billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
             Route::controller(TenantCollectorDashboardController::class)->group(function () {
                 Route::get('/collector/handover', 'handover')->name('collector.handover');
-                Route::post('/collector/handover', 'submitHandover')->name('collector.handover.submit');
                 Route::get('/collector/handover/{id}', 'showHandover')->whereNumber('id')->name('collector.handover.show');
             });
         });
+        Route::post('/collector/handover', [TenantCollectorDashboardController::class, 'submitHandover'])->middleware('permission:billing.cash_handover_create,billing.cash_handover')->name('collector.handover.submit');
         Route::middleware('permission:billing.handover_approve')->group(function () {
             Route::controller(TenantCollectorDashboardController::class)->group(function () {
                 Route::post('/collector/handover/{id}/approve', 'approveHandover')->whereNumber('id')->name('collector.handover.approve');
                 Route::post('/collector/handover/{id}/update', 'updateHandover')->whereNumber('id')->name('collector.handover.update');
-                Route::post('/collector/handover/{id}/delete', 'deleteHandover')->whereNumber('id')->name('collector.handover.delete');
-                Route::delete('/collector/handover/{id}', 'deleteHandover')->whereNumber('id')->name('collector.handover.destroy');
             });
+        });
+        Route::middleware('permission:billing.handover_delete,billing.handover_approve')->group(function () {
+            Route::post('/collector/handover/{id}/delete', [TenantCollectorDashboardController::class, 'deleteHandover'])->whereNumber('id')->name('collector.handover.delete');
+            Route::delete('/collector/handover/{id}', [TenantCollectorDashboardController::class, 'deleteHandover'])->whereNumber('id')->name('collector.handover.destroy');
         });
 
         // 4. Reseller Wholesale Billing
-        Route::middleware('permission:billing.wholesale')->group(function () {
-            Route::controller(TenantWholesaleBillingController::class)->group(function () {
-                Route::get('/wholesale-billing', 'index')->name('wholesale-billing');
-                Route::post('/wholesale-billing', 'store')->name('wholesale-billing.store');
-                Route::post('/wholesale-billing/generate-monthly', 'generateMonthlyBills')->name('wholesale-billing.generate-monthly');
-                Route::get('/wholesale-billing/export', 'exportCsv')->name('wholesale-billing.export');
-                Route::get('/wholesale-billing/{id}', 'show')->whereNumber('id')->name('wholesale-billing.show');
-                Route::post('/wholesale-billing/{id}/pay', 'recordPayment')->whereNumber('id')->name('wholesale-billing.pay');
-                Route::post('/wholesale-billing/{id}/cancel', 'cancel')->whereNumber('id')->name('wholesale-billing.cancel');
-                Route::delete('/wholesale-billing/{id}', 'destroy')->whereNumber('id')->name('wholesale-billing.destroy');
-            });
+        Route::middleware('permission:billing.wholesale_access,billing.wholesale')->group(function () {
+            Route::get('/wholesale-billing', [TenantWholesaleBillingController::class, 'index'])->name('wholesale-billing');
+            Route::get('/wholesale-billing/{id}', [TenantWholesaleBillingController::class, 'show'])->whereNumber('id')->name('wholesale-billing.show');
+        });
+        Route::get('/wholesale-billing/export', [TenantWholesaleBillingController::class, 'exportCsv'])->middleware('permission:billing.export,billing.wholesale_access,billing.wholesale')->name('wholesale-billing.export');
+        Route::middleware('permission:billing.wholesale_create,billing.wholesale')->group(function () {
+            Route::post('/wholesale-billing', [TenantWholesaleBillingController::class, 'store'])->name('wholesale-billing.store');
+            Route::post('/wholesale-billing/generate-monthly', [TenantWholesaleBillingController::class, 'generateMonthlyBills'])->name('wholesale-billing.generate-monthly');
+        });
+        Route::post('/wholesale-billing/{id}/pay', [TenantWholesaleBillingController::class, 'recordPayment'])->middleware('permission:billing.wholesale_collect,billing.wholesale')->whereNumber('id')->name('wholesale-billing.pay');
+        Route::middleware('permission:billing.wholesale_delete,billing.wholesale')->group(function () {
+            Route::post('/wholesale-billing/{id}/cancel', [TenantWholesaleBillingController::class, 'cancel'])->whereNumber('id')->name('wholesale-billing.cancel');
+            Route::delete('/wholesale-billing/{id}', [TenantWholesaleBillingController::class, 'destroy'])->whereNumber('id')->name('wholesale-billing.destroy');
         });
 
         // 5. Online Gateway Transactions
-        Route::middleware('permission:billing.gateways')->group(function () {
+        Route::middleware('permission:billing.gateways_access,billing.gateways')->group(function () {
             Route::get('/gateway-transactions', [TenantGatewayTransactionController::class, 'index'])->name('gateway-transactions');
             Route::get('/gateway-transactions/{id}', [TenantGatewayTransactionController::class, 'show'])->whereNumber('id')->name('gateway-transactions.show');
         });
@@ -672,20 +682,20 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 6. Income & Expense Accounts
-        Route::middleware('permission:billing.expenses')->group(function () {
+        Route::middleware('permission:billing.expenses_access,billing.expenses')->group(function () {
             Route::get('/expenses', [TenantExpenseAccountController::class, 'index'])->name('expenses');
             Route::get('/expenses/{id}', [TenantExpenseAccountController::class, 'show'])->whereNumber('id')->name('expenses.show');
         });
         Route::get('/expenses/export', [TenantExpenseAccountController::class, 'exportCsv'])->middleware('permission:billing.export,billing.expenses_access,billing.expenses')->name('expenses.export');
-        Route::middleware('permission:billing.expenses_manage')->group(function () {
-            Route::controller(TenantExpenseAccountController::class)->group(function () {
-                Route::post('/expenses', 'store')->name('expenses.store');
-                Route::post('/expenses/category', 'storeCategory')->name('expenses.category');
-                Route::post('/expenses/{id}/approve', 'approve')->whereNumber('id')->name('expenses.approve');
-                Route::post('/expenses/{id}/reject', 'reject')->whereNumber('id')->name('expenses.reject');
-                Route::delete('/expenses/{id}', 'destroy')->whereNumber('id')->name('expenses.destroy');
-            });
+        Route::middleware('permission:billing.expenses_create,billing.expenses_manage,billing.expenses')->group(function () {
+            Route::post('/expenses', [TenantExpenseAccountController::class, 'store'])->name('expenses.store');
+            Route::post('/expenses/category', [TenantExpenseAccountController::class, 'storeCategory'])->name('expenses.category');
         });
+        Route::middleware('permission:billing.expenses_manage,billing.expenses')->group(function () {
+            Route::post('/expenses/{id}/approve', [TenantExpenseAccountController::class, 'approve'])->whereNumber('id')->name('expenses.approve');
+            Route::post('/expenses/{id}/reject', [TenantExpenseAccountController::class, 'reject'])->whereNumber('id')->name('expenses.reject');
+        });
+        Route::delete('/expenses/{id}', [TenantExpenseAccountController::class, 'destroy'])->middleware('permission:billing.expenses_delete,billing.expenses_manage,billing.expenses')->whereNumber('id')->name('expenses.destroy');
 
         // 7. Financial Statements & General Ledger
         Route::get('/ledger', [TenantFinancialLedgerController::class, 'index'])->middleware('permission:billing.ledger_access,billing.ledger')->name('ledger');

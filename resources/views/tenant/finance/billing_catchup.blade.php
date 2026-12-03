@@ -19,19 +19,24 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Billing Catch-Up') }}</h1>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        @php
+            $catchupAuth = auth()->user();
+            $canRunCatchup = $catchupAuth && ($catchupAuth->hasPermission('billing.catchup_run') || $catchupAuth->hasPermission('billing.catchup'));
+        @endphp
+        <div class="grid {{ $canRunCatchup ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             {{-- Quick Rescan Button --}}
-            <button type="button" 
-                    @click="window.location.reload()" 
+            <button type="button"
+                    @click="window.location.reload()"
                     class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                     title="{{ __('Rescan & Refresh Subscriber Queue') }}">
                 <i class="fas fa-arrows-rotate text-cyan-600 text-[11px]"></i>
                 <span class="truncate">{{ __('Refresh Scan') }}</span>
             </button>
 
+            @if($canRunCatchup)
             {{-- Batch Generate Selected Invoices --}}
-            <button type="button" 
-                    x-show="selectedIds.length > 0" 
+            <button type="button"
+                    x-show="selectedIds.length > 0"
                     x-cloak
                     @click="confirmBatchGenerate('selected')"
                     :disabled="isGenerating"
@@ -42,7 +47,7 @@
 
             {{-- Batch Generate Targeted Scope Invoices --}}
             @if($filteredTargetCount > 0)
-            <button type="button" 
+            <button type="button"
                     @click="confirmBatchGenerate('filtered')"
                     :disabled="isGenerating"
                     class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
@@ -50,6 +55,7 @@
                 <i class="fas" :class="isGenerating ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
                 <span class="truncate" x-text="isGenerating ? i18n.processing : targetGenerateBtnText"></span>
             </button>
+            @endif
             @endif
         </div>
     </div>
