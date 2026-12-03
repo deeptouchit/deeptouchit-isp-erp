@@ -144,7 +144,7 @@
         ? number_format($totalBandwidthMbps / 1000, 2) . ' Gbps'
         : (($totalBandwidthMbps ?? 0) > 0 ? number_format($totalBandwidthMbps, 0) . ' Mbps' : __('Unavailable'));
 
-    // Build SVG polyline points from real 7-day daily collection bars
+    // Build the initial SVG data from the real, tenant-scoped 7-day collection series.
     $barMax = max(1, collect($dailyCollectionBars ?? [])->max('amount') ?? 1);
     $hasAnyCollectionPoints = collect($dailyCollectionBars ?? [])->sum('amount') > 0;
     $svgPoints = [];
@@ -161,6 +161,7 @@
             'label' => $b['label'],
             'date' => $b['date'] ?? $b['label'],
             'amount' => $b['amount'],
+            'formatted' => currency($b['amount']),
         ];
     }
     $svgLine = implode(' ', $svgPoints);
@@ -340,56 +341,63 @@
                 @endif
 
                 @if($showTrendCard)
-                    <div x-data="{ activePoint: null }" class="{{ $showNetworkCard ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col justify-between">
+                    <div x-data="dashboardCollectionTrend({
+                        endpoint: @js(route('tenant.dashboard.collection-trend-live')),
+                        bars: @js($chartNodes),
+                        todayFormatted: @js(currency($todayCollection)),
+                        axisLabels: @js([currency($barMax), currency($barMax * 0.5), currency(0)])
+                    })" class="{{ $showNetworkCard ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 sm:p-4 flex flex-col justify-between">
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <div class="flex items-center gap-2">
                                 <span class="w-7 h-7 rounded-md bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 flex items-center justify-center text-xs">
                                     <i class="fas fa-chart-area"></i>
                                 </span>
-                                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('Collection Trend (7 Days)') }}</h2>
+                                <div>
+                                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('Collection Trend (7 Days)') }}</h2>
+                                    <div class="flex items-center gap-3 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                        <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-sky-500"></i>{{ __('Collection') }}</span>
+                                        <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-emerald-400"></i>{{ __('Live') }}</span>
+                                    </div>
+                                </div>
                             </div>
-                            <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">@currency($todayCollection) {{ __('Today') }}</span>
+                            <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"><span x-text="todayFormatted">@currency($todayCollection)</span> {{ __('Today') }}</span>
                         </div>
 
-                        @if($hasAnyCollectionPoints)
-                            <div class="relative flex-1 flex flex-col justify-center">
-                                <div x-show="activePoint" x-cloak class="mb-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 flex items-center justify-between px-2 py-0.5 rounded bg-cyan-50/70 dark:bg-cyan-950/50 border border-cyan-200/70 dark:border-cyan-800/60">
+                        <div class="relative flex-1 min-h-[142px]">
+                            <div x-show="activePoint" x-cloak class="absolute z-10 top-0 left-9 right-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 flex items-center justify-between px-2 py-0.5 rounded-md bg-cyan-50/95 dark:bg-cyan-950/95 border border-cyan-200/70 dark:border-cyan-800/60">
                                     <span x-text="activePoint ? activePoint.date : ''"></span>
                                     <span class="font-mono" x-text="activePoint ? activePoint.formatted : ''"></span>
-                                </div>
-                                <svg viewBox="0 0 300 105" class="w-full h-36" role="img" aria-label="{{ __('7-day collection trend chart') }}">
+                            </div>
+                            <div x-show="hasData" class="h-full pt-2">
+                                <svg viewBox="0 0 300 112" class="w-full h-36" role="img" aria-label="{{ __('7-day collection trend chart') }}">
                                     <defs>
                                         <linearGradient id="dashTrendGrad" x1="0" y1="0" x2="0" y2="1">
                                             <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32" />
                                             <stop offset="100%" stop-color="#10b981" stop-opacity="0.03" />
                                         </linearGradient>
                                     </defs>
-                                    <line x1="10" y1="25" x2="290" y2="25" stroke="currentColor" class="text-slate-100 dark:text-slate-800" stroke-width="1" />
-                                    <line x1="10" y1="60" x2="290" y2="60" stroke="currentColor" class="text-slate-100 dark:text-slate-800" stroke-width="1" />
-                                    <line x1="10" y1="95" x2="290" y2="95" stroke="currentColor" class="text-slate-200 dark:text-slate-700" stroke-width="1" />
-                                    <polygon points="{{ $svgArea }}" fill="url(#dashTrendGrad)" />
-                                    <polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $svgLine }}" />
-                                    @foreach($chartNodes as $node)
-                                        <circle cx="{{ $node['x'] }}" cy="{{ $node['y'] }}" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" class="cursor-pointer"
-                                            tabindex="0"
-                                            @mouseenter="activePoint = { date: @js($node['date']), formatted: @js(number_format($node['amount'], 2)) }"
-                                            @focus="activePoint = { date: @js($node['date']), formatted: @js(number_format($node['amount'], 2)) }"
-                                            @mouseleave="activePoint = null"
-                                            @blur="activePoint = null" />
-                                    @endforeach
+                                    <template x-for="(label, index) in axisLabels" :key="index">
+                                        <g>
+                                            <line x1="42" :y1="24 + (index * 33)" x2="292" :y2="24 + (index * 33)" stroke="currentColor" class="text-slate-100 dark:text-slate-800" stroke-width="1" />
+                                            <text x="0" :y="27 + (index * 33)" class="fill-slate-400 dark:fill-slate-500" font-size="8" x-text="label"></text>
+                                        </g>
+                                    </template>
+                                    <polygon :points="areaPoints" fill="url(#dashTrendGrad)" />
+                                    <polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :points="linePoints" />
+                                    <template x-for="(point, index) in points" :key="point.date">
+                                        <circle :cx="point.x" :cy="point.y" r="3.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" class="cursor-pointer"
+                                            tabindex="0" @mouseenter="activePoint = point" @focus="activePoint = point" @mouseleave="activePoint = null" @blur="activePoint = null" />
+                                    </template>
                                 </svg>
-                                <div class="flex items-center justify-between px-2 text-[10px] font-medium text-slate-400">
-                                    @foreach($dailyCollectionBars ?? [] as $bar)
-                                        <span>{{ $bar['label'] }}</span>
-                                    @endforeach
+                                <div class="ml-[42px] flex items-center justify-between pr-2 text-[10px] font-medium text-slate-400">
+                                    <template x-for="bar in bars" :key="bar.date"><span x-text="bar.label"></span></template>
                                 </div>
                             </div>
-                        @else
-                            <div class="flex-1 flex flex-col items-center justify-center py-8 text-center text-xs text-slate-400">
+                            <div x-show="!hasData" class="h-full flex flex-col items-center justify-center py-8 text-center text-xs text-slate-400">
                                 <i class="fas fa-chart-line text-lg mb-1.5 text-slate-300 dark:text-slate-600"></i>
                                 <span>{{ __('No collection records in the last 7 days.') }}</span>
                             </div>
-                        @endif
+                        </div>
                     </div>
                 @endif
             </div>
@@ -606,6 +614,55 @@
 
 @push('scripts')
 <script>
+function dashboardCollectionTrend(config) {
+    return {
+        endpoint: config.endpoint,
+        bars: config.bars || [],
+        todayFormatted: config.todayFormatted || '',
+        axisLabels: config.axisLabels || [],
+        activePoint: null,
+        timer: null,
+        init() {
+            this.fetchLive();
+            this.timer = setInterval(() => this.fetchLive(), 30000);
+        },
+        async fetchLive() {
+            if (!this.endpoint || document.hidden) return;
+            try {
+                const response = await fetch(this.endpoint, { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!data.success) return;
+                this.bars = Array.isArray(data.bars) ? data.bars : this.bars;
+                this.todayFormatted = data.today_formatted || this.todayFormatted;
+                this.axisLabels = Array.isArray(data.axis_labels) ? data.axis_labels : this.axisLabels;
+                this.activePoint = null;
+            } catch (error) {}
+        },
+        get hasData() {
+            return this.bars.some((bar) => Number(bar.amount || 0) > 0);
+        },
+        get maxAmount() {
+            return Math.max(1, ...this.bars.map((bar) => Number(bar.amount || 0)));
+        },
+        get points() {
+            const count = this.bars.length;
+            return this.bars.map((bar, index) => ({
+                ...bar,
+                x: count > 1 ? 42 + ((index / (count - 1)) * 250) : 167,
+                y: 90 - ((Number(bar.amount || 0) / this.maxAmount) * 66),
+                formatted: bar.formatted || ''
+            }));
+        },
+        get linePoints() {
+            return this.points.map((point) => `${point.x},${point.y}`).join(' ');
+        },
+        get areaPoints() {
+            return this.points.length ? `42,90 ${this.linePoints} 292,90` : '';
+        }
+    };
+}
+
 function dashboardNetworkOverview(config) {
     return {
         endpoint: config.endpoint,
@@ -619,7 +676,7 @@ function dashboardNetworkOverview(config) {
         timer: null,
         init() {
             this.fetchLive();
-            this.timer = setInterval(() => this.fetchLive(), 20000);
+            this.timer = setInterval(() => this.fetchLive(), 5000);
         },
         async fetchLive() {
             if (!this.endpoint || document.hidden) return;

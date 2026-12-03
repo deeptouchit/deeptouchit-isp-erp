@@ -389,6 +389,67 @@ class TenantDashboardController extends Controller
     }
 
     /**
+     * Return the current tenant-scoped seven-day collection series for the dashboard chart.
+     */
+    public function collectionTrendLive(Request $request)
+    {
+        $user = Auth::user();
+        $canViewBilling = $user && (
+            $user->hasPermission('billing.invoices')
+            || $user->hasPermission('billing.collect')
+            || $user->hasPermission('billing.payments_view')
+            || $user->hasPermission('billing.cash_handover')
+            || $user->hasPermission('reports.collection')
+        );
+
+        abort_unless($canViewBilling, 403);
+
+        $isReseller = method_exists($user, 'isResellerUser') && $user->isResellerUser();
+        $reseller = $isReseller
+            ? ($user->reseller
+                ?? ($user->reseller_id ? TenantReseller::find($user->reseller_id) : null)
+                ?? ($user->tenant_id ? TenantReseller::where('tenant_id', $user->tenant_id)->first() : null))
+            : null;
+        $tenant = $reseller?->tenant
+            ?? $user?->tenant
+            ?? ($user?->tenant_id ? Tenant::find($user->tenant_id) : null)
+            ?? (session('tenant_id') ? Tenant::find(session('tenant_id')) : null);
+
+        if (! $tenant || ! Schema::hasTable('tenant_customer_payments')) {
+            return response()->json(['success' => false, 'message' => __('Collection data is unavailable.')], 404);
+        }
+
+        $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->when($reseller?->id, fn ($query) => $query->where('reseller_id', $reseller->id));
+        $dailyTotals = (clone $paymentQuery)
+            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+            ->selectRaw('DATE(created_at) as day, SUM(amount) as total')
+            ->groupBy('day')
+            ->pluck('total', 'day');
+
+        $bars = [];
+        for ($daysAgo = 6; $daysAgo >= 0; $daysAgo--) {
+            $date = now()->subDays($daysAgo);
+            $amount = (float) ($dailyTotals[$date->toDateString()] ?? 0);
+            $bars[] = [
+                'label' => $date->format('D'),
+                'date' => $date->format('d M'),
+                'amount' => $amount,
+                'formatted' => currency($amount),
+            ];
+        }
+
+        $max = max(1, collect($bars)->max('amount'));
+
+        return response()->json([
+            'success' => true,
+            'bars' => $bars,
+            'today_formatted' => currency((float) ((clone $paymentQuery)->whereDate('created_at', today())->sum('amount') ?? 0)),
+            'axis_labels' => [currency($max), currency($max * 0.5), currency(0)],
+        ]);
+    }
+
+    /**
      * Real-time cached MikroTik router & bandwidth snapshot for the dashboard Network Overview.
      */
     public function networkLive(Request $request, MikrotikApiService $apiService)
@@ -406,7 +467,7 @@ class TenantDashboardController extends Controller
             return response()->json(['success' => false, 'message' => 'Tenant not found'], 404);
         }
 
-        $payload = Cache::remember("dashboard-network-live:{$tenant->id}", 15, function () use ($tenant, $apiService) {
+        $payload = Cache::remember("dashboard-network-live:{$tenant->id}", 5, function () use ($tenant, $apiService) {
             $routers = Schema::hasTable('tenant_routers')
                 ? TenantRouter::where('tenant_id', $tenant->id)->get()
                 : collect();
@@ -424,7 +485,7 @@ class TenantDashboardController extends Controller
                 if (!empty($snap['success'])) {
                     $apiOnline++;
                     $hasLiveTraffic = true;
-                    $pppoeSessions += (int) ($snap['ppp_active'] ?? 0);
+                    $pppoeSessions += (int) ($snap['counts']['pppoe_online'] ?? 0);
                     $rxBps += (int) ($snap['traffic']['rx_bps'] ?? 0);
                     $txBps += (int) ($snap['traffic']['tx_bps'] ?? 0);
                 }
