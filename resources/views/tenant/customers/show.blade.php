@@ -1048,7 +1048,7 @@
                         </div>
 
                         @if($recentSessions->count() > 0)
-                            <div class="overflow-x-auto h-[155px] overflow-y-auto rounded border border-slate-200">
+                            <div class="overflow-x-auto max-h-[155px] overflow-y-auto rounded border border-slate-200">
                                 <table class="saas-table w-full">
                                     <thead>
                                         <tr>
@@ -1122,7 +1122,7 @@
                                 </table>
                             </div>
                         @else
-                            <div class="h-[155px] overflow-y-auto p-3 rounded-md border border-dashed border-slate-200 bg-slate-50/70 text-center flex flex-col items-center justify-center space-y-1">
+                            <div class="py-3 px-2.5 rounded-md border border-dashed border-slate-200 bg-slate-50/70 text-center space-y-1">
                                 <div class="w-7 h-7 rounded-full bg-white border border-slate-200 flex items-center justify-center mx-auto text-blue-600">
                                     <i class="fas fa-network-wired text-xs"></i>
                                 </div>
@@ -1155,14 +1155,14 @@
                             @endif
                         </div>
 
-                        <div class="h-[88px] overflow-y-auto p-2.5 rounded-lg bg-amber-50/40 border border-amber-200/60 text-slate-700 text-xs leading-relaxed whitespace-pre-line break-words">
+                        <div class="max-h-[72px] overflow-y-auto px-2.5 py-2 rounded-lg bg-amber-50/40 border border-amber-200/60 text-slate-700 text-xs leading-relaxed break-words">
                             <template x-if="noteForm.remarks && noteForm.remarks.trim() !== ''">
-                                <span class="text-slate-800 text-[11px] font-sans" x-text="noteForm.remarks"></span>
+                                <span class="text-slate-800 text-[11px] font-sans whitespace-pre-line block" x-text="noteForm.remarks"></span>
                             </template>
                             <template x-if="!noteForm.remarks || noteForm.remarks.trim() === ''">
-                                <span class="text-slate-400 italic text-[11px] flex items-center gap-1">
-                                    <i class="fas fa-info-circle text-[10px] text-slate-400"></i>
-                                    {{ __('No internal notes or operational remarks recorded.') }}
+                                <span class="text-slate-400 italic text-[11px] flex items-center gap-1.5">
+                                    <i class="fas fa-info-circle text-[10px] text-slate-400 flex-shrink-0"></i>
+                                    <span>{{ __('No internal notes or operational remarks recorded.') }}</span>
                                 </span>
                             </template>
                         </div>
