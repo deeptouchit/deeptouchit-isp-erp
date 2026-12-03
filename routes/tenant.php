@@ -455,17 +455,15 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // Coverage Zones & Areas Dedicated Routes
-        Route::middleware('permission:customers.zones')->group(function () {
-            Route::controller(TenantCoverageZoneController::class)->group(function () {
-                Route::get('/zones', 'index')->name('zones');
-                Route::get('/zones/import-template', 'downloadSampleTemplate')->name('zones.import-template');
-                Route::post('/zones/import', 'importProcess')->name('zones.import');
-                Route::post('/zones', 'store')->name('zones.store');
-                Route::put('/zones/{id}', 'update')->whereNumber('id')->name('zones.update');
-                Route::delete('/zones/{id}', 'destroy')->whereNumber('id')->name('zones.destroy');
-                Route::post('/zones/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->name('zones.toggle-status');
-                Route::post('/zones/{id}/sub-areas', 'updateSubAreas')->whereNumber('id')->name('zones.sub-areas');
-            });
+        Route::controller(TenantCoverageZoneController::class)->group(function () {
+            Route::get('/zones', 'index')->middleware('permission:customers.zones_access,customers.zones')->name('zones');
+            Route::get('/zones/import-template', 'downloadSampleTemplate')->middleware('permission:customers.zones_import,customers.zones')->name('zones.import-template');
+            Route::post('/zones/import', 'importProcess')->middleware('permission:customers.zones_import,customers.zones')->name('zones.import');
+            Route::post('/zones', 'store')->middleware('permission:customers.zones_create,customers.zones')->name('zones.store');
+            Route::put('/zones/{id}', 'update')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.update');
+            Route::delete('/zones/{id}', 'destroy')->whereNumber('id')->middleware('permission:customers.zones_delete,customers.zones')->name('zones.destroy');
+            Route::post('/zones/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.toggle-status');
+            Route::post('/zones/{id}/sub-areas', 'updateSubAreas')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.sub-areas');
         });
 
         // Live Online Sessions & Traffic

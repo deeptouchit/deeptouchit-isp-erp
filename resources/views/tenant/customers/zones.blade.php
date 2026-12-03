@@ -66,27 +66,35 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Coverage Zones') }}</h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            @if($canManageZones)
-            <a href="{{ route($zoneRoute . '.import-template') }}"
-               class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span class="truncate">{{ __('CSV Template') }}</span>
-            </a>
-            <button type="button"
-                    @click="openImportModal()"
-                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-file-import text-[11px]"></i>
-                <span class="truncate">{{ __('Import CSV') }}</span>
-            </button>
-            <button type="button"
-                    @click="openCreateModal()"
-                    class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus text-[11px]"></i>
-                <span class="truncate">{{ __('Add New Zone') }}</span>
-            </button>
-            @endif
-        </div>
+        @php
+            $zoneHeaderBtnCount = (($canImportZones ?? false) ? 2 : 0) + (($canCreateZones ?? false) ? 1 : 0);
+            $zoneHeaderGridClass = $zoneHeaderBtnCount === 3 ? 'grid-cols-3' : ($zoneHeaderBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+        @endphp
+        @if($zoneHeaderBtnCount > 0)
+            <div class="grid {{ $zoneHeaderGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                @if($canImportZones ?? false)
+                    <a href="{{ route($zoneRoute . '.import-template') }}"
+                       class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs border border-slate-200 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
+                        <span class="truncate">{{ __('CSV Template') }}</span>
+                    </a>
+                    <button type="button"
+                            @click="openImportModal()"
+                            class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-file-import text-[11px]"></i>
+                        <span class="truncate">{{ __('Import CSV') }}</span>
+                    </button>
+                @endif
+                @if($canCreateZones ?? false)
+                    <button type="button"
+                            @click="openCreateModal()"
+                            class="h-[32px] sm:h-[34px] px-2 sm:px-3 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-plus text-[11px]"></i>
+                        <span class="truncate">{{ __('Add New Zone') }}</span>
+                    </button>
+                @endif
+            </div>
+        @endif
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards) -->
@@ -193,6 +201,9 @@
                     <tr>
                         <th class="w-24 text-center font-semibold">{{ __('Code') }}</th>
                         <th class="text-center font-semibold">{{ __('Zone / Area') }}</th>
+                        @if(!$isResellerUser)
+                            <th class="text-center font-semibold">{{ __('Reseller Area') }}</th>
+                        @endif
                         <th class="text-center font-semibold">{{ __('Sub Areas') }}</th>
                         <th class="text-center font-semibold">{{ __('Assigned Staff') }}</th>
                         <th class="w-28 text-center font-semibold">{{ __('Subscribers') }}</th>
@@ -248,6 +259,17 @@
                                 {{ $z->name }}
                             </td>
 
+                            @if(!$isResellerUser)
+                                <!-- 2b. Reseller Area / Scope (Super Admin / ISP Scope) -->
+                                <td class="text-center whitespace-nowrap">
+                                    @if($z->reseller)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-semibold whitespace-nowrap">{{ $z->reseller->name }}</span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200/80 text-[10px] font-semibold whitespace-nowrap">{{ __('ISP Core HQ') }}</span>
+                                    @endif
+                                </td>
+                            @endif
+
                             <!-- 3. Sub Areas (Single-Line Chips + "+X more" modal trigger) -->
                             <td class="text-left">
                                 @if(!empty($subAreasList))
@@ -255,7 +277,7 @@
                                         @foreach(array_slice($subAreasList, 0, 2) as $sa)
                                             <span class="inline-block px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-medium border border-slate-200/80 whitespace-nowrap">{{ $sa }}</span>
                                         @endforeach
-                                        @if(count($subAreasList) > 2 && $canManageZones)
+                                        @if(count($subAreasList) > 2 && ($canEditZones ?? false))
                                             <button type="button"
                                                     @click="openSubAreasModal({{ Js::from($zoneData) }})"
                                                     class="text-[10px] font-semibold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 px-1.5 py-0.5 rounded border border-cyan-200/70 transition cursor-pointer whitespace-nowrap"
@@ -302,7 +324,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-10 px-4 text-center bg-slate-50/40">
+                            <td colspan="{{ $isResellerUser ? 7 : 8 }}" class="py-10 px-4 text-center bg-slate-50/40">
                                 <div class="max-w-sm mx-auto flex flex-col items-center gap-2.5">
                                     <div class="w-11 h-11 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-base shadow-2xs">
                                         <i class="fas fa-map-location-dot"></i>
@@ -312,13 +334,15 @@
                                         <p class="text-[11px] text-slate-500 whitespace-normal">{{ __('Define your operational areas or import zones from CSV.') }}</p>
                                     </div>
                                     <div class="flex items-center gap-2 pt-1">
-                                        @if($canManageZones)
+                                        @if($canCreateZones ?? false)
                                         <button type="button"
                                                 @click="openCreateModal()"
                                                 class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                                             <i class="fas fa-plus text-[10px]"></i>
                                             <span>{{ __('Add New Zone') }}</span>
                                         </button>
+                                        @endif
+                                        @if($canImportZones ?? false)
                                         <button type="button"
                                                 @click="openImportModal()"
                                                 class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs border border-slate-200 shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer">
@@ -359,7 +383,7 @@
                 <span>{{ __('View Details') }}</span>
             </button>
 
-            @if($canManageZones)
+            @if($canEditZones ?? false)
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; openSubAreasModal(item)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
@@ -375,8 +399,9 @@
             </a>
         </div>
 
+        @if(($canEditZones ?? false) || ($canDeleteZones ?? false))
         <div class="py-1">
-            @if($canManageZones)
+            @if($canEditZones ?? false)
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; toggleStatus(item.id, item.name)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 transition text-left cursor-pointer"
@@ -384,9 +409,7 @@
                 <i class="fas w-3.5 text-center text-[11px]" :class="activeMenu?.is_active ? 'fa-toggle-off text-rose-500' : 'fa-toggle-on text-emerald-600'"></i>
                 <span x-text="activeMenu?.is_active ? i18n.disableZone : i18n.enableZone"></span>
             </button>
-            @endif
 
-            @if($canManageZones)
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; openEditModal(item)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
@@ -395,7 +418,7 @@
             </button>
             @endif
 
-            @if($canManageZones)
+            @if($canDeleteZones ?? false)
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; confirmDelete(item.id, item.name, item.subscribers_count)"
                     class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
@@ -404,6 +427,7 @@
             </button>
             @endif
         </div>
+        @endif
     </div>
 
     <!-- Modal 1: Add & Edit Coverage Zone -->

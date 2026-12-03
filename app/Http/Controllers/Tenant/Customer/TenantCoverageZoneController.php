@@ -60,7 +60,7 @@ class TenantCoverageZoneController extends Controller
 
         if ($isResellerUser) {
             $staffQuery->where('reseller_id', $userResellerId)
-                ->where('role', 'reseller_collector');
+                ->where('status', 'active');
         } else {
             $staffQuery->where('status', 'active');
         }
@@ -291,12 +291,20 @@ class TenantCoverageZoneController extends Controller
         $topZoneName = $topZoneData ? ($topZoneData->zone . ' (' . $topZoneData->total . ')') : __('None');
 
         $zoneRoute = $this->indexRoute();
-        $resellerPortal = $zoneRoute === 'tenant.customers.zones';
-        $canManageZones = !$resellerPortal || $user->isResellerAdmin();
+        $resellerPortal = $isResellerUser;
+        $canCreateZones = $user && ($user->hasPermission('customers.zones_create') || $user->hasPermission('customers.zones'));
+        $canEditZones = $user && ($user->hasPermission('customers.zones_edit') || $user->hasPermission('customers.zones'));
+        $canDeleteZones = $user && ($user->hasPermission('customers.zones_delete') || $user->hasPermission('customers.zones'));
+        $canImportZones = $user && ($user->hasPermission('customers.zones_import') || $user->hasPermission('customers.zones'));
+        $canManageZones = $canCreateZones || $canEditZones || $canDeleteZones || $canImportZones;
 
         return view('tenant.customers.zones', compact(
             'zoneRoute',
             'resellerPortal',
+            'canCreateZones',
+            'canEditZones',
+            'canDeleteZones',
+            'canImportZones',
             'canManageZones',
             'tenant',
             'currencySymbol',
