@@ -86,6 +86,15 @@
     }
     if ($canViewBilling) {
         $kpiCards[] = [
+            'label' => __("Today's Collection"),
+            'amount' => $todayCollection,
+            'badge' => __('Today'),
+            'badge_class' => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300',
+            'href' => $collectionsDashUrl,
+            'icon' => 'fa-hand-holding-dollar',
+            'icon_class' => 'bg-cyan-100/80 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-300',
+        ];
+        $kpiCards[] = [
             'label' => __('Monthly Revenue'),
             'amount' => $monthlyRevenue,
             'badge' => $revenueGrowthPct !== null ? (($revenueGrowthPct >= 0 ? '↑ +' : '↓ ') . abs($revenueGrowthPct) . '%') : null,
@@ -223,9 +232,9 @@
     @else
         {{-- Top Colorful KPI Strip --}}
         @if(!empty($kpiCards))
-            <div class="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <div id="dashboard-kpi-strip" class="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                 @foreach($kpiCards as $card)
-                    <a href="{{ $card['href'] }}" class="px-3.5 py-3 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/70 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-center gap-3 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                    <a href="{{ $card['href'] }}" class="px-3 py-2.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/70 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-center gap-2.5 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                         <div class="w-10 h-10 rounded-full {{ $card['icon_class'] }} flex items-center justify-center flex-shrink-0 text-sm">
                             <i class="fas {{ $card['icon'] }}"></i>
                         </div>
@@ -636,15 +645,20 @@
 <script>
 (() => {
     const refreshSummary = async () => {
+        const kpis = document.getElementById('dashboard-kpi-strip');
         const current = document.getElementById('dashboard-summary-cards');
         const secondary = document.getElementById('dashboard-secondary-cards');
-        if ((!current && !secondary) || document.hidden) return;
-        if ((current && current.contains(document.activeElement)) || (secondary && secondary.contains(document.activeElement))) return;
+        if ((!kpis && !current && !secondary) || document.hidden) return;
+        if ((kpis && kpis.contains(document.activeElement)) || (current && current.contains(document.activeElement)) || (secondary && secondary.contains(document.activeElement))) return;
 
         try {
             const response = await fetch(window.location.href, { headers: { 'Accept': 'text/html' }, cache: 'no-store' });
             if (!response.ok || response.redirected) throw new Error('Dashboard refresh failed');
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            if (kpis) {
+                const updatedKpis = page.getElementById('dashboard-kpi-strip');
+                if (updatedKpis) kpis.replaceWith(updatedKpis);
+            }
             if (current) {
                 const updated = page.getElementById('dashboard-summary-cards');
                 if (updated) current.replaceWith(updated);
