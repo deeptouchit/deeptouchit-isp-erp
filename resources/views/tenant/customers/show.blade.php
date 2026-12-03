@@ -1133,6 +1133,42 @@
                             </div>
                         @endif
                     </div>
+
+                    <div class="border-t border-slate-100"></div>
+
+                    <!-- Embedded Note & Remarks -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <div class="w-6 h-6 rounded bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-sticky-note text-[10px]"></i>
+                                </div>
+                                <h4 class="text-[11px] font-bold text-slate-900 tracking-tight truncate" title="{{ __('Customer Note & Remarks') }}">
+                                    {{ __('Note & Remarks') }}
+                                </h4>
+                            </div>
+                            @if($canEditCustomer)
+                            <button type="button"
+                                    @click="openNoteModal()"
+                                    class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold text-[10px] transition flex items-center gap-1 cursor-pointer flex-shrink-0">
+                                <i class="fas fa-edit text-[9px]"></i>
+                                <span>{{ __('Edit') }}</span>
+                            </button>
+                            @endif
+                        </div>
+
+                        <div class="p-2.5 rounded-lg bg-amber-50/40 border border-amber-200/60 text-slate-700 text-xs leading-relaxed min-h-[54px] whitespace-pre-line break-words">
+                            <template x-if="noteForm.remarks && noteForm.remarks.trim() !== ''">
+                                <span class="text-slate-800 text-[11px] font-sans" x-text="noteForm.remarks"></span>
+                            </template>
+                            <template x-if="!noteForm.remarks || noteForm.remarks.trim() === ''">
+                                <span class="text-slate-400 italic text-[11px] flex items-center gap-1">
+                                    <i class="fas fa-info-circle text-[10px] text-slate-400"></i>
+                                    {{ __('No internal notes or operational remarks recorded.') }}
+                                </span>
+                            </template>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Footer Action -->
@@ -1143,6 +1179,10 @@
                     <span>{{ __('Detailed Live Telemetry & Logs') }}</span>
                 </button>
             </div>
+    </div>
+
+    <!-- Row 2: Two-Column Grid (Invoices + Customer Activity & Audit Trail) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
 
             <!-- 5. User Billing Invoices & Money Receipts Card -->
             <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-teal-600">
@@ -1352,56 +1392,6 @@
                         <h4 class="text-xs font-bold text-slate-700">{{ __('No Activity Logs Found') }}</h4>
                         <p class="text-[11px] text-slate-500">{{ __('System actions and billing transactions related to this subscriber will be recorded here.') }}</p>
                     </div>
-                @endif
-            </div>
-
-            <!-- 5. Customer Note & Remarks Card (Placed Directly Under Device & Optical Details) -->
-            <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-amber-500">
-                <div class="p-3 space-y-2.5">
-                    <!-- Header -->
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                                <i class="fas fa-sticky-note text-xs"></i>
-                            </div>
-                            <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ __('Customer Note & Remarks') }}">
-                                {{ __('Note & Remarks') }}
-                            </h3>
-                        </div>
-                        @if($canEditCustomer)
-                        <button type="button" 
-                                @click="openNoteModal()" 
-                                class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold text-[10px] transition flex items-center gap-1 cursor-pointer">
-                            <i class="fas fa-edit text-[9px]"></i>
-                            <span>{{ __('Edit') }}</span>
-                        </button>
-                        @endif
-                    </div>
-
-                    <div class="border-t border-slate-100"></div>
-
-                    <!-- Note Content Display -->
-                    <div class="p-2.5 rounded-lg bg-amber-50/40 border border-amber-200/60 text-slate-700 text-xs leading-relaxed min-h-[65px] whitespace-pre-line break-words">
-                        <template x-if="noteForm.remarks && noteForm.remarks.trim() !== ''">
-                            <span class="text-slate-800 text-[11px] font-sans" x-text="noteForm.remarks"></span>
-                        </template>
-                        <template x-if="!noteForm.remarks || noteForm.remarks.trim() === ''">
-                            <span class="text-slate-400 italic text-[11px] flex items-center gap-1">
-                                <i class="fas fa-info-circle text-[10px] text-slate-400"></i>
-                                {{ __('No internal notes or operational remarks recorded.') }}
-                            </span>
-                        </template>
-                    </div>
-                </div>
-
-                @if($canEditCustomer)
-                <!-- Footer Quick Action -->
-                <button type="button" 
-                        @click="openNoteModal()" 
-                        class="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
-                    <i class="fas fa-pen-to-square text-[10px]"></i>
-                    <span>{{ __('Manage Notes & Remarks') }}</span>
-                </button>
                 @endif
             </div>
     </div>
