@@ -536,8 +536,8 @@
                             </div>
                         </div>
 
-                        <!-- Bottom Address Bar -->
-                        <div class="space-y-1 mt-auto pt-1">
+                        <!-- Bottom Address, Location & GPS Map -->
+                        <div class="space-y-2 mt-auto pt-1">
                             <div class="border-t border-slate-100"></div>
                             <div class="flex items-center gap-2 bg-slate-50/80 px-2 py-1.5 rounded border border-slate-200/70">
                                 <span class="text-[10px] font-semibold text-slate-500 whitespace-nowrap flex items-center gap-1">
@@ -547,6 +547,77 @@
                                 <p class="text-[10.5px] font-normal text-slate-700 truncate flex-1" title="{{ $customer->address ?: __('No address specified.') }}">
                                     {{ $customer->address ?: __('No address specified.') }}
                                 </p>
+                            </div>
+
+                            <!-- Location / Distribution Route Box -->
+                            <div class="space-y-0.5">
+                                <span class="text-[10px] font-medium text-slate-500 block">{{ __('Location:') }}</span>
+                                <p class="text-[10.5px] font-normal text-slate-700 leading-relaxed bg-slate-50/80 p-1.5 rounded border border-slate-200/70 break-words"
+                                   title="{{ $customer->fiber_route_info ?: ($customer->zone ?: ($customer->address ?: __('No location specified.'))) }}">
+                                    <i class="fas fa-map-marker-alt text-rose-500 text-[9px] mr-1"></i>
+                                    {{ $customer->fiber_route_info ?: ($customer->zone ?: ($customer->address ?: __('No location specified.'))) }}
+                                </p>
+                            </div>
+
+                            <div class="border-t border-slate-100"></div>
+
+                            <!-- Visual Geographic & Optical Route Map -->
+                            <div class="space-y-1">
+                                @php
+                                    $hasGps = !empty($customer->gps_lat) && !empty($customer->gps_lng);
+                                @endphp
+                                <div class="flex items-center justify-between text-[10px] font-medium text-slate-600">
+                                    <span class="flex items-center gap-1 font-semibold text-slate-700">
+                                        <i class="fas fa-map-marked-alt text-purple-600 text-[10px]"></i>
+                                        <span>{{ __('Visual Route & GPS Map') }}</span>
+                                    </span>
+                                    @if($hasGps)
+                                        @php
+                                            $lat = (float)$customer->gps_lat;
+                                            $lng = (float)$customer->gps_lng;
+                                            $bbox_min_lng = $lng - 0.006;
+                                            $bbox_min_lat = $lat - 0.004;
+                                            $bbox_max_lng = $lng + 0.006;
+                                            $bbox_max_lat = $lat + 0.004;
+                                        @endphp
+                                        <a href="https://www.google.com/maps?q={{ $lat }},{{ $lng }}"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="text-[9.5px] font-bold text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-0.5 group"
+                                           title="{{ __('Open in Google Maps') }}">
+                                            <span>{{ __('Google Maps') }}</span>
+                                            <i class="fas fa-external-link-alt text-[7.5px] text-blue-400 group-hover:text-blue-600"></i>
+                                        </a>
+                                    @endif
+                                </div>
+
+                                @if($hasGps)
+                                    <div class="relative w-full h-[125px] rounded-md overflow-hidden border border-slate-200 bg-slate-100 shadow-2xs">
+                                        <iframe
+                                            class="w-full h-full border-0"
+                                            loading="lazy"
+                                            src="https://www.openstreetmap.org/export/embed.html?bbox={{ $bbox_min_lng }}%2C{{ $bbox_min_lat }}%2C{{ $bbox_max_lng }}%2C{{ $bbox_max_lat }}&amp;layer=mapnik&amp;marker={{ $lat }}%2C{{ $lng }}">
+                                        </iframe>
+
+                                        <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-900/85 backdrop-blur-xs text-white font-mono text-[9px] shadow-xs flex items-center gap-1">
+                                                <i class="fas fa-crosshairs text-cyan-400 text-[8px]"></i>
+                                                <span>{{ $lat }}, {{ $lng }}</span>
+                                            </span>
+                                            @if($onu && $onu->distance_m !== null)
+                                                <span class="px-1.5 py-0.5 rounded bg-purple-900/85 backdrop-blur-xs text-purple-200 font-mono text-[9px] shadow-xs flex items-center gap-1">
+                                                    <i class="fas fa-route text-amber-400 text-[8px]"></i>
+                                                    <span>{{ $onu->distance_m >= 1000 ? number_format($onu->distance_m / 1000, 2) . ' km' : $onu->distance_m . ' m' }}</span>
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="w-full py-3.5 px-2 rounded-md border border-dashed border-slate-200 bg-slate-50/70 text-center space-y-1">
+                                        <i class="fas fa-location-crosshairs text-slate-300 text-sm block"></i>
+                                        <span class="text-[10.5px] font-medium text-slate-500 block">{{ __('GPS Coordinates Not Configured') }}</span>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -811,81 +882,6 @@
                                 {{ $customer->olt?->name ?: ($onu?->olt?->name ?: __('N/A')) }}
                             </span>
                         </div>
-                    </div>
-
-                    <div class="border-t border-slate-100"></div>
-
-                    <!-- Location / Distribution Route Box -->
-                    <div class="space-y-0.5">
-                        <span class="text-[10px] font-medium text-slate-500 block">{{ __('Location:') }}</span>
-                        <p class="text-[10.5px] font-normal text-slate-700 leading-relaxed bg-slate-50/80 p-1.5 rounded border border-slate-200/70 break-words" 
-                           title="{{ $customer->fiber_route_info ?: ($customer->zone ?: ($customer->address ?: __('No location specified.'))) }}">
-                            <i class="fas fa-map-marker-alt text-rose-500 text-[9px] mr-1"></i>
-                            {{ $customer->fiber_route_info ?: ($customer->zone ?: ($customer->address ?: __('No location specified.'))) }}
-                        </p>
-                    </div>
-
-                    <div class="border-t border-slate-100"></div>
-
-                    <!-- Visual Geographic & Optical Route Map (Above Footer) -->
-                    <div class="space-y-1">
-                        @php
-                            $hasGps = !empty($customer->gps_lat) && !empty($customer->gps_lng);
-                        @endphp
-                        <div class="flex items-center justify-between text-[10px] font-medium text-slate-600">
-                            <span class="flex items-center gap-1 font-semibold text-slate-700">
-                                <i class="fas fa-map-marked-alt text-purple-600 text-[10px]"></i>
-                                <span>{{ __('Visual Route & GPS Map') }}</span>
-                            </span>
-                            @if($hasGps)
-                                @php
-                                    $lat = (float)$customer->gps_lat;
-                                    $lng = (float)$customer->gps_lng;
-                                    $bbox_min_lng = $lng - 0.006;
-                                    $bbox_min_lat = $lat - 0.004;
-                                    $bbox_max_lng = $lng + 0.006;
-                                    $bbox_max_lat = $lat + 0.004;
-                                @endphp
-                                <a href="https://www.google.com/maps?q={{ $lat }},{{ $lng }}" 
-                                   target="_blank" 
-                                   rel="noopener noreferrer" 
-                                   class="text-[9.5px] font-bold text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-0.5 group"
-                                   title="{{ __('Open in Google Maps') }}">
-                                    <span>{{ __('Google Maps') }}</span>
-                                    <i class="fas fa-external-link-alt text-[7.5px] text-blue-400 group-hover:text-blue-600"></i>
-                                </a>
-                            @endif
-                        </div>
-
-                        @if($hasGps)
-                            <!-- Embedded Interactive Map Container -->
-                            <div class="relative w-full h-[135px] rounded-md overflow-hidden border border-slate-200 bg-slate-100 shadow-2xs">
-                                <iframe 
-                                    class="w-full h-full border-0"
-                                    loading="lazy"
-                                    src="https://www.openstreetmap.org/export/embed.html?bbox={{ $bbox_min_lng }}%2C{{ $bbox_min_lat }}%2C{{ $bbox_max_lng }}%2C{{ $bbox_max_lat }}&amp;layer=mapnik&amp;marker={{ $lat }}%2C{{ $lng }}">
-                                </iframe>
-
-                                <!-- Floating GPS & Distance Pill Badge -->
-                                <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
-                                    <span class="px-1.5 py-0.5 rounded bg-slate-900/85 backdrop-blur-xs text-white font-mono text-[9px] shadow-xs flex items-center gap-1">
-                                        <i class="fas fa-crosshairs text-cyan-400 text-[8px]"></i>
-                                        <span>{{ $lat }}, {{ $lng }}</span>
-                                    </span>
-                                    @if($onu && $onu->distance_m !== null)
-                                        <span class="px-1.5 py-0.5 rounded bg-purple-900/85 backdrop-blur-xs text-purple-200 font-mono text-[9px] shadow-xs flex items-center gap-1">
-                                            <i class="fas fa-route text-amber-400 text-[8px]"></i>
-                                            <span>{{ $onu->distance_m >= 1000 ? number_format($onu->distance_m / 1000, 2) . ' km' : $onu->distance_m . ' m' }}</span>
-                                        </span>
-                                    @endif
-                                </div>
-                            </div>
-                        @else
-                            <div class="w-full py-4 px-2 rounded-md border border-dashed border-slate-200 bg-slate-50/70 text-center space-y-1">
-                                <i class="fas fa-location-crosshairs text-slate-300 text-sm block"></i>
-                                <span class="text-[10.5px] font-medium text-slate-500 block">{{ __('GPS Coordinates Not Configured') }}</span>
-                            </div>
-                        @endif
                     </div>
                 </div>
 
