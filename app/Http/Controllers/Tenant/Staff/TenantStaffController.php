@@ -212,8 +212,37 @@ class TenantStaffController extends Controller
     /**
      * Dedicated ISP Operations Staff View (Managers, NOC Engineers, Field Technicians, Bill Collectors).
      */
+    protected function scopedIspStaffQuery(User $actor, int $tenantId): Builder
+    {
+        $query = User::where('tenant_id', $tenantId)
+            ->where('role', '!=', 'owner')
+            ->whereNull('reseller_id');
+
+        if (!$actor->isOwner() && !$actor->isIspAdmin()) {
+            $query->where('role', '!=', 'isp_admin');
+
+            $canManageIspStaff = $actor->hasPermission('staff.create')
+                || $actor->hasPermission('staff.edit')
+                || in_array($actor->role, ['isp_manager', 'manager', 'admin'], true);
+
+            if (!$canManageIspStaff) {
+                $query->where('id', $actor->id);
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * Display ISP Core Operations Staff Directory (/admin/staff/isp).
+     */
     public function ispStaff(Request $request): View
     {
+        $authUser = Auth::user();
+        if ($authUser && $authUser->isResellerUser()) {
+            return $this->resellerPortalIndex($request);
+        }
+
         $tenant = $this->getTenant();
         $search = $request->input('search');
         $department = $request->input('department'); // 'all', 'management', 'noc', 'field', 'billing'
@@ -221,9 +250,8 @@ class TenantStaffController extends Controller
         $shiftFilter = $request->input('shift');
         $statusFilter = $request->input('status');
 
-        $query = User::where('tenant_id', $tenant->id)
-            ->where('role', '!=', 'owner')
-            ->whereNull('reseller_id');
+        $baseQuery = $this->scopedIspStaffQuery($authUser, $tenant->id);
+        $query = clone $baseQuery;
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -273,8 +301,7 @@ class TenantStaffController extends Controller
 
         $employees = $query->latest('id')->paginate($perPage)->withQueryString();
 
-        // 6 KPIs for ISP Operations
-        $baseQuery = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->whereNull('reseller_id');
+        // 6 KPIs for ISP Operations (role-scoped)
         $totalIspStaff = (clone $baseQuery)->count();
         $managersCount = (clone $baseQuery)->whereIn('role', ['isp_admin', 'isp_manager', 'admin', 'manager'])->count();
         $nocCount = (clone $baseQuery)->where(function ($q) {
@@ -289,7 +316,15 @@ class TenantStaffController extends Controller
 
         $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
         TenantRole::ensureDefaultRolesForTenant($tenant->id);
-        $availableRoles = TenantRole::where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('is_system', 'desc')->get();
+        $availableRoles = TenantRole::where('tenant_id', $tenant->id)
+            ->where('status', 'active')
+            ->where('name', '!=', 'owner')
+            ->when(!$authUser->isOwner() && !$authUser->isIspAdmin(), fn ($q) => $q->where('name', '!=', 'isp_admin'))
+            ->orderBy('is_system', 'desc')
+            ->get();
+
+        $canCreateStaff = $authUser->hasPermission('staff.create');
+        $canEditStaff = $authUser->hasPermission('staff.edit');
 
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($shiftFilter) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
@@ -300,6 +335,8 @@ class TenantStaffController extends Controller
             'employees',
             'allResellers',
             'availableRoles',
+            'canCreateStaff',
+            'canEditStaff',
             'totalIspStaff',
             'managersCount',
             'nocCount',

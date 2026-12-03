@@ -41,15 +41,17 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('ISP Staff') }}</h1>
         </div>
 
-        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <!-- Onboard ISP Staff Button -->
-            <button type="button" 
-                    @click="openAddModal()"
-                    class="h-[32px] sm:h-[34px] py-0 px-3 sm:px-3.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-user-plus text-[11px]"></i>
-                <span class="truncate">{{ __('Onboard ISP Staff') }}</span>
-            </button>
-        </div>
+        @if($canCreateStaff ?? false)
+            <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
+                <!-- Onboard ISP Staff Button -->
+                <button type="button"
+                        @click="openAddModal()"
+                        class="h-[32px] sm:h-[34px] py-0 px-3 sm:px-3.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-user-plus text-[11px]"></i>
+                    <span class="truncate">{{ __('Onboard ISP Staff') }}</span>
+                </button>
+            </div>
+        @endif
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards) -->
@@ -296,32 +298,34 @@
             </button>
         </div>
 
-        <!-- Group 2: Edit & Security -->
-        <div class="py-1">
-            <button type="button" 
-                    @click="const emp = activeMenu; activeMenu = null; openEditModal(emp)" 
-                    class="w-full px-3 py-1.5 hover:bg-purple-50 hover:text-purple-700 flex items-center gap-2 transition text-left cursor-pointer">
-                <i class="fas fa-edit text-purple-500 w-4 text-center text-[11px]"></i>
-                <span>{{ __('Edit Employee Details') }}</span>
-            </button>
+        @if($canEditStaff ?? false)
+            <!-- Group 2: Edit & Security -->
+            <div class="py-1">
+                <button type="button"
+                        @click="const emp = activeMenu; activeMenu = null; openEditModal(emp)"
+                        class="w-full px-3 py-1.5 hover:bg-purple-50 hover:text-purple-700 flex items-center gap-2 transition text-left cursor-pointer">
+                    <i class="fas fa-edit text-purple-500 w-4 text-center text-[11px]"></i>
+                    <span>{{ __('Edit Employee Details') }}</span>
+                </button>
 
-            <button type="button" 
-                    @click="const emp = activeMenu; activeMenu = null; openPasswordModal(emp.id, emp.name)" 
-                    class="w-full px-3 py-1.5 hover:bg-amber-50 hover:text-amber-700 flex items-center gap-2 transition text-left cursor-pointer">
-                <i class="fas fa-key text-amber-500 w-4 text-center text-[11px]"></i>
-                <span>{{ __('Reset Login Password') }}</span>
-            </button>
-        </div>
+                <button type="button"
+                        @click="const emp = activeMenu; activeMenu = null; openPasswordModal(emp.id, emp.name)"
+                        class="w-full px-3 py-1.5 hover:bg-amber-50 hover:text-amber-700 flex items-center gap-2 transition text-left cursor-pointer">
+                    <i class="fas fa-key text-amber-500 w-4 text-center text-[11px]"></i>
+                    <span>{{ __('Reset Login Password') }}</span>
+                </button>
+            </div>
 
-        <!-- Group 3: Status Toggle -->
-        <div class="py-1">
-            <button type="button" 
-                    @click="const emp = activeMenu; activeMenu = null; toggleStatus(emp.id)" 
-                    class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
-                <i class="fas w-4 text-center text-[11px]" :class="activeMenu?.status === 'active' ? 'fa-user-lock text-rose-500' : 'fa-user-check text-emerald-500'"></i>
-                <span x-text="activeMenu?.status === 'active' ? i18n.suspendEmployee : i18n.activateEmployee"></span>
-            </button>
-        </div>
+            <!-- Group 3: Status Toggle -->
+            <div class="py-1">
+                <button type="button"
+                        @click="const emp = activeMenu; activeMenu = null; toggleStatus(emp.id)"
+                        class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+                    <i class="fas w-4 text-center text-[11px]" :class="activeMenu?.status === 'active' ? 'fa-user-lock text-rose-500' : 'fa-user-check text-emerald-500'"></i>
+                    <span x-text="activeMenu?.status === 'active' ? i18n.suspendEmployee : i18n.activateEmployee"></span>
+                </button>
+            </div>
+        @endif
     </div>
 
     <!-- 6. Production-Grade Natural Modal: Add New Employee (Onboard Modal) -->
