@@ -34,25 +34,117 @@
                :class="sidebarCollapsed ? 'fa-bars text-cyan-600' : 'fa-bars-staggered'"></i>
         </button>
 
-        @if($authUser && $authUser->isResellerAdmin())
+        @if($authUser && $authUser->isResellerUser())
             @php
                 $topbarReseller = $reseller ?? ($authUser->reseller ?: \App\Models\TenantReseller::find($authUser->reseller_id));
                 $topbarResellerBal = (float) ($topbarReseller->total_available_balance ?? ($topbarReseller->wallet_balance ?? 0));
+                $canRechargeWallet = $authUser->hasPermission('resellers.recharge') || $authUser->hasPermission('resellers.wallet');
             @endphp
-            <a href="{{ route('tenant.resellers.recharge') }}"
-               title="{{ __('Wallet Balance') }} - {{ __('Balance Recharge') }}"
-               class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-purple-50 border border-slate-200/90 hover:border-purple-200 transition shadow-2xs group cursor-pointer flex-shrink-0">
-                <div class="w-5 h-5 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] flex-shrink-0 group-hover:bg-purple-600 group-hover:text-white transition">
-                    <i class="fas fa-wallet"></i>
+            @if($canRechargeWallet)
+                <a href="{{ route('tenant.resellers.recharge') }}"
+                   title="{{ __('Wallet Balance') }} - {{ __('Balance Recharge') }}"
+                   class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-purple-50 border border-slate-200/90 hover:border-purple-200 transition shadow-2xs group cursor-pointer flex-shrink-0">
+                    <div class="w-5 h-5 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] flex-shrink-0 group-hover:bg-purple-600 group-hover:text-white transition">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div class="flex items-center gap-1 text-xs">
+                        <span class="text-[10px] uppercase font-semibold text-slate-500 hidden sm:inline">{{ __('Balance') }}:</span>
+                        <span class="font-bold font-mono text-purple-900 group-hover:text-purple-700">@currency($topbarResellerBal)</span>
+                    </div>
+                </a>
+            @else
+                <div title="{{ __('Wallet Balance') }}"
+                     class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/90 shadow-2xs flex-shrink-0">
+                    <div class="w-5 h-5 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] flex-shrink-0">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div class="flex items-center gap-1 text-xs">
+                        <span class="text-[10px] uppercase font-semibold text-slate-500 hidden sm:inline">{{ __('Balance') }}:</span>
+                        <span class="font-bold font-mono text-purple-900">@currency($topbarResellerBal)</span>
+                    </div>
                 </div>
-                <div class="flex items-center gap-1 text-xs">
-                    <span class="text-[10px] uppercase font-semibold text-slate-500 hidden sm:inline">{{ __('Balance') }}:</span>
-                    <span class="font-bold font-mono text-purple-900 group-hover:text-purple-700">@currency($topbarResellerBal)</span>
-                </div>
-            </a>
+            @endif
         @endif
 
         @if($canViewCustomers)
+        <!-- Mobile Quick Search Trigger + Overlay -->
+        <div class="md:hidden flex items-center"
+             x-data="{ ...topbarQuickSearch(), mobileSearchOpen: false }"
+             @click.outside="mobileSearchOpen = false; open = false"
+             @keydown.escape.window="mobileSearchOpen = false; open = false">
+            <button type="button"
+                    @click="mobileSearchOpen = true; $nextTick(() => $refs.mobileQuickSearch?.focus())"
+                    aria-label="{{ __('Search customer (ID, Phone, PPPoE)...') }}"
+                    title="{{ __('Search') }}"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200/90 bg-white text-slate-600 hover:text-cyan-700 hover:border-cyan-200 hover:bg-cyan-50/40 transition cursor-pointer flex-shrink-0">
+                <i class="fas fa-search text-xs"></i>
+            </button>
+
+            <div x-show="mobileSearchOpen"
+                 x-cloak
+                 class="fixed inset-x-0 top-0 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 flex items-center gap-2 z-50 shadow-sm"
+                 style="display: none;">
+                <form action="{{ route('tenant.customers.index') }}"
+                      method="GET"
+                      @submit="if (selectedIndex >= 0 && results[selectedIndex]) { $event.preventDefault(); window.location.href = results[selectedIndex].url; }"
+                      class="relative flex-1 flex items-center">
+                    <i class="fas text-[11px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                       :class="loading ? 'fa-circle-notch fa-spin text-cyan-600' : 'fa-search text-cyan-600'"></i>
+                    <input x-ref="mobileQuickSearch"
+                           type="text"
+                           name="search"
+                           x-model="query"
+                           @input="onInput()"
+                           @focus="onFocus()"
+                           @keydown.arrow-down.prevent="moveSelection(1)"
+                           @keydown.arrow-up.prevent="moveSelection(-1)"
+                           placeholder="{{ __('Search customer (ID, Phone, PPPoE)...') }}"
+                           autocomplete="off"
+                           class="h-9 w-full pl-8 pr-8 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15">
+                    <button type="button"
+                            x-show="query && query.length > 0"
+                            x-cloak
+                            @click="clear()"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs cursor-pointer"
+                            title="{{ __('Clear Search') }}">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                </form>
+                <button type="button"
+                        @click="mobileSearchOpen = false; open = false"
+                        aria-label="{{ __('Close') }}"
+                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-800 cursor-pointer flex-shrink-0">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+
+                <div x-show="open && query.trim().length > 0"
+                     x-cloak
+                     class="fixed inset-x-2 top-14 mt-1 bg-white rounded-xl border border-slate-200 shadow-2xl z-50 overflow-hidden"
+                     style="display: none;">
+                    <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                        <template x-if="loading && results.length === 0">
+                            <div class="py-5 text-center text-slate-400 text-xs">
+                                <i class="fas fa-circle-notch fa-spin text-cyan-600 mr-1"></i>{{ __('Searching...') }}
+                            </div>
+                        </template>
+                        <template x-for="(item, idx) in results" :key="item.id">
+                            <a :href="item.url"
+                               class="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-cyan-50/60 transition">
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-slate-800 truncate" x-text="item.name"></div>
+                                    <div class="text-[10px] text-slate-500 font-mono truncate" x-text="item.username || item.phone || ''"></div>
+                                </div>
+                                <span class="text-[10px] font-mono text-cyan-700 whitespace-nowrap" x-text="item.customer_id || ''"></span>
+                            </a>
+                        </template>
+                        <template x-if="!loading && results.length === 0 && query.trim().length > 0">
+                            <div class="py-5 text-center text-xs text-slate-400">{{ __('No matching customers found.') }}</div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Global Customer Live Quick Search Filter (Shortcut: /) -->
         <div class="hidden md:flex items-center relative ml-1"
              x-data="topbarQuickSearch()"
