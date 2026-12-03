@@ -105,6 +105,44 @@ class TenantStaffController extends Controller
         }
     }
 
+    protected function scopedDirectoryStaffQuery(User $actor, int $tenantId, bool $allowTeamView = false): Builder
+    {
+        $query = User::where('tenant_id', $tenantId)
+            ->where('role', '!=', 'owner');
+
+        if ($actor->isResellerUser()) {
+            $query->where('reseller_id', (int) ($actor->reseller_id ?? 0));
+
+            $canViewResellerTeam = $actor->isResellerAdmin()
+                || $actor->hasPermission('staff.view')
+                || $actor->hasPermission('staff.create')
+                || $actor->hasPermission('staff.edit')
+                || $allowTeamView;
+
+            if (!$canViewResellerTeam) {
+                $query->where('id', $actor->id);
+            }
+
+            return $query;
+        }
+
+        if (!$actor->isOwner() && !$actor->isIspAdmin()) {
+            $query->where('role', '!=', 'isp_admin');
+
+            $canViewTeam = $actor->hasPermission('staff.view')
+                || $actor->hasPermission('staff.create')
+                || $actor->hasPermission('staff.edit')
+                || in_array($actor->role, ['isp_manager', 'manager', 'admin'], true)
+                || $allowTeamView;
+
+            if (!$canViewTeam) {
+                $query->where('id', $actor->id);
+            }
+        }
+
+        return $query;
+    }
+
     /**
      * Display Unified Employees Directory (ISP Core + Sub-ISP Staff).
      */
@@ -114,6 +152,7 @@ class TenantStaffController extends Controller
             return $this->resellerPortalIndex($request);
         }
 
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
 
         $search = $request->input('search');
@@ -125,10 +164,9 @@ class TenantStaffController extends Controller
         // 1. Fetch All Resellers for dropdowns
         $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
 
-        // 2. Query Staff Users
-        $query = User::where('tenant_id', $tenant->id)
-            ->where('role', '!=', 'owner')
-            ->with(['reseller']);
+        // 2. Query Staff Users (role-scoped)
+        $baseStaffQuery = $this->scopedDirectoryStaffQuery($authUser, $tenant->id);
+        $query = (clone $baseStaffQuery)->with(['reseller']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -170,8 +208,7 @@ class TenantStaffController extends Controller
 
         $employees = $query->latest('id')->paginate($perPage)->withQueryString();
 
-        // 3. Compute 6-Card Summary Metric KPIs
-        $baseStaffQuery = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner');
+        // 3. Compute 6-Card Summary Metric KPIs (role-scoped)
         $totalEmployees = (clone $baseStaffQuery)->count();
         $managersCount = (clone $baseStaffQuery)->whereIn('role', ['isp_manager', 'isp_admin', 'manager', 'admin'])->count();
         $techniciansCount = (clone $baseStaffQuery)->whereIn('role', ['isp_technician', 'isp_noc', 'technician', 'reseller_technician'])->count();
@@ -181,7 +218,12 @@ class TenantStaffController extends Controller
 
         // Available dynamic RBAC roles for assignment
         TenantRole::ensureDefaultRolesForTenant($tenant->id);
-        $availableRoles = TenantRole::where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('is_system', 'desc')->get();
+        $availableRoles = TenantRole::where('tenant_id', $tenant->id)
+            ->where('status', 'active')
+            ->where('name', '!=', 'owner')
+            ->when(!$authUser->isOwner() && !$authUser->isIspAdmin(), fn ($q) => $q->where('name', '!=', 'isp_admin'))
+            ->orderBy('is_system', 'desc')
+            ->get();
 
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($selectedResellerId) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
@@ -221,7 +263,8 @@ class TenantStaffController extends Controller
         if (!$actor->isOwner() && !$actor->isIspAdmin()) {
             $query->where('role', '!=', 'isp_admin');
 
-            $canManageIspStaff = $actor->hasPermission('staff.create')
+            $canManageIspStaff = $actor->hasPermission('staff.view')
+                || $actor->hasPermission('staff.create')
                 || $actor->hasPermission('staff.edit')
                 || in_array($actor->role, ['isp_manager', 'manager', 'admin'], true);
 
@@ -364,6 +407,7 @@ class TenantStaffController extends Controller
             $query->where('reseller_id', (int) ($actor->reseller_id ?? 0));
 
             $canManageResellerTeam = $actor->isResellerAdmin()
+                || $actor->hasPermission('staff.view')
                 || $actor->hasPermission('staff.create')
                 || $actor->hasPermission('staff.edit');
 
@@ -494,6 +538,7 @@ class TenantStaffController extends Controller
      */
     public function attendance(Request $request): View
     {
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
         $selectedDate = $request->input('date', Carbon::today()->toDateString());
         $search = $request->input('search');
@@ -502,11 +547,31 @@ class TenantStaffController extends Controller
         $statusFilter = $request->input('status');
         $shiftFilter = $request->input('shift');
 
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $allStaff = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->orderBy('name')->get();
+        $canManageAttendance = $authUser->hasPermission('staff.attendance_manage')
+            || $authUser->hasPermission('staff.edit')
+            || $authUser->isOwner()
+            || $authUser->isIspAdmin()
+            || $authUser->isResellerAdmin();
+        $canExportAttendance = $authUser->hasPermission('staff.attendance_export') || $canManageAttendance;
 
-        // Attendance Query
+        $canViewTeamAttendance = $canManageAttendance || $authUser->hasPermission('staff.attendance');
+        $staffScope = $this->scopedDirectoryStaffQuery($authUser, $tenant->id, $canViewTeamAttendance);
+        $scopedUserIds = (clone $staffScope)->select('id');
+
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($authUser->isResellerUser(), fn ($q) => $q->where('id', (int) ($authUser->reseller_id ?? 0)))
+            ->orderBy('name')
+            ->get();
+        $allStaff = (clone $staffScope)->orderBy('name')->get();
+
+        if ($authUser->isResellerUser()) {
+            $scopeFilter = 'reseller';
+            $selectedResellerId = $authUser->reseller_id;
+        }
+
+        // Attendance Query (role-scoped)
         $attQuery = \App\Models\TenantStaffAttendance::where('tenant_id', $tenant->id)
+            ->whereIn('user_id', $scopedUserIds)
             ->whereDate('date', $selectedDate)
             ->with(['user.reseller', 'marker']);
 
@@ -550,9 +615,11 @@ class TenantStaffController extends Controller
 
         $attendances = $attQuery->orderByDesc('punch_in_at')->paginate($perPage)->withQueryString();
 
-        // 6 KPI Cards for Daily Attendance
-        $totalActiveStaff = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->where('status', 'active')->count();
-        $todayAttQuery = \App\Models\TenantStaffAttendance::where('tenant_id', $tenant->id)->whereDate('date', Carbon::today()->toDateString());
+        // 6 KPI Cards for Daily Attendance (role-scoped)
+        $totalActiveStaff = (clone $staffScope)->where('status', 'active')->count();
+        $todayAttQuery = \App\Models\TenantStaffAttendance::where('tenant_id', $tenant->id)
+            ->whereIn('user_id', (clone $staffScope)->select('id'))
+            ->whereDate('date', Carbon::today()->toDateString());
         $presentTodayCount = (clone $todayAttQuery)->whereIn('status', ['present', 'late', 'field_duty', 'half_day'])->count();
         $fieldDutyCount = (clone $todayAttQuery)->where('status', 'field_duty')->count();
         $lateArrivalsCount = (clone $todayAttQuery)->where('status', 'late')->count();
@@ -573,6 +640,8 @@ class TenantStaffController extends Controller
             'shiftFilter',
             'allResellers',
             'allStaff',
+            'canManageAttendance',
+            'canExportAttendance',
             'attendances',
             'totalActiveStaff',
             'presentTodayCount',
@@ -591,16 +660,22 @@ class TenantStaffController extends Controller
      */
     public function activityLogs(Request $request): View
     {
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
         $selectedDate = $request->input('date');
         $search = $request->input('search');
         $actorFilter = $request->input('actor_id');
         $eventTypeFilter = $request->input('event_type');
 
-        $allStaff = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->orderBy('name')->get();
+        $staffScope = $this->scopedDirectoryStaffQuery($authUser, $tenant->id, $authUser->hasPermission('staff.logs'));
+        $allStaff = (clone $staffScope)->orderBy('name')->get();
 
-        // Activity Logs Query
-        $logQuery = \App\Models\TenantActivityLog::where('tenant_id', $tenant->id);
+        // Activity Logs Query (role-scoped)
+        $baseLogQuery = \App\Models\TenantActivityLog::where('tenant_id', $tenant->id);
+        if ($authUser->isResellerUser() || (!$authUser->isOwner() && !$authUser->isIspAdmin())) {
+            $baseLogQuery->whereIn('actor_id', (clone $staffScope)->select('id'));
+        }
+        $logQuery = clone $baseLogQuery;
 
         if ($selectedDate) {
             $logQuery->whereDate('created_at', $selectedDate);
@@ -630,15 +705,14 @@ class TenantStaffController extends Controller
 
         $activityLogs = $logQuery->latest()->paginate($perPage)->withQueryString();
 
-        // Distinct event types for dropdown
-        $distinctEvents = \App\Models\TenantActivityLog::where('tenant_id', $tenant->id)
+        // Distinct event types for dropdown (role-scoped)
+        $distinctEvents = (clone $baseLogQuery)
             ->distinct('event_type')
             ->pluck('event_type')
             ->filter()
             ->values();
 
-        // 6 KPI Metric Cards for Activity Audit Trail
-        $baseLogQuery = \App\Models\TenantActivityLog::where('tenant_id', $tenant->id);
+        // 6 KPI Metric Cards for Activity Audit Trail (role-scoped)
         $todayLogsCount = (clone $baseLogQuery)->whereDate('created_at', Carbon::today()->toDateString())->count();
         $authEventsCount = (clone $baseLogQuery)->where('event_type', 'like', '%AUTH%')->count();
         $networkEventsCount = (clone $baseLogQuery)->where(function($q) {
@@ -684,7 +758,13 @@ class TenantStaffController extends Controller
      */
     public function markAttendance(Request $request): JsonResponse|RedirectResponse
     {
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
+        $canManageAttendance = $authUser->hasPermission('staff.attendance_manage')
+            || $authUser->hasPermission('staff.edit')
+            || $authUser->isOwner()
+            || $authUser->isIspAdmin()
+            || $authUser->isResellerAdmin();
 
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
@@ -696,7 +776,8 @@ class TenantStaffController extends Controller
             'remarks' => 'nullable|string|max:255',
         ]);
 
-        $user = User::where('tenant_id', $tenant->id)->findOrFail($validated['user_id']);
+        $user = $this->scopedDirectoryStaffQuery($authUser, $tenant->id, $canManageAttendance)
+            ->findOrFail($validated['user_id']);
         $dateStr = Carbon::parse($validated['date'])->toDateString();
 
         $punchIn = !empty($validated['punch_in_time']) ? Carbon::parse($dateStr . ' ' . $validated['punch_in_time']) : null;
@@ -856,10 +937,21 @@ class TenantStaffController extends Controller
      */
     public function exportAttendanceCsv(Request $request)
     {
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
         $date = $request->input('date', Carbon::today()->toDateString());
+        $canManageAttendance = $authUser->hasPermission('staff.attendance_manage')
+            || $authUser->hasPermission('staff.edit')
+            || $authUser->isOwner()
+            || $authUser->isIspAdmin()
+            || $authUser->isResellerAdmin();
+        abort_unless($authUser->hasPermission('staff.attendance_export') || $canManageAttendance, 403);
+
+        $canViewTeamAttendance = $canManageAttendance || $authUser->hasPermission('staff.attendance');
+        $staffScope = $this->scopedDirectoryStaffQuery($authUser, $tenant->id, $canViewTeamAttendance);
 
         $attendances = \App\Models\TenantStaffAttendance::where('tenant_id', $tenant->id)
+            ->whereIn('user_id', (clone $staffScope)->select('id'))
             ->whereDate('date', $date)
             ->with(['user.reseller', 'marker'])
             ->get();
@@ -921,6 +1013,7 @@ class TenantStaffController extends Controller
      */
     public function commissions(Request $request): View
     {
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
 
         $selectedMonth = $request->input('month', Carbon::now()->format('Y-m'));
@@ -948,10 +1041,23 @@ class TenantStaffController extends Controller
         $monthEnd = (clone $monthCarbon)->endOfMonth();
         $periodLabel = $monthCarbon->locale(app()->getLocale() === 'bn' ? 'bn' : 'en')->translatedFormat('F Y');
 
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $canManageCommissions = $authUser->hasPermission('staff.commissions_manage')
+            || $authUser->hasPermission('staff.edit')
+            || $authUser->isOwner()
+            || $authUser->isIspAdmin()
+            || $authUser->isResellerAdmin();
 
-        $query = User::where('tenant_id', $tenant->id)
-            ->where('role', '!=', 'owner')
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($authUser->isResellerUser(), fn ($q) => $q->where('id', (int) ($authUser->reseller_id ?? 0)))
+            ->orderBy('name')
+            ->get();
+
+        if ($authUser->isResellerUser()) {
+            $scopeFilter = 'reseller';
+            $selectedResellerId = (string) ($authUser->reseller_id ?? '');
+        }
+
+        $query = $this->scopedDirectoryStaffQuery($authUser, $tenant->id, $canManageCommissions || $authUser->hasPermission('staff.commissions'))
             ->with(['reseller']);
 
         if ($search !== '') {
@@ -1145,9 +1251,10 @@ class TenantStaffController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse|View
     {
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
 
-        $user = User::where('tenant_id', $tenant->id)
+        $user = $this->scopedDirectoryStaffQuery($authUser, $tenant->id)
             ->with(['reseller'])
             ->findOrFail($id);
 

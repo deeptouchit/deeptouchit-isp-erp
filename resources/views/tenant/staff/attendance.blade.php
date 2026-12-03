@@ -43,28 +43,32 @@
 
         <!-- Action Buttons -->
         <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <!-- Export CSV -->
-            <a href="{{ route('tenant.staff.attendance.export', ['date' => $selectedDate]) }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
-                <i class="fas fa-file-csv text-emerald-600 text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
+            @if($canExportAttendance ?? true)
+                <!-- Export CSV -->
+                <a href="{{ route('tenant.staff.attendance.export', ['date' => $selectedDate]) }}"
+                   class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
+                    <i class="fas fa-file-csv text-emerald-600 text-[11px]"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
+                </a>
+            @endif
 
             <!-- Quick Punch In/Out Modal Trigger -->
-            <button type="button" 
+            <button type="button"
                     @click="openPunchModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-fingerprint text-emerald-600 text-[11px]"></i>
                 <span class="truncate">{{ __('Quick Punch') }}</span>
             </button>
 
-            <!-- Manual Mark Attendance Modal Trigger -->
-            <button type="button" 
-                    @click="openMarkModal()"
-                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-calendar-check text-[11px]"></i>
-                <span class="truncate">{{ __('Mark Attendance') }}</span>
-            </button>
+            @if($canManageAttendance ?? true)
+                <!-- Manual Mark Attendance Modal Trigger -->
+                <button type="button"
+                        @click="openMarkModal()"
+                        class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-calendar-check text-[11px]"></i>
+                    <span class="truncate">{{ __('Mark Attendance') }}</span>
+                </button>
+            @endif
         </div>
     </div>
 

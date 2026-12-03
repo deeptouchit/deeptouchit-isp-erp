@@ -370,7 +370,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
     // 4. Staff Management & HRM Routes (Prefix: admin/staff)
     Route::prefix('staff')->name('staff.')->group(function () {
-        Route::middleware('permission:staff.view')->group(function () {
+        Route::middleware('permission:staff.access,staff.view')->group(function () {
             Route::controller(TenantStaffController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/isp', 'ispStaff')->name('isp');
@@ -384,7 +384,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::get('/logs', [TenantStaffController::class, 'activityLogs'])->middleware('permission:staff.logs_access,staff.logs')->name('logs');
         Route::get('/commissions', [TenantStaffController::class, 'commissions'])->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions');
 
-        Route::middleware('permission:staff.attendance')->group(function () {
+        Route::middleware('permission:staff.attendance_access,staff.attendance')->group(function () {
             Route::controller(TenantStaffController::class)->group(function () {
                 Route::get('/attendance', 'attendance')->name('attendance');
                 Route::post('/attendance/mark', 'markAttendance')->name('attendance.mark');
