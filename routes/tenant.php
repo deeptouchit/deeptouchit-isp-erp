@@ -540,6 +540,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/{customer}/update-monthly-bill', 'updateMonthlyBill')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-monthly-bill');
             Route::post('/{customer}/update-billing-cycle', 'updateBillingCycle')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-billing-cycle');
             Route::post('/{customer}/update-balance', 'updateBalance')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-balance');
+            Route::post('/{customer}/update-due-balance', 'updateDueBalance')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-due-balance');
         });
         Route::controller(TenantCustomerPaymentController::class)->group(function () {
             Route::get('/bulk-payments', 'bulkPaymentPage')->middleware('permission:billing.collect_access,billing.collect')->name('bulk-payments');

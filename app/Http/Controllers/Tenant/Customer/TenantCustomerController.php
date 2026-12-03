@@ -434,6 +434,28 @@ class TenantCustomerController extends Controller
         );
     }
 
+    protected function findScopedCustomerOrFail(int $tenantId, int $id, array $with = []): TenantCustomer
+    {
+        return $this->scopedCustomerQuery($tenantId, $with)->findOrFail($id);
+    }
+
+    protected function scopedCustomerQuery(int $tenantId, array $with = []): \Illuminate\Database\Eloquent\Builder
+    {
+        $authUser = Auth::user();
+        $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
+        $isResellerCollector = $authUser && $authUser->isResellerCollector();
+        $isIspCollector = $authUser && $authUser->isCollector() && $resellerIdScope === null;
+        $isIspTechnician = $authUser && $authUser->isTechnician() && $resellerIdScope === null;
+
+        $query = TenantCustomer::where('tenant_id', $tenantId);
+        if (!empty($with)) {
+            $query->with($with);
+        }
+        $this->applyCustomerActorScope($query, $authUser, $tenantId, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
+
+        return $query;
+    }
+
     private function applyCustomerActorScope(
         \Illuminate\Database\Eloquent\Builder $query,
         ?User $authUser,
@@ -998,7 +1020,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
         $digits = preg_replace('/\D+/', '', (string) $customer->phone);
         abort_if(strlen($digits) < 6, 422, 'Customer mobile number must contain at least 6 digits.');
 
@@ -1025,7 +1047,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->where('status', '!=', 'disabled')->findOrFail($id);
+        $customer = $this->scopedCustomerQuery($tenant->id)->where('status', '!=', 'disabled')->findOrFail($id);
         $account = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('customer_id', $customer->id)->where('status', 'active')->firstOrFail();
 
         Auth::guard('customer')->login($account);
@@ -1043,9 +1065,7 @@ class TenantCustomerController extends Controller
         abort_if($authUser && $authUser->isResellerCollector(), 403);
         $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
 
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)
-            ->when($resellerIdScope !== null, fn ($q) => $q->where('reseller_id', $resellerIdScope))
-            ->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->get();
@@ -1088,7 +1108,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'customer_id' => [
@@ -1234,7 +1254,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $newStatus = ($customer->status === 'active') ? 'suspended' : 'active';
         $updateData = ['status' => $newStatus];
@@ -1331,7 +1351,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $currentMikrotik = $customer->mikrotik_status ?: 'enabled';
         $newMikrotik = ($currentMikrotik === 'enabled') ? 'disabled' : 'enabled';
@@ -1399,7 +1419,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $months = (int) $request->input('months', 1);
         $amountPaid = (float) $request->input('amount_paid', $customer->monthly_bill * $months);
@@ -1505,7 +1525,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $mikrotikApi = new MikrotikApiService();
         $res = $mikrotikApi->syncCustomerToMikrotik($customer);
@@ -1949,7 +1969,7 @@ class TenantCustomerController extends Controller
     public function kickSession(Request $request, int $id): JsonResponse
     {
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $router = $customer->router ?: TenantRouter::where('tenant_id', $tenant->id)->first();
         if (!$router) {
@@ -2123,7 +2143,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
         $count = min(10, max(1, (int)$request->input('count', 4)));
 
         $router = $customer->router ?: (
@@ -2232,7 +2252,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $name = $customer->name;
         $username = $customer->username;
@@ -2291,7 +2311,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'username' => [
@@ -2391,7 +2411,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'status' => 'required|string|in:active,suspended,disabled,expired,due,disconnected',
@@ -2487,7 +2507,7 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'package_id' => 'required|exists:tenant_internet_packages,id',
@@ -2759,7 +2779,7 @@ class TenantCustomerController extends Controller
     {
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'monthly_bill' => 'required|numeric|min:0',
@@ -2822,7 +2842,7 @@ class TenantCustomerController extends Controller
     public function updateBillingCycle(Request $request, int $id): JsonResponse
     {
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'billing_type' => 'required|in:prepaid,postpaid',
@@ -2940,7 +2960,7 @@ class TenantCustomerController extends Controller
     {
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'mode' => 'required|in:set,add,deduct',
@@ -3000,7 +3020,7 @@ class TenantCustomerController extends Controller
     {
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'mode' => 'required|in:set,add,deduct,clear',
@@ -3091,7 +3111,7 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'amount' => 'required|numeric|min:1',
@@ -3211,12 +3231,11 @@ class TenantCustomerController extends Controller
     public function transferReseller(Request $request, int $id): JsonResponse
     {
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)
-            ->with('reseller')
-            ->findOrFail($id);
+        abort_if(!empty(Auth::user()?->reseller_id), 403, __('Resellers cannot transfer subscribers.'));
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id, ['reseller']);
 
         $validated = $request->validate([
-            'reseller_id' => 'nullable|exists:tenant_resellers,id',
+            'reseller_id' => ['nullable', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'notes' => 'nullable|string|max:255',
             'sync_mikrotik' => 'nullable|boolean',
         ]);
@@ -3305,7 +3324,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
             'remarks' => 'nullable|string|max:2000',
@@ -3407,7 +3426,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $router = $customer->router ?: (
             TenantRouter::where('tenant_id', $tenant->id)->where('status', 'online')->first()
@@ -3477,7 +3496,7 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
         $username = $customer->username ?: $customer->pppoe_username;
 
         // Current live metrics

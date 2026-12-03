@@ -124,6 +124,14 @@
 
 @php
     $authUser = auth()->user();
+    $isResellerUser = !empty($authUser?->reseller_id);
+    $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
+    $canToggleStatus = $authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.edit'));
+    $canPortal = $authUser && $authUser->hasPermission('customers.portal');
+    $canManageInvoices = $authUser && ($authUser->hasPermission('billing.invoices_access') || $authUser->hasPermission('billing.invoices'));
+    $canCollectBilling = $authUser && ($authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
+    $canApprovePayments = $authUser && $authUser->hasPermission('billing.payments_approve');
+    $canTransferReseller = $canEditCustomer && !$isResellerUser;
     $currencySymbol = $currencySymbol ?? ($tenant->currency_symbol ?? '');
     $currentPackage = $customer->package ?: (
         $customer->package_id ? $allPackages->firstWhere('id', $customer->package_id) : (
@@ -194,7 +202,7 @@
         <div class="card-header-scroll">
             <div class="btn-group">
 
-                @if($authUser?->hasPermission('customers.edit'))
+                @if($canEditCustomer)
                 <!-- 1. Update PPPoE credentials -->
                 <button type="button" 
                         @click="openPppoeModal()" 
@@ -204,7 +212,7 @@
                 </button>
                 @endif
 
-                @if($authUser?->hasPermission('customers.status_toggle'))
+                @if($canToggleStatus)
                 <!-- 2. Enable/Disable -->
                 <button type="button" 
                         @click="openStatusModal()" 
@@ -214,6 +222,7 @@
                 </button>
                 @endif
 
+                @if($canPortal)
                 <!-- Customer Portal -->
                 <form method="POST" action="{{ route('tenant.customers.portal-login', $customer->id) }}" target="_blank" class="inline">
                     @csrf
@@ -221,7 +230,6 @@
                         <i class="fas fa-mobile-screen-button"></i>
                     </button>
                 </form>
-                @if($authUser?->hasPermission('customers.edit'))
                 <form method="POST" action="{{ route('tenant.customers.portal-password.reset', $customer->id) }}" class="inline" data-portal-password-reset>
                     @csrf
                     <button type="submit" class="btn-hdr bg-amber-500 text-white" data-title="{{ __('Reset Portal Password') }}">
@@ -238,7 +246,7 @@
                     <i class="fas fa-chart-bar"></i>
                 </button>
 
-                @if($authUser?->hasPermission('customers.edit'))
+                @if($canEditCustomer)
                 <!-- 4. Change Package -->
                 <button type="button" 
                         @click="openPackageModal()" 
@@ -246,7 +254,9 @@
                         data-title="{{ __('Change Package') }}">
                     <i class="fas fa-box"></i>
                 </button>
+                @endif
 
+                @if($canManageInvoices)
                 <!-- 5. Modify Monthly Bill -->
                 <button type="button" 
                         @click="openModifyBillModal()" 
@@ -272,7 +282,7 @@
                 </button>
                 @endif
 
-                @if($authUser?->hasPermission('billing.collect'))
+                @if($canCollectBilling)
                 <!-- 9. Pay Now -->
                 <button type="button" 
                         @click="openPayModal()" 
@@ -282,7 +292,7 @@
                 </button>
                 @endif
 
-                @if($authUser?->hasPermission('customers.edit') || $authUser?->hasPermission('resellers.edit'))
+                @if($canTransferReseller)
                 <!-- 11. Transfer to Reseller -->
                 <button type="button" 
                         @click="openTransferModal()" 
@@ -292,6 +302,7 @@
                 </button>
                 @endif
 
+                @if($canEditCustomer)
                 <!-- 12. Note for Customer -->
                 <button type="button" 
                         @click="openNoteModal()" 
@@ -299,6 +310,7 @@
                         data-title="{{ __('Note for Customer') }}">
                     <i class="fas fa-clipboard"></i>
                 </button>
+                @endif
 
                 <!-- 13. Back to Customer List -->
                 <a href="{{ route('tenant.customers.index') }}" 
@@ -438,12 +450,14 @@
                         </div>
                     </div>
 
+                    @if($canEditCustomer)
                     <!-- Card Footer Button -->
                     <a href="{{ route('tenant.customers.edit', $customer->id) }}" 
                        class="w-full py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
                         <i class="fas fa-edit text-[10px]"></i>
                         <span>{{ __('Update Profile') }}</span>
                     </a>
+                    @endif
                 </div>
 
                 <!-- 2. Subscription & Package Information Card (4 of 12 Columns in Left Section) -->
@@ -553,6 +567,7 @@
                         </div>
                     </div>
 
+                    @if($canEditCustomer)
                     <!-- Card Footer Button -->
                     <button type="button" 
                             @click="openPackageModal()" 
@@ -560,6 +575,7 @@
                         <i class="fas fa-exchange-alt text-[10px]"></i>
                         <span>{{ __('Change Package') }}</span>
                     </button>
+                    @endif
                 </div>
 
                 <!-- 3. Online/Offline & Realtime Telemetry Card (4 of 12 Columns in Left Section) -->
@@ -672,6 +688,7 @@
                         </div>
                     </div>
 
+                    @if($canEditCustomer)
                     <!-- Card Footer Button -->
                     <button type="button" 
                             @click="openPppoeModal()" 
@@ -679,6 +696,7 @@
                         <i class="fas fa-key text-[10px]"></i>
                         <span>{{ __('Change Credentials') }}</span>
                     </button>
+                    @endif
                 </div>
             </div>
 
@@ -720,12 +738,14 @@
                         <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-teal-100 text-teal-800 font-bold border border-teal-200 whitespace-nowrap">
                             {{ $recentPayments->count() === 1 ? __('Latest :count Invoice', ['count' => 1]) : __('Latest :count Invoices', ['count' => $recentPayments->count()]) }}
                         </span>
+                        @if($canCollectBilling)
                         <button type="button" 
                                 @click="openPayModal()" 
                                 class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] rounded transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer">
                             <i class="fas fa-money-bill-wave text-[10px]"></i>
                             <span>{{ __('Collect Payment') }}</span>
                         </button>
+                        @endif
                     </div>
                 </div>
 
@@ -786,7 +806,7 @@
                                         </td>
                                         <td class="text-center">
                                             <div class="flex items-center justify-center gap-1">
-                                                @if(strtolower($payment->status) === 'pending')
+                                                @if(strtolower($payment->status) === 'pending' && $canApprovePayments)
                                                     <button type="button" 
                                                             @click="approvePayment({{ $payment->id }}, '{{ $payment->invoice_no }}')"
                                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] transition shadow-2xs cursor-pointer"
@@ -818,12 +838,14 @@
                             <h4 class="text-xs font-bold text-slate-700">{{ __('No Billing Transactions Recorded') }}</h4>
                             <p class="text-[11px] text-slate-500">{{ __('Collect bill payment to generate official money receipts and record customer ledger transactions.') }}</p>
                         </div>
+                        @if($canCollectBilling)
                         <button type="button" 
                                 @click="openPayModal()" 
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-md transition shadow-2xs cursor-pointer">
                             <i class="fas fa-receipt text-[10px]"></i>
                             <span>{{ __('Collect First Payment') }}</span>
                         </button>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -1387,12 +1409,14 @@
                                 {{ __('Note & Remarks') }}
                             </h3>
                         </div>
+                        @if($canEditCustomer)
                         <button type="button" 
                                 @click="openNoteModal()" 
                                 class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold text-[10px] transition flex items-center gap-1 cursor-pointer">
                             <i class="fas fa-edit text-[9px]"></i>
                             <span>{{ __('Edit') }}</span>
                         </button>
+                        @endif
                     </div>
 
                     <div class="border-t border-slate-100"></div>
@@ -1411,6 +1435,7 @@
                     </div>
                 </div>
 
+                @if($canEditCustomer)
                 <!-- Footer Quick Action -->
                 <button type="button" 
                         @click="openNoteModal()" 
@@ -1418,6 +1443,7 @@
                     <i class="fas fa-pen-to-square text-[10px]"></i>
                     <span>{{ __('Manage Notes & Remarks') }}</span>
                 </button>
+                @endif
             </div>
 
         </div>
