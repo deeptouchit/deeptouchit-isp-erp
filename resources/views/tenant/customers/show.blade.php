@@ -1127,7 +1127,6 @@
                                     <i class="fas fa-network-wired text-xs"></i>
                                 </div>
                                 <h5 class="text-[11px] font-bold text-slate-700">{{ __('No RADIUS Session Records Found') }}</h5>
-                                <p class="text-[10px] text-slate-500">{!! __('Historical PPPoE login and accounting sessions for :username will appear here.', ['username' => '<code class="font-mono font-bold">' . e($customer->username) . '</code>']) !!}</p>
                             </div>
                         @endif
                     </div>
