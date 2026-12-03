@@ -414,15 +414,15 @@
         @if($canViewCustomers || $canViewBilling || $canViewTickets)
             <div id="dashboard-summary-cards" class="grid grid-cols-1 lg:grid-cols-3 gap-3">
                 @if($canViewCustomers)
-                    <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col justify-between">
-                        <div class="flex items-center justify-between mb-3">
+                    <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <i class="fas fa-users text-cyan-600 dark:text-cyan-400 text-sm"></i>
                                 <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('Customer Summary') }}</h2>
                             </div>
                             <a href="{{ $customersDashUrl }}" class="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded">{{ __('View Customers') }} →</a>
                         </div>
-                        <div class="flex items-center gap-4">
+                        <div class="flex-1 flex items-center gap-4">
                             @php
                                 $donutStops = [];
                                 $acc = 0.0;
@@ -460,7 +460,7 @@
                 @endif
 
                 @if($canViewBilling)
-                    <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col justify-between gap-2.5">
+                    <div class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col gap-3">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <i class="fas fa-coins text-teal-600 dark:text-teal-400 text-sm"></i>
@@ -474,14 +474,14 @@
                                 </select>
                             </form>
                         </div>
-                        <div class="dash-billing-hero rounded-lg border border-emerald-200/70 dark:border-emerald-800/60 p-3 flex items-center justify-between gap-2.5">
-                            <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="dash-billing-hero rounded-lg border border-emerald-100 dark:border-emerald-800/60 px-3 py-3.5 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
                                 <span class="w-9 h-9 rounded-lg bg-emerald-100/90 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-sm flex-shrink-0">
                                     <i class="fas fa-file-invoice-dollar"></i>
                                 </span>
                                 <div class="min-w-0">
-                                    <div class="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">@currency($monthlyRevenue)</div>
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap">
+                                    <div class="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight whitespace-nowrap">@currency($monthlyRevenue)</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 whitespace-nowrap">
                                         <span>{{ __('Total Revenue') }}</span>
                                         @if($revenueGrowthPct !== null)
                                             <span class="font-bold {{ $revenueGrowthPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">{{ $revenueGrowthPct >= 0 ? '↑ +' : '↓ ' }}{{ abs($revenueGrowthPct) }}%</span>
@@ -489,22 +489,23 @@
                                     </div>
                                 </div>
                             </div>
+                            @php $miniBars = array_slice($dailyCollectionBars ?? [], -8); @endphp
                             <div class="flex items-end gap-1 h-10 flex-shrink-0">
-                                @foreach($dailyCollectionBars ?? [] as $bar)
-                                    @php $bh = max(15, (int) round(($bar['amount'] / $barMax) * 100)); @endphp
-                                    <span class="w-1.5 rounded-t-sm bg-emerald-400/80 dark:bg-emerald-500/70" style="height: {{ $bh }}%" title="{{ $bar['label'] }}"></span>
+                                @foreach($miniBars as $bar)
+                                    @php $bh = max(18, (int) round(($bar['amount'] / $barMax) * 100)); @endphp
+                                    <span class="w-1.5 rounded-t-sm bg-emerald-400/75 dark:bg-emerald-500/70" style="height: {{ $bh }}%" title="{{ $bar['label'] }}"></span>
                                 @endforeach
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2.5">
-                            <a href="{{ $collectionsDashUrl }}" class="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 p-2.5 flex items-center gap-2.5 hover:border-emerald-300 dark:hover:border-emerald-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                            <a href="{{ $collectionsDashUrl }}" class="rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100/80 dark:border-emerald-800/60 p-2.5 flex items-center gap-2.5 hover:border-emerald-300 dark:hover:border-emerald-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                                 <span class="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-[11px] flex-shrink-0"><i class="fas fa-check"></i></span>
                                 <div class="min-w-0">
                                     <div class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($paidInvoicesTotal)</div>
                                     <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ __('Paid Invoices') }}</div>
                                 </div>
                             </a>
-                            <a href="{{ $dueInvoicesDashUrl }}" class="rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 p-2.5 flex items-center gap-2.5 hover:border-amber-300 dark:hover:border-amber-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                            <a href="{{ $dueInvoicesDashUrl }}" class="rounded-lg bg-amber-50/60 dark:bg-amber-950/30 border border-amber-100/80 dark:border-amber-800/60 p-2.5 flex items-center gap-2.5 hover:border-amber-300 dark:hover:border-amber-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                                 <span class="w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300 flex items-center justify-center text-[11px] flex-shrink-0"><i class="fas fa-exclamation"></i></span>
                                 <div class="min-w-0">
                                     <div class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($totalOutstandingDue)</div>
