@@ -332,40 +332,41 @@
                 <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
                     <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
                         <div class="space-y-2.5">
-                            <!-- Unified Profile & Package Header -->
-                            <div class="flex items-center gap-2.5">
-                                @if(!empty($customer->photo) && file_exists(public_path($customer->photo)))
-                                    <img src="{{ asset($customer->photo) }}"
-                                         alt="{{ $customer->name }}"
-                                         class="w-10 h-10 rounded-full object-cover border border-cyan-200 shadow-2xs flex-shrink-0">
-                                @else
-                                    <div class="w-10 h-10 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-600 flex flex-col items-center justify-center shadow-2xs flex-shrink-0">
-                                        <i class="fas fa-image text-xs text-cyan-500 mb-0.5"></i>
-                                        <span class="text-[6px] uppercase tracking-tighter text-slate-400 font-bold">{{ __('NO IMAGE') }}</span>
-                                    </div>
-                                @endif
-                                <div class="min-w-0 flex-1">
+                            <!-- Unified Profile & Package Header (Single Center Line) -->
+                            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    @if(!empty($customer->photo) && file_exists(public_path($customer->photo)))
+                                        <img src="{{ asset($customer->photo) }}"
+                                             alt="{{ $customer->name }}"
+                                             class="w-10 h-10 rounded-full object-cover border border-cyan-200 shadow-2xs flex-shrink-0">
+                                    @else
+                                        <div class="w-10 h-10 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-600 flex flex-col items-center justify-center shadow-2xs flex-shrink-0">
+                                            <i class="fas fa-image text-xs text-cyan-500 mb-0.5"></i>
+                                            <span class="text-[6px] uppercase tracking-tighter text-slate-400 font-bold">{{ __('NO IMAGE') }}</span>
+                                        </div>
+                                    @endif
                                     <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ $customer->name }}">
                                         {{ $customer->name }}
                                     </h3>
-                                    <div class="flex flex-wrap items-center justify-end gap-1.5 mt-1">
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
-                                            {{ __('ID:') }} {{ $customer->customer_id ?? ('CUS-' . $customer->id) }}
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-end gap-1 flex-shrink-0 ml-auto">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+                                        {{ __('ID:') }} {{ $customer->customer_id ?? ('CUS-' . $customer->id) }}
+                                    </span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase border whitespace-nowrap {{ $customer->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($customer->status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200') }}"
+                                          :class="statusForm.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (statusForm.status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
+                                          x-text="getStatusLabel(statusForm.status)">
+                                        {{ __(ucfirst($customer->status ?? 'active')) }}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 border border-blue-200 text-blue-700 whitespace-nowrap">
+                                        <i class="fas fa-cube text-[8.5px] text-blue-600"></i>
+                                        <span class="truncate max-w-[85px]"
+                                              x-text="packageData.currentPackageName || i18n.defaultPackageName"
+                                              title="{{ $customer->package_display_name }}">
+                                            {{ $customer->package_display_name }}
                                         </span>
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono uppercase border whitespace-nowrap {{ $customer->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($customer->status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200') }}"
-                                              :class="statusForm.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (statusForm.status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
-                                              x-text="getStatusLabel(statusForm.status)">
-                                            {{ __(ucfirst($customer->status ?? 'active')) }}
-                                        </span>
-                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-blue-50 border border-blue-200 text-blue-700 whitespace-nowrap">
-                                            <i class="fas fa-cube text-[9px] text-blue-600"></i>
-                                            <span class="truncate max-w-[110px]"
-                                                  x-text="packageData.currentPackageName || i18n.defaultPackageName"
-                                                  title="{{ $customer->package_display_name }}">
-                                                {{ $customer->package_display_name }}
-                                            </span>
-                                        </span>
-                                    </div>
+                                    </span>
                                 </div>
                             </div>
 
