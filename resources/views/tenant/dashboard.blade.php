@@ -60,28 +60,28 @@
             'label' => __('Total Customers'),
             'value' => number_format($totalCustomers),
             'badge' => $customerGrowthPct !== null ? (($customerGrowthPct >= 0 ? '↑ +' : '↓ ') . abs($customerGrowthPct) . '%') : null,
-            'badge_class' => ($customerGrowthPct ?? 0) >= 0 ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+            'badge_class' => ($customerGrowthPct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
             'href' => $customersDashUrl,
             'icon' => 'fa-users',
-            'icon_class' => 'bg-sky-100/80 text-teal-600 dark:bg-sky-950/60 dark:text-sky-300',
+            'icon_class' => 'bg-sky-600 text-white',
         ];
         $kpiCards[] = [
             'label' => __('Active Connections'),
             'value' => number_format($activeCustomers),
             'badge' => $activeSharePct !== null ? ($activeSharePct . '%') : null,
-            'badge_class' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+            'badge_class' => 'text-emerald-600 dark:text-emerald-400',
             'href' => route('tenant.customers.index', ['status' => 'active']),
             'icon' => 'fa-wifi',
-            'icon_class' => 'bg-emerald-100/80 text-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300',
+            'icon_class' => 'bg-emerald-600 text-white',
         ];
         $kpiCards[] = [
             'label' => __('Inactive'),
             'value' => number_format($expiredCustomers),
             'badge' => $inactiveSharePct !== null ? ($inactiveSharePct . '%') : null,
-            'badge_class' => 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+            'badge_class' => 'text-rose-600 dark:text-rose-400',
             'href' => route('tenant.customers.expired'),
-            'icon' => 'fa-pause',
-            'icon_class' => 'bg-rose-100/80 text-rose-500 dark:bg-rose-950/60 dark:text-rose-300',
+            'icon' => 'fa-circle-pause',
+            'icon_class' => 'bg-rose-600 text-white',
         ];
     }
     if ($canViewBilling) {
@@ -91,25 +91,25 @@
             'badge' => null,
             'href' => $collectionsDashUrl,
             'icon' => 'fa-hand-holding-dollar',
-            'icon_class' => 'bg-cyan-100/80 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-300',
+            'icon_class' => 'bg-cyan-600 text-white',
         ];
         $kpiCards[] = [
             'label' => __('Monthly Revenue'),
             'amount' => $monthlyRevenue,
             'badge' => $revenueGrowthPct !== null ? (($revenueGrowthPct >= 0 ? '↑ +' : '↓ ') . abs($revenueGrowthPct) . '%') : null,
-            'badge_class' => ($revenueGrowthPct ?? 0) >= 0 ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+            'badge_class' => ($revenueGrowthPct ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
             'href' => $collectionsDashUrl,
             'icon' => 'fa-coins',
-            'icon_class' => 'bg-indigo-100/80 text-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-300',
+            'icon_class' => 'bg-violet-600 text-white',
         ];
         $kpiCards[] = [
             'label' => __('Overdue Invoices'),
             'value' => number_format($dueInvoicesCount ?? $dueCustomers),
             'badge' => $collectionRate !== null ? ($collectionRate . '% ' . __('paid')) : null,
-            'badge_class' => 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+            'badge_class' => 'text-amber-600 dark:text-amber-400',
             'href' => $dueInvoicesDashUrl,
             'icon' => 'fa-triangle-exclamation',
-            'icon_class' => 'bg-amber-100/80 text-amber-500 dark:bg-amber-950/60 dark:text-amber-300',
+            'icon_class' => 'bg-amber-500 text-white',
         ];
     }
 
@@ -233,24 +233,22 @@
         @if(!empty($kpiCards))
             <div id="dashboard-kpi-strip" class="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                 @foreach($kpiCards as $card)
-                    <a href="{{ $card['href'] }}" class="px-3 py-2.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/70 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-center gap-2.5 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="w-10 h-10 rounded-full {{ $card['icon_class'] }} flex items-center justify-center flex-shrink-0 text-sm">
+                    <a href="{{ $card['href'] }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 {{ $card['icon_class'] }} flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
                             <i class="fas {{ $card['icon'] }}"></i>
                         </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-1.5">
-                                @isset($card['amount'])
-                                    <span class="text-base sm:text-[17px] font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">@currency($card['amount'])</span>
-                                @else
-                                    <span class="text-base sm:text-[17px] font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">{{ $card['value'] }}</span>
-                                @endisset
-                                @if(!empty($card['badge']))
-                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap {{ $card['badge_class'] }}">
-                                        {{ $card['badge'] }}
-                                    </span>
-                                @endif
-                            </div>
-                            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate mt-0.5">{{ $card['label'] }}</span>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ $card['label'] }}</span>
+                            @isset($card['amount'])
+                                <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">@currency($card['amount'])</span>
+                            @else
+                                <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">{{ $card['value'] }}</span>
+                            @endisset
+                            @if(!empty($card['badge']))
+                                <span class="text-[11px] font-bold whitespace-nowrap {{ $card['badge_class'] }}">
+                                    {{ $card['badge'] }}
+                                </span>
+                            @endif
                         </div>
                     </a>
                 @endforeach
