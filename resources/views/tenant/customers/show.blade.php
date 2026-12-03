@@ -1007,6 +1007,129 @@
                             </div>
                         </div>
                     </div>
+
+                    @php
+                        $formatSessionBytes = function($bytes) {
+                            if (!$bytes || $bytes <= 0) return '0 B';
+                            $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+                            $i = min(4, (int)floor(log((float)$bytes, 1024)));
+                            return round($bytes / pow(1024, $i), 2) . ' ' . $units[$i];
+                        };
+                        $formatDurationSecs = function($seconds) {
+                            if (!$seconds || $seconds <= 0) return '0s';
+                            $h = floor($seconds / 3600);
+                            $m = floor(($seconds % 3600) / 60);
+                            $s = $seconds % 60;
+                            $res = [];
+                            if ($h > 0) $res[] = "{$h}h";
+                            if ($m > 0) $res[] = "{$m}m";
+                            if ($s > 0 || empty($res)) $res[] = "{$s}s";
+                            return implode(' ', $res);
+                        };
+                    @endphp
+
+                    <div class="border-t border-slate-100"></div>
+
+                    <!-- Embedded RADIUS PPPoE Sessions & Connection History -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <div class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-network-wired text-[10px]"></i>
+                                </div>
+                                <h4 class="text-[11px] font-bold text-slate-900 tracking-tight truncate" title="{{ __('RADIUS PPPoE Sessions & Connection History') }}">
+                                    {{ __('RADIUS PPPoE Sessions & Connection History') }}
+                                </h4>
+                            </div>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-blue-100 text-blue-800 font-bold border border-blue-200 whitespace-nowrap flex-shrink-0">
+                                {{ $recentSessions->count() === 1 ? __('Latest :count Session', ['count' => 1]) : __('Latest :count Sessions', ['count' => $recentSessions->count()]) }}
+                            </span>
+                        </div>
+
+                        @if($recentSessions->count() > 0)
+                            <div class="overflow-x-auto max-h-[240px] overflow-y-auto rounded border border-slate-200">
+                                <table class="saas-table w-full">
+                                    <thead>
+                                        <tr>
+                                            <th class="w-8 text-center">#</th>
+                                            <th class="text-center">{{ __('Framed IP') }}</th>
+                                            <th class="text-center">{{ __('Caller MAC (Device)') }}</th>
+                                            <th class="text-center">{{ __('NAS / Router IP') }}</th>
+                                            <th class="text-center">{{ __('Connected (Start)') }}</th>
+                                            <th class="text-center">{{ __('Disconnected (Stop)') }}</th>
+                                            <th class="text-center">{{ __('Duration') }}</th>
+                                            <th class="text-center">{{ __('Download (Rx)') }}</th>
+                                            <th class="text-center">{{ __('Upload (Tx)') }}</th>
+                                            <th class="text-center">{{ __('Total Usage') }}</th>
+                                            <th class="text-center no-sort">{{ __('Termination Cause') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($recentSessions->take(12) as $sIdx => $session)
+                                            @php
+                                                $rx = (int)($session->acctoutputoctets ?? 0);
+                                                $tx = (int)($session->acctinputoctets ?? 0);
+                                                $tot = $rx + $tx;
+                                                $isLiveSession = empty($session->acctstoptime);
+                                            @endphp
+                                            <tr>
+                                                <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $sIdx + 1 }}</td>
+                                                <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
+                                                    {{ $session->framedipaddress ?: __('Dynamic') }}
+                                                </td>
+                                                <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                                    {{ $session->callingstationid ?: __('N/A') }}
+                                                </td>
+                                                <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                                    {{ $session->nasipaddress ?: __('N/A') }}
+                                                </td>
+                                                <td class="font-mono text-slate-600 text-[10.5px]">
+                                                    {{ $session->acctstarttime ? Carbon\Carbon::parse($session->acctstarttime)->format('d M Y, h:i A') : __('N/A') }}
+                                                </td>
+                                                <td class="font-mono text-slate-600 text-[10.5px]">
+                                                    @if($isLiveSession)
+                                                        <span class="inline-flex items-center gap-1 text-emerald-600 font-bold font-sans text-[10px]">
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                                                            {{ __('Active Session') }}
+                                                        </span>
+                                                    @else
+                                                        {{ Carbon\Carbon::parse($session->acctstoptime)->format('d M Y, h:i A') }}
+                                                    @endif
+                                                </td>
+                                                <td class="font-mono text-slate-800 font-semibold text-[10.5px]">
+                                                    {{ $formatDurationSecs((int)($session->acctsessiontime ?? 0)) }}
+                                                </td>
+                                                <td class="text-right font-mono font-bold text-emerald-700">
+                                                    {{ $formatSessionBytes($rx) }}
+                                                </td>
+                                                <td class="text-right font-mono font-bold text-blue-700">
+                                                    {{ $formatSessionBytes($tx) }}
+                                                </td>
+                                                <td class="text-right font-mono font-bold text-slate-900">
+                                                    {{ $formatSessionBytes($tot) }}
+                                                </td>
+                                                <td class="text-center">
+                                                    @if($isLiveSession)
+                                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">{{ __('ONLINE') }}</span>
+                                                    @else
+                                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-medium font-mono bg-slate-100 text-slate-600 border border-slate-200">{{ $session->acctterminatecause ?: __('User-Request') }}</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="p-3 rounded-md border border-dashed border-slate-200 bg-slate-50/70 text-center space-y-1">
+                                <div class="w-7 h-7 rounded-full bg-white border border-slate-200 flex items-center justify-center mx-auto text-blue-600">
+                                    <i class="fas fa-network-wired text-xs"></i>
+                                </div>
+                                <h5 class="text-[11px] font-bold text-slate-700">{{ __('No RADIUS Session Records Found') }}</h5>
+                                <p class="text-[10px] text-slate-500">{!! __('Historical PPPoE login and accounting sessions for :username will appear here.', ['username' => '<code class="font-mono font-bold">' . e($customer->username) . '</code>']) !!}</p>
+                            </div>
+                        @endif
+                    </div>
                 </div>
 
                 <!-- Footer Action -->
@@ -1017,27 +1140,6 @@
                     <span>{{ __('Detailed Live Telemetry & Logs') }}</span>
                 </button>
             </div>
-
-            <!-- 5. User Financial Ledger, Invoices & Session History Section (Below the 3 Info Cards in Left Section) -->
-            @php
-                $formatSessionBytes = function($bytes) {
-                    if (!$bytes || $bytes <= 0) return '0 B';
-                    $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-                    $i = min(4, (int)floor(log((float)$bytes, 1024)));
-                    return round($bytes / pow(1024, $i), 2) . ' ' . $units[$i];
-                };
-                $formatDurationSecs = function($seconds) {
-                    if (!$seconds || $seconds <= 0) return '0s';
-                    $h = floor($seconds / 3600);
-                    $m = floor(($seconds % 3600) / 60);
-                    $s = $seconds % 60;
-                    $res = [];
-                    if ($h > 0) $res[] = "{$h}h";
-                    if ($m > 0) $res[] = "{$m}m";
-                    if ($s > 0 || empty($res)) $res[] = "{$s}s";
-                    return implode(' ', $res);
-                };
-            @endphp
 
             <!-- 5. User Billing Invoices & Money Receipts Card -->
             <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-teal-600">
@@ -1164,110 +1266,6 @@
                             <span>{{ __('Collect First Payment') }}</span>
                         </button>
                         @endif
-                    </div>
-                @endif
-            </div>
-
-            <!-- 6. Dedicated RADIUS PPPoE Sessions & Connection History Card -->
-            <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden border-t-2 border-t-blue-600">
-                <!-- Header -->
-                <div class="p-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                            <i class="fas fa-network-wired text-xs"></i>
-                        </div>
-                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate">
-                            {{ __('RADIUS PPPoE Sessions & Connection History') }}
-                        </h3>
-                    </div>
-
-                    <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-blue-100 text-blue-800 font-bold border border-blue-200 whitespace-nowrap">
-                        {{ $recentSessions->count() === 1 ? __('Latest :count Session', ['count' => 1]) : __('Latest :count Sessions', ['count' => $recentSessions->count()]) }}
-                    </span>
-                </div>
-
-                <!-- RADIUS Online Sessions Table -->
-                @if($recentSessions->count() > 0)
-                    <div class="m-[3px] overflow-x-auto">
-                        <table class="saas-table w-full">
-                            <thead>
-                                <tr>
-                                    <th class="w-8 text-center">#</th>
-                                    <th class="text-center">{{ __('Framed IP') }}</th>
-                                    <th class="text-center">{{ __('Caller MAC (Device)') }}</th>
-                                    <th class="text-center">{{ __('NAS / Router IP') }}</th>
-                                    <th class="text-center">{{ __('Connected (Start)') }}</th>
-                                    <th class="text-center">{{ __('Disconnected (Stop)') }}</th>
-                                    <th class="text-center">{{ __('Duration') }}</th>
-                                    <th class="text-center">{{ __('Download (Rx)') }}</th>
-                                    <th class="text-center">{{ __('Upload (Tx)') }}</th>
-                                    <th class="text-center">{{ __('Total Usage') }}</th>
-                                    <th class="text-center no-sort">{{ __('Termination Cause') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($recentSessions->take(12) as $sIdx => $session)
-                                    @php
-                                        $rx = (int)($session->acctoutputoctets ?? 0);
-                                        $tx = (int)($session->acctinputoctets ?? 0);
-                                        $tot = $rx + $tx;
-                                        $isLiveSession = empty($session->acctstoptime);
-                                    @endphp
-                                    <tr>
-                                        <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $sIdx + 1 }}</td>
-                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            {{ $session->framedipaddress ?: __('Dynamic') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
-                                            {{ $session->callingstationid ?: __('N/A') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
-                                            {{ $session->nasipaddress ?: __('N/A') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
-                                            {{ $session->acctstarttime ? Carbon\Carbon::parse($session->acctstarttime)->format('d M Y, h:i A') : __('N/A') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
-                                            @if($isLiveSession)
-                                                <span class="inline-flex items-center gap-1 text-emerald-600 font-bold font-sans text-[10px]">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                                                    {{ __('Active Session') }}
-                                                </span>
-                                            @else
-                                                {{ Carbon\Carbon::parse($session->acctstoptime)->format('d M Y, h:i A') }}
-                                            @endif
-                                        </td>
-                                        <td class="font-mono text-slate-800 font-semibold text-[10.5px]">
-                                            {{ $formatDurationSecs((int)($session->acctsessiontime ?? 0)) }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-emerald-700">
-                                            {{ $formatSessionBytes($rx) }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-blue-700">
-                                            {{ $formatSessionBytes($tx) }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-slate-900">
-                                            {{ $formatSessionBytes($tot) }}
-                                        </td>
-                                        <td class="text-center">
-                                            @if($isLiveSession)
-                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">{{ __('ONLINE') }}</span>
-                                            @else
-                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-medium font-mono bg-slate-100 text-slate-600 border border-slate-200">{{ $session->acctterminatecause ?: __('User-Request') }}</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <div class="p-4 sm:p-5 text-center space-y-1.5">
-                        <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                            <i class="fas fa-network-wired text-sm text-blue-600"></i>
-                        </div>
-                        <h4 class="text-xs font-bold text-slate-700">{{ __('No RADIUS Session Records Found') }}</h4>
-                        <p class="text-[11px] text-slate-500">{!! __('Historical PPPoE login and accounting sessions for :username will appear here.', ['username' => '<code class="font-mono font-bold">' . e($customer->username) . '</code>']) !!}</p>
                     </div>
                 @endif
             </div>
