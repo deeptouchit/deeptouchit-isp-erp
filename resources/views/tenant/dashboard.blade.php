@@ -5,16 +5,28 @@
 @push('styles')
 <style>
     .dash-top-backdrop {
-        background: linear-gradient(180deg, rgba(224, 247, 250, 0.72) 0%, rgba(236, 253, 245, 0.45) 55%, rgba(248, 250, 252, 0) 100%);
+        background-image:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(248, 250, 252, 0.88) 100%),
+            url('{{ asset('images/dashboard/top-hills-bg.jpg') }}');
+        background-size: cover;
+        background-position: center top;
     }
     .dark .dash-top-backdrop {
-        background: linear-gradient(180deg, rgba(8, 51, 68, 0.38) 0%, rgba(6, 78, 59, 0.18) 55%, rgba(15, 23, 42, 0) 100%);
+        background-image:
+            linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.94) 100%),
+            url('{{ asset('images/dashboard/top-hills-bg.jpg') }}');
     }
     .dash-network-card {
-        background: linear-gradient(125deg, #6ed0d6 0%, #9ce0e6 38%, #8fd3f4 74%, #67b8e3 100%);
+        background-image:
+            linear-gradient(95deg, rgba(110, 208, 214, 0.92) 0%, rgba(156, 224, 230, 0.72) 48%, rgba(125, 211, 252, 0.18) 100%),
+            url('{{ asset('images/dashboard/network-overview-bg.jpg') }}');
+        background-size: cover;
+        background-position: right center;
     }
     .dark .dash-network-card {
-        background: linear-gradient(125deg, #0e4f5c 0%, #115e75 50%, #0c4a6e 100%);
+        background-image:
+            linear-gradient(95deg, rgba(14, 79, 92, 0.92) 0%, rgba(17, 94, 117, 0.82) 52%, rgba(12, 74, 110, 0.65) 100%),
+            url('{{ asset('images/dashboard/network-overview-bg.jpg') }}');
     }
     .dash-billing-hero {
         background: linear-gradient(135deg, #e6faf1 0%, #d9f7ea 100%);
@@ -150,24 +162,6 @@
 <div class="space-y-3">
     {{-- Top Scenic Telecom Header + KPI Wrapper --}}
     <div class="dash-top-backdrop relative overflow-hidden rounded-lg p-2 sm:p-3 border border-cyan-100/80 dark:border-slate-800 space-y-2.5">
-        {{-- Lightweight Telecom Hills & Tower Backdrop SVG --}}
-        <svg viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true" class="pointer-events-none absolute inset-0 w-full h-full opacity-45 dark:opacity-20">
-            <path d="M0,150 Q220,95 480,132 T960,118 T1200,140 L1200,180 L0,180 Z" fill="#a7f3d0" opacity="0.45" />
-            <path d="M0,165 Q300,120 620,148 T1200,128 L1200,180 L0,180 Z" fill="#67e8f9" opacity="0.35" />
-            <g transform="translate(755, 16)" stroke="#0e7490" stroke-width="1.6" fill="none" opacity="0.55">
-                <line x1="20" y1="6" x2="8" y2="70" />
-                <line x1="20" y1="6" x2="32" y2="70" />
-                <line x1="14" y1="26" x2="26" y2="26" />
-                <line x1="11" y1="44" x2="29" y2="44" />
-                <line x1="9" y1="60" x2="31" y2="60" />
-                <circle cx="20" cy="6" r="2.5" fill="#06b6d4" />
-                <path d="M12,12 A11,11 0 0 1 12,0" stroke-linecap="round" />
-                <path d="M28,0 A11,11 0 0 1 28,12" stroke-linecap="round" />
-                <path d="M7,16 A17,17 0 0 1 7,-4" stroke-linecap="round" />
-                <path d="M33,-4 A17,17 0 0 1 33,16" stroke-linecap="round" />
-            </g>
-        </svg>
-
         {{-- Header Card --}}
         <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/90 dark:bg-slate-900/90 p-[5px] sm:p-2.5 rounded-lg border border-white dark:border-slate-800 shadow-xs">
         <div class="flex min-w-0 items-center gap-2">
@@ -248,26 +242,6 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
                 @if($showNetworkCard)
                     <div class="{{ $showTrendCard ? 'lg:col-span-7' : 'lg:col-span-12' }} dash-network-card relative overflow-hidden rounded-lg border border-cyan-300/80 dark:border-cyan-800/70 shadow-xs p-4 flex flex-col justify-between gap-3">
-                        {{-- Lightweight Right-side Telecom Tower & Foliage Illustration --}}
-                        <svg viewBox="0 0 260 200" aria-hidden="true" class="pointer-events-none hidden sm:block absolute right-0 bottom-0 h-full w-48 opacity-40 dark:opacity-25">
-                            <path d="M90,200 Q150,150 260,165 L260,200 Z" fill="#15803d" opacity="0.45" />
-                            <path d="M135,200 Q195,162 260,178 L260,200 Z" fill="#166534" opacity="0.55" />
-                            <g transform="translate(182, 22)" stroke="#0f172a" stroke-width="1.8" fill="none" opacity="0.55">
-                                <line x1="28" y1="6" x2="10" y2="155" />
-                                <line x1="28" y1="6" x2="46" y2="155" />
-                                <line x1="24" y1="32" x2="32" y2="32" />
-                                <line x1="20" y1="58" x2="36" y2="58" />
-                                <line x1="17" y1="86" x2="39" y2="86" />
-                                <line x1="14" y1="118" x2="42" y2="118" />
-                                <line x1="20" y1="58" x2="39" y2="86" />
-                                <line x1="36" y1="58" x2="17" y2="86" />
-                                <line x1="17" y1="86" x2="42" y2="118" />
-                                <line x1="39" y1="86" x2="14" y2="118" />
-                                <ellipse cx="14" cy="48" rx="9" ry="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" />
-                                <ellipse cx="42" cy="70" rx="8" ry="11" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" />
-                                <circle cx="28" cy="5" r="3" fill="#0284c7" stroke="none" />
-                            </g>
-                        </svg>
                         <div class="relative z-10 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <div class="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-900/90 border border-cyan-200 dark:border-cyan-800 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shadow-xs flex-shrink-0">
