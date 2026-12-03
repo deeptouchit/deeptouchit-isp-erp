@@ -329,121 +329,228 @@
         <!-- Left Section (9 of 12 Columns on Large Screens) -->
         <div class="col-span-12 lg:col-span-9 space-y-3.5">
             <div class="grid grid-cols-12 gap-3.5 items-stretch">
-                
-                <!-- 1. Customer Profile & Contact Information Card (4 of 12 Columns in Left Section) -->
-                <div class="col-span-12 sm:col-span-6 md:col-span-4 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
+
+                <!-- 1. Unified Subscriber Profile & Subscription Card (8 of 12 Columns in Left Section) -->
+                <div class="col-span-12 md:col-span-8 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
                     <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
                         <div class="space-y-2.5">
-                            <!-- Profile Header -->
-                            <div class="flex items-center gap-2.5">
-                                @if(!empty($customer->photo) && file_exists(public_path($customer->photo)))
-                                    <img src="{{ asset($customer->photo) }}" 
-                                         alt="{{ $customer->name }}" 
-                                         class="w-10 h-10 rounded-full object-cover border border-cyan-200 shadow-2xs flex-shrink-0">
-                                @else
-                                    <div class="w-10 h-10 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-600 flex flex-col items-center justify-center shadow-2xs flex-shrink-0">
-                                        <i class="fas fa-image text-xs text-cyan-500 mb-0.5"></i>
-                                        <span class="text-[6px] uppercase tracking-tighter text-slate-400 font-bold">{{ __('NO IMAGE') }}</span>
+                            <!-- Unified Profile & Package Header -->
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                    @if(!empty($customer->photo) && file_exists(public_path($customer->photo)))
+                                        <img src="{{ asset($customer->photo) }}"
+                                             alt="{{ $customer->name }}"
+                                             class="w-10 h-10 rounded-full object-cover border border-cyan-200 shadow-2xs flex-shrink-0">
+                                    @else
+                                        <div class="w-10 h-10 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-600 flex flex-col items-center justify-center shadow-2xs flex-shrink-0">
+                                            <i class="fas fa-image text-xs text-cyan-500 mb-0.5"></i>
+                                            <span class="text-[6px] uppercase tracking-tighter text-slate-400 font-bold">{{ __('NO IMAGE') }}</span>
+                                        </div>
+                                    @endif
+                                    <div class="min-w-0 flex-1">
+                                        <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ $customer->name }}">
+                                            {{ $customer->name }}
+                                        </h3>
+                                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono bg-slate-100 text-slate-700 border border-slate-200">
+                                                {{ __('ID:') }} {{ $customer->customer_id ?? ('CUS-' . $customer->id) }}
+                                            </span>
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono uppercase border {{ $customer->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($customer->status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200') }}"
+                                                  :class="statusForm.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (statusForm.status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
+                                                  x-text="getStatusLabel(statusForm.status)">
+                                                {{ __(ucfirst($customer->status ?? 'active')) }}
+                                            </span>
+                                        </div>
                                     </div>
-                                @endif
-                                <div class="min-w-0 flex-1">
-                                    <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ $customer->name }}">
-                                        {{ $customer->name }}
-                                    </h3>
-                                    <span class="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded text-[9.5px] font-semibold font-mono bg-slate-100 text-slate-700 border border-slate-200">
-                                        {{ __('ID:') }} {{ $customer->customer_id ?? ('CUS-' . $customer->id) }}
+                                </div>
+
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 text-blue-700 flex-shrink-0">
+                                    <i class="fas fa-cube text-[11px] text-blue-600"></i>
+                                    <span class="text-xs font-bold tracking-tight truncate max-w-[160px]"
+                                          x-text="packageData.currentPackageName || i18n.defaultPackageName"
+                                          title="{{ $customer->package_display_name }}">
+                                        {{ $customer->package_display_name }}
                                     </span>
                                 </div>
                             </div>
 
                             <div class="border-t border-slate-100"></div>
 
-                            <!-- Attributes List with Perfectly Aligned Colons (Straight Vertical Line) -->
-                            <div class="space-y-1.5 text-[11px]">
-                                <!-- Guardian -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-user-shield text-slate-400 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Guardian') }}</span>
+                            <!-- Two-Column Attributes Grid (Profile + Subscription) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
+                                <!-- Left Column: Subscriber Profile -->
+                                <div class="space-y-1.5 text-[11px]">
+                                    <!-- Guardian -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-user-shield text-slate-400 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Guardian') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                            {{ $customer->father_name ?: __('N/A') }}
+                                        </span>
                                     </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
-                                        {{ $customer->father_name ?: __('N/A') }}
-                                    </span>
+
+                                    <!-- Mobile -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-mobile-alt text-slate-400 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Mobile') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        @if($customer->phone)
+                                            <a href="tel:{{ $customer->phone }}" class="font-bold text-blue-600 hover:underline font-mono text-right flex-1 truncate text-[11px] pl-1">
+                                                {{ $customer->phone }}
+                                            </a>
+                                        @else
+                                            <span class="font-medium text-slate-400 text-right flex-1 truncate text-[11px] pl-1">{{ __('N/A') }}</span>
+                                        @endif
+                                    </div>
+
+                                    <!-- Portal Login ID -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-id-badge text-cyan-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Portal Login') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-bold font-mono text-cyan-700 text-right flex-1 truncate text-[11px] pl-1">
+                                            {{ $customer->email ?: $customer->customer_id }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Reseller -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-store text-rose-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Reseller') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1" x-text="transferData.currentResellerName || i18n.directIsp">
+                                            {{ $customer->reseller?->name ?? __('Direct ISP') }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Area / Zone -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-map-marked-alt text-blue-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Area / Zone') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                            {{ $customer->zone ?: __('N/A') }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Sub Area -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-map-signs text-amber-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Sub Area') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                            {{ $customer->thana ?: ($customer->sub_zone ?: __('N/A')) }}
+                                        </span>
+                                    </div>
                                 </div>
 
-                                <!-- Mobile -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-mobile-alt text-slate-400 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Mobile') }}</span>
+                                <!-- Right Column: Subscription & Billing -->
+                                <div class="space-y-1.5 text-[11px] sm:border-l sm:border-slate-100 sm:pl-4">
+                                    <!-- Bandwidth / Speed -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-tachometer-alt text-cyan-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Bandwidth') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono"
+                                              x-text="packageData.currentSpeed || i18n.defaultSpeed">
+                                            {{ $currentPackage ? ($currentPackage->download_speed . '/' . $currentPackage->upload_speed . ' Mbps') : ($customer->bandwidth ?: __('N/A')) }}
+                                        </span>
                                     </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    @if($customer->phone)
-                                        <a href="tel:{{ $customer->phone }}" class="font-bold text-blue-600 hover:underline font-mono text-right flex-1 truncate text-[11px] pl-1">
-                                            {{ $customer->phone }}
-                                        </a>
-                                    @else
-                                        <span class="font-medium text-slate-400 text-right flex-1 truncate text-[11px] pl-1">{{ __('N/A') }}</span>
-                                    @endif
-                                </div>
 
-                                <!-- Portal Login ID -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-id-badge text-cyan-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Portal Login') }}</span>
+                                    <!-- Monthly Fee -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-money-bill-wave text-emerald-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Monthly Fee') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-bold text-emerald-700 text-right flex-1 truncate text-[11px] pl-1 font-mono">
+                                            @if($currencySymbol)<span>{{ $currencySymbol }} </span>@endif<span x-text="Number(packageData.currentMonthlyBill || 0).toFixed(2)">{{ number_format((float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)), 2) }}</span>
+                                        </span>
                                     </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-bold font-mono text-cyan-700 text-right flex-1 truncate text-[11px] pl-1">
-                                        {{ $customer->email ?: $customer->customer_id }}
-                                    </span>
-                                </div>
 
-                                <!-- Reseller -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-store text-rose-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Reseller') }}</span>
+                                    <!-- Billing Type -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-credit-card text-blue-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Billing Type') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 capitalize font-mono"
+                                              x-text="getBillingTypeLabel(cycleData.currentBillingType || i18n.defaultBillingType)">
+                                            {{ __(ucfirst($customer->billing_type ?: 'prepaid')) }}
+                                        </span>
                                     </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1" x-text="transferData.currentResellerName || i18n.directIsp">
-                                        {{ $customer->reseller?->name ?? __('Direct ISP') }}
-                                    </span>
-                                </div>
 
-                                <!-- Area / Zone -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-map-marked-alt text-blue-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Area / Zone') }}</span>
+                                    <!-- Expire Date -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-calendar-times text-rose-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Expire Date') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono"
+                                              x-text="cycleData.currentExpiryDateFormatted || i18n.na">
+                                            {{ $customer->expiry_date?->format('d M Y') ?? __('N/A') }}
+                                        </span>
                                     </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
-                                        {{ $customer->zone ?: __('N/A') }}
-                                    </span>
-                                </div>
 
-                                <!-- Sub Area -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-map-signs text-amber-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Sub Area') }}</span>
+                                    <!-- Grace Period -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-hourglass-half text-amber-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Grace Period') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono"
+                                              x-text="(Number(cycleData.gracePeriodDays ?? 0) === 1 ? i18n.graceDay : i18n.graceDays).replace(':count', cycleData.gracePeriodDays ?? 0)">
+                                            {{ ($customer->grace_period_days ?? 0) == 1 ? __(':count Day', ['count' => 1]) : __(':count Days', ['count' => $customer->grace_period_days ?? 0]) }}
+                                        </span>
                                     </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
-                                        {{ $customer->thana ?: ($customer->sub_zone ?: __('N/A')) }}
-                                    </span>
+
+                                    <!-- Auto-Cut System -->
+                                    <div class="flex items-center leading-tight whitespace-nowrap">
+                                        <div class="w-[96px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                            <i class="fas fa-shield-halved text-emerald-500 w-3.5 text-center text-[10px]"></i>
+                                            <span class="text-[10px] font-medium text-slate-600">{{ __('Auto-Cut') }}</span>
+                                        </div>
+                                        <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                        <div class="flex-1 text-right pl-1">
+                                            <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase border inline-block"
+                                                  :class="cycleData.autoCutEnabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'"
+                                                  x-text="cycleData.autoCutEnabled ? i18n.enabledUpper : i18n.disabledUpper">
+                                                {{ $customer->auto_cut_enabled ? __('ENABLED') : __('DISABLED') }}
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Address Section aligned at bottom -->
+                        <!-- Bottom Address Bar -->
                         <div class="space-y-1 mt-auto pt-1">
                             <div class="border-t border-slate-100"></div>
-                            <div class="space-y-0.5">
-                                <span class="text-[10px] font-medium text-slate-500 block">{{ __('Address:') }}</span>
-                                <p class="text-[10.5px] font-normal text-slate-700 leading-relaxed bg-slate-50/80 p-1.5 rounded border border-slate-200/70 break-words" title="{{ $customer->address ?: __('No address specified.') }}">
+                            <div class="flex items-center gap-2 bg-slate-50/80 px-2 py-1.5 rounded border border-slate-200/70">
+                                <span class="text-[10px] font-semibold text-slate-500 whitespace-nowrap flex items-center gap-1">
+                                    <i class="fas fa-location-dot text-cyan-600 text-[10px]"></i>
+                                    {{ __('Address:') }}
+                                </span>
+                                <p class="text-[10.5px] font-normal text-slate-700 truncate flex-1" title="{{ $customer->address ?: __('No address specified.') }}">
                                     {{ $customer->address ?: __('No address specified.') }}
                                 </p>
                             </div>
@@ -451,135 +558,25 @@
                     </div>
 
                     @if($canEditCustomer)
-                    <!-- Card Footer Button -->
-                    <a href="{{ route('tenant.customers.edit', $customer->id) }}" 
-                       class="w-full py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
-                        <i class="fas fa-edit text-[10px]"></i>
-                        <span>{{ __('Update Profile') }}</span>
-                    </a>
-                    @endif
-                </div>
-
-                <!-- 2. Subscription & Package Information Card (4 of 12 Columns in Left Section) -->
-                <div class="col-span-12 sm:col-span-6 md:col-span-4 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-blue-600 h-full">
-                    <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
-                        <div class="space-y-2.5">
-                            <!-- Subscription Header -->
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                                    <i class="fas fa-cube text-base text-blue-600"></i>
-                                </div>
-                                <div class="min-w-0 flex-1">
-                                    <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" 
-                                        x-text="packageData.currentPackageName || i18n.defaultPackageName"
-                                        title="{{ $customer->package_display_name }}">
-                                        {{ $customer->package_display_name }}
-                                    </h3>
-                                    <span class="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded text-[9.5px] font-semibold font-mono uppercase border {{ $customer->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($customer->status === 'expired' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}"
-                                          :class="statusForm.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (statusForm.status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
-                                          x-text="getStatusLabel(statusForm.status)">
-                                        {{ __(ucfirst($customer->status ?? 'active')) }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="border-t border-slate-100"></div>
-
-                            <!-- Attributes List with Perfectly Aligned Colons (Straight Vertical Line) -->
-                            <div class="space-y-1.5 text-[11px]">
-                                <!-- Bandwidth / Speed -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-tachometer-alt text-cyan-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Bandwidth') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono" 
-                                          x-text="packageData.currentSpeed || i18n.defaultSpeed">
-                                        {{ $currentPackage ? ($currentPackage->download_speed . '/' . $currentPackage->upload_speed . ' Mbps') : ($customer->bandwidth ?: __('N/A')) }}
-                                    </span>
-                                </div>
-
-                                <!-- Monthly Fee -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-money-bill-wave text-emerald-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Monthly Fee') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-bold text-emerald-700 text-right flex-1 truncate text-[11px] pl-1 font-mono">
-                                        @if($currencySymbol)<span>{{ $currencySymbol }} </span>@endif<span x-text="Number(packageData.currentMonthlyBill || 0).toFixed(2)">{{ number_format((float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)), 2) }}</span>
-                                    </span>
-                                </div>
-
-                                <!-- Billing Type -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-credit-card text-blue-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Billing Type') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 capitalize font-mono"
-                                          x-text="getBillingTypeLabel(cycleData.currentBillingType || i18n.defaultBillingType)">
-                                        {{ __(ucfirst($customer->billing_type ?: 'prepaid')) }}
-                                    </span>
-                                </div>
-
-                                <!-- Expire Date -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-calendar-times text-rose-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Expire Date') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono"
-                                          x-text="cycleData.currentExpiryDateFormatted || i18n.na">
-                                        {{ $customer->expiry_date?->format('d M Y') ?? __('N/A') }}
-                                    </span>
-                                </div>
-
-                                <!-- Grace Period (Ensured single line without wrapping) -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-hourglass-half text-amber-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Grace Period') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono"
-                                          x-text="(Number(cycleData.gracePeriodDays ?? 0) === 1 ? i18n.graceDay : i18n.graceDays).replace(':count', cycleData.gracePeriodDays ?? 0)">
-                                        {{ ($customer->grace_period_days ?? 0) == 1 ? __(':count Day', ['count' => 1]) : __(':count Days', ['count' => $customer->grace_period_days ?? 0]) }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Auto-Cut Status Box aligned at bottom -->
-                        <div class="space-y-1 mt-auto pt-1">
-                            <div class="border-t border-slate-100"></div>
-                            <div class="flex items-center justify-between p-1.5 rounded bg-slate-50/80 border border-slate-200/70">
-                                <span class="text-[10px] font-medium text-slate-600">{{ __('Auto-Cut System:') }}</span>
-                                <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase border"
-                                      :class="cycleData.autoCutEnabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'"
-                                      x-text="cycleData.autoCutEnabled ? i18n.enabledUpper : i18n.disabledUpper">
-                                    {{ $customer->auto_cut_enabled ? __('ENABLED') : __('DISABLED') }}
-                                </span>
-                            </div>
-                        </div>
+                    <!-- Dual Card Footer Buttons -->
+                    <div class="grid grid-cols-2">
+                        <a href="{{ route('tenant.customers.edit', $customer->id) }}"
+                           class="w-full py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
+                            <i class="fas fa-edit text-[10px]"></i>
+                            <span>{{ __('Update Profile') }}</span>
+                        </a>
+                        <button type="button"
+                                @click="openPackageModal()"
+                                class="w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
+                            <i class="fas fa-exchange-alt text-[10px]"></i>
+                            <span>{{ __('Change Package') }}</span>
+                        </button>
                     </div>
-
-                    @if($canEditCustomer)
-                    <!-- Card Footer Button -->
-                    <button type="button" 
-                            @click="openPackageModal()" 
-                            class="w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
-                        <i class="fas fa-exchange-alt text-[10px]"></i>
-                        <span>{{ __('Change Package') }}</span>
-                    </button>
                     @endif
                 </div>
 
-                <!-- 3. Online/Offline & Realtime Telemetry Card (4 of 12 Columns in Left Section) -->
-                <div class="col-span-12 sm:col-span-6 md:col-span-4 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600 h-full">
+                <!-- 2. Online/Offline & Realtime Telemetry Card (4 of 12 Columns in Left Section) -->
+                <div class="col-span-12 md:col-span-4 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600 h-full">
                     <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
                         <div class="space-y-2.5">
                             <!-- Telemetry Header -->
