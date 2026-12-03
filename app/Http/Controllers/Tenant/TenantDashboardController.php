@@ -244,8 +244,9 @@ class TenantDashboardController extends Controller
             $totalBandwidthMbps = (float) TenantRouter::where('tenant_id', $tenant->id)->sum('bandwidth_capacity_mbps');
         }
 
+        $cacheScope = $resellerId ? "r{$resellerId}" : 'isp';
         $cachedNetworkLive = ($canViewRouters || $canViewOnline)
-            ? Cache::get("dashboard-network-live:{$tenant->id}")
+            ? Cache::get("dashboard-network-live:{$tenant->id}:{$cacheScope}")
             : null;
 
         // 7. Support Tickets, Field Jobs & Installations
@@ -455,9 +456,8 @@ class TenantDashboardController extends Controller
     public function networkLive(Request $request, MikrotikApiService $apiService)
     {
         $user = Auth::user();
-        if ($user && method_exists($user, 'isResellerUser') && $user->isResellerUser()) {
-            abort(403);
-        }
+        $isReseller = $user && method_exists($user, 'isResellerUser') && $user->isResellerUser();
+        $resellerId = $isReseller ? ($user->reseller_id ?: null) : null;
 
         $tenant = $user?->tenant
             ?? ($user?->tenant_id ? Tenant::find($user->tenant_id) : null)
@@ -467,13 +467,26 @@ class TenantDashboardController extends Controller
             return response()->json(['success' => false, 'message' => 'Tenant not found'], 404);
         }
 
-        $payload = Cache::remember("dashboard-network-live:{$tenant->id}", 5, function () use ($tenant, $apiService) {
+        $cacheScope = $resellerId ? "r{$resellerId}" : 'isp';
+        $payload = Cache::remember("dashboard-network-live:{$tenant->id}:{$cacheScope}", 5, function () use ($tenant, $resellerId, $isReseller, $apiService) {
             $routers = Schema::hasTable('tenant_routers')
                 ? TenantRouter::where('tenant_id', $tenant->id)->get()
                 : collect();
 
-            $totalRouters = $routers->count();
-            $onlineRouters = $routers->where('status', 'online')->count();
+            $scopedUsernames = [];
+            if (Schema::hasTable('tenant_customers')) {
+                $scopedUsernames = TenantCustomer::where('tenant_id', $tenant->id)
+                    ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
+                    ->whereNotNull('username')
+                    ->pluck('username')
+                    ->map(fn ($u) => strtolower(trim((string) $u)))
+                    ->filter()
+                    ->flip()
+                    ->all();
+            }
+
+            $totalRouters = $isReseller ? 0 : $routers->count();
+            $onlineRouters = $isReseller ? 0 : $routers->where('status', 'online')->count();
             $apiOnline = 0;
             $pppoeSessions = 0;
             $rxBps = 0;
@@ -481,35 +494,53 @@ class TenantDashboardController extends Controller
             $hasLiveTraffic = false;
 
             foreach ($routers->where('is_active', true)->where('connection_type', '!=', 'radius')->take(5) as $router) {
-                $snap = $apiService->getOverviewSnapshot($router);
-                if (!empty($snap['success'])) {
-                    $apiOnline++;
+                $sessions = $apiService->getPppoeSessionBytes($router);
+                if (is_array($sessions)) {
                     $hasLiveTraffic = true;
-                    $pppoeSessions += (int) ($snap['counts']['pppoe_online'] ?? 0);
-                    $rxBps += (int) ($snap['traffic']['rx_bps'] ?? 0);
-                    $txBps += (int) ($snap['traffic']['tx_bps'] ?? 0);
+                    foreach ($sessions as $sess) {
+                        $uname = strtolower(trim((string) ($sess['username'] ?? '')));
+                        if ($uname !== '' && isset($scopedUsernames[$uname])) {
+                            $pppoeSessions++;
+                        }
+                    }
+                }
+
+                if (!$isReseller) {
+                    $snap = $apiService->getOverviewSnapshot($router);
+                    if (!empty($snap['success'])) {
+                        $apiOnline++;
+                        $hasLiveTraffic = true;
+                        $rxBps += (int) ($snap['traffic']['rx_bps'] ?? 0);
+                        $txBps += (int) ($snap['traffic']['tx_bps'] ?? 0);
+                    }
                 }
             }
 
-            if ($apiOnline > 0) {
+            if (!$isReseller && $apiOnline > 0) {
                 $onlineRouters = max($onlineRouters, $apiOnline);
-            } elseif (Schema::hasTable('tenant_customers') && Schema::hasColumn('tenant_customers', 'is_online')) {
-                $pppoeSessions = TenantCustomer::where('tenant_id', $tenant->id)->where('is_online', true)->count();
+            }
+            if (!$hasLiveTraffic && Schema::hasTable('tenant_customers') && Schema::hasColumn('tenant_customers', 'is_online')) {
+                $pppoeSessions = TenantCustomer::where('tenant_id', $tenant->id)
+                    ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
+                    ->where('is_online', true)
+                    ->count();
             }
 
             $totalBandwidthMbps = 0.0;
-            if (class_exists(TenantUpstreamLink::class) && Schema::hasTable('tenant_upstream_links')) {
-                $totalBandwidthMbps = (float) TenantUpstreamLink::where('tenant_id', $tenant->id)
-                    ->where('status', 'ACTIVE')
-                    ->sum('total_mbps');
-            }
-            if ($totalBandwidthMbps <= 0 && Schema::hasColumn('tenant_routers', 'bandwidth_capacity_mbps')) {
-                $totalBandwidthMbps = (float) $routers->sum('bandwidth_capacity_mbps');
+            if (!$isReseller) {
+                if (class_exists(TenantUpstreamLink::class) && Schema::hasTable('tenant_upstream_links')) {
+                    $totalBandwidthMbps = (float) TenantUpstreamLink::where('tenant_id', $tenant->id)
+                        ->where('status', 'ACTIVE')
+                        ->sum('total_mbps');
+                }
+                if ($totalBandwidthMbps <= 0 && Schema::hasColumn('tenant_routers', 'bandwidth_capacity_mbps')) {
+                    $totalBandwidthMbps = (float) $routers->sum('bandwidth_capacity_mbps');
+                }
             }
 
             $rxMbps = round($rxBps / 1000000, 2);
             $txMbps = round($txBps / 1000000, 2);
-            $currentUsageMbps = $hasLiveTraffic ? round(max($rxMbps, $txMbps), 2) : null;
+            $currentUsageMbps = (!$isReseller && $hasLiveTraffic) ? round(max($rxMbps, $txMbps), 2) : null;
             $utilizationPercent = ($currentUsageMbps !== null && $totalBandwidthMbps > 0)
                 ? min(100, (int) round(($currentUsageMbps / $totalBandwidthMbps) * 100))
                 : null;
