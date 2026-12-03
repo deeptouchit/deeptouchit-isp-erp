@@ -44,6 +44,8 @@
         @php
             $wbAuth = auth()->user();
             $wbCanCreate = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_create') || $wbAuth->hasPermission('billing.wholesale'));
+            $wbCanCollect = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_collect') || $wbAuth->hasPermission('billing.wholesale'));
+            $wbCanDelete = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_delete') || $wbAuth->hasPermission('billing.wholesale'));
             $wbCanExport = $wbAuth && ($wbAuth->hasPermission('billing.export') || $wbAuth->hasPermission('billing.wholesale') || $wbAuth->hasPermission('billing.wholesale_access'));
             $wbBtnCount = ($wbCanCreate ? 2 : 0) + ($wbCanExport ? 1 : 0);
             $wbGridClass = $wbBtnCount === 3 ? 'grid-cols-3' : ($wbBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
@@ -313,15 +315,19 @@
             </button>
         </div>
 
+        @if($wbCanCollect || $wbCanDelete)
         {{-- Group 2: Payment & Management --}}
         <div class="py-1">
+            @if($wbCanCollect)
             <template x-if="activeMenu && activeMenu.payment_status !== 'PAID' && activeMenu.payment_status !== 'CANCELLED'">
                 <button type="button" @click="openPaymentModal(activeMenu); activeMenu = null;" class="w-full px-3 py-1.5 text-left hover:bg-emerald-50/80 flex items-center gap-2 text-emerald-700 font-semibold transition cursor-pointer">
                     <i class="fas fa-hand-holding-dollar w-3.5 text-emerald-600 text-[11px]"></i>
                     <span>{{ __('Record Payment') }}</span>
                 </button>
             </template>
+            @endif
 
+            @if($wbCanDelete)
             <template x-if="activeMenu && activeMenu.paid_amount == 0 && activeMenu.payment_status !== 'CANCELLED'">
                 <button type="button" @click="cancelInvoice(activeMenu.id); activeMenu = null;" class="w-full px-3 py-1.5 text-left hover:bg-amber-50 flex items-center gap-2 text-amber-700 transition cursor-pointer">
                     <i class="fas fa-ban w-3.5 text-amber-600 text-[11px]"></i>
@@ -335,7 +341,9 @@
                     <span>{{ __('Delete Invoice') }}</span>
                 </button>
             </template>
+            @endif
         </div>
+        @endif
     </div>
 
     {{-- MODAL 1: Batch Generate Monthly Wholesale Bills --}}

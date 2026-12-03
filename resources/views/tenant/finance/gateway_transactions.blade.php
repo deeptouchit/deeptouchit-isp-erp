@@ -289,7 +289,7 @@
             </template>
         </div>
 
-        @unless($resellerPortal)
+        @if(!$resellerPortal && ($gtAuth?->hasPermission('billing.gateways_manage') ?? false))
         {{-- Group 2: Verification & Reconciliation --}}
         <div class="py-1">
             <template x-if="activeMenu && (activeMenu.status === 'PENDING' || activeMenu.status === 'FAILED')">
@@ -306,7 +306,7 @@
                 </button>
             </template>
         </div>
-        @endunless
+        @endif
     </div>
 
     {{-- MODAL 1: Full Transaction Telemetry & Detailed Audit Modal --}}

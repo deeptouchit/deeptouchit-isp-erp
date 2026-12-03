@@ -1,15 +1,15 @@
 @extends('tenant.layouts.app')
 
-@section('title', (auth()->user()?->reseller_id !== null ? (__('Dashboard')) : ('Bill Collector Dashboard - ' . ($tenant->company_name ?? 'ISP Portal'))))
+@section('title', (isset($stats) ? (__('Dashboard')) : ('Bill Collector Dashboard - ' . ($tenant->company_name ?? 'ISP Portal'))))
 
 @push('styles')
-@if(auth()->user()?->reseller_id === null)
+@if(!isset($stats))
 {{-- Page-specific CSS --}}
 @endif
 @endpush
 
 @section('content')
-@if(auth()->user()?->reseller_id !== null)
+@if(isset($stats))
 <div class="space-y-3">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-[5px] sm:p-3 shadow-xs">
         <div class="flex items-center gap-2 min-w-0">

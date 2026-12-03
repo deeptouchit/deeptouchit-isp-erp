@@ -1,9 +1,9 @@
 @extends('tenant.layouts.app')
 
-@section('title', (auth()->user()?->reseller_id !== null ? (__('Customer Details')) : (__('Collect Bill') . ' • ' . ($customer->customer_id ?: $customer->username))))
+@section('title', (isset($due, $requestKey) ? (__('Customer Details')) : (__('Collect Bill') . ' • ' . ($customer->customer_id ?: $customer->username))))
 
 @push('styles')
-@if(auth()->user()?->reseller_id === null)
+@if(!isset($due, $requestKey))
 <style>
     @media print {
         .no-print { display: none !important; }
@@ -13,7 +13,7 @@
 @endpush
 
 @section('content')
-@if(auth()->user()?->reseller_id !== null)
+@if(isset($due, $requestKey))
 <div class="max-w-4xl mx-auto space-y-4" x-data="collectorCustomerStatus()" x-init="start()">
     <div class="rounded-xl border border-slate-200 bg-white p-3 flex items-center gap-2 shadow-xs">
         <a href="{{ route('tenant.customers.index') }}" aria-label="{{ __('Assigned Customers') }}" class="w-8 h-8 rounded-lg bg-slate-100 inline-flex items-center justify-center text-slate-700"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>

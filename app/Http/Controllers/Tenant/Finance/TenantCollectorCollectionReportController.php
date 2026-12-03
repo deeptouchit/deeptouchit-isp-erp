@@ -43,19 +43,58 @@ class TenantCollectorCollectionReportController extends Controller
      * Display Collector-Wise Collection Summary Report
      * Adheres strictly to AGENTS.md Rules (2.A, 2.B, 2.C, 2.D)
      */
+    protected function resolveReportScope(?User $authUser): array
+    {
+        $isResellerUser = $authUser && ($authUser->isResellerUser() || !empty($authUser->reseller_id));
+        $scopedResellerId = $isResellerUser ? (int) ($authUser->reseller_id ?? 0) : null;
+        $isCollector = $authUser && $authUser->isCollector();
+
+        return [$isResellerUser, $scopedResellerId, $isCollector];
+    }
+
+    protected function applyCollectionSummaryFilters($query, string $alias, string $partnerFilter, string $collectorFilter, string $search, ?Carbon $startDate, ?Carbon $endDate): void
+    {
+        $prefix = $alias !== '' ? $alias . '.' : '';
+
+        if ($startDate && $endDate) {
+            $query->whereBetween($prefix . 'paid_at', [$startDate, $endDate]);
+        }
+
+        if ($partnerFilter === 'direct') {
+            $query->whereNull($prefix . 'reseller_id');
+        } elseif ($partnerFilter !== 'all' && !empty($partnerFilter)) {
+            $query->where($prefix . 'reseller_id', (int) $partnerFilter);
+        }
+
+        if ($collectorFilter !== 'all' && !empty($collectorFilter)) {
+            if ($collectorFilter === 'direct') {
+                $query->whereNull($prefix . 'collected_by');
+            } else {
+                $query->where($prefix . 'collected_by', (int) $collectorFilter);
+            }
+        }
+
+        if ($alias === 'p' && !empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('u.name', 'like', "%{$search}%")
+                  ->orWhere('u.phone', 'like', "%{$search}%")
+                  ->orWhere('u.email', 'like', "%{$search}%")
+                  ->orWhere('r.name', 'like', "%{$search}%")
+                  ->orWhere('r.code', 'like', "%{$search}%");
+            });
+        }
+    }
+
     public function index(Request $request): View
     {
         $tenant = $this->getTenant();
         $authUser = Auth::user();
-        $isCollector = $authUser && $authUser->isCollector();
+        [$isResellerUser, $scopedResellerId, $isCollector] = $this->resolveReportScope($authUser);
 
         // 1. Filter Parameters
         $period = $request->get('period', 'monthly'); // daily, monthly, yearly, all
-        $partnerFilter = $request->get('partner_id', 'all'); // all, direct, or reseller_id
-        $collectorFilter = $request->get('collector_id', 'all');
-        if ($isCollector) {
-            $collectorFilter = (string) $authUser->id;
-        }
+        $partnerFilter = $isResellerUser ? (string) $scopedResellerId : (string) $request->get('partner_id', 'all');
+        $collectorFilter = $isCollector ? (string) $authUser->id : (string) $request->get('collector_id', 'all');
         $search = trim($request->get('search', ''));
         $dateFrom = $request->get('date_from', '');
         $dateTo = $request->get('date_to', '');
@@ -81,6 +120,10 @@ class TenantCollectorCollectionReportController extends Controller
         $thisMonthCollectionsQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereBetween('paid_at', [$monthStart, $monthEnd])
             ->where('status', '!=', 'void');
+        if ($isResellerUser) {
+            $todayCollectionsQuery->where('reseller_id', $scopedResellerId);
+            $thisMonthCollectionsQuery->where('reseller_id', $scopedResellerId);
+        }
         if ($isCollector) {
             $todayCollectionsQuery->where('collected_by', $authUser->id);
             $thisMonthCollectionsQuery->where('collected_by', $authUser->id);
@@ -92,24 +135,7 @@ class TenantCollectorCollectionReportController extends Controller
         // Filtered Scope Query
         $baseQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->where('status', '!=', 'void');
-
-        if ($startDate && $endDate) {
-            $baseQuery->whereBetween('paid_at', [$startDate, $endDate]);
-        }
-
-        if ($partnerFilter === 'direct') {
-            $baseQuery->whereNull('reseller_id');
-        } elseif ($partnerFilter !== 'all' && !empty($partnerFilter)) {
-            $baseQuery->where('reseller_id', (int) $partnerFilter);
-        }
-
-        if ($collectorFilter !== 'all' && !empty($collectorFilter)) {
-            if ($collectorFilter === 'direct') {
-                $baseQuery->whereNull('collected_by');
-            } else {
-                $baseQuery->where('collected_by', (int) $collectorFilter);
-            }
-        }
+        $this->applyCollectionSummaryFilters($baseQuery, '', $partnerFilter, $collectorFilter, '', $startDate, $endDate);
 
         $filteredTotalAmount = (float) (clone $baseQuery)->sum('amount');
         $filteredTotalCount = (int) (clone $baseQuery)->count();
@@ -124,34 +150,7 @@ class TenantCollectorCollectionReportController extends Controller
             ->leftJoin('tenant_resellers as r', 'p.reseller_id', '=', 'r.id')
             ->where('p.tenant_id', $tenant->id)
             ->where('p.status', '!=', 'void');
-
-        if ($startDate && $endDate) {
-            $query->whereBetween('p.paid_at', [$startDate, $endDate]);
-        }
-
-        if ($partnerFilter === 'direct') {
-            $query->whereNull('p.reseller_id');
-        } elseif ($partnerFilter !== 'all' && !empty($partnerFilter)) {
-            $query->where('p.reseller_id', (int) $partnerFilter);
-        }
-
-        if ($collectorFilter !== 'all' && !empty($collectorFilter)) {
-            if ($collectorFilter === 'direct') {
-                $query->whereNull('p.collected_by');
-            } else {
-                $query->where('p.collected_by', (int) $collectorFilter);
-            }
-        }
-
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('u.name', 'like', "%{$search}%")
-                  ->orWhere('u.phone', 'like', "%{$search}%")
-                  ->orWhere('u.email', 'like', "%{$search}%")
-                  ->orWhere('r.name', 'like', "%{$search}%")
-                  ->orWhere('r.code', 'like', "%{$search}%");
-            });
-        }
+        $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
 
         // Select and Grouping
         $query->select(
@@ -202,12 +201,15 @@ class TenantCollectorCollectionReportController extends Controller
             return $row;
         });
 
-        // 6. Load Dropdown Options
+        // 6. Load Dropdown Options (role-scoped)
         $resellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('id', $scopedResellerId))
             ->orderBy('name')
             ->get(['id', 'name', 'code']);
 
         $allCollectors = User::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
+            ->when($isCollector, fn ($q) => $q->where('id', $authUser->id))
             ->where(function ($q) {
                 $q->where('role', 'like', '%collector%')
                   ->orWhere('role', 'like', '%manager%')
@@ -252,7 +254,12 @@ class TenantCollectorCollectionReportController extends Controller
     public function showDetails(Request $request, $collectorId): View
     {
         $tenant = $this->getTenant();
-        $resellerId = $request->get('reseller_id', '0');
+        $authUser = Auth::user();
+        [$isResellerUser, $scopedResellerId, $isCollector] = $this->resolveReportScope($authUser);
+        if ($isCollector) {
+            $collectorId = (string) $authUser->id;
+        }
+        $resellerId = $isResellerUser ? (string) $scopedResellerId : (string) $request->get('reseller_id', '0');
         $period = $request->get('period', 'monthly');
         $selectedMonth = $request->get('month', Carbon::now()->format('Y-m'));
         $selectedYear = $request->get('year', Carbon::now()->format('Y'));
@@ -387,8 +394,10 @@ class TenantCollectorCollectionReportController extends Controller
     public function getDetails(Request $request): JsonResponse
     {
         $tenant = $this->getTenant();
-        $collectorId = $request->get('collector_id');
-        $resellerId = $request->get('reseller_id');
+        $authUser = Auth::user();
+        [$isResellerUser, $scopedResellerId, $isCollector] = $this->resolveReportScope($authUser);
+        $collectorId = $isCollector ? (string) $authUser->id : $request->get('collector_id');
+        $resellerId = $isResellerUser ? (string) $scopedResellerId : $request->get('reseller_id');
         $period = $request->get('period', 'monthly');
         $selectedMonth = $request->get('month', Carbon::now()->format('Y-m'));
         $selectedYear = $request->get('year', Carbon::now()->format('Y'));
@@ -469,9 +478,11 @@ class TenantCollectorCollectionReportController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
+        $authUser = Auth::user();
+        [$isResellerUser, $scopedResellerId, $isCollector] = $this->resolveReportScope($authUser);
         $period = $request->get('period', 'monthly');
-        $partnerFilter = $request->get('partner_id', 'all');
-        $collectorFilter = $request->get('collector_id', 'all');
+        $partnerFilter = $isResellerUser ? (string) $scopedResellerId : (string) $request->get('partner_id', 'all');
+        $collectorFilter = $isCollector ? (string) $authUser->id : (string) $request->get('collector_id', 'all');
         $search = trim($request->get('search', ''));
         $dateFrom = $request->get('date_from', '');
         $dateTo = $request->get('date_to', '');
@@ -485,32 +496,7 @@ class TenantCollectorCollectionReportController extends Controller
             ->leftJoin('tenant_resellers as r', 'p.reseller_id', '=', 'r.id')
             ->where('p.tenant_id', $tenant->id)
             ->where('p.status', '!=', 'void');
-
-        if ($startDate && $endDate) {
-            $query->whereBetween('p.paid_at', [$startDate, $endDate]);
-        }
-
-        if ($partnerFilter === 'direct') {
-            $query->whereNull('p.reseller_id');
-        } elseif ($partnerFilter !== 'all' && !empty($partnerFilter)) {
-            $query->where('p.reseller_id', (int) $partnerFilter);
-        }
-
-        if ($collectorFilter !== 'all' && !empty($collectorFilter)) {
-            if ($collectorFilter === 'direct') {
-                $query->whereNull('p.collected_by');
-            } else {
-                $query->where('p.collected_by', (int) $collectorFilter);
-            }
-        }
-
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('u.name', 'like', "%{$search}%")
-                  ->orWhere('u.phone', 'like', "%{$search}%")
-                  ->orWhere('r.name', 'like', "%{$search}%");
-            });
-        }
+        $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
 
         $rows = $query->select(
             DB::raw('COALESCE(p.collected_by, 0) as collector_id'),

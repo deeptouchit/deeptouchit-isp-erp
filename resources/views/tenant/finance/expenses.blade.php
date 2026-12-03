@@ -45,6 +45,7 @@
             $expAuth = auth()->user();
             $expCanCreate = $expAuth && ($expAuth->hasPermission('billing.expenses_create') || $expAuth->hasPermission('billing.expenses_manage') || $expAuth->hasPermission('billing.expenses'));
             $expCanManage = $expAuth && ($expAuth->hasPermission('billing.expenses_manage') || $expAuth->hasPermission('billing.expenses'));
+            $expCanDelete = $expAuth && ($expAuth->hasPermission('billing.expenses_delete') || $expCanManage);
             $expCanExport = $expAuth && ($expAuth->hasPermission('billing.export') || $expAuth->hasPermission('billing.expenses') || $expAuth->hasPermission('billing.expenses_access'));
             $expBtnCount = ($expCanCreate ? 2 : 0) + ($expCanManage ? 1 : 0) + ($expCanExport ? 1 : 0);
             $expGridClass = $expBtnCount >= 3 ? 'grid-cols-2 sm:flex' : ($expBtnCount === 2 ? 'grid-cols-2 sm:flex' : 'grid-cols-1 sm:flex');
@@ -317,9 +318,11 @@
             </button>
         </div>
 
+        @if($expCanManage || $expCanDelete)
         {{-- Group 2: Management & Approval (For manual vouchers only) --}}
         <template x-if="activeMenu && (activeMenu.is_voucher || activeMenu.source === 'voucher')">
             <div class="py-1 border-t border-slate-100">
+                @if($expCanManage)
                 <template x-if="activeMenu.status === 'PENDING'">
                     <div>
                         <button type="button" @click="approveVoucher(activeMenu.raw_id || activeMenu.id); activeMenu = null;" class="w-full px-3 py-1.5 text-left hover:bg-emerald-50 flex items-center gap-2 text-emerald-700 font-semibold transition cursor-pointer">
@@ -332,13 +335,17 @@
                         </button>
                     </div>
                 </template>
+                @endif
 
+                @if($expCanDelete)
                 <button type="button" @click="deleteVoucher(activeMenu.raw_id || activeMenu.id); activeMenu = null;" class="w-full px-3 py-1.5 text-left hover:bg-rose-50 flex items-center gap-2 text-rose-600 transition cursor-pointer">
                     <i class="fas fa-trash-can w-3.5 text-rose-500 text-[11px]"></i>
                     <span>{{ __('Delete Voucher') }}</span>
                 </button>
+                @endif
             </div>
         </template>
+        @endif
     </div>
 
     {{-- MODAL 1: Record Expense / Income Voucher Modal --}}

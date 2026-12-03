@@ -1,4 +1,4 @@
-@if(auth()->user()?->reseller_id !== null)
+@if(!isset($totalDueAmount))
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
