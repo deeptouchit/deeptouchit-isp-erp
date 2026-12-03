@@ -323,15 +323,15 @@
         </div>
     </div>
 
-    <!-- Main 2-Section Grid Layout (Left: 3 Cards in 12 Cols | Right: 1 Card in 12 Cols) -->
+    <!-- Main 2-Section Grid Layout (Left: 8 Cols | Right: 4 Cols) -->
     <div class="grid grid-cols-12 gap-3.5 items-start">
         
-        <!-- Left Section (9 of 12 Columns on Large Screens) -->
-        <div class="col-span-12 lg:col-span-9 space-y-3.5">
+        <!-- Left Section (8 of 12 Columns on Large Screens) -->
+        <div class="col-span-12 lg:col-span-8 space-y-3.5">
             <div class="grid grid-cols-12 gap-3.5 items-stretch">
 
-                <!-- 1. Unified Subscriber Profile & Subscription Card (8 of 12 Columns in Left Section) -->
-                <div class="col-span-12 md:col-span-8 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
+                <!-- 1. Unified Subscriber Profile & Subscription Card (Full Width of Left Section) -->
+                <div class="col-span-12 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-cyan-600 h-full">
                     <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
                         <div class="space-y-2.5">
                             <!-- Unified Profile & Package Header -->
@@ -572,127 +572,6 @@
                             <span>{{ __('Change Package') }}</span>
                         </button>
                     </div>
-                    @endif
-                </div>
-
-                <!-- 2. Online/Offline & Realtime Telemetry Card (4 of 12 Columns in Left Section) -->
-                <div class="col-span-12 md:col-span-4 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600 h-full">
-                    <div class="p-3 flex-1 flex flex-col justify-between space-y-2.5">
-                        <div class="space-y-2.5">
-                            <!-- Telemetry Header -->
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                                    <i class="fas fa-network-wired text-base transition-colors" :class="isLivePolling ? 'text-emerald-500 animate-pulse' : 'text-emerald-600'"></i>
-                                </div>
-                                <div class="min-w-0 flex-1">
-                                    <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ __('Network & Telemetry') }}">
-                                        {{ __('Network & Telemetry') }}
-                                    </h3>
-                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 mt-0.5 rounded text-[9.5px] font-semibold font-mono uppercase border" 
-                                          :class="traffic.is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'">
-                                        <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'"></span>
-                                        <span x-text="traffic.is_online ? i18n.onlineUpper : i18n.offlineUpper">{{ ($customer->is_online ?? false) ? __('ONLINE') : __('OFFLINE') }}</span>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="border-t border-slate-100"></div>
-
-                            <!-- Attributes List with Perfectly Aligned Colons (Straight Vertical Line) -->
-                            <div class="space-y-1.5 text-[11px]">
-                                <!-- PPPoE Username -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-user-tag text-purple-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('PPPoE') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
-                                        {{ $customer->username ?: __('N/A') }}
-                                    </span>
-                                </div>
-
-                                <!-- Password -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-key text-amber-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Password') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <div class="flex items-center justify-end gap-1.5 flex-1 truncate pl-1">
-                                        <span class="font-mono text-[11px] font-semibold text-slate-800 truncate" 
-                                              x-text="showPassword ? (pppoeForm.password || '') : '••••••••'">
-                                            ••••••••
-                                        </span>
-                                        <button type="button" 
-                                                @click="showPassword = !showPassword" 
-                                                class="text-slate-400 hover:text-slate-700 text-[10px] focus:outline-none cursor-pointer"
-                                                :title="showPassword ? i18n.hidePassword : i18n.showPassword">
-                                            <i class="fas" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- IP Address (Click to open Router Remote Access in new tab) -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-laptop-code text-blue-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('IP Address') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <div class="flex items-center justify-end gap-1 flex-1 truncate pl-1">
-                                        <a :href="getRouterRemoteUrl(traffic.ip || defaultIpAddress)" 
-                                           :target="(traffic.ip && traffic.ip !== 'Dynamic / Auto' && traffic.ip !== '127.0.0.1') ? '_blank' : '_self'" 
-                                           rel="noopener noreferrer" 
-                                           class="inline-flex items-center gap-1 font-bold text-blue-600 hover:text-blue-800 hover:underline font-mono text-[11px] truncate cursor-pointer group"
-                                           :title="i18n.openRemoteAccess.replace(':url', getRouterRemoteUrl(traffic.ip || defaultIpAddress))">
-                                            <span x-text="traffic.ip || defaultIpAddress || i18n.dynamicAuto">
-                                                {{ $customer->ip_address ?: __('Dynamic / Auto') }}
-                                            </span>
-                                            <i class="fas fa-external-link-alt text-[8px] text-blue-400 group-hover:text-blue-600"></i>
-                                        </a>
-                                    </div>
-                                </div>
-
-                                <!-- Uptime (Professional Human-Readable Format) -->
-                                <div class="flex items-center leading-tight whitespace-nowrap">
-                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                        <i class="fas fa-stopwatch text-emerald-500 w-3.5 text-center text-[10px]"></i>
-                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Uptime') }}</span>
-                                    </div>
-                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                                    <div class="flex items-center justify-end flex-1 truncate pl-1">
-                                        <span class="font-bold font-mono text-[11px] truncate"
-                                              :class="traffic.is_online ? 'text-emerald-700' : 'text-slate-400'"
-                                              x-text="formatUptime(traffic.uptime)">
-                                            {{ __('Offline') }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Router / NAS Box aligned at bottom -->
-                        <div class="space-y-1 mt-auto pt-1">
-                            <div class="border-t border-slate-100"></div>
-                            <div class="flex items-center justify-between p-1.5 rounded bg-slate-50/80 border border-slate-200/70">
-                                <span class="text-[10px] font-medium text-slate-600">{{ __('Router / NAS:') }}</span>
-                                <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 truncate max-w-[150px]"
-                                      title="{{ $customer->router?->name ?? __('Default Gateway') }}">
-                                    {{ $customer->router?->name ?? __('Default Gateway') }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    @if($canEditCustomer)
-                    <!-- Card Footer Button -->
-                    <button type="button" 
-                            @click="openPppoeModal()" 
-                            class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
-                        <i class="fas fa-key text-[10px]"></i>
-                        <span>{{ __('Change Credentials') }}</span>
-                    </button>
                     @endif
                 </div>
             </div>
@@ -1038,8 +917,8 @@
             $onu = $customer->onu_device;
         @endphp
 
-        <!-- Right Section (3 of 12 Columns on Large Screens) -->
-        <div class="col-span-12 lg:col-span-3 space-y-3.5">
+        <!-- Right Section (4 of 12 Columns on Large Screens) -->
+        <div class="col-span-12 lg:col-span-4 space-y-3.5">
             
             <!-- MikroTik Traffic Graph Card (Placed directly above Device & Optical Details) -->
             <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-indigo-600">
@@ -1157,28 +1036,120 @@
                 </button>
             </div>
 
-            <!-- 4. Device & Optical Network Information Card (Full Width of Right Column) -->
-            <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-purple-600">
+            <!-- 4. Unified Network, Telemetry & Optical Device Card -->
+            <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600">
                 <div class="p-3 space-y-2.5">
-                    <!-- Device Header -->
+                    <!-- Unified Telemetry & Device Header -->
                     <div class="flex items-center gap-2.5">
-                        <div class="w-10 h-10 rounded-full bg-purple-50 border border-purple-200 text-purple-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                            <i class="fas fa-server text-base text-purple-600"></i>
+                        <div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-2xs flex-shrink-0">
+                            <i class="fas fa-network-wired text-base transition-colors" :class="isLivePolling ? 'text-emerald-500 animate-pulse' : 'text-emerald-600'"></i>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ __('Device & Optical Details') }}">
-                                {{ __('Device & Optical Details') }}
+                            <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ __('Network, Telemetry & Optical') }}">
+                                {{ __('Network, Telemetry & Optical') }}
                             </h3>
-                            <span class="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded text-[9.5px] font-semibold font-mono uppercase bg-purple-50 text-purple-700 border border-purple-200">
-                                {{ __('FTTH / CPE') }}
-                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono uppercase border"
+                                      :class="traffic.is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'">
+                                    <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'"></span>
+                                    <span x-text="traffic.is_online ? i18n.onlineUpper : i18n.offlineUpper">{{ ($customer->is_online ?? false) ? __('ONLINE') : __('OFFLINE') }}</span>
+                                </span>
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                    {{ __('FTTH / CPE') }}
+                                </span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="border-t border-slate-100"></div>
 
-                    <!-- Attributes List with Perfectly Aligned Colons (Straight Vertical Line) -->
+                    <!-- Attributes List (Live Session + Optical Device) -->
                     <div class="space-y-1.5 text-[11px]">
+                        <!-- PPPoE Username -->
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-user-tag text-purple-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('PPPoE') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
+                                {{ $customer->username ?: __('N/A') }}
+                            </span>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-key text-amber-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Password') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <div class="flex items-center justify-end gap-1.5 flex-1 truncate pl-1">
+                                <span class="font-mono text-[11px] font-semibold text-slate-800 truncate"
+                                      x-text="showPassword ? (pppoeForm.password || '') : '••••••••'">
+                                    ••••••••
+                                </span>
+                                <button type="button"
+                                        @click="showPassword = !showPassword"
+                                        class="text-slate-400 hover:text-slate-700 text-[10px] focus:outline-none cursor-pointer"
+                                        :title="showPassword ? i18n.hidePassword : i18n.showPassword">
+                                    <i class="fas" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- IP Address -->
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-laptop-code text-blue-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('IP Address') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <div class="flex items-center justify-end gap-1 flex-1 truncate pl-1">
+                                <a :href="getRouterRemoteUrl(traffic.ip || defaultIpAddress)"
+                                   :target="(traffic.ip && traffic.ip !== 'Dynamic / Auto' && traffic.ip !== '127.0.0.1') ? '_blank' : '_self'"
+                                   rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1 font-bold text-blue-600 hover:text-blue-800 hover:underline font-mono text-[11px] truncate cursor-pointer group"
+                                   :title="i18n.openRemoteAccess.replace(':url', getRouterRemoteUrl(traffic.ip || defaultIpAddress))">
+                                    <span x-text="traffic.ip || defaultIpAddress || i18n.dynamicAuto">
+                                        {{ $customer->ip_address ?: __('Dynamic / Auto') }}
+                                    </span>
+                                    <i class="fas fa-external-link-alt text-[8px] text-blue-400 group-hover:text-blue-600"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Uptime -->
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-stopwatch text-emerald-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Uptime') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <div class="flex items-center justify-end flex-1 truncate pl-1">
+                                <span class="font-bold font-mono text-[11px] truncate"
+                                      :class="traffic.is_online ? 'text-emerald-700' : 'text-slate-400'"
+                                      x-text="formatUptime(traffic.uptime)">
+                                    {{ __('Offline') }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Router / NAS -->
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-server text-emerald-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Router / NAS') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-bold text-emerald-700 text-right flex-1 truncate text-[11px] pl-1 font-mono"
+                                  title="{{ $customer->router?->name ?? __('Default Gateway') }}">
+                                {{ $customer->router?->name ?? __('Default Gateway') }}
+                            </span>
+                        </div>
+
+                        <div class="border-t border-slate-100 my-1"></div>
+
                         <!-- Interface -->
                         <div class="flex items-center leading-tight whitespace-nowrap">
                             <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
@@ -1385,12 +1356,22 @@
                     </div>
                 </div>
 
-                <!-- Card Footer Button -->
-                <a href="{{ Route::has('tenant.network.onu') ? route('tenant.network.onu') : (Route::has('tenant.network.olt') ? route('tenant.network.olt') : '#') }}" 
-                   class="w-full py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
-                    <i class="fas fa-search-location text-[10px]"></i>
-                    <span>{{ __('Diagnose Optical Line') }}</span>
-                </a>
+                <!-- Dual Card Footer Buttons -->
+                <div class="{{ $canEditCustomer ? 'grid grid-cols-2' : 'grid grid-cols-1' }}">
+                    @if($canEditCustomer)
+                    <button type="button"
+                            @click="openPppoeModal()"
+                            class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
+                        <i class="fas fa-key text-[10px]"></i>
+                        <span>{{ __('Change Credentials') }}</span>
+                    </button>
+                    @endif
+                    <a href="{{ Route::has('tenant.network.onu') ? route('tenant.network.onu') : (Route::has('tenant.network.olt') ? route('tenant.network.olt') : '#') }}"
+                       class="w-full py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
+                        <i class="fas fa-search-location text-[10px]"></i>
+                        <span>{{ __('Diagnose Optical Line') }}</span>
+                    </a>
+                </div>
             </div>
 
             <!-- 5. Customer Note & Remarks Card (Placed Directly Under Device & Optical Details) -->
