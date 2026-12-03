@@ -354,11 +354,46 @@ class TenantStaffController extends Controller
         ));
     }
 
+    protected function scopedResellerRosterQuery(User $actor, int $tenantId): Builder
+    {
+        $query = User::where('tenant_id', $tenantId)
+            ->where('role', '!=', 'owner')
+            ->whereNotNull('reseller_id');
+
+        if ($actor->isResellerUser()) {
+            $query->where('reseller_id', (int) ($actor->reseller_id ?? 0));
+
+            $canManageResellerTeam = $actor->isResellerAdmin()
+                || $actor->hasPermission('staff.create')
+                || $actor->hasPermission('staff.edit');
+
+            if (!$canManageResellerTeam) {
+                $query->where('id', $actor->id);
+            }
+
+            return $query;
+        }
+
+        $canViewAllResellerStaff = $actor->isOwner()
+            || $actor->isIspAdmin()
+            || $actor->hasPermission('resellers.view')
+            || $actor->hasPermission('staff.create')
+            || $actor->hasPermission('staff.edit')
+            || in_array($actor->role, ['isp_manager', 'manager', 'admin'], true);
+
+        if (!$canViewAllResellerStaff) {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
     /**
-     * Dedicated Reseller / Sub-ISP Staff Roster View.
+     * Dedicated Reseller / Sub-ISP Staff Roster View (/admin/staff/resellers).
      */
     public function resellerRoster(Request $request): View
     {
+        $authUser = Auth::user();
         $tenant = $this->getTenant();
         $search = $request->input('search');
         $selectedResellerId = $request->input('reseller_id');
@@ -366,12 +401,17 @@ class TenantStaffController extends Controller
         $shiftFilter = $request->input('shift');
         $statusFilter = $request->input('status');
 
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($authUser && $authUser->isResellerUser(), fn ($q) => $q->where('id', (int) ($authUser->reseller_id ?? 0)))
+            ->orderBy('name')
+            ->get();
 
-        $query = User::where('tenant_id', $tenant->id)
-            ->where('role', '!=', 'owner')
-            ->whereNotNull('reseller_id')
-            ->with(['reseller']);
+        if ($authUser && $authUser->isResellerUser()) {
+            $selectedResellerId = $authUser->reseller_id;
+        }
+
+        $baseQuery = $this->scopedResellerRosterQuery($authUser, $tenant->id);
+        $query = (clone $baseQuery)->with(['reseller']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -411,14 +451,16 @@ class TenantStaffController extends Controller
 
         $employees = $query->latest('id')->paginate($perPage)->withQueryString();
 
-        // 6 KPIs for Sub-ISP Roster
-        $baseQuery = User::where('tenant_id', $tenant->id)->where('role', '!=', 'owner')->whereNotNull('reseller_id');
+        // 6 KPIs for Sub-ISP Roster (role-scoped)
         $totalResellerStaff = (clone $baseQuery)->count();
         $partnersWithStaffCount = (clone $baseQuery)->distinct('reseller_id')->count('reseller_id');
         $techniciansCount = (clone $baseQuery)->whereIn('role', ['reseller_technician', 'technician'])->count();
         $collectorsCount = (clone $baseQuery)->whereIn('role', ['reseller_collector', 'collector'])->count();
         $managersCount = (clone $baseQuery)->whereIn('role', ['reseller_manager', 'reseller_admin'])->count();
         $activeStaffCount = (clone $baseQuery)->where('status', 'active')->count();
+
+        $canCreateStaff = $authUser->hasPermission('staff.create');
+        $canEditStaff = $authUser->hasPermission('staff.edit');
 
         // 2-Tier Filter Drawer State
         $activeMoreCount = (!empty($shiftFilter) ? 1 : 0) + (!empty($statusFilter) ? 1 : 0);
@@ -428,6 +470,8 @@ class TenantStaffController extends Controller
             'tenant',
             'employees',
             'allResellers',
+            'canCreateStaff',
+            'canEditStaff',
             'totalResellerStaff',
             'partnersWithStaffCount',
             'techniciansCount',
