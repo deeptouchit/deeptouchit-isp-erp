@@ -641,25 +641,26 @@
             <!-- 4. Unified Network, Telemetry & Optical Device Card -->
             <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600">
                 <div class="p-3 space-y-2.5">
-                    <!-- Unified Telemetry & Device Header -->
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-2xs flex-shrink-0">
-                            <i class="fas fa-network-wired text-base transition-colors" :class="isLivePolling ? 'text-emerald-500 animate-pulse' : 'text-emerald-600'"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
+                    <!-- Unified Telemetry & Device Header (Single Center Line) -->
+                    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-2xs flex-shrink-0">
+                                <i class="fas fa-network-wired text-base transition-colors" :class="isLivePolling ? 'text-emerald-500 animate-pulse' : 'text-emerald-600'"></i>
+                            </div>
                             <h3 class="text-xs font-bold text-slate-900 tracking-tight leading-snug truncate" title="{{ __('Network, Telemetry & Optical') }}">
                                 {{ __('Network, Telemetry & Optical') }}
                             </h3>
-                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono uppercase border"
-                                      :class="traffic.is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'">
-                                    <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'"></span>
-                                    <span x-text="traffic.is_online ? i18n.onlineUpper : i18n.offlineUpper">{{ ($customer->is_online ?? false) ? __('ONLINE') : __('OFFLINE') }}</span>
-                                </span>
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold font-mono uppercase bg-purple-50 text-purple-700 border border-purple-200">
-                                    {{ __('FTTH / CPE') }}
-                                </span>
-                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-end gap-1 flex-shrink-0 ml-auto">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase border whitespace-nowrap"
+                                  :class="traffic.is_online ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'">
+                                <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'"></span>
+                                <span x-text="traffic.is_online ? i18n.onlineUpper : i18n.offlineUpper">{{ ($customer->is_online ?? false) ? __('ONLINE') : __('OFFLINE') }}</span>
+                            </span>
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">
+                                {{ __('FTTH / CPE') }}
+                            </span>
                         </div>
                     </div>
 
