@@ -139,13 +139,17 @@
         )
     );
 
+    $resolvedRouterMac = $customer->mac_address ?: ($recentSessions->first()?->callingstationid ?? '');
+    $resolvedRouterBrand = $customer->router_brand_name ?: \App\Support\MacVendorLookup::resolve($resolvedRouterMac);
+
     $actionConfig = [
         'customerId' => $customer->id,
         'customerStatus' => $customer->status ?? 'active',
         'pppoeUsername' => (string)($customer->username ?? ''),
         'pppoePassword' => auth()->user()?->isResellerCollector() ? '' : (string)($customer->password ?? ''),
         'ipAddress' => (string)($customer->ip_address ?? ''),
-        'macAddress' => (string)($customer->mac_address ?? ''),
+        'macAddress' => (string)$resolvedRouterMac,
+        'routerBrand' => (string)($resolvedRouterBrand ?? ''),
         'packageId' => (string)($currentPackage?->id ?? ($customer->package_id ?? '')),
         'packageName' => (string)($customer->package_display_name ?? __('Custom Plan')),
         'packageCode' => (string)($currentPackage?->name ?? ''),
@@ -852,7 +856,7 @@
                             <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                             <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono"
                                   x-text="traffic.mac || defaultMacAddress || i18n.na">
-                                {{ $customer->mac_address ?: __('N/A') }}
+                                {{ $resolvedRouterMac ?: __('N/A') }}
                             </span>
                         </div>
 
@@ -863,8 +867,9 @@
                                 <span class="text-[10px] font-medium text-slate-600">{{ __('Router Brand') }}</span>
                             </div>
                             <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
-                                {{ $customer->router_brand_name ?: __('N/A') }}
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono"
+                                  x-text="traffic.router_brand || defaultRouterBrand || i18n.na">
+                                {{ $resolvedRouterBrand ?: __('N/A') }}
                             </span>
                         </div>
 
@@ -1426,6 +1431,7 @@ function customerActionBarManager(config) {
         currencySymbol: @json($currencySymbol ?? '৳'),
         defaultIpAddress: config.ipAddress || '',
         defaultMacAddress: config.macAddress || '',
+        defaultRouterBrand: config.routerBrand || '',
         i18n: {
             directIsp: @json(__('Direct ISP')),
             defaultPackageName: @json(__('Standard Plan')),
@@ -2127,6 +2133,7 @@ function customerActionBarManager(config) {
                     this.traffic.uptime = res.uptime || this.i18n.offline;
                     this.traffic.ip = res.ip || config.ipAddress;
                     this.traffic.mac = res.mac || '';
+                    this.traffic.router_brand = res.router_brand || '';
                     this.traffic.total_rx_human = res.total_rx_human || '0 B';
                     this.traffic.total_tx_human = res.total_tx_human || '0 B';
 

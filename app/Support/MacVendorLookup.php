@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
 class MacVendorLookup
 {
     /**
@@ -135,6 +138,96 @@ class MacVendorLookup
             return null;
         }
 
-        return self::OUI_VENDORS[substr($hex, 0, 6)] ?? null;
+        if (isset(self::OUI_VENDORS[$oui = substr($hex, 0, 6)])) {
+            return self::OUI_VENDORS[$oui];
+        }
+
+        return Cache::rememberForever("mac_vendor_{$oui}", function () use ($oui) {
+            $company = self::lookupLocalOuiFile($oui);
+            if ($company === null && !app()->runningUnitTests()) {
+                $company = self::lookupRemoteApi($oui);
+            }
+
+            return $company !== null ? self::normalizeVendorName($company) : null;
+        });
+    }
+
+    private static function lookupLocalOuiFile(string $oui): ?string
+    {
+        $path = '/usr/share/ieee-data/oui.txt';
+        if (!is_readable($path)) {
+            return null;
+        }
+
+        $needle = substr($oui, 0, 2) . '-' . substr($oui, 2, 2) . '-' . substr($oui, 4, 2);
+        $handle = @fopen($path, 'r');
+        if (!$handle) {
+            return null;
+        }
+
+        try {
+            while (($line = fgets($handle)) !== false) {
+                if (str_starts_with($line, $needle) && str_contains($line, '(hex)')) {
+                    $parts = explode('(hex)', $line, 2);
+                    $vendor = trim($parts[1] ?? '');
+
+                    return $vendor !== '' ? $vendor : null;
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return null;
+    }
+
+    private static function lookupRemoteApi(string $oui): ?string
+    {
+        try {
+            $response = Http::timeout(2)->acceptJson()->get("https://api.maclookup.app/v2/macs/{$oui}");
+            if ($response->successful()) {
+                $company = trim((string) $response->json('company', ''));
+
+                return $company !== '' ? $company : null;
+            }
+        } catch (\Throwable) {
+            // Non-blocking fallback
+        }
+
+        return null;
+    }
+
+    private static function normalizeVendorName(string $company): string
+    {
+        $map = [
+            'tp-link' => 'TP-Link',
+            'mercusys' => 'Mercusys',
+            'mercury communication' => 'Mercusys',
+            'tenda' => 'Tenda',
+            'netis' => 'Netis',
+            'cudy' => 'Cudy',
+            'd-link' => 'D-Link',
+            'totolink' => 'Totolink',
+            'zioncom' => 'Totolink',
+            'ruijie' => 'Ruijie / Reyee',
+            'huawei' => 'Huawei',
+            'zte' => 'ZTE',
+            'xiaomi' => 'Xiaomi',
+            'mikrotik' => 'MikroTik',
+            'ubiquiti' => 'Ubiquiti',
+            'asus' => 'ASUS',
+            'linksys' => 'Linksys',
+            'netgear' => 'NETGEAR',
+            'bdcom' => 'BDCOM',
+        ];
+
+        $lower = strtolower($company);
+        foreach ($map as $needle => $label) {
+            if (str_contains($lower, $needle)) {
+                return $label;
+            }
+        }
+
+        return $company;
     }
 }

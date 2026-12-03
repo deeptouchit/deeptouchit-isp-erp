@@ -3447,6 +3447,7 @@ class TenantCustomerController extends Controller
             'uptime' => 'Offline',
             'ip' => $customer->ip_address ?: __('N/A'),
             'mac' => $customer->mac_address ?: __('N/A'),
+            'router_brand' => $customer->router_brand_name ?: __('N/A'),
             'total_rx_human' => '0 B',
             'total_tx_human' => '0 B',
             'timestamp' => Carbon::now()->format('H:i:s'),
@@ -3473,6 +3474,7 @@ class TenantCustomerController extends Controller
                     }
                     if (!empty($live['mac'])) {
                         $trafficData['mac'] = $live['mac'];
+                        $trafficData['router_brand'] = \App\Support\MacVendorLookup::resolve($live['mac']) ?: ($customer->router_brand_name ?: __('N/A'));
                     }
                     $trafficData['total_rx_human'] = $live['total_rx_human'] ?? '0 B';
                     $trafficData['total_tx_human'] = $live['total_tx_human'] ?? '0 B';
