@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MacVendorLookup;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -89,6 +90,19 @@ class TenantCustomer extends Model
     public function router(): BelongsTo
     {
         return $this->belongsTo(TenantRouter::class, 'router_id');
+    }
+
+    /**
+     * Resolve subscriber's CPE router brand/model (not the ISP NAS router).
+     */
+    public function getRouterBrandNameAttribute(): ?string
+    {
+        $explicit = $this->attributes['router_brand'] ?? ($this->attributes['router_model'] ?? null);
+        if (!empty($explicit)) {
+            return (string) $explicit;
+        }
+
+        return MacVendorLookup::resolve($this->attributes['mac_address'] ?? null);
     }
 
     public function olt(): BelongsTo

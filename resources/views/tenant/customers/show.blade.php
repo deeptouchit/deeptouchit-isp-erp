@@ -864,7 +864,7 @@
                             </div>
                             <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                             <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
-                                {{ $customer->router?->name ?: ($customer->router?->model ?: __('N/A')) }}
+                                {{ $customer->router_brand_name ?: __('N/A') }}
                             </span>
                         </div>
 
