@@ -442,14 +442,15 @@
                                     <span class="text-[9px] text-slate-400">{{ __('Customers') }}</span>
                                 </div>
                             </div>
-                            <div class="flex-1 min-w-0 space-y-1.5">
+                            <div class="flex-1 min-w-0 space-y-2">
                                 @forelse($packageBreakdown ?? [] as $pkg)
-                                    <div class="flex items-center justify-between text-xs gap-2">
-                                        <span class="flex items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300 truncate">
+                                    <div class="grid grid-cols-[minmax(0,1fr)_auto_3.25rem] items-center gap-x-2 text-xs tabular-nums">
+                                        <span class="flex items-center gap-2 min-w-0 text-slate-600 dark:text-slate-300">
                                             <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: {{ $pkg['color'] }};"></span>
-                                            <span class="truncate">{{ $pkg['name'] }}</span>
+                                            <span class="truncate font-medium">{{ $pkg['name'] }}</span>
                                         </span>
-                                        <span class="font-mono font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">{{ number_format($pkg['count']) }} <span class="text-[10px] text-slate-400">({{ $pkg['percent'] }}%)</span></span>
+                                        <span class="font-mono font-bold text-slate-800 dark:text-slate-100 text-right whitespace-nowrap">{{ number_format($pkg['count']) }}</span>
+                                        <span class="font-mono text-[11px] text-slate-400 text-right whitespace-nowrap">({{ number_format((float) $pkg['percent'], 1) }}%)</span>
                                     </div>
                                 @empty
                                     <p class="text-xs text-slate-400">{{ __('No package data yet.') }}</p>
