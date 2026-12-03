@@ -373,7 +373,7 @@
                             <div class="border-t border-slate-100"></div>
 
                             <!-- Single-Column Attributes List (Profile + Subscription) -->
-                            <div class="space-y-1.5 text-[11px]">
+                            <div class="divide-y divide-slate-100 [&>div]:py-1 text-[11px]">
                                 <!-- Guardian -->
                                 <div class="flex items-center leading-tight whitespace-nowrap">
                                     <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
@@ -639,8 +639,8 @@
                 </div>
 
             <!-- 4. Unified Network, Telemetry & Optical Device Card -->
-            <div class="w-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600">
-                <div class="p-3 space-y-2.5">
+            <div class="w-full h-full bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between border-t-2 border-t-emerald-600">
+                <div class="p-3 flex-1 flex flex-col space-y-2.5">
                     <!-- Unified Telemetry & Device Header (Single Center Line) -->
                     <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -667,7 +667,7 @@
                     <div class="border-t border-slate-100"></div>
 
                     <!-- Attributes List (Live Session + Optical Device) -->
-                    <div class="space-y-1.5 text-[11px]">
+                    <div class="flex-1 flex flex-col justify-between divide-y divide-slate-100 [&>div]:flex-1 [&>div]:py-1 text-[11px]">
                         <!-- PPPoE Username -->
                         <div class="flex items-center leading-tight whitespace-nowrap">
                             <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
@@ -750,8 +750,6 @@
                                 {{ $customer->router?->name ?? __('Default Gateway') }}
                             </span>
                         </div>
-
-                        <div class="border-t border-slate-100 my-1"></div>
 
                         <!-- Interface -->
                         <div class="flex items-center leading-tight whitespace-nowrap">
