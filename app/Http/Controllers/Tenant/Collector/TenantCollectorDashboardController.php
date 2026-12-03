@@ -155,24 +155,19 @@ class TenantCollectorDashboardController extends Controller
     /**
      * Display Area Due Customers for Collector & Management.
      */
-    public function dueCustomers(Request $request): View
+    protected function buildDueCustomersQuery(Request $request, User $authUser, int $tenantId): array
     {
-        $authUser = Auth::user();
-        $tenant = $this->getTenant();
-        $tenantId = $tenant?->id;
-        $collectorId = $authUser->id;
+        $isResellerUser = $authUser->isResellerUser() || !empty($authUser->reseller_id);
+        $scopedResellerId = $isResellerUser ? (int) $authUser->reseller_id : null;
         $isCollector = $authUser->isCollector();
 
-        // 1. Inputs & Filters
         $search = trim($request->input('search', ''));
         $zoneFilter = $request->input('zone_id', 'all');
         $packageFilter = $request->input('package_id', 'all');
-        $dueStatusFilter = $request->input('due_status', 'all_due'); // all_due, expired_only, due_only, high_due
-        $collectorFilter = $request->input('collector_id', 'all');
-        $resellerFilter = $request->input('reseller_id', 'all');
-        $perPage = $request->input('per_page', 20);
+        $dueStatusFilter = $request->input('due_status', 'all_due');
+        $collectorFilter = $isCollector ? (string) $authUser->id : $request->input('collector_id', 'all');
+        $resellerFilter = $isResellerUser ? (string) $scopedResellerId : $request->input('reseller_id', 'all');
 
-        // Core Closures: Standard definition of Expired and Due
         $isExpiredClosure = function ($q) {
             $q->whereIn('status', ['expired', 'suspended'])
               ->orWhere(function ($sub) {
@@ -191,36 +186,32 @@ class TenantCollectorDashboardController extends Controller
               ->orWhere($isExpiredClosure);
         };
 
-        // 2. Base Query: Include both Outstanding Due AND Expired lines
         $query = TenantCustomer::where('tenant_id', $tenantId)
             ->where($isDueOrExpiredClosure)
             ->with(['package', 'zone', 'reseller']);
 
-        // Collector Scoping: If user is collector, filter to assigned customers if any assigned
-        if ($isCollector) {
-            $query = $this->applyAssignedAreaScope($query, $authUser, (int) $tenantId);
-        } elseif ($collectorFilter !== 'all' && !empty($collectorFilter)) {
-            $query->where('assigned_collector_id', $collectorFilter);
-        }
-
-        // Reseller / Partner filter
-        if ($resellerFilter === 'direct') {
+        if ($isResellerUser) {
+            $query->where('reseller_id', $scopedResellerId);
+        } elseif ($resellerFilter === 'direct') {
             $query->whereNull('reseller_id');
         } elseif ($resellerFilter !== 'all' && !empty($resellerFilter)) {
-            $query->where('reseller_id', $resellerFilter);
+            $query->where('reseller_id', (int) $resellerFilter);
         }
 
-        // Zone filter
+        if ($isCollector) {
+            $query = $this->applyAssignedAreaScope($query, $authUser, $tenantId);
+        } elseif ($collectorFilter !== 'all' && !empty($collectorFilter)) {
+            $query->where('assigned_collector_id', (int) $collectorFilter);
+        }
+
         if ($zoneFilter !== 'all' && !empty($zoneFilter)) {
             $query->where('zone_id', $zoneFilter);
         }
 
-        // Package filter
         if ($packageFilter !== 'all' && !empty($packageFilter)) {
             $query->where('internet_package_id', $packageFilter);
         }
 
-        // Due / Expired status filter
         if ($dueStatusFilter === 'expired_only') {
             $query->where($isExpiredClosure);
         } elseif ($dueStatusFilter === 'due_only') {
@@ -235,7 +226,6 @@ class TenantCollectorDashboardController extends Controller
             $query->where('due_amount', '>=', 1000);
         }
 
-        // Search text
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('username', 'like', "%{$search}%")
@@ -247,6 +237,47 @@ class TenantCollectorDashboardController extends Controller
             });
         }
 
+        return [
+            $query,
+            $isResellerUser,
+            $scopedResellerId,
+            $isCollector,
+            $search,
+            $zoneFilter,
+            $packageFilter,
+            $dueStatusFilter,
+            $collectorFilter,
+            $resellerFilter,
+            $isExpiredClosure,
+            $isDueClosure,
+            $isDueOrExpiredClosure,
+        ];
+    }
+
+    public function dueCustomers(Request $request): View
+    {
+        $authUser = Auth::user();
+        $tenant = $this->getTenant();
+        $tenantId = (int) $tenant?->id;
+        $collectorId = $authUser->id;
+        $perPage = $request->input('per_page', 20);
+
+        [
+            $query,
+            $isResellerUser,
+            $scopedResellerId,
+            $isCollector,
+            $search,
+            $zoneFilter,
+            $packageFilter,
+            $dueStatusFilter,
+            $collectorFilter,
+            $resellerFilter,
+            $isExpiredClosure,
+            $isDueClosure,
+            $isDueOrExpiredClosure,
+        ] = $this->buildDueCustomersQuery($request, $authUser, $tenantId);
+
         // 3. Smart Sorting: Positive Dues first, then Expired with 0 dues
         $query->orderByRaw("CASE WHEN due_amount > 0 THEN 0 ELSE 1 END, due_amount DESC, expiry_date ASC");
         if ($perPage === 'all') {
@@ -257,16 +288,28 @@ class TenantCollectorDashboardController extends Controller
             $customers = $query->paginate($perPageInt)->withQueryString();
         }
 
-        // 4. Auxiliary Lists for Filters
-        $zones = TenantCoverageZone::where('tenant_id', $tenantId)->orderBy('name')->get();
+        // 4. Auxiliary Lists for Filters (role & reseller scoped)
+        $zones = TenantCoverageZone::where('tenant_id', $tenantId)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
+            ->orderBy('name')
+            ->get();
         $packages = TenantInternetPackage::where('tenant_id', $tenantId)->orderBy('price')->get();
-        $collectors = User::where('tenant_id', $tenantId)->whereIn('role', ['isp_collector', 'collector', 'reseller_collector'])->orderBy('name')->get();
-        $resellers = TenantReseller::where('tenant_id', $tenantId)->orderBy('name')->get();
+        $collectors = $isCollector
+            ? collect()
+            : User::where('tenant_id', $tenantId)
+                ->whereIn('role', ['isp_collector', 'collector', 'reseller_collector'])
+                ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
+                ->orderBy('name')
+                ->get();
+        $resellers = ($isResellerUser || $isCollector)
+            ? collect()
+            : TenantReseller::where('tenant_id', $tenantId)->orderBy('name')->get();
 
-        // 5. High-Performance KPI Strip
-        $baseCustomers = TenantCustomer::where('tenant_id', $tenantId);
+        // 5. High-Performance KPI Strip (role & reseller scoped)
+        $baseCustomers = TenantCustomer::where('tenant_id', $tenantId)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId));
         if ($isCollector) {
-            $baseCustomers = $this->applyAssignedAreaScope($baseCustomers, $authUser, (int) $tenantId);
+            $baseCustomers = $this->applyAssignedAreaScope($baseCustomers, $authUser, $tenantId);
         }
 
         $totalDueCustomers = (clone $baseCustomers)->where($isDueOrExpiredClosure)->count();
@@ -274,6 +317,7 @@ class TenantCollectorDashboardController extends Controller
 
         // Today collected
         $todayPaymentQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->whereDate('created_at', today());
         if ($isCollector) {
             $todayPaymentQuery->where('collected_by', $collectorId);
@@ -282,6 +326,7 @@ class TenantCollectorDashboardController extends Controller
 
         // Cash In Hand Calculation (un-handed cash)
         $cashPaymentQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->where('payment_method', 'cash');
         if ($isCollector) {
             $cashPaymentQuery->where('collected_by', $collectorId);
@@ -289,6 +334,7 @@ class TenantCollectorDashboardController extends Controller
         $totalCashCollected = (float) $cashPaymentQuery->sum('amount');
 
         $handoverQuery = TenantDailyCashHandover::where('tenant_id', $tenantId)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->whereIn('status', ['approved', 'verified']);
         if ($isCollector) {
             $handoverQuery->where('collector_id', $collectorId);
@@ -344,82 +390,9 @@ class TenantCollectorDashboardController extends Controller
     {
         $authUser = Auth::user();
         $tenant = $this->getTenant();
-        $tenantId = $tenant?->id;
-        $collectorId = $authUser->id;
-        $isCollector = $authUser->isCollector();
+        $tenantId = (int) $tenant?->id;
 
-        $search = trim($request->input('search', ''));
-        $zoneFilter = $request->input('zone_id', 'all');
-        $packageFilter = $request->input('package_id', 'all');
-        $dueStatusFilter = $request->input('due_status', 'all_due');
-        $collectorFilter = $request->input('collector_id', 'all');
-        $resellerFilter = $request->input('reseller_id', 'all');
-
-        $isExpiredClosure = function ($q) {
-            $q->whereIn('status', ['expired', 'suspended'])
-              ->orWhere(function ($sub) {
-                  $sub->whereNotNull('expiry_date')
-                      ->whereDate('expiry_date', '<=', Carbon::today());
-              });
-        };
-
-        $isDueClosure = function ($q) {
-            $q->where('due_amount', '>', 0)
-              ->orWhere('status', 'due');
-        };
-
-        $isDueOrExpiredClosure = function ($q) use ($isDueClosure, $isExpiredClosure) {
-            $q->where($isDueClosure)
-              ->orWhere($isExpiredClosure);
-        };
-
-        $query = TenantCustomer::where('tenant_id', $tenantId)
-            ->where($isDueOrExpiredClosure)
-            ->with(['package', 'zone', 'reseller']);
-
-        if ($isCollector) {
-            $query = $this->applyAssignedAreaScope($query, $authUser, (int) $tenantId);
-        } elseif ($collectorFilter !== 'all' && !empty($collectorFilter)) {
-            $query->where('assigned_collector_id', $collectorFilter);
-        }
-
-        if ($resellerFilter === 'direct') {
-            $query->whereNull('reseller_id');
-        } elseif ($resellerFilter !== 'all' && !empty($resellerFilter)) {
-            $query->where('reseller_id', $resellerFilter);
-        }
-
-        if ($zoneFilter !== 'all' && !empty($zoneFilter)) {
-            $query->where('zone_id', $zoneFilter);
-        }
-
-        if ($packageFilter !== 'all' && !empty($packageFilter)) {
-            $query->where('internet_package_id', $packageFilter);
-        }
-
-        if ($dueStatusFilter === 'expired_only') {
-            $query->where($isExpiredClosure);
-        } elseif ($dueStatusFilter === 'due_only') {
-            $query->where($isDueClosure)->where(function ($q) {
-                $q->whereNotIn('status', ['expired', 'suspended'])
-                  ->where(function ($sub) {
-                      $sub->whereNull('expiry_date')
-                          ->orWhereDate('expiry_date', '>', Carbon::today());
-                  });
-            });
-        } elseif ($dueStatusFilter === 'high_due') {
-            $query->where('due_amount', '>=', 1000);
-        }
-
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('username', 'like', "%{$search}%")
-                  ->orWhere('name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('customer_id', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%");
-            });
-        }
+        [$query] = $this->buildDueCustomersQuery($request, $authUser, $tenantId);
 
         $customers = $query->orderByRaw("CASE WHEN due_amount > 0 THEN 0 ELSE 1 END, due_amount DESC, expiry_date ASC")->get();
         $totalDue = $customers->sum('due_amount');
@@ -1030,10 +1003,15 @@ class TenantCollectorDashboardController extends Controller
     {
         $tenant = $this->getTenant();
         $authUser = Auth::user();
+        $isResellerUser = $authUser->isResellerUser() || !empty($authUser->reseller_id);
 
-        $customer = TenantCustomer::where('tenant_id', $tenant->id)
-            ->with(['package', 'router', 'coverageZone', 'zone'])
-            ->findOrFail($customerId);
+        $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', (int) $authUser->reseller_id))
+            ->with(['package', 'router', 'coverageZone', 'zone']);
+        if ($authUser->isCollector()) {
+            $customerQuery = $this->applyAssignedAreaScope($customerQuery, $authUser, (int) $tenant->id);
+        }
+        $customer = $customerQuery->findOrFail($customerId);
 
         // Recent payment history for this customer (latest 5)
         $recentPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
@@ -1082,7 +1060,12 @@ class TenantCollectorDashboardController extends Controller
     public function showThermalReceipt(Request $request, $paymentId): View
     {
         $tenant = $this->getTenant();
+        $authUser = Auth::user();
+        $isResellerUser = $authUser && ($authUser->isResellerUser() || !empty($authUser->reseller_id));
+
         $payment = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', (int) $authUser->reseller_id))
+            ->when($authUser && $authUser->isCollector(), fn ($q) => $q->where('collected_by', $authUser->id))
             ->with(['customer.package', 'customer.coverageZone', 'collector'])
             ->findOrFail($paymentId);
 

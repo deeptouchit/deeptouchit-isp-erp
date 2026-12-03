@@ -110,7 +110,8 @@
 
         @php
             $dcAuth = auth()->user();
-            $dcCanPrint = $dcAuth && ($dcAuth->hasPermission('billing.export') || $dcAuth->hasPermission('billing.collect') || $dcAuth->hasPermission('billing.collect_access'));
+            $dcCanCollect = $dcAuth && ($dcAuth->hasPermission('billing.collect') || $dcAuth->hasPermission('billing.collect_access'));
+            $dcCanPrint = $dcAuth && ($dcAuth->hasPermission('billing.export') || $dcCanCollect);
             $dcCanHandover = $dcAuth && ($dcAuth->hasPermission('billing.cash_handover_access') || $dcAuth->hasPermission('billing.cash_handover') || $dcAuth->hasPermission('billing.handover_approve'));
             $dcBtnCount = ($dcCanPrint ? 1 : 0) + ($dcCanHandover ? 1 : 0) + 1;
             $dcGridClass = $dcBtnCount === 3 ? 'grid-cols-3' : ($dcBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
@@ -509,12 +510,20 @@
                             </td>
 
                             <td class="text-center whitespace-nowrap">
-                                <a href="{{ route('tenant.collector.collect-page', $customer->id) }}"
-                                   class="h-[28px] px-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                                   title="{{ __('Open POS Collection Terminal') }}">
-                                    <i class="fas fa-cash-register text-[10px]"></i>
-                                    <span>{{ __('Collect') }}</span>
-                                </a>
+                                @if($dcCanCollect ?? false)
+                                    <a href="{{ route('tenant.collector.collect-page', $customer->id) }}"
+                                       class="h-[28px] px-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                       title="{{ __('Open POS Collection Terminal') }}">
+                                        <i class="fas fa-cash-register text-[10px]"></i>
+                                        <span>{{ __('Collect') }}</span>
+                                    </a>
+                                @else
+                                    <a href="{{ route('tenant.customers.show', $customer->id) }}"
+                                       class="h-[28px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition inline-flex items-center justify-center gap-1.5">
+                                        <i class="fas fa-eye text-[10px]"></i>
+                                        <span>{{ __('View') }}</span>
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -542,7 +551,7 @@
 @endsection
 
 @push('scripts')
-@if(auth()->user()?->reseller_id === null)
+@if(!isset($filters))
 <script>
 function dueCustomersManager() {
     return {
