@@ -554,66 +554,18 @@
             </div>
         @endif
 
-        {{-- Role-Scoped New Connections Card --}}
-        @if($canViewCustomers)
-            <div id="dashboard-new-connections" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col gap-3">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fas fa-user-plus text-emerald-600 dark:text-emerald-400 text-sm"></i>
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('New Connections') }}</h2>
-                    </div>
-                    <a href="{{ $customersDashUrl }}" class="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded">{{ __('View Customers') }} →</a>
-                </div>
-                <div class="overflow-x-auto m-[3px]">
-                    <table class="saas-table w-full text-xs">
-                        <thead>
-                            <tr>
-                                <th class="no-sort text-center">{{ __('Customer') }}</th>
-                                <th class="no-sort text-center">{{ __('Username') }}</th>
-                                <th class="no-sort text-center">{{ __('Package') }}</th>
-                                <th class="no-sort text-center">{{ __('Status') }}</th>
-                                <th class="no-sort text-center">{{ __('Connected') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($recentCustomers ?? [] as $cust)
-                                @php
-                                    $custStatus = strtolower((string) ($cust->status ?? 'active'));
-                                    $custStatusClass = match ($custStatus) {
-                                        'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-                                        'pending' => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
-                                        default => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
-                                    };
-                                @endphp
-                                <tr>
-                                    <td class="text-left whitespace-nowrap">
-                                        <a href="{{ route('tenant.customers.show', $cust->id) }}" class="font-semibold text-slate-800 dark:text-slate-100 hover:text-cyan-600 dark:hover:text-cyan-400 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded">
-                                            {{ $cust->name ?? $cust->username ?? __('Subscriber') }}
-                                        </a>
-                                    </td>
-                                    <td class="text-center font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $cust->username ?? '—' }}</td>
-                                    <td class="text-left text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ $cust->package?->name ?? __('Unassigned') }}</td>
-                                    <td class="text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $custStatusClass }}">
-                                            {{ __(ucfirst($custStatus)) }}
-                                        </span>
-                                    </td>
-                                    <td class="text-center text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ optional($cust->created_at)->diffForHumans() ?? '—' }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="text-center text-xs text-slate-400 py-5 whitespace-nowrap">{{ __('No new connections found.') }}</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        @endif
-
         {{-- Secondary Role-Scoped Cards --}}
-        @if($canViewSubscription || $canViewTickets || $canViewFieldJobs || $canViewInstallations || $canViewResellers || $canViewWallet)
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        @if($canViewCustomers || $canViewSubscription || $canViewTickets || $canViewFieldJobs || $canViewInstallations || $canViewResellers || $canViewWallet)
+            <div id="dashboard-secondary-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                @if($canViewCustomers)
+                    <a href="{{ $customersDashUrl }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 hover:border-teal-300 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 truncate">{{ __('New Customers (Month)') }}</span>
+                            <i class="fas fa-user-plus text-teal-600 dark:text-teal-400 text-xs"></i>
+                        </div>
+                        <div class="text-base font-bold font-mono text-teal-700 dark:text-teal-300">{{ number_format($newConnectionsThisMonth ?? 0) }}</div>
+                    </a>
+                @endif
                 @if($canViewSubscription)
                     <a href="{{ route('tenant.billing.dashboard') }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-indigo-300 shadow-xs p-3 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                         <div class="flex items-center justify-between mb-1">
@@ -681,9 +633,9 @@
 (() => {
     const refreshSummary = async () => {
         const current = document.getElementById('dashboard-summary-cards');
-        const connections = document.getElementById('dashboard-new-connections');
-        if ((!current && !connections) || document.hidden) return;
-        if ((current && current.contains(document.activeElement)) || (connections && connections.contains(document.activeElement))) return;
+        const secondary = document.getElementById('dashboard-secondary-cards');
+        if ((!current && !secondary) || document.hidden) return;
+        if ((current && current.contains(document.activeElement)) || (secondary && secondary.contains(document.activeElement))) return;
 
         try {
             const response = await fetch(window.location.href, { headers: { 'Accept': 'text/html' }, cache: 'no-store' });
@@ -693,9 +645,9 @@
                 const updated = page.getElementById('dashboard-summary-cards');
                 if (updated) current.replaceWith(updated);
             }
-            if (connections) {
-                const updatedConnections = page.getElementById('dashboard-new-connections');
-                if (updatedConnections) connections.replaceWith(updatedConnections);
+            if (secondary) {
+                const updatedSecondary = page.getElementById('dashboard-secondary-cards');
+                if (updatedSecondary) secondary.replaceWith(updatedSecondary);
             }
         } catch (error) {
             console.warn('Dashboard summary refresh failed:', error);

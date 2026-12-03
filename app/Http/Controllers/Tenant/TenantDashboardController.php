@@ -102,6 +102,7 @@ class TenantDashboardController extends Controller
         $onlineSessionsCount = 0;
         $totalOutstandingDue = 0.0;
         $customerGrowthPct = null;
+        $newConnectionsThisMonth = 0;
         $recentCustomers = collect();
         $packageBreakdown = collect();
 
@@ -115,6 +116,7 @@ class TenantDashboardController extends Controller
                 $expiredCustomers = (clone $customerQuery)->whereIn('status', ['expired', 'suspended', 'inactive', 'disconnected'])->count();
                 $dueCustomers = (clone $customerQuery)->where('due_amount', '>', 0)->count();
                 $recentCustomers = (clone $customerQuery)->with('package')->latest('id')->limit(5)->get();
+                $newConnectionsThisMonth = (clone $customerQuery)->where('created_at', '>=', now()->startOfMonth())->count();
 
                 $newInPeriod = (clone $customerQuery)->where('created_at', '>=', $periodStart)->count();
                 $beforePeriod = max(0, $totalCustomers - $newInPeriod);
@@ -387,6 +389,7 @@ class TenantDashboardController extends Controller
             'openTicketsCount',
             'pendingFieldJobsCount',
             'pendingInstallationsCount',
+            'newConnectionsThisMonth',
             'recentCustomers',
             'recentPayments',
             'recentActivities',
