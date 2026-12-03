@@ -170,35 +170,39 @@
 
 <div class="space-y-3">
     {{-- Top Scenic Telecom Header + KPI Wrapper --}}
-    <div class="dash-top-backdrop relative overflow-hidden rounded-lg px-2 pt-3 pb-2.5 sm:px-3 sm:pt-4 sm:pb-3 space-y-3">
+    @php
+        $mobileActionCount = 1 + ($canViewCustomers ? 1 : 0) + ($canViewBilling ? 1 : 0);
+        $mobileActionGridClass = $mobileActionCount === 3 ? 'grid-cols-3' : ($mobileActionCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+    @endphp
+    <div class="dash-top-backdrop relative overflow-hidden rounded-lg p-[5px] sm:px-3 sm:pt-4 sm:pb-3 space-y-2 sm:space-y-3">
         {{-- Compact Floating Header Controls (center left open for hill & telecom tower) --}}
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="inline-flex min-w-0 items-center gap-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-white/90 dark:border-slate-800 shadow-xs w-fit">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+            <div class="inline-flex min-w-0 items-center gap-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-white/90 dark:border-slate-800 shadow-xs w-fit max-w-full">
                 <div class="w-6 h-6 rounded-md bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 flex items-center justify-center text-xs flex-shrink-0">
                     <i class="fas fa-tower-broadcast"></i>
                 </div>
-                <h1 class="truncate text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight">{{ $dashUser?->role_badge['label'] ?? __('Dashboard') }}</h1>
+                <h1 class="truncate text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight whitespace-nowrap">{{ $dashUser?->role_badge['label'] ?? __('Dashboard') }}</h1>
             </div>
-            <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <div class="grid {{ $mobileActionGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
                 <span class="hidden md:inline-flex h-[34px] px-3 items-center gap-1.5 rounded-lg bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
                     <i class="far fa-calendar text-slate-500 dark:text-slate-400 text-[11px]"></i>
                     <span>{{ now()->format('D, d M Y') }}</span>
                 </span>
-                <form method="GET" action="{{ route('tenant.dashboard') }}" class="inline-flex">
-                    <select name="period" onchange="this.form.submit()" aria-label="{{ __('Period') }}" class="h-[32px] sm:h-[34px] px-2.5 rounded-lg bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs text-xs font-medium text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 w-full">
+                <form method="GET" action="{{ route('tenant.dashboard') }}" class="inline-flex w-full sm:w-auto">
+                    <select name="period" onchange="this.form.submit()" aria-label="{{ __('Period') }}" class="h-[32px] sm:h-[34px] px-1.5 sm:px-2.5 rounded-lg bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 w-full">
                         <option value="30d" @selected(($period ?? '30d') === '30d')>{{ __('Last 30 Days') }}</option>
                         <option value="month" @selected(($period ?? '30d') === 'month')>{{ __('This Month') }}</option>
                         <option value="7d" @selected(($period ?? '30d') === '7d')>{{ __('Last 7 Days') }}</option>
                     </select>
                 </form>
                 @if($canViewCustomers)
-                    <a href="{{ $customersDashUrl }}" class="h-[32px] sm:h-[34px] px-3 bg-white/95 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-slate-700 shadow-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <a href="{{ $customersDashUrl }}" class="h-[32px] sm:h-[34px] px-1.5 sm:px-3 bg-white/95 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 dark:border-slate-700 shadow-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
                         <i class="fas fa-users text-sky-600 dark:text-sky-400 text-[10px]"></i>
                         <span>{{ __('Customers') }}</span>
                     </a>
                 @endif
                 @if($canViewBilling)
-                    <a href="{{ $dueInvoicesDashUrl }}" class="h-[32px] sm:h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <a href="{{ $dueInvoicesDashUrl }}" class="h-[32px] sm:h-[34px] px-1.5 sm:px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
                         <i class="fas fa-file-invoice text-[10px]"></i>
                         <span>{{ __('Billing') }}</span>
                     </a>
