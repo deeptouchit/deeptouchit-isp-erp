@@ -383,7 +383,7 @@ class TenantCustomerController extends Controller
         $canCreateCustomer = $authUser && $authUser->hasPermission('customers.create');
         $canBulkCollect = $authUser && ($authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
         $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
-        $canToggleStatus = $authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.edit'));
+        $canToggleStatus = $authUser && $authUser->hasPermission('customers.status_toggle');
         $canDeleteCustomer = $authUser && $authUser->hasPermission('customers.delete');
         $canDisconnectUser = $authUser && ($authUser->hasPermission('network.disconnect_user') || $authUser->hasPermission('customers.online_access') || $authUser->hasPermission('customers.online'));
 

@@ -126,7 +126,7 @@
     $authUser = auth()->user();
     $isResellerUser = !empty($authUser?->reseller_id);
     $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
-    $canToggleStatus = $authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.edit'));
+    $canToggleStatus = $authUser && $authUser->hasPermission('customers.status_toggle');
     $canEditPppoe = $authUser && $authUser->hasPermission('customers.pppoe_edit');
     $canEditPackage = $authUser && $authUser->hasPermission('customers.package_edit');
     $canEditMonthlyBill = $authUser && $authUser->hasPermission('customers.bill_edit');

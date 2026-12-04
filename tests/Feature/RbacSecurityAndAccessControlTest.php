@@ -628,5 +628,16 @@ class RbacSecurityAndAccessControlTest extends TestCase
             ->assertOk();
         $this->assertSame(650.0, (float) $customer->fresh()->monthly_bill);
         $this->actingAs($billEditor)->postJson(route('tenant.customers.update-due-balance', $customer->id), ['due_amount' => 0])->assertForbidden();
+
+        // 4. customers.edit alone must NOT bypass customers.status_toggle
+        $this->createCustomRole($tenant, 'profile_editor_no_toggle', ['customers.access', 'customers.view', 'customers.edit']);
+        $editorNoToggle = $this->createUser($tenant, 'profile_editor_no_toggle');
+
+        $this->actingAs($editorNoToggle)
+            ->get(route('tenant.customers.show', $customer->id))
+            ->assertOk()
+            ->assertDontSee('@click="openStatusModal()"', false);
+        $this->actingAs($editorNoToggle)->postJson(route('tenant.customers.toggle-status', $customer->id))->assertForbidden();
+        $this->actingAs($editorNoToggle)->postJson(route('tenant.customers.update-status', $customer->id), ['status' => 'suspended'])->assertForbidden();
     }
 }

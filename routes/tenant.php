@@ -528,7 +528,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::post('/two-way-sync', 'twoWaySmartSync')->name('two-way-sync');
             });
         });
-        Route::middleware('permission:customers.status_toggle,customers.edit')->group(function () {
+        Route::middleware('permission:customers.status_toggle')->group(function () {
             Route::controller(TenantCustomerController::class)->group(function () {
                 Route::post('/{customer}/toggle-status', 'toggleStatus')->whereNumber('customer')->name('toggle-status');
                 Route::post('/{customer}/toggle-mikrotik', 'toggleMikrotikSecret')->whereNumber('customer')->name('toggle-mikrotik');
