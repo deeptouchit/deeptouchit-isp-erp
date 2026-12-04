@@ -29,10 +29,10 @@ class CustomerPortalAuthController extends Controller
         $data = $request->validate(['password' => ['required', 'confirmed', Password::min(12)]]);
         DB::transaction(function () use ($portalAccount, $request, $invitations, $data, $tenant): void {
             $locked = TenantCustomerAccount::where('tenant_id', $tenant->id)->whereKey($portalAccount->id)->lockForUpdate()->firstOrFail();
-            $customer = $locked->customer()->where('tenant_id', $tenant->id)->firstOrFail();
+            $customer = $locked->customer()->where('tenant_id', $tenant->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'pending' && !in_array($customer->status, ['disabled', 'archived'], true)
                 && hash_equals($invitations->version($locked, (string) $customer->email), (string) $request->query('version')), 403);
-            $locked->forceFill(['password' => $data['password'], 'status' => 'active', 'force_password_change' => false, 'verified_at' => now(), 'remember_token' => null])->save();
+            $locked->forceFill(['password' => $data['password'], 'status' => 'active', 'force_password_change' => false, 'verified_at' => now(), 'verified_email_fingerprint' => TenantCustomerAccount::emailFingerprint((string) $customer->email), 'remember_token' => null])->save();
         });
 
         return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug])->with('status', __('Your password has been set. Please sign in.'));

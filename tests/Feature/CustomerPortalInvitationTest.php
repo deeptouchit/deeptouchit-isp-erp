@@ -34,6 +34,7 @@ class CustomerPortalInvitationTest extends TestCase
         $this->assertSame('active', $account->status);
         $this->assertTrue(Hash::check('a-secure-password', $account->password));
         $this->assertNotNull($account->verified_at);
+        $this->assertTrue($account->hasVerifiedRecoveryEmail($customer->email));
         $this->post($url, ['password' => 'another-secure-password', 'password_confirmation' => 'another-secure-password'])->assertForbidden();
         $this->get(str_replace($tenant->slug, 'wrong-tenant', $url))->assertNotFound();
     }

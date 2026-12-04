@@ -12,5 +12,6 @@
         @error('login_identifier')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
         <button class="w-full h-10 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold">Sign in</button>
     </form>
+    <a href="{{ route('customer.portal.clean.recovery.request', ['tenant' => $tenant->slug]) }}" class="mt-4 block text-center text-sm text-cyan-700 underline">{{ __('Forgot password?') }}</a>
 </main>
 </body></html>

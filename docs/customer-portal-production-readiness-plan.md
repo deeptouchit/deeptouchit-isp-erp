@@ -23,7 +23,7 @@
 - [x] **SEC-03** নতুন account ও staff/reseller reset-এ email activation বাস্তবায়ন এবং স্থানীয় security test সম্পন্ন। বাস্তব SMTP delivery ও production access-log যাচাই rollout task-এ বাকি।
 - [x] **SEC-04** Tenant-scoped dry-run ও confirmed mobile-suffix match remediation command, audit, automated test এবং সীমাবদ্ধতা-সহ rollout plan প্রস্তুত। Production data-তে প্রয়োগ আলাদা নিয়ন্ত্রিত rollout; এখনো চালানো হয়নি।
 - [x] **SEC-05** Password পরিবর্তন/reset ও account/customer disable-এর পর পুরোনো session ও remember token বাতিল; disable→enable, বৈধ remember-cookie এবং database/file session-এর স্থানীয় test সম্পন্ন।
-- [ ] **SEC-06** Verified phone/email ভিত্তিক expiry ও attempt limit-সহ password recovery যোগ করা।
+- [x] **SEC-06** Verified email ভিত্তিক মেয়াদযুক্ত একবার ব্যবহারযোগ্য password recovery, rate limit, session revocation ও স্থানীয় security test সম্পন্ন; production SMTP ও migration যাচাই rollout-এ বাকি।
 - [ ] **SEC-07** Login, password পরিবর্তন ও reset-এর audit event এবং sensitive data redaction যাচাই করা।
 - [ ] **SEC-08** Tenant isolation, inactive account, ownership, recovery এবং session revocation-এর security test সম্পন্ন করা।
 - [ ] **ROUTE-01** Canonical customer URL, legacy bookmark compatibility ও unauthenticated redirect একীভূত করে পরীক্ষা করা।
@@ -69,7 +69,7 @@
 - [ ] **REL-02** সীমিত tenant pilot, monitoring ও পর্যবেক্ষিত সমস্যা সংশোধন করা।
 - [ ] **REL-03** অনুমোদিত rollout শেষে deployed commit, migration, build/cache ও login/billing smoke check যাচাই করা।
 
-**বর্তমান অবস্থান:** SEC-01 থেকে SEC-05-এর implementation ও স্থানীয় যাচাই সম্পন্ন। পরবর্তী task **SEC-06**: verified email ভিত্তিক password recovery। SEC-04-এর production remediation এখনও চালানো হয়নি।
+**বর্তমান অবস্থান:** SEC-01 থেকে SEC-06-এর implementation ও স্থানীয় যাচাই সম্পন্ন। পরবর্তী task **SEC-07**: login, password change ও reset audit এবং sensitive data redaction। SEC-04-এর production remediation এখনও চালানো হয়নি।
 
 ### SEC-02 audit ফলাফল
 
@@ -111,6 +111,14 @@
 - Account বা customer disabled/archived হলে নতুন session version ও remember-token invalidation হয়; আবার সক্রিয় হলেও পুরোনো session/token গ্রহণ করা হয় না। Password পরিবর্তন/reset-এর পরে বর্তমান password-change session ছাড়া পুরোনো session অকার্যকর হয়। বৈধ remember-cookie থেকে নতুন session পুনরুদ্ধার করা যায়।
 - `2026_12_04_000001_add_customer_portal_session_version` migration nullable session version যোগ করে; বিদ্যমান customer/password data মুছে না। পুরোনো fingerprint থাকা সক্রিয় customer session-গুলো নতুন করে login করতে হবে। Deployment-এ application code ব্যবহারের আগে migration নিশ্চিত করতে হবে।
 - স্থানীয় পরীক্ষায় session, remediation, invitation ও foundation মিলিয়ে ২২টি test ও ১১৩টি assertion এবং customer billing regression-এ ৭টি test ও ৬০টি assertion pass; database এবং file session driver পরীক্ষিত। Redis, অন্য driver ও production migration/live session পরীক্ষিত নয়। Customer/account status পরিবর্তনে model event ব্যবহার করা হয়; ভবিষ্যতে সরাসরি bulk SQL update করলে একই revocation নিশ্চিত করতে হবে।
+
+### SEC-06 email password recovery
+
+- Tenant-specific login page থেকে verified email দিয়ে recovery অনুরোধ করা যায়। Account থাকুক বা না থাকুক একই উত্তর; অনুরোধ ও reset route rate-limited। একাধিক account একই verified email ব্যবহার করলে link পাঠানো হয় না।
+- Email-এ ৩০ মিনিটের signed link যায়; password পরিবর্তন, account disable, email পরিবর্তন বা link সফল ব্যবহারের পরে link অকার্যকর। Reset সম্পন্ন হলে অন্য session ও remember token বাতিল হয়। Email পাঠাতে ব্যর্থ হলে password অপরিবর্তিত থাকে এবং operational log-এ token বা email রাখা হয় না।
+- Migration `2026_12_04_000002_add_customer_verified_email_fingerprint` নতুন nullable fingerprint যোগ করে। আগে যাচাইকৃত account-এর নির্দিষ্ট email ঐতিহাসিকভাবে প্রমাণযোগ্য নয়, তাই স্বয়ংক্রিয় backfill নেই: পুরোনো account-এর recovery চালুর জন্য staff invitation দিয়ে email পুনরায় যাচাই করতে হবে। কোনো database reset বা account data deletion করা হয় না।
+- Application URL সঠিক HTTPS হওয়া ও বাস্তব SMTP delivery, server access log-এ signed URL redaction, production migration ও live end-to-end verification rollout-এর আগে যাচাই করতে হবে। সরাসরি bulk SQL দিয়ে email পরিবর্তন করলে model event চলে না; এমন পরিবর্তনকারীকে verification fingerprint বাতিল নিশ্চিত করতে হবে।
+- স্থানীয় যাচাই: recovery, session, invitation, remediation, foundation ও customer billing suite-এ ৩৭টি test, ২১৮টি assertion pass; configured host-এর বাইরে recovery link না যাওয়াও পরীক্ষিত।
 
 ## মেনু ও ফাংশন
 

@@ -14,6 +14,11 @@ class TenantCustomer extends Model
     protected static function booted(): void
     {
         static::updating(function (self $customer): void {
+            if ($customer->isDirty('email')) {
+                TenantCustomerAccount::where('tenant_id', $customer->tenant_id)
+                    ->where('customer_id', $customer->id)
+                    ->update(['verified_at' => null, 'verified_email_fingerprint' => null]);
+            }
             if ($customer->isDirty('status') && in_array($customer->status, ['disabled', 'archived'], true)) {
                 TenantCustomerAccount::where('tenant_id', $customer->tenant_id)
                     ->where('customer_id', $customer->id)

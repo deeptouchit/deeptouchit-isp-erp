@@ -8154,5 +8154,15 @@
     "Slip": "স্লিপ",
     "No recent payments on record.": "কোনো সাম্প্রতিক পেমেন্ট পাওয়া যায়নি।",
     "Unchanged": "অপরিবর্তিত",
-    "Remaining Due:": "অবশিষ্ট বকেয়া:"
+    "Remaining Due:": "অবশিষ্ট বকেয়া:",
+    "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
+    "Enter your verified email address to receive a reset link.": "রিসেট লিংক পেতে যাচাইকৃত ইমেইল ঠিকানা দিন।",
+    "Email address": "ইমেইল ঠিকানা",
+    "Send reset link": "রিসেট লিংক পাঠান",
+    "Back to sign in": "লগইনে ফিরে যান",
+    "Reset password": "পাসওয়ার্ড রিসেট",
+    "If the email is eligible, a password reset link will be sent.": "ইমেইলটি উপযুক্ত হলে পাসওয়ার্ড রিসেট লিংক পাঠানো হবে।",
+    "Your password has been reset. Please sign in.": "পাসওয়ার্ড রিসেট হয়েছে। অনুগ্রহ করে লগইন করুন।",
+    "Use this link to reset your customer portal password. It expires in 30 minutes:": "কাস্টমার পোর্টালের পাসওয়ার্ড রিসেট করতে এই লিংক ব্যবহার করুন। লিংকটি ৩০ মিনিট কার্যকর:",
+    "Customer portal password recovery": "কাস্টমার পোর্টালের পাসওয়ার্ড পুনরুদ্ধার"
 }

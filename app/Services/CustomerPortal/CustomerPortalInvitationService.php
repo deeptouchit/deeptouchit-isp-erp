@@ -41,6 +41,7 @@ class CustomerPortalInvitationService
                 'force_password_change' => true,
                 'remember_token' => null,
                 'verified_at' => null,
+                'verified_email_fingerprint' => null,
             ])->save();
 
             $url = URL::temporarySignedRoute('customer.portal.clean.activation.show', now()->addMinutes(30), [

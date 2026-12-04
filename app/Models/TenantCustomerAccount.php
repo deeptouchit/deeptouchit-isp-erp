@@ -12,7 +12,18 @@ class TenantCustomerAccount extends Authenticatable
 
     protected $table = 'tenant_customer_accounts';
     protected $guarded = ['id'];
-    protected $hidden = ['password', 'remember_token', 'session_version'];
+    protected $hidden = ['password', 'remember_token', 'session_version', 'verified_email_fingerprint'];
+
+    public static function emailFingerprint(string $email): string
+    {
+        return hash_hmac('sha256', mb_strtolower(trim($email)), (string) config('app.key'));
+    }
+
+    public function hasVerifiedRecoveryEmail(string $email): bool
+    {
+        return $this->verified_at !== null && is_string($this->verified_email_fingerprint)
+            && hash_equals($this->verified_email_fingerprint, self::emailFingerprint($email));
+    }
 
     protected static function booted(): void
     {

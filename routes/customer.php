@@ -3,6 +3,7 @@
 use App\Http\Controllers\CustomerPortal\CustomerPortalAuthController;
 use App\Http\Controllers\CustomerPortal\CustomerPortalBillingController;
 use App\Http\Controllers\CustomerPortal\CustomerPortalServicesController;
+use App\Http\Controllers\CustomerPortal\CustomerPortalRecoveryController;
 use App\Http\Middleware\CustomerPortalNoStore;
 use App\Http\Middleware\EnsureCustomerAccount;
 use App\Models\Tenant;
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function () {
     Route::get('/login', [CustomerPortalAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [CustomerPortalAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
+    Route::get('/forgot-password', [CustomerPortalRecoveryController::class, 'requestForm'])->middleware(CustomerPortalNoStore::class)->name('recovery.request');
+    Route::post('/forgot-password', [CustomerPortalRecoveryController::class, 'send'])->middleware([CustomerPortalNoStore::class, 'throttle:5,15'])->name('recovery.send');
+    Route::match(['get', 'post'], '/reset-password/{account}', [CustomerPortalRecoveryController::class, 'reset'])
+        ->whereNumber('account')->middleware([CustomerPortalNoStore::class, 'signed:relative', 'throttle:5,1'])->name('recovery.reset');
     Route::match(['get', 'post'], '/activate/{account}', [CustomerPortalAuthController::class, 'activate'])
         ->whereNumber('account')->middleware(['signed', 'throttle:5,1', CustomerPortalNoStore::class])->name('activation.show');
     Route::middleware([EnsureCustomerAccount::class, CustomerPortalNoStore::class])->group(function () {

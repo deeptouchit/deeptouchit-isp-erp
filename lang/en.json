@@ -8159,5 +8159,15 @@
     "Slip": "Slip",
     "No recent payments on record.": "No recent payments on record.",
     "Unchanged": "Unchanged",
-    "Remaining Due:": "Remaining Due:"
+    "Remaining Due:": "Remaining Due:",
+    "Forgot password?": "Forgot password?",
+    "Enter your verified email address to receive a reset link.": "Enter your verified email address to receive a reset link.",
+    "Email address": "Email address",
+    "Send reset link": "Send reset link",
+    "Back to sign in": "Back to sign in",
+    "Reset password": "Reset password",
+    "If the email is eligible, a password reset link will be sent.": "If the email is eligible, a password reset link will be sent.",
+    "Your password has been reset. Please sign in.": "Your password has been reset. Please sign in.",
+    "Use this link to reset your customer portal password. It expires in 30 minutes:": "Use this link to reset your customer portal password. It expires in 30 minutes:",
+    "Customer portal password recovery": "Customer portal password recovery"
 }
