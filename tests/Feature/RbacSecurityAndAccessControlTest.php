@@ -294,7 +294,9 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $this->actingAs($admin)
             ->get(route('tenant.settings.rbac.assignments', ['role_id' => $managerRole->id]))
             ->assertOk()
-            ->assertSee('Role–Permission Assignment');
+            ->assertSee('Role–Permission Assignment')
+            ->assertSee($managerRole->display_name)
+            ->assertDontSee($managerRole->display_name . ' (' . $managerRole->name . ')', false);
 
         $this->actingAs($admin)
             ->put(route('tenant.settings.rbac.assignments.update', $managerRole->id), [

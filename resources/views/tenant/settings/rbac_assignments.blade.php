@@ -167,7 +167,7 @@
                             class="w-full sm:w-64 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         @foreach($roles as $r)
                             <option value="{{ $r->id }}" {{ $selectedRole && $selectedRole->id === $r->id ? 'selected' : '' }}>
-                                {{ __($r->display_name) }} ({{ $r->name }}) — {{ $r->status === 'active' ? __('Active') : __('Disabled') }}
+                                {{ __($r->display_name) }}
                             </option>
                         @endforeach
                     </select>
