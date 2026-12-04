@@ -512,12 +512,14 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::get('/{customer}/edit', 'edit')->whereNumber('customer')->name('edit');
                 Route::put('/{customer}', 'update')->whereNumber('customer')->name('update');
                 Route::post('/{customer}/renew', 'renewSubscription')->whereNumber('customer')->name('renew');
-                Route::post('/{customer}/update-pppoe', 'updatePppoe')->whereNumber('customer')->name('update-pppoe');
-                Route::post('/{customer}/update-package', 'updatePackage')->whereNumber('customer')->name('update-package');
                 Route::post('/{customer}/assign-collector', 'assignCollector')->whereNumber('customer')->name('assign-collector');
-                Route::post('/{customer}/transfer-reseller', 'transferReseller')->whereNumber('customer')->name('transfer-reseller');
-                Route::post('/{customer}/update-note', 'updateNote')->whereNumber('customer')->name('update-note');
             });
+        });
+        Route::controller(TenantCustomerController::class)->group(function () {
+            Route::post('/{customer}/update-pppoe', 'updatePppoe')->middleware('permission:customers.pppoe_edit')->whereNumber('customer')->name('update-pppoe');
+            Route::post('/{customer}/update-package', 'updatePackage')->middleware('permission:customers.package_edit')->whereNumber('customer')->name('update-package');
+            Route::post('/{customer}/transfer-reseller', 'transferReseller')->middleware('permission:customers.transfer_reseller')->whereNumber('customer')->name('transfer-reseller');
+            Route::post('/{customer}/update-note', 'updateNote')->middleware('permission:customers.note_edit')->whereNumber('customer')->name('update-note');
         });
         Route::middleware('permission:customers.mikrotik_sync,customers.edit')->group(function () {
             Route::controller(TenantCustomerController::class)->group(function () {
@@ -538,10 +540,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // Financial & Collection Actions on Customers
         Route::controller(TenantCustomerController::class)->group(function () {
             Route::get('/print', 'printReport')->middleware('permission:customers.access,customers.view,customers.export')->name('print');
-            Route::post('/{customer}/update-monthly-bill', 'updateMonthlyBill')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-monthly-bill');
-            Route::post('/{customer}/update-billing-cycle', 'updateBillingCycle')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-billing-cycle');
-            Route::post('/{customer}/update-balance', 'updateBalance')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-balance');
-            Route::post('/{customer}/update-due-balance', 'updateDueBalance')->middleware('permission:billing.invoices_access,billing.invoices')->whereNumber('customer')->name('update-due-balance');
+            Route::post('/{customer}/update-monthly-bill', 'updateMonthlyBill')->middleware('permission:customers.bill_edit')->whereNumber('customer')->name('update-monthly-bill');
+            Route::post('/{customer}/update-billing-cycle', 'updateBillingCycle')->middleware('permission:customers.cycle_edit')->whereNumber('customer')->name('update-billing-cycle');
+            Route::post('/{customer}/update-balance', 'updateBalance')->middleware('permission:customers.due_edit')->whereNumber('customer')->name('update-balance');
+            Route::post('/{customer}/update-due-balance', 'updateDueBalance')->middleware('permission:customers.due_edit')->whereNumber('customer')->name('update-due-balance');
         });
         Route::controller(TenantCustomerPaymentController::class)->group(function () {
             Route::get('/bulk-payments', 'bulkPaymentPage')->middleware('permission:billing.collect_access,billing.collect')->name('bulk-payments');

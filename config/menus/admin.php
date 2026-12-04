@@ -374,7 +374,7 @@ return [
                 'exclude_routes'     => ['tenant.customers.expired*', 'tenant.customers.due*', 'tenant.customers.online*', 'tenant.customers.disconnected*', 'tenant.customers.zones*', 'tenant.customers.bulk-payments*', 'tenant.customers.monthly-analytics*'],
                 'require_no_status'  => true,
                 'permission'         => 'customers.access',
-                'matrix_permissions' => ['customers.access', 'customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'customers.status_toggle', 'customers.mikrotik_sync', 'customers.import', 'customers.export', 'customers.portal'],
+                'matrix_permissions' => ['customers.access', 'customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'customers.status_toggle', 'customers.pppoe_edit', 'customers.package_edit', 'customers.bill_edit', 'customers.cycle_edit', 'customers.due_edit', 'customers.transfer_reseller', 'customers.note_edit', 'customers.mikrotik_sync', 'customers.import', 'customers.export', 'customers.portal'],
                 'keywords'           => 'all customers master database direct reseller subscribers list clients onboard create add',
             ],
             [

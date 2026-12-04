@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Tenant;
+use App\Models\TenantCustomer;
 use App\Models\TenantPermission;
 use App\Models\TenantReseller;
 use App\Models\TenantRole;
@@ -549,5 +550,83 @@ class RbacSecurityAndAccessControlTest extends TestCase
         $this->assertNotContains('My Subscription', $collectorMenus);
         $this->actingAs($collector)->getJson(route('tenant.billing.dashboard'))->assertForbidden();
         $this->actingAs($collector)->getJson(route('tenant.billing.invoices'))->assertForbidden();
+    }
+
+    public function test_customer_profile_header_actions_and_routes_enforce_granular_permissions(): void
+    {
+        app()->setLocale('en');
+        $tenant = $this->createTenant('cust-perms');
+        TenantPermission::syncCatalogForTenant($tenant->id);
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+
+        $admin = $this->createUser($tenant, 'isp_admin');
+        $collector = $this->createUser($tenant, 'isp_collector');
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'assigned_collector_id' => $collector->id,
+            'customer_id' => 'CUST802',
+            'name' => 'Header Perms Subscriber',
+            'username' => 'cust802',
+            'password' => 'secret123',
+            'phone' => '01700000802',
+            'monthly_bill' => 500,
+            'due_amount' => 500,
+            'status' => 'active',
+        ]);
+
+        // 1. RBAC assignments matrix includes all new granular customer action permissions
+        $managerRole = TenantRole::where('tenant_id', $tenant->id)->where('name', 'isp_manager')->firstOrFail();
+        $this->actingAs($admin)
+            ->get(route('tenant.settings.rbac.assignments', ['role_id' => $managerRole->id]))
+            ->assertOk()
+            ->assertSee('customers.pppoe_edit')
+            ->assertSee('customers.package_edit')
+            ->assertSee('customers.bill_edit')
+            ->assertSee('customers.cycle_edit')
+            ->assertSee('customers.due_edit')
+            ->assertSee('customers.transfer_reseller')
+            ->assertSee('customers.note_edit');
+
+        // 2. Collector (with billing.invoices + billing.collect + customers.view) cannot see or invoke bill/cycle/due/package/pppoe/transfer/note actions
+        $this->actingAs($collector)
+            ->get(route('tenant.customers.show', $customer->id))
+            ->assertOk()
+            ->assertSee('@click="openRxtxModal()"', false)
+            ->assertSee(route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']))
+            ->assertDontSee('@click="openModifyBillModal()"', false)
+            ->assertDontSee('@click="openBillingCycleModal()"', false)
+            ->assertDontSee('@click="openDueModal()"', false)
+            ->assertDontSee('@click="openPppoeModal()"', false)
+            ->assertDontSee('@click="openPackageModal()"', false)
+            ->assertDontSee('@click="openTransferModal()"', false)
+            ->assertDontSee('@click="openNoteModal()"', false);
+
+        $this->actingAs($collector)->postJson(route('tenant.customers.update-monthly-bill', $customer->id), ['monthly_bill' => 100])->assertForbidden();
+        $this->actingAs($collector)->postJson(route('tenant.customers.update-billing-cycle', $customer->id), ['expiry_date' => '2027-01-01'])->assertForbidden();
+        $this->actingAs($collector)->postJson(route('tenant.customers.update-due-balance', $customer->id), ['due_amount' => 0])->assertForbidden();
+        $this->actingAs($collector)->postJson(route('tenant.customers.update-pppoe', $customer->id), ['username' => 'hacked'])->assertForbidden();
+        $this->actingAs($collector)->postJson(route('tenant.customers.update-package', $customer->id), ['package_id' => 1])->assertForbidden();
+        $this->actingAs($collector)->postJson(route('tenant.customers.transfer-reseller', $customer->id), ['target_type' => 'isp'])->assertForbidden();
+        $this->actingAs($collector)->postJson(route('tenant.customers.update-note', $customer->id), ['remarks' => 'test'])->assertForbidden();
+
+        // 3. Custom role with ONLY customers.view + customers.bill_edit sees only Modify Monthly Bill (plus Live RX/TX), not Due/Cycle/Transfer
+        $this->createCustomRole($tenant, 'bill_editor_only', ['customers.access', 'customers.view', 'customers.bill_edit']);
+        $billEditor = $this->createUser($tenant, 'bill_editor_only');
+
+        $this->actingAs($billEditor)
+            ->get(route('tenant.customers.show', $customer->id))
+            ->assertOk()
+            ->assertSee('@click="openModifyBillModal()"', false)
+            ->assertSee('@click="openRxtxModal()"', false)
+            ->assertDontSee('@click="openDueModal()"', false)
+            ->assertDontSee('@click="openBillingCycleModal()"', false)
+            ->assertDontSee('@click="openTransferModal()"', false);
+
+        $this->actingAs($billEditor)
+            ->postJson(route('tenant.customers.update-monthly-bill', $customer->id), ['monthly_bill' => 650])
+            ->assertOk();
+        $this->assertSame(650.0, (float) $customer->fresh()->monthly_bill);
+        $this->actingAs($billEditor)->postJson(route('tenant.customers.update-due-balance', $customer->id), ['due_amount' => 0])->assertForbidden();
     }
 }

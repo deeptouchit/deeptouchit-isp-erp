@@ -127,11 +127,18 @@
     $isResellerUser = !empty($authUser?->reseller_id);
     $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
     $canToggleStatus = $authUser && ($authUser->hasPermission('customers.status_toggle') || $authUser->hasPermission('customers.edit'));
+    $canEditPppoe = $authUser && $authUser->hasPermission('customers.pppoe_edit');
+    $canEditPackage = $authUser && $authUser->hasPermission('customers.package_edit');
+    $canEditMonthlyBill = $authUser && $authUser->hasPermission('customers.bill_edit');
+    $canEditBillingCycle = $authUser && $authUser->hasPermission('customers.cycle_edit');
+    $canEditDueBalance = $authUser && $authUser->hasPermission('customers.due_edit');
+    $canEditNote = $authUser && $authUser->hasPermission('customers.note_edit');
+    $canViewTraffic = $authUser && ($authUser->hasPermission('customers.view') || $authUser->hasPermission('customers.online'));
     $canPortal = $authUser && $authUser->hasPermission('customers.portal');
     $canManageInvoices = $authUser && ($authUser->hasPermission('billing.invoices_access') || $authUser->hasPermission('billing.invoices'));
     $canCollectBilling = $authUser && ($authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
     $canApprovePayments = $authUser && $authUser->hasPermission('billing.payments_approve');
-    $canTransferReseller = $canEditCustomer && !$isResellerUser;
+    $canTransferReseller = $authUser && $authUser->hasPermission('customers.transfer_reseller') && !$isResellerUser;
     $currencySymbol = $currencySymbol ?? ($tenant->currency_symbol ?? '');
     $currentPackage = $customer->package ?: (
         $customer->package_id ? $allPackages->firstWhere('id', $customer->package_id) : (
@@ -207,7 +214,7 @@
         <div class="card-header-scroll">
             <div class="btn-group">
 
-                @if($canEditCustomer)
+                @if($canEditPppoe)
                 <!-- 1. Update PPPoE credentials -->
                 <button type="button" 
                         @click="openPppoeModal()" 
@@ -243,6 +250,7 @@
                 </form>
                 @endif
 
+                @if($canViewTraffic)
                 <!-- 3. RX/TX (Real-time Graphical Bandwidth) -->
                 <button type="button" 
                         @click="openRxtxModal()" 
@@ -250,8 +258,9 @@
                         data-title="{{ __('Live RX/TX Bandwidth') }}">
                     <i class="fas fa-chart-bar"></i>
                 </button>
+                @endif
 
-                @if($canEditCustomer)
+                @if($canEditPackage)
                 <!-- 4. Change Package -->
                 <button type="button" 
                         @click="openPackageModal()" 
@@ -261,7 +270,7 @@
                 </button>
                 @endif
 
-                @if($canManageInvoices)
+                @if($canEditMonthlyBill)
                 <!-- 5. Modify Monthly Bill -->
                 <button type="button" 
                         @click="openModifyBillModal()" 
@@ -269,7 +278,9 @@
                         data-title="{{ __('Modify Monthly Bill') }}">
                     <i class="fas fa-dollar-sign"></i>
                 </button>
+                @endif
 
+                @if($canEditBillingCycle)
                 <!-- 6. Change Billing Cycle -->
                 <button type="button" 
                         @click="openBillingCycleModal()" 
@@ -277,7 +288,9 @@
                         data-title="{{ __('Change Billing Cycle') }}">
                     <i class="fas fa-calendar-alt"></i>
                 </button>
+                @endif
 
+                @if($canEditDueBalance)
                 <!-- 8. Update Due Balance -->
                 <button type="button" 
                         @click="openDueModal()" 
@@ -306,7 +319,7 @@
                 </button>
                 @endif
 
-                @if($canEditCustomer)
+                @if($canEditNote)
                 <!-- 12. Note for Customer -->
                 <button type="button" 
                         @click="openNoteModal()" 
