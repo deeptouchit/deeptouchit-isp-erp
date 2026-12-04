@@ -161,8 +161,8 @@
     </div>
 
     @php
-        $isMoreOpen = (!empty($dateFrom) && !empty($dateTo)) || (!empty($period) && $period !== 'all') || (!empty($shiftFilter) && $shiftFilter !== 'all');
-        $activeMoreCount = (!empty($dateFrom) ? 1 : 0) + (!empty($period) && $period !== 'all' ? 1 : 0) + (!empty($shiftFilter) && $shiftFilter !== 'all' ? 1 : 0);
+        $activeMoreCount = (request()->filled('date_from') ? 1 : 0) + (request()->filled('date_to') ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
     <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 2.C - 2-Tier System) -->
@@ -170,6 +170,7 @@
         :action="route($handoverRoute)"
         :reset-url="route($handoverRoute)"
         form-id="cash-handover-filter-form"
+        :show-more-button="false"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"
         :search-value="request('search', '')">
@@ -181,6 +182,8 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -188,10 +191,6 @@
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
-        <x-slot:secondary>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (.saas-table Pure CSS System - AGENTS.md Rule 2.D) -->

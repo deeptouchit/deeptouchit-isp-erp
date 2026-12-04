@@ -32,10 +32,15 @@
         ['Due Amount', 'outstanding', 'fa-coins', true],
         ['Matching Customers', 'matches', 'fa-filter', false],
     ]])
-    <form method="GET" action="{{ route('tenant.customers.index') }}"
-          x-data="{ showMoreFilters: @js($filters['minimum_due'] !== null), searchQuery: @js($filters['search']) }"
-          class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5">
-        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+    <x-owner.filter-toolbar
+        :action="route('tenant.customers.index')"
+        :reset-url="route('tenant.customers.index')"
+        form-id="collector-due-filter-form"
+        :show-more-button="true"
+        :show-more-open="$filters['minimum_due'] !== null"
+        :active-more-count="$filters['minimum_due'] !== null ? 1 : 0"
+        :search-value="$filters['search']">
+        <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'" aria-hidden="true"></i>
                 <input type="search" name="search" value="{{ $filters['search'] }}" x-model="searchQuery"
@@ -60,27 +65,13 @@
                     <option value="{{ $size }}" @selected($size === $perPage)>{{ __(':count / page', ['count' => $size]) }}</option>
                 @endforeach
             </select>
-            <button type="button" @click="showMoreFilters = !showMoreFilters" :aria-expanded="showMoreFilters"
-                    class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold flex items-center justify-center gap-1.5">
-                <i class="fas fa-sliders-h text-[10px]" aria-hidden="true"></i>{{ __('More Filters') }}
-                @if($filters['minimum_due'] !== null)<span class="rounded-full bg-cyan-600 px-1.5 text-white">1</span>@endif
-                <i class="fas text-[9px]" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'" aria-hidden="true"></i>
-            </button>
-            <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                <button type="submit" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center gap-1.5">
-                    <i class="fas fa-filter text-[10px]" aria-hidden="true"></i>{{ __('Filter') }}
-                </button>
-                <a href="{{ route('tenant.customers.index') }}" class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
-                    <i class="fas fa-rotate-left text-[10px]" aria-hidden="true"></i>{{ __('Reset') }}
-                </a>
-            </div>
-        </div>
-        <div x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        </x-slot:primary>
+        <x-slot:secondary>
             <label for="collector-minimum-due" class="text-xs font-medium">{{ __('Minimum Due Amount') }}</label>
             <input id="collector-minimum-due" name="minimum_due" type="number" min="0" step="0.01" value="{{ $filters['minimum_due'] }}"
                    class="h-[34px] w-36 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-        </div>
-    </form>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     @include('tenant.collector.table', ['offset' => ($customers->firstItem() ?? 1) - 1])
     {{ $customers->links() }}
@@ -214,15 +205,16 @@
         ])->filter()->count();
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
-    <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs">
-        <form method="GET"
-              action="{{ route('tenant.collector.due-customers') }}"
-              id="dueFilterForm"
-              @submit.prevent="submitSearchNow()"
-              class="flex flex-col md:flex-row md:flex-wrap md:items-center gap-2">
-
-            {{-- Search Box (Always Visible) --}}
-            <div class="relative w-full md:flex-1 md:min-w-[200px] md:order-1">
+    <x-owner.filter-toolbar
+        :action="route('tenant.collector.due-customers')"
+        :reset-url="route('tenant.collector.due-customers')"
+        form-id="dueFilterForm"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="$search ?? ''">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-spinner fa-spin absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-cyan-600 pointer-events-none"
                    x-show="isSearching" x-cloak></i>
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
@@ -241,140 +233,88 @@
                 <button type="button"
                         x-show="searchQuery && searchQuery.length > 0"
                         x-cloak
-                        @click="clearLiveSearch()"
+                        @click="searchQuery = ''; clearLiveSearch()"
                         class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs transition cursor-pointer"
                         title="{{ __('Clear Search') }}">
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <select name="zone_id"
+                    aria-label="{{ __('Zone') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-40 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                <option value="all">{{ __('All Zones') }}</option>
+                @foreach($zones as $z)
+                    <option value="{{ $z->id }}" {{ (string)$zoneFilter === (string)$z->id ? 'selected' : '' }}>
+                        {{ $z->name }}
+                    </option>
+                @endforeach
+            </select>
+            <select name="due_status"
+                    aria-label="{{ __('Due Status') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-36 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                <option value="all_due" {{ $dueStatusFilter === 'all_due' ? 'selected' : '' }}>{{ __('All Dues & Expired') }}</option>
+                <option value="due_only" {{ $dueStatusFilter === 'due_only' ? 'selected' : '' }}>{{ __('Active (Due)') }}</option>
+                <option value="expired_only" {{ $dueStatusFilter === 'expired_only' ? 'selected' : '' }}>{{ __('Expired Lines') }}</option>
+                <option value="high_due" {{ $dueStatusFilter === 'high_due' ? 'selected' : '' }}>{{ __('High Due (1000+)') }}</option>
+            </select>
+            <select name="per_page"
+                    aria-label="{{ __('Per Page') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-28 flex-shrink-0 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                <option value="15" {{ request('per_page', $perPage) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', $perPage) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="30" {{ request('per_page', $perPage) == 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', $perPage) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', $perPage) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="250" {{ request('per_page', $perPage) == 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
+                <option value="all" {{ request('per_page', $perPage) === 'all' ? 'selected' : '' }}>{{ __('All') }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="package_id"
+                    aria-label="{{ __('Package') }}"
+                    onchange="this.form.submit()"
+                    class="w-full sm:w-48 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                <option value="all">{{ __('All Packages') }}</option>
+                @foreach($packages as $p)
+                    <option value="{{ $p->id }}" {{ (string)$packageFilter === (string)$p->id ? 'selected' : '' }}>
+                        {{ $p->name }} (@currency($p->price))
+                    </option>
+                @endforeach
+            </select>
 
-            {{-- Primary Filters (Desktop Tier 1; on Mobile hidden until More Filters opens above buttons) --}}
-            <div class="md:contents md:order-2"
-                 :class="showMoreFilters ? 'grid grid-cols-1 sm:grid-cols-3 gap-2 w-full' : 'hidden md:contents'">
-                <div class="w-full md:w-40 flex-shrink-0">
-                    <select name="zone_id"
-                            aria-label="{{ __('Zone') }}"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                        <option value="all">{{ __('All Zones') }}</option>
-                        @foreach($zones as $z)
-                            <option value="{{ $z->id }}" {{ (string)$zoneFilter === (string)$z->id ? 'selected' : '' }}>
-                                {{ $z->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+            @if(isset($resellers) && count($resellers) > 0)
+                <select name="reseller_id"
+                        aria-label="{{ __('Partner / Reseller') }}"
+                        onchange="this.form.submit()"
+                        class="w-full sm:w-48 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                    <option value="all">{{ __('All Partners') }}</option>
+                    <option value="direct" {{ ($resellerFilter ?? '') === 'direct' ? 'selected' : '' }}>{{ __('Direct (No Partner)') }}</option>
+                    @foreach($resellers as $reseller)
+                        <option value="{{ $reseller->id }}" {{ (string)($resellerFilter ?? '') === (string)$reseller->id ? 'selected' : '' }}>
+                            {{ $reseller->name }} ({{ $reseller->code ?: 'Reseller' }})
+                        </option>
+                    @endforeach
+                </select>
+            @endif
 
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="due_status"
-                            aria-label="{{ __('Due Status') }}"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                        <option value="all_due" {{ $dueStatusFilter === 'all_due' ? 'selected' : '' }}>{{ __('All Dues & Expired') }}</option>
-                        <option value="due_only" {{ $dueStatusFilter === 'due_only' ? 'selected' : '' }}>{{ __('Active (Due)') }}</option>
-                        <option value="expired_only" {{ $dueStatusFilter === 'expired_only' ? 'selected' : '' }}>{{ __('Expired Lines') }}</option>
-                        <option value="high_due" {{ $dueStatusFilter === 'high_due' ? 'selected' : '' }}>{{ __('High Due (1000+)') }}</option>
-                    </select>
-                </div>
-
-                <div class="w-full md:w-28 flex-shrink-0">
-                    <select name="per_page"
-                            aria-label="{{ __('Per Page') }}"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                        <option value="15" {{ request('per_page', $perPage) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                        <option value="20" {{ request('per_page', $perPage) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                        <option value="30" {{ request('per_page', $perPage) == 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
-                        <option value="50" {{ request('per_page', $perPage) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                        <option value="100" {{ request('per_page', $perPage) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
-                        <option value="250" {{ request('per_page', $perPage) == 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
-                        <option value="all" {{ request('per_page', $perPage) === 'all' ? 'selected' : '' }}>{{ __('All') }}</option>
-                    </select>
-                </div>
-            </div>
-
-            {{-- Secondary Filters Drawer (Above buttons on Mobile, Tier 2 on Desktop) --}}
-            <div id="dueMoreFiltersDrawer"
-                 x-show="showMoreFilters"
-                 x-cloak
-                 class="w-full pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 md:flex md:flex-wrap items-center gap-2 order-3 md:order-4">
-                <div class="w-full md:w-48 flex-shrink-0">
-                    <select name="package_id"
-                            aria-label="{{ __('Package') }}"
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                        <option value="all">{{ __('All Packages') }}</option>
-                        @foreach($packages as $p)
-                            <option value="{{ $p->id }}" {{ (string)$packageFilter === (string)$p->id ? 'selected' : '' }}>
-                                {{ $p->name }} (@currency($p->price))
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                @if(isset($resellers) && count($resellers) > 0)
-                    <div class="w-full md:w-48 flex-shrink-0">
-                        <select name="reseller_id"
-                                aria-label="{{ __('Partner / Reseller') }}"
-                                onchange="this.form.submit()"
-                                class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                            <option value="all">{{ __('All Partners') }}</option>
-                            <option value="direct" {{ ($resellerFilter ?? '') === 'direct' ? 'selected' : '' }}>{{ __('Direct (No Partner)') }}</option>
-                            @foreach($resellers as $reseller)
-                                <option value="{{ $reseller->id }}" {{ (string)($resellerFilter ?? '') === (string)$reseller->id ? 'selected' : '' }}>
-                                    {{ $reseller->name }} ({{ $reseller->code ?: 'Reseller' }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
-
-                @if(!$isCollector && count($collectors) > 0)
-                    <div class="w-full md:w-52 flex-shrink-0">
-                        <select name="collector_id"
-                                aria-label="{{ __('Field Collector') }}"
-                                onchange="this.form.submit()"
-                                class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                            <option value="all">{{ __('All Collectors') }}</option>
-                            @foreach($collectors as $c)
-                                <option value="{{ $c->id }}" {{ (string)($collectorFilter ?? '') === (string)$c->id ? 'selected' : '' }}>
-                                    {{ $c->name }} ({{ $c->phone ?: 'Staff' }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
-            </div>
-
-            {{-- Action Row: [More Filters] [Filter] [Reset] (Always 1 line on Mobile) --}}
-            <div class="grid grid-cols-3 md:flex md:items-center gap-1.5 order-4 md:order-3 md:ml-auto flex-shrink-0">
-                <button type="button"
-                        @click="showMoreFilters = !showMoreFilters"
-                        :aria-expanded="showMoreFilters.toString()"
-                        aria-controls="dueMoreFiltersDrawer"
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-1 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'"
-                        class="h-[34px] px-2.5 rounded-lg border text-xs font-medium transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                    <i class="fas fa-sliders-h text-[10px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">{{ $activeMoreCount }}</span>
-                    @endif
-                </button>
-
-                <button type="submit"
-                        class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-3 rounded-lg shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                    <i class="fas fa-filter text-[10px]"></i>
-                    <span>{{ __('Filter') }}</span>
-                </button>
-
-                <a href="{{ route('tenant.collector.due-customers') }}"
-                   class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-2.5 rounded-lg border border-slate-200/80 transition inline-flex items-center justify-center gap-1 whitespace-nowrap">
-                    <i class="fas fa-rotate-left text-[10px]"></i>
-                    <span>{{ __('Reset') }}</span>
-                </a>
-            </div>
-        </form>
-    </div>
+            @if(!$isCollector && count($collectors) > 0)
+                <select name="collector_id"
+                        aria-label="{{ __('Field Collector') }}"
+                        onchange="this.form.submit()"
+                        class="w-full sm:w-52 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                    <option value="all">{{ __('All Collectors') }}</option>
+                    @foreach($collectors as $c)
+                        <option value="{{ $c->id }}" {{ (string)($collectorFilter ?? '') === (string)$c->id ? 'selected' : '' }}>
+                            {{ $c->name }} ({{ $c->phone ?: 'Staff' }})
+                        </option>
+                    @endforeach
+                </select>
+            @endif
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. STANDARD COMPACT TABLE (All 12 Original Columns, rounded-md, m-[3px]) --}}
     <div id="dueCustomersTableCard" class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">

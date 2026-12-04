@@ -141,182 +141,130 @@
     @php
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5" 
-         x-data="{ showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, searchQuery: '{{ addslashes($search ?? '') }}' }">
-        <form method="GET" action="{{ url()->current() }}" id="handoverFilterForm">
-            <!-- Tier 1: Primary Single Row -->
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                
-                <!-- Intelligent Live Search Box -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors" 
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                    <input type="text" 
-                           name="search" 
-                           x-model="searchQuery" 
-                           placeholder="{{ __('Search voucher #, notes, or collector name...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" 
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
-                            title="{{ __('Clear Search') }}">
-                        <i class="fas fa-times-circle text-xs"></i>
-                    </button>
-                </div>
-
-                <!-- Collector Staff Filter -->
-                <div class="w-full md:w-48 flex-shrink-0">
-                    <select name="collector_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        @if($isAdmin)
-                            <option value="all" {{ ($collectorFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Collector Staff') }}</option>
-                            @foreach($allCollectors ?? [] as $c)
-                                <option value="{{ $c->id }}" {{ (string) ($collectorFilter ?? '') === (string) $c->id ? 'selected' : '' }}>
-                                    {{ $c->name }} ({{ $c->isCollector() ? __('Collector') : ($c->isIspAdmin() || $c->isOwner() ? __('Admin') : __(ucfirst($c->role ?? 'Staff'))) }})
-                                </option>
-                            @endforeach
-                        @else
-                            <option value="{{ $authUser->id }}" selected>{{ $authUser->name }} ({{ __('My Collections') }})</option>
-                        @endif
-                    </select>
-                </div>
-
-                <!-- Status Filter -->
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="status" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all" {{ ($statusFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Status') }}</option>
-                        <option value="pending" {{ ($statusFilter ?? '') === 'pending' ? 'selected' : '' }}>{{ __('Pending Verification') }}</option>
-                        <option value="approved" {{ ($statusFilter ?? '') === 'approved' ? 'selected' : '' }}>{{ __('Approved in Vault') }}</option>
-                        <option value="rejected" {{ ($statusFilter ?? '') === 'rejected' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
-                    </select>
-                </div>
-
-                <!-- Per Page Selector -->
-                <div class="w-full md:w-24 flex-shrink-0">
-                    <select name="per_page" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="10" {{ $perPage == 10 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 10]) }}</option>
-                        <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
-                        <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
-                        <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
-                    </select>
-                </div>
-
-                <!-- More Filters Toggle Button -->
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-1 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer shadow-2xs"
-                        title="{{ __('Toggle Period, Shift & Specific Date Filters') }}">
-                    <i class="fas fa-sliders-h text-[10px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">
-                            {{ $activeMoreCount }}
-                        </span>
-                    @endif
-                    <i class="fas text-[9px] transition-transform duration-200" 
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+    <x-owner.filter-toolbar
+        :action="url()->current()"
+        :reset-url="url()->current()"
+        form-id="handoverFilterForm"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="$search ?? ''">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none"
+                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search"
+                       name="search"
+                       x-model="searchQuery"
+                       autocomplete="off"
+                       aria-label="{{ __('Search') }}"
+                       placeholder="{{ __('Search voucher #, notes, or collector name...') }}"
+                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button"
+                        x-show="searchQuery && searchQuery.length > 0"
+                        x-cloak
+                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
+                        title="{{ __('Clear Search') }}">
+                    <i class="fas fa-times-circle text-xs"></i>
                 </button>
-
-                <!-- Strict Filter & Reset Button Sequence (AGENTS.md Rule 2.C - Far Right Aligned on md+) -->
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ url()->current() }}" 
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
 
-            <!-- Tier 2: Secondary Filters Drawer -->
-            <div x-show="showMoreFilters" 
-                 x-cloak 
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0 -translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <!-- Quick Period Preset -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <select name="period" 
-                            id="collectorPeriodSelect"
-                            onchange="handleCollectorPeriodChange(this.value)"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all" {{ ($period ?? '') === 'all' || empty($period) ? 'selected' : '' }}>{{ __('All Time Range') }}</option>
-                        <option value="today" {{ ($period ?? '') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
-                        <option value="yesterday" {{ ($period ?? '') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
-                        <option value="this_week" {{ ($period ?? '') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
-                        <option value="this_month" {{ ($period ?? '') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
-                        <option value="last_month" {{ ($period ?? '') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
-                        <option value="custom" {{ ($period ?? '') === 'custom' ? 'selected' : '' }}>{{ __('Custom Date Range') }}</option>
-                    </select>
-                </div>
+            <select name="collector_id"
+                    aria-label="{{ __('Collector Staff') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-48 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                @if($isAdmin)
+                    <option value="all" {{ ($collectorFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Collector Staff') }}</option>
+                    @foreach($allCollectors ?? [] as $c)
+                        <option value="{{ $c->id }}" {{ (string) ($collectorFilter ?? '') === (string) $c->id ? 'selected' : '' }}>
+                            {{ $c->name }} ({{ $c->isCollector() ? __('Collector') : ($c->isIspAdmin() || $c->isOwner() ? __('Admin') : __(ucfirst($c->role ?? 'Staff'))) }})
+                        </option>
+                    @endforeach
+                @else
+                    <option value="{{ $authUser->id }}" selected>{{ $authUser->name }} ({{ __('My Collections') }})</option>
+                @endif
+            </select>
 
-                <!-- Date From -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <input type="date" 
-                           name="date_from" 
-                           id="collectorDateFromInput"
-                           value="{{ $dateFrom }}" 
-                           onchange="this.form.submit()"
-                           title="{{ __('Date From') }}"
-                           class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500">
-                </div>
+            <select name="status"
+                    aria-label="{{ __('Status') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-36 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                <option value="all" {{ ($statusFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Status') }}</option>
+                <option value="pending" {{ ($statusFilter ?? '') === 'pending' ? 'selected' : '' }}>{{ __('Pending Verification') }}</option>
+                <option value="approved" {{ ($statusFilter ?? '') === 'approved' ? 'selected' : '' }}>{{ __('Approved in Vault') }}</option>
+                <option value="rejected" {{ ($statusFilter ?? '') === 'rejected' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
+            </select>
 
-                <!-- Date To -->
-                <div class="w-full sm:w-40 flex-shrink-0">
-                    <input type="date" 
-                           name="date_to" 
-                           id="collectorDateToInput"
-                           value="{{ $dateTo }}" 
-                           onchange="this.form.submit()"
-                           title="{{ __('Date To') }}"
-                           class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500">
-                </div>
+            <select name="per_page"
+                    aria-label="{{ __('Items per page') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-24 flex-shrink-0 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                <option value="10" {{ $perPage == 10 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 10]) }}</option>
+                <option value="20" {{ $perPage == 20 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 20]) }}</option>
+                <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 50]) }}</option>
+                <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>{{ __(':count / page', ['count' => 100]) }}</option>
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="period"
+                    id="collectorPeriodSelect"
+                    aria-label="{{ __('Period') }}"
+                    onchange="handleCollectorPeriodChange(this.value)"
+                    class="w-full sm:w-40 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                <option value="all" {{ ($period ?? '') === 'all' || empty($period) ? 'selected' : '' }}>{{ __('All Time Range') }}</option>
+                <option value="today" {{ ($period ?? '') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
+                <option value="yesterday" {{ ($period ?? '') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
+                <option value="this_week" {{ ($period ?? '') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
+                <option value="this_month" {{ ($period ?? '') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
+                <option value="last_month" {{ ($period ?? '') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
+                <option value="custom" {{ ($period ?? '') === 'custom' ? 'selected' : '' }}>{{ __('Custom Date Range') }}</option>
+            </select>
 
-                <!-- Partner / Reseller Filter -->
-                <div class="w-full sm:w-44 flex-shrink-0">
-                    <select name="partner_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all" {{ ($partnerFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Partners / HQ') }}</option>
-                        <option value="hq" {{ ($partnerFilter ?? '') === 'hq' ? 'selected' : '' }}>{{ __('ISP Core (HQ)') }}</option>
-                        @foreach($allResellers ?? [] as $reseller)
-                            <option value="{{ $reseller->id }}" {{ (string)($partnerFilter ?? '') === (string)$reseller->id ? 'selected' : '' }}>
-                                {{ $reseller->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+            <input type="date"
+                   name="date_from"
+                   id="collectorDateFromInput"
+                   aria-label="{{ __('Date From') }}"
+                   value="{{ $dateFrom }}"
+                   onchange="this.form.submit()"
+                   title="{{ __('Date From') }}"
+                   class="w-full sm:w-40 flex-shrink-0 h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500">
 
-                <!-- Shift Filter -->
-                <div class="w-full sm:w-44 flex-shrink-0">
-                    <select name="shift" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="all" {{ ($shiftFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Shifts') }}</option>
-                        <option value="daily" {{ ($shiftFilter ?? '') === 'daily' ? 'selected' : '' }}>{{ __('Daily Closing') }}</option>
-                        <option value="morning" {{ ($shiftFilter ?? '') === 'morning' ? 'selected' : '' }}>{{ __('Morning Shift') }}</option>
-                        <option value="evening" {{ ($shiftFilter ?? '') === 'evening' ? 'selected' : '' }}>{{ __('Evening Shift') }}</option>
-                        <option value="night" {{ ($shiftFilter ?? '') === 'night' ? 'selected' : '' }}>{{ __('Night Shift') }}</option>
-                        <option value="full_day" {{ ($shiftFilter ?? '') === 'full_day' ? 'selected' : '' }}>{{ __('Full Day Closing') }}</option>
-                    </select>
-                </div>
-            </div>
-        </form>
-    </div>
+            <input type="date"
+                   name="date_to"
+                   id="collectorDateToInput"
+                   aria-label="{{ __('Date To') }}"
+                   value="{{ $dateTo }}"
+                   onchange="this.form.submit()"
+                   title="{{ __('Date To') }}"
+                   class="w-full sm:w-40 flex-shrink-0 h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500">
+
+            <select name="partner_id"
+                    aria-label="{{ __('Partner / Reseller') }}"
+                    onchange="this.form.submit()"
+                    class="w-full sm:w-44 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                <option value="all" {{ ($partnerFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Partners / HQ') }}</option>
+                <option value="hq" {{ ($partnerFilter ?? '') === 'hq' ? 'selected' : '' }}>{{ __('ISP Core (HQ)') }}</option>
+                @foreach($allResellers ?? [] as $reseller)
+                    <option value="{{ $reseller->id }}" {{ (string)($partnerFilter ?? '') === (string)$reseller->id ? 'selected' : '' }}>
+                        {{ $reseller->name }}
+                    </option>
+                @endforeach
+            </select>
+
+            <select name="shift"
+                    aria-label="{{ __('Shift') }}"
+                    onchange="this.form.submit()"
+                    class="w-full sm:w-44 flex-shrink-0 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
+                <option value="all" {{ ($shiftFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Shifts') }}</option>
+                <option value="daily" {{ ($shiftFilter ?? '') === 'daily' ? 'selected' : '' }}>{{ __('Daily Closing') }}</option>
+                <option value="morning" {{ ($shiftFilter ?? '') === 'morning' ? 'selected' : '' }}>{{ __('Morning Shift') }}</option>
+                <option value="evening" {{ ($shiftFilter ?? '') === 'evening' ? 'selected' : '' }}>{{ __('Evening Shift') }}</option>
+                <option value="night" {{ ($shiftFilter ?? '') === 'night' ? 'selected' : '' }}>{{ __('Night Shift') }}</option>
+                <option value="full_day" {{ ($shiftFilter ?? '') === 'full_day' ? 'selected' : '' }}>{{ __('Full Day Closing') }}</option>
+            </select>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (.saas-table Pure CSS System - AGENTS.md Rule 2.D) -->
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
