@@ -56,25 +56,82 @@ class TenantReseller extends Model
         return $this->belongsTo(Tenant::class);
     }
 
+    public const FIVE_PERCENT_VAT_THRESHOLD = 500.0;
+    public const FIVE_PERCENT_VAT_RATE = 5.0;
+
+    /**
+     * Determine whether a customer's plan includes 5% VAT (monthly rate > 500).
+     */
+    public static function excludesFivePercentVat(?TenantCustomer $customer): bool
+    {
+        if (!$customer) {
+            return false;
+        }
+
+        $monthlyRate = (float) ($customer->monthly_bill ?? 0);
+        if ($monthlyRate <= 0 && $customer->relationLoaded('package')) {
+            $monthlyRate = (float) ($customer->package?->price ?? 0);
+        } elseif ($monthlyRate <= 0 && $customer->package_id) {
+            $monthlyRate = (float) ($customer->package()->value('price') ?? 0);
+        }
+
+        return $monthlyRate > self::FIVE_PERCENT_VAT_THRESHOLD;
+    }
+
+    /**
+     * Calculate commissionable base, 5% VAT portion, commission, and net reseller cost.
+     *
+     * @return array{
+     *   commissionable_amount: float,
+     *   vat_amount: float,
+     *   commission_amount: float,
+     *   reseller_cost: float,
+     *   commission_rate: float,
+     *   vat_excluded: bool
+     * }
+     */
+    public function calculateCommissionBreakdown(float $retailPrice, bool $excludeFivePercentVat = false): array
+    {
+        $retailPrice = max(0, round($retailPrice, 2));
+        $rate = max(0, (float) ($this->commission_rate ?? 0));
+
+        if ($excludeFivePercentVat && $retailPrice > 0) {
+            $commissionableAmount = round($retailPrice / (1 + (self::FIVE_PERCENT_VAT_RATE / 100)), 2);
+            $vatAmount = max(0, round($retailPrice - $commissionableAmount, 2));
+        } else {
+            $commissionableAmount = $retailPrice;
+            $vatAmount = 0.0;
+        }
+
+        $commissionAmount = round(($commissionableAmount * $rate) / 100, 2);
+        $resellerCost = max(0, round($retailPrice - $commissionAmount, 2));
+
+        return [
+            'commissionable_amount' => $commissionableAmount,
+            'vat_amount' => $vatAmount,
+            'commission_amount' => $commissionAmount,
+            'reseller_cost' => $resellerCost,
+            'commission_rate' => $rate,
+            'vat_excluded' => $excludeFivePercentVat,
+        ];
+    }
+
     /**
      * Calculate Reseller Cost after Commission Discount
      * E.g. retailPrice ৳1000 with commission_rate 30% => ৳700
      */
-    public function calculateResellerCost(float $retailPrice): float
+    public function calculateResellerCost(float $retailPrice, bool $excludeFivePercentVat = false): float
     {
-        $rate = (float) ($this->commission_rate ?? 0);
-        $discount = ($retailPrice * $rate) / 100;
-        return max(0, $retailPrice - $discount);
+        return $this->calculateCommissionBreakdown($retailPrice, $excludeFivePercentVat)['reseller_cost'];
     }
 
     /**
      * Calculate Reseller Commission Amount
      * E.g. retailPrice ৳1000 with commission_rate 30% => ৳300
      */
-    public function calculateCommissionAmount(float $retailPrice): float
+    public function calculateCommissionAmount(float $retailPrice, bool $excludeFivePercentVat = false): float
     {
-        $rate = (float) ($this->commission_rate ?? 0);
-        return ($retailPrice * $rate) / 100;
+        return $this->calculateCommissionBreakdown($retailPrice, $excludeFivePercentVat)['commission_amount'];
     }
 
     /**

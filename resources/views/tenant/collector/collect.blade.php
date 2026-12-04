@@ -424,6 +424,32 @@
                 </div>
 
                 <div class="p-3 sm:p-4 space-y-3.5">
+                    @if(!empty($resellerSummary))
+                        <div class="rounded-lg border {{ $resellerSummary['actor_is_reseller'] && $resellerSummary['available_balance'] < $resellerSummary['sample_reseller_cost'] ? 'border-rose-200 bg-rose-50/70' : 'border-violet-200 bg-violet-50/60' }} px-3 py-2.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="font-semibold text-slate-800">
+                                    {{ __('Reseller') }}: <span class="text-violet-700">{{ $resellerSummary['name'] }}</span>
+                                    <span class="text-slate-500 font-normal">({{ number_format($resellerSummary['commission_rate'], 0) }}%{{ $resellerSummary['vat_excluded'] ? ' · ' . __('Excl. 5% VAT') : '' }})</span>
+                                </div>
+                                <div class="font-mono font-bold {{ $resellerSummary['actor_is_reseller'] && $resellerSummary['available_balance'] < $resellerSummary['sample_reseller_cost'] ? 'text-rose-700' : 'text-slate-800' }}">
+                                    {{ __('Wallet') }}: @currency($resellerSummary['available_balance'])
+                                </div>
+                            </div>
+                            <div class="mt-1 text-[11px] text-slate-600">
+                                @if($resellerSummary['actor_is_reseller'])
+                                    {{ __('Estimated Wallet Debit') }}: <span class="font-mono font-semibold text-slate-800">@currency($resellerSummary['sample_reseller_cost'])</span>
+                                    @if($resellerSummary['available_balance'] < $resellerSummary['sample_reseller_cost'])
+                                        <span class="ml-1.5 font-semibold text-rose-700">— {{ __('Insufficient wallet balance. Recharge required.') }}</span>
+                                    @endif
+                                @else
+                                    {{ __('Direct ISP Collection') }}: {{ __('Reseller wallet will be credited') }}
+                                    <span class="font-mono font-semibold text-emerald-700">@currency($resellerSummary['sample_commission'])</span>
+                                    {{ __('commission') }}.
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+
                     {{-- Quick Amount Presets --}}
                     <div>
                         <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">

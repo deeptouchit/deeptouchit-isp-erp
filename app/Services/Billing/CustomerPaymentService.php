@@ -8,6 +8,8 @@ use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantGatewayTransaction;
+use App\Models\TenantReseller;
+use App\Models\TenantResellerWalletTransaction;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
 use App\Services\Network\MikrotikApiService;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CustomerPaymentService
 {
@@ -227,6 +230,7 @@ class CustomerPaymentService
             $payment = TenantCustomerPayment::create($paymentData);
 
             $this->recordAllocation($tenant->id, $payment->id, $invoice->id, $amount, $discount);
+            $this->settleResellerWallet($tenant, $actor, $customer, $payment, $amount, $method, $receiptNo);
             $this->recordGatewayTransaction($tenant, $customer, $payment, $method, 'CUSTOMER_BILL', $request);
 
             TenantActivityLog::create([
@@ -512,6 +516,7 @@ class CustomerPaymentService
                 }
             }
 
+            $this->settleResellerWallet($tenant, $actor, $customer, $payment, $amount, $method, $receiptNo);
             $this->recordGatewayTransaction($tenant, $customer, $payment, $method, $mode === 'advance' ? 'CUSTOMER_RECHARGE' : 'CUSTOMER_BILL', $request);
 
             return [
@@ -667,6 +672,108 @@ class CustomerPaymentService
             $customer->wallet_balance = round((float) ($customer->wallet_balance ?? 0) + $overpayment, 2);
         } elseif (Schema::hasColumn('tenant_customers', 'balance')) {
             $customer->balance = round((float) ($customer->balance ?? 0) + $overpayment, 2);
+        }
+    }
+
+    /**
+     * Apply reseller wallet rules for reseller-owned subscribers:
+     * - Reseller / reseller collector: verify available balance and DEBIT net cost (excluding 5% VAT when monthly rate > 500).
+     * - ISP admin / staff collecting directly: CREDIT VAT-excluded commission to reseller wallet with audit record.
+     */
+    private function settleResellerWallet(
+        Tenant $tenant,
+        User $actor,
+        TenantCustomer $customer,
+        TenantCustomerPayment $payment,
+        float $amount,
+        string $method,
+        string $receiptNo,
+    ): void {
+        if (empty($customer->reseller_id)) {
+            return;
+        }
+
+        $reseller = TenantReseller::where('tenant_id', $tenant->id)
+            ->lockForUpdate()
+            ->find($customer->reseller_id);
+
+        if (! $reseller) {
+            return;
+        }
+
+        $excludeVat = TenantReseller::excludesFivePercentVat($customer);
+        $breakdown = $reseller->calculateCommissionBreakdown($amount, $excludeVat);
+        $currency = $tenant->currency_symbol ?: '৳';
+        $vatSuffix = $breakdown['vat_excluded']
+            ? " (5% VAT excluded: {$currency}" . number_format($breakdown['vat_amount'], 2) . ", Commissionable: {$currency}" . number_format($breakdown['commissionable_amount'], 2) . ')'
+            : '';
+
+        if (! empty($actor->reseller_id)) {
+            if ((int) $actor->reseller_id !== (int) $reseller->id) {
+                throw ValidationException::withMessages([
+                    'amount' => __('Unauthorized reseller wallet operation.'),
+                ]);
+            }
+
+            $resellerCost = $breakdown['reseller_cost'];
+            $available = (float) $reseller->total_available_balance;
+            if ($available < $resellerCost) {
+                throw ValidationException::withMessages([
+                    'amount' => __('Partner Wallet balance insufficient. Required: :currency:required, Available: :currency:available. Please recharge wallet first.', [
+                        'currency' => $currency,
+                        'required' => number_format($resellerCost, 2),
+                        'available' => number_format($available, 2),
+                    ]),
+                ]);
+            }
+
+            if ($resellerCost > 0) {
+                $balanceBefore = (float) $reseller->wallet_balance;
+                $reseller->decrement('wallet_balance', $resellerCost);
+                $reseller->refresh();
+
+                TenantResellerWalletTransaction::create([
+                    'tenant_id' => $tenant->id,
+                    'reseller_id' => $reseller->id,
+                    'trx_id' => 'TRX-' . strtoupper(Str::random(12)),
+                    'type' => 'DEBIT',
+                    'amount' => $resellerCost,
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $reseller->wallet_balance,
+                    'payment_method' => strtoupper($method),
+                    'reference_no' => $receiptNo,
+                    'reference_id' => $payment->id,
+                    'reference_type' => TenantCustomerPayment::class,
+                    'description' => "Bill collection for '{$customer->username}' ({$customer->name}). Collected: {$currency}" . number_format($amount, 2) . ", Net Cost: {$currency}" . number_format($resellerCost, 2) . " (Commission {$breakdown['commission_rate']}%{$vatSuffix}).",
+                    'created_by' => $actor->id,
+                ]);
+            }
+
+            return;
+        }
+
+        // ISP admin/staff collected directly from a reseller's subscriber: credit reseller commission without debiting wallet.
+        $commission = $breakdown['commission_amount'];
+        if ($commission > 0) {
+            $balanceBefore = (float) $reseller->wallet_balance;
+            $reseller->increment('wallet_balance', $commission);
+            $reseller->refresh();
+
+            TenantResellerWalletTransaction::create([
+                'tenant_id' => $tenant->id,
+                'reseller_id' => $reseller->id,
+                'trx_id' => 'TRX-' . strtoupper(Str::random(12)),
+                'type' => 'CREDIT',
+                'amount' => $commission,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $reseller->wallet_balance,
+                'payment_method' => strtoupper($method),
+                'reference_no' => $receiptNo,
+                'reference_id' => $payment->id,
+                'reference_type' => TenantCustomerPayment::class,
+                'description' => "Direct ISP collection commission for '{$customer->username}' ({$customer->name}) collected by {$actor->name}. Bill: {$currency}" . number_format($amount, 2) . ", Commission ({$breakdown['commission_rate']}%): {$currency}" . number_format($commission, 2) . "{$vatSuffix}.",
+                'created_by' => $actor->id,
+            ]);
         }
     }
 

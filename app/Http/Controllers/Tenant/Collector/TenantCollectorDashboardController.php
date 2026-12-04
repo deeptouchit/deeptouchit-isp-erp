@@ -1253,6 +1253,29 @@ class TenantCollectorDashboardController extends Controller
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
         $returnInfo = $this->resolveCollectReturnInfo($request, $customer->id);
 
+        $resellerSummary = null;
+        if (!empty($customer->reseller_id)) {
+            $reseller = \App\Models\TenantReseller::where('tenant_id', $tenant->id)->find($customer->reseller_id);
+            if ($reseller) {
+                $excludeVat = \App\Models\TenantReseller::excludesFivePercentVat($customer);
+                $sampleAmount = (float) ($targetInvoice?->due_amount ?: ($customer->due_amount > 0 ? $customer->due_amount : ($customer->monthly_bill ?: ($customer->package?->price ?? 0))));
+                $breakdown = $reseller->calculateCommissionBreakdown($sampleAmount, $excludeVat);
+                $resellerSummary = [
+                    'name' => $reseller->company_name ?: $reseller->name,
+                    'commission_rate' => (float) ($reseller->commission_rate ?? 0),
+                    'wallet_balance' => (float) $reseller->wallet_balance,
+                    'credit_limit' => (float) $reseller->credit_limit,
+                    'available_balance' => (float) $reseller->total_available_balance,
+                    'vat_excluded' => $excludeVat,
+                    'actor_is_reseller' => $isResellerUser,
+                    'sample_amount' => $sampleAmount,
+                    'sample_commission' => $breakdown['commission_amount'],
+                    'sample_reseller_cost' => $breakdown['reseller_cost'],
+                    'sample_vat' => $breakdown['vat_amount'],
+                ];
+            }
+        }
+
         return view('tenant.collector.collect', compact(
             'tenant',
             'authUser',
@@ -1262,7 +1285,8 @@ class TenantCollectorDashboardController extends Controller
             'targetInvoice',
             'isOnline',
             'currencySymbol',
-            'returnInfo'
+            'returnInfo',
+            'resellerSummary'
         ));
     }
 
@@ -1455,7 +1479,8 @@ class TenantCollectorDashboardController extends Controller
                 throw ValidationException::withMessages(['amount' => __('The amount exceeds the outstanding balance.')]);
             }
 
-            $cost = round($reseller->calculateResellerCost($amount), 2);
+            $excludeVat = TenantReseller::excludesFivePercentVat($customer);
+            $cost = round($reseller->calculateResellerCost($amount, $excludeVat), 2);
             if ($cost > (float) $reseller->total_available_balance) {
                 throw ValidationException::withMessages(['amount' => __('The reseller wallet has insufficient available balance.')]);
             }

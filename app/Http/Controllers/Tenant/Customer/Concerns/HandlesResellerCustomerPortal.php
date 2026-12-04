@@ -621,7 +621,9 @@ trait HandlesResellerCustomerPortal
             ->where('status', '!=', 'disabled')
             ->findOrFail($id);
         $account = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('customer_id', $customer->id)->where('status', 'active')->firstOrFail();
+        abort_unless($account->isActive(), 404);
 
+        app(\App\Services\CustomerPortal\CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_STAFF_LOGIN', $account, true);
         Auth::guard('customer')->login($account);
         request()->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
@@ -1387,7 +1389,8 @@ trait HandlesResellerCustomerPortal
 
             if ($paymentMethod === 'cash') {
                 // 1. CASH: Customer pays cash to Reseller -> Reseller wallet is debited by Net Reseller Cost
-                $resellerCost = round($reseller->calculateResellerCost($amount), 2);
+                $excludeVat = TenantReseller::excludesFivePercentVat($customer);
+                $resellerCost = round($reseller->calculateResellerCost($amount, $excludeVat), 2);
                 $availableBalance = (float)($reseller->total_available_balance);
 
                 if ($availableBalance < $resellerCost) {
