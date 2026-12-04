@@ -1021,23 +1021,20 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
-        $digits = preg_replace('/\D+/', '', (string) $customer->phone);
-        abort_if(strlen($digits) < 6, 422, 'Customer mobile number must contain at least 6 digits.');
+        return $this->sendCustomerPortalInvitation($tenant, $customer);
+    }
 
-        $validated = $request->validate([
-            'portal_password' => ['nullable', 'string', 'min:6', 'max:72', 'confirmed'],
-        ]);
-        $password = $validated['portal_password'] ?? substr($digits, -6);
-        $account = TenantCustomerAccount::firstOrNew(['customer_id' => $customer->id]);
-        $account->fill([
-            'tenant_id' => $tenant->id,
-            'login_identifier' => $customer->email ?: $customer->customer_id,
-            'password' => $password,
-            'status' => 'active',
-            'force_password_change' => true,
-        ])->save();
+    private function sendCustomerPortalInvitation(Tenant $tenant, TenantCustomer $customer): RedirectResponse
+    {
+        try {
+            app(\App\Services\CustomerPortal\CustomerPortalInvitationService::class)->send($tenant, $customer);
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            return back()->withErrors(['portal' => __('Unable to send the setup email. Please check email settings and try again.')]);
+        }
 
-        return back()->with('success', 'Customer Portal password reset to the last 6 digits of the mobile number.');
+        return back()->with('success', __('A password setup email has been sent to the customer.'));
     }
 
     public function portalLogin(int $id): RedirectResponse
@@ -1051,6 +1048,7 @@ class TenantCustomerController extends Controller
         $account = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('customer_id', $customer->id)->where('status', 'active')->firstOrFail();
 
         Auth::guard('customer')->login($account);
+        request()->session()->put('customer_password_fingerprint', hash_hmac('sha256', $account->password, (string) config('app.key')));
 
         return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
     }
@@ -4665,21 +4663,15 @@ class TenantCustomerController extends Controller
     private function syncCustomerPortalAccount(Tenant $tenant, TenantCustomer $customer): void
     {
         $account = TenantCustomerAccount::where('customer_id', $customer->id)->first();
-        $identifier = $customer->email ?: $customer->customer_id;
-        $mobileDigits = preg_replace('/\D+/', '', (string) $customer->phone);
-        $temporaryPassword = strlen($mobileDigits) >= 6 ? substr($mobileDigits, -6) : null;
+        $identifier = $customer->customer_id;
 
         if (!$account) {
-            if (!$temporaryPassword) {
-                return;
-            }
-
             TenantCustomerAccount::create([
                 'tenant_id' => $tenant->id,
                 'customer_id' => $customer->id,
                 'login_identifier' => $identifier,
-                'password' => $temporaryPassword,
-                'status' => 'active',
+                'password' => Str::random(64),
+                'status' => 'pending',
                 'force_password_change' => true,
             ]);
 
@@ -4688,7 +4680,7 @@ class TenantCustomerController extends Controller
 
         $account->forceFill([
             'tenant_id' => $tenant->id,
-            'login_identifier' => $identifier,
+            'login_identifier' => $account->login_identifier,
         ])->save();
     }
 }

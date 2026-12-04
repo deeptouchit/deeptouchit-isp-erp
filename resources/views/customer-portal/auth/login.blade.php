@@ -3,6 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Customer Login - {{ $tenant->company_name ?? $tenant->name }}</title><script src="https://cdn.tailwindcss.com"></script></head>
 <body class="min-h-screen bg-slate-100 flex items-center justify-center p-4">
 <main class="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-xl p-5">
+    @if(session('status'))<p role="status" class="mb-3 text-sm text-green-700">{{ session('status') }}</p>@endif
     <div class="text-center mb-5"><h1 class="text-lg font-bold text-slate-900">{{ $tenant->company_name ?? $tenant->name }}</h1><p class="text-xs text-slate-500">Customer Portal</p></div>
     <form method="POST" action="{{ route('customer.portal.clean.login.submit', ['tenant' => $tenant->slug]) }}" class="space-y-3">
         @csrf

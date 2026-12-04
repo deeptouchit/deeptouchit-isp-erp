@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function () {
     Route::get('/login', [CustomerPortalAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [CustomerPortalAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
+    Route::match(['get', 'post'], '/activate/{account}', [CustomerPortalAuthController::class, 'activate'])
+        ->whereNumber('account')->middleware(['signed', 'throttle:5,1', CustomerPortalNoStore::class])->name('activation.show');
     Route::middleware([EnsureCustomerAccount::class, CustomerPortalNoStore::class])->group(function () {
         Route::get('/password/change', [CustomerPortalAuthController::class, 'editPassword'])->name('password.edit');
         Route::post('/password/change', [CustomerPortalAuthController::class, 'updatePassword'])->middleware('throttle:5,1')->name('password.update');

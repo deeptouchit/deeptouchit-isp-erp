@@ -24,6 +24,12 @@ class EnsureCustomerAccount
 
         abort_unless(!$tenant || (int) $account->tenant_id === (int) $tenant->id, 403);
 
+        $fingerprint = hash_hmac('sha256', $account->password, (string) config('app.key'));
+        if (!hash_equals($fingerprint, (string) $request->session()->get('customer_password_fingerprint', ''))) {
+            Auth::guard('customer')->logout();
+            return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug]);
+        }
+
         if ($account->force_password_change && !$request->routeIs('customer.portal.clean.password.*', 'customer.portal.logout')) {
             return redirect()->route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]);
         }

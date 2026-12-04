@@ -174,6 +174,7 @@
 @endphp
 
 @section('content')
+    @error('portal')<div role="alert" class="mb-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ $message }}</div>@enderror
 <div class="space-y-3" 
      x-data="customerActionBarManager(@js($actionConfig))"
      @keydown.escape.window="closeAllModals()">
@@ -2998,35 +2999,14 @@ document.querySelectorAll('[data-portal-password-reset]').forEach((form) => {
         event.preventDefault();
         const result = await Swal.fire({
             title: 'Reset Portal Password',
-            html: '<p class="text-xs text-slate-500 mb-3">Set a custom password or leave blank to use the last 6 mobile digits.</p><input id="portal-password" type="password" class="swal2-input" placeholder="New portal password"><input id="portal-password-confirmation" type="password" class="swal2-input" placeholder="Confirm password">',
+            text: @js(__('Send a password setup link to the customer email address?')),
             icon: 'question',
             showCancelButton: true,
-            confirmButtonText: 'Reset password',
+            confirmButtonText: @js(__('Send email')),
             cancelButtonText: 'Cancel',
-            focusConfirm: false,
-            preConfirm: () => {
-                const password = document.getElementById('portal-password').value;
-                const confirmation = document.getElementById('portal-password-confirmation').value;
-                if (password && password.length < 6) {
-                    Swal.showValidationMessage('Password must be at least 6 characters.');
-                    return false;
-                }
-                if (password !== confirmation) {
-                    Swal.showValidationMessage('Passwords do not match.');
-                    return false;
-                }
-                return password;
-            }
+            focusConfirm: false
         });
         if (!result.isConfirmed) return;
-        if (result.value) {
-            const input = document.createElement('input');
-            input.type = 'hidden'; input.name = 'portal_password'; input.value = result.value;
-            form.appendChild(input);
-            const confirmation = document.createElement('input');
-            confirmation.type = 'hidden'; confirmation.name = 'portal_password_confirmation'; confirmation.value = result.value;
-            form.appendChild(confirmation);
-        }
         form.submit();
     });
 });

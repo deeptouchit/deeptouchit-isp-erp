@@ -416,6 +416,8 @@ trait HandlesResellerCustomerPortal
             ]);
         });
 
+        $this->syncCustomerPortalAccount($tenant, $customer);
+
         // Automated Opening Subscription Invoice Generation
         if ($monthlyBill > 0) {
             $billingMonth = Carbon::now()->format('Y-m');
@@ -608,23 +610,7 @@ trait HandlesResellerCustomerPortal
         $customer = TenantCustomer::where('tenant_id', $tenant->id)
             ->where('reseller_id', $reseller->id)
             ->findOrFail($id);
-        $digits = preg_replace('/\D+/', '', (string) $customer->phone);
-        abort_if(strlen($digits) < 6, 422, 'Customer mobile number must contain at least 6 digits.');
-
-        $validated = $request->validate([
-            'portal_password' => ['nullable', 'string', 'min:6', 'max:72', 'confirmed'],
-        ]);
-        $password = $validated['portal_password'] ?? substr($digits, -6);
-        $account = TenantCustomerAccount::firstOrNew(['customer_id' => $customer->id]);
-        $account->fill([
-            'tenant_id' => $tenant->id,
-            'login_identifier' => $customer->email ?: $customer->customer_id,
-            'password' => $password,
-            'status' => 'active',
-            'force_password_change' => true,
-        ])->save();
-
-        return back()->with('success', 'Customer Portal password reset to the last 6 digits of the mobile number.');
+        return $this->sendCustomerPortalInvitation($tenant, $customer);
     }
 
     protected function resellerPortalPortalLogin(int $id): RedirectResponse
@@ -637,6 +623,7 @@ trait HandlesResellerCustomerPortal
         $account = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('customer_id', $customer->id)->where('status', 'active')->firstOrFail();
 
         Auth::guard('customer')->login($account);
+        request()->session()->put('customer_password_fingerprint', hash_hmac('sha256', $account->password, (string) config('app.key')));
 
         return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
     }

@@ -5,14 +5,38 @@ namespace App\Http\Controllers\CustomerPortal;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantCustomerAccount;
+use App\Services\CustomerPortal\CustomerPortalInvitationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 
 class CustomerPortalAuthController extends Controller
 {
+    public function activate(Request $request, Tenant $tenant, int $account, CustomerPortalInvitationService $invitations)
+    {
+        $portalAccount = TenantCustomerAccount::where('tenant_id', $tenant->id)->whereKey($account)->with('customer')->firstOrFail();
+        abort_unless($portalAccount->status === 'pending' && $portalAccount->customer && (int) $portalAccount->customer->tenant_id === (int) $tenant->id
+            && !in_array($portalAccount->customer->status, ['disabled', 'archived'], true)
+            && hash_equals($invitations->version($portalAccount, (string) $portalAccount->customer->email), (string) $request->query('version')), 403);
+
+        if ($request->isMethod('get')) {
+            return response()->view('customer-portal.auth.activate', compact('tenant'))->header('Referrer-Policy', 'no-referrer');
+        }
+
+        $data = $request->validate(['password' => ['required', 'confirmed', Password::min(12)]]);
+        DB::transaction(function () use ($portalAccount, $request, $invitations, $data, $tenant): void {
+            $locked = TenantCustomerAccount::where('tenant_id', $tenant->id)->whereKey($portalAccount->id)->lockForUpdate()->firstOrFail();
+            $customer = $locked->customer()->where('tenant_id', $tenant->id)->firstOrFail();
+            abort_unless($locked->status === 'pending' && !in_array($customer->status, ['disabled', 'archived'], true)
+                && hash_equals($invitations->version($locked, (string) $customer->email), (string) $request->query('version')), 403);
+            $locked->forceFill(['password' => $data['password'], 'status' => 'active', 'force_password_change' => false, 'verified_at' => now(), 'remember_token' => null])->save();
+        });
+
+        return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug])->with('status', __('Your password has been set. Please sign in.'));
+    }
     public function showLogin(Tenant $tenant)
     {
         return view('customer-portal.auth.login', compact('tenant'));
@@ -50,6 +74,7 @@ class CustomerPortalAuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->put('customer_password_fingerprint', hash_hmac('sha256', $account->password, (string) config('app.key')));
         $account->forceFill(['last_login_at' => now()])->save();
 
         return redirect()->route($account->force_password_change ? 'customer.portal.clean.password.edit' : 'customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
@@ -70,6 +95,7 @@ class CustomerPortalAuthController extends Controller
         $account = Auth::guard('customer')->user();
         $account->forceFill(['password' => $data['password'], 'force_password_change' => false, 'remember_token' => null])->save();
         $request->session()->regenerate();
+        $request->session()->put('customer_password_fingerprint', hash_hmac('sha256', $account->password, (string) config('app.key')));
 
         return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
     }

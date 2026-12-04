@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 return new class extends Migration
 {
@@ -14,8 +15,7 @@ return new class extends Migration
                     continue;
                 }
 
-                $mobileDigits = preg_replace('/\D+/', '', (string) $customer->phone);
-                if (strlen($mobileDigits) < 6 || empty($customer->customer_id)) {
+                if (empty($customer->customer_id)) {
                     continue;
                 }
 
@@ -31,8 +31,8 @@ return new class extends Migration
                     'tenant_id' => $customer->tenant_id,
                     'customer_id' => $customer->id,
                     'login_identifier' => $identifier,
-                    'password' => Hash::make(substr($mobileDigits, -6)),
-                    'status' => in_array($customer->status, ['disabled', 'archived'], true) ? 'disabled' : 'active',
+                    'password' => Hash::make(Str::random(64)),
+                    'status' => in_array($customer->status, ['disabled', 'archived'], true) ? 'disabled' : 'pending',
                     'force_password_change' => true,
                     'created_at' => now(),
                     'updated_at' => now(),

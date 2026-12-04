@@ -501,7 +501,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::get('/export', [TenantCustomerController::class, 'exportCsv'])->middleware('permission:customers.export')->name('export');
         Route::get('/monthly-analytics', [TenantCustomerController::class, 'monthlyAnalytics'])->middleware('permission:customers.analytics_access,customers.analytics')->name('monthly-analytics');
         Route::middleware('permission:customers.portal')->group(function () {
-            Route::post('/{customer}/portal-password/reset', [TenantCustomerController::class, 'resetPortalPassword'])->whereNumber('customer')->name('portal-password.reset');
+            Route::post('/{customer}/portal-password/reset', [TenantCustomerController::class, 'resetPortalPassword'])->middleware('throttle:5,1')->whereNumber('customer')->name('portal-password.reset');
             Route::post('/{customer}/portal-login', [TenantCustomerController::class, 'portalLogin'])->whereNumber('customer')->name('portal-login');
         });
 
