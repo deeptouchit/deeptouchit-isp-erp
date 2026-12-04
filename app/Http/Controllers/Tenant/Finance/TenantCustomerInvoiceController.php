@@ -17,6 +17,7 @@ use App\Models\AutomationLog;
 use App\Models\TenantCoverageZone;
 use App\Models\User;
 use App\Services\Billing\CustomerPaymentPolicy;
+use App\Services\Billing\CustomerPaymentService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use Carbon\Carbon;
@@ -25,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -567,188 +569,44 @@ class TenantCustomerInvoiceController extends Controller
     }
 
     /**
-     * Record Payment for an Invoice
+     * Record Payment for an Invoice (Unified Engine)
      */
-    public function recordPayment(Request $request, int $id): JsonResponse|RedirectResponse
+    public function recordPayment(Request $request, int $id, CustomerPaymentService $paymentService): JsonResponse|RedirectResponse
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
-        $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
-        $userResellerId = $user?->reseller_id;
+        $currency = $tenant->currency_symbol ?? '৳';
 
         $validated = $request->validate([
             'amount_paying' => 'required|numeric|min:0.01',
             'discount' => 'nullable|numeric|min:0',
-            'payment_method' => 'required|string|in:cash,bkash,nagad,rocket,pos,online,bank,wallet',
+            'payment_method' => ['required', 'string', Rule::in(CustomerPaymentService::ALLOWED_METHODS)],
             'transaction_id' => 'nullable|string|max:100',
             'request_key' => 'required|string|max:100',
             'notes' => 'nullable|string|max:500',
         ]);
+
         $payingAmount = (float) $validated['amount_paying'];
-        $discount = (float) ($validated['discount'] ?? 0.00);
-        $method = $validated['payment_method'];
-        $requestKey = trim($validated['request_key']);
-        $currency = $tenant->currency_symbol ?? '৳';
 
-        $result = DB::transaction(function () use (
-            $tenant, $user, $userResellerId, $isResellerUser, $id, $payingAmount, $discount,
-            $method, $requestKey, $validated, $request, $currency
-        ): array {
-            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
-            $invoiceQuery = TenantCustomerInvoice::where('tenant_id', $tenant->id);
-            $this->applyActorInvoiceScope($invoiceQuery, $user, (int) $tenant->id);
-            $invoice = $invoiceQuery->whereKey($id)->lockForUpdate()->firstOrFail();
-            $customer = TenantCustomer::where('tenant_id', $tenant->id)
-                ->whereKey($invoice->customer_id)->lockForUpdate()->firstOrFail();
-
-            $existingPayment = TenantCustomerPayment::where('tenant_id', $tenant->id)
-                ->where('request_key', $requestKey)->first();
-            if ($existingPayment) {
-                $samePayment = (int) $existingPayment->invoice_id === (int) $invoice->id
-                    && round((float) $existingPayment->amount, 2) === round($payingAmount, 2)
-                    && round((float) $existingPayment->discount, 2) === round($discount, 2)
-                    && (string) $existingPayment->payment_method === $method;
-                abort_unless($samePayment, 409, __('This payment request key was already used for a different transaction.'));
-
-                return [
-                    'already_processed' => true,
-                    'invoice' => $invoice,
-                    'customer' => $customer,
-                    'receipt_no' => $existingPayment->invoice_no,
-                    'reactivated' => false,
-                ];
-            }
-
-            abort_if(
-                in_array($invoice->status, ['paid', 'cancelled'], true) || (float) $invoice->due_amount <= 0,
-                422,
-                __('This invoice is already paid or unavailable for payment.')
-            );
-            $currentDue = round((float) $invoice->due_amount, 2);
-            $coverage = round($payingAmount + $discount, 2);
-            abort_if($coverage > $currentDue, 422, __('Payment and discount cannot exceed the invoice due amount.'));
-
-            $invoice->paid_amount = round((float) $invoice->paid_amount + $payingAmount, 2);
-            $invoice->discount = round((float) $invoice->discount + $discount, 2);
-            $invoice->total_payable = max(
-                (float) $invoice->paid_amount,
-                round((float) $invoice->total_payable - $discount, 2)
-            );
-            $invoice->due_amount = max(0, round($currentDue - $coverage, 2));
-            $invoice->paid_at = $invoice->due_amount <= 0 ? Carbon::now() : null;
-            $invoice->payment_method = $method;
-            $invoice->status = $invoice->due_amount <= 0 ? 'paid' : 'partially_paid';
-            $invoice->save();
-
-            $policy = app(CustomerPaymentPolicy::class)->calculate(
-                oldDue: (float) $customer->due_amount,
-                oldExpiry: $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null,
-                monthlyBill: (float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : $invoice->amount),
-                mode: 'due',
-                amountPaid: $payingAmount,
-                discount: $discount,
-                months: 1,
-                extendValidity: true,
-                reactivateRequested: true,
-            );
-            $customer->due_amount = $policy['new_due'];
-            if ($policy['new_expiry']) {
-                $customer->expiry_date = $policy['new_expiry'];
-            }
-            $reactivated = false;
-            if ($policy['can_reactivate'] && in_array($customer->status, ['due', 'expired', 'suspended'], true)) {
-                $customer->status = 'active';
-                $customer->online_status = 'offline';
-                $reactivated = true;
-            }
-            $customer->save();
-
-            $receiptNo = TenantCustomerPayment::generateInvoiceNo($tenant->id);
-            $payment = TenantCustomerPayment::create([
-                'tenant_id' => $tenant->id,
-                'customer_id' => $customer->id,
-                'invoice_id' => $invoice->id,
-                'invoice_no' => $receiptNo,
-                'billing_month' => $invoice->billing_month ?: Carbon::now()->format('Y-m'),
+        $result = $paymentService->collectForInvoice(
+            tenant: $tenant,
+            actor: $user,
+            invoiceId: $id,
+            input: [
                 'amount' => $payingAmount,
-                'discount' => $discount,
-                'payment_method' => $method,
+                'discount' => (float) ($validated['discount'] ?? 0.00),
+                'payment_method' => $validated['payment_method'],
                 'transaction_id' => $validated['transaction_id'] ?? null,
-                'request_key' => $requestKey,
-                'collected_by' => Auth::id() ?: 1,
-                'status' => 'completed',
-                'notes' => __('Payment for Invoice #:invoice.', ['invoice' => $invoice->invoice_no])
-                    . (!empty($validated['notes']) ? ' ' . $validated['notes'] : ''),
-                'paid_at' => Carbon::now(),
-            ]);
-
-            DB::table('tenant_customer_payment_allocations')->insert([
-                'tenant_id' => $tenant->id,
-                'payment_id' => $payment->id,
-                'invoice_id' => $invoice->id,
-                'amount' => $payingAmount,
-                'discount' => $discount,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            TenantActivityLog::create([
-                'tenant_id' => $tenant->id,
-                'actor_type' => 'App\Models\User',
-                'actor_id' => Auth::id() ?: 1,
-                'actor_name' => Auth::user()?->name ?: __('Admin'),
-                'event_type' => 'INVOICE_PAYMENT_COLLECTED',
-                'description' => __("Collected payment of :currency:amount for invoice ':invoice' from :customer.", [
-                    'currency' => $currency,
-                    'amount' => $payingAmount,
-                    'invoice' => $invoice->invoice_no,
-                    'customer' => $customer->name,
-                ]),
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'metadata' => [
-                    'invoice_id' => $invoice->id,
-                    'invoice_no' => $invoice->invoice_no,
-                    'amount' => $payingAmount,
-                    'discount' => $discount,
-                    'payment_method' => $method,
-                    'receipt_no' => $receiptNo,
-                    'request_key' => $requestKey,
-                ],
-            ]);
-
-            return [
-                'already_processed' => false,
-                'invoice' => $invoice,
-                'customer' => $customer,
-                'receipt_no' => $receiptNo,
-                'reactivated' => $reactivated,
-            ];
-        });
+                'request_key' => $validated['request_key'],
+                'notes' => $validated['notes'] ?? null,
+            ],
+            request: $request,
+            invoiceScope: fn ($q) => $this->applyActorInvoiceScope($q, $user, (int) $tenant->id),
+        );
 
         $invoice = $result['invoice'];
-        $customer = $result['customer'];
         $receiptNo = $result['receipt_no'];
-
-        $mikrotikReactivated = false;
-        if (!$result['already_processed'] && $result['reactivated']) {
-            try {
-                $mikrotikApi = new MikrotikApiService();
-                $syncRes = $mikrotikApi->syncCustomerToMikrotik($customer);
-                if ($syncRes['success']) {
-                    $mikrotikReactivated = true;
-                }
-            } catch (\Exception $e) {
-                // Non-blocking
-            }
-
-            try {
-                $radiusService = new RadiusService();
-                $radiusService->syncCustomerSubscriber($customer);
-            } catch (\Exception $e) {
-                // Non-blocking
-            }
-        }
+        $mikrotikReactivated = $result['mikrotik_synced'];
 
         $msg = $result['already_processed']
             ? __('This payment was already processed as receipt :invoice.', ['invoice' => $receiptNo])

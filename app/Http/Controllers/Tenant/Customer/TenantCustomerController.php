@@ -20,6 +20,7 @@ use App\Models\TenantResellerWalletTransaction;
 use App\Models\TenantRouter;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
+use App\Services\Billing\CustomerPaymentService;
 use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
@@ -1046,7 +1047,9 @@ class TenantCustomerController extends Controller
         $tenant = $this->getTenant();
         $customer = $this->scopedCustomerQuery($tenant->id)->where('status', '!=', 'disabled')->findOrFail($id);
         $account = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('customer_id', $customer->id)->where('status', 'active')->firstOrFail();
+        abort_unless($account->isActive(), 404);
 
+        app(\App\Services\CustomerPortal\CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_STAFF_LOGIN', $account, true);
         Auth::guard('customer')->login($account);
         request()->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
@@ -3099,7 +3102,7 @@ class TenantCustomerController extends Controller
     }
 
     /**
-     * Pay Bill (Quick Payment Entry).
+     * Pay Bill (Quick Payment Entry — Unified Engine).
      */
     public function payBill(Request $request, int $id): JsonResponse|RedirectResponse
     {
@@ -3108,118 +3111,74 @@ class TenantCustomerController extends Controller
         }
 
         $tenant = $this->getTenant();
+        $user = Auth::user();
         $currency = $tenant->currency_symbol ?? '৳';
-        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
+        $scopedCustomer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         $validated = $request->validate([
-            'amount' => 'required|numeric|min:1',
-            'payment_method' => 'required|string|in:cash,bkash,nagad,rocket,bank_transfer,pos,other',
+            'amount' => 'required|numeric|min:0.01',
+            'discount' => 'nullable|numeric|min:0',
+            'payment_method' => ['required', 'string', Rule::in(CustomerPaymentService::ALLOWED_METHODS)],
             'transaction_id' => 'nullable|string|max:100',
+            'request_key' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:255',
             'months' => 'nullable|integer|min:0|max:24',
+            'payment_mode' => 'nullable|in:due,advance,custom',
         ]);
 
         $amount = (float) $validated['amount'];
-        $months = (int) ($validated['months'] ?? 0);
+        $months = max(1, (int) ($validated['months'] ?? 1));
+        $extendValidity = !array_key_exists('months', $validated) || (int) $validated['months'] > 0;
 
-        // Adjust due amount
-        if ($customer->due_amount > 0) {
-            $customer->due_amount = max(0, $customer->due_amount - $amount);
-        }
-
-        // Extend expiry if months specified
-        if ($months > 0) {
-            $currentExpiry = ($customer->expiry_date && $customer->expiry_date->isFuture()) 
-                ? $customer->expiry_date 
-                : Carbon::now();
-            $customer->expiry_date = $currentExpiry->copy()->addMonths($months);
-        }
-
-        if ($customer->status === 'due' || $customer->status === 'expired') {
-            $customer->status = 'active';
-        }
-        $customer->save();
-
-        $defaultNote = $months > 0
-            ? ($months === 1 ? __("Bill payment for :months month", ['months' => $months]) : __("Bill payment for :months months", ['months' => $months]))
-            : __("Direct payment collection");
-
-        // Create Payment Record
-        $payment = TenantCustomerPayment::create([
-            'tenant_id' => $tenant->id,
-            'customer_id' => $customer->id,
-            'invoice_no' => 'INV-' . date('Ym') . '-' . str_pad($customer->id, 4, '0', STR_PAD_LEFT) . '-' . rand(100, 999),
-            'billing_month' => Carbon::now()->format('F-Y'),
-            'amount' => $amount,
-            'payment_method' => $validated['payment_method'],
-            'transaction_id' => $validated['transaction_id'] ?? null,
-            'collected_by' => Auth::id() ?: 1,
-            'status' => 'paid',
-            'paid_at' => Carbon::now(),
-            'notes' => $validated['notes'] ?? $defaultNote,
-        ]);
-
-        // Settle matching or open TenantCustomerInvoice
-        try {
-            $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-                ->where('customer_id', $customer->id)
-                ->whereIn('status', ['unpaid', 'partial', 'overdue'])
-                ->orderBy('due_date', 'asc')
-                ->first();
-
-            if ($invoice) {
-                if ($amount >= $invoice->total_payable) {
-                    $invoice->paid_amount = $invoice->total_payable;
-                    $invoice->due_amount = 0.00;
-                    $invoice->status = 'paid';
-                } else {
-                    $invoice->paid_amount = (float)$invoice->paid_amount + (float)$amount;
-                    $invoice->due_amount = max(0, (float)$invoice->total_payable - (float)$invoice->paid_amount);
-                    $invoice->status = 'partial';
+        $result = app(CustomerPaymentService::class)->collectForCustomer(
+            tenant: $tenant,
+            actor: $user,
+            customerId: $scopedCustomer->id,
+            input: [
+                'amount' => $amount,
+                'discount' => (float) ($validated['discount'] ?? 0),
+                'payment_method' => $validated['payment_method'],
+                'mode' => $validated['payment_mode'] ?? ($months > 1 ? 'advance' : 'due'),
+                'months' => $months,
+                'transaction_id' => $validated['transaction_id'] ?? null,
+                'request_key' => $validated['request_key'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+                'extend_validity' => $extendValidity,
+                'reactivate_line' => true,
+                'audit_event' => 'CUSTOMER_PAYMENT',
+            ],
+            request: $request,
+            customerScope: function ($q) use ($user): void {
+                if (!empty($user?->reseller_id)) {
+                    $q->where('reseller_id', (int) $user->reseller_id);
                 }
-                $invoice->paid_at = Carbon::now();
-                $invoice->payment_method = $validated['payment_method'];
-                $invoice->save();
-            }
-        } catch (\Exception $e) {
-            // Non-blocking invoice sync
-        }
+            },
+        );
 
+        $customer = $result['customer'];
+        $payment = $result['payment'];
         $formattedPaymentAmount = $currency . number_format($amount, 2);
-
-        TenantActivityLog::create([
-            'tenant_id' => $tenant->id,
-            'actor_type' => 'App\Models\User',
-            'actor_id' => Auth::id() ?: 1,
-            'actor_name' => Auth::user()?->name ?: __('Admin'),
-            'event_type' => 'CUSTOMER_PAYMENT',
-            'description' => __("Collected payment of :amount from ':name' via :method (Invoice: :invoice).", [
-                'amount' => $formattedPaymentAmount,
-                'name' => $customer->name,
-                'method' => strtoupper($validated['payment_method']),
-                'invoice' => $payment->invoice_no,
-            ]),
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
 
         return response()->json([
             'success' => true,
-            'message' => __("Payment of :amount recorded successfully! Invoice #:invoice", [
-                'amount' => $formattedPaymentAmount,
-                'invoice' => $payment->invoice_no,
-            ]),
+            'already_processed' => $result['already_processed'],
+            'message' => $result['already_processed']
+                ? __('This payment was already processed as receipt :invoice.', ['invoice' => $payment->invoice_no])
+                : __("Payment of :amount recorded successfully! Invoice #:invoice", [
+                    'amount' => $formattedPaymentAmount,
+                    'invoice' => $payment->invoice_no,
+                ]),
             'invoice_no' => $payment->invoice_no,
-            'due_amount' => number_format($customer->due_amount, 2),
+            'due_amount' => number_format((float) $customer->due_amount, 2),
             'status' => $customer->status,
-            'expiry_date' => $customer->expiry_date?->format('d M Y') ?? '--',
+            'expiry_date' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('d M Y') : '--',
             'payment' => [
                 'id' => $payment->id,
                 'invoice_no' => $payment->invoice_no,
-                'amount' => number_format($payment->amount, 2),
-                'method' => strtoupper($payment->payment_method),
-                'date' => $payment->paid_at ? $payment->paid_at->format('d M Y, h:i A') : Carbon::now()->format('d M Y, h:i A'),
-            ]
+                'amount' => number_format((float) $payment->amount, 2),
+                'method' => strtoupper((string) $payment->payment_method),
+                'date' => $payment->paid_at ? Carbon::parse($payment->paid_at)->format('d M Y, h:i A') : Carbon::now()->format('d M Y, h:i A'),
+            ],
         ]);
     }
 

@@ -14,6 +14,7 @@ use App\Models\TenantReseller;
 use App\Models\TenantResellerWalletTransaction;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
+use App\Services\Billing\CustomerPaymentService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use Carbon\Carbon;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -184,7 +186,11 @@ class TenantCustomerPaymentReceiptController extends Controller
             }
 
             if (!empty($methodFilter) && $methodFilter !== 'all') {
-                $q->where('payment_method', $methodFilter);
+                if (in_array($methodFilter, ['bank', 'bank_transfer'], true)) {
+                    $q->whereIn('payment_method', ['bank', 'bank_transfer']);
+                } else {
+                    $q->where('payment_method', $methodFilter);
+                }
             }
 
             if (!empty($statusFilter) && $statusFilter !== 'all') {
@@ -305,9 +311,9 @@ class TenantCustomerPaymentReceiptController extends Controller
     }
 
     /**
-     * Store / Record a New Customer Payment
+     * Store / Record a New Customer Payment (Unified Engine)
      */
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(Request $request, CustomerPaymentService $paymentService): JsonResponse|RedirectResponse
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
@@ -318,150 +324,60 @@ class TenantCustomerPaymentReceiptController extends Controller
             'customer_id' => 'required|exists:tenant_customers,id',
             'amount' => 'required|numeric|min:0.01',
             'discount' => 'nullable|numeric|min:0',
-            'billing_month' => 'required|string',
-            'payment_method' => 'required|string|in:cash,bkash,nagad,rocket,bank_transfer,pos,online,other',
+            'billing_month' => 'required|string|max:30',
+            'payment_method' => ['required', 'string', Rule::in(CustomerPaymentService::ALLOWED_METHODS)],
             'transaction_id' => 'nullable|string|max:100',
+            'request_key' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:500',
             'paid_at' => 'nullable|date',
             'send_sms' => 'nullable|boolean',
         ]);
 
-        $custQuery = TenantCustomer::where('tenant_id', $tenant->id);
-        if ($isResellerUser) {
-            $custQuery->where('reseller_id', $userResellerId);
-        }
-        $customer = $custQuery->findOrFail($validated['customer_id']);
-
         $amount = (float) $validated['amount'];
-        $discount = (float) ($validated['discount'] ?? 0.00);
-        $totalCoverage = $amount + $discount;
-        $paidAt = !empty($validated['paid_at']) ? Carbon::parse($validated['paid_at']) : Carbon::now();
-        $method = $validated['payment_method'];
-        $trxId = $validated['transaction_id'] ?: ('TRX-' . strtoupper(substr(md5(uniqid() . $customer->id), 0, 10)));
-        $notes = $validated['notes'] ?? __('Payment for :month', ['month' => $validated['billing_month']]);
-
-        // 1. Generate Money Receipt Number
-        $receiptNo = TenantCustomerPayment::generateInvoiceNo($tenant->id);
-
-        // 2. Find and Settle Invoice
-        $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-            ->where('customer_id', $customer->id)
-            ->where(function ($q) use ($validated) {
-                $q->where('billing_month', $validated['billing_month'])
-                  ->orWhereIn('status', ['unpaid', 'partially_paid', 'overdue']);
-            })
-            ->orderBy('due_date', 'asc')
-            ->first();
-
-        if ($invoice) {
-            $invoiceDue = $invoice->due_amount > 0 ? (float) $invoice->due_amount : ((float) $invoice->total_payable - (float) $invoice->paid_amount);
-            if ($totalCoverage >= $invoiceDue) {
-                $invoice->paid_amount = $invoice->total_payable;
-                $invoice->due_amount = 0.00;
-                $invoice->status = 'paid';
-            } else {
-                $invoice->paid_amount = (float) $invoice->paid_amount + $totalCoverage;
-                $invoice->due_amount = max(0, (float) $invoice->total_payable - (float) $invoice->paid_amount);
-                $invoice->status = 'partially_paid';
-            }
-            $invoice->paid_at = $paidAt;
-            $invoice->payment_method = $method;
-            $invoice->save();
-        }
-
-        // 3. Update Customer Balance, Due, Status & Expiry
-        $wasBlocked = in_array($customer->status, ['due', 'expired', 'inactive', 'disabled']);
-        if ($customer->due_amount > 0) {
-            $customer->due_amount = max(0, (float) $customer->due_amount - $totalCoverage);
-        }
-
-        // Extend expiry if active package and current expiry is in past
-        if ($customer->status === 'expired' || !$customer->expiry_date || $customer->expiry_date->isPast()) {
-            $customer->expiry_date = Carbon::now()->addMonth();
-        }
-        if ($wasBlocked) {
-            $customer->status = 'active';
-        }
-        $customer->save();
-
-        // 4. Create Payment Record
-        $payment = TenantCustomerPayment::create([
-            'tenant_id' => $tenant->id,
-            'reseller_id' => $customer->reseller_id,
-            'customer_id' => $customer->id,
-            'invoice_id' => $invoice?->id,
-            'invoice_no' => $receiptNo,
-            'billing_month' => $validated['billing_month'],
-            'amount' => $amount,
-            'discount' => $discount,
-            'payment_method' => $method,
-            'collected_by' => Auth::id() ?: 1,
-            'status' => 'completed',
-            'paid_at' => $paidAt,
-            'transaction_id' => $trxId,
-            'notes' => $notes,
-            'sms_sent' => false,
-        ]);
-
-        // 5. Unblock / Sync MikroTik & FreeRADIUS
-        $syncParts = [];
-        try {
-            $mikrotikApi = new MikrotikApiService();
-            $syncRes = $mikrotikApi->syncCustomerToMikrotik($customer);
-            if (!empty($syncRes['success'])) {
-                $syncParts[] = __('MikroTik unblocked');
-            }
-        } catch (\Exception $e) {
-            // Non-blocking
-        }
-
-        try {
-            $radiusService = new RadiusService();
-            $radiusRes = $radiusService->syncCustomerSubscriber($customer);
-            if (!empty($radiusRes['success'])) {
-                $syncParts[] = __('FreeRADIUS active');
-            }
-        } catch (\Exception $e) {
-            // Non-blocking
-        }
-
-        // 6. Handle SMS Notification if requested
-        $sendSms = !empty($validated['send_sms']);
-        if ($sendSms && !empty($customer->phone)) {
-            $payment->sms_sent = true;
-            $payment->sms_sent_at = Carbon::now();
-            $payment->save();
-        }
-
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        // 7. Audit Log
-        app(FinancialAuditService::class)->record(
-            $tenant,
-            'PAYMENT_COLLECTED',
-            __("Collected :amount from subscriber ':name' (:username) via :method. Receipt: :receipt.", [
-                'amount' => $currencySymbol . number_format($amount, 2),
-                'name' => $customer->name,
-                'username' => $customer->username,
-                'method' => $payment->payment_method_name,
-                'receipt' => $receiptNo,
-            ]),
-            [
-                'payment_id' => $payment->id,
-                'receipt_no' => $receiptNo,
-                'customer_id' => $customer->id,
+        $result = $paymentService->collectForCustomer(
+            tenant: $tenant,
+            actor: $user,
+            customerId: (int) $validated['customer_id'],
+            input: [
                 'amount' => $amount,
-                'discount' => $discount,
-                'network_provisioning' => [
-                    'mikrotik' => in_array(__('MikroTik unblocked'), $syncParts, true) ? 'success' : 'pending_retry',
-                    'radius' => in_array(__('FreeRADIUS active'), $syncParts, true) ? 'success' : 'pending_retry',
-                ],
+                'discount' => (float) ($validated['discount'] ?? 0.00),
+                'payment_method' => $validated['payment_method'],
+                'mode' => 'due',
+                'billing_month' => $validated['billing_month'],
+                'transaction_id' => $validated['transaction_id'] ?? null,
+                'request_key' => $validated['request_key'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+                'paid_at' => $validated['paid_at'] ?? null,
+                'extend_validity' => true,
+                'reactivate_line' => true,
+                'send_sms' => !empty($validated['send_sms']),
+                'sync_network_always' => true,
+                'audit_event' => 'PAYMENT_COLLECTED',
             ],
-            $request,
+            request: $request,
+            customerScope: function ($q) use ($isResellerUser, $userResellerId): void {
+                if ($isResellerUser && !empty($userResellerId)) {
+                    $q->where('reseller_id', (int) $userResellerId);
+                }
+            },
         );
 
+        $payment = $result['payment'];
+        $receiptNo = $result['receipt_no'];
+        $syncParts = [];
+        if ($result['mikrotik_synced']) {
+            $syncParts[] = __('MikroTik unblocked');
+        }
+        if ($result['radius_synced']) {
+            $syncParts[] = __('FreeRADIUS active');
+        }
+
         $syncNotes = count($syncParts) > 0 ? implode(' & ', $syncParts) : null;
-        $msg = $syncNotes
+        $msg = $result['already_processed']
+            ? __('This payment was already processed as receipt :invoice.', ['invoice' => $receiptNo])
+            : ($syncNotes
             ? __('Payment of :amount recorded successfully! (Money Receipt: :receipt) — :sync', [
                 'amount' => $currencySymbol . number_format($amount, 2),
                 'receipt' => $receiptNo,
@@ -470,11 +386,12 @@ class TenantCustomerPaymentReceiptController extends Controller
             : __('Payment of :amount recorded successfully! (Money Receipt: :receipt)', [
                 'amount' => $currencySymbol . number_format($amount, 2),
                 'receipt' => $receiptNo,
-            ]);
+            ]));
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
+                'already_processed' => $result['already_processed'],
                 'message' => $msg,
                 'payment_id' => $payment->id,
                 'receipt_no' => $receiptNo,

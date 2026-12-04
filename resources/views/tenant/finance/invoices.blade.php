@@ -82,7 +82,7 @@
             </h1>
         </div>
 
-        @if($canCreateInvoice)
+        @if($canCreateInvoice && ($statusFilter ?? '') !== 'paid')
         <div class="grid {{ $showCatchUpBtn ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             @if($showCatchUpBtn)
             <!-- Billing Catch-Up Queue Quick Link -->
@@ -395,7 +395,7 @@
                                     </div>
                                     <h3 class="text-xs font-semibold text-slate-800">{{ __('No Invoices Found') }}</h3>
                                     <p class="text-[11px] text-slate-500">{{ __('No customer invoices matched your selected filters.') }}</p>
-                                    @if($canCreateInvoice)
+                                    @if($canCreateInvoice && ($statusFilter ?? '') !== 'paid')
                                     <div class="pt-1">
                                         <button type="button" @click="openCreateModal()" class="h-[34px] py-0 px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                                             <i class="fas fa-plus text-[10px]"></i>

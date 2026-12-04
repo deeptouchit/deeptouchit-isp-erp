@@ -304,7 +304,7 @@
                         <option value="nagad" {{ $methodFilter === 'nagad' ? 'selected' : '' }}>📱 {{ __('Nagad') }}</option>
                         <option value="rocket" {{ $methodFilter === 'rocket' ? 'selected' : '' }}>📱 {{ __('Rocket') }}</option>
                         <option value="bangla_qr" {{ $methodFilter === 'bangla_qr' ? 'selected' : '' }}>🔲 {{ __('Bangla QR') }}</option>
-                        <option value="bank_transfer" {{ $methodFilter === 'bank_transfer' ? 'selected' : '' }}>🏦 {{ __('Bank Transfer') }}</option>
+                        <option value="bank" {{ in_array($methodFilter, ['bank', 'bank_transfer'], true) ? 'selected' : '' }}>🏦 {{ __('Bank Transfer') }}</option>
                         <option value="pos" {{ $methodFilter === 'pos' ? 'selected' : '' }}>💳 {{ __('Card / POS') }}</option>
                         <option value="online" {{ $methodFilter === 'online' ? 'selected' : '' }}>🌐 {{ __('Online Gateway') }}</option>
                     </select>
@@ -735,7 +735,7 @@
                                 <option value="bkash">{{ __('bKash (MFS)') }}</option>
                                 <option value="nagad">{{ __('Nagad (MFS)') }}</option>
                                 <option value="rocket">{{ __('Rocket (MFS)') }}</option>
-                                <option value="bank_transfer">{{ __('Bank Transfer') }}</option>
+                                <option value="bank">{{ __('Bank Transfer') }}</option>
                                 <option value="pos">{{ __('Card / POS Terminal') }}</option>
                                 <option value="online">{{ __('Online Payment Gateway') }}</option>
                                 <option value="other">{{ __('Other Method') }}</option>
@@ -1393,11 +1393,15 @@ function paymentManager() {
         },
 
         openCollectModal() {
+            const reqKey = (window.crypto && typeof window.crypto.randomUUID === 'function')
+                ? window.crypto.randomUUID()
+                : ('pay-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
             this.collectModal.selectedCustomer = null;
             this.collectModal.customerSearch = '';
             this.collectModal.customerDropdownOpen = false;
             this.collectModal.form = {
                 customer_id: '',
+                request_key: reqKey,
                 billing_month: '{{ Carbon\Carbon::now()->format('Y-m') }}',
                 payment_method: 'cash',
                 amount: '',
@@ -1411,6 +1415,7 @@ function paymentManager() {
         },
 
         async submitCollectPayment() {
+            if (this.collectModal.loading) return;
             if (!this.collectModal.form.customer_id) {
                 this.showToast(this.i18n.selectSubscriberFirst, 'error');
                 return;

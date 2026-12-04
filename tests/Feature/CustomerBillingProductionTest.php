@@ -716,4 +716,100 @@ class CustomerBillingProductionTest extends TestCase
             ->assertDontSee('INV-RES-B')
             ->assertDontSee('INV-PAID-C1');
     }
+
+    public function test_finance_payments_store_uses_unified_policy_allocations_normalization_and_idempotency(): void
+    {
+        app()->setLocale('en');
+        Carbon::setTestNow('2026-12-04 12:00:00');
+
+        $tenant = Tenant::create([
+            'name' => 'Unified Payment ISP',
+            'company_name' => 'Unified Payment ISP',
+            'slug' => 'unified-payment-isp',
+            'status' => 'active',
+        ]);
+        $admin = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Unified Admin',
+            'email' => 'unified-admin@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_admin',
+            'status' => 'active',
+        ]);
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'UNI1001',
+            'name' => 'Unified Customer',
+            'username' => 'unified-cust',
+            'password' => 'pppoe-password',
+            'phone' => '01700000888',
+            'monthly_bill' => 500,
+            'due_amount' => 500,
+            'expiry_date' => '2026-12-01',
+            'status' => 'suspended',
+        ]);
+        $invoice = TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'invoice_no' => 'INV-UNI-001',
+            'billing_month' => '2026-12',
+            'amount' => 500,
+            'total_payable' => 500,
+            'due_amount' => 500,
+            'issue_date' => '2026-12-01',
+            'due_date' => '2026-12-05',
+            'status' => 'unpaid',
+        ]);
+
+        // Paid Invoices view hides Custom Invoice button, Due Invoices keeps it
+        $this->actingAs($admin)->get(route('tenant.finance.invoices', ['status' => 'paid']))
+            ->assertOk()
+            ->assertDontSee('@click="openCreateModal()"', false);
+        $this->actingAs($admin)->get(route('tenant.finance.invoices', ['status' => 'due']))
+            ->assertOk()
+            ->assertSee('@click="openCreateModal()"', false);
+
+        $payload = [
+            'customer_id' => $customer->id,
+            'amount' => 200,
+            'discount' => 0,
+            'billing_month' => '2026-12',
+            'payment_method' => 'bank_transfer',
+            'request_key' => 'unified-payments-store-001',
+            'send_sms' => false,
+        ];
+
+        // Partial payment via /admin/finance/payments respects policy, normalizes method -> bank, and creates allocation
+        $this->actingAs($admin)
+            ->postJson(route('tenant.finance.payments.store'), $payload)
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $payment = TenantCustomerPayment::sole();
+        $this->assertSame('bank', $payment->payment_method);
+        $this->assertSame('2026-12', $payment->billing_month);
+        $this->assertSame('completed', $payment->status);
+        $this->assertSame(300.0, (float) $customer->fresh()->due_amount);
+        $this->assertSame('suspended', $customer->fresh()->status);
+        $this->assertSame('partially_paid', $invoice->fresh()->status);
+        $this->assertDatabaseHas('tenant_customer_payment_allocations', [
+            'payment_id' => $payment->id,
+            'invoice_id' => $invoice->id,
+            'amount' => 200,
+        ]);
+
+        // Idempotent replay
+        $this->actingAs($admin)
+            ->postJson(route('tenant.finance.payments.store'), $payload)
+            ->assertOk()
+            ->assertJsonPath('already_processed', true);
+        $this->assertDatabaseCount('tenant_customer_payments', 1);
+
+        // Conflicting replay returns 409
+        $this->actingAs($admin)
+            ->postJson(route('tenant.finance.payments.store'), [...$payload, 'amount' => 300])
+            ->assertConflict();
+
+        Carbon::setTestNow();
+    }
 }
