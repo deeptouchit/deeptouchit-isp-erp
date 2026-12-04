@@ -737,17 +737,6 @@
 
                         <div class="flex items-center leading-tight whitespace-nowrap">
                             <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                <i class="fas fa-id-badge text-cyan-500 w-3.5 text-center text-[10px]"></i>
-                                <span class="text-[10px] font-medium text-slate-600">{{ __('Portal Login') }}</span>
-                            </div>
-                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                            <span class="font-bold font-mono text-cyan-700 text-right flex-1 truncate text-[11px] pl-1">
-                                {{ $customer->email ?: $customer->customer_id }}
-                            </span>
-                        </div>
-
-                        <div class="flex items-center leading-tight whitespace-nowrap">
-                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                 <i class="fas fa-store text-rose-500 w-3.5 text-center text-[10px]"></i>
                                 <span class="text-[10px] font-medium text-slate-600">{{ __('Reseller') }}</span>
                             </div>
@@ -776,28 +765,6 @@
                             <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                             <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
                                 {{ $customer->thana ?: ($customer->sub_zone ?: __('N/A')) }}
-                            </span>
-                        </div>
-
-                        <div class="flex items-center leading-tight whitespace-nowrap">
-                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                <i class="fas fa-server text-indigo-500 w-3.5 text-center text-[10px]"></i>
-                                <span class="text-[10px] font-medium text-slate-600">{{ __('MikroTik') }}</span>
-                            </div>
-                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
-                                {{ $customer->router?->name ?? __('Default') }}
-                            </span>
-                        </div>
-
-                        <div class="flex items-center leading-tight whitespace-nowrap">
-                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
-                                <i class="fas fa-network-wired text-slate-500 w-3.5 text-center text-[10px]"></i>
-                                <span class="text-[10px] font-medium text-slate-600">{{ __('IP / Type') }}</span>
-                            </div>
-                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
-                            <span class="font-mono font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
-                                {{ ($customer->ip_address ?: 'Dynamic') }} · {{ strtoupper($customer->connection_type ?: 'PPPoE') }}
                             </span>
                         </div>
 
