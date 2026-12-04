@@ -22,7 +22,7 @@
 - [x] **SEC-02** Customer account তৈরি, backfill, staff/reset ও reseller reset-এর provisioning পথ এবং বিদ্যমান login workflow source audit করা। নিচে ফলাফল নথিভুক্ত; production data বা delivery পরীক্ষা করা হয়নি।
 - [x] **SEC-03** নতুন account ও staff/reseller reset-এ email activation বাস্তবায়ন এবং স্থানীয় security test সম্পন্ন। বাস্তব SMTP delivery ও production access-log যাচাই rollout task-এ বাকি।
 - [x] **SEC-04** Tenant-scoped dry-run ও confirmed mobile-suffix match remediation command, audit, automated test এবং সীমাবদ্ধতা-সহ rollout plan প্রস্তুত। Production data-তে প্রয়োগ আলাদা নিয়ন্ত্রিত rollout; এখনো চালানো হয়নি।
-- [ ] **SEC-05** Password পরিবর্তন/reset ও account disable-এর পর পুরোনো session ও remember token কার্যকরভাবে বাতিল করা।
+- [x] **SEC-05** Password পরিবর্তন/reset ও account/customer disable-এর পর পুরোনো session ও remember token বাতিল; disable→enable, বৈধ remember-cookie এবং database/file session-এর স্থানীয় test সম্পন্ন।
 - [ ] **SEC-06** Verified phone/email ভিত্তিক expiry ও attempt limit-সহ password recovery যোগ করা।
 - [ ] **SEC-07** Login, password পরিবর্তন ও reset-এর audit event এবং sensitive data redaction যাচাই করা।
 - [ ] **SEC-08** Tenant isolation, inactive account, ownership, recovery এবং session revocation-এর security test সম্পন্ন করা।
@@ -69,7 +69,7 @@
 - [ ] **REL-02** সীমিত tenant pilot, monitoring ও পর্যবেক্ষিত সমস্যা সংশোধন করা।
 - [ ] **REL-03** অনুমোদিত rollout শেষে deployed commit, migration, build/cache ও login/billing smoke check যাচাই করা।
 
-**বর্তমান অবস্থান:** SEC-01 থেকে SEC-04-এর implementation ও স্থানীয় যাচাই সম্পন্ন। পরবর্তী task **SEC-05**: account disable ও বিভিন্ন session driver-সহ session/remember-token revocation সম্পূর্ণ যাচাই ও প্রয়োজনীয় সংশোধন। SEC-04-এর production remediation এখনও চালানো হয়নি।
+**বর্তমান অবস্থান:** SEC-01 থেকে SEC-05-এর implementation ও স্থানীয় যাচাই সম্পন্ন। পরবর্তী task **SEC-06**: verified email ভিত্তিক password recovery। SEC-04-এর production remediation এখনও চালানো হয়নি।
 
 ### SEC-02 audit ফলাফল
 
@@ -105,6 +105,12 @@
 - Pending account-এর জন্য ISP staff/customer detail page থেকে email setup link পাঠাবেন। Email অনুপস্থিত, ভুল বা delivery ব্যর্থ হলে customer contact সংশোধন করে পুনরায় পাঠাতে হবে; অকার্যকর transport-এ সফল বলা হবে না।
 - Rollback-এ পুরোনো অনুমানযোগ্য password পুনঃস্থাপন করা যাবে না। প্রয়োজনে backup ও audit ব্যবহার করে প্রভাবিত account শনাক্ত এবং নিরাপদ invitation পুনরায় পাঠাতে হবে; গণ database restore-এর আগে পৃথক প্রভাব বিশ্লেষণ ও অনুমতি প্রয়োজন।
 - স্থানীয় test: remediation, invitation ও foundation suite-এ ১৪টি test, ৭৭টি assertion সফল। Live tenant শনাক্তকরণ, বাস্তব SMTP, backup এবং production apply চালানো হয়নি। GitHub push বা deployment command এই remediation স্বয়ংক্রিয়ভাবে চালায় না।
+
+### SEC-05 session revocation
+
+- Account বা customer disabled/archived হলে নতুন session version ও remember-token invalidation হয়; আবার সক্রিয় হলেও পুরোনো session/token গ্রহণ করা হয় না। Password পরিবর্তন/reset-এর পরে বর্তমান password-change session ছাড়া পুরোনো session অকার্যকর হয়। বৈধ remember-cookie থেকে নতুন session পুনরুদ্ধার করা যায়।
+- `2026_12_04_000001_add_customer_portal_session_version` migration nullable session version যোগ করে; বিদ্যমান customer/password data মুছে না। পুরোনো fingerprint থাকা সক্রিয় customer session-গুলো নতুন করে login করতে হবে। Deployment-এ application code ব্যবহারের আগে migration নিশ্চিত করতে হবে।
+- স্থানীয় পরীক্ষায় session, remediation, invitation ও foundation মিলিয়ে ২২টি test ও ১১৩টি assertion এবং customer billing regression-এ ৭টি test ও ৬০টি assertion pass; database এবং file session driver পরীক্ষিত। Redis, অন্য driver ও production migration/live session পরীক্ষিত নয়। Customer/account status পরিবর্তনে model event ব্যবহার করা হয়; ভবিষ্যতে সরাসরি bulk SQL update করলে একই revocation নিশ্চিত করতে হবে।
 
 ## মেনু ও ফাংশন
 

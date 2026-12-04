@@ -11,6 +11,16 @@ class TenantCustomer extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::updating(function (self $customer): void {
+            if ($customer->isDirty('status') && in_array($customer->status, ['disabled', 'archived'], true)) {
+                TenantCustomerAccount::where('tenant_id', $customer->tenant_id)
+                    ->where('customer_id', $customer->id)
+                    ->update(['session_version' => \Illuminate\Support\Str::random(64), 'remember_token' => null]);
+            }
+        });
+    }
     protected $guarded = ['id'];
 
     protected $casts = [

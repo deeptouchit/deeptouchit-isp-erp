@@ -74,7 +74,7 @@ class CustomerPortalAuthController extends Controller
         }
 
         $request->session()->regenerate();
-        $request->session()->put('customer_password_fingerprint', hash_hmac('sha256', $account->password, (string) config('app.key')));
+        $request->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
         $account->forceFill(['last_login_at' => now()])->save();
 
         return redirect()->route($account->force_password_change ? 'customer.portal.clean.password.edit' : 'customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
@@ -95,7 +95,7 @@ class CustomerPortalAuthController extends Controller
         $account = Auth::guard('customer')->user();
         $account->forceFill(['password' => $data['password'], 'force_password_change' => false, 'remember_token' => null])->save();
         $request->session()->regenerate();
-        $request->session()->put('customer_password_fingerprint', hash_hmac('sha256', $account->password, (string) config('app.key')));
+        $request->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
         return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
     }

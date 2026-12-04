@@ -1048,7 +1048,7 @@ class TenantCustomerController extends Controller
         $account = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('customer_id', $customer->id)->where('status', 'active')->firstOrFail();
 
         Auth::guard('customer')->login($account);
-        request()->session()->put('customer_password_fingerprint', hash_hmac('sha256', $account->password, (string) config('app.key')));
+        request()->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
         return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
     }

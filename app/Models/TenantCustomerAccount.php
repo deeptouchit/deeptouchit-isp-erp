@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class TenantCustomerAccount extends Authenticatable
 {
@@ -11,7 +12,22 @@ class TenantCustomerAccount extends Authenticatable
 
     protected $table = 'tenant_customer_accounts';
     protected $guarded = ['id'];
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'session_version'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $account): void {
+            if ($account->isDirty('status') && $account->status !== 'active') {
+                $account->session_version = Str::random(64);
+                $account->remember_token = null;
+            }
+        });
+    }
+
+    public function sessionFingerprint(): string
+    {
+        return hash_hmac('sha256', $this->password . '|' . ($this->session_version ?? ''), (string) config('app.key'));
+    }
 
     protected function casts(): array
     {
@@ -37,6 +53,6 @@ class TenantCustomerAccount extends Authenticatable
     {
         return $this->status === 'active'
             && $this->customer?->tenant_id === $this->tenant_id
-            && !in_array($this->customer?->status, ['disabled'], true);
+            && !in_array($this->customer?->status, ['disabled', 'archived'], true);
     }
 }

@@ -151,7 +151,7 @@ class CustomerPortalFoundationTest extends TestCase
         ]);
 
         $this->actingAs($account, 'customer');
-        $this->withSession(['customer_password_fingerprint' => hash_hmac('sha256', $account->password, (string) config('app.key'))]);
+        $this->withSession(['customer_password_fingerprint' => $account->sessionFingerprint()]);
         $response = $this->get(route('customer.portal.dashboard', $tenant));
 
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));

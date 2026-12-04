@@ -52,7 +52,7 @@ class CustomerPortalInvitationTest extends TestCase
     public function test_password_reset_invalidates_an_existing_customer_session(): void
     {
         [$tenant, $customer, $account] = $this->fixture();
-        $fingerprint = hash_hmac('sha256', $account->password, (string) config('app.key'));
+        $fingerprint = $account->sessionFingerprint();
         $this->actingAs($account, 'customer')->withSession(['customer_password_fingerprint' => $fingerprint]);
         $service = app(CustomerPortalInvitationService::class);
         $service->send($tenant, $customer);
