@@ -13,6 +13,8 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
     Route::get('/login', [CustomerPortalAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [CustomerPortalAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
     Route::middleware([EnsureCustomerAccount::class, CustomerPortalNoStore::class])->group(function () {
+        Route::get('/password/change', [CustomerPortalAuthController::class, 'editPassword'])->name('password.edit');
+        Route::post('/password/change', [CustomerPortalAuthController::class, 'updatePassword'])->middleware('throttle:5,1')->name('password.update');
         Route::get('/', function (Tenant $tenant) {
             return view('customer-portal.dashboard', compact('tenant'));
         })->name('dashboard');

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rules\Password;
 
 class CustomerPortalAuthController extends Controller
 {
@@ -50,6 +51,25 @@ class CustomerPortalAuthController extends Controller
 
         $request->session()->regenerate();
         $account->forceFill(['last_login_at' => now()])->save();
+
+        return redirect()->route($account->force_password_change ? 'customer.portal.clean.password.edit' : 'customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
+    }
+
+    public function editPassword(Tenant $tenant)
+    {
+        return view('customer-portal.auth.change-password', compact('tenant'));
+    }
+
+    public function updatePassword(Request $request, Tenant $tenant)
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password:customer'],
+            'password' => ['required', 'confirmed', 'different:current_password', Password::min(12)],
+        ]);
+
+        $account = Auth::guard('customer')->user();
+        $account->forceFill(['password' => $data['password'], 'force_password_change' => false, 'remember_token' => null])->save();
+        $request->session()->regenerate();
 
         return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
     }

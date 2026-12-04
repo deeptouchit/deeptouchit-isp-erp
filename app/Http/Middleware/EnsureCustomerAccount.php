@@ -24,6 +24,10 @@ class EnsureCustomerAccount
 
         abort_unless(!$tenant || (int) $account->tenant_id === (int) $tenant->id, 403);
 
+        if ($account->force_password_change && !$request->routeIs('customer.portal.clean.password.*', 'customer.portal.logout')) {
+            return redirect()->route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]);
+        }
+
         return $next($request);
     }
 }

@@ -25,6 +25,7 @@ class CustomerPortalFoundationTest extends TestCase
             'login_identifier' => '01700000000',
             'password' => Hash::make('portal-secret'),
             'status' => 'active',
+            'force_password_change' => false,
         ]);
 
         $this->post(route('customer.portal.clean.login.submit', $tenant), [
@@ -56,7 +57,16 @@ class CustomerPortalFoundationTest extends TestCase
         $this->post(route('customer.portal.clean.login.submit', $tenant), [
             'login_identifier' => $customer->customer_id,
             'password' => '345678',
+        ])->assertRedirect(route('customer.portal.clean.password.edit', $tenant));
+
+        $this->get(route('customer.portal.invoices', $tenant))->assertRedirect(route('customer.portal.clean.password.edit', $tenant));
+        $this->post(route('customer.portal.clean.password.update', $tenant), [
+            'current_password' => 'wrong', 'password' => 'new-secure-password', 'password_confirmation' => 'new-secure-password',
+        ])->assertSessionHasErrors('current_password');
+        $this->post(route('customer.portal.clean.password.update', $tenant), [
+            'current_password' => '345678', 'password' => 'new-secure-password', 'password_confirmation' => 'new-secure-password',
         ])->assertRedirect(route('customer.portal.clean.dashboard', $tenant));
+        $this->assertFalse((bool) TenantCustomerAccount::where('customer_id', $customer->id)->firstOrFail()->force_password_change);
 
         Auth::guard('customer')->logout();
 
@@ -64,7 +74,7 @@ class CustomerPortalFoundationTest extends TestCase
         $customer->save();
         $this->post(route('customer.portal.clean.login.submit', $tenant), [
             'login_identifier' => 'portal@example.com',
-            'password' => '345678',
+            'password' => 'new-secure-password',
         ])->assertRedirect(route('customer.portal.clean.dashboard', $tenant));
     }
 
@@ -97,6 +107,7 @@ class CustomerPortalFoundationTest extends TestCase
             'login_identifier' => '01700000000',
             'password' => Hash::make('portal-secret'),
             'status' => 'active',
+            'force_password_change' => false,
         ]);
         $invoice = TenantCustomerInvoice::create([
             'tenant_id' => $tenant->id,
