@@ -38,6 +38,51 @@ class TenantFieldJobController extends Controller
         return $tenant;
     }
 
+    protected function resolveResellerScope(Tenant $tenant): ?int
+    {
+        $user = request()->user();
+        if (!$user || $user->reseller_id === null) {
+            return null;
+        }
+
+        abort_unless(
+            $user->reseller
+            && (int) $user->tenant_id === (int) $tenant->id
+            && (int) $user->reseller->tenant_id === (int) $tenant->id,
+            403
+        );
+
+        return (int) $user->reseller_id;
+    }
+
+    protected function resolveStaffUserScope(): ?int
+    {
+        $user = request()->user();
+        if ($user && ($user->isCollector() || $user->isTechnician() || $user->isResellerCollector())) {
+            return (int) $user->id;
+        }
+
+        return null;
+    }
+
+    protected function scopedFieldJobsQuery(int $tenantId, ?int $resellerId, ?int $staffUserId)
+    {
+        return TenantFieldJob::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, function ($query) use ($resellerId): void {
+                $query->where(function ($q) use ($resellerId): void {
+                    $q->whereHas('customer', fn ($c) => $c->where('reseller_id', $resellerId))
+                      ->orWhereHas('coverageZone', fn ($z) => $z->where('reseller_id', $resellerId))
+                      ->orWhereHas('technician', fn ($u) => $u->where('reseller_id', $resellerId))
+                      ->orWhereIn('created_by', User::where('reseller_id', $resellerId)->select('id'));
+                });
+            })
+            ->when($staffUserId !== null, function ($query) use ($staffUserId): void {
+                $query->where(function ($q) use ($staffUserId): void {
+                    $q->where('assigned_to', $staffUserId)->orWhere('created_by', $staffUserId);
+                });
+            });
+    }
+
     /**
      * Display All Assigned Field Jobs & Dispatch Roster
      */
@@ -45,6 +90,8 @@ class TenantFieldJobController extends Controller
     {
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffUserScope();
 
         $jobType = $request->get('job_type', 'all');
         $priority = $request->get('priority', 'all');
@@ -53,9 +100,13 @@ class TenantFieldJobController extends Controller
         $zoneId = $request->get('zone_id', 'all');
         $search = trim($request->get('search', ''));
         $perPage = (int) $request->get('per_page', 20);
+        if (!in_array($perPage, [15, 20, 30, 50, 100, 250, 500], true)) {
+            $perPage = 20;
+        }
 
         // 1. Fetch Technicians, Coverage Zones & Recent Customers
         $technicians = User::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where(function($q) {
                 $q->where('role', 'like', '%tech%')
                   ->orWhere('role', 'like', '%manager%')
@@ -64,15 +115,19 @@ class TenantFieldJobController extends Controller
             ->orderBy('name')
             ->get();
 
-        $zones = TenantCoverageZone::where('tenant_id', $tenantId)->orderBy('name')->get();
+        $zones = TenantCoverageZone::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->orderBy('name')
+            ->get();
         $customers = TenantCustomer::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
             ->select('id', 'name', 'phone', 'address', 'zone_id')
             ->orderBy('name')
             ->limit(300)
             ->get();
 
         // 2. Query Field Jobs
-        $query = TenantFieldJob::where('tenant_id', $tenantId)
+        $query = $this->scopedFieldJobsQuery($tenantId, $resellerId, $staffUserId)
             ->with(['customer', 'coverageZone', 'technician'])
             ->latest('id');
 
@@ -117,12 +172,13 @@ class TenantFieldJobController extends Controller
         $isMoreOpen = $activeMoreCount > 0;
 
         // 3. Compute 6 KPI Stats
-        $totalJobs = TenantFieldJob::where('tenant_id', $tenantId)->count();
-        $pendingJobs = TenantFieldJob::where('tenant_id', $tenantId)->where('status', 'pending')->count();
-        $dispatchedJobs = TenantFieldJob::where('tenant_id', $tenantId)->where('status', 'dispatched')->count();
-        $inProgressJobs = TenantFieldJob::where('tenant_id', $tenantId)->where('status', 'in_progress')->count();
-        $urgentJobs = TenantFieldJob::where('tenant_id', $tenantId)->whereIn('priority', ['urgent', 'high'])->whereNotIn('status', ['completed', 'cancelled'])->count();
-        $completedJobs = TenantFieldJob::where('tenant_id', $tenantId)->where('status', 'completed')->count();
+        $baseStatsQuery = $this->scopedFieldJobsQuery($tenantId, $resellerId, $staffUserId);
+        $totalJobs = (clone $baseStatsQuery)->count();
+        $pendingJobs = (clone $baseStatsQuery)->where('status', 'pending')->count();
+        $dispatchedJobs = (clone $baseStatsQuery)->where('status', 'dispatched')->count();
+        $inProgressJobs = (clone $baseStatsQuery)->where('status', 'in_progress')->count();
+        $urgentJobs = (clone $baseStatsQuery)->whereIn('priority', ['urgent', 'high'])->whereNotIn('status', ['completed', 'cancelled'])->count();
+        $completedJobs = (clone $baseStatsQuery)->where('status', 'completed')->count();
 
         $stats = [
             'total' => $totalJobs,
@@ -162,6 +218,7 @@ class TenantFieldJobController extends Controller
     {
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
+        $resellerId = $this->resolveResellerScope($tenant);
 
         $request->validate([
             'job_type' => 'required|string',
@@ -190,12 +247,19 @@ class TenantFieldJobController extends Controller
         $address = $request->address;
 
         if ($customerId) {
-            $cust = TenantCustomer::where('tenant_id', $tenantId)->find($customerId);
-            if ($cust) {
-                $customerName = $customerName ?: $cust->name;
-                $customerPhone = $customerPhone ?: $cust->phone;
-                $address = $address ?: $cust->address;
-            }
+            $cust = TenantCustomer::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->findOrFail($customerId);
+            $customerName = $customerName ?: $cust->name;
+            $customerPhone = $customerPhone ?: $cust->phone;
+            $address = $address ?: $cust->address;
+        }
+
+        $zoneIdInput = $request->zone_id ? (int) $request->zone_id : null;
+        if ($zoneIdInput) {
+            TenantCoverageZone::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->findOrFail($zoneIdInput);
         }
 
         $jobNumber = 'JOB-' . date('y') . '-' . str_pad(rand(100, 9999), 4, '0', STR_PAD_LEFT);
@@ -203,7 +267,11 @@ class TenantFieldJobController extends Controller
             $jobNumber = 'JOB-' . date('y') . '-' . str_pad(rand(100, 9999), 4, '0', STR_PAD_LEFT);
         }
 
-        $tech = $request->assigned_to ? User::where('tenant_id', $tenantId)->find($request->assigned_to) : null;
+        $tech = $request->assigned_to
+            ? User::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+                ->findOrFail((int) $request->assigned_to)
+            : null;
 
         TenantFieldJob::create([
             'tenant_id' => $tenantId,
@@ -213,7 +281,7 @@ class TenantFieldJobController extends Controller
             'customer_name' => $customerName,
             'customer_phone' => $customerPhone,
             'address' => $address,
-            'zone_id' => $request->zone_id,
+            'zone_id' => $zoneIdInput,
             'assigned_to' => $tech?->id,
             'assigned_technician_name' => $tech?->name,
             'priority' => $request->priority,
@@ -246,7 +314,9 @@ class TenantFieldJobController extends Controller
             abort(403, $unauthorizedMessage);
         }
 
-        $job = TenantFieldJob::where('tenant_id', $tenant->id)->findOrFail($id);
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffUserScope();
+        $job = $this->scopedFieldJobsQuery($tenant->id, $resellerId, $staffUserId)->findOrFail($id);
         $jobNo = $job->job_number;
         $job->delete();
 
@@ -268,7 +338,9 @@ class TenantFieldJobController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $tenant = $this->getTenant();
-        $job = TenantFieldJob::where('tenant_id', $tenant->id)->findOrFail($id);
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffUserScope();
+        $job = $this->scopedFieldJobsQuery($tenant->id, $resellerId, $staffUserId)->findOrFail($id);
 
         $status = $request->input('status');
         if (!in_array($status, ['pending', 'dispatched', 'in_progress', 'completed', 'cancelled'])) {
@@ -322,8 +394,10 @@ class TenantFieldJobController extends Controller
     public function printJobSheet(Request $request, $id): View
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffUserScope();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $job = TenantFieldJob::where('tenant_id', $tenant->id)
+        $job = $this->scopedFieldJobsQuery($tenant->id, $resellerId, $staffUserId)
             ->with(['customer', 'coverageZone', 'technician'])
             ->findOrFail($id);
 
@@ -336,9 +410,11 @@ class TenantFieldJobController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffUserScope();
         $filename = 'field_dispatch_jobs_' . date('Y_m_d_His') . '.csv';
 
-        $jobs = TenantFieldJob::where('tenant_id', $tenant->id)
+        $jobs = $this->scopedFieldJobsQuery($tenant->id, $resellerId, $staffUserId)
             ->with(['customer', 'coverageZone', 'technician'])
             ->latest('id')
             ->get();

@@ -43,6 +43,7 @@
                 <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
 
+            @if(auth()->user()?->hasPermission('support.field_jobs_create') || auth()->user()?->hasPermission('support.field_jobs'))
             {{-- Dispatch New Job Modal Trigger --}}
             <button type="button" 
                     @click="dispatchModalOpen = true" 
@@ -50,6 +51,7 @@
                 <i class="fas fa-plus text-[11px]"></i>
                 <span class="truncate">{{ __('Dispatch Field Job') }}</span>
             </button>
+            @endif
         </div>
     </div>
 
@@ -349,6 +351,7 @@
             </button>
         </div>
 
+        @if(auth()->user()?->hasPermission('support.field_jobs_edit') || auth()->user()?->hasPermission('support.field_jobs'))
         {{-- Group 2: Status Dispatch Actions --}}
         <div class="py-1">
             <template x-if="activeMenu?.status === 'pending'">
@@ -384,6 +387,7 @@
                 </button>
             </template>
         </div>
+        @endif
 
         {{-- Group 3: Delete Action (Super Admin / ISP Admin only) --}}
         @if(auth()->user() && auth()->user()->canDeleteTickets())

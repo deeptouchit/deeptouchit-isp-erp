@@ -781,14 +781,14 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             ->name('destroy');
 
         // 2. Assigned Field Jobs & Dispatch Roster
-        Route::middleware('permission:support.field_jobs')->group(function () {
-            Route::controller(TenantFieldJobController::class)->group(function () {
+        Route::controller(TenantFieldJobController::class)->group(function () {
+            Route::middleware('permission:support.field_jobs_access,support.field_jobs')->group(function () {
                 Route::get('/field-jobs', 'index')->name('field-jobs');
-                Route::post('/field-jobs', 'store')->name('field-jobs.store');
-                Route::post('/field-jobs/{id}/status', 'updateStatus')->whereNumber('id')->name('field-jobs.status');
                 Route::get('/field-jobs/{id}/print', 'printJobSheet')->whereNumber('id')->name('field-jobs.print');
                 Route::get('/field-jobs/export', 'exportCsv')->name('field-jobs.export');
             });
+            Route::post('/field-jobs', 'store')->middleware('permission:support.field_jobs_create,support.field_jobs')->name('field-jobs.store');
+            Route::post('/field-jobs/{id}/status', 'updateStatus')->middleware('permission:support.field_jobs_edit,support.field_jobs')->whereNumber('id')->name('field-jobs.status');
         });
         Route::delete('/field-jobs/{id}', [TenantFieldJobController::class, 'destroy'])->middleware('permission:support.field_jobs_delete,support.delete')->whereNumber('id')->name('field-jobs.destroy');
 
