@@ -696,37 +696,189 @@
                     <span class="font-mono text-[11px] font-semibold text-slate-600 truncate">{{ $customer->username }}</span>
                 </div>
 
-                <div class="p-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                    <div class="min-w-0">
-                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Name') }}</span>
-                        <span class="font-bold text-slate-800 truncate block">{{ $customer->name ?: $customer->username }}</span>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Mobile') }}</span>
-                        <span class="font-mono font-semibold text-slate-800 truncate block">{{ $customer->phone ?: '—' }}</span>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Zone') }}</span>
-                        <span class="font-medium text-slate-700 truncate block">{{ $coverageName }}</span>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('MikroTik') }}</span>
-                        <span class="font-medium text-slate-700 truncate block">{{ $customer->router?->name ?? __('Default') }}</span>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('IP / Type') }}</span>
-                        <span class="font-mono text-slate-700 truncate block">{{ ($customer->ip_address ?: 'Dynamic') }} · {{ strtoupper($customer->connection_type ?: 'PPPoE') }}</span>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Father / Guardian') }}</span>
-                        <span class="font-medium text-slate-700 truncate block">{{ $customer->father_name ?: '—' }}</span>
-                    </div>
-                    @if(!empty($customer->address))
-                        <div class="col-span-2 pt-1.5 border-t border-slate-100 min-w-0">
-                            <span class="text-[9.5px] text-slate-400 font-semibold uppercase block">{{ __('Address') }}</span>
-                            <span class="text-slate-600 block break-words">{{ $customer->address }}</span>
+                <div class="p-3 space-y-2">
+                    <div class="flex flex-col divide-y divide-slate-100 [&>div]:py-1.5 text-[11px]">
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-user text-indigo-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Name') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ $customer->name ?: $customer->username }}
+                            </span>
                         </div>
-                    @endif
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-user-shield text-slate-400 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Guardian') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ $customer->father_name ?: __('N/A') }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-mobile-alt text-slate-400 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Mobile') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            @if($customer->phone)
+                                <a href="tel:{{ $customer->phone }}" class="font-bold text-blue-600 hover:underline font-mono text-right flex-1 truncate text-[11px] pl-1">
+                                    {{ $customer->phone }}
+                                </a>
+                            @else
+                                <span class="font-medium text-slate-400 text-right flex-1 truncate text-[11px] pl-1">{{ __('N/A') }}</span>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-id-badge text-cyan-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Portal Login') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-bold font-mono text-cyan-700 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ $customer->email ?: $customer->customer_id }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-store text-rose-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Reseller') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ $customer->reseller?->name ?? __('Direct ISP') }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-map-marked-alt text-blue-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Area / Zone') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ $coverageName }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-map-signs text-amber-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Sub Area') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ $customer->thana ?: ($customer->sub_zone ?: __('N/A')) }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-server text-indigo-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('MikroTik') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ $customer->router?->name ?? __('Default') }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-network-wired text-slate-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('IP / Type') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-mono font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
+                                {{ ($customer->ip_address ?: 'Dynamic') }} · {{ strtoupper($customer->connection_type ?: 'PPPoE') }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-tachometer-alt text-cyan-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Bandwidth') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
+                                {{ $customer->package ? ($customer->package->download_speed . '/' . $customer->package->upload_speed . ' Mbps') : ($customer->bandwidth ?: __('N/A')) }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-money-bill-wave text-emerald-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Monthly Fee') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-bold text-emerald-700 text-right flex-1 truncate text-[11px] pl-1 font-mono">
+                                @currency((float)($customer->monthly_bill ?? ($customer->package?->price ?? 0)))
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-credit-card text-blue-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Billing Type') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 capitalize font-mono">
+                                {{ __(ucfirst($customer->billing_type ?: 'prepaid')) }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-calendar-times text-rose-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Expire Date') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
+                                {{ $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : __('N/A') }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-hourglass-half text-amber-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Grace Period') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
+                                {{ ($customer->grace_period_days ?? 0) == 1 ? __(':count Day', ['count' => 1]) : __(':count Days', ['count' => $customer->grace_period_days ?? 0]) }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center leading-tight whitespace-nowrap">
+                            <div class="w-[105px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                <i class="fas fa-shield-halved text-emerald-500 w-3.5 text-center text-[10px]"></i>
+                                <span class="text-[10px] font-medium text-slate-600">{{ __('Auto-Cut') }}</span>
+                            </div>
+                            <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                            <div class="flex-1 text-right pl-1">
+                                <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase border inline-block {{ $customer->auto_cut_enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
+                                    {{ $customer->auto_cut_enabled ? __('ENABLED') : __('DISABLED') }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-slate-50/80 px-2 py-1.5 rounded border border-slate-200/70">
+                        <span class="text-[10px] font-semibold text-slate-500 whitespace-nowrap flex items-center gap-1">
+                            <i class="fas fa-location-dot text-cyan-600 text-[10px]"></i>
+                            {{ __('Address:') }}
+                        </span>
+                        <p class="text-[10.5px] font-normal text-slate-700 truncate flex-1" title="{{ $customer->address ?: __('No address specified.') }}">
+                            {{ $customer->address ?: __('No address specified.') }}
+                        </p>
+                    </div>
                 </div>
             </div>
 
