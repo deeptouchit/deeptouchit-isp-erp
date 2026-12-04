@@ -83,19 +83,27 @@ class TenantCustomerInvoiceController extends Controller
                 ];
             });
 
+        $statusFilter = (string) $request->input('status', 'all');
+        $canViewAllCollected = $this->canViewAllCollectedInvoices($user);
+
         // Base Query
         $query = TenantCustomerInvoice::where('tenant_id', $tenant->id)
             ->with([
-                'customer.zone', 
-                'customer.coverageZone', 
+                'customer.zone',
+                'customer.coverageZone',
                 'customer.collector',
-                'reseller', 
-                'package', 
+                'reseller',
+                'package',
                 'creator',
-                'payments.collector'
+                'payments' => function ($pq) use ($user, $canViewAllCollected, $statusFilter): void {
+                    if ($user && !$canViewAllCollected && $statusFilter === 'paid') {
+                        $pq->where('collected_by', $user->id);
+                    }
+                    $pq->with('collector');
+                },
             ]);
 
-        $this->applyActorInvoiceScope($query, $user, (int) $tenant->id);
+        $this->applyActorInvoiceScope($query, $user, (int) $tenant->id, $statusFilter);
 
         // 1. Reseller Scoping
         if ($isResellerUser) {
@@ -109,9 +117,9 @@ class TenantCustomerInvoiceController extends Controller
             }
         }
 
-        // 1b. Collector / Collected By Filter
-        $collectorFilter = $request->input('collector_id', 'all');
-        if (!empty($collectorFilter) && $collectorFilter !== 'all') {
+        // 1b. Collector / Collected By Filter (only Admins & Managers may filter across other collectors)
+        $collectorFilter = $canViewAllCollected ? $request->input('collector_id', 'all') : 'all';
+        if ($canViewAllCollected && !empty($collectorFilter) && $collectorFilter !== 'all') {
             $query->where(function ($q) use ($collectorFilter) {
                 $q->where('created_by', (int) $collectorFilter)
                   ->orWhereHas('payments', function ($pq) use ($collectorFilter) {
@@ -191,8 +199,6 @@ class TenantCustomerInvoiceController extends Controller
             });
         }
 
-        $statusFilter = $request->input('status', 'all');
-
         // 5. Status Filter for Table Listing & KPI Scope
         if ($statusFilter === 'due') {
             $query->where(function ($q) {
@@ -253,14 +259,17 @@ class TenantCustomerInvoiceController extends Controller
             array_unshift($availableMonths, $currentMonth);
         }
 
-        // Field Collectors List for Filter
-        $allCollectors = User::where('tenant_id', $tenant->id)
-            ->where(function ($q) {
-                $q->whereIn('role', ['isp_collector', 'collector', 'reseller_collector'])
-                  ->orWhere('role', 'like', '%collector%');
-            })
-            ->orderBy('name')
-            ->get();
+        // Field Collectors List for Filter (only Admins & Managers)
+        $allCollectors = $canViewAllCollected
+            ? User::where('tenant_id', $tenant->id)
+                ->when($isResellerUser && !empty($userResellerId), fn ($q) => $q->where('reseller_id', (int) $userResellerId))
+                ->where(function ($q) {
+                    $q->whereIn('role', ['isp_collector', 'collector', 'reseller_collector'])
+                      ->orWhere('role', 'like', '%collector%');
+                })
+                ->orderBy('name')
+                ->get()
+            : collect();
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
@@ -1247,7 +1256,36 @@ class TenantCustomerInvoiceController extends Controller
     /**
      * Scope invoice queries by both reseller ownership and collector assignment.
      */
-    private function applyActorInvoiceScope($query, ?User $user, int $tenantId): void
+    /**
+     * Determine whether user is an Admin or Manager who can inspect all collected invoices
+     * (within their tenant or assigned reseller boundary).
+     */
+    private function canViewAllCollectedInvoices(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        if ($user->isOwner() || $user->isIspAdmin()) {
+            return true;
+        }
+
+        return in_array((string) $user->role, [
+            'isp_manager',
+            'reseller_admin',
+            'reseller_owner',
+            'reseller_manager',
+        ], true);
+    }
+
+    /**
+     * Restrict invoice visibility by actor role & reseller boundary.
+     *
+     * Admins & Managers see all payments within their tenant/reseller scope.
+     * Any other staff (collectors, technicians, support, custom roles) only see
+     * paid invoices they personally collected (`payments.collected_by = $user->id`).
+     */
+    private function applyActorInvoiceScope($query, ?User $user, int $tenantId, string $statusFilter = 'all'): void
     {
         if (!$user) {
             return;
@@ -1258,9 +1296,47 @@ class TenantCustomerInvoiceController extends Controller
             $query->where('reseller_id', (int) $user->reseller_id);
         }
 
+        if ($this->canViewAllCollectedInvoices($user)) {
+            return;
+        }
+
+        if ($statusFilter === 'paid') {
+            $query->whereHas('payments', function ($pq) use ($user): void {
+                $pq->where('collected_by', $user->id);
+            });
+            return;
+        }
+
+        if ($statusFilter === 'all') {
+            $query->where(function ($outer) use ($user, $tenantId): void {
+                $outer->whereHas('payments', function ($pq) use ($user): void {
+                    $pq->where('collected_by', $user->id);
+                });
+
+                if ($user->isCollector()) {
+                    $outer->orWhere(function ($nonPaid) use ($user, $tenantId): void {
+                        $nonPaid->where('status', '!=', 'paid');
+                        $this->applyCollectorInvoiceScope($nonPaid, $user, $tenantId);
+                    });
+                } else {
+                    $outer->orWhere(function ($nonPaid) use ($user): void {
+                        $nonPaid->where('status', '!=', 'paid')
+                            ->where('created_by', $user->id);
+                    });
+                }
+            });
+            return;
+        }
+
         if ($user->isCollector()) {
             $this->applyCollectorInvoiceScope($query, $user, $tenantId);
+            return;
         }
+
+        $query->where(function ($scope) use ($user): void {
+            $scope->where('created_by', $user->id)
+                ->orWhereHas('payments', fn ($pq) => $pq->where('collected_by', $user->id));
+        });
     }
 
     /**
@@ -1404,7 +1480,7 @@ class TenantCustomerInvoiceController extends Controller
             ->with(['customer.package', 'package'])
             ->latest('id');
 
-        $this->applyActorInvoiceScope($query, $user, $tenantId);
+        $this->applyActorInvoiceScope($query, $user, $tenantId, $status);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {

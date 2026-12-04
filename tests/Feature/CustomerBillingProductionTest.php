@@ -511,4 +511,209 @@ class CustomerBillingProductionTest extends TestCase
         $this->assertSame(22, $invoices->total());
         $this->assertSame($invoices->total(), $response->viewData('totalInvoicesCount'));
     }
+
+    public function test_paid_invoices_visibility_grants_all_to_admins_managers_and_only_self_collected_to_other_staff(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'Paid Scope ISP',
+            'company_name' => 'Paid Scope ISP',
+            'slug' => 'paid-scope-isp',
+            'status' => 'active',
+        ]);
+        \App\Models\TenantRole::ensureDefaultRolesForTenant($tenant->id);
+        \App\Models\TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'field_billing_staff',
+            'display_name' => 'Field Billing Staff',
+            'color' => 'cyan',
+            'is_system' => false,
+            'status' => 'active',
+            'permissions' => ['billing.invoices_access', 'billing.invoices', 'billing.collect_access', 'billing.collect'],
+        ]);
+
+        $ispAdmin = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'ISP Admin',
+            'email' => 'paid-admin@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_admin',
+            'status' => 'active',
+        ]);
+        $ispManager = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'ISP Manager',
+            'email' => 'paid-manager@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_manager',
+            'status' => 'active',
+        ]);
+        $collectorOne = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Collector One',
+            'email' => 'paid-c1@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_collector',
+            'status' => 'active',
+        ]);
+        $collectorTwo = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Collector Two',
+            'email' => 'paid-c2@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_collector',
+            'status' => 'active',
+        ]);
+        $customStaff = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Field Staff',
+            'email' => 'paid-field@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'field_billing_staff',
+            'status' => 'active',
+        ]);
+
+        // Even if customer is assigned to Collector One, Collector Two's collection must NOT appear in Collector One's paid list
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'assigned_collector_id' => $collectorOne->id,
+            'customer_id' => 'PS1001',
+            'name' => 'Paid Scope Customer',
+            'username' => 'paid-scope-cust',
+            'password' => 'pppoe-password',
+            'phone' => '01900000009',
+            'monthly_bill' => 500,
+            'due_amount' => 0,
+            'status' => 'active',
+        ]);
+
+        $makePaid = function (string $invNo, User $collector, ?int $resellerId = null) use ($tenant, $customer): TenantCustomerInvoice {
+            $inv = TenantCustomerInvoice::create([
+                'tenant_id' => $tenant->id,
+                'reseller_id' => $resellerId,
+                'customer_id' => $customer->id,
+                'invoice_no' => $invNo,
+                'billing_month' => '2026-12',
+                'amount' => 500,
+                'total_payable' => 500,
+                'paid_amount' => 500,
+                'due_amount' => 0,
+                'issue_date' => '2026-12-01',
+                'due_date' => '2026-12-10',
+                'paid_at' => now(),
+                'status' => 'paid',
+            ]);
+            TenantCustomerPayment::create([
+                'tenant_id' => $tenant->id,
+                'reseller_id' => $resellerId,
+                'customer_id' => $customer->id,
+                'invoice_id' => $inv->id,
+                'invoice_no' => $invNo,
+                'billing_month' => '2026-12',
+                'amount' => 500,
+                'discount' => 0,
+                'payment_method' => 'cash',
+                'collected_by' => $collector->id,
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            return $inv;
+        };
+
+        $invC1 = $makePaid('INV-PAID-C1', $collectorOne);
+        $invC2 = $makePaid('INV-PAID-C2', $collectorTwo);
+        $invField = $makePaid('INV-PAID-FIELD', $customStaff);
+
+        // ISP Admin & Manager see all 3 paid invoices
+        $this->actingAs($ispAdmin)
+            ->get(route('tenant.finance.invoices', ['status' => 'paid']))
+            ->assertOk()
+            ->assertViewHas('totalInvoicesCount', 3)
+            ->assertSee('INV-PAID-C1')
+            ->assertSee('INV-PAID-C2')
+            ->assertSee('INV-PAID-FIELD');
+
+        $this->actingAs($ispManager)
+            ->get(route('tenant.finance.invoices', ['status' => 'paid']))
+            ->assertOk()
+            ->assertViewHas('totalInvoicesCount', 3)
+            ->assertSee('INV-PAID-C1')
+            ->assertSee('INV-PAID-C2')
+            ->assertSee('INV-PAID-FIELD');
+
+        // Collector One sees ONLY INV-PAID-C1 (even if filtering collector_id=collectorTwo)
+        $this->actingAs($collectorOne)
+            ->get(route('tenant.finance.invoices', ['status' => 'paid', 'collector_id' => $collectorTwo->id]))
+            ->assertOk()
+            ->assertViewHas('totalInvoicesCount', 1)
+            ->assertSee('INV-PAID-C1')
+            ->assertDontSee('INV-PAID-C2')
+            ->assertDontSee('INV-PAID-FIELD');
+
+        $this->actingAs($collectorOne)->getJson(route('tenant.finance.invoices.show', $invC1->id))->assertOk();
+        $this->actingAs($collectorOne)->getJson(route('tenant.finance.invoices.show', $invC2->id))->assertNotFound();
+
+        // Custom non-manager staff sees ONLY INV-PAID-FIELD
+        $this->actingAs($customStaff)
+            ->get(route('tenant.finance.invoices', ['status' => 'paid']))
+            ->assertOk()
+            ->assertViewHas('totalInvoicesCount', 1)
+            ->assertSee('INV-PAID-FIELD')
+            ->assertDontSee('INV-PAID-C1')
+            ->assertDontSee('INV-PAID-C2');
+
+        // Reseller Admin & Reseller Manager see all paid invoices within their reseller; Reseller Collector sees only own
+        $reseller = \App\Models\TenantReseller::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Alpha Reseller',
+            'code' => 'ALPHA',
+            'status' => 'active',
+        ]);
+        $resellerManager = User::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'name' => 'Reseller Manager',
+            'email' => 'paid-rman@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'reseller_manager',
+            'status' => 'active',
+        ]);
+        $resellerColA = User::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'name' => 'Reseller Collector A',
+            'email' => 'paid-rc1@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'reseller_collector',
+            'status' => 'active',
+        ]);
+        $resellerColB = User::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'name' => 'Reseller Collector B',
+            'email' => 'paid-rc2@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'reseller_collector',
+            'status' => 'active',
+        ]);
+
+        $makePaid('INV-RES-A', $resellerColA, $reseller->id);
+        $makePaid('INV-RES-B', $resellerColB, $reseller->id);
+
+        $this->actingAs($resellerManager)
+            ->get(route('tenant.finance.invoices', ['status' => 'paid']))
+            ->assertOk()
+            ->assertViewHas('totalInvoicesCount', 2)
+            ->assertSee('INV-RES-A')
+            ->assertSee('INV-RES-B')
+            ->assertDontSee('INV-PAID-C1');
+
+        $this->actingAs($resellerColA)
+            ->get(route('tenant.finance.invoices', ['status' => 'paid']))
+            ->assertOk()
+            ->assertViewHas('totalInvoicesCount', 1)
+            ->assertSee('INV-RES-A')
+            ->assertDontSee('INV-RES-B')
+            ->assertDontSee('INV-PAID-C1');
+    }
 }
