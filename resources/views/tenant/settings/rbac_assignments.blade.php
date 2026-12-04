@@ -337,6 +337,15 @@
 
                 {{-- DESKTOP LEFT SIDEBAR: SIDEBAR MENU SECTIONS & ITEMS --}}
                 <aside class="rp-sidebar hidden md:block md:w-64 lg:w-72 md:h-[580px] overflow-y-auto bg-slate-50 border-r border-slate-200 flex-shrink-0">
+                    <div class="px-3 py-1.5 bg-white border-b border-slate-200 flex items-center justify-between sticky top-0 z-10">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('Modules') }}</span>
+                        <button type="button"
+                                @click="toggleAllSections()"
+                                class="text-[10px] font-semibold text-cyan-600 hover:text-cyan-800 cursor-pointer flex items-center gap-1">
+                            <i class="fas" :class="allSectionsCollapsed ? 'fa-angles-down' : 'fa-angles-up'"></i>
+                            <span x-text="allSectionsCollapsed ? @js(__('Expand All')) : @js(__('Collapse All'))"></span>
+                        </button>
+                    </div>
                     @foreach($navSections as $sIdx => $section)
                         @php
                             $secKey = 'sec_' . $sIdx;
@@ -349,7 +358,7 @@
                                         @click="toggleSection('{{ $secKey }}')"
                                         class="flex-1 min-w-0 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 cursor-pointer text-left">
                                     <i class="fas fa-chevron-down text-[9px] text-slate-400 transition-transform flex-shrink-0"
-                                       :class="collapsedSections['{{ $secKey }}'] ? '-rotate-90' : ''"></i>
+                                       :class="isSectionCollapsed('{{ $secKey }}') ? '-rotate-90' : ''"></i>
                                     <i class="{{ $section['icon'] }} text-cyan-600 text-[10px] flex-shrink-0"></i>
                                     <span class="truncate">{{ __($section['title']) }}</span>
                                 </button>
@@ -366,7 +375,7 @@
                                 @endif
                             </div>
 
-                            <div x-show="!collapsedSections['{{ $secKey }}']" class="py-1">
+                            <div x-show="!isSectionCollapsed('{{ $secKey }}')" x-cloak class="py-1">
                                 @foreach($section['items'] as $iIdx => $menuItem)
                                     @php
                                         $menuId = $sIdx . '_' . $iIdx;
@@ -574,15 +583,20 @@
 <script>
     function splitRoleMatrixManager(initialSelected, isLocked, navSections, roleLabel, rolesPermissionMap, readonlyKeys) {
         const allCatalogKeys = @json($permLookup->keys()->values()->all());
+        const validCatalogSet = new Set(allCatalogKeys);
         const permSearchMap = @json($permLookup->map(fn ($p) => mb_strtolower($p->name . ' ' . ($p->description ?? '') . ' ' . __($p->description ?? '')))->all());
-        const initialList = Array.isArray(initialSelected) ? [...initialSelected] : [];
+        const initialList = Array.isArray(initialSelected)
+            ? Array.from(new Set(initialSelected.filter((k) => validCatalogSet.has(k))))
+            : [];
         const menuMap = {};
         const menuOrder = [];
         const sectionMenus = {};
+        const initialCollapsed = {};
         let firstMenuId = null;
 
         navSections.forEach((sec, sIdx) => {
             sectionMenus[String(sIdx)] = [];
+            initialCollapsed[`sec_${sIdx}`] = true;
             (sec.items || []).forEach((item, iIdx) => {
                 const id = `${sIdx}_${iIdx}`;
                 if (firstMenuId === null) firstMenuId = id;
@@ -606,7 +620,7 @@
             filterText: '',
             viewFilter: 'all',
             activeMenuId: firstMenuId || '0_0',
-            collapsedSections: {},
+            collapsedSections: initialCollapsed,
 
             get addedCount() {
                 const selSet = new Set(this.selected);
@@ -646,8 +660,26 @@
                 return this.countEnabled(this.currentPanelPerms);
             },
 
+            get allSectionsCollapsed() {
+                return Object.values(this.collapsedSections).every((v) => Boolean(v));
+            },
+
+            isSectionCollapsed(key) {
+                if (this.filterText.trim() !== '' || this.viewFilter !== 'all') {
+                    return false;
+                }
+                return Boolean(this.collapsedSections[key]);
+            },
+
             toggleSection(key) {
                 this.collapsedSections[key] = !this.collapsedSections[key];
+            },
+
+            toggleAllSections() {
+                const nextCollapsed = !this.allSectionsCollapsed;
+                Object.keys(this.collapsedSections).forEach((k) => {
+                    this.collapsedSections[k] = nextCollapsed;
+                });
             },
 
             countEnabled(perms) {
