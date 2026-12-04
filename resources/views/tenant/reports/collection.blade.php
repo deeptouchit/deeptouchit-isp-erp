@@ -22,6 +22,11 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Collection Analytics') }}</h1>
         </div>
 
+        @php
+            $colAuth = auth()->user();
+            $colCanExport = $colAuth && ($colAuth->hasPermission('reports.export') || $colAuth->hasPermission('reports.collection'));
+        @endphp
+        @if($colCanExport)
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             {{-- Dedicated Full-Page Print Button --}}
             <a href="{{ route('tenant.reports.collection.print', request()->all()) }}" 
@@ -38,6 +43,7 @@
                 <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
         </div>
+        @endif
     </div>
 
     {{-- 2. KPI SUMMARY STRIP (Strictly 6 Cards - AGENTS.md Rule 2.B) --}}
@@ -121,14 +127,15 @@
         </div>
     </div>
 
-    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) --}}
+    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Section 5) --}}
     @php
         $activeMoreCount = 0;
+        if (!empty($zoneId) && $zoneId !== 'all') $activeMoreCount++;
         if (!empty($collectorId) && $collectorId !== 'all') $activeMoreCount++;
         if (!empty($packageId) && $packageId !== 'all') $activeMoreCount++;
         if (!empty($statusFilter) && $statusFilter !== 'all') $activeMoreCount++;
-        if ($preset === 'custom' || (!empty(request('date_from')) || !empty(request('date_to')))) $activeMoreCount++;
-        if (!empty(request('per_page')) && request('per_page') != 20) $activeMoreCount++;
+        if ($preset === 'custom' || request()->filled('date_from')) $activeMoreCount++;
+        if (request()->filled('date_to')) $activeMoreCount++;
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
@@ -136,8 +143,9 @@
         :action="route('tenant.reports.collection')"
         :reset-url="route('tenant.reports.collection')"
         form-id="report-collection-filter-form"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -147,16 +155,63 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <input type="hidden" name="tab" value="{{ $activeTab }}">
+            <select name="preset" aria-label="{{ __('Reporting Period') }}" onchange="if (this.value === 'custom') { showMoreFilters = true; } else { this.form.submit(); }" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="this_month" @selected($preset === 'this_month')>{{ __('This Month') }}</option>
+                <option value="today" @selected($preset === 'today')>{{ __('Today') }}</option>
+                <option value="yesterday" @selected($preset === 'yesterday')>{{ __('Yesterday') }}</option>
+                <option value="this_week" @selected($preset === 'this_week')>{{ __('This Week') }}</option>
+                <option value="last_month" @selected($preset === 'last_month')>{{ __('Last Month') }}</option>
+                <option value="this_quarter" @selected($preset === 'this_quarter')>{{ __('This Quarter') }}</option>
+                <option value="this_year" @selected($preset === 'this_year')>{{ __('This Year') }}</option>
+                <option value="last_12_months" @selected($preset === 'last_12_months')>{{ __('Last 12 Months') }}</option>
+                <option value="all" @selected($preset === 'all')>{{ __('All Time') }}</option>
+                <option value="custom" @selected($preset === 'custom')>{{ __('Custom Range') }}</option>
+            </select>
+            <select name="stream" aria-label="{{ __('Collection Stream') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all" @selected($stream === 'all')>{{ __('All Streams') }}</option>
+                <option value="retail" @selected($stream === 'retail')>{{ __('Retail Subscribers') }}</option>
+                @if(empty($resellerPortal))
+                    <option value="wholesale" @selected($stream === 'wholesale')>{{ __('Wholesale Resellers') }}</option>
+                @endif
+                <option value="gateway" @selected($stream === 'gateway')>{{ __('Online Gateways') }}</option>
+                <option value="direct" @selected($stream === 'direct')>{{ __('Direct Incomes') }}</option>
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="15" {{ (int)($perPage ?? 20) === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ (int)($perPage ?? 20) === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ (int)($perPage ?? 20) === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ (int)($perPage ?? 20) === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <select name="zone_id" aria-label="{{ __('Coverage Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="all">{{ __('All Zones') }}</option>
+                @foreach($allZones as $z)
+                    <option value="{{ $z->id }}" @selected((string)$zoneId === (string)$z->id)>{{ $z->name }}</option>
+                @endforeach
+            </select>
+            <select name="collector_id" aria-label="{{ __('Collector Staff') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="all">{{ __('All Collectors') }}</option>
+                @foreach($allCollectors as $col)
+                    <option value="{{ $col->id }}" @selected((string)$collectorId === (string)$col->id)>{{ $col->name }}</option>
+                @endforeach
+            </select>
+            <select name="package_id" aria-label="{{ __('Internet Package') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="all">{{ __('All Packages') }}</option>
+                @foreach($allPackages as $pkg)
+                    <option value="{{ $pkg->id }}" @selected((string)$packageId === (string)$pkg->id)>{{ $pkg->package_name ?: $pkg->name }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="{{ __('Subscriber Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="all" @selected($statusFilter === 'all')>{{ __('All Status') }}</option>
+                <option value="due" @selected($statusFilter === 'due')>{{ __('Has Due') }}</option>
+                <option value="active" @selected($statusFilter === 'active')>{{ __('Active') }}</option>
+                <option value="suspended" @selected($statusFilter === 'suspended')>{{ __('Suspended') }}</option>
+                <option value="disconnected" @selected($statusFilter === 'disconnected')>{{ __('Disconnected') }}</option>
+            </select>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from', request('start_date')) }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to', request('end_date')) }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
@@ -186,12 +241,14 @@
                     <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'packages' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ count($packageMatrix) }}</span>
                 </a>
 
+                @if(empty($resellerPortal))
                 <a href="{{ request()->fullUrlWithQuery(['tab' => 'resellers']) }}" 
                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'resellers' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
                     <i class="fas fa-network-wired text-[10px]"></i>
                     <span>{{ __('Resellers') }}</span>
                     <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'resellers' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ count($wholesaleMatrix ?? []) }}</span>
                 </a>
+                @endif
 
                 <a href="{{ request()->fullUrlWithQuery(['tab' => 'gateways']) }}" 
                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'gateways' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">

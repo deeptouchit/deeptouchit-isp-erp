@@ -684,8 +684,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
         Route::controller(TenantCollectionReportController::class)->group(function () {
             Route::get('/collection', 'index')->middleware('permission:reports.collection_access,reports.collection')->name('collection');
-            Route::get('/collection/export', 'exportCsv')->middleware('permission:reports.export,reports.collection_access,reports.collection')->name('collection.export');
-            Route::get('/collection/print', 'printReport')->middleware('permission:reports.export,reports.collection_access,reports.collection')->name('collection.print');
+            Route::get('/collection/export', 'exportCsv')->middleware('permission:reports.export,reports.collection')->name('collection.export');
+            Route::get('/collection/print', 'printReport')->middleware('permission:reports.export,reports.collection')->name('collection.print');
         });
 
         Route::controller(TenantMrtgReportController::class)->group(function () {

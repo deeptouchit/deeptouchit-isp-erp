@@ -26,19 +26,14 @@ class TenantCollectionReportController extends Controller
      */
     protected function getTenant(): Tenant
     {
-        $tenantId = session('tenant_id');
         $user = auth()->user();
         $tenant = $user?->tenant;
         if (!$tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
-        $tenantId = session("tenant_id");
+        $tenantId = session('tenant_id');
         if (!$tenant && $tenantId) {
             $tenant = Tenant::find($tenantId);
-        }
-
-        if (!$tenant) {
-            abort(403, __("Tenant context not found. Please log in."));
         }
 
         if (!$tenant) {
@@ -48,31 +43,83 @@ class TenantCollectionReportController extends Controller
         return $tenant;
     }
 
+    protected function resolveResellerScope(Tenant $tenant): ?int
+    {
+        $user = request()->user();
+        if (!$user || $user->reseller_id === null) {
+            return null;
+        }
+
+        abort_unless(
+            $user->reseller
+            && (int) $user->tenant_id === (int) $tenant->id
+            && (int) $user->reseller->tenant_id === (int) $tenant->id,
+            403
+        );
+
+        return (int) $user->reseller_id;
+    }
+
+    protected function resolveCollectorScope(): ?int
+    {
+        $user = request()->user();
+        if (!$user) {
+            return null;
+        }
+
+        if ($user->isCollector() || $user->isResellerCollector()) {
+            return (int) $user->id;
+        }
+
+        return null;
+    }
+
     /**
      * Display the Consolidated Collection & Due Breakdown Analytics Report
      */
     public function index(Request $request): View
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $resellerPortal = $resellerId !== null;
+        $collectorScopeId = $this->resolveCollectorScope();
+
         $preset = $request->get('preset', 'this_month');
         $startDate = $request->get('start_date') ?: $request->get('date_from');
         $endDate = $request->get('end_date') ?: $request->get('date_to');
         $activeTab = $request->get('tab', 'zones'); // zones, collectors, packages, resellers, gateways, customers
+        if (($resellerPortal || $collectorScopeId !== null) && $activeTab === 'resellers') {
+            $activeTab = 'zones';
+        }
         $stream = $request->get('stream', 'all'); // all, retail, wholesale, gateway, direct
+        if (($resellerPortal || $collectorScopeId !== null) && $stream === 'wholesale') {
+            $stream = 'all';
+        }
         $zoneId = $request->get('zone_id', 'all');
-        $collectorId = $request->get('collector_id', 'all');
+        $collectorId = $collectorScopeId !== null ? (string) $collectorScopeId : $request->get('collector_id', 'all');
         $packageId = $request->get('package_id', 'all');
         $statusFilter = $request->get('status', 'all'); // all, due, active, suspended, disconnected
-        $search = trim($request->get('search', ''));
+        $search = trim((string) $request->get('search', ''));
         $perPage = (int) $request->get('per_page', 20);
+        if (!in_array($perPage, [15, 20, 50, 100], true)) {
+            $perPage = 20;
+        }
 
         // 1. Resolve Active Date Range
         [$from, $to] = $this->resolveDateRanges($preset, $startDate, $endDate);
 
         // 2. Load Filter Dropdowns
-        $allZones = TenantCoverageZone::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
+        $allZones = TenantCoverageZone::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->orderBy('name')
+            ->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
         $allCollectors = User::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('id', $collectorScopeId))
             ->where(function($q) {
                 $q->where('role', 'like', '%collector%')
                   ->orWhere('role', 'like', '%manager%')
@@ -85,8 +132,18 @@ class TenantCollectionReportController extends Controller
         // A. Retail Subscriber Invoices / Bills
         $retailInvoiceQuery = TenantCustomerInvoice::where('tenant_id', $tenant->id)
             ->whereBetween('issue_date', [$from->toDateString(), $to->toDateString()]);
-        if ($zoneId !== 'all' && !empty($zoneId)) {
-            $retailInvoiceQuery->whereHas('customer', fn($q) => $q->where('zone_id', (int)$zoneId));
+        if ($resellerId !== null || $collectorScopeId !== null || ($zoneId !== 'all' && !empty($zoneId))) {
+            $retailInvoiceQuery->whereHas('customer', function ($q) use ($resellerId, $collectorScopeId, $zoneId): void {
+                if ($resellerId !== null) {
+                    $q->where('reseller_id', $resellerId);
+                }
+                if ($collectorScopeId !== null) {
+                    $q->where('assigned_collector_id', $collectorScopeId);
+                }
+                if ($zoneId !== 'all' && !empty($zoneId)) {
+                    $q->where('zone_id', (int) $zoneId);
+                }
+            });
         }
         if ($packageId !== 'all' && !empty($packageId)) {
             $retailInvoiceQuery->where('package_id', (int)$packageId);
@@ -94,6 +151,10 @@ class TenantCollectionReportController extends Controller
         $retailBilled = (float) $retailInvoiceQuery->sum('total_payable');
         if ($retailBilled == 0) {
             $retailBilled = (float) TenantCustomer::where('tenant_id', $tenant->id)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
+                ->when($zoneId !== 'all' && !empty($zoneId), fn ($q) => $q->where('zone_id', (int) $zoneId))
+                ->when($packageId !== 'all' && !empty($packageId), fn ($q) => $q->where('package_id', (int) $packageId))
                 ->whereIn('status', ['active', 'online', 'due'])
                 ->sum('monthly_bill');
         }
@@ -102,11 +163,18 @@ class TenantCollectionReportController extends Controller
         $retailPaymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereBetween('paid_at', [$from, $to])
             ->where('status', '!=', 'void');
-        if ($zoneId !== 'all' && !empty($zoneId)) {
-            $retailPaymentQuery->whereHas('customer', fn($q) => $q->where('zone_id', (int)$zoneId));
-        }
-        if ($packageId !== 'all' && !empty($packageId)) {
-            $retailPaymentQuery->whereHas('customer', fn($q) => $q->where('package_id', (int)$packageId));
+        if ($resellerId !== null || ($zoneId !== 'all' && !empty($zoneId)) || ($packageId !== 'all' && !empty($packageId))) {
+            $retailPaymentQuery->whereHas('customer', function ($q) use ($resellerId, $zoneId, $packageId): void {
+                if ($resellerId !== null) {
+                    $q->where('reseller_id', $resellerId);
+                }
+                if ($zoneId !== 'all' && !empty($zoneId)) {
+                    $q->where('zone_id', (int) $zoneId);
+                }
+                if ($packageId !== 'all' && !empty($packageId)) {
+                    $q->where('package_id', (int) $packageId);
+                }
+            });
         }
         if ($collectorId !== 'all' && !empty($collectorId)) {
             $retailPaymentQuery->where('collected_by', (int)$collectorId);
@@ -115,7 +183,8 @@ class TenantCollectionReportController extends Controller
         $retailDiscount = (float) $retailPaymentQuery->sum('discount');
 
         // Retail Outstanding Dues
-        $retailDueQuery = TenantCustomer::where('tenant_id', $tenant->id);
+        $retailDueQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId));
         if ($zoneId !== 'all' && !empty($zoneId)) {
             $retailDueQuery->where('zone_id', (int)$zoneId);
         }
@@ -126,45 +195,62 @@ class TenantCollectionReportController extends Controller
             $retailDueQuery->where('assigned_collector_id', (int)$collectorId);
         }
         $retailDue = (float) $retailDueQuery->sum('due_amount');
-        $retailDueSubscribersCount = (int) $retailDueQuery->where('due_amount', '>', 0)->count();
+        $retailDueSubscribersCount = (int) (clone $retailDueQuery)->where('due_amount', '>', 0)->count();
 
-        // B. Wholesale Sub-ISP Resellers Invoices & Collections
-        $wholesaleBilled = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->where(function($q) use ($from, $to) {
-                $q->whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])
-                  ->orWhereBetween('created_at', [$from, $to]);
-            })
-            ->sum('amount');
+        // B. Wholesale Sub-ISP Resellers Invoices & Collections (ISP HQ only)
+        $wholesaleBilled = ($resellerPortal || $collectorScopeId !== null)
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where(function($q) use ($from, $to) {
+                    $q->whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])
+                      ->orWhereBetween('created_at', [$from, $to]);
+                })
+                ->sum('amount');
 
-        $wholesaleCollected = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->whereIn('payment_status', ['PAID', 'PARTIAL'])
-            ->whereBetween('paid_at', [$from, $to])
-            ->sum('paid_amount');
+        $wholesaleCollected = ($resellerPortal || $collectorScopeId !== null)
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->whereIn('payment_status', ['PAID', 'PARTIAL'])
+                ->whereBetween('paid_at', [$from, $to])
+                ->sum('paid_amount');
 
-        $wholesaleDue = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->where('payment_status', '!=', 'PAID')
-            ->sum('due_amount');
+        $wholesaleDue = ($resellerPortal || $collectorScopeId !== null)
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where('payment_status', '!=', 'PAID')
+                ->sum('due_amount');
 
-        $wholesaleRecharges = (float) DB::table('tenant_reseller_recharges')
-            ->where('tenant_id', $tenant->id)
-            ->where('status', 'APPROVED')
-            ->whereBetween('created_at', [$from, $to])
-            ->sum('amount');
+        $wholesaleRecharges = ($resellerPortal || $collectorScopeId !== null)
+            ? 0.0
+            : (float) DB::table('tenant_reseller_recharges')
+                ->where('tenant_id', $tenant->id)
+                ->where('status', 'APPROVED')
+                ->whereBetween('created_at', [$from, $to])
+                ->sum('amount');
 
         // C. Direct Incomes
-        $directIncome = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->where('type', 'INCOME')
-            ->where('status', 'APPROVED')
-            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
-            ->sum('amount');
+        $directIncome = $collectorScopeId !== null
+            ? 0.0
+            : (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+                ->where('type', 'INCOME')
+                ->where('status', 'APPROVED')
+                ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
+                ->sum('amount');
 
         // D. Digital Gateway Collections (bKash, Nagad, Rocket, SSL, etc.)
         $gatewayMethods = ['bkash', 'nagad', 'rocket', 'sslcommerz', 'shurjopay', 'upay', 'aamarpay', 'stripe', 'online', 'pos', 'bkash_merchant', 'nagad_merchant', 'online_pgw'];
-        $gatewayCollected = (float) TenantCustomerPayment::where('tenant_id', $tenant->id)
+        $gatewayCollectedQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereIn(DB::raw('LOWER(payment_method)'), $gatewayMethods)
             ->whereBetween('paid_at', [$from, $to])
-            ->where('status', '!=', 'void')
-            ->sum('amount');
+            ->where('status', '!=', 'void');
+        if ($resellerId !== null) {
+            $gatewayCollectedQuery->whereHas('customer', fn ($q) => $q->where('reseller_id', $resellerId));
+        }
+        if ($collectorScopeId !== null) {
+            $gatewayCollectedQuery->where('collected_by', $collectorScopeId);
+        }
+        $gatewayCollected = (float) $gatewayCollectedQuery->sum('amount');
 
         // Scope Adjustments based on $stream filter
         if ($stream === 'retail') {
@@ -178,7 +264,9 @@ class TenantCollectionReportController extends Controller
             $totalCollected = $wholesaleCollected + $wholesaleRecharges;
             $totalDue = $wholesaleDue;
             $totalDiscount = 0.0;
-            $dueSubscribersCount = TenantResellerInvoice::where('tenant_id', $tenant->id)->where('payment_status', '!=', 'PAID')->distinct('reseller_id')->count('reseller_id');
+            $dueSubscribersCount = ($resellerPortal || $collectorScopeId !== null)
+                ? 0
+                : TenantResellerInvoice::where('tenant_id', $tenant->id)->where('payment_status', '!=', 'PAID')->distinct('reseller_id')->count('reseller_id');
         } elseif ($stream === 'gateway') {
             $totalBilled = $retailBilled;
             $totalCollected = $gatewayCollected;
@@ -205,22 +293,25 @@ class TenantCollectionReportController extends Controller
         $collectionEfficiency = $totalReceivable > 0 ? round(($totalCollected / $totalReceivable) * 100, 1) : 0;
 
         // 4. Tab 1: Zone Breakdown Matrix
-        $zoneMatrix = $this->buildZoneBreakdown($tenant->id, $from, $to);
+        $zoneMatrix = $this->buildZoneBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
 
         // 5. Tab 2: Collector Staff Performance Breakdown
-        $collectorMatrix = $this->buildCollectorBreakdown($tenant->id, $from, $to);
+        $collectorMatrix = $this->buildCollectorBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
 
         // 6. Tab 3: Package Breakdown Matrix
-        $packageMatrix = $this->buildPackageBreakdown($tenant->id, $from, $to);
+        $packageMatrix = $this->buildPackageBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
 
         // 7. Tab 4: Sub-ISP Wholesale Resellers Matrix
-        $wholesaleMatrix = $this->buildWholesaleBreakdown($tenant->id, $from, $to);
+        $wholesaleMatrix = ($resellerPortal || $collectorScopeId !== null)
+            ? []
+            : $this->buildWholesaleBreakdown($tenant->id, $from, $to);
 
         // 8. Tab 5: Payment Gateways Matrix
-        $gatewayMatrix = $this->buildGatewayBreakdown($tenant->id, $from, $to);
+        $gatewayMatrix = $this->buildGatewayBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
 
         // 9. Tab 6: Customer Detailed Dues & Collection Ledger
         $customersQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
             ->with(['coverageZone', 'package', 'collector']);
 
         if (!empty($search)) {
@@ -251,12 +342,19 @@ class TenantCollectionReportController extends Controller
         $customerRecords = $customersQuery->orderByDesc('due_amount')->paginate($perPage)->withQueryString();
 
         // 10. Aging Dues Analysis (0-30, 31-60, 61-90, 90+ days)
-        $agingAnalysis = $this->calculateAgingDues($tenant->id);
+        $agingAnalysis = $this->calculateAgingDues($tenant->id, $resellerId, $collectorScopeId);
 
         // 11. Payment Channels Breakdown
-        $paymentChannels = TenantCustomerPayment::where('tenant_id', $tenant->id)
+        $paymentChannelsQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereBetween('paid_at', [$from, $to])
-            ->where('status', '!=', 'void')
+            ->where('status', '!=', 'void');
+        if ($resellerId !== null) {
+            $paymentChannelsQuery->whereHas('customer', fn ($q) => $q->where('reseller_id', $resellerId));
+        }
+        if ($collectorScopeId !== null) {
+            $paymentChannelsQuery->where('collected_by', $collectorScopeId);
+        }
+        $paymentChannels = $paymentChannelsQuery
             ->select('payment_method', DB::raw('count(*) as count'), DB::raw('sum(amount) as total'))
             ->groupBy('payment_method')
             ->orderByDesc('total')
@@ -264,6 +362,8 @@ class TenantCollectionReportController extends Controller
 
         // 12. Top 5 Defaulters
         $topDefaulters = TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
             ->where('due_amount', '>', 0)
             ->with(['coverageZone', 'package'])
             ->orderByDesc('due_amount')
@@ -274,6 +374,7 @@ class TenantCollectionReportController extends Controller
 
         return view('tenant.reports.collection', compact(
             'tenant',
+            'resellerPortal',
             'preset',
             'startDate',
             'endDate',
@@ -319,44 +420,70 @@ class TenantCollectionReportController extends Controller
     public function printReport(Request $request): View
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $resellerPortal = $resellerId !== null;
+        $collectorScopeId = $this->resolveCollectorScope();
+
         $preset = $request->get('preset', 'this_month');
         $startDate = $request->get('start_date') ?: $request->get('date_from');
         $endDate = $request->get('end_date') ?: $request->get('date_to');
 
         [$from, $to] = $this->resolveDateRanges($preset, $startDate, $endDate);
 
-        $retailCollected = (float) TenantCustomerPayment::where('tenant_id', $tenant->id)
+        $retailCollectedQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereBetween('paid_at', [$from, $to])
-            ->where('status', '!=', 'void')
-            ->sum('amount');
+            ->where('status', '!=', 'void');
+        if ($resellerId !== null) {
+            $retailCollectedQuery->whereHas('customer', fn ($q) => $q->where('reseller_id', $resellerId));
+        }
+        if ($collectorScopeId !== null) {
+            $retailCollectedQuery->where('collected_by', $collectorScopeId);
+        }
+        $retailCollected = (float) $retailCollectedQuery->sum('amount');
 
-        $wholesaleCollected = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->whereIn('payment_status', ['PAID', 'PARTIAL'])
-            ->whereBetween('paid_at', [$from, $to])
-            ->sum('paid_amount');
+        $wholesaleCollected = ($resellerPortal || $collectorScopeId !== null)
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->whereIn('payment_status', ['PAID', 'PARTIAL'])
+                ->whereBetween('paid_at', [$from, $to])
+                ->sum('paid_amount');
 
-        $directIncome = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->where('type', 'INCOME')
-            ->where('status', 'APPROVED')
-            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
-            ->sum('amount');
+        $directIncome = $collectorScopeId !== null
+            ? 0.0
+            : (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+                ->where('type', 'INCOME')
+                ->where('status', 'APPROVED')
+                ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
+                ->sum('amount');
 
         $totalCollected = $retailCollected + $wholesaleCollected + $directIncome;
 
-        $retailDue = (float) TenantCustomer::where('tenant_id', $tenant->id)->sum('due_amount');
-        $wholesaleDue = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)->where('payment_status', '!=', 'PAID')->sum('due_amount');
+        $retailDue = (float) TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
+            ->sum('due_amount');
+        $wholesaleDue = ($resellerPortal || $collectorScopeId !== null)
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)->where('payment_status', '!=', 'PAID')->sum('due_amount');
         $totalDue = $retailDue + $wholesaleDue;
 
-        $dueSubscribersCount = (int) TenantCustomer::where('tenant_id', $tenant->id)->where('due_amount', '>', 0)->count();
+        $dueSubscribersCount = (int) TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
+            ->where('due_amount', '>', 0)
+            ->count();
         $totalReceivable = $totalCollected + $totalDue;
         $collectionEfficiency = $totalReceivable > 0 ? round(($totalCollected / $totalReceivable) * 100, 1) : 0;
 
-        $zoneMatrix = $this->buildZoneBreakdown($tenant->id, $from, $to);
-        $collectorMatrix = $this->buildCollectorBreakdown($tenant->id, $from, $to);
-        $packageMatrix = $this->buildPackageBreakdown($tenant->id, $from, $to);
-        $wholesaleMatrix = $this->buildWholesaleBreakdown($tenant->id, $from, $to);
-        $gatewayMatrix = $this->buildGatewayBreakdown($tenant->id, $from, $to);
-        $agingAnalysis = $this->calculateAgingDues($tenant->id);
+        $zoneMatrix = $this->buildZoneBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
+        $collectorMatrix = $this->buildCollectorBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
+        $packageMatrix = $this->buildPackageBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
+        $wholesaleMatrix = ($resellerPortal || $collectorScopeId !== null)
+            ? []
+            : $this->buildWholesaleBreakdown($tenant->id, $from, $to);
+        $gatewayMatrix = $this->buildGatewayBreakdown($tenant->id, $from, $to, $resellerId, $collectorScopeId);
+        $agingAnalysis = $this->calculateAgingDues($tenant->id, $resellerId, $collectorScopeId);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
         return view('tenant.reports.collection_print', compact(
@@ -384,9 +511,13 @@ class TenantCollectionReportController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $collectorScopeId = $this->resolveCollectorScope();
         $filename = 'isp_collection_due_report_' . date('Y_m_d_His') . '.csv';
 
         $customers = TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
             ->with(['coverageZone', 'package', 'collector'])
             ->orderByDesc('due_amount')
             ->get();
@@ -455,22 +586,34 @@ class TenantCollectionReportController extends Controller
     /**
      * Build Zone-wise Aggregation Matrix
      */
-    protected function buildZoneBreakdown(int $tenantId, Carbon $from, Carbon $to): array
+    protected function buildZoneBreakdown(int $tenantId, Carbon $from, Carbon $to, ?int $resellerId = null, ?int $collectorScopeId = null): array
     {
-        $zones = TenantCoverageZone::where('tenant_id', $tenantId)->get();
+        $zones = TenantCoverageZone::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->get();
         $matrix = [];
 
         foreach ($zones as $zone) {
-            $customers = TenantCustomer::where('tenant_id', $tenantId)->where('zone_id', $zone->id)->get();
+            $customers = TenantCustomer::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
+                ->where('zone_id', $zone->id)
+                ->get();
             $subsCount = $customers->count();
             $activeCount = $customers->whereIn('status', ['active', 'online'])->count();
             $totalBilled = (float) $customers->sum('monthly_bill');
             $totalDue = (float) $customers->sum('due_amount');
 
             $totalCollected = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
+                ->when($collectorScopeId !== null, fn ($q) => $q->where('collected_by', $collectorScopeId))
                 ->whereBetween('paid_at', [$from, $to])
                 ->where('status', '!=', 'void')
-                ->whereHas('customer', fn($q) => $q->where('zone_id', $zone->id))
+                ->whereHas('customer', function ($q) use ($zone, $resellerId): void {
+                    $q->where('zone_id', $zone->id);
+                    if ($resellerId !== null) {
+                        $q->where('reseller_id', $resellerId);
+                    }
+                })
                 ->sum('amount');
 
             $receivable = $totalCollected + $totalDue;
@@ -498,9 +641,11 @@ class TenantCollectionReportController extends Controller
     /**
      * Build Collector Staff Aggregation Matrix
      */
-    protected function buildCollectorBreakdown(int $tenantId, Carbon $from, Carbon $to): array
+    protected function buildCollectorBreakdown(int $tenantId, Carbon $from, Carbon $to, ?int $resellerId = null, ?int $collectorScopeId = null): array
     {
         $collectors = User::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('id', $collectorScopeId))
             ->where(function($q) {
                 $q->where('role', 'like', '%collector%')
                   ->orWhere('role', 'like', '%manager%')
@@ -511,13 +656,17 @@ class TenantCollectionReportController extends Controller
         $matrix = [];
 
         foreach ($collectors as $user) {
-            $assignedCustomers = TenantCustomer::where('tenant_id', $tenantId)->where('assigned_collector_id', $user->id)->get();
+            $assignedCustomers = TenantCustomer::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->where('assigned_collector_id', $user->id)
+                ->get();
             $assignedCount = $assignedCustomers->count();
             $targetDue = (float) $assignedCustomers->sum('due_amount');
             $targetBilled = (float) $assignedCustomers->sum('monthly_bill');
 
             $collected = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
                 ->where('collected_by', $user->id)
+                ->when($resellerId !== null, fn ($q) => $q->whereHas('customer', fn ($c) => $c->where('reseller_id', $resellerId)))
                 ->whereBetween('paid_at', [$from, $to])
                 ->where('status', '!=', 'void')
                 ->sum('amount');
@@ -556,21 +705,34 @@ class TenantCollectionReportController extends Controller
     /**
      * Build Package-wise Aggregation Matrix
      */
-    protected function buildPackageBreakdown(int $tenantId, Carbon $from, Carbon $to): array
+    protected function buildPackageBreakdown(int $tenantId, Carbon $from, Carbon $to, ?int $resellerId = null, ?int $collectorScopeId = null): array
     {
         $packages = TenantInternetPackage::where('tenant_id', $tenantId)->get();
         $matrix = [];
 
         foreach ($packages as $pkg) {
-            $customers = TenantCustomer::where('tenant_id', $tenantId)->where('package_id', $pkg->id)->get();
+            $customers = TenantCustomer::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
+                ->where('package_id', $pkg->id)
+                ->get();
             $subsCount = $customers->count();
+            if (($resellerId !== null || $collectorScopeId !== null) && $subsCount === 0) {
+                continue;
+            }
             $totalBilled = (float) $customers->sum('monthly_bill');
             $totalDue = (float) $customers->sum('due_amount');
 
             $collected = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
+                ->when($collectorScopeId !== null, fn ($q) => $q->where('collected_by', $collectorScopeId))
                 ->whereBetween('paid_at', [$from, $to])
                 ->where('status', '!=', 'void')
-                ->whereHas('customer', fn($q) => $q->where('package_id', $pkg->id))
+                ->whereHas('customer', function ($q) use ($pkg, $resellerId): void {
+                    $q->where('package_id', $pkg->id);
+                    if ($resellerId !== null) {
+                        $q->where('reseller_id', $resellerId);
+                    }
+                })
                 ->sum('amount');
 
             $receivable = $collected + $totalDue;
@@ -663,9 +825,11 @@ class TenantCollectionReportController extends Controller
     /**
      * Build Digital Payment Gateways Breakdown Matrix
      */
-    protected function buildGatewayBreakdown(int $tenantId, Carbon $from, Carbon $to): array
+    protected function buildGatewayBreakdown(int $tenantId, Carbon $from, Carbon $to, ?int $resellerId = null, ?int $collectorScopeId = null): array
     {
         $gatewayRows = TenantCustomerPayment::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->whereHas('customer', fn ($c) => $c->where('reseller_id', $resellerId)))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('collected_by', $collectorScopeId))
             ->whereBetween('paid_at', [$from, $to])
             ->where('status', '!=', 'void')
             ->select('payment_method', DB::raw('count(*) as txn_count'), DB::raw('sum(amount) as total_amount'))
@@ -713,9 +877,11 @@ class TenantCollectionReportController extends Controller
     /**
      * Calculate Aging Dues (0-30, 31-60, 61-90, 90+ days)
      */
-    protected function calculateAgingDues(int $tenantId): array
+    protected function calculateAgingDues(int $tenantId, ?int $resellerId = null, ?int $collectorScopeId = null): array
     {
         $customersWithDue = TenantCustomer::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
             ->where('due_amount', '>', 0)
             ->get();
 
