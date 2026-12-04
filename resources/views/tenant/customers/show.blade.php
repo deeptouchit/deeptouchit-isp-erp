@@ -134,6 +134,7 @@
     $canEditDueBalance = $authUser && $authUser->hasPermission('customers.due_edit');
     $canEditNote = $authUser && $authUser->hasPermission('customers.note_edit');
     $canViewTraffic = $authUser && ($authUser->hasPermission('customers.view') || $authUser->hasPermission('customers.online'));
+    $canDiagnoseOptical = $authUser && ($authUser->hasPermission('network.onu_view') || $authUser->hasPermission('network.onu_access') || $authUser->hasPermission('network.olts_onus') || $authUser->hasPermission('network.olt_access'));
     $canPortal = $authUser && $authUser->hasPermission('customers.portal');
     $canManageInvoices = $authUser && ($authUser->hasPermission('billing.invoices_access') || $authUser->hasPermission('billing.invoices'));
     $canCollectBilling = $authUser && ($authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
@@ -635,20 +636,24 @@
                         </div>
                     </div>
 
-                    @if($canEditCustomer)
+                    @if($canEditCustomer || $canEditPackage)
                     <!-- Dual Card Footer Buttons -->
-                    <div class="grid grid-cols-2">
+                    <div class="{{ ($canEditCustomer && $canEditPackage) ? 'grid grid-cols-2' : 'grid grid-cols-1' }}">
+                        @if($canEditCustomer)
                         <a href="{{ route('tenant.customers.edit', $customer->id) }}"
                            class="w-full py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
                             <i class="fas fa-edit text-[10px]"></i>
                             <span>{{ __('Update Profile') }}</span>
                         </a>
+                        @endif
+                        @if($canEditPackage)
                         <button type="button"
                                 @click="openPackageModal()"
                                 class="w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
                             <i class="fas fa-exchange-alt text-[10px]"></i>
                             <span>{{ __('Change Package') }}</span>
                         </button>
+                        @endif
                     </div>
                     @endif
                 </div>
@@ -898,9 +903,10 @@
                     </div>
                 </div>
 
+                @if($canEditPppoe || $canDiagnoseOptical)
                 <!-- Dual Card Footer Buttons -->
-                <div class="{{ $canEditCustomer ? 'grid grid-cols-2' : 'grid grid-cols-1' }}">
-                    @if($canEditCustomer)
+                <div class="{{ ($canEditPppoe && $canDiagnoseOptical) ? 'grid grid-cols-2' : 'grid grid-cols-1' }}">
+                    @if($canEditPppoe)
                     <button type="button"
                             @click="openPppoeModal()"
                             class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
@@ -908,12 +914,15 @@
                         <span>{{ __('Change Credentials') }}</span>
                     </button>
                     @endif
+                    @if($canDiagnoseOptical)
                     <a href="{{ Route::has('tenant.network.onu') ? route('tenant.network.onu') : (Route::has('tenant.network.olt') ? route('tenant.network.olt') : '#') }}"
                        class="w-full py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
                         <i class="fas fa-search-location text-[10px]"></i>
                         <span>{{ __('Diagnose Optical Line') }}</span>
                     </a>
+                    @endif
                 </div>
+                @endif
             </div>
 
             <!-- MikroTik Traffic Graph Card (Placed directly above Device & Optical Details) -->
@@ -1157,7 +1166,7 @@
                                     {{ __('Note & Remarks') }}
                                 </h4>
                             </div>
-                            @if($canEditCustomer)
+                            @if($canEditNote)
                             <button type="button"
                                     @click="openNoteModal()"
                                     class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold text-[10px] transition flex items-center gap-1 cursor-pointer flex-shrink-0">
@@ -1181,6 +1190,7 @@
                     </div>
                 </div>
 
+                @if($canViewTraffic)
                 <!-- Footer Action -->
                 <button type="button" 
                         @click="openRxtxModal()" 
@@ -1188,6 +1198,7 @@
                     <i class="fas fa-layer-group text-[10px]"></i>
                     <span>{{ __('Detailed Live Telemetry & Logs') }}</span>
                 </button>
+                @endif
             </div>
     </div>
 
