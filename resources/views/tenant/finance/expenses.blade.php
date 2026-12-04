@@ -268,6 +268,7 @@
                                         <h3 class="text-xs font-semibold text-slate-700">{{ __('No Vouchers Found') }}</h3>
                                         <p class="text-[11px] text-slate-400 font-normal">{{ __('No income or expense vouchers found for the selected criteria.') }}</p>
                                     </div>
+                                    @if($expCanCreate)
                                     <div class="pt-1 flex items-center justify-center gap-2">
                                         <button type="button" @click="openVoucherModal('EXPENSE')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold shadow-xs transition cursor-pointer">
                                             <i class="fas fa-minus-circle text-[10px]"></i>
@@ -278,6 +279,7 @@
                                             <span>{{ __('Record Income') }}</span>
                                         </button>
                                     </div>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
