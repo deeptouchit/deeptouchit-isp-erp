@@ -102,7 +102,8 @@ class User extends Authenticatable
 
     public function isResellerCollector(): bool
     {
-        return in_array($this->role, ['reseller_collector', 'collector', 'isp_collector'], true);
+        return $this->role === 'reseller_collector'
+            || (!empty($this->reseller_id) && in_array($this->role, ['collector', 'isp_collector'], true));
     }
 
     public function isCollector(): bool

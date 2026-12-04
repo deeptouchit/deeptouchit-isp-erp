@@ -54,101 +54,103 @@ class TenantCollectorDashboardController extends Controller
     }
 
     /**
-     * Display the Bill Collector Hub Dashboard (Exact parity with Reseller Collector Dashboard).
+     * Display the ISP Bill Collector Hub Dashboard (Unified with Reseller Collector schema).
      */
     public function index(Request $request): View
     {
         $authUser = Auth::user();
         $tenant = $this->getTenant();
-        $tenantId = $tenant?->id;
-        $collectorId = $authUser->id;
+        $tenantId = (int) ($tenant?->id ?? 0);
+        $collectorId = (int) $authUser->id;
 
-        // 1. Customer Metrics
+        // 1. Area/Collector-scoped retail customers (ISP collector excludes reseller tenants unless assigned)
         $customerQuery = TenantCustomer::where('tenant_id', $tenantId);
         if ($authUser->isCollector()) {
-            $customerQuery = $this->applyAssignedAreaScope($customerQuery, $authUser, (int) $tenantId);
+            if (empty($authUser->reseller_id)) {
+                $customerQuery->whereNull('reseller_id');
+            }
+            $customerQuery = $this->applyAssignedAreaScope($customerQuery, $authUser, $tenantId);
         }
 
         $totalCustomers = (clone $customerQuery)->count();
         $activeCustomers = (clone $customerQuery)->where('status', 'active')->count();
-        $dueCustomers = (clone $customerQuery)->where(function ($q) {
-            $q->where('status', 'due')->orWhere('due_amount', '>', 0);
-        })->count();
+        $dueQuery = (clone $customerQuery)->where(function ($q) {
+            $q->where('due_amount', '>', 0)->orWhere('status', 'due');
+        });
+        $dueCustomers = (clone $dueQuery)->count();
         $totalDueAmount = (float) (clone $customerQuery)->sum('due_amount');
 
-        // 2. Collections Metrics for this Collector
-        $todayPaymentsQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
-            ->where('collected_by', $collectorId)
-            ->whereDate('created_at', now()->toDateString());
+        $onlineCustomers = 0;
+        if (Schema::hasColumn('tenant_customers', 'online_status')) {
+            $onlineCustomers = (clone $customerQuery)->where('online_status', 'online')->count();
+        } elseif (Schema::hasColumn('tenant_customers', 'is_online')) {
+            $onlineCustomers = (clone $customerQuery)->where('is_online', true)->count();
+        }
 
-        $monthPaymentsQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
+        // 2. Collector's own valid collections (COALESCE paid_at, created_at)
+        $validPayments = TenantCustomerPayment::where('tenant_id', $tenantId)
             ->where('collected_by', $collectorId)
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year);
+            ->whereNotIn('status', ['void', 'refunded', 'cancelled']);
 
-        $todayCollections = (float) $todayPaymentsQuery->sum('amount');
-        $todayReceiptsCount = (int) $todayPaymentsQuery->count();
-        $thisMonthCollections = (float) $monthPaymentsQuery->sum('amount');
+        $todayQuery = (clone $validPayments)->whereDate(DB::raw('COALESCE(paid_at, created_at)'), today());
+        $monthQuery = (clone $validPayments)->whereDate(DB::raw('COALESCE(paid_at, created_at)'), '>=', now()->startOfMonth()->toDateString());
 
-        // Cash in Hand
-        $totalCashCollected = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
-            ->where('collected_by', $collectorId)
+        $todayCollections = (float) (clone $todayQuery)->sum('amount');
+        $todayReceiptsCount = (int) (clone $todayQuery)->count();
+        $thisMonthCollections = (float) (clone $monthQuery)->sum('amount');
+
+        // 3. Un-handed cash in hand & pending cash handovers
+        $hasHandoverCol = Schema::hasColumn('tenant_customer_payments', 'handover_id');
+        $cashInHand = (float) (clone $validPayments)
+            ->when($hasHandoverCol, fn ($q) => $q->whereNull('handover_id'))
             ->where('payment_method', 'cash')
             ->sum('amount');
 
-        $totalApprovedHandovers = (float) TenantDailyCashHandover::where('tenant_id', $tenantId)
+        $pendingHandovers = TenantDailyCashHandover::where('tenant_id', $tenantId)
             ->where('collector_id', $collectorId)
-            ->whereIn('status', ['approved', 'verified'])
-            ->sum('handed_over_amount');
+            ->where('status', 'pending')
+            ->count();
 
-        $cashInHand = max(0, $totalCashCollected - $totalApprovedHandovers);
-
-        // Top Due Customers for Collector view
-        $topDueCustomers = TenantCustomer::where('tenant_id', $tenantId)
-            ->where(function ($q) {
-                $q->where('status', 'due')->orWhere('due_amount', '>', 0);
-            });
-        if ($authUser->isCollector()) {
-            $topDueCustomers = $this->applyAssignedAreaScope($topDueCustomers, $authUser, (int) $tenantId);
-        }
-        $topDueCustomers = $topDueCustomers
+        // 4. Priority due customers (with package & zone eager-loaded) & latest receipts
+        $customers = (clone $dueQuery)
+            ->with(['package', 'zone'])
             ->orderByDesc('due_amount')
-            ->limit(5)
+            ->orderBy('id')
+            ->limit(6)
             ->get();
 
-        // Recent Payments / Receipts by this Collector
-        $recentPayments = TenantCustomerPayment::with(['customer.package', 'customer.zone'])
+        $recentPayments = TenantCustomerPayment::with(['customer.package'])
             ->where('tenant_id', $tenantId)
             ->where('collected_by', $collectorId)
+            ->whereNotIn('status', ['void', 'refunded', 'cancelled'])
             ->latest('id')
-            ->limit(5)
+            ->limit(6)
             ->get();
 
         $stats = [
-            'today_collections' => $todayCollections,
-            'this_month_collections' => $thisMonthCollections,
-            'due_customers' => $dueCustomers,
+            'customers' => $totalCustomers,
+            'due' => $dueCustomers,
+            'online' => $onlineCustomers,
+            'today' => $todayCollections,
+            'receipts' => $todayReceiptsCount,
+            'cash' => $cashInHand,
+            'handovers' => $pendingHandovers,
+            'this_month' => $thisMonthCollections,
             'total_due_amount' => $totalDueAmount,
-            'today_receipts_count' => $todayReceiptsCount,
-            'total_customers' => $totalCustomers,
             'active_customers' => $activeCustomers,
-            'cash_in_hand' => $cashInHand,
-            // Aliases for compatibility
-            'today_collected' => $todayCollections,
-            'month_collected' => $thisMonthCollections,
-            'due_customers_count' => $dueCustomers,
-            'today_receipts' => $todayReceiptsCount,
         ];
 
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
+        $isResellerCollector = false;
 
         return view('tenant.collector.dashboard', compact(
             'tenant',
             'authUser',
             'stats',
-            'topDueCustomers',
+            'customers',
             'recentPayments',
-            'currencySymbol'
+            'currencySymbol',
+            'isResellerCollector'
         ));
     }
 
@@ -1006,6 +1008,11 @@ class TenantCollectorDashboardController extends Controller
         $key = strtolower(trim((string) $request->input('return_to', '')));
 
         return match ($key) {
+            'dashboard' => [
+                'key' => 'dashboard',
+                'url' => route('tenant.dashboard'),
+                'label' => __('Dashboard'),
+            ],
             'invoices' => [
                 'key' => 'invoices',
                 'url' => route('tenant.finance.invoices', ['status' => 'due']),
@@ -1237,24 +1244,42 @@ class TenantCollectorDashboardController extends Controller
     public function resellerCollectorDashboard(Request $request): View
     {
         $collector = $request->user();
+        $tenant = $this->getTenant();
         $assigned = $this->resellerCollectorCustomers($collector);
         $paid = $this->resellerCollectorPayments($collector)->whereIn('status', ['paid', 'completed', 'approved', 'active']);
         $today = (clone $paid)->whereDate(DB::raw('COALESCE(paid_at, created_at)'), today());
+        $thisMonth = (clone $paid)->whereDate(DB::raw('COALESCE(paid_at, created_at)'), '>=', now()->startOfMonth()->toDateString());
         $due = (clone $assigned)->where('due_amount', '>', 0);
+        $hasHandoverCol = Schema::hasColumn('tenant_customer_payments', 'handover_id');
+
         $stats = [
             'customers' => (clone $assigned)->count(),
             'due' => (clone $due)->count(),
             'online' => (clone $assigned)->where('online_status', 'online')->count(),
-            'today' => (clone $today)->sum('amount'),
+            'today' => (float) (clone $today)->sum('amount'),
             'receipts' => (clone $today)->count(),
-            'cash' => (clone $paid)->where('payment_method', 'cash')->whereNull('handover_id')->sum('amount'),
+            'cash' => (float) (clone $paid)->where('payment_method', 'cash')->when($hasHandoverCol, fn ($q) => $q->whereNull('handover_id'))->sum('amount'),
             'handovers' => TenantDailyCashHandover::where('tenant_id', $collector->tenant_id)
                 ->where('reseller_id', $collector->reseller_id)->where('collector_id', $collector->id)
                 ->where('status', 'pending')->count(),
+            'this_month' => (float) (clone $thisMonth)->sum('amount'),
+            'total_due_amount' => (float) (clone $assigned)->sum('due_amount'),
+            'active_customers' => (clone $assigned)->where('status', 'active')->count(),
         ];
-        $customers = $due->with('package')->orderByDesc('due_amount')->orderBy('id')->limit(5)->get();
 
-        return view('tenant.collector.dashboard', compact('stats', 'customers'));
+        $customers = $due->with(['package', 'zone'])->orderByDesc('due_amount')->orderBy('id')->limit(6)->get();
+        $recentPayments = (clone $paid)->with(['customer.package'])->latest('id')->limit(6)->get();
+        $currencySymbol = $tenant?->currency_symbol ?? '৳';
+        $isResellerCollector = true;
+
+        return view('tenant.collector.dashboard', compact(
+            'tenant',
+            'stats',
+            'customers',
+            'recentPayments',
+            'currencySymbol',
+            'isResellerCollector'
+        ));
     }
 
     public function resellerCollectorIndex(Request $request): View

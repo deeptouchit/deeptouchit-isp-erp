@@ -36,7 +36,12 @@ class TenantDashboardController extends Controller
             return app(TenantCollectorDashboardController::class)->resellerCollectorDashboard($request);
         }
 
-        if ($user && in_array($user->role ?? '', ['isp_collector', 'collector'], true) && ($user->hasPermission('billing.collect') || $user->hasPermission('billing.cash_handover'))) {
+        if ($user && in_array($user->role ?? '', ['isp_collector', 'collector'], true) && (
+            $user->hasPermission('billing.collect')
+            || $user->hasPermission('billing.collect_access')
+            || $user->hasPermission('billing.cash_handover')
+            || $user->hasPermission('billing.cash_handover_access')
+        )) {
             return app()->make(TenantCollectorDashboardController::class)->index($request);
         }
 

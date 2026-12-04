@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantRole;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -237,6 +238,98 @@ class CollectorPartialPaymentTest extends TestCase
             ->assertOk()
             ->assertSee(route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']))
             ->assertDontSee('openPayModal');
+    }
+
+    public function test_isp_collector_dashboard_renders_scoped_metrics_unified_collect_links_and_recent_receipts(): void
+    {
+        app()->setLocale('en');
+        [$tenant, , ] = $this->fixture(500, 525);
+        TenantRole::ensureDefaultRolesForTenant($tenant->id);
+
+        $collectorOne = User::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Field Collector One',
+            'role' => 'isp_collector',
+            'is_staff' => true,
+            'status' => 'active',
+        ]);
+        $collectorTwo = User::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Field Collector Two',
+            'role' => 'isp_collector',
+            'is_staff' => true,
+            'status' => 'active',
+        ]);
+
+        $ownDue = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'assigned_collector_id' => $collectorOne->id,
+            'customer_id' => 'OWN201',
+            'name' => 'Own Due Subscriber',
+            'username' => 'owndue201',
+            'password' => 'secret123',
+            'phone' => '01700000201',
+            'monthly_bill' => 525,
+            'due_amount' => 525,
+            'status' => 'due',
+        ]);
+
+        $otherDue = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'assigned_collector_id' => $collectorTwo->id,
+            'customer_id' => 'OTH202',
+            'name' => 'Other Collector Subscriber',
+            'username' => 'other202',
+            'password' => 'secret123',
+            'phone' => '01700000202',
+            'monthly_bill' => 700,
+            'due_amount' => 700,
+            'status' => 'due',
+        ]);
+
+        $ownPayment = TenantCustomerPayment::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $ownDue->id,
+            'invoice_no' => 'REC-COL-9001',
+            'billing_month' => '2026-12',
+            'amount' => 350,
+            'payment_method' => 'cash',
+            'collected_by' => $collectorOne->id,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        $otherPayment = TenantCustomerPayment::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $otherDue->id,
+            'invoice_no' => 'REC-COL-9002',
+            'billing_month' => '2026-12',
+            'amount' => 999,
+            'payment_method' => 'cash',
+            'collected_by' => $collectorTwo->id,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($collectorOne)
+            ->get(route('tenant.collector.dashboard'))
+            ->assertRedirect(route('tenant.dashboard'));
+
+        $this->actingAs($collectorOne)
+            ->get(route('tenant.dashboard'))
+            ->assertOk()
+            ->assertSee('Assigned Customers')
+            ->assertSee('Today Collection')
+            ->assertSee('Cash to Hand Over')
+            ->assertSee('350.00')
+            ->assertSee($ownDue->name)
+            ->assertDontSee($otherDue->name)
+            ->assertDontSee('999.00')
+            ->assertSee(route('tenant.collector.collect-index', ['return_to' => 'dashboard']))
+            ->assertSee(route('tenant.collector.collect-page', ['customer' => $ownDue->id, 'return_to' => 'dashboard']))
+            ->assertSee(route('tenant.collector.receipt', $ownPayment->id))
+            ->assertDontSee(route('tenant.collector.receipt', $otherPayment->id))
+            ->assertDontSee('openCollectModal');
     }
 
     private function fixture(float $dueAmount, float $monthlyBill): array
