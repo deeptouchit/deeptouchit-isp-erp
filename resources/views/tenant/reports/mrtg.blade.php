@@ -122,7 +122,7 @@
         </div>
     </div>
 
-    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) --}}
+    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Section 5) --}}
     @php
         $activeMoreCount = 0;
         if (!empty($interfaceType) && $interfaceType !== 'all') $activeMoreCount++;
@@ -134,8 +134,9 @@
         :action="route('tenant.reports.mrtg')"
         :reset-url="route('tenant.reports.mrtg')"
         form-id="report-mrtg-filter-form"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -145,16 +146,33 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            <select name="router_id" aria-label="{{ __('Gateway Router') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <option value="all" @selected(($routerId ?? 'all') === 'all')>{{ __('All Routers') }}</option>
+                @foreach($allRouters as $r)
+                    <option value="{{ $r->id }}" @selected((string)($routerId ?? 'all') === (string)$r->id)>{{ $r->name }}</option>
+                @endforeach
+            </select>
+            <select name="timescale" aria-label="{{ __('Timescale') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="daily" @selected(($timescale ?? 'daily') === 'daily')>{{ __('Daily (24h)') }}</option>
+                <option value="weekly" @selected(($timescale ?? '') === 'weekly')>{{ __('Weekly (7d)') }}</option>
+                <option value="monthly" @selected(($timescale ?? '') === 'monthly')>{{ __('Monthly (30d)') }}</option>
+                <option value="yearly" @selected(($timescale ?? '') === 'yearly')>{{ __('Yearly (12m)') }}</option>
+                <option value="live" @selected(($timescale ?? '') === 'live')>{{ __('Live Polling') }}</option>
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <select name="interface_type" aria-label="{{ __('Interface Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="all" @selected(($interfaceType ?? 'all') === 'all')>{{ __('All Interfaces') }}</option>
+                <option value="wan" @selected(($interfaceType ?? '') === 'wan')>{{ __('WAN / Upstream') }}</option>
+                <option value="bdix" @selected(($interfaceType ?? '') === 'bdix')>{{ __('BDIX Peering') }}</option>
+                <option value="lan" @selected(($interfaceType ?? '') === 'lan')>{{ __('LAN / Distribution') }}</option>
+                <option value="trunk" @selected(($interfaceType ?? '') === 'trunk')>{{ __('SFP+ Trunk') }}</option>
+            </select>
+            <select name="view_mode" aria-label="{{ __('View Mode') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="both" @selected(($viewMode ?? 'both') === 'both')>{{ __('Graph & Table') }}</option>
+                <option value="graph" @selected(($viewMode ?? '') === 'graph')>{{ __('Graph Only') }}</option>
+                <option value="table" @selected(($viewMode ?? '') === 'table')>{{ __('Table Only') }}</option>
+            </select>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 

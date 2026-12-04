@@ -121,19 +121,21 @@
         </div>
     </div>
 
-    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - Rule 2.C) --}}
+    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Section 5) --}}
     @php
-        $isMoreOpen = (request()->filled('status') && request('status') !== 'all');
         $activeMoreCount = 0;
-        if (request()->filled('status') && request('status') !== 'all') $activeMoreCount++;
+        if (!empty($category) && $category !== 'all') $activeMoreCount++;
+        if (!empty($statusFilter) && $statusFilter !== 'all') $activeMoreCount++;
+        $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
     <x-owner.filter-toolbar
         :action="route('tenant.reports.inventory')"
         :reset-url="route('tenant.reports.inventory')"
         form-id="report-inventory-filter-form"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-button="false"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -143,17 +145,29 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <input type="hidden" name="tab" value="{{ $activeTab }}">
+            <select name="category" aria-label="{{ __('Equipment Category') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+                <option value="all" @selected(($category ?? 'all') === 'all')>{{ __('All Categories') }}</option>
+                <option value="onus" @selected(($category ?? '') === 'onus')>{{ __('Customer ONUs') }}</option>
+                <option value="olts" @selected(($category ?? '') === 'olts')>{{ __('OLT Chassis') }}</option>
+                <option value="routers" @selected(($category ?? '') === 'routers')>{{ __('Core Routers') }}</option>
+                <option value="fiber_cable" @selected(($category ?? '') === 'fiber_cable')>{{ __('Fiber Cables') }}</option>
+                <option value="splitters_tj" @selected(($category ?? '') === 'splitters_tj')>{{ __('Splitters & TJ') }}</option>
+                <option value="patch_cords" @selected(($category ?? '') === 'patch_cords')>{{ __('Patch Cords') }}</option>
+            </select>
+            <select name="status" aria-label="{{ __('Stock Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all" @selected(($statusFilter ?? 'all') === 'all')>{{ __('All Status') }}</option>
+                <option value="in_stock" @selected(($statusFilter ?? '') === 'in_stock')>{{ __('In Stock') }}</option>
+                <option value="low_stock" @selected(($statusFilter ?? '') === 'low_stock')>{{ __('Low Stock') }}</option>
+                <option value="deployed" @selected(($statusFilter ?? '') === 'deployed')>{{ __('Deployed') }}</option>
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="15" {{ (int)($perPage ?? 20) === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ (int)($perPage ?? 20) === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ (int)($perPage ?? 20) === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ (int)($perPage ?? 20) === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
-        <x-slot:secondary>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER MULTI-TAB INVENTORY TABLES --}}

@@ -121,21 +121,21 @@
         </div>
     </div>
 
-    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - Rule 2.C) --}}
+    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Section 5) --}}
     @php
-        $isMoreOpen = (request()->filled('status') && request('status') !== 'all')
-            || (request()->filled('conn_type') && request('conn_type') !== 'all');
         $activeMoreCount = 0;
-        if (request()->filled('status') && request('status') !== 'all') $activeMoreCount++;
-        if (request()->filled('conn_type') && request('conn_type') !== 'all') $activeMoreCount++;
+        if (!empty($connType) && $connType !== 'all') $activeMoreCount++;
+        if (!empty($statusFilter) && $statusFilter !== 'all') $activeMoreCount++;
+        $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
     <x-owner.filter-toolbar
         :action="route('tenant.reports.btrc')"
         :reset-url="route('tenant.reports.btrc')"
         form-id="report-btrc-filter-form"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -145,16 +145,40 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <input type="hidden" name="tab" value="{{ $activeTab }}">
+            <select name="zone_id" aria-label="{{ __('Coverage Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+                <option value="all">{{ __('All Zones') }}</option>
+                @foreach($allZones as $z)
+                    <option value="{{ $z->id }}" @selected((string)($zoneId ?? 'all') === (string)$z->id)>{{ $z->name }}</option>
+                @endforeach
+            </select>
+            <select name="kyc_status" aria-label="{{ __('KYC Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all" @selected(($kycStatus ?? 'all') === 'all')>{{ __('All KYC') }}</option>
+                <option value="verified" @selected(($kycStatus ?? '') === 'verified')>{{ __('NID Verified') }}</option>
+                <option value="missing" @selected(($kycStatus ?? '') === 'missing')>{{ __('NID Missing') }}</option>
+                <option value="static_ip" @selected(($kycStatus ?? '') === 'static_ip')>{{ __('Static IP Only') }}</option>
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="15" {{ (int)($perPage ?? 20) === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
+                <option value="20" {{ (int)($perPage ?? 20) === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ (int)($perPage ?? 20) === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ (int)($perPage ?? 20) === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <select name="conn_type" aria-label="{{ __('Connection Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="all" @selected(($connType ?? 'all') === 'all')>{{ __('All Connections') }}</option>
+                <option value="FTTH" @selected(($connType ?? '') === 'FTTH')>{{ __('FTTH') }}</option>
+                <option value="Wireless" @selected(($connType ?? '') === 'Wireless')>{{ __('Wireless') }}</option>
+                <option value="Copper" @selected(($connType ?? '') === 'Copper')>{{ __('Copper') }}</option>
+            </select>
+            <select name="status" aria-label="{{ __('Subscriber Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="all" @selected(($statusFilter ?? 'all') === 'all')>{{ __('All Status') }}</option>
+                <option value="active" @selected(($statusFilter ?? '') === 'active')>{{ __('Active') }}</option>
+                <option value="due" @selected(($statusFilter ?? '') === 'due')>{{ __('Due') }}</option>
+                <option value="suspended" @selected(($statusFilter ?? '') === 'suspended')>{{ __('Suspended') }}</option>
+                <option value="disconnected" @selected(($statusFilter ?? '') === 'disconnected')>{{ __('Disconnected') }}</option>
+            </select>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
