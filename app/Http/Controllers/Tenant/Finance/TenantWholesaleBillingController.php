@@ -18,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -49,90 +50,7 @@ class TenantWholesaleBillingController extends Controller
         $query = TenantResellerInvoice::where('tenant_id', $tenant->id)
             ->with(['reseller.bandwidthAllocation', 'creator']);
 
-        // 1. Reseller Scoping & Filter
-        if ($isResellerUser) {
-            $query->where('reseller_id', $userResellerId);
-            $selectedResellerId = (string) $userResellerId;
-        } else {
-            $selectedResellerId = $request->input('reseller_id', 'all');
-            if (!empty($selectedResellerId) && $selectedResellerId !== 'all') {
-                $query->where('reseller_id', (int) $selectedResellerId);
-            }
-        }
-
-        // 2. Period & Date Range Filter (Day-to-day resolution)
-        $period = $request->input('period', '');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
-
-        if (!empty($period) && $period !== 'custom' && $period !== 'all') {
-            switch ($period) {
-                case 'today':
-                    $dateFrom = Carbon::today()->toDateString();
-                    $dateTo = Carbon::today()->toDateString();
-                    break;
-                case 'yesterday':
-                    $dateFrom = Carbon::yesterday()->toDateString();
-                    $dateTo = Carbon::yesterday()->toDateString();
-                    break;
-                case 'this_week':
-                    $dateFrom = Carbon::now()->startOfWeek()->toDateString();
-                    $dateTo = Carbon::now()->endOfWeek()->toDateString();
-                    break;
-                case 'this_month':
-                    $dateFrom = Carbon::now()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->endOfMonth()->toDateString();
-                    break;
-                case 'last_month':
-                    $dateFrom = Carbon::now()->subMonth()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->subMonth()->endOfMonth()->toDateString();
-                    break;
-            }
-        }
-
-        if ($dateFrom) {
-            $query->whereDate('created_at', '>=', $dateFrom);
-        }
-        if ($dateTo) {
-            $query->whereDate('created_at', '<=', $dateTo);
-        }
-
-        // 3. Billing Month Filter
-        $selectedMonth = $request->input('month', 'all');
-        if (!empty($selectedMonth) && $selectedMonth !== 'all') {
-            $query->where(function($q) use ($selectedMonth) {
-                $q->whereDate('billing_month', 'like', "{$selectedMonth}%")
-                  ->orWhereDate('created_at', 'like', "{$selectedMonth}%");
-            });
-        }
-
-        // 4. Invoice Type Filter
-        $selectedType = $request->input('type', 'all');
-        if (!empty($selectedType) && $selectedType !== 'all') {
-            $query->where('type', $selectedType);
-        }
-
-        // 5. Payment Status Filter
-        $selectedStatus = $request->input('status', 'all');
-        if (!empty($selectedStatus) && $selectedStatus !== 'all') {
-            $query->where('payment_status', $selectedStatus);
-        }
-
-        // 6. Search Bar Filter
-        $search = trim($request->input('search', ''));
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('invoice_no', 'like', "%{$search}%")
-                    ->orWhere('notes', 'like', "%{$search}%")
-                    ->orWhereHas('reseller', function ($rq) use ($search) {
-                        $rq->where('name', 'like', "%{$search}%")
-                            ->orWhere('code', 'like', "%{$search}%")
-                            ->orWhere('prefix', 'like', "%{$search}%")
-                            ->orWhere('contact_person', 'like', "%{$search}%")
-                            ->orWhere('mobile', 'like', "%{$search}%");
-                    });
-            });
-        }
+        [$selectedResellerId, $period, $dateFrom, $dateTo, $selectedMonth, $selectedType, $selectedStatus, $search] = $this->applyWholesaleFilters($query, $request);
 
         // 7. Calculate 6 KPI Summary Cards (Based on Current Filter Scope)
         $kpiQuery = clone $query;
@@ -195,11 +113,12 @@ class TenantWholesaleBillingController extends Controller
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        $this->abortIfResellerActor();
         $tenant = $this->getTenant();
         $user = Auth::user();
 
         $validated = $request->validate([
-            'reseller_id' => 'required|exists:tenant_resellers,id',
+            'reseller_id' => ['required', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'type' => 'required|in:BANDWIDTH_WHOLESALE,PANEL_SOFTWARE_FEE,MANUAL_CHARGE',
             'billing_month' => 'required|date_format:Y-m',
             'due_date' => 'nullable|date',
@@ -346,6 +265,7 @@ class TenantWholesaleBillingController extends Controller
      */
     public function generateMonthlyBills(Request $request, WholesaleBillingAutomationService $service): JsonResponse|RedirectResponse
     {
+        $this->abortIfResellerActor();
         $tenant = $this->getTenant();
         $user = Auth::user();
 
@@ -387,6 +307,7 @@ class TenantWholesaleBillingController extends Controller
     {
         $tenant = $this->getTenant();
         $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->when($this->isResellerActor(), fn ($q) => $q->where('reseller_id', (int) Auth::user()?->reseller_id))
             ->with(['reseller.bandwidthAllocation', 'creator'])
             ->findOrFail($id);
 
@@ -443,6 +364,7 @@ class TenantWholesaleBillingController extends Controller
      */
     public function recordPayment(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        $this->abortIfResellerActor();
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
         $user = Auth::user();
@@ -555,6 +477,7 @@ class TenantWholesaleBillingController extends Controller
      */
     public function cancel(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        $this->abortIfResellerActor();
         $tenant = $this->getTenant();
         $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -587,6 +510,7 @@ class TenantWholesaleBillingController extends Controller
      */
     public function destroy(int $id): JsonResponse|RedirectResponse
     {
+        $this->abortIfResellerActor();
         $tenant = $this->getTenant();
         $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->findOrFail($id);
 
@@ -606,25 +530,34 @@ class TenantWholesaleBillingController extends Controller
         return redirect()->route('tenant.finance.wholesale-billing')->with('success', $msg);
     }
 
-    /**
-     * Export Wholesale Invoices to CSV
-     */
-    public function exportCsv(Request $request): StreamedResponse
+    private function isResellerActor(): bool
     {
-        $tenant = $this->getTenant();
+        $user = Auth::user();
+
+        return (bool) ($user && ($user->isResellerUser() || !empty($user->reseller_id)));
+    }
+
+    private function abortIfResellerActor(): void
+    {
+        abort_if($this->isResellerActor(), 403, __('Resellers cannot modify wholesale invoices.'));
+    }
+
+    /**
+     * Apply shared reseller scoping and request filters to wholesale invoice queries.
+     */
+    private function applyWholesaleFilters($query, Request $request): array
+    {
         $user = Auth::user();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
-        $query = TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->with(['reseller', 'creator']);
-
         if ($isResellerUser) {
             $query->where('reseller_id', $userResellerId);
+            $selectedResellerId = (string) $userResellerId;
         } else {
-            $resellerId = $request->input('reseller_id');
-            if (!empty($resellerId) && $resellerId !== 'all') {
-                $query->where('reseller_id', (int) $resellerId);
+            $selectedResellerId = $request->input('reseller_id', 'all');
+            if (!empty($selectedResellerId) && $selectedResellerId !== 'all') {
+                $query->where('reseller_id', (int) $selectedResellerId);
             }
         }
 
@@ -664,28 +597,52 @@ class TenantWholesaleBillingController extends Controller
             $query->whereDate('created_at', '<=', $dateTo);
         }
 
-        $month = $request->input('month');
-        if (!empty($month) && $month !== 'all') {
-            $query->whereDate('billing_month', 'like', "{$month}%");
+        $selectedMonth = $request->input('month', 'all');
+        if (!empty($selectedMonth) && $selectedMonth !== 'all') {
+            $query->where(function ($q) use ($selectedMonth) {
+                $q->whereDate('billing_month', 'like', "{$selectedMonth}%")
+                  ->orWhereDate('created_at', 'like', "{$selectedMonth}%");
+            });
         }
 
-        $type = $request->input('type');
-        if (!empty($type) && $type !== 'all') {
-            $query->where('type', $type);
+        $selectedType = $request->input('type', 'all');
+        if (!empty($selectedType) && $selectedType !== 'all') {
+            $query->where('type', $selectedType);
         }
 
-        $status = $request->input('status');
-        if (!empty($status) && $status !== 'all') {
-            $query->where('payment_status', $status);
+        $selectedStatus = $request->input('status', 'all');
+        if (!empty($selectedStatus) && $selectedStatus !== 'all') {
+            $query->where('payment_status', $selectedStatus);
         }
 
-        $search = trim($request->input('search', ''));
+        $search = trim((string) $request->input('search', ''));
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('invoice_no', 'like', "%{$search}%")
-                    ->orWhereHas('reseller', fn($rq) => $rq->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%"));
+                    ->orWhere('notes', 'like', "%{$search}%")
+                    ->orWhereHas('reseller', function ($rq) use ($search) {
+                        $rq->where('name', 'like', "%{$search}%")
+                            ->orWhere('code', 'like', "%{$search}%")
+                            ->orWhere('prefix', 'like', "%{$search}%")
+                            ->orWhere('contact_person', 'like', "%{$search}%")
+                            ->orWhere('mobile', 'like', "%{$search}%");
+                    });
             });
         }
+
+        return [$selectedResellerId, $period, $dateFrom, $dateTo, $selectedMonth, $selectedType, $selectedStatus, $search];
+    }
+
+    /**
+     * Export Wholesale Invoices to CSV
+     */
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $tenant = $this->getTenant();
+        $query = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->with(['reseller', 'creator']);
+
+        $this->applyWholesaleFilters($query, $request);
 
         $invoices = $query->orderBy('id', 'desc')->get();
         $fileName = 'reseller_wholesale_invoices_' . date('Y_m_d_His') . '.csv';

@@ -43,9 +43,9 @@
 
         @php
             $wbAuth = auth()->user();
-            $wbCanCreate = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_create') || $wbAuth->hasPermission('billing.wholesale'));
-            $wbCanCollect = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_collect') || $wbAuth->hasPermission('billing.wholesale'));
-            $wbCanDelete = $wbAuth && ($wbAuth->hasPermission('billing.wholesale_delete') || $wbAuth->hasPermission('billing.wholesale'));
+            $wbCanCreate = !($isResellerUser ?? false) && $wbAuth && ($wbAuth->hasPermission('billing.wholesale_create') || $wbAuth->hasPermission('billing.wholesale'));
+            $wbCanCollect = !($isResellerUser ?? false) && $wbAuth && ($wbAuth->hasPermission('billing.wholesale_collect') || $wbAuth->hasPermission('billing.wholesale'));
+            $wbCanDelete = !($isResellerUser ?? false) && $wbAuth && ($wbAuth->hasPermission('billing.wholesale_delete') || $wbAuth->hasPermission('billing.wholesale'));
             $wbCanExport = $wbAuth && ($wbAuth->hasPermission('billing.export') || $wbAuth->hasPermission('billing.wholesale') || $wbAuth->hasPermission('billing.wholesale_access'));
             $wbBtnCount = ($wbCanCreate ? 2 : 0) + ($wbCanExport ? 1 : 0);
             $wbGridClass = $wbBtnCount === 3 ? 'grid-cols-3' : ($wbBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
@@ -265,6 +265,7 @@
                                         <h3 class="text-xs font-semibold text-slate-700">{{ __('No Wholesale Invoices Found') }}</h3>
                                         <p class="text-[11px] text-slate-400 font-normal">{{ __('No monthly billing records exist yet for sub-ISPs or resellers.') }}</p>
                                     </div>
+                                    @if($wbCanCreate)
                                     <div class="pt-1 flex items-center justify-center gap-2">
                                         <button type="button" @click="openBatchGenerateModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition cursor-pointer">
                                             <i class="fas fa-bolt text-[10px]"></i>
@@ -275,6 +276,7 @@
                                             <span>{{ __('Create Custom') }}</span>
                                         </button>
                                     </div>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
