@@ -31,7 +31,7 @@
 @section('content')
 @php
     $authUser = Auth::user();
-    $canExportHandover = $authUser?->hasPermission('billing.export') || $authUser?->hasPermission('billing.cash_handover');
+    $canExportHandover = $authUser && ($authUser->hasPermission('billing.export') || $authUser->hasPermission('billing.cash_handover_access') || $authUser->hasPermission('billing.cash_handover'));
 @endphp
 <div class="space-y-3"
      x-data="cashHandoverManager()"
@@ -167,8 +167,8 @@
 
     <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 2.C - 2-Tier System) -->
     <x-owner.filter-toolbar
-        :action="route('tenant.finance.cash-handover')"
-        :reset-url="route('tenant.finance.cash-handover')"
+        :action="route($handoverRoute)"
+        :reset-url="route($handoverRoute)"
         form-id="cash-handover-filter-form"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"

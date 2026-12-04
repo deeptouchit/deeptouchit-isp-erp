@@ -53,23 +53,36 @@ class TenantCashHandoverController extends Controller
 
     private function canVerify(): bool
     {
-        return !$this->resellerPortal() || in_array(Auth::user()->role, ['reseller_admin', 'reseller_owner', 'admin'], true);
+        $user = Auth::user();
+        if (!$user) {
+            return false;
+        }
+        if ($this->resellerPortal() && !in_array($user->role, ['reseller_admin', 'reseller_owner', 'admin'], true)) {
+            return false;
+        }
+        if ($user->isCollector()) {
+            return false;
+        }
+
+        return $user->hasPermission('billing.handover_approve');
     }
 
     private function eligibleStaff(Tenant $tenant): \Illuminate\Database\Eloquent\Builder
     {
+        $user = Auth::user();
+
         return User::where('tenant_id', $tenant->id)
-            ->when($this->resellerPortal(), fn ($query) => $query
-                ->where('reseller_id', Auth::user()->reseller_id)
-                ->when(!$this->canVerify(), fn ($staff) => $staff->whereKey(Auth::id())));
+            ->when($this->resellerPortal(), fn ($query) => $query->where('reseller_id', $user->reseller_id))
+            ->when(!$this->canVerify() && ($this->resellerPortal() || ($user && $user->isCollector())), fn ($staff) => $staff->whereKey($user->id));
     }
 
     private function handovers(Tenant $tenant): \Illuminate\Database\Eloquent\Builder
     {
+        $user = Auth::user();
+
         return TenantDailyCashHandover::where('tenant_id', $tenant->id)
-            ->when($this->resellerPortal(), fn ($query) => $query
-                ->where('reseller_id', Auth::user()->reseller_id)
-                ->when(!$this->canVerify(), fn ($records) => $records->where('collector_id', Auth::id())));
+            ->when($this->resellerPortal(), fn ($query) => $query->where('reseller_id', $user->reseller_id))
+            ->when(!$this->canVerify() && ($this->resellerPortal() || ($user && $user->isCollector())), fn ($records) => $records->where('collector_id', $user->id));
     }
 
     private function payments(Tenant $tenant): \Illuminate\Database\Eloquent\Builder
@@ -97,74 +110,7 @@ class TenantCashHandoverController extends Controller
         $query = $this->handovers($tenant)
             ->with(['collector', 'verifier']);
 
-        // 1. Collector Filter
-        $collectorFilter = $request->input('collector_id', 'all');
-        if (!empty($collectorFilter) && $collectorFilter !== 'all') {
-            $query->where('collector_id', (int) $collectorFilter);
-        }
-
-        // 2. Status Filter
-        $statusFilter = $request->input('status', 'all');
-        if (!empty($statusFilter) && $statusFilter !== 'all') {
-            $query->where('status', $statusFilter);
-        }
-
-        // 3. Shift Type Filter
-        $shiftFilter = $request->input('shift', 'all');
-        if (!empty($shiftFilter) && $shiftFilter !== 'all') {
-            $query->where('shift_type', $shiftFilter);
-        }
-
-        // 4. Period & Date Range Filter (Day-to-day resolution)
-        $period = $request->input('period', '');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
-
-        if (!empty($period) && $period !== 'custom' && $period !== 'all') {
-            switch ($period) {
-                case 'today':
-                    $dateFrom = Carbon::today()->toDateString();
-                    $dateTo = Carbon::today()->toDateString();
-                    break;
-                case 'yesterday':
-                    $dateFrom = Carbon::yesterday()->toDateString();
-                    $dateTo = Carbon::yesterday()->toDateString();
-                    break;
-                case 'this_week':
-                    $dateFrom = Carbon::now()->startOfWeek()->toDateString();
-                    $dateTo = Carbon::now()->endOfWeek()->toDateString();
-                    break;
-                case 'this_month':
-                    $dateFrom = Carbon::now()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->endOfMonth()->toDateString();
-                    break;
-                case 'last_month':
-                    $dateFrom = Carbon::now()->subMonth()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->subMonth()->endOfMonth()->toDateString();
-                    break;
-            }
-        }
-
-        if ($dateFrom) {
-            $query->whereDate('handover_date', '>=', $dateFrom);
-        }
-        if ($dateTo) {
-            $query->whereDate('handover_date', '<=', $dateTo);
-        }
-
-        // 5. Search Filter
-        $search = trim($request->input('search', ''));
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('handover_no', 'like', "%{$search}%")
-                  ->orWhere('notes', 'like', "%{$search}%")
-                  ->orWhere('manager_remarks', 'like', "%{$search}%")
-                  ->orWhereHas('collector', function ($cq) use ($search) {
-                      $cq->where('name', 'like', "%{$search}%")
-                         ->orWhere('email', 'like', "%{$search}%");
-                  });
-            });
-        }
+        [$collectorFilter, $statusFilter, $shiftFilter, $period, $dateFrom, $dateTo, $search] = $this->applyHandoverFilters($query, $request);
 
         $perPage = (int) $request->input('per_page', 20);
         if (!in_array($perPage, [10, 20, 50, 100])) {
@@ -702,15 +648,87 @@ class TenantCashHandoverController extends Controller
     }
 
     /**
+     * Apply shared handover listing & export filters.
+     */
+    private function applyHandoverFilters(\Illuminate\Database\Eloquent\Builder $query, Request $request): array
+    {
+        $collectorFilter = $request->input('collector_id', 'all');
+        if (!empty($collectorFilter) && $collectorFilter !== 'all') {
+            $query->where('collector_id', (int) $collectorFilter);
+        }
+
+        $statusFilter = $request->input('status', 'all');
+        if (!empty($statusFilter) && $statusFilter !== 'all') {
+            $query->where('status', $statusFilter);
+        }
+
+        $shiftFilter = $request->input('shift', 'all');
+        if (!empty($shiftFilter) && $shiftFilter !== 'all') {
+            $query->where('shift_type', $shiftFilter);
+        }
+
+        $period = $request->input('period', '');
+        $dateFrom = $request->input('date_from');
+        $dateTo = $request->input('date_to');
+
+        if (!empty($period) && $period !== 'custom' && $period !== 'all') {
+            switch ($period) {
+                case 'today':
+                    $dateFrom = Carbon::today()->toDateString();
+                    $dateTo = Carbon::today()->toDateString();
+                    break;
+                case 'yesterday':
+                    $dateFrom = Carbon::yesterday()->toDateString();
+                    $dateTo = Carbon::yesterday()->toDateString();
+                    break;
+                case 'this_week':
+                    $dateFrom = Carbon::now()->startOfWeek()->toDateString();
+                    $dateTo = Carbon::now()->endOfWeek()->toDateString();
+                    break;
+                case 'this_month':
+                    $dateFrom = Carbon::now()->startOfMonth()->toDateString();
+                    $dateTo = Carbon::now()->endOfMonth()->toDateString();
+                    break;
+                case 'last_month':
+                    $dateFrom = Carbon::now()->subMonth()->startOfMonth()->toDateString();
+                    $dateTo = Carbon::now()->subMonth()->endOfMonth()->toDateString();
+                    break;
+            }
+        }
+
+        if ($dateFrom) {
+            $query->whereDate('handover_date', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $query->whereDate('handover_date', '<=', $dateTo);
+        }
+
+        $search = trim((string) $request->input('search', ''));
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('handover_no', 'like', "%{$search}%")
+                  ->orWhere('notes', 'like', "%{$search}%")
+                  ->orWhere('manager_remarks', 'like', "%{$search}%")
+                  ->orWhereHas('collector', function ($cq) use ($search) {
+                      $cq->where('name', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        return [$collectorFilter, $statusFilter, $shiftFilter, $period, $dateFrom, $dateTo, $search];
+    }
+
+    /**
      * Stream CSV Export of Cash Handovers
      */
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
-        $handovers = $this->handovers($tenant)
-            ->with(['collector', 'verifier'])
-            ->orderByDesc('id')
-            ->get();
+        $exportQuery = $this->handovers($tenant)
+            ->with(['collector', 'verifier']);
+        $this->applyHandoverFilters($exportQuery, $request);
+        $handovers = $exportQuery->orderByDesc('id')->get();
 
         $filename = 'cash_handovers_' . date('Ymd_His') . '.csv';
         $currency = $tenant->currency_symbol ?? '৳';
