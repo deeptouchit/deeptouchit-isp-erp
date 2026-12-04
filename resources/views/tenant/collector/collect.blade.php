@@ -640,6 +640,27 @@
                                       :class="calcRemainingDue() > 0 ? 'text-rose-600' : 'text-emerald-600'"
                                       x-text="formatMoney(calcRemainingDue())"></span>
                             </div>
+                            @if(!empty($resellerSummary))
+                                <div class="pt-1.5 border-t border-dashed border-slate-300 space-y-1">
+                                    @if($resellerSummary['actor_is_reseller'])
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-slate-600">{{ __('Reseller Commission') }} ({{ number_format($resellerSummary['commission_rate'], 0) }}%)</span>
+                                            <span class="font-mono font-semibold text-violet-700" x-text="formatMoney(calcResellerCommission())"></span>
+                                        </div>
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-semibold text-slate-700">{{ __('Wallet Debit (Net Cost)') }}</span>
+                                            <span class="font-mono font-bold text-sm"
+                                                  :class="hasInsufficientResellerWallet() ? 'text-rose-600' : 'text-slate-900'"
+                                                  x-text="formatMoney(calcResellerNetCost())"></span>
+                                        </div>
+                                    @else
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-semibold text-slate-700">{{ __('Reseller Commission Credit') }} ({{ number_format($resellerSummary['commission_rate'], 0) }}%)</span>
+                                            <span class="font-mono font-bold text-sm text-emerald-600" x-text="formatMoney(calcResellerCommission())"></span>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -845,6 +866,11 @@ function billingTerminal() {
         totalDue: totalDue,
         currentExpiryDate: @js($expiryIso),
         currencySymbol: @js($currencySymbol),
+        hasReseller: @js(!empty($resellerSummary)),
+        resellerCommissionRate: @js((float) ($resellerSummary['commission_rate'] ?? 0)),
+        resellerAvailableBalance: @js((float) ($resellerSummary['available_balance'] ?? 0)),
+        resellerVatExcluded: @js((bool) ($resellerSummary['vat_excluded'] ?? false)),
+        resellerActorIsReseller: @js((bool) ($resellerSummary['actor_is_reseller'] ?? false)),
         submitting: false,
 
         formatMoney(val) {
@@ -899,6 +925,23 @@ function billingTerminal() {
             }
             const payableAfterDiscount = Math.max(0, this.calcTargetBill() - Number(this.discount || 0));
             return Math.max(0, Number(this.amount || 0) - payableAfterDiscount);
+        },
+
+        calcResellerCommission() {
+            if (!this.hasReseller) return 0;
+            const amt = Math.max(0, Number(this.amount || 0));
+            const base = (this.resellerVatExcluded && amt > 0) ? (amt / 1.05) : amt;
+            return Math.round(((base * this.resellerCommissionRate) / 100) * 100) / 100;
+        },
+
+        calcResellerNetCost() {
+            if (!this.hasReseller) return 0;
+            const amt = Math.max(0, Number(this.amount || 0));
+            return Math.max(0, Math.round((amt - this.calcResellerCommission()) * 100) / 100);
+        },
+
+        hasInsufficientResellerWallet() {
+            return this.hasReseller && this.resellerActorIsReseller && this.calcResellerNetCost() > this.resellerAvailableBalance;
         },
 
         calcNewExpiry() {
