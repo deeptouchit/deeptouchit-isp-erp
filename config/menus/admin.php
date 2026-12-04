@@ -475,9 +475,7 @@ return [
             [
                 'title'              => 'Due Invoices',
                 'route'              => 'tenant.finance.invoices',
-                'params'             => [
-                    'status' => 'due',
-                ],
+                'params'             => ['status' => 'due', ],
                 'active_mode'        => 'due_invoices',
                 'permission'         => 'billing.invoices_access',
                 'matrix_permissions' => ['billing.invoices_access', 'billing.invoices', 'billing.invoices_create', 'billing.invoices_edit', 'billing.invoices_delete', 'billing.payments_approve', 'billing.payments_delete'],
@@ -486,9 +484,7 @@ return [
             [
                 'title'              => 'Paid Invoices',
                 'route'              => 'tenant.finance.invoices',
-                'params'             => [
-                    'status' => 'paid',
-                ],
+                'params'             => [ 'status' => 'paid', ],
                 'active_mode'        => 'paid_invoices',
                 'permission'         => 'billing.invoices_access',
                 'matrix_permissions' => ['billing.invoices_access', 'billing.invoices', 'billing.payments_view', 'billing.payments_approve', 'billing.payments_delete', 'billing.export'],
@@ -752,5 +748,15 @@ return [
                 'permission'         => 'settings.audit_access',
             ],
         ],
+    ],
+
+    // 15. My Profile
+    [
+        'title'    => 'My Profile',
+        'route'    => 'tenant.profile',
+        'active'   => ['tenant.profile*'],
+        'icon'     => 'fas fa-user-circle',
+        'color'    => 'cyan',
+        'keywords' => 'my profile personal account avatar password security',
     ],
 ];
