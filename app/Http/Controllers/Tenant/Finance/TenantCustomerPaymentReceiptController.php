@@ -68,30 +68,6 @@ class TenantCustomerPaymentReceiptController extends Controller
             ? User::where('id', $user->id)->get(['id', 'name', 'email', 'role'])
             : User::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'email', 'role']);
 
-        // Customer selection query for collection modal (Select2 formatted)
-        $custSelectQuery = TenantCustomer::where('tenant_id', $tenant->id)
-            ->with('package:id,name,package_name')
-            ->orderBy('name');
-        if ($isResellerUser) {
-            $custSelectQuery->where('reseller_id', $userResellerId);
-        } elseif ($isCollector) {
-            $custSelectQuery->whereNull('reseller_id');
-        }
-        $allCustomers = $custSelectQuery->get(['id', 'customer_id', 'name', 'username', 'phone', 'monthly_bill', 'due_amount', 'package_id', 'package_name', 'reseller_id', 'zone'])
-            ->map(function ($c) {
-                return [
-                    'id' => $c->id,
-                    'customer_id' => $c->customer_id ?: 'SO' . (1000 + $c->id),
-                    'name' => $c->name,
-                    'username' => $c->username ?: '--',
-                    'phone' => $c->phone ?: '--',
-                    'monthly_bill' => (float) ($c->monthly_bill ?: 0),
-                    'due_amount' => (float) ($c->due_amount ?: 0),
-                    'package_name' => $c->package?->name ?: ($c->package_name ?: '10Mbps'),
-                    'zone' => $c->zone ?: '--',
-                ];
-            });
-
         // Request Filters
         $search = trim($request->input('search', ''));
         $methodFilter = $request->input('method', 'all');
@@ -284,7 +260,6 @@ class TenantCustomerPaymentReceiptController extends Controller
             'payments',
             'allResellers',
             'allCollectors',
-            'allCustomers',
             'availableMonths',
             'selectedMonth',
             'methodFilter',

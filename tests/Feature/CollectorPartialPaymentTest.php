@@ -142,6 +142,103 @@ class CollectorPartialPaymentTest extends TestCase
             ->assertSee('billingTerminal()');
     }
 
+    public function test_unified_collect_index_renders_subscriber_picker_with_return_link(): void
+    {
+        app()->setLocale('en');
+        [$tenant, $collector, $customer] = $this->fixture(500, 525);
+
+        $this->actingAs($collector)
+            ->get(route('tenant.collector.collect-index', ['return_to' => 'payments']))
+            ->assertOk()
+            ->assertSee('collectCustomerPicker')
+            ->assertSee(route('tenant.finance.payments'))
+            ->assertSee('Test Subscriber');
+    }
+
+    public function test_unified_collect_page_targets_specific_invoice_and_settles_it(): void
+    {
+        Carbon::setTestNow('2026-12-03 10:00:00');
+        app()->setLocale('en');
+        [$tenant, $collector, $customer] = $this->fixture(525, 525);
+
+        $invoice = TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'invoice_no' => 'INV-202612-7777',
+            'billing_month' => '2026-12',
+            'amount' => 525,
+            'discount' => 0,
+            'vat_tax' => 0,
+            'total_payable' => 525,
+            'paid_amount' => 0,
+            'due_amount' => 525,
+            'due_date' => '2026-12-10',
+            'status' => 'unpaid',
+            'created_by' => $collector->id,
+        ]);
+
+        $this->actingAs($collector)
+            ->get(route('tenant.collector.collect-page', [
+                'customer' => $customer->id,
+                'invoice_id' => $invoice->id,
+                'return_to' => 'invoices',
+            ]))
+            ->assertOk()
+            ->assertSee('#INV-202612-7777')
+            ->assertSee(route('tenant.finance.invoices', ['status' => 'due']))
+            ->assertSee('name="invoice_id"', false);
+
+        $this->actingAs($collector)
+            ->postJson(route('tenant.collector.collect-bill'), [
+                'customer_id' => $customer->id,
+                'invoice_id' => $invoice->id,
+                'return_to' => 'invoices',
+                'amount' => 525,
+                'discount' => 0,
+                'payment_method' => 'cash',
+                'request_key' => 'unified-inv-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $invoice->refresh();
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame(525.0, (float) $invoice->paid_amount);
+        $this->assertSame(0.0, (float) $invoice->due_amount);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_billing_views_link_to_unified_collect_interface_without_duplicate_modals(): void
+    {
+        app()->setLocale('en');
+        [$tenant, $collector, $customer] = $this->fixture(500, 525);
+
+        $this->actingAs($collector)
+            ->get(route('tenant.finance.invoices', ['status' => 'due']))
+            ->assertOk()
+            ->assertSee(url('admin/collector/collect'))
+            ->assertDontSee('openPayModal');
+
+        $this->actingAs($collector)
+            ->get(route('tenant.finance.payments'))
+            ->assertOk()
+            ->assertSee(route('tenant.collector.collect-index', ['return_to' => 'payments']))
+            ->assertDontSee('openCollectModal');
+
+        $this->actingAs($collector)
+            ->get(route('tenant.customers.index'))
+            ->assertOk()
+            ->assertSee(url('admin/collector/collect'))
+            ->assertDontSee('openSinglePayModal');
+
+        $this->actingAs($collector)
+            ->get(route('tenant.customers.show', $customer->id))
+            ->assertOk()
+            ->assertSee(route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']))
+            ->assertDontSee('openPayModal');
+    }
+
     private function fixture(float $dueAmount, float $monthlyBill): array
     {
         $tenant = Tenant::create([

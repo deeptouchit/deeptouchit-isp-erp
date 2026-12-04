@@ -1,6 +1,6 @@
 @extends('tenant.layouts.app')
 
-@section('title', (isset($due, $requestKey) ? (__('Customer Details')) : (__('Collect Bill') . ' • ' . ($customer->customer_id ?: $customer->username))))
+@section('title', (isset($due, $requestKey) ? (__('Customer Details')) : (isset($customer) ? (__('Collect Bill') . ' • ' . ($customer->customer_id ?: $customer->username)) : __('Collect Bill'))))
 
 @push('styles')
 @if(!isset($due, $requestKey))
@@ -12,13 +12,15 @@
 @endif
 @endpush
 
-@if(!isset($due, $requestKey))
+@if(!isset($due, $requestKey) && isset($customer))
 @php
     $currencySymbol = $currencySymbol ?? ($tenant?->currency_symbol ?? '৳');
     $recentPayments = $recentPayments ?? collect();
+    $returnInfo = $returnInfo ?? ['key' => 'due-customers', 'url' => route('tenant.collector.due-customers'), 'label' => __('Due List')];
+    $targetInvoice = $targetInvoice ?? null;
     $monthlyRate = (float) ($customer->monthly_bill ?? ($customer->package?->price ?? 0));
     $totalDue = (float) ($customer->due_amount ?? 0);
-    $defaultAmount = $totalDue > 0 ? $totalDue : $monthlyRate;
+    $defaultAmount = $targetInvoice ? (float) $targetInvoice->due_amount : ($totalDue > 0 ? $totalDue : $monthlyRate);
     $expiryFormatted = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : __('Not Set');
     $expiryIso = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('Y-m-d') : '';
     $coverageName = (is_object($customer->zone) ? ($customer->zone->name ?? '') : ($customer->getRawOriginal('zone') ?: $customer->zone))
@@ -84,15 +86,102 @@
         <div class="rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">{{ __('No outstanding balance.') }}</div>
     @endif
 </div>
+@elseif(!isset($customer))
+@php
+    $returnInfo = $returnInfo ?? ['key' => 'due-customers', 'url' => route('tenant.collector.due-customers'), 'label' => __('Due List')];
+@endphp
+<div class="space-y-3" x-data="collectCustomerPicker(@js($customersList ?? []), @js($currencySymbol ?? '৳'), @js($returnInfo['key']))">
+    {{-- Compact Header Card (AGENTS.md Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <a href="{{ $returnInfo['url'] }}"
+               class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition flex-shrink-0"
+               title="{{ $returnInfo['label'] }}">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
+                <i class="fas fa-cash-register"></i>
+            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">
+                {{ __('Collect Bill') }}
+            </h1>
+        </div>
+
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ $returnInfo['url'] }}"
+               class="h-[32px] sm:h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-list text-[11px]"></i>
+                <span class="truncate">{{ $returnInfo['label'] }}</span>
+            </a>
+        </div>
+    </div>
+
+    {{-- Search & Subscriber Selector --}}
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-3 bg-slate-50/70 border-b border-slate-200">
+            <div class="relative">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none"></i>
+                <input type="search"
+                       x-model="search"
+                       autofocus
+                       aria-label="{{ __('Search subscriber') }}"
+                       placeholder="{{ __('Search subscriber by Name, Customer ID, PPPoE Username or Phone...') }}"
+                       class="w-full h-[36px] pl-8 pr-8 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:border-cyan-500 focus:outline-hidden transition">
+                <button type="button"
+                        x-show="search"
+                        x-cloak
+                        @click="search = ''"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
+            <template x-for="c in filtered" :key="c.id">
+                <a :href="`{{ url('admin/collector/collect') }}/${c.id}?return_to=${encodeURIComponent(returnTo)}`"
+                   class="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-cyan-50/50 transition">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-bold text-slate-800 truncate" x-text="c.name"></span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]" x-text="c.customer_id"></span>
+                            <span class="text-[10.5px] font-mono text-cyan-700 font-semibold" x-text="c.username"></span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                            <span x-show="c.phone && c.phone !== '--'" x-text="c.phone"></span>
+                            <span class="text-indigo-700 font-medium" x-text="c.package_name"></span>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0 flex items-center gap-2.5">
+                        <div>
+                            <span class="text-[11px] font-mono font-bold block"
+                                  :class="c.due_amount > 0 ? 'text-rose-600' : 'text-emerald-700'"
+                                  x-text="c.due_amount > 0 ? (currencySymbol + ' ' + Number(c.due_amount).toFixed(2) + ' ' + @js(__('Due'))) : (currencySymbol + ' ' + Number(c.monthly_bill).toFixed(2))"></span>
+                            <span class="text-[10px] uppercase font-semibold text-slate-400" x-text="c.status"></span>
+                        </div>
+                        <span class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 flex items-center justify-center text-xs">
+                            <i class="fas fa-arrow-right"></i>
+                        </span>
+                    </div>
+                </a>
+            </template>
+
+            <div x-show="filtered.length === 0" x-cloak class="p-8 text-center text-xs text-slate-400">
+                <i class="fas fa-user-slash text-lg text-slate-300 mb-1.5 block"></i>
+                <span>{{ __('No matching subscribers found.') }}</span>
+            </div>
+        </div>
+    </div>
+</div>
 @else
 <div class="space-y-3" x-data="billingTerminal()">
 
     {{-- 1. COMPACT HEADER CARD (AGENTS.md Rule 3 & Mobile Header Card Rule) --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2 min-w-0">
-            <a href="{{ route('tenant.collector.due-customers') }}"
+            <a href="{{ $returnInfo['url'] }}"
                class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition flex-shrink-0"
-               title="{{ __('Back to Due List') }}">
+               title="{{ $returnInfo['label'] }}">
                 <i class="fas fa-arrow-left"></i>
             </a>
             <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
@@ -118,10 +207,10 @@
                     <span class="truncate">{{ __('WhatsApp') }}</span>
                 </a>
             @endif
-            <a href="{{ route('tenant.collector.due-customers') }}"
+            <a href="{{ $returnInfo['url'] }}"
                class="h-[32px] sm:h-[34px] px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-list text-[11px]"></i>
-                <span class="truncate">{{ __('Due List') }}</span>
+                <span class="truncate">{{ $returnInfo['label'] }}</span>
             </a>
         </div>
     </div>
@@ -232,6 +321,10 @@
                   class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
                 @csrf
                 <input type="hidden" name="customer_id" value="{{ $customer->id }}">
+                <input type="hidden" name="return_to" value="{{ $returnInfo['key'] }}">
+                @if($targetInvoice)
+                    <input type="hidden" name="invoice_id" value="{{ $targetInvoice->id }}">
+                @endif
                 <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <input type="hidden" name="extend_validity" :value="extendValidity ? '1' : '0'">
                 <input type="hidden" name="months" :value="extendValidity ? months : 1">
@@ -242,6 +335,11 @@
                             <i class="fas fa-money-bill-wave"></i>
                         </span>
                         <h2 class="text-xs font-bold text-slate-800 truncate">{{ __('Payment Entry') }}</h2>
+                        @if($targetInvoice)
+                            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10px] font-bold whitespace-nowrap">
+                                #{{ $targetInvoice->invoice_no }}
+                            </span>
+                        @endif
                     </div>
                     <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[11px] font-bold whitespace-nowrap"
                           x-text="formatMoney(Number(amount || 0) + Number(discount || 0))"></span>
@@ -443,7 +541,7 @@
 
                     {{-- Submit Footer --}}
                     <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 pt-0.5">
-                        <a href="{{ route('tenant.collector.due-customers') }}"
+                        <a href="{{ $returnInfo['url'] }}"
                            class="h-[36px] px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs inline-flex items-center justify-center transition whitespace-nowrap">
                             {{ __('Cancel') }}
                         </a>
@@ -591,6 +689,28 @@ function collectorCustomerStatus() {
             this.timer = setInterval(() => this.refresh(), 15000);
         }
     }
+}
+</script>
+@elseif(!isset($customer))
+<script>
+function collectCustomerPicker(list, currencySymbol, returnTo) {
+    return {
+        search: '',
+        list: Array.isArray(list) ? list : [],
+        currencySymbol: currencySymbol || '৳',
+        returnTo: returnTo || 'payments',
+        get filtered() {
+            const q = this.search.trim().toLowerCase();
+            if (!q) return this.list.slice(0, 60);
+            return this.list.filter((c) => {
+                return (c.name || '').toLowerCase().includes(q)
+                    || (c.username || '').toLowerCase().includes(q)
+                    || (c.customer_id || '').toLowerCase().includes(q)
+                    || (c.phone || '').toLowerCase().includes(q)
+                    || (c.package_name || '').toLowerCase().includes(q);
+            }).slice(0, 60);
+        }
+    };
 }
 </script>
 @else

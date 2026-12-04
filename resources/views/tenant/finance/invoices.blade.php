@@ -40,7 +40,7 @@
      x-data="invoiceManager()"
      @scroll.window="activeMenu = null"
      @resize.window="activeMenu = null"
-     @keydown.escape.window="activeMenu = null; createModal.open = false; payModal.open = false; viewModal.open = false">
+     @keydown.escape.window="activeMenu = null; createModal.open = false; viewModal.open = false">
 
     <!-- Toast Notification Banner -->
     <div x-show="toast.show" 
@@ -437,14 +437,14 @@
             </button>
 
             @if($canCollectPayment)
-            <!-- Receive Payment (if due exists) -->
-            <template x-if="activeMenu && activeMenu.due_amount > 0">
-                <button type="button"
-                        @click="const item = activeMenu; activeMenu = null; openPayModal(item)"
-                        class="w-full px-3 py-1.5 hover:bg-slate-50 text-emerald-700 font-semibold flex items-center gap-2 transition text-left cursor-pointer">
+            <!-- Receive Payment (if due exists — Unified Collect Interface) -->
+            <template x-if="activeMenu && activeMenu.due_amount > 0 && activeMenu.customer_id">
+                <a :href="'{{ url('admin/collector/collect') }}/' + activeMenu.customer_id + '?invoice_id=' + activeMenu.id + '&return_to=invoices'"
+                   @click="activeMenu = null"
+                   class="w-full px-3 py-1.5 hover:bg-slate-50 text-emerald-700 font-semibold flex items-center gap-2 transition text-left cursor-pointer">
                     <i class="fas fa-hand-holding-dollar text-emerald-600 w-3.5 text-center text-[11px]"></i>
                     <span>{{ __('Receive Payment') }}</span>
-                </button>
+                </a>
             </template>
             @endif
         </div>
@@ -715,152 +715,6 @@
                             class="h-[36px] bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                         <i class="fas" :class="createModal.loading ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
                         <span x-text="createModal.loading ? i18n.creating : i18n.createInvoice"></span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-    @endif
-
-    <!-- 8. Production-Grade Natural Modal: Receive Payment -->
-    @if($canCollectPayment)
-    <div x-show="payModal.open"
-         x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         style="display: none;">
-        
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden"
-             @click.away="if (!payModal.loading) payModal.open = false"
-             x-transition:enter="transition ease-out duration-200 transform"
-             x-transition:enter-start="opacity-0 scale-95"
-             x-transition:enter-end="opacity-100 scale-100"
-             x-transition:leave="transition ease-in duration-150 transform"
-             x-transition:leave-start="opacity-100 scale-100"
-             x-transition:leave-end="opacity-0 scale-95">
-            
-            <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
-                        <i class="fas fa-hand-holding-dollar"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Receive Bill Payment') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal" x-text="i18n.invoiceLabel.replace(':invoice', payModal.invoice?.invoice_no || '')"></p>
-                    </div>
-                </div>
-                <button type="button" 
-                        @click="payModal.open = false" 
-                        :disabled="payModal.loading"
-                        class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            <!-- Form -->
-            <form @submit.prevent="submitRecordPayment()">
-                <div class="p-4 space-y-3.5 text-xs">
-                    
-                    <!-- Summary Strip -->
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 grid grid-cols-2 gap-2 text-slate-800">
-                        <div>
-                            <span class="text-[9.5px] uppercase font-semibold text-slate-400 block">{{ __('Subscriber') }}</span>
-                            <span class="text-xs font-semibold block truncate" x-text="payModal.invoice?.customer_name"></span>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-[9.5px] uppercase font-semibold text-slate-400 block">{{ __('Current Due') }}</span>
-                            <span class="text-xs font-bold font-mono text-amber-600 block" x-text="currencySymbol + ' ' + Number(payModal.invoice?.due_amount || 0).toFixed(2)"></span>
-                        </div>
-                    </div>
-
-                    <!-- Payment Amount & Discount Grid -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Amount Paying (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   min="0.01" 
-                                   x-model="payModal.form.amount_paying" 
-                                   required 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono font-bold focus:bg-white focus:border-cyan-500 transition">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Waiver / Discount (:currency)', ['currency' => $currencySymbol ?? '৳']) }}
-                            </label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   min="0" 
-                                   x-model="payModal.form.discount" 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-cyan-500 transition">
-                        </div>
-                    </div>
-
-                    <!-- Payment Method -->
-                    <div class="space-y-1">
-                        <label class="block text-slate-700 font-semibold text-[11px]">
-                            {{ __('Payment Channel / Method') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <select x-model="payModal.form.payment_method" 
-                                required 
-                                class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition">
-                            <option value="cash">{{ __('Cash in Hand') }}</option>
-                            <option value="bkash">{{ __('bKash (MFS Merchant/Personal)') }}</option>
-                            <option value="nagad">{{ __('Nagad (MFS)') }}</option>
-                            <option value="rocket">{{ __('Rocket (DBBL MFS)') }}</option>
-                            <option value="pos">{{ __('POS Terminal / Card') }}</option>
-                            <option value="bank">{{ __('Bank Transfer / Cheque') }}</option>
-                            <option value="online">{{ __('Online Gateway') }}</option>
-                        </select>
-                    </div>
-
-                    <!-- Transaction ID / Ref -->
-                    <div class="space-y-1" x-show="payModal.form.payment_method !== 'cash'">
-                        <label class="block text-slate-700 font-semibold text-[11px]">
-                            {{ __('Transaction ID / MFS TrxID') }} <span class="text-slate-400 font-normal">({{ __('Optional') }})</span>
-                        </label>
-                        <input type="text" 
-                               x-model="payModal.form.transaction_id" 
-                               placeholder="{{ __('e.g. 9K28X91LKQ') }}" 
-                               class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-cyan-500 transition">
-                    </div>
-
-                    <!-- Notes -->
-                    <div class="space-y-1">
-                        <label class="block text-slate-700 font-semibold text-[11px]">
-                            {{ __('Collection Remarks') }} <span class="text-slate-400 font-normal">({{ __('Optional') }})</span>
-                        </label>
-                        <input type="text" 
-                               x-model="payModal.form.notes" 
-                               placeholder="{{ __('e.g. Paid in full via bKash by subscriber') }}" 
-                               class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition">
-                    </div>
-
-                </div>
-
-                <!-- Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
-                    <button type="button"
-                            @click="payModal.open = false"
-                            :disabled="payModal.loading"
-                            class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
-                        {{ __('Cancel') }}
-                    </button>
-
-                    <button type="submit"
-                            :disabled="payModal.loading || !payModal.form.amount_paying"
-                            class="h-[36px] bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
-                        <i class="fas" :class="payModal.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
-                        <span x-text="payModal.loading ? i18n.recording : i18n.confirmPayment"></span>
                     </button>
                 </div>
             </form>
@@ -1234,20 +1088,6 @@ function invoiceManager() {
             }
         },
 
-        payModal: {
-            open: false,
-            loading: false,
-            invoice: null,
-            form: {
-                amount_paying: '',
-                discount: 0,
-                payment_method: 'cash',
-                transaction_id: '',
-                request_key: '',
-                notes: ''
-            }
-        },
-
         viewModal: {
             open: false,
             loading: false,
@@ -1330,49 +1170,6 @@ function invoiceManager() {
                 this.showToast(this.i18n.networkErrorCreating, 'error');
             } finally {
                 this.createModal.loading = false;
-            }
-        },
-
-        openPayModal(inv) {
-            this.payModal.invoice = inv;
-            this.payModal.form = {
-                amount_paying: inv.due_amount,
-                discount: 0,
-                payment_method: 'cash',
-                transaction_id: '',
-                request_key: (window.crypto && typeof window.crypto.randomUUID === 'function')
-                    ? window.crypto.randomUUID()
-                    : `invoice-pay-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-                notes: ''
-            };
-            this.payModal.open = true;
-        },
-
-        async submitRecordPayment() {
-            if (!this.payModal.invoice) return;
-            this.payModal.loading = true;
-            try {
-                const res = await fetch(`{{ url('admin/finance/invoices') }}/${this.payModal.invoice.id}/pay`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(this.payModal.form)
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    this.showToast(data.message, 'success');
-                    this.payModal.open = false;
-                    setTimeout(() => window.location.reload(), 700);
-                } else {
-                    this.showToast(data.message || this.i18n.paymentCollectionFailed, 'error');
-                }
-            } catch (err) {
-                this.showToast(this.i18n.networkErrorRecording, 'error');
-            } finally {
-                this.payModal.loading = false;
             }
         },
 

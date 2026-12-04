@@ -35,6 +35,8 @@ class TenantCollectorPaymentController extends Controller
 
         $request->validate([
             'customer_id' => 'required|exists:tenant_customers,id',
+            'invoice_id' => 'nullable|integer|exists:tenant_customer_invoices,id',
+            'return_to' => 'nullable|string|max:30',
             'amount' => 'required|numeric|min:0.01',
             'payment_method' => ['required', 'string', Rule::in(CustomerPaymentService::ALLOWED_METHODS)],
             'trx_id' => 'nullable|string|max:100',
@@ -52,6 +54,8 @@ class TenantCollectorPaymentController extends Controller
         $discount = round((float) ($request->discount ?? 0), 2);
         $months = (int) ($request->months ?: 1);
         $requestKey = trim((string) ($request->request_key ?? ''));
+        $invoiceId = $request->integer('invoice_id');
+        $returnTo = trim((string) ($request->input('return_to') ?? ''));
         $shouldExtendValidity = $request->has('extend_validity') ? filter_var($request->extend_validity, FILTER_VALIDATE_BOOLEAN) : true;
         $shouldReactivate = $request->has('reactivate_line') ? filter_var($request->reactivate_line, FILTER_VALIDATE_BOOLEAN) : true;
         $shouldSendSms = $request->has('send_sms') ? filter_var($request->send_sms, FILTER_VALIDATE_BOOLEAN) : true;
@@ -59,33 +63,57 @@ class TenantCollectorPaymentController extends Controller
         $policyMode = in_array($rawMode, ['due', 'advance', 'custom'], true) ? $rawMode : 'due';
 
         try {
-            $result = $paymentService->collectForCustomer(
-                tenant: $tenant,
-                actor: $user,
-                customerId: (int) $request->customer_id,
-                input: [
-                    'amount' => $amount,
-                    'discount' => $discount,
-                    'payment_method' => $request->payment_method,
-                    'mode' => $policyMode,
-                    'months' => $months,
-                    'transaction_id' => $request->trx_id ?: null,
-                    'request_key' => $requestKey,
-                    'notes' => $request->notes ?: "Field collection by {$user->name}",
-                    'extend_validity' => $shouldExtendValidity,
-                    'reactivate_line' => $shouldReactivate,
-                    'send_sms' => $shouldSendSms,
-                    'create_cycle_invoice_on_zero_due' => true,
-                    'sync_network_always' => $shouldReactivate,
-                    'audit_event' => 'COLLECTOR_BILL_COLLECTED',
-                ],
-                request: $request,
-                customerScope: function ($q) use ($user): void {
-                    if (!empty($user?->reseller_id)) {
-                        $q->where('reseller_id', (int) $user->reseller_id);
-                    }
-                },
-            );
+            if ($invoiceId > 0) {
+                $result = $paymentService->collectForInvoice(
+                    tenant: $tenant,
+                    actor: $user,
+                    invoiceId: $invoiceId,
+                    input: [
+                        'amount' => $amount,
+                        'discount' => $discount,
+                        'payment_method' => $request->payment_method,
+                        'transaction_id' => $request->trx_id ?: null,
+                        'request_key' => $requestKey,
+                        'notes' => $request->notes ?: null,
+                        'send_sms' => $shouldSendSms,
+                    ],
+                    request: $request,
+                    invoiceScope: function ($q) use ($user, $request): void {
+                        $q->where('customer_id', (int) $request->customer_id);
+                        if (!empty($user?->reseller_id)) {
+                            $q->where('reseller_id', (int) $user->reseller_id);
+                        }
+                    },
+                );
+            } else {
+                $result = $paymentService->collectForCustomer(
+                    tenant: $tenant,
+                    actor: $user,
+                    customerId: (int) $request->customer_id,
+                    input: [
+                        'amount' => $amount,
+                        'discount' => $discount,
+                        'payment_method' => $request->payment_method,
+                        'mode' => $policyMode,
+                        'months' => $months,
+                        'transaction_id' => $request->trx_id ?: null,
+                        'request_key' => $requestKey,
+                        'notes' => $request->notes ?: "Field collection by {$user->name}",
+                        'extend_validity' => $shouldExtendValidity,
+                        'reactivate_line' => $shouldReactivate,
+                        'send_sms' => $shouldSendSms,
+                        'create_cycle_invoice_on_zero_due' => true,
+                        'sync_network_always' => $shouldReactivate,
+                        'audit_event' => 'COLLECTOR_BILL_COLLECTED',
+                    ],
+                    request: $request,
+                    customerScope: function ($q) use ($user): void {
+                        if (!empty($user?->reseller_id)) {
+                            $q->where('reseller_id', (int) $user->reseller_id);
+                        }
+                    },
+                );
+            }
 
             $payment = $result['payment'];
             $customer = $result['customer'];
@@ -105,7 +133,12 @@ class TenantCollectorPaymentController extends Controller
                 ]);
             }
 
-            return redirect()->route('tenant.collector.collect-page', $customer->id)
+            $redirectParams = ['customer' => $customer->id];
+            if ($returnTo !== '') {
+                $redirectParams['return_to'] = $returnTo;
+            }
+
+            return redirect()->route('tenant.collector.collect-page', $redirectParams)
                 ->with('success', $successMsg)
                 ->with('payment_success_id', $payment->id);
 

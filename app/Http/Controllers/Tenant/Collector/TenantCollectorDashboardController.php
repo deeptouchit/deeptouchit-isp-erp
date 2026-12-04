@@ -997,6 +997,91 @@ class TenantCollectorDashboardController extends Controller
     }
 
     /**
+     * Resolve safe return link & label when entering the unified collection terminal from another module.
+     *
+     * @return array{key: string, url: string, label: string}
+     */
+    protected function resolveCollectReturnInfo(Request $request, ?int $customerId = null): array
+    {
+        $key = strtolower(trim((string) $request->input('return_to', '')));
+
+        return match ($key) {
+            'invoices' => [
+                'key' => 'invoices',
+                'url' => route('tenant.finance.invoices', ['status' => 'due']),
+                'label' => __('Due Invoices'),
+            ],
+            'payments' => [
+                'key' => 'payments',
+                'url' => route('tenant.finance.payments'),
+                'label' => __('Payment Receipts'),
+            ],
+            'customers' => [
+                'key' => 'customers',
+                'url' => route('tenant.customers.index'),
+                'label' => __('Customers'),
+            ],
+            'customer' => [
+                'key' => $customerId ? 'customer' : 'customers',
+                'url' => $customerId ? route('tenant.customers.show', $customerId) : route('tenant.customers.index'),
+                'label' => $customerId ? __('Customer Profile') : __('Customers'),
+            ],
+            default => [
+                'key' => 'due-customers',
+                'url' => route('tenant.collector.due-customers'),
+                'label' => __('Due List'),
+            ],
+        };
+    }
+
+    /**
+     * Show Unified POS Subscriber Picker when /admin/collector/collect is opened without a customer ID.
+     */
+    public function showCollectIndex(Request $request): View
+    {
+        $tenant = $this->getTenant();
+        $authUser = Auth::user();
+        $isResellerUser = $authUser->isResellerUser() || !empty($authUser->reseller_id);
+        $currencySymbol = $tenant?->currency_symbol ?? '৳';
+        $returnInfo = $this->resolveCollectReturnInfo($request);
+
+        $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', (int) $authUser->reseller_id))
+            ->with('package:id,name,package_name');
+        if ($authUser->isCollector()) {
+            $customerQuery = $this->applyAssignedAreaScope($customerQuery, $authUser, (int) $tenant->id);
+        }
+
+        $customersList = $customerQuery
+            ->orderByDesc('due_amount')
+            ->orderBy('name')
+            ->get(['id', 'customer_id', 'name', 'username', 'phone', 'monthly_bill', 'due_amount', 'status', 'package_id', 'package_name'])
+            ->map(function (TenantCustomer $c): array {
+                return [
+                    'id' => $c->id,
+                    'customer_id' => $c->customer_id ?: ('CUST-' . $c->id),
+                    'name' => $c->name ?: ($c->username ?: __('Unknown')),
+                    'username' => $c->username ?: '--',
+                    'phone' => $c->phone ?: '--',
+                    'monthly_bill' => (float) ($c->monthly_bill ?: ($c->package?->price ?? 0)),
+                    'due_amount' => (float) ($c->due_amount ?? 0),
+                    'status' => strtolower((string) ($c->status ?? 'active')),
+                    'package_name' => $c->package?->name ?: ($c->package_name ?: __('Not Set')),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return view('tenant.collector.collect', compact(
+            'tenant',
+            'authUser',
+            'customersList',
+            'currencySymbol',
+            'returnInfo'
+        ));
+    }
+
+    /**
      * Show Dedicated Full-Page POS Billing & Payment Counter for a Subscriber.
      */
     public function showCollectPage(Request $request, $customerId): View
@@ -1022,14 +1107,25 @@ class TenantCollectorDashboardController extends Controller
             ->get();
 
         // Recent unpaid/due invoices
-        $unpaidInvoices = [];
+        $unpaidInvoices = collect();
+        $targetInvoice = null;
         if (class_exists('App\Models\TenantCustomerInvoice')) {
             $unpaidInvoices = \App\Models\TenantCustomerInvoice::where('tenant_id', $tenant->id)
                 ->where('customer_id', $customer->id)
-                ->whereIn('status', ['unpaid', 'partially_paid', 'due', 'overdue'])
+                ->whereIn('status', ['unpaid', 'partially_paid', 'partial', 'due', 'overdue'])
                 ->orderBy('due_date', 'asc')
                 ->limit(6)
                 ->get();
+
+            $requestedInvoiceId = $request->integer('invoice_id');
+            if ($requestedInvoiceId > 0) {
+                $targetInvoice = \App\Models\TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                    ->where('customer_id', $customer->id)
+                    ->whereKey($requestedInvoiceId)
+                    ->whereNotIn('status', ['paid', 'cancelled'])
+                    ->where('due_amount', '>', 0)
+                    ->first();
+            }
         }
 
         // Live MikroTik Session Check (defensive)
@@ -1042,6 +1138,7 @@ class TenantCollectorDashboardController extends Controller
         } catch (\Throwable $e) {}
 
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
+        $returnInfo = $this->resolveCollectReturnInfo($request, $customer->id);
 
         return view('tenant.collector.collect', compact(
             'tenant',
@@ -1049,8 +1146,10 @@ class TenantCollectorDashboardController extends Controller
             'customer',
             'recentPayments',
             'unpaidInvoices',
+            'targetInvoice',
             'isOnline',
-            'currencySymbol'
+            'currencySymbol',
+            'returnInfo'
         ));
     }
 

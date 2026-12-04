@@ -55,13 +55,14 @@
                 <span class="hidden sm:inline">{{ __('Export') }}</span> {{ __('CSV') }}
             </a>
 
-            <!-- Collect Payment Button -->
-            <button type="button" 
-                    @click="openCollectModal()" 
-                    class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-3.5 rounded-lg transition inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+            @if($authUser && ($authUser->hasPermission('billing.collect') || $authUser->hasPermission('billing.collect_access')))
+            <!-- Collect Payment (Unified POS Interface) -->
+            <a href="{{ route('tenant.collector.collect-index', ['return_to' => 'payments']) }}"
+               class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-3.5 rounded-lg transition inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
                 <i class="fas fa-plus text-xs"></i>
                 <span>{{ __('+ Collect Payment') }}</span>
-            </button>
+            </a>
+            @endif
         </div>
     </div>
 
@@ -473,11 +474,12 @@
                                         <i class="fas fa-receipt"></i>
                                     </div>
                                     <p class="text-xs font-medium text-slate-600">{{ __('No payment collections found matching your criteria.') }}</p>
-                                    <button type="button" 
-                                            @click="openCollectModal()" 
-                                            class="text-xs text-cyan-600 font-semibold hover:underline cursor-pointer">
+                                    @if($authUser && ($authUser->hasPermission('billing.collect') || $authUser->hasPermission('billing.collect_access')))
+                                    <a href="{{ route('tenant.collector.collect-index', ['return_to' => 'payments']) }}"
+                                       class="text-xs text-cyan-600 font-semibold hover:underline cursor-pointer">
                                         {{ __('+ Collect New Payment') }}
-                                    </button>
+                                    </a>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -567,280 +569,7 @@
         </div>
     </div>
 
-    <!-- 6. Production-Grade Natural Modal: Instant Collect Payment -->
-    <div x-show="collectModal.open" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         style="display: none;">
-        
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden"
-             @click.away="if (!collectModal.loading) collectModal.open = false"
-             x-transition:enter="transition ease-out duration-200 transform"
-             x-transition:enter-start="opacity-0 scale-95"
-             x-transition:enter-end="opacity-100 scale-100"
-             x-transition:leave="transition ease-in duration-150 transform"
-             x-transition:leave-start="opacity-100 scale-100"
-             x-transition:leave-end="opacity-0 scale-95">
-            
-            <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
-                        <i class="fas fa-hand-holding-dollar"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Collect Customer Payment') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Record bill collection & generate money receipt') }}</p>
-                    </div>
-                </div>
-                <button type="button" 
-                        @click="collectModal.open = false" 
-                        :disabled="collectModal.loading"
-                        class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            <!-- Form Body -->
-            <form @submit.prevent="submitCollectPayment()">
-                <div class="p-4 space-y-3.5 text-xs max-h-[75vh] overflow-y-auto">
-                    
-                    <!-- Subscriber Select2 Searchable Combobox -->
-                    <div class="space-y-1 relative" @click.away="collectModal.customerDropdownOpen = false">
-                        <div class="flex items-center justify-between">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Subscriber / Customer') }} <span class="text-rose-500">*</span>
-                            </label>
-                            <span class="text-[10px] text-slate-400 font-mono" x-show="collectModal.selectedCustomer">
-                                {{ __('ID:') }} <span class="text-amber-700 font-bold" x-text="collectModal.selectedCustomer?.customer_id"></span>
-                            </span>
-                        </div>
-
-                        <!-- Selected Customer Pill -->
-                        <template x-if="collectModal.selectedCustomer">
-                            <div class="flex items-center justify-between p-2 bg-amber-50/70 border border-amber-200 rounded-lg">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <div class="w-6 h-6 rounded-md bg-amber-600 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">
-                                        <i class="fas fa-user text-[9px]"></i>
-                                    </div>
-                                    <div class="truncate">
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="font-semibold text-slate-900 text-xs truncate" x-text="collectModal.selectedCustomer.name"></span>
-                                            <span class="text-[10px] font-mono text-amber-800 font-bold" x-text="'(' + collectModal.selectedCustomer.username + ')'"></span>
-                                        </div>
-                                        <div class="text-[10px] text-slate-500 flex items-center gap-2">
-                                            <span class="font-mono text-slate-600" x-text="i18n.pkgPrefix + ' ' + collectModal.selectedCustomer.package_name"></span>
-                                            <span>•</span>
-                                            <span class="font-mono font-semibold text-rose-700" x-text="i18n.duePrefix + ' ' + currencySymbol + parseFloat(collectModal.selectedCustomer.due_amount).toFixed(2)"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button type="button" 
-                                        @click="clearCustomer()" 
-                                        class="w-5 h-5 rounded hover:bg-amber-200/80 text-amber-800 flex items-center justify-center transition cursor-pointer"
-                                        title="{{ __('Change Subscriber') }}">
-                                    <i class="fas fa-times text-[10px]"></i>
-                                </button>
-                            </div>
-                        </template>
-
-                        <!-- Search Input Box -->
-                        <div x-show="!collectModal.selectedCustomer" class="relative">
-                            <div class="relative flex items-center">
-                                <span class="absolute left-2.5 text-slate-400 text-[11px] pointer-events-none">
-                                    <i class="fas fa-search"></i>
-                                </span>
-                                <input type="text" 
-                                       x-model="collectModal.customerSearch" 
-                                       @focus="collectModal.customerDropdownOpen = true"
-                                       @input="collectModal.customerDropdownOpen = true"
-                                       placeholder="{{ __('Type to search subscriber by Name, ID, Username or Phone...') }}" 
-                                       class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs pl-8 pr-8 py-1.5 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
-                                <button type="button" 
-                                        x-show="collectModal.customerSearch" 
-                                        @click="collectModal.customerSearch = ''; collectModal.customerDropdownOpen = true"
-                                        class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs">
-                                    <i class="fas fa-times-circle"></i>
-                                </button>
-                            </div>
-
-                            <!-- Search Results Dropdown -->
-                            <div x-show="collectModal.customerDropdownOpen" 
-                                 x-cloak
-                                 class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-56 overflow-y-auto z-50 divide-y divide-slate-100"
-                                 style="display: none;">
-                                
-                                <template x-for="c in filteredCustomers" :key="c.id">
-                                    <div @click="selectCustomer(c)" 
-                                         class="p-2 hover:bg-amber-50/80 transition cursor-pointer flex items-center justify-between text-xs">
-                                        <div class="min-w-0 pr-2">
-                                            <div class="flex items-center gap-1.5">
-                                                <span class="font-bold text-slate-900 truncate" x-text="c.name"></span>
-                                                <span class="text-[10px] font-mono text-cyan-700 font-semibold" x-text="'@' + c.username"></span>
-                                                <span class="text-[9px] px-1 py-0.2 bg-slate-100 text-slate-600 rounded font-mono" x-text="c.customer_id"></span>
-                                            </div>
-                                            <div class="text-[10.5px] text-slate-500 flex items-center gap-2 mt-0.5">
-                                                <span x-show="c.phone && c.phone !== '--'" class="flex items-center gap-1 text-[10px]">
-                                                    <i class="fas fa-phone text-[8.5px] text-slate-400"></i>
-                                                    <span x-text="c.phone"></span>
-                                                </span>
-                                                <span class="text-amber-800 font-mono text-[10px] bg-amber-50 px-1 rounded" x-text="c.package_name"></span>
-                                            </div>
-                                        </div>
-                                        <div class="text-right flex-shrink-0">
-                                            <span class="font-mono font-bold text-slate-800 text-[11px]" x-text="currencySymbol + parseFloat(c.monthly_bill).toFixed(2)"></span>
-                                            <span class="block text-[9px] text-rose-600 font-mono" x-show="c.due_amount > 0" x-text="i18n.duePrefix + ' ' + currencySymbol + parseFloat(c.due_amount).toFixed(2)"></span>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                <!-- No Results State -->
-                                <div x-show="filteredCustomers.length === 0" class="p-3 text-center text-slate-400 text-xs">
-                                    <i class="fas fa-user-slash text-slate-300 text-base mb-1 block"></i>
-                                    <span>{!! __('No subscribers matching ":query"', ['query' => '<span class="font-semibold text-slate-600" x-text="collectModal.customerSearch"></span>']) !!}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Hidden Required Input -->
-                        <input type="hidden" name="customer_id" x-model="collectModal.form.customer_id" required>
-                    </div>
-
-                    <!-- Month & Method Grid -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Billing Month (YYYY-MM)') }} <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="month" 
-                                   x-model="collectModal.form.billing_month" 
-                                   required 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-amber-500 transition">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Payment Method') }} <span class="text-rose-500">*</span>
-                            </label>
-                            <select x-model="collectModal.form.payment_method" 
-                                    required 
-                                    class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-amber-500 transition">
-                                <option value="cash">{{ __('Cash in Hand') }}</option>
-                                <option value="bkash">{{ __('bKash (MFS)') }}</option>
-                                <option value="nagad">{{ __('Nagad (MFS)') }}</option>
-                                <option value="rocket">{{ __('Rocket (MFS)') }}</option>
-                                <option value="bank">{{ __('Bank Transfer') }}</option>
-                                <option value="pos">{{ __('Card / POS Terminal') }}</option>
-                                <option value="online">{{ __('Online Payment Gateway') }}</option>
-                                <option value="other">{{ __('Other Method') }}</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Amounts Grid -->
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Collected Amount (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   min="0.01" 
-                                   x-model="collectModal.form.amount" 
-                                   required 
-                                   placeholder="0.00" 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono font-bold focus:bg-white focus:border-amber-500 transition">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Discount / Concession (:currency)', ['currency' => $currencySymbol ?? '৳']) }}
-                            </label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   min="0" 
-                                   x-model="collectModal.form.discount" 
-                                   placeholder="0.00" 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-amber-500 transition">
-                        </div>
-                    </div>
-
-                    <!-- Transaction ID & Paid Date Grid -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Transaction Reference / ID') }}
-                            </label>
-                            <input type="text" 
-                                   x-model="collectModal.form.transaction_id" 
-                                   placeholder="{{ __('Auto-generated if blank') }}" 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-amber-500 transition">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Collection Date & Time') }}
-                            </label>
-                            <input type="datetime-local" 
-                                   x-model="collectModal.form.paid_at" 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-amber-500 transition">
-                        </div>
-                    </div>
-
-                    <!-- Notes -->
-                    <div class="space-y-1">
-                        <label class="block text-slate-700 font-semibold text-[11px]">
-                            {{ __('Remarks / Notes') }}
-                        </label>
-                        <input type="text" 
-                               x-model="collectModal.form.notes" 
-                               placeholder="{{ __('e.g. Monthly bill clearance, Advance payment, Received by Collector...') }}" 
-                               class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-amber-500 transition">
-                    </div>
-
-                    <!-- SMS Confirmation Checkbox -->
-                    <div class="p-2.5 bg-cyan-50/70 border border-cyan-200 rounded-lg flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <input type="checkbox" 
-                                   id="collect_send_sms" 
-                                   x-model="collectModal.form.send_sms" 
-                                   class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 w-4 h-4 cursor-pointer">
-                            <label for="collect_send_sms" class="text-xs font-semibold text-slate-700 cursor-pointer">
-                                {{ __('Send SMS Confirmation to Subscriber') }}
-                            </label>
-                        </div>
-                        <i class="fas fa-comment-sms text-cyan-600 text-sm"></i>
-                    </div>
-
-                </div>
-
-                <!-- Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between">
-                    <button type="button" 
-                            @click="collectModal.open = false" 
-                            :disabled="collectModal.loading"
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition shadow-2xs cursor-pointer">
-                        {{ __('Cancel') }}
-                    </button>
-
-                    <button type="submit" 
-                            :disabled="collectModal.loading"
-                            class="bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-semibold text-xs px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs cursor-pointer">
-                        <i class="fas" :class="collectModal.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
-                        <span x-text="collectModal.loading ? i18n.recordingPayment : i18n.confirmIssueReceipt"></span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 7. Production-Grade Natural Modal: View / Print Money Receipt (Dual POS Thermal & A4) -->
+    <!-- 6. Production-Grade Natural Modal: View / Print Money Receipt (Dual POS Thermal & A4) -->
     <div x-show="receiptModal.open" 
          x-cloak 
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
@@ -1290,27 +1019,6 @@ function paymentManager() {
             }
         },
 
-        customersList: @json($allCustomers ?? []),
-
-        collectModal: {
-            open: false,
-            loading: false,
-            customerSearch: '',
-            customerDropdownOpen: false,
-            selectedCustomer: null,
-            form: {
-                customer_id: '',
-                billing_month: '{{ Carbon\Carbon::now()->format('Y-m') }}',
-                payment_method: 'cash',
-                amount: '',
-                discount: 0,
-                transaction_id: '',
-                paid_at: '{{ Carbon\Carbon::now()->format('Y-m-d\TH:i') }}',
-                notes: '',
-                send_sms: true,
-            }
-        },
-
         receiptModal: {
             open: false,
             loading: false,
@@ -1328,41 +1036,6 @@ function paymentManager() {
             loading: false,
             payment: null,
             reason: ''
-        },
-
-        get filteredCustomers() {
-            if (!this.collectModal.customerSearch || !this.collectModal.customerSearch.trim()) {
-                return (this.customersList || []).slice(0, 50);
-            }
-            const q = this.collectModal.customerSearch.toLowerCase().trim();
-            return (this.customersList || []).filter(c => {
-                const name = (c.name || '').toLowerCase();
-                const username = (c.username || '').toLowerCase();
-                const custId = (c.customer_id || '').toLowerCase();
-                const phone = (c.phone || '');
-                const pkg = (c.package_name || '').toLowerCase();
-                return name.includes(q) || username.includes(q) || custId.includes(q) || phone.includes(q) || pkg.includes(q);
-            }).slice(0, 50);
-        },
-
-        selectCustomer(c) {
-            this.collectModal.selectedCustomer = c;
-            this.collectModal.form.customer_id = c.id;
-            this.collectModal.customerSearch = '';
-            this.collectModal.customerDropdownOpen = false;
-            
-            // Auto populate amount with due or monthly bill
-            const targetAmount = c.due_amount > 0 ? c.due_amount : c.monthly_bill;
-            if (targetAmount && (!this.collectModal.form.amount || this.collectModal.form.amount === '0' || this.collectModal.form.amount === '0.00')) {
-                this.collectModal.form.amount = parseFloat(targetAmount).toFixed(2);
-            }
-        },
-
-        clearCustomer() {
-            this.collectModal.selectedCustomer = null;
-            this.collectModal.form.customer_id = '';
-            this.collectModal.customerSearch = '';
-            this.collectModal.customerDropdownOpen = false;
         },
 
         toggleMenu(item, event) {
@@ -1390,60 +1063,6 @@ function paymentManager() {
                 right: `${right}px`,
                 left: 'auto'
             };
-        },
-
-        openCollectModal() {
-            const reqKey = (window.crypto && typeof window.crypto.randomUUID === 'function')
-                ? window.crypto.randomUUID()
-                : ('pay-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
-            this.collectModal.selectedCustomer = null;
-            this.collectModal.customerSearch = '';
-            this.collectModal.customerDropdownOpen = false;
-            this.collectModal.form = {
-                customer_id: '',
-                request_key: reqKey,
-                billing_month: '{{ Carbon\Carbon::now()->format('Y-m') }}',
-                payment_method: 'cash',
-                amount: '',
-                discount: 0,
-                transaction_id: '',
-                paid_at: '{{ Carbon\Carbon::now()->format('Y-m-d\TH:i') }}',
-                notes: '',
-                send_sms: true,
-            };
-            this.collectModal.open = true;
-        },
-
-        async submitCollectPayment() {
-            if (this.collectModal.loading) return;
-            if (!this.collectModal.form.customer_id) {
-                this.showToast(this.i18n.selectSubscriberFirst, 'error');
-                return;
-            }
-            this.collectModal.loading = true;
-            try {
-                const res = await fetch(`{{ route('tenant.finance.payments.store') }}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(this.collectModal.form)
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    this.showToast(data.message, 'success');
-                    this.collectModal.open = false;
-                    setTimeout(() => window.location.reload(), 700);
-                } else {
-                    this.showToast(data.message || this.i18n.failedRecordPayment, 'error');
-                }
-            } catch (err) {
-                this.showToast(this.i18n.networkErrorRecording, 'error');
-            } finally {
-                this.collectModal.loading = false;
-            }
         },
 
         async openReceiptModal(id) {

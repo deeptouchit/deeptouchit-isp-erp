@@ -417,6 +417,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
         Route::get('/due-customers/print', [TenantCollectorDashboardController::class, 'printDueSheet'])->middleware('permission:billing.export,billing.collect_access,billing.collect')->name('due-customers.print');
         Route::middleware('permission:billing.collect,billing.collect_access')->group(function () {
+            Route::get('/collect', [TenantCollectorDashboardController::class, 'showCollectIndex'])->name('collect-index');
             Route::get('/collect/{customer}', [TenantCollectorDashboardController::class, 'showCollectPage'])->whereNumber('customer')->name('collect-page');
             Route::post('/collect', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect');
             Route::post('/collect-bill', [TenantCollectorPaymentController::class, 'collectBill'])->name('collect-bill');

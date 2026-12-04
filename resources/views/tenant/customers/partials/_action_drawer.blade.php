@@ -20,13 +20,13 @@
             </a>
 
             @if($canBulkCollect)
-            <!-- Receive Bill Payment (Direct Pay Modal) -->
-            <button type="button"
-                    @click="const item = activeMenu; activeMenu = null; openSinglePayModal(item)"
-                    class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+            <!-- Receive Bill Payment (Unified Collect Interface) -->
+            <a :href="'{{ url('admin/collector/collect') }}/' + (activeMenu ? activeMenu.id : '') + '?return_to=customers'"
+               @click="activeMenu = null"
+               class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-money-bill-wave text-emerald-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Receive Bill Payment') }}</span>
-            </button>
+            </a>
             @endif
 
             @if($canEditCustomer)

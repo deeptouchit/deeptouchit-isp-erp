@@ -288,13 +288,12 @@
                 @endif
 
                 @if($canCollectBilling)
-                <!-- 9. Pay Now -->
-                <button type="button" 
-                        @click="openPayModal()" 
-                        class="btn-hdr bg-teal cursor-pointer" 
-                        data-title="{{ __('Pay Bill (Collect Payment)') }}">
+                <!-- 9. Pay Now (Unified Collect Interface) -->
+                <a href="{{ route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']) }}"
+                   class="btn-hdr bg-teal cursor-pointer inline-flex items-center justify-center"
+                   data-title="{{ __('Pay Bill (Collect Payment)') }}">
                     <i class="fas fa-money-bill-wave"></i>
-                </button>
+                </a>
                 @endif
 
                 @if($canTransferReseller)
@@ -1200,12 +1199,11 @@
                             {{ $recentPayments->count() === 1 ? __('Latest :count Invoice', ['count' => 1]) : __('Latest :count Invoices', ['count' => $recentPayments->count()]) }}
                         </span>
                         @if($canCollectBilling)
-                        <button type="button" 
-                                @click="openPayModal()" 
-                                class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] rounded transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer">
+                        <a href="{{ route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']) }}"
+                           class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] rounded transition inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer">
                             <i class="fas fa-money-bill-wave text-[10px]"></i>
                             <span>{{ __('Collect Payment') }}</span>
-                        </button>
+                        </a>
                         @endif
                     </div>
                 </div>
@@ -1300,12 +1298,11 @@
                             <p class="text-[11px] text-slate-500">{{ __('Collect bill payment to generate official money receipts and record customer ledger transactions.') }}</p>
                         </div>
                         @if($canCollectBilling)
-                        <button type="button" 
-                                @click="openPayModal()" 
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-md transition shadow-2xs cursor-pointer">
+                        <a href="{{ route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']) }}"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-md transition shadow-2xs cursor-pointer">
                             <i class="fas fa-receipt text-[10px]"></i>
                             <span>{{ __('Collect First Payment') }}</span>
-                        </button>
+                        </a>
                         @endif
                     </div>
                 @endif
@@ -1402,7 +1399,6 @@
     @include('tenant.customers.components.modifybill')
     @include('tenant.customers.components.billingcycle')
     @include('tenant.customers.components.updatedue')
-    @include('tenant.customers.components.paybill')
     @include('tenant.customers.components.transferreseller')
     @include('tenant.customers.components.customernote')
     @include('tenant.customers.components.logdetails')
@@ -1531,7 +1527,6 @@ function customerActionBarManager(config) {
         billModal: false,
         cycleModal: false,
         dueModal: false,
-        payModal: false,
         transferModal: false,
         noteModal: false,
         isPppoeLoading: false,
@@ -1540,7 +1535,6 @@ function customerActionBarManager(config) {
         isBillLoading: false,
         isCycleLoading: false,
         isDueLoading: false,
-        isPayLoading: false,
         isTransferLoading: false,
         isNoteLoading: false,
         isLivePolling: false,
@@ -1549,18 +1543,6 @@ function customerActionBarManager(config) {
         toast: { show: false, message: '', type: 'success' },
         noteForm: {
             remarks: config.remarks || ''
-        },
-        payForm: {
-            payment_mode: 'due',
-            amount: '0.00',
-            discount: '0.00',
-            months: 1,
-            payment_method: 'cash',
-            transaction_id: '',
-            billing_month: @json(Carbon\Carbon::now()->format('F Y')),
-            notes: '',
-            extend_validity: true,
-            reactivate_line: true
         },
         pppoeForm: {
             username: config.pppoeUsername,
@@ -1823,37 +1805,6 @@ function customerActionBarManager(config) {
             this.dueModal = true;
         },
 
-        openPayModal() {
-            this.closeAllModals();
-            const curDue = parseFloat(this.dueData.currentDue) || 0;
-            this.payForm.payment_mode = 'due';
-            this.payForm.amount = curDue > 0 ? curDue.toFixed(2) : Number(this.packageData.currentMonthlyBill || 0).toFixed(2);
-            this.payForm.discount = '0.00';
-            this.payForm.months = 1;
-            this.payForm.payment_method = 'cash';
-            this.payForm.transaction_id = '';
-            this.payForm.notes = '';
-            this.payForm.extend_validity = true;
-            this.payForm.reactivate_line = true;
-            this.payModal = true;
-        },
-
-        onPaymentModeChange() {
-            const curDue = parseFloat(this.dueData.currentDue) || 0;
-            const monthly = parseFloat(this.packageData.currentMonthlyBill) || 500;
-            if (this.payForm.payment_mode === 'due') {
-                this.payForm.amount = curDue > 0 ? curDue.toFixed(2) : monthly.toFixed(2);
-            } else if (this.payForm.payment_mode === 'advance') {
-                this.payForm.amount = (monthly * this.payForm.months).toFixed(2);
-            }
-        },
-
-        setAdvanceMonths(m) {
-            this.payForm.months = m;
-            const monthly = parseFloat(this.packageData.currentMonthlyBill) || 500;
-            this.payForm.amount = (monthly * m).toFixed(2);
-        },
-
         openTransferModal() {
             this.closeAllModals();
             this.transferForm.target_type = this.packageData.isReseller ? 'reseller' : 'isp';
@@ -1927,7 +1878,6 @@ function customerActionBarManager(config) {
             this.billModal = false;
             this.cycleModal = false;
             this.dueModal = false;
-            this.payModal = false;
             this.transferModal = false;
             this.noteModal = false;
             this.paymentDetailsModal = false;
@@ -2853,61 +2803,6 @@ function customerActionBarManager(config) {
                 this.showToast(this.i18n.dueNetworkError, 'error');
             } finally {
                 this.isDueLoading = false;
-            }
-        },
-
-        async submitBillPayment() {
-            if (!this.payForm.amount || parseFloat(this.payForm.amount) <= 0) {
-                this.showToast(this.i18n.enterValidPayment, 'error');
-                return;
-            }
-            this.isPayLoading = true;
-            try {
-                const response = await fetch(`{{ url('admin/customers') }}/${this.customerId}/pay-bill`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify(this.payForm)
-                });
-                const res = await response.json();
-                if (res.success) {
-                    if (res.customer) {
-                        this.dueData.currentDue = parseFloat(res.customer.due_amount_raw !== undefined ? res.customer.due_amount_raw : 0);
-                        if (res.customer.expiry_date) {
-                            this.cycleData.currentExpiryDate = res.customer.expiry_raw;
-                            this.cycleData.currentExpiryDateFormatted = res.customer.expiry_date;
-                            this.cycleData.remainingDays = res.customer.remaining_days;
-                            this.packageData.currentExpiryDate = res.customer.expiry_raw;
-                            this.packageData.remainingDays = res.customer.remaining_days;
-                        }
-                    }
-                    this.showToast(res.message || this.i18n.paymentRecorded);
-                    this.payModal = false;
-
-                    // Open Money Receipt in a clean popup if invoice exists
-                    if (res.payment && res.payment.id) {
-                        const receiptUrl = `{{ url('admin/customers/payments') }}/${res.payment.id}/receipt`;
-                        window.open(receiptUrl, '_blank', 'width=750,height=850,scrollbars=yes');
-                    }
-
-                    // Refresh page after short delay to update ledger & tables
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1200);
-                } else {
-                    let errMsg = res.message || this.i18n.paymentRecordFailed;
-                    if (res.errors) {
-                        errMsg = Object.values(res.errors).flat().join('\n');
-                    }
-                    this.showToast(errMsg, 'error');
-                }
-            } catch (err) {
-                this.showToast(this.i18n.paymentNetworkError, 'error');
-            } finally {
-                this.isPayLoading = false;
             }
         },
 
