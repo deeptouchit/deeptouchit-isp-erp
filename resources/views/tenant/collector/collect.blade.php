@@ -89,88 +89,166 @@
 @elseif(!isset($customer))
 @php
     $returnInfo = $returnInfo ?? ['key' => 'due-customers', 'url' => route('tenant.collector.due-customers'), 'label' => __('Due List')];
+    $search = $search ?? '';
+    $perPage = $perPage ?? 20;
 @endphp
-<div class="space-y-3" x-data="collectCustomerPicker(@js($customersList ?? []), @js($currencySymbol ?? '৳'), @js($returnInfo['key']))">
-    {{-- Compact Header Card (AGENTS.md Mobile Header Card Rule) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+<div class="space-y-3" x-data="collectCustomerPicker(@js($search))">
+    {{-- 1. Compact Header Card (AGENTS.md Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-2xs">
         <div class="flex items-center gap-2 min-w-0">
             <a href="{{ $returnInfo['url'] }}"
-               class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition flex-shrink-0"
+               class="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition flex-shrink-0"
                title="{{ $returnInfo['label'] }}">
-                <i class="fas fa-arrow-left"></i>
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
             </a>
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
-                <i class="fas fa-cash-register"></i>
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
+                <i class="fas fa-cash-register" aria-hidden="true"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate whitespace-nowrap">
                 {{ __('Collect Bill') }}
             </h1>
         </div>
 
         <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <a href="{{ $returnInfo['url'] }}"
-               class="h-[32px] sm:h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                <i class="fas fa-list text-[11px]"></i>
+               class="h-[32px] sm:h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-list text-[11px]" aria-hidden="true"></i>
                 <span class="truncate">{{ $returnInfo['label'] }}</span>
             </a>
         </div>
     </div>
 
-    {{-- Search & Subscriber Selector --}}
-    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-3 bg-slate-50/70 border-b border-slate-200">
-            <div class="relative">
-                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none"></i>
+    {{-- 2. Compact Filter & Search Toolbar (AGENTS.md Section 5) --}}
+    <div class="bg-white p-2.5 rounded-md border border-slate-200 shadow-2xs">
+        <form id="collectPickerForm"
+              method="GET"
+              action="{{ route('tenant.collector.collect-index') }}"
+              @submit.prevent="fetchNow()"
+              class="flex flex-col md:flex-row md:items-center gap-2">
+            <input type="hidden" name="return_to" value="{{ $returnInfo['key'] }}">
+
+            <div class="relative flex-1 min-w-0">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none"
+                   :class="search ? 'text-cyan-600' : 'text-slate-400'" aria-hidden="true"></i>
                 <input type="search"
+                       id="collectPickerSearch"
+                       name="search"
+                       value="{{ $search }}"
                        x-model="search"
+                       @input.debounce.280ms="fetchNow()"
                        autofocus
                        aria-label="{{ __('Search subscriber') }}"
-                       placeholder="{{ __('Search subscriber by Name, Customer ID, PPPoE Username or Phone...') }}"
-                       class="w-full h-[36px] pl-8 pr-8 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:border-cyan-500 focus:outline-hidden transition">
+                       placeholder="{{ __('Search by ID, Name, Mobile, Area or Package...') }}"
+                       class="w-full h-[34px] pl-8 pr-8 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <button type="button"
                         x-show="search"
                         x-cloak
-                        @click="search = ''"
+                        @click="clearSearch()"
+                        aria-label="{{ __('Clear search') }}"
                         class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer">
-                    <i class="fas fa-times-circle"></i>
+                    <i class="fas fa-times-circle" aria-hidden="true"></i>
                 </button>
             </div>
-        </div>
 
-        <div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
-            <template x-for="c in filtered" :key="c.id">
-                <a :href="`{{ url('admin/collector/collect') }}/${c.id}?return_to=${encodeURIComponent(returnTo)}`"
-                   class="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-cyan-50/50 transition">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs font-bold text-slate-800 truncate" x-text="c.name"></span>
-                            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]" x-text="c.customer_id"></span>
-                            <span class="text-[10.5px] font-mono text-cyan-700 font-semibold" x-text="c.username"></span>
-                        </div>
-                        <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
-                            <span x-show="c.phone && c.phone !== '--'" x-text="c.phone"></span>
-                            <span class="text-indigo-700 font-medium" x-text="c.package_name"></span>
-                        </div>
-                    </div>
-                    <div class="text-right flex-shrink-0 flex items-center gap-2.5">
-                        <div>
-                            <span class="text-[11px] font-mono font-bold block"
-                                  :class="c.due_amount > 0 ? 'text-rose-600' : 'text-emerald-700'"
-                                  x-text="c.due_amount > 0 ? (currencySymbol + ' ' + Number(c.due_amount).toFixed(2) + ' ' + @js(__('Due'))) : (currencySymbol + ' ' + Number(c.monthly_bill).toFixed(2))"></span>
-                            <span class="text-[10px] uppercase font-semibold text-slate-400" x-text="c.status"></span>
-                        </div>
-                        <span class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 flex items-center justify-center text-xs">
-                            <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </div>
+            <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                <select name="per_page"
+                        aria-label="{{ __('Rows per page') }}"
+                        @change="fetchNow()"
+                        class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    @foreach([10, 20, 50, 100] as $size)
+                        <option value="{{ $size }}" @selected((int) $perPage === $size)>{{ $size }}</option>
+                    @endforeach
+                </select>
+
+                <button type="submit"
+                        class="h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-xs font-semibold shadow-2xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-filter text-[11px]" aria-hidden="true"></i>
+                    <span>{{ __('Filter') }}</span>
+                </button>
+
+                <a href="{{ route('tenant.collector.collect-index', ['return_to' => $returnInfo['key']]) }}"
+                   class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-md text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fas fa-rotate-left text-[11px]" aria-hidden="true"></i>
+                    <span>{{ __('Reset') }}</span>
                 </a>
-            </template>
-
-            <div x-show="filtered.length === 0" x-cloak class="p-8 text-center text-xs text-slate-400">
-                <i class="fas fa-user-slash text-lg text-slate-300 mb-1.5 block"></i>
-                <span>{{ __('No matching subscribers found.') }}</span>
             </div>
+        </form>
+    </div>
+
+    {{-- 3. Compact Subscriber Table Card (AGENTS.md Section 6) --}}
+    <div id="collectPickerTableCard" class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
+            <table class="saas-table">
+                <thead>
+                    <tr>
+                        <th class="text-center no-sort">#</th>
+                        <th class="text-center">{{ __('ID') }}</th>
+                        <th class="text-center">{{ __('Name') }}</th>
+                        <th class="text-center">{{ __('Mobile') }}</th>
+                        <th class="text-center">{{ __('Area') }}</th>
+                        <th class="text-center">{{ __('Package') }}</th>
+                        <th class="text-center">{{ __('Amount') }}</th>
+                        <th class="text-center no-sort">{{ __('Action') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($customers as $idx => $c)
+                        @php
+                            $rowId = $c->customer_id ?: ('CUST-' . $c->id);
+                            $rowName = $c->name ?: ($c->username ?: __('Unknown'));
+                            $rowArea = $c->display_area ?? '—';
+                            $rowPackage = $c->display_package ?? '—';
+                            $dueAmt = (float) ($c->due_amount ?? 0);
+                            $displayAmount = (float) ($c->display_amount ?? ($dueAmt > 0 ? $dueAmt : ($c->monthly_bill ?? 0)));
+                            $collectUrl = route('tenant.collector.collect-page', ['customer' => $c->id, 'return_to' => $returnInfo['key']]);
+                        @endphp
+                        <tr>
+                            <td class="text-center font-mono text-slate-500 whitespace-nowrap">
+                                {{ ($customers->firstItem() ?? 1) + $idx }}
+                            </td>
+                            <td class="text-center font-mono font-semibold text-cyan-800 whitespace-nowrap">
+                                {{ $rowId }}
+                            </td>
+                            <td class="text-left font-semibold text-slate-900 whitespace-nowrap">
+                                <a href="{{ $collectUrl }}" class="hover:text-cyan-700 hover:underline">{{ $rowName }}</a>
+                            </td>
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                {{ $c->phone ?: '—' }}
+                            </td>
+                            <td class="text-left text-slate-700 whitespace-nowrap">
+                                {{ $rowArea }}
+                            </td>
+                            <td class="text-left text-slate-700 whitespace-nowrap">
+                                {{ $rowPackage }}
+                            </td>
+                            <td class="text-right font-mono font-bold whitespace-nowrap {{ $dueAmt > 0 ? 'text-rose-600' : 'text-emerald-700' }}">
+                                @currency($displayAmount)
+                            </td>
+                            <td class="text-center whitespace-nowrap">
+                                <a href="{{ $collectUrl }}"
+                                   class="px-2.5 py-1 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition">
+                                    <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                                    <span>{{ __('Collect') }}</span>
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr class="no-record-row">
+                            <td colspan="8" class="text-center py-8 text-slate-400 text-xs">
+                                <i class="fas fa-user-slash text-slate-300 text-base mb-1 block" aria-hidden="true"></i>
+                                <span>{{ __('No matching subscribers found.') }}</span>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
+
+        @if($customers->hasPages())
+            <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/50">
+                {{ $customers->links() }}
+            </div>
+        @endif
     </div>
 </div>
 @else
@@ -693,22 +771,30 @@ function collectorCustomerStatus() {
 </script>
 @elseif(!isset($customer))
 <script>
-function collectCustomerPicker(list, currencySymbol, returnTo) {
+function collectCustomerPicker(initialSearch) {
     return {
-        search: '',
-        list: Array.isArray(list) ? list : [],
-        currencySymbol: currencySymbol || '৳',
-        returnTo: returnTo || 'payments',
-        get filtered() {
-            const q = this.search.trim().toLowerCase();
-            if (!q) return this.list.slice(0, 60);
-            return this.list.filter((c) => {
-                return (c.name || '').toLowerCase().includes(q)
-                    || (c.username || '').toLowerCase().includes(q)
-                    || (c.customer_id || '').toLowerCase().includes(q)
-                    || (c.phone || '').toLowerCase().includes(q)
-                    || (c.package_name || '').toLowerCase().includes(q);
-            }).slice(0, 60);
+        search: initialSearch || '',
+        async fetchNow() {
+            const form = document.getElementById('collectPickerForm');
+            if (!form) return;
+            const params = new URLSearchParams(new FormData(form));
+            const url = `${form.action}?${params.toString()}`;
+            try {
+                const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok) return;
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const nextCard = doc.querySelector('#collectPickerTableCard');
+                const curCard = document.querySelector('#collectPickerTableCard');
+                if (nextCard && curCard) {
+                    curCard.innerHTML = nextCard.innerHTML;
+                    window.history.replaceState({}, '', url);
+                }
+            } catch (e) {}
+        },
+        clearSearch() {
+            this.search = '';
+            this.$nextTick(() => this.fetchNow());
         }
     };
 }

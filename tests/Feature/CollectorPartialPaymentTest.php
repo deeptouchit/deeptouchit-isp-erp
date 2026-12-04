@@ -3,13 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\Tenant;
+use App\Models\TenantCoverageZone;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantInternetPackage;
 use App\Models\TenantRole;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class CollectorPartialPaymentTest extends TestCase
@@ -147,13 +150,47 @@ class CollectorPartialPaymentTest extends TestCase
     {
         app()->setLocale('en');
         [$tenant, $collector, $customer] = $this->fixture(500, 525);
+        $zone = TenantCoverageZone::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Sector 7',
+            'code' => 'SEC7',
+        ]);
+        $package = TenantInternetPackage::create([
+            'tenant_id' => $tenant->id,
+            'name' => '15Mbps Fiber',
+            'mikrotik_profile' => '15Mbps-Fiber',
+            'price' => 525,
+            'status' => 'active',
+        ]);
+
+        $updates = [];
+        if (Schema::hasColumn('tenant_customers', 'coverage_zone_id')) {
+            $updates['coverage_zone_id'] = $zone->id;
+        }
+        if (Schema::hasColumn('tenant_customers', 'zone_id')) {
+            $updates['zone_id'] = $zone->id;
+        }
+        if (Schema::hasColumn('tenant_customers', 'internet_package_id')) {
+            $updates['internet_package_id'] = $package->id;
+        }
+        if (Schema::hasColumn('tenant_customers', 'package_id')) {
+            $updates['package_id'] = $package->id;
+        }
+        $customer->update($updates);
 
         $this->actingAs($collector)
             ->get(route('tenant.collector.collect-index', ['return_to' => 'payments']))
             ->assertOk()
             ->assertSee('collectCustomerPicker')
+            ->assertSee('saas-table')
             ->assertSee(route('tenant.finance.payments'))
-            ->assertSee('Test Subscriber');
+            ->assertSee('COL103')
+            ->assertSee('Test Subscriber')
+            ->assertSee('01700000103')
+            ->assertSee('Sector 7')
+            ->assertSee('15Mbps Fiber')
+            ->assertSee('500.00')
+            ->assertDontSee('sub103');
     }
 
     public function test_unified_collect_page_targets_specific_invoice_and_settles_it(): void

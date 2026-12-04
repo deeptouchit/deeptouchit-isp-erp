@@ -1051,38 +1051,144 @@ class TenantCollectorDashboardController extends Controller
         $isResellerUser = $authUser->isResellerUser() || !empty($authUser->reseller_id);
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
         $returnInfo = $this->resolveCollectReturnInfo($request);
+        $search = trim((string) $request->input('search', ''));
+        $perPage = (int) $request->input('per_page', 20);
+        if (!in_array($perPage, [10, 20, 50, 100], true)) {
+            $perPage = 20;
+        }
+
+        $hasPackageId = Schema::hasColumn('tenant_customers', 'package_id');
+        $hasInternetPackageId = Schema::hasColumn('tenant_customers', 'internet_package_id');
+        $hasPackageName = Schema::hasColumn('tenant_customers', 'package_name');
+        $hasZoneId = Schema::hasColumn('tenant_customers', 'zone_id');
+        $hasCoverageZoneId = Schema::hasColumn('tenant_customers', 'coverage_zone_id');
+        $hasZoneCol = Schema::hasColumn('tenant_customers', 'zone');
 
         $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
-            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', (int) $authUser->reseller_id))
-            ->with('package:id,name,package_name');
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', (int) $authUser->reseller_id));
+
         if ($authUser->isCollector()) {
+            if (empty($authUser->reseller_id)) {
+                $customerQuery->whereNull('reseller_id');
+            }
             $customerQuery = $this->applyAssignedAreaScope($customerQuery, $authUser, (int) $tenant->id);
         }
 
-        $customersList = $customerQuery
+        $zoneLookup = TenantCoverageZone::where('tenant_id', $tenant->id)->pluck('name', 'id');
+        $packageCols = ['id', 'name', 'price'];
+        if (Schema::hasColumn('tenant_internet_packages', 'package_name')) {
+            $packageCols[] = 'package_name';
+        }
+        $packageLookup = TenantInternetPackage::where('tenant_id', $tenant->id)
+            ->get($packageCols)
+            ->keyBy('id');
+
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $matchingZoneIds = $zoneLookup
+                ->filter(fn ($name) => stripos((string) $name, $search) !== false)
+                ->keys()
+                ->all();
+            $matchingPackageIds = $packageLookup
+                ->filter(fn ($pkg) => stripos((string) ($pkg->name ?? ''), $search) !== false
+                    || stripos((string) ($pkg->package_name ?? ''), $search) !== false)
+                ->keys()
+                ->all();
+
+            $customerQuery->where(function (Builder $q) use (
+                $like,
+                $hasZoneCol,
+                $hasPackageName,
+                $hasZoneId,
+                $hasCoverageZoneId,
+                $hasPackageId,
+                $hasInternetPackageId,
+                $matchingZoneIds,
+                $matchingPackageIds
+            ): void {
+                $q->where('name', 'like', $like)
+                    ->orWhere('customer_id', 'like', $like)
+                    ->orWhere('username', 'like', $like)
+                    ->orWhere('phone', 'like', $like);
+
+                if ($hasZoneCol) {
+                    $q->orWhere('zone', 'like', $like);
+                }
+                if ($hasPackageName) {
+                    $q->orWhere('package_name', 'like', $like);
+                }
+                if (!empty($matchingZoneIds)) {
+                    if ($hasZoneId) {
+                        $q->orWhereIn('zone_id', $matchingZoneIds);
+                    }
+                    if ($hasCoverageZoneId) {
+                        $q->orWhereIn('coverage_zone_id', $matchingZoneIds);
+                    }
+                }
+                if (!empty($matchingPackageIds)) {
+                    if ($hasPackageId) {
+                        $q->orWhereIn('package_id', $matchingPackageIds);
+                    }
+                    if ($hasInternetPackageId) {
+                        $q->orWhereIn('internet_package_id', $matchingPackageIds);
+                    }
+                }
+            });
+        }
+
+        $selectCols = array_values(array_filter([
+            'id',
+            'customer_id',
+            'name',
+            'username',
+            'phone',
+            'monthly_bill',
+            'due_amount',
+            'status',
+            $hasPackageId ? 'package_id' : null,
+            $hasInternetPackageId ? 'internet_package_id' : null,
+            $hasPackageName ? 'package_name' : null,
+            $hasZoneId ? 'zone_id' : null,
+            $hasCoverageZoneId ? 'coverage_zone_id' : null,
+            $hasZoneCol ? 'zone' : null,
+        ]));
+
+        $customers = $customerQuery
             ->orderByDesc('due_amount')
             ->orderBy('name')
-            ->get(['id', 'customer_id', 'name', 'username', 'phone', 'monthly_bill', 'due_amount', 'status', 'package_id', 'package_name'])
-            ->map(function (TenantCustomer $c): array {
-                return [
-                    'id' => $c->id,
-                    'customer_id' => $c->customer_id ?: ('CUST-' . $c->id),
-                    'name' => $c->name ?: ($c->username ?: __('Unknown')),
-                    'username' => $c->username ?: '--',
-                    'phone' => $c->phone ?: '--',
-                    'monthly_bill' => (float) ($c->monthly_bill ?: ($c->package?->price ?? 0)),
-                    'due_amount' => (float) ($c->due_amount ?? 0),
-                    'status' => strtolower((string) ($c->status ?? 'active')),
-                    'package_name' => $c->package?->name ?: ($c->package_name ?: __('Not Set')),
-                ];
-            })
-            ->values()
-            ->all();
+            ->paginate($perPage, $selectCols)
+            ->withQueryString();
+
+        $customers->getCollection()->transform(function (TenantCustomer $c) use ($zoneLookup, $packageLookup): TenantCustomer {
+            $attrs = $c->getAttributes();
+            $zoneKey = $attrs['zone_id'] ?? ($attrs['coverage_zone_id'] ?? null);
+            $rawZone = $attrs['zone'] ?? null;
+            $areaName = ($zoneKey && isset($zoneLookup[$zoneKey]))
+                ? $zoneLookup[$zoneKey]
+                : ($rawZone ?: '—');
+
+            $pkgKey = $attrs['package_id'] ?? ($attrs['internet_package_id'] ?? null);
+            $pkg = $pkgKey ? ($packageLookup[$pkgKey] ?? null) : null;
+            $pkgName = $pkg
+                ? ($pkg->name ?: ($pkg->package_name ?? '—'))
+                : (!empty($attrs['package_name']) ? $attrs['package_name'] : '—');
+
+            $dueAmt = (float) ($c->due_amount ?? 0);
+            $displayAmt = $dueAmt > 0 ? $dueAmt : (float) ($c->monthly_bill ?: ($pkg?->price ?? 0));
+
+            $c->setAttribute('display_area', $areaName);
+            $c->setAttribute('display_package', $pkgName);
+            $c->setAttribute('display_amount', $displayAmt);
+
+            return $c;
+        });
 
         return view('tenant.collector.collect', compact(
             'tenant',
             'authUser',
-            'customersList',
+            'customers',
+            'search',
+            'perPage',
             'currencySymbol',
             'returnInfo'
         ));
