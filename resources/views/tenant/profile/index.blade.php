@@ -229,30 +229,30 @@
     </div>
 
     {{-- 3. TAB NAVIGATION STRIP --}}
-    <div class="flex items-center gap-1.5 border-b border-slate-200 pb-1 bg-white p-2 rounded-xl border shadow-2xs">
+    <div class="{{ $isResellerAdmin ? 'grid grid-cols-3' : 'grid grid-cols-2' }} sm:flex sm:items-center gap-1.5 bg-white p-[5px] sm:p-2 rounded-md border border-slate-200 shadow-2xs">
         @if($isResellerAdmin)
             <button type="button"
                     @click="activeTab = 'business'" :aria-pressed="activeTab === 'business'"
                     :class="activeTab === 'business' ? 'bg-cyan-600 text-white font-bold shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium'"
-                    class="px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5">
-                <i class="fas fa-building text-[11px]"></i>
-                <span>{{ __('Business Details') }}</span>
+                    class="h-[32px] px-2 sm:px-3.5 rounded-lg text-[11px] sm:text-xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0">
+                <i class="fas fa-building text-[11px] flex-shrink-0"></i>
+                <span class="truncate">{{ __('Business Details') }}</span>
             </button>
 
             <button type="button"
                     @click="activeTab = 'financial'" :aria-pressed="activeTab === 'financial'"
                     :class="activeTab === 'financial' ? 'bg-cyan-600 text-white font-bold shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium'"
-                    class="px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5">
-                <i class="fas fa-file-invoice text-[11px]"></i>
-                <span>{{ __('Billing & Rates') }}</span>
+                    class="h-[32px] px-2 sm:px-3.5 rounded-lg text-[11px] sm:text-xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0">
+                <i class="fas fa-file-invoice text-[11px] flex-shrink-0"></i>
+                <span class="truncate">{{ __('Billing & Rates') }}</span>
             </button>
 
             <button type="button"
                     @click="activeTab = 'upstream'" :aria-pressed="activeTab === 'upstream'"
                     :class="activeTab === 'upstream' ? 'bg-cyan-600 text-white font-bold shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium'"
-                    class="px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5">
-                <i class="fas fa-network-wired text-[11px]"></i>
-                <span>{{ __('ISP Info') }}</span>
+                    class="h-[32px] px-2 sm:px-3.5 rounded-lg text-[11px] sm:text-xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0">
+                <i class="fas fa-network-wired text-[11px] flex-shrink-0"></i>
+                <span class="truncate">{{ __('ISP Info') }}</span>
             </button>
         @else
             <button type="button"
@@ -635,21 +635,21 @@
     </div>
 
     {{-- 3. TAB NAVIGATION STRIP --}}
-    <div class="flex items-center gap-1.5 bg-white p-2 rounded-md border border-slate-200 shadow-2xs overflow-x-auto">
+    <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 bg-white p-[5px] sm:p-2 rounded-md border border-slate-200 shadow-2xs">
         <button type="button" 
                 @click="activeTab = 'personal'" 
                 :class="activeTab === 'personal' ? 'bg-purple-600 text-white font-bold shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium'"
-                class="h-[32px] px-3 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
-            <i class="fas fa-user-circle text-[11px]"></i>
-            <span>{{ __('1. Personal Profile') }}</span>
+                class="h-[32px] px-2.5 sm:px-3.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0">
+            <i class="fas fa-user-circle text-[11px] flex-shrink-0"></i>
+            <span class="truncate">{{ __('1. Personal Profile') }}</span>
         </button>
 
         <button type="button" 
                 @click="activeTab = 'security'" 
                 :class="activeTab === 'security' ? 'bg-purple-600 text-white font-bold shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium'"
-                class="h-[32px] px-3 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
-            <i class="fas fa-lock text-[11px]"></i>
-            <span>{{ __('2. Security') }}</span>
+                class="h-[32px] px-2.5 sm:px-3.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0">
+            <i class="fas fa-lock text-[11px] flex-shrink-0"></i>
+            <span class="truncate">{{ __('2. Security') }}</span>
         </button>
     </div>
 
