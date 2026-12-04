@@ -435,7 +435,7 @@ class CustomerBillingProductionTest extends TestCase
             'status' => 'due',
         ]);
 
-        for ($i = 1; $i <= 22; $i++) {
+        for ($i = 1; $i <= 21; $i++) {
             TenantCustomerInvoice::create([
                 'tenant_id' => $tenant->id,
                 'customer_id' => $customer->id,
@@ -450,6 +450,20 @@ class CustomerBillingProductionTest extends TestCase
                 'status' => 'unpaid',
             ]);
         }
+
+        TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'invoice_no' => 'INV-PARTIAL-001',
+            'billing_month' => '2026-12',
+            'amount' => 500,
+            'total_payable' => 500,
+            'paid_amount' => 200,
+            'due_amount' => 300,
+            'issue_date' => '2026-12-01',
+            'due_date' => '2026-12-10',
+            'status' => 'partially_paid',
+        ]);
 
         for ($i = 1; $i <= 3; $i++) {
             TenantCustomerInvoice::create([
@@ -481,18 +495,20 @@ class CustomerBillingProductionTest extends TestCase
             'status' => 'cancelled',
         ]);
 
+        // Due page KPIs must match exact due table count (22, not capped at 20, excluding paid/cancelled)
         $response = $this->actingAs($user)->get(route('tenant.finance.invoices', ['status' => 'due']));
 
         $response->assertOk()
-            ->assertViewHas('totalInvoicesCount', 25)
-            ->assertViewHas('totalBilledAmount', 14000.0)
-            ->assertViewHas('totalPaidAmount', 3000.0)
-            ->assertViewHas('totalDueAmount', 11000.0)
+            ->assertViewHas('totalInvoicesCount', 22)
+            ->assertViewHas('totalBilledAmount', 11000.0)
+            ->assertViewHas('totalPaidAmount', 200.0)
+            ->assertViewHas('totalDueAmount', 10800.0)
             ->assertViewHas('unpaidOverdueCount', 22)
-            ->assertViewHas('collectionRate', 21.4);
+            ->assertViewHas('collectionRate', 1.8);
 
         $invoices = $response->viewData('invoices');
         $this->assertSame(20, $invoices->count());
         $this->assertSame(22, $invoices->total());
+        $this->assertSame($invoices->total(), $response->viewData('totalInvoicesCount'));
     }
 }

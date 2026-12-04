@@ -193,27 +193,7 @@ class TenantCustomerInvoiceController extends Controller
 
         $statusFilter = $request->input('status', 'all');
 
-        // 5. Compute 6 KPI Stats BEFORE status filter and pagination (avoid LIMIT cap and zeroed Paid/Due stats)
-        $kpiQuery = (clone $query)->setEagerLoads([]);
-        if ($statusFilter !== 'cancelled') {
-            $kpiQuery->where('status', '!=', 'cancelled');
-        }
-        $kpiRow = $kpiQuery->selectRaw("
-            COUNT(*) as total_count,
-            COALESCE(SUM(total_payable), 0) as total_billed,
-            COALESCE(SUM(paid_amount), 0) as total_paid,
-            COALESCE(SUM(CASE WHEN status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0 THEN due_amount ELSE 0 END), 0) as total_due,
-            COALESCE(SUM(CASE WHEN status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0 THEN 1 ELSE 0 END), 0) as unpaid_count
-        ")->first();
-
-        $totalInvoicesCount = (int) ($kpiRow->total_count ?? 0);
-        $totalBilledAmount = (float) ($kpiRow->total_billed ?? 0);
-        $totalPaidAmount = (float) ($kpiRow->total_paid ?? 0);
-        $totalDueAmount = (float) ($kpiRow->total_due ?? 0);
-        $unpaidOverdueCount = (int) ($kpiRow->unpaid_count ?? 0);
-        $collectionRate = $totalBilledAmount > 0 ? round(($totalPaidAmount / $totalBilledAmount) * 100, 1) : 0.0;
-
-        // 6. Status Filter for Table Listing
+        // 5. Status Filter for Table Listing & KPI Scope
         if ($statusFilter === 'due') {
             $query->where(function ($q) {
                 $q->whereIn('status', ['unpaid', 'partially_paid', 'overdue', 'partial', 'due'])
@@ -237,6 +217,22 @@ class TenantCustomerInvoiceController extends Controller
         } elseif ($statusFilter === 'cancelled') {
             $query->where('status', 'cancelled');
         }
+
+        // 6. Compute 6 KPI Stats from exact filtered query BEFORE paginate() mutates LIMIT/OFFSET
+        $kpiRow = (clone $query)->setEagerLoads([])->selectRaw("
+            COUNT(*) as total_count,
+            COALESCE(SUM(total_payable), 0) as total_billed,
+            COALESCE(SUM(paid_amount), 0) as total_paid,
+            COALESCE(SUM(CASE WHEN status != 'cancelled' AND (status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0) THEN due_amount ELSE 0 END), 0) as total_due,
+            COALESCE(SUM(CASE WHEN status != 'cancelled' AND (status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0) THEN 1 ELSE 0 END), 0) as unpaid_count
+        ")->first();
+
+        $totalInvoicesCount = (int) ($kpiRow->total_count ?? 0);
+        $totalBilledAmount = (float) ($kpiRow->total_billed ?? 0);
+        $totalPaidAmount = (float) ($kpiRow->total_paid ?? 0);
+        $totalDueAmount = (float) ($kpiRow->total_due ?? 0);
+        $unpaidOverdueCount = (int) ($kpiRow->unpaid_count ?? 0);
+        $collectionRate = $totalBilledAmount > 0 ? round(($totalPaidAmount / $totalBilledAmount) * 100, 1) : 0.0;
 
         $perPage = (int) $request->input('per_page', 20);
         if (!in_array($perPage, [10, 15, 20, 30, 50, 100, 250, 500])) {
