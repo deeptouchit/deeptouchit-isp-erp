@@ -40,7 +40,7 @@
      x-data="invoiceManager()"
      @scroll.window="activeMenu = null"
      @resize.window="activeMenu = null"
-     @keydown.escape.window="activeMenu = null; createModal.open = false; viewModal.open = false">
+     @keydown.escape.window="activeMenu = null; viewModal.open = false">
 
     <!-- Toast Notification Banner -->
     <div x-show="toast.show" 
@@ -82,9 +82,8 @@
             </h1>
         </div>
 
-        @if($canCreateInvoice && ($statusFilter ?? '') !== 'paid')
-        <div class="grid {{ $showCatchUpBtn ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
-            @if($showCatchUpBtn)
+        @if($showCatchUpBtn && ($statusFilter ?? '') !== 'paid')
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <!-- Billing Catch-Up Queue Quick Link -->
             <a href="{{ route('tenant.finance.billing-catchup') }}"
                class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
@@ -93,15 +92,6 @@
                 <span class="truncate">{{ __('Catch-Up Queue') }}</span>
                 <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-600 text-white font-mono leading-none">{{ $uninvoicedQueueCount }}</span>
             </a>
-            @endif
-
-            <!-- Create Custom Invoice Button -->
-            <button type="button"
-                    @click="openCreateModal()"
-                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus text-[11px]"></i>
-                <span class="truncate">{{ __('Custom Invoice') }}</span>
-            </button>
         </div>
         @endif
     </div>
@@ -395,14 +385,6 @@
                                     </div>
                                     <h3 class="text-xs font-semibold text-slate-800">{{ __('No Invoices Found') }}</h3>
                                     <p class="text-[11px] text-slate-500">{{ __('No customer invoices matched your selected filters.') }}</p>
-                                    @if($canCreateInvoice && ($statusFilter ?? '') !== 'paid')
-                                    <div class="pt-1">
-                                        <button type="button" @click="openCreateModal()" class="h-[34px] py-0 px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
-                                            <i class="fas fa-plus text-[10px]"></i>
-                                            <span>{{ __('+ Custom Invoice') }}</span>
-                                        </button>
-                                    </div>
-                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -473,254 +455,6 @@
         </div>
         @endif
     </div>
-
-    <!-- 6. Production-Grade Natural Modal: Create Custom Invoice -->
-    @if($canCreateInvoice)
-    <div x-show="createModal.open"
-         x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/40 backdrop-blur-xs"
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         style="display: none;">
-        
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden"
-             @click.away="if (!createModal.loading) createModal.open = false"
-             x-transition:enter="transition ease-out duration-200 transform"
-             x-transition:enter-start="opacity-0 scale-95"
-             x-transition:enter-end="opacity-100 scale-100"
-             x-transition:leave="transition ease-in duration-150 transform"
-             x-transition:leave-start="opacity-100 scale-100"
-             x-transition:leave-end="opacity-0 scale-95">
-            
-            <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
-                        <i class="fas fa-file-invoice-dollar"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Create Custom Invoice') }}</h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Generate one-off or custom bill for a subscriber') }}</p>
-                    </div>
-                </div>
-                <button type="button" 
-                        @click="createModal.open = false" 
-                        :disabled="createModal.loading"
-                        class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            <!-- Form Body -->
-            <form @submit.prevent="submitCreateInvoice()">
-                <div class="p-4 space-y-3.5 text-xs max-h-[75vh] overflow-y-auto">
-                    
-                    <!-- Subscriber / Customer Select2 Searchable Combobox -->
-                    <div class="space-y-1 relative" @click.away="createModal.customerDropdownOpen = false">
-                        <div class="flex items-center justify-between">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Subscriber / Customer') }} <span class="text-rose-500">*</span>
-                            </label>
-                            <span class="text-[10px] text-slate-400 font-mono" x-show="createModal.selectedCustomer">
-                                {{ __('ID:') }} <span class="text-cyan-700 font-bold" x-text="createModal.selectedCustomer?.customer_id"></span>
-                            </span>
-                        </div>
-
-                        <!-- Selected Customer Pill Display (if selected) -->
-                        <template x-if="createModal.selectedCustomer">
-                            <div class="flex items-center justify-between p-2 bg-cyan-50/70 border border-cyan-200 rounded-lg">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <div class="w-6 h-6 rounded-md bg-cyan-600 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">
-                                        <i class="fas fa-user text-[9px]"></i>
-                                    </div>
-                                    <div class="truncate">
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="font-semibold text-slate-900 text-xs truncate" x-text="createModal.selectedCustomer.name"></span>
-                                            <span class="text-[10px] font-mono text-cyan-800 font-bold" x-text="'(' + createModal.selectedCustomer.username + ')'"></span>
-                                        </div>
-                                        <div class="text-[10px] text-slate-500 flex items-center gap-2">
-                                            <span class="font-mono text-slate-600" x-text="i18n.pkgLabel.replace(':pkg', createModal.selectedCustomer.package_name)"></span>
-                                            <span>•</span>
-                                            <span class="font-mono font-semibold text-cyan-700" x-text="i18n.billLabel.replace(':currency', currencySymbol).replace(':amount', parseFloat(createModal.selectedCustomer.monthly_bill).toFixed(2))"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button type="button" 
-                                        @click="clearCustomer()" 
-                                        class="w-5 h-5 rounded hover:bg-cyan-200/80 text-cyan-700 flex items-center justify-center transition cursor-pointer"
-                                        title="{{ __('Change Subscriber') }}">
-                                    <i class="fas fa-times text-[10px]"></i>
-                                </button>
-                            </div>
-                        </template>
-
-                        <!-- Select2 Search Input Box (when no customer selected or searching) -->
-                        <div x-show="!createModal.selectedCustomer" class="relative">
-                            <div class="relative flex items-center">
-                                <span class="absolute left-2.5 text-slate-400 text-[11px] pointer-events-none">
-                                    <i class="fas fa-search"></i>
-                                </span>
-                                <input type="text" 
-                                       x-model="createModal.customerSearch" 
-                                       @focus="createModal.customerDropdownOpen = true"
-                                       @input="createModal.customerDropdownOpen = true"
-                                       placeholder="{{ __('Type to search subscriber by Name, ID (SO..), Username or Phone...') }}" 
-                                       class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs pl-8 pr-8 py-1.5 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition">
-                                <button type="button" 
-                                        x-show="createModal.customerSearch" 
-                                        @click="createModal.customerSearch = ''; createModal.customerDropdownOpen = true"
-                                        class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs">
-                                    <i class="fas fa-times-circle"></i>
-                                </button>
-                            </div>
-
-                            <!-- Search Results Dropdown Panel -->
-                            <div x-show="createModal.customerDropdownOpen" 
-                                 x-cloak
-                                 class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-56 overflow-y-auto z-50 divide-y divide-slate-100"
-                                 style="display: none;">
-                                
-                                <template x-for="c in filteredCustomers" :key="c.id">
-                                    <div @click="selectCustomer(c)" 
-                                         class="p-2 hover:bg-cyan-50/80 transition cursor-pointer flex items-center justify-between text-xs">
-                                        <div class="min-w-0 pr-2">
-                                            <div class="flex items-center gap-1.5">
-                                                <span class="font-bold text-slate-900 truncate" x-text="c.name"></span>
-                                                <span class="text-[10px] font-mono text-cyan-700 font-semibold" x-text="'@' + c.username"></span>
-                                                <span class="text-[9px] px-1 py-0.2 bg-slate-100 text-slate-600 rounded font-mono" x-text="c.customer_id"></span>
-                                            </div>
-                                            <div class="text-[10.5px] text-slate-500 flex items-center gap-2 mt-0.5">
-                                                <span x-show="c.phone && c.phone !== '--'" class="flex items-center gap-1 text-[10px]">
-                                                    <i class="fas fa-phone text-[8.5px] text-slate-400"></i>
-                                                    <span x-text="c.phone"></span>
-                                                </span>
-                                                <span class="text-cyan-800 font-mono text-[10px] bg-cyan-50 px-1 rounded" x-text="c.package_name"></span>
-                                            </div>
-                                        </div>
-                                        <div class="text-right flex-shrink-0">
-                                            <span class="font-mono font-bold text-slate-800 text-[11px]" x-text="currencySymbol + parseFloat(c.monthly_bill).toFixed(2)"></span>
-                                            <span class="block text-[9px] text-slate-400 uppercase">{{ __('Monthly') }}</span>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                <!-- No Results State -->
-                                <div x-show="filteredCustomers.length === 0" class="p-3 text-center text-slate-400 text-xs">
-                                    <i class="fas fa-user-slash text-slate-300 text-base mb-1 block"></i>
-                                    <span>{{ __('No subscribers matching') }} "<span class="font-semibold text-slate-600" x-text="createModal.customerSearch"></span>"</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Hidden Form Value for Required Validation -->
-                        <input type="hidden" name="customer_id" x-model="createModal.form.customer_id" required>
-                    </div>
-
-                    <!-- Month & Due Date Grid -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Billing Month (YYYY-MM)') }} <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="month" 
-                                   x-model="createModal.form.billing_month" 
-                                   required 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Payment Due Date') }} <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="date" 
-                                   x-model="createModal.form.due_date" 
-                                   required 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition">
-                        </div>
-                    </div>
-
-                    <!-- Bill Amounts Grid -->
-                    <div class="grid grid-cols-3 gap-2.5">
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Bill Fee (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   min="0" 
-                                   x-model="createModal.form.amount" 
-                                   required 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-cyan-500 transition">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Discount (:currency)', ['currency' => $currencySymbol ?? '৳']) }}
-                            </label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   min="0" 
-                                   x-model="createModal.form.discount" 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-cyan-500 transition">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('VAT / Tax (:currency)', ['currency' => $currencySymbol ?? '৳']) }}
-                            </label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   min="0" 
-                                   x-model="createModal.form.vat_tax" 
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-cyan-500 transition">
-                        </div>
-                    </div>
-
-                    <!-- Calculated Total Payable Display -->
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between">
-                        <span class="text-[11px] font-semibold text-slate-600">{{ __('Total Net Payable:') }}</span>
-                        <span class="text-xs font-bold font-mono text-cyan-800" 
-                              x-text="currencySymbol + ' ' + Math.max(0, (Number(createModal.form.amount || 0) + Number(createModal.form.vat_tax || 0)) - Number(createModal.form.discount || 0)).toFixed(2)">
-                        </span>
-                    </div>
-
-                    <!-- Notes -->
-                    <div class="space-y-1">
-                        <label class="block text-slate-700 font-semibold text-[11px]">
-                            {{ __('Remarks / Notes') }} <span class="text-slate-400 font-normal">({{ __('Optional') }})</span>
-                        </label>
-                        <textarea x-model="createModal.form.notes" 
-                                  rows="2" 
-                                  placeholder="{{ __('e.g. Fiber shifting bill, Static IP fee, Advance payment note') }}" 
-                                  class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition"></textarea>
-                    </div>
-
-                </div>
-
-                <!-- Footer -->
-                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
-                    <button type="button"
-                            @click="createModal.open = false"
-                            :disabled="createModal.loading"
-                            class="h-[36px] border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-lg transition shadow-2xs inline-flex items-center justify-center cursor-pointer whitespace-nowrap">
-                        {{ __('Cancel') }}
-                    </button>
-
-                    <button type="submit"
-                            :disabled="createModal.loading || !createModal.form.customer_id || !createModal.form.amount"
-                            class="h-[36px] bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
-                        <i class="fas" :class="createModal.loading ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
-                        <span x-text="createModal.loading ? i18n.creating : i18n.createInvoice"></span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-    @endif
 
     <!-- 9. Production-Grade Natural Modal: Full Printable Invoice & POS Receipt Modal -->
     <div x-show="viewModal.open"
@@ -905,13 +639,6 @@ function invoiceManager() {
         menuPos: { top: 'auto', bottom: 'auto', right: '10px', left: 'auto' },
         currencySymbol: @json($currencySymbol ?? '৳'),
         i18n: {
-            pkgLabel: @json(__('Pkg: :pkg')),
-            billLabel: @json(__('Bill: :currency:amount')),
-            creating: @json(__('Creating...')),
-            createInvoice: @json(__('Create Invoice')),
-            invoiceLabel: @json(__('Invoice: #:invoice')),
-            recording: @json(__('Recording...')),
-            confirmPayment: @json(__('Confirm Payment')),
             ispFallback: @json(__('Internet Service Provider')),
             hotlineLabel: @json(__('Hotline: :phone')),
             invLabel: @json(__('INV: :invoice')),
@@ -921,11 +648,6 @@ function invoiceManager() {
             mobileLabel: @json(__('Mobile: :phone')),
             zoneLabel: @json(__('Zone: :zone')),
             cashFallback: @json(__('Cash')),
-            selectSubscriberFirst: @json(__('Please search and select a subscriber first.')),
-            failedCreateInvoice: @json(__('Failed to create invoice.')),
-            networkErrorCreating: @json(__('Network error creating invoice.')),
-            paymentCollectionFailed: @json(__('Payment collection failed.')),
-            networkErrorRecording: @json(__('Network error recording payment.')),
             failedLoadDetails: @json(__('Failed to load invoice details.')),
             networkErrorLoading: @json(__('Network error loading invoice.')),
             cancelInvoiceTitle: @json(__('Cancel Invoice?')),
@@ -1069,108 +791,10 @@ function invoiceManager() {
             }
         },
 
-        customersList: @json($allCustomers ?? []),
-
-        createModal: {
-            open: false,
-            loading: false,
-            customerSearch: '',
-            customerDropdownOpen: false,
-            selectedCustomer: null,
-            form: {
-                customer_id: '',
-                billing_month: '{{ Carbon\Carbon::now()->format('Y-m') }}',
-                due_date: '{{ Carbon\Carbon::now()->endOfMonth()->toDateString() }}',
-                amount: '',
-                discount: 0,
-                vat_tax: 0,
-                notes: ''
-            }
-        },
-
         viewModal: {
             open: false,
             loading: false,
             invoice: null
-        },
-
-        get filteredCustomers() {
-            if (!this.createModal.customerSearch || !this.createModal.customerSearch.trim()) {
-                return (this.customersList || []).slice(0, 50);
-            }
-            const q = this.createModal.customerSearch.toLowerCase().trim();
-            return (this.customersList || []).filter(c => {
-                const name = (c.name || '').toLowerCase();
-                const username = (c.username || '').toLowerCase();
-                const custId = (c.customer_id || '').toLowerCase();
-                const phone = (c.phone || '');
-                const pkg = (c.package_name || '').toLowerCase();
-                return name.includes(q) || username.includes(q) || custId.includes(q) || phone.includes(q) || pkg.includes(q);
-            }).slice(0, 50);
-        },
-
-        selectCustomer(c) {
-            this.createModal.selectedCustomer = c;
-            this.createModal.form.customer_id = c.id;
-            this.createModal.customerSearch = '';
-            this.createModal.customerDropdownOpen = false;
-            if (c.monthly_bill && (!this.createModal.form.amount || this.createModal.form.amount === '0' || this.createModal.form.amount === '0.00')) {
-                this.createModal.form.amount = parseFloat(c.monthly_bill).toFixed(2);
-            }
-        },
-
-        clearCustomer() {
-            this.createModal.selectedCustomer = null;
-            this.createModal.form.customer_id = '';
-            this.createModal.customerSearch = '';
-            this.createModal.customerDropdownOpen = false;
-        },
-
-        openCreateModal() {
-            this.createModal.selectedCustomer = null;
-            this.createModal.customerSearch = '';
-            this.createModal.customerDropdownOpen = false;
-            this.createModal.form = {
-                customer_id: '',
-                billing_month: '{{ Carbon\Carbon::now()->format('Y-m') }}',
-                due_date: '{{ Carbon\Carbon::now()->endOfMonth()->toDateString() }}',
-                amount: '',
-                discount: 0,
-                vat_tax: 0,
-                notes: ''
-            };
-            this.createModal.open = true;
-        },
-
-        async submitCreateInvoice() {
-            if (!this.createModal.form.customer_id) {
-                this.showToast(this.i18n.selectSubscriberFirst, 'error');
-                return;
-            }
-            this.createModal.loading = true;
-            try {
-                const res = await fetch(`{{ route('tenant.finance.invoices.store') }}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(this.createModal.form)
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    this.showToast(data.message, 'success');
-                    this.createModal.open = false;
-                    setTimeout(() => window.location.reload(), 700);
-                } else {
-                    this.showToast(data.message || this.i18n.failedCreateInvoice, 'error');
-                }
-            } catch (err) {
-                this.showToast(this.i18n.networkErrorCreating, 'error');
-            } finally {
-                this.createModal.loading = false;
-            }
         },
 
         async openViewModal(id) {

@@ -761,13 +761,15 @@ class CustomerBillingProductionTest extends TestCase
             'status' => 'unpaid',
         ]);
 
-        // Paid Invoices view hides Custom Invoice button, Due Invoices keeps it
+        // Both Paid and Due Invoices views exclude the removed Custom Invoice modal button
         $this->actingAs($admin)->get(route('tenant.finance.invoices', ['status' => 'paid']))
             ->assertOk()
-            ->assertDontSee('@click="openCreateModal()"', false);
+            ->assertDontSee('@click="openCreateModal()"', false)
+            ->assertDontSee('Custom Invoice');
         $this->actingAs($admin)->get(route('tenant.finance.invoices', ['status' => 'due']))
             ->assertOk()
-            ->assertSee('@click="openCreateModal()"', false);
+            ->assertDontSee('@click="openCreateModal()"', false)
+            ->assertDontSee('Custom Invoice');
 
         $payload = [
             'customer_id' => $customer->id,

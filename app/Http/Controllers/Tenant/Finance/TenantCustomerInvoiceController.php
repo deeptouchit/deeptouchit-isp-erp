@@ -49,42 +49,6 @@ class TenantCustomerInvoiceController extends Controller
             : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
 
-        // Customer selection query for manual invoice modal (Select2 formatted)
-        $custSelectQuery = TenantCustomer::where('tenant_id', $tenant->id)
-            ->with('package:id,name,package_name')
-            ->orderBy('name');
-        if ($isResellerUser) {
-            $custSelectQuery->where('reseller_id', $userResellerId);
-        }
-        if ($user && $user->isCollector()) {
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)
-                ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $userResellerId))
-                ->where('staff_id', $user->id)
-                ->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)
-                ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $userResellerId))
-                ->where('staff_id', $user->id)
-                ->pluck('name');
-            $custSelectQuery->where(function ($scope) use ($user, $zoneIds, $zoneNames) {
-                $scope->where('assigned_collector_id', $user->id);
-                if ($zoneIds->isNotEmpty()) $scope->orWhereIn('zone_id', $zoneIds);
-                if ($zoneNames->isNotEmpty()) $scope->orWhereIn('zone', $zoneNames);
-            });
-        }
-        $allCustomers = $custSelectQuery->get(['id', 'customer_id', 'name', 'username', 'phone', 'monthly_bill', 'package_id', 'package_name', 'reseller_id', 'zone'])
-            ->map(function ($c) {
-                return [
-                    'id' => $c->id,
-                    'customer_id' => $c->customer_id ?: 'SO' . (1000 + $c->id),
-                    'name' => $c->name,
-                    'username' => $c->username ?: '--',
-                    'phone' => $c->phone ?: '--',
-                    'monthly_bill' => (float) ($c->monthly_bill ?: 0),
-                    'package_name' => $c->package?->name ?: ($c->package_name ?: '10Mbps'),
-                    'zone' => $c->zone ?: '--',
-                ];
-            });
-
         $statusFilter = (string) $request->input('status', 'all');
         $canViewAllCollected = $this->canViewAllCollectedInvoices($user);
 
@@ -306,7 +270,6 @@ class TenantCustomerInvoiceController extends Controller
         return view('tenant.finance.invoices', compact(
             'tenant',
             'invoices',
-            'allCustomers',
             'allResellers',
             'allPackages',
             'allCollectors',
