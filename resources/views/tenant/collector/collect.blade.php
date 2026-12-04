@@ -429,7 +429,7 @@
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="font-semibold text-slate-800">
                                     {{ __('Reseller') }}: <span class="text-violet-700">{{ $resellerSummary['name'] }}</span>
-                                    <span class="text-slate-500 font-normal">({{ number_format($resellerSummary['commission_rate'], 0) }}%{{ $resellerSummary['vat_excluded'] ? ' · ' . __('Excl. 5% VAT') : '' }})</span>
+                                    <span class="text-slate-500 font-normal">({{ number_format($resellerSummary['commission_rate'], 0) }}%)</span>
                                 </div>
                                 <div class="font-mono font-bold {{ $resellerSummary['actor_is_reseller'] && $resellerSummary['available_balance'] < $resellerSummary['sample_reseller_cost'] ? 'text-rose-700' : 'text-slate-800' }}">
                                     {{ __('Wallet') }}: @currency($resellerSummary['available_balance'])
