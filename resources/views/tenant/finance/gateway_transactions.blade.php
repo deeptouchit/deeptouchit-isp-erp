@@ -107,8 +107,8 @@
 
     {{-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) --}}
     <x-owner.filter-toolbar
-        :action="route('tenant.finance.gateway-transactions')"
-        :reset-url="route('tenant.finance.gateway-transactions')"
+        :action="route($gatewayRoute)"
+        :reset-url="route($gatewayRoute)"
         form-id="gateway-txns-filter-form"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"
@@ -440,7 +440,7 @@
 
             {{-- Modal Footer --}}
             <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2 flex-shrink-0">
-                @unless($resellerPortal)
+                @if(!$resellerPortal && ($gtAuth?->hasPermission('billing.gateways_manage') ?? false))
                 <template x-if="detailData && (detailData.transaction.status === 'PENDING' || detailData.transaction.status === 'FAILED')">
                     <button type="button" @click="verifyTransaction(detailData.transaction.id); showDetailModal = false;" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                         <i class="fas fa-rotate text-[10px]"></i>
@@ -454,7 +454,7 @@
                         <span>{{ __('Refund Transaction') }}</span>
                     </button>
                 </template>
-                @endunless
+                @endif
 
                 <button type="button" @click="showDetailModal = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
                     {{ __('Close') }}

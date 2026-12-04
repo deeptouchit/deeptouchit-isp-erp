@@ -75,102 +75,7 @@ class TenantGatewayTransactionController extends Controller
             $this->syncFromAllSections($tenant->id);
         }
 
-        // 1. Reseller Scoping
-        if ($isResellerUser && !$this->resellerPortal()) {
-            $query->where(function ($q) use ($userResellerId) {
-                $q->where('reseller_id', $userResellerId)
-                  ->orWhereHas('customer', function ($cq) use ($userResellerId) {
-                      $cq->where('reseller_id', $userResellerId);
-                  });
-            });
-        }
-
-        // 2. Gateway Filter
-        $selectedGateway = $request->input('gateway', 'all');
-        if (!empty($selectedGateway) && $selectedGateway !== 'all') {
-            $query->where('gateway', strtolower($selectedGateway));
-        }
-
-        // 3. Purpose Filter
-        $selectedPurpose = $request->input('purpose', 'all');
-        if (!empty($selectedPurpose) && $selectedPurpose !== 'all') {
-            $query->where('purpose', $selectedPurpose);
-        }
-
-        // 4. Status Filter
-        $selectedStatus = $request->input('status', 'all');
-        if (!empty($selectedStatus) && $selectedStatus !== 'all') {
-            $query->where('status', $selectedStatus);
-        }
-
-        // 5. Period & Date Range Filter (Day-to-day resolution)
-        $period = $request->input('period', '');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
-
-        if (!empty($period) && $period !== 'custom' && $period !== 'all') {
-            switch ($period) {
-                case 'today':
-                    $dateFrom = Carbon::today()->toDateString();
-                    $dateTo = Carbon::today()->toDateString();
-                    break;
-                case 'yesterday':
-                    $dateFrom = Carbon::yesterday()->toDateString();
-                    $dateTo = Carbon::yesterday()->toDateString();
-                    break;
-                case 'this_week':
-                    $dateFrom = Carbon::now()->startOfWeek()->toDateString();
-                    $dateTo = Carbon::now()->endOfWeek()->toDateString();
-                    break;
-                case 'this_month':
-                    $dateFrom = Carbon::now()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->endOfMonth()->toDateString();
-                    break;
-                case 'last_month':
-                    $dateFrom = Carbon::now()->subMonth()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->subMonth()->endOfMonth()->toDateString();
-                    break;
-            }
-        }
-
-        if ($dateFrom) {
-            $query->whereDate('created_at', '>=', $dateFrom);
-        }
-        if ($dateTo) {
-            $query->whereDate('created_at', '<=', $dateTo);
-        }
-
-        $selectedMonth = $request->input('month', 'all');
-        if (!empty($selectedMonth) && $selectedMonth !== 'all') {
-            $query->whereDate('created_at', 'like', "{$selectedMonth}%");
-        }
-
-        $selectedDate = $request->input('date');
-        if (!empty($selectedDate)) {
-            $query->whereDate('created_at', $selectedDate);
-        }
-
-        // 6. Search Bar Filter
-        $search = trim($request->input('search', ''));
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('transaction_id', 'like', "%{$search}%")
-                    ->orWhere('gateway_trx_id', 'like', "%{$search}%")
-                    ->orWhere('payer_account', 'like', "%{$search}%")
-                    ->orWhere('payer_name', 'like', "%{$search}%")
-                    ->orWhere('reference_id', 'like', "%{$search}%")
-                    ->orWhereHas('customer', function ($cq) use ($search) {
-                        $cq->where('name', 'like', "%{$search}%")
-                            ->orWhere('username', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%")
-                            ->orWhere('customer_id', 'like', "%{$search}%");
-                    })
-                    ->orWhereHas('reseller', function ($rq) use ($search) {
-                        $rq->where('name', 'like', "%{$search}%")
-                            ->orWhere('code', 'like', "%{$search}%");
-                    });
-            });
-        }
+        [$selectedGateway, $selectedPurpose, $selectedStatus, $period, $dateFrom, $dateTo, $selectedMonth, $selectedDate, $search] = $this->applyTransactionFilters($query, $request);
 
         // 7. Calculate 6 KPI Summary Cards
         $kpiQuery = clone $query;
@@ -306,8 +211,9 @@ class TenantGatewayTransactionController extends Controller
      */
     public function verifyStatus(Request $request, int $id): JsonResponse
     {
+        abort_if($this->resellerPortal(), 403, __('Resellers cannot verify gateway transactions.'));
         $tenant = $this->getTenant();
-        $trx = TenantGatewayTransaction::where('tenant_id', $tenant->id)->findOrFail($id);
+        $trx = $this->transactions($tenant)->findOrFail($id);
 
         if ($trx->status === 'SUCCESS') {
             return response()->json([
@@ -425,8 +331,9 @@ class TenantGatewayTransactionController extends Controller
      */
     public function refund(Request $request, int $id): JsonResponse
     {
+        abort_if($this->resellerPortal(), 403, __('Resellers cannot refund gateway transactions.'));
         $tenant = $this->getTenant();
-        $trx = TenantGatewayTransaction::where('tenant_id', $tenant->id)->findOrFail($id);
+        $trx = $this->transactions($tenant)->findOrFail($id);
 
         if ($trx->status !== 'SUCCESS') {
             return response()->json([
@@ -465,37 +372,36 @@ class TenantGatewayTransactionController extends Controller
     }
 
     /**
-     * Export Transactions to CSV
+     * Apply shared reseller scoping and request filters to gateway transaction queries.
      */
-    public function exportCsv(Request $request): StreamedResponse
+    private function applyTransactionFilters($query, Request $request): array
     {
-        $tenant = $this->getTenant();
         $user = Auth::user();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
-        $query = $this->transactions($tenant)->with(['customer', 'reseller', 'user']);
-
         if ($isResellerUser && !$this->resellerPortal()) {
             $query->where(function ($q) use ($userResellerId) {
                 $q->where('reseller_id', $userResellerId)
-                  ->orWhereHas('customer', fn($cq) => $cq->where('reseller_id', $userResellerId));
+                  ->orWhereHas('customer', function ($cq) use ($userResellerId) {
+                      $cq->where('reseller_id', $userResellerId);
+                  });
             });
         }
 
-        $gateway = $request->input('gateway');
-        if (!empty($gateway) && $gateway !== 'all') {
-            $query->where('gateway', strtolower($gateway));
+        $selectedGateway = $request->input('gateway', 'all');
+        if (!empty($selectedGateway) && $selectedGateway !== 'all') {
+            $query->where('gateway', strtolower($selectedGateway));
         }
 
-        $purpose = $request->input('purpose');
-        if (!empty($purpose) && $purpose !== 'all') {
-            $query->where('purpose', $purpose);
+        $selectedPurpose = $request->input('purpose', 'all');
+        if (!empty($selectedPurpose) && $selectedPurpose !== 'all') {
+            $query->where('purpose', $selectedPurpose);
         }
 
-        $status = $request->input('status');
-        if (!empty($status) && $status !== 'all') {
-            $query->where('status', $status);
+        $selectedStatus = $request->input('status', 'all');
+        if (!empty($selectedStatus) && $selectedStatus !== 'all') {
+            $query->where('status', $selectedStatus);
         }
 
         $period = $request->input('period', '');
@@ -534,25 +440,49 @@ class TenantGatewayTransactionController extends Controller
             $query->whereDate('created_at', '<=', $dateTo);
         }
 
-        $month = $request->input('month');
-        if (!empty($month) && $month !== 'all') {
-            $query->whereDate('created_at', 'like', "{$month}%");
+        $selectedMonth = $request->input('month', 'all');
+        if (!empty($selectedMonth) && $selectedMonth !== 'all') {
+            $query->whereDate('created_at', 'like', "{$selectedMonth}%");
         }
 
-        $date = $request->input('date');
-        if (!empty($date)) {
-            $query->whereDate('created_at', $date);
+        $selectedDate = $request->input('date');
+        if (!empty($selectedDate)) {
+            $query->whereDate('created_at', $selectedDate);
         }
 
-        $search = trim($request->input('search', ''));
+        $search = trim((string) $request->input('search', ''));
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('transaction_id', 'like', "%{$search}%")
                     ->orWhere('gateway_trx_id', 'like', "%{$search}%")
                     ->orWhere('payer_account', 'like', "%{$search}%")
-                    ->orWhere('reference_id', 'like', "%{$search}%");
+                    ->orWhere('payer_name', 'like', "%{$search}%")
+                    ->orWhere('reference_id', 'like', "%{$search}%")
+                    ->orWhereHas('customer', function ($cq) use ($search) {
+                        $cq->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('customer_id', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('reseller', function ($rq) use ($search) {
+                        $rq->where('name', 'like', "%{$search}%")
+                            ->orWhere('code', 'like', "%{$search}%");
+                    });
             });
         }
+
+        return [$selectedGateway, $selectedPurpose, $selectedStatus, $period, $dateFrom, $dateTo, $selectedMonth, $selectedDate, $search];
+    }
+
+    /**
+     * Export Transactions to CSV
+     */
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $tenant = $this->getTenant();
+        $query = $this->transactions($tenant)->with(['customer', 'reseller', 'user']);
+
+        $this->applyTransactionFilters($query, $request);
 
         $transactions = $query->orderBy('id', 'desc')->get();
         $fileName = 'online_gateway_transactions_' . date('Y_m_d_His') . '.csv';
