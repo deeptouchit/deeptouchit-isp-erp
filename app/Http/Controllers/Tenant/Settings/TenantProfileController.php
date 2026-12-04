@@ -506,70 +506,21 @@ class TenantProfileController extends Controller
     {
         [$user, $reseller, $tenant] = $this->getResellerData();
         abort_unless($user->isResellerAdmin(), 403);
-        $isResellerAdmin = true;
 
-        $rules = [
-            'user_name' => ['required', 'string', 'max:100'],
-            'user_email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($user->id)],
-            'user_mobile' => ['nullable', 'string', 'max:30'],
-            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
-            'remove_avatar' => ['sometimes', 'boolean'],
-        ];
-        if ($isResellerAdmin) {
-            $rules += [
-                'contact_person' => ['required', 'string', 'max:150'],
-                'mobile' => ['required', 'string', 'max:30'],
-                'email' => ['nullable', 'email', 'max:100'],
-                'address' => ['nullable', 'string', 'max:500'],
-                'notes' => ['nullable', 'string', 'max:1000'],
-            ];
-        }
-        $validated = $request->validateWithBag('profile', $rules);
+        $validated = $request->validateWithBag('profile', [
+            'contact_person' => ['required', 'string', 'max:150'],
+            'mobile' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:100'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
 
-        $newAvatar = null;
-        if ($request->hasFile('avatar')) {
-            $newAvatar = $request->file('avatar')->store('avatars', 'public');
-            if (!$newAvatar) {
-                return back()->withInput()->withErrors(['avatar' => __('Unable to upload the profile photo.')], 'profile');
-            }
-        }
-
-        try {
-            $previousAvatar = DB::transaction(function () use ($user, $reseller, $isResellerAdmin, $validated, $newAvatar) {
-                $account = User::query()->where('tenant_id', $reseller->tenant_id)->where('reseller_id', $reseller->id)
-                    ->lockForUpdate()->findOrFail($user->id);
-                if ($isResellerAdmin) {
-                    abort_unless($account->isResellerAdmin(), 403);
-                    $reseller->update(array_intersect_key($validated, array_flip(['contact_person', 'mobile', 'email', 'address', 'notes'])));
-                }
-
-                $previous = $account->avatar;
-                $account->name = $validated['user_name'];
-                if ($account->email !== $validated['user_email']) {
-                    $account->email = $validated['user_email'];
-                    $account->email_verified_at = null;
-                }
-                if (array_key_exists('user_mobile', $validated)) {
-                    $account->mobile = $validated['user_mobile'];
-                    $account->phone = $validated['user_mobile'];
-                }
-                if ($newAvatar || !empty($validated['remove_avatar'])) {
-                    $account->avatar = $newAvatar;
-                }
-                $account->save();
-
-                return $previous !== $account->avatar ? $previous : null;
-            });
-        } catch (\Throwable $exception) {
-            if ($newAvatar) {
-                Storage::disk('public')->delete($newAvatar);
-            }
-            throw $exception;
-        }
-
-        if ($previousAvatar && str_starts_with($previousAvatar, 'avatars/')) {
-            Storage::disk('public')->delete($previousAvatar);
-        }
+        DB::transaction(function () use ($user, $reseller, $validated): void {
+            $account = User::query()->where('tenant_id', $reseller->tenant_id)->where('reseller_id', $reseller->id)
+                ->lockForUpdate()->findOrFail($user->id);
+            abort_unless($account->isResellerAdmin(), 403);
+            $reseller->update(array_intersect_key($validated, array_flip(['contact_person', 'mobile', 'email', 'address', 'notes'])));
+        });
 
         try {
             TenantActivityLog::create([
@@ -578,9 +529,7 @@ class TenantProfileController extends Controller
                 'actor_id' => $user->id,
                 'actor_name' => $user->name,
                 'event_type' => 'profile_updated',
-                'description' => $isResellerAdmin
-                    ? "Reseller partner '{$reseller->name}' updated profile and business information."
-                    : "User '{$user->name}' updated personal profile information.",
+                'description' => "Reseller partner '{$reseller->name}' updated business profile information.",
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
@@ -588,7 +537,7 @@ class TenantProfileController extends Controller
             // Ignore log failure
         }
 
-        return back()->with('success', __('Profile updated.'));
+        return back()->with('success', __('Business profile updated successfully.'));
     }
 
     private function resellerPortalUpdatePassword(Request $request): RedirectResponse

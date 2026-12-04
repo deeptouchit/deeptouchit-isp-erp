@@ -30,18 +30,18 @@ class ResellerProfileTest extends TestCase
             'permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
         ]);
         $this->get(route('tenant.settings.profile'))->assertOk()->assertSee('Partner Profile')
-            ->assertSee('Login Email')->assertDontSee('noc@isp.com')->assertSee('Admin Name');
+            ->assertSee('Business Information')->assertDontSee('noc@isp.com')->assertDontSee('Personal Profile');
 
         $admin->update(['name' => 'আজাদ ইসলাম']);
+        $profileResponse = $this->withSession(['locale' => 'bn'])->get(route('tenant.profile'))->assertOk();
+        $this->assertMatchesRegularExpression('/>\s*আ\s*</u', $profileResponse->getContent());
         $response = $this->withSession(['locale' => 'bn'])->get(route('tenant.settings.profile'))->assertOk()
-            ->assertSee('অ্যাডমিনের নাম')
-            ->assertDontSee('Admin Name')
+            ->assertSee('রিসেলার প্রোফাইল')
             ->assertSee('class="w-full space-y-4"', false)
             ->assertDontSee('�');
-        $this->assertMatchesRegularExpression('/text-xl shadow-xs">\s*আ\s*<\/div>/u', $response->getContent());
+
 
         $this->post(route('tenant.settings.profile.update'), [
-            'user_name' => 'Updated Admin', 'user_email' => 'new-login@example.com',
             'contact_person' => '=Example', 'mobile' => '01710000331',
             'commission_rate' => 99, 'tenant_id' => 999,
         ])->assertSessionHasNoErrors()->assertRedirect();
@@ -49,6 +49,10 @@ class ResellerProfileTest extends TestCase
         $this->assertSame('=Example', $reseller->refresh()->contact_person);
         $this->assertSame(20.0, (float) $reseller->commission_rate);
         $this->assertSame($tenant->id, $reseller->tenant_id);
+
+        $this->put(route('tenant.profile.update'), [
+            'user_name' => 'Updated Admin', 'user_email' => 'new-login@example.com',
+        ])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('new-login@example.com', $admin->refresh()->email);
         $this->assertNull($admin->email_verified_at);
 

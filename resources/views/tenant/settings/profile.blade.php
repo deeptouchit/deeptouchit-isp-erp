@@ -22,10 +22,12 @@
                 <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Print Profile') }}</span>
             </a>
+            @if(auth()->user()?->hasPermission('settings.profile_edit') || auth()->user()?->hasPermission('settings.profile'))
             <button type="submit" form="profileForm" class="h-[32px] sm:h-[34px] py-0 px-3 sm:px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-floppy-disk text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Save Changes') }}</span>
             </button>
+            @endif
         </div>
     </div>
 

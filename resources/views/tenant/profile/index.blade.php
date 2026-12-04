@@ -15,23 +15,23 @@
 @if(!empty($showResellerBusinessProfile))
 <div class="space-y-3" x-data="profileManager()">
 
-    {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action buttons ONLY) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-lg border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-sm shadow-2xs flex-shrink-0">
-                <i class="fas fa-id-card"></i>
+    {{-- 1. TOP HEADER BAR (AGENTS.md Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
+                <i class="fas fa-building"></i>
             </div>
-            <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ $isResellerAdmin ? __('Partner Profile') : __('My Profile') }}</h1>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Partner Profile') }}</h1>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             @if($isResellerAdmin)
-                <a href="{{ route('tenant.profile.certificate') }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-certificate text-purple-600 text-xs"></i>
-                    <span>{{ __('Authorization Certificate') }}</span>
+                <a href="{{ route('tenant.settings.profile.print') }}" target="_blank" rel="noopener" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-certificate text-purple-600 text-[11px] sm:text-xs"></i>
+                    <span class="truncate">{{ __('Authorization Certificate') }}</span>
                 </a>
-                <a href="{{ route('tenant.profile.export') }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-file-csv text-slate-500 text-xs"></i>
-                    <span>{{ __('Export CSV') }}</span>
+                <a href="{{ route('tenant.profile.export') }}" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-file-csv text-slate-500 text-[11px] sm:text-xs"></i>
+                    <span class="truncate">{{ __('Export CSV') }}</span>
                 </a>
             @endif
         </div>
@@ -248,14 +248,6 @@
             </button>
 
             <button type="button"
-                    @click="activeTab = 'security'" :aria-pressed="activeTab === 'security'"
-                    :class="activeTab === 'security' ? 'bg-cyan-600 text-white font-bold shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium'"
-                    class="px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5">
-                <i class="fas fa-lock text-[11px]"></i>
-                <span>{{ __('Security') }}</span>
-            </button>
-
-            <button type="button"
                     @click="activeTab = 'upstream'" :aria-pressed="activeTab === 'upstream'"
                     :class="activeTab === 'upstream' ? 'bg-cyan-600 text-white font-bold shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium'"
                     class="px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5">
@@ -283,119 +275,8 @@
 
     {{-- TAB 1: BUSINESS / PERSONAL PROFILE & CONTACT INFO --}}
     <div x-show="activeTab === 'business' || activeTab === 'personal'" class="w-full space-y-4">
-        <form id="profileForm" action="{{ route('tenant.settings.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form id="profileForm" action="{{ route('tenant.settings.profile.update') }}" method="POST" class="space-y-4">
             @csrf
-
-            <!-- User Profile & Avatar Card -->
-            <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
-                <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-                    <h3 class="text-xs font-bold text-slate-800">{{ __('Personal Profile') }}</h3>
-                    <span class="text-[10.5px] text-slate-400 font-medium">{{ __('Avatar & Login Information') }}</span>
-                </div>
-
-                <!-- Avatar Upload Section -->
-                <div class="flex flex-col sm:flex-row items-center gap-4 p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80">
-                    <div class="relative group flex-shrink-0">
-                        <!-- Image Preview or Initials -->
-                        <template x-if="avatarPreview">
-                            <img :src="avatarPreview" alt="{{ __('Avatar Preview') }}" class="w-16 h-16 rounded-full object-cover ring-2 ring-purple-400 shadow-xs">
-                        </template>
-                        <template x-if="!avatarPreview && hasExistingAvatar && !removeAvatarFlag">
-                            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-16 h-16 rounded-full object-cover ring-2 ring-purple-300 shadow-xs">
-                        </template>
-                        <template x-if="!avatarPreview && (!hasExistingAvatar || removeAvatarFlag)">
-                            <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-xs">
-                                {{ mb_strtoupper(mb_substr(trim($user->name ?? ''), 0, 1, 'UTF-8'), 'UTF-8') ?: 'U' }}
-                            </div>
-                        </template>
-
-                        <!-- Camera overlay badge -->
-                        <label for="avatar_input" class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-cyan-600 hover:bg-cyan-700 text-white flex items-center justify-center text-[10px] ring-2 ring-white shadow cursor-pointer transition">
-                            <i class="fas fa-camera"></i>
-                        </label>
-                    </div>
-
-                    <div class="space-y-1.5 text-center sm:text-left flex-1 min-w-0">
-                        <div class="flex items-center gap-2 justify-center sm:justify-start">
-                            <label for="avatar_input" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                                <i class="fas fa-upload text-[10px]"></i>
-                                <span>{{ __('Upload Photo') }}</span>
-                            </label>
-
-                            <button type="button"
-                                    x-show="avatarPreview || (hasExistingAvatar && !removeAvatarFlag)"
-                                    @click="removeAvatar()"
-                                    class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
-                                <i class="fas fa-trash-can text-[10px]"></i>
-                                <span>{{ __('Remove') }}</span>
-                            </button>
-                        </div>
-                        <input type="file"
-                               id="avatar_input" x-ref="avatarInput"
-                               name="avatar"
-                               accept="image/jpeg,image/png,image/jpg,image/webp"
-                               @change="handleAvatarChange($event)"
-                               class="hidden">
-                        <p x-show="avatarError" x-text="avatarError" x-cloak role="alert" class="mt-1 text-xs text-rose-700"></p>
-                        @error('avatar', 'profile') <p role="alert" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
-                        <input type="hidden" name="remove_avatar" :value="removeAvatarFlag ? '1' : '0'">
-                        <p class="text-[10.5px] text-slate-500">
-                            {{ __('JPG, PNG or WebP. Maximum 2 MB and 4096 x 4096 pixels.') }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div>
-                        <label for="user_name" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __($isResellerAdmin ? 'Admin Name' : 'Full Name') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text"
-                               id="user_name"
-                               name="user_name" autocomplete="name" maxlength="100"
-                               value="{{ old('user_name', $user->name) }}"
-                               required
-                               class="w-full border @error('user_name', 'profile') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 shadow-2xs">
-                        @error('user_name', 'profile') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label for="user_email" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Login Email') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="email"
-                               id="user_email"
-                               name="user_email" autocomplete="email" maxlength="100"
-                               value="{{ old('user_email', $user->email) }}"
-                               required
-                               class="w-full border @error('user_email', 'profile') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 shadow-2xs">
-                        @error('user_email', 'profile') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label for="user_mobile" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('User Mobile') }}
-                        </label>
-                        <input type="text"
-                                id="user_mobile"
-                                name="user_mobile" autocomplete="tel" maxlength="30" inputmode="tel"
-                                value="{{ old('user_mobile', $user->mobile ?? $user->phone) }}"
-                                placeholder="017xxxxxxxx"
-                                class="w-full border @error('user_mobile', 'profile') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 shadow-2xs">
-                        @error('user_mobile', 'profile') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
-                    </div>
-                </div>
-
-                @if(!$isResellerAdmin)
-                    <!-- Save Button for Staff / Collector -->
-                    <div class="pt-2 flex justify-center">
-                        <button type="submit" class="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-check text-xs"></i>
-                            <span>{{ __('Save Profile') }}</span>
-                        </button>
-                    </div>
-                @endif
-            </div>
 
             @if($isResellerAdmin)
                 <!-- Business Details Card (Admin Only) -->
@@ -576,90 +457,6 @@
             </div>
         </div>
     @endif
-
-    {{-- TAB: ACCOUNT SECURITY & PASSWORD (All Roles) --}}
-    <div x-show="activeTab === 'security'" class="space-y-4" style="display: none;">
-        <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
-            <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-                <h3 class="text-xs font-bold text-slate-800">{{ __('Change Password') }}</h3>
-
-            </div>
-
-            <form action="{{ route('tenant.profile.password') }}" method="POST" class="max-w-xl space-y-4">
-                @csrf
-
-                <!-- Current Password -->
-                <div>
-                    <label for="current_password" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                        {{ __('Current Password') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <input :type="showCurrentPass ? 'text' : 'password'"
-                               id="current_password"
-                               name="current_password" autocomplete="current-password"
-                               required
-                               placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
-                               class="w-full border @error('current_password', 'password') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 pr-8 focus:bg-white focus:border-cyan-500 shadow-2xs">
-                        <button type="button"
-                                @click="showCurrentPass = !showCurrentPass"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
-                            <i :class="showCurrentPass ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
-                        </button>
-                    </div>
-                        @error('current_password', 'password') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
-                </div>
-
-                <!-- New Password -->
-                <div>
-                    <label for="password" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                        {{ __('New Password') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <input :type="showNewPass ? 'text' : 'password'"
-                               id="password"
-                               name="password" autocomplete="new-password" minlength="8"
-                               required
-                               placeholder="{{ __('Minimum 8 characters') }}"
-                               class="w-full border @error('password', 'password') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 pr-8 focus:bg-white focus:border-cyan-500 shadow-2xs">
-                        <button type="button"
-                                @click="showNewPass = !showNewPass"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
-                            <i :class="showNewPass ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
-                        </button>
-                    </div>
-                        @error('password', 'password') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
-                </div>
-
-                <!-- Confirm New Password -->
-                <div>
-                    <label for="password_confirmation" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                        {{ __('Confirm New Password') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <input :type="showConfPass ? 'text' : 'password'"
-                               id="password_confirmation"
-                               name="password_confirmation" autocomplete="new-password" minlength="8"
-                               required
-                               placeholder="{{ __('Confirm New Password') }}"
-                               class="w-full border @error('password_confirmation', 'password') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 pr-8 focus:bg-white focus:border-cyan-500 shadow-2xs">
-                        <button type="button"
-                                @click="showConfPass = !showConfPass"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
-                            <i :class="showConfPass ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
-                        </button>
-                    </div>
-                        @error('password_confirmation', 'password') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="pt-2">
-                    <button type="submit" class="px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fas fa-key text-xs"></i>
-                        <span>{{ __('Update Password') }}</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     @if($isResellerAdmin)
         {{-- TAB 4: HOST ISP NETWORK & UPSTREAM INFO (Admin Only) --}}
