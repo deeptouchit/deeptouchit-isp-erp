@@ -906,10 +906,13 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             });
         });
 
-        Route::middleware('permission:settings.rbac,settings.assignments_manage')->group(function () {
-            Route::get('/rbac/assignments', [TenantRbacController::class, 'assignments'])->name('rbac.assignments');
-            Route::put('/rbac/{id}/permissions', [TenantRbacController::class, 'updateAssignments'])->whereNumber('id')->name('rbac.assignments.update');
-        });
+        Route::get('/rbac/assignments', [TenantRbacController::class, 'assignments'])
+            ->middleware('permission:settings.assignments_access,settings.rbac,settings.assignments_manage')
+            ->name('rbac.assignments');
+        Route::put('/rbac/{id}/permissions', [TenantRbacController::class, 'updateAssignments'])
+            ->middleware('permission:settings.assignments_manage,settings.rbac')
+            ->whereNumber('id')
+            ->name('rbac.assignments.update');
 
         // 5. System Backup & Maintenance
         Route::middleware('permission:settings.backup')->group(function () {

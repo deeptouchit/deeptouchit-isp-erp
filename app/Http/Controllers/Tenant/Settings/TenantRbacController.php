@@ -449,10 +449,12 @@ class TenantRbacController extends Controller
      */
     public function assignments(Request $request): View
     {
-        $this->authorizeRbacAccess('settings.assignments_manage');
+        abort_if(Auth::user()?->reseller_id !== null, 403, __('Reseller accounts cannot manage tenant RBAC role assignments.'));
+        $this->authorizeRbacAccess(['settings.assignments_access', 'settings.assignments_manage']);
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $canEditAssignments = (bool) (Auth::user()?->hasPermission('settings.assignments_manage') || Auth::user()?->hasPermission('settings.rbac'));
 
         TenantRole::ensureDefaultRolesForTenant($tenantId);
         TenantPermission::ensureDefaultPermissionsForTenant($tenantId);
@@ -579,6 +581,12 @@ class TenantRbacController extends Controller
             ? User::where('tenant_id', $tenantId)->where('role', $selectedRole->name)->count()
             : 0;
 
+        $rolesPermissionMap = $roles->mapWithKeys(function (TenantRole $r) use ($allKeys): array {
+            return [
+                (string) $r->id => $r->name === 'isp_admin' ? $allKeys : array_values($r->permissions ?? []),
+            ];
+        })->all();
+
         $stats = [
             'total_roles' => $roles->count(),
             'active_roles' => $roles->where('status', 'active')->count(),
@@ -596,6 +604,8 @@ class TenantRbacController extends Controller
             'navSections',
             'permLookup',
             'selectedPermissions',
+            'rolesPermissionMap',
+            'canEditAssignments',
             'stats'
         ));
     }
@@ -605,6 +615,7 @@ class TenantRbacController extends Controller
      */
     public function updateAssignments(Request $request, int $id): RedirectResponse|JsonResponse
     {
+        abort_if(Auth::user()?->reseller_id !== null, 403, __('Reseller accounts cannot manage tenant RBAC role assignments.'));
         $this->authorizeRbacAccess('settings.assignments_manage');
         $tenant = $this->getTenant();
         TenantPermission::ensureDefaultPermissionsForTenant($tenant->id);
