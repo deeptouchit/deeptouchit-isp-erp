@@ -21,16 +21,8 @@
     $monthlyRate = (float) ($customer->monthly_bill ?? ($customer->package?->price ?? 0));
     $totalDue = (float) ($customer->due_amount ?? 0);
     $defaultAmount = $targetInvoice ? (float) $targetInvoice->due_amount : ($totalDue > 0 ? $totalDue : $monthlyRate);
-    $expiryFormatted = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : __('Not Set');
-    $expiryIso = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('Y-m-d') : '';
     $coverageName = (is_object($customer->zone) ? ($customer->zone->name ?? '') : ($customer->getRawOriginal('zone') ?: $customer->zone))
         ?: ($customer->coverageZone?->name ?: '—');
-    $statusBadge = match (strtolower((string) ($customer->status ?? 'active'))) {
-        'active' => ['label' => __('Active'), 'class' => 'text-emerald-700', 'icon_cls' => 'border-emerald-200 bg-emerald-50 text-emerald-600'],
-        'expired' => ['label' => __('Expired'), 'class' => 'text-rose-700', 'icon_cls' => 'border-rose-200 bg-rose-50 text-rose-600'],
-        'due', 'suspended' => ['label' => __('Due'), 'class' => 'text-amber-700', 'icon_cls' => 'border-amber-200 bg-amber-50 text-amber-600'],
-        default => ['label' => __(ucfirst((string) ($customer->status ?? 'Active'))), 'class' => 'text-slate-700', 'icon_cls' => 'border-slate-200 bg-slate-50 text-slate-600'],
-    };
     $hasPhone = !empty($customer->phone);
     if ($hasPhone) {
         $cleanPhone = preg_replace('/[^0-9]/', '', (string) $customer->phone);
@@ -290,69 +282,6 @@
                 <i class="fas fa-list text-[11px]"></i>
                 <span class="truncate">{{ $returnInfo['label'] }}</span>
             </a>
-        </div>
-    </div>
-
-    {{-- 2. GLOBAL 6-CARD KPI STRIP (AGENTS.md Rule 4) --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total Due') }}</span>
-                <span class="text-[13px] font-bold font-mono text-rose-700 leading-tight block truncate">@currency($totalDue)</span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-triangle-exclamation"></i>
-            </div>
-        </div>
-
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Monthly Rate') }}</span>
-                <span class="text-[13px] font-bold font-mono text-cyan-700 leading-tight block truncate">@currency($monthlyRate)</span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-cyan-200 bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-coins"></i>
-            </div>
-        </div>
-
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Status') }}</span>
-                <span class="text-[12px] font-bold {{ $statusBadge['class'] }} leading-tight block truncate">{{ $statusBadge['label'] }}</span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border {{ $statusBadge['icon_cls'] }} flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-circle-dot"></i>
-            </div>
-        </div>
-
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Current Expiry') }}</span>
-                <span class="text-[12px] font-bold font-mono {{ $customer->status === 'expired' ? 'text-rose-700' : 'text-slate-700' }} leading-tight block truncate">{{ $expiryFormatted }}</span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-calendar"></i>
-            </div>
-        </div>
-
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('New Expiry') }}</span>
-                <span class="text-[12px] font-bold font-mono text-emerald-700 leading-tight block truncate" x-text="calcNewExpiry()">{{ $expiryFormatted }}</span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-calendar-check"></i>
-            </div>
-        </div>
-
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Package') }}</span>
-                <span class="text-[12px] font-bold text-indigo-700 leading-tight block truncate">{{ $customer->package_display_name ?: __('Not Set') }}</span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-indigo-200 bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-gauge-high"></i>
-            </div>
         </div>
     </div>
 
@@ -983,7 +912,6 @@ function billingTerminal() {
         presetType: '{{ $totalDue > 0 ? "full_due" : "1_month" }}',
         monthlyRate: monthlyRate,
         totalDue: totalDue,
-        currentExpiryDate: @js($expiryIso),
         currencySymbol: @js($currencySymbol),
         hasReseller: @js(!empty($resellerSummary)),
         resellerCommissionRate: @js((float) ($resellerSummary['commission_rate'] ?? 0)),
@@ -1061,24 +989,6 @@ function billingTerminal() {
 
         hasInsufficientResellerWallet() {
             return this.hasReseller && this.resellerActorIsReseller && this.calcResellerNetCost() > this.resellerAvailableBalance;
-        },
-
-        calcNewExpiry() {
-            if (!this.extendValidity) {
-                return this.currentExpiryDate
-                    ? new Date(this.currentExpiryDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-                    : @js(__('Unchanged'));
-            }
-            const monthsToAdd = parseInt(this.months, 10) || 0;
-            let base = new Date();
-            if (this.currentExpiryDate) {
-                const cur = new Date(this.currentExpiryDate);
-                if (cur > base) {
-                    base = cur;
-                }
-            }
-            const newDate = new Date(base.getFullYear(), base.getMonth() + monthsToAdd, base.getDate());
-            return newDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         }
     };
 }
