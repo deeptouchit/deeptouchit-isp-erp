@@ -24,19 +24,14 @@ class TenantRevenueReportController extends Controller
      */
     protected function getTenant(): Tenant
     {
-        $tenantId = session('tenant_id');
         $user = auth()->user();
         $tenant = $user?->tenant;
         if (!$tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
-        $tenantId = session("tenant_id");
+        $tenantId = session('tenant_id');
         if (!$tenant && $tenantId) {
             $tenant = Tenant::find($tenantId);
-        }
-
-        if (!$tenant) {
-            abort(403, __("Tenant context not found. Please log in."));
         }
 
         if (!$tenant) {
@@ -46,60 +41,118 @@ class TenantRevenueReportController extends Controller
         return $tenant;
     }
 
+    protected function resolveResellerScope(Tenant $tenant): ?int
+    {
+        $user = request()->user();
+        if (!$user || $user->reseller_id === null) {
+            return null;
+        }
+
+        abort_unless(
+            $user->reseller
+            && (int) $user->tenant_id === (int) $tenant->id
+            && (int) $user->reseller->tenant_id === (int) $tenant->id,
+            403
+        );
+
+        return (int) $user->reseller_id;
+    }
+
     /**
      * Display the Executive Revenue & Business Growth Analytics Report
      */
     public function index(Request $request): View
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $resellerPortal = $resellerId !== null;
+
         $preset = $request->get('preset', 'this_month');
         $startDate = $request->get('start_date') ?: $request->get('date_from');
         $endDate = $request->get('end_date') ?: $request->get('date_to');
         $stream = $request->get('stream', 'all'); // all, retail, wholesale, recharge, gateway, direct
+        if ($resellerPortal && in_array($stream, ['wholesale', 'recharge'], true)) {
+            $stream = 'all';
+        }
         $zoneId = $request->get('zone_id', 'all');
         $packageId = $request->get('package_id', 'all');
+        $search = trim((string) $request->get('search', ''));
 
         // 1. Resolve Active Date Range
         [$from, $to, $prevFrom, $prevTo] = $this->resolveDateRanges($preset, $startDate, $endDate);
 
         // 2. Load Filter Dropdowns
-        $allZones = TenantCoverageZone::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
+        $allZones = TenantCoverageZone::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->orderBy('name')
+            ->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        $scopeCustomerFilter = function ($query) use ($tenant, $resellerId, $zoneId, $packageId): void {
+            if ($resellerId !== null) {
+                $query->whereHas('customer', function ($q) use ($tenant, $resellerId, $zoneId, $packageId): void {
+                    $q->where('tenant_id', $tenant->id)->where('reseller_id', $resellerId);
+                    if ($zoneId !== 'all' && !empty($zoneId)) {
+                        $q->where('zone_id', (int) $zoneId);
+                    }
+                    if ($packageId !== 'all' && !empty($packageId)) {
+                        $q->where('package_id', (int) $packageId);
+                    }
+                });
+
+                return;
+            }
+
+            if (($zoneId !== 'all' && !empty($zoneId)) || ($packageId !== 'all' && !empty($packageId))) {
+                $query->whereHas('customer', function ($q) use ($zoneId, $packageId): void {
+                    if ($zoneId !== 'all' && !empty($zoneId)) {
+                        $q->where('zone_id', (int) $zoneId);
+                    }
+                    if ($packageId !== 'all' && !empty($packageId)) {
+                        $q->where('package_id', (int) $packageId);
+                    }
+                });
+            }
+        };
 
         // 3. Calculate Period Revenue Streams
         // A. Retail Subscriber Payments
         $retailQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereBetween('paid_at', [$from, $to]);
-        if ($zoneId !== 'all' && !empty($zoneId)) {
-            $retailQuery->whereHas('customer', fn($q) => $q->where('zone_id', (int)$zoneId));
-        }
-        if ($packageId !== 'all' && !empty($packageId)) {
-            $retailQuery->whereHas('customer', fn($q) => $q->where('package_id', (int)$packageId));
-        }
+        $scopeCustomerFilter($retailQuery);
         $periodRetailRevenue = (float) $retailQuery->sum('amount');
 
-        // B. Wholesale Sub-ISP Invoices Paid
-        $wholesaleQuery = TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->whereIn('payment_status', ['PAID', 'PARTIAL'])
-            ->whereBetween('paid_at', [$from, $to]);
-        $periodWholesaleRevenue = (float) $wholesaleQuery->sum('paid_amount');
+        // B. Wholesale Sub-ISP Invoices Paid (ISP HQ only)
+        $periodWholesaleRevenue = $resellerPortal
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->whereIn('payment_status', ['PAID', 'PARTIAL'])
+                ->whereBetween('paid_at', [$from, $to])
+                ->sum('paid_amount');
 
-        // C. Reseller Wallet Recharges
-        $periodRechargeRevenue = (float) DB::table('tenant_reseller_recharges')
-            ->where('tenant_id', $tenant->id)
-            ->where('status', 'APPROVED')
-            ->whereBetween('created_at', [$from, $to])
-            ->sum('amount');
+        // C. Reseller Wallet Recharges (ISP HQ only)
+        $periodRechargeRevenue = $resellerPortal
+            ? 0.0
+            : (float) DB::table('tenant_reseller_recharges')
+                ->where('tenant_id', $tenant->id)
+                ->where('status', 'APPROVED')
+                ->whereBetween('created_at', [$from, $to])
+                ->sum('amount');
 
         // D. Digital Gateway Channels Revenue
         $gatewayMethods = ['bkash', 'nagad', 'rocket', 'sslcommerz', 'shurjopay', 'upay', 'aamarpay', 'stripe', 'online', 'pos', 'bkash_merchant', 'nagad_merchant', 'online_pgw'];
-        $periodGatewayRevenue = (float) TenantCustomerPayment::where('tenant_id', $tenant->id)
+        $gatewayQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereIn(DB::raw('LOWER(payment_method)'), $gatewayMethods)
-            ->whereBetween('paid_at', [$from, $to])
-            ->sum('amount');
+            ->whereBetween('paid_at', [$from, $to]);
+        $scopeCustomerFilter($gatewayQuery);
+        $periodGatewayRevenue = (float) $gatewayQuery->sum('amount');
 
         // E. Direct Revenues / Incomes
         $directIncomeQuery = TenantExpenseTransaction::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where('type', 'INCOME')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
@@ -122,14 +175,15 @@ class TenantRevenueReportController extends Controller
 
         // 4. Calculate Operating OPEX / Expenses in Period (General OPEX + Carrier Bandwidth COGS)
         $expenseQuery = TenantExpenseTransaction::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where('type', 'EXPENSE')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
         $periodGeneralExpenses = (float) $expenseQuery->sum('amount');
 
-        // Carrier Upstream COGS Cost
+        // Carrier Upstream COGS Cost (ISP HQ only)
         $periodCarrierCost = 0.0;
-        if (DB::getSchemaBuilder()->hasTable('tenant_carrier_payments')) {
+        if (!$resellerPortal && DB::getSchemaBuilder()->hasTable('tenant_carrier_payments')) {
             $periodCarrierCost = (float) DB::table('tenant_carrier_payments')
                 ->where('tenant_id', $tenant->id)
                 ->whereBetween('payment_date', [$from->toDateString(), $to->toDateString()])
@@ -143,14 +197,18 @@ class TenantRevenueReportController extends Controller
         $profitMarginPct = $totalRevenue > 0 ? ($netProfit / $totalRevenue) * 100 : 0;
 
         // 5. Calculate Previous Period for MoM Growth Rate
-        $prevRetail = (float) TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$prevFrom, $prevTo])
-            ->sum('amount');
-        $prevWholesale = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->whereIn('payment_status', ['PAID', 'PARTIAL'])
-            ->whereBetween('paid_at', [$prevFrom, $prevTo])
-            ->sum('paid_amount');
+        $prevRetailQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->whereBetween('paid_at', [$prevFrom, $prevTo]);
+        $scopeCustomerFilter($prevRetailQuery);
+        $prevRetail = (float) $prevRetailQuery->sum('amount');
+        $prevWholesale = $resellerPortal
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->whereIn('payment_status', ['PAID', 'PARTIAL'])
+                ->whereBetween('paid_at', [$prevFrom, $prevTo])
+                ->sum('paid_amount');
         $prevDirect = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where('type', 'INCOME')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$prevFrom->toDateString(), $prevTo->toDateString()])
@@ -160,29 +218,36 @@ class TenantRevenueReportController extends Controller
         $growthRatePct = $prevTotalRevenue > 0 ? (($totalRevenue - $prevTotalRevenue) / $prevTotalRevenue) * 100 : 0;
 
         // 6. Contracted MRR & ARPU
-        $activeSubscribersCount = TenantCustomer::where('tenant_id', $tenant->id)
+        $customerBaseQuery = fn () => TenantCustomer::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->when($zoneId !== 'all' && !empty($zoneId), fn ($q) => $q->where('zone_id', (int) $zoneId))
+            ->when($packageId !== 'all' && !empty($packageId), fn ($q) => $q->where('package_id', (int) $packageId));
+
+        $activeSubscribersCount = $customerBaseQuery()
             ->whereIn('status', ['active', 'online'])
             ->count();
-        $totalSubscribersCount = TenantCustomer::where('tenant_id', $tenant->id)->count();
+        $totalSubscribersCount = $customerBaseQuery()->count();
 
-        $contractedRetailMrr = (float) TenantCustomer::where('tenant_id', $tenant->id)
+        $contractedRetailMrr = (float) $customerBaseQuery()
             ->whereIn('status', ['active', 'online', 'due'])
             ->sum('monthly_bill');
 
-        $contractedWholesaleMrr = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->where('billing_month', 'like', Carbon::now()->format('Y-m') . '%')
-            ->where('payment_status', '!=', 'CANCELLED')
-            ->sum('amount');
+        $contractedWholesaleMrr = $resellerPortal
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where('billing_month', 'like', Carbon::now()->format('Y-m') . '%')
+                ->where('payment_status', '!=', 'CANCELLED')
+                ->sum('amount');
 
         $totalMrr = $contractedRetailMrr + $contractedWholesaleMrr;
         $arpu = $activeSubscribersCount > 0 ? ($contractedRetailMrr / $activeSubscribersCount) : 0;
 
         // 7. Subscriber Growth Metrics in Period
-        $newSubscribersCount = TenantCustomer::where('tenant_id', $tenant->id)
+        $newSubscribersCount = $customerBaseQuery()
             ->whereBetween('created_at', [$from, $to])
             ->count();
 
-        $churnedSubscribersCount = TenantCustomer::where('tenant_id', $tenant->id)
+        $churnedSubscribersCount = $customerBaseQuery()
             ->where('status', 'disconnected')
             ->whereBetween('updated_at', [$from, $to])
             ->count();
@@ -190,20 +255,34 @@ class TenantRevenueReportController extends Controller
         $netSubscriberGrowth = $newSubscribersCount - $churnedSubscribersCount;
 
         // 8. Total Outstanding Receivables (Dues)
-        $customerDues = (float) TenantCustomer::where('tenant_id', $tenant->id)->sum('due_amount');
-        $wholesaleDues = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->where('payment_status', '!=', 'PAID')
-            ->where('payment_status', '!=', 'CANCELLED')
-            ->sum('due_amount');
+        $customerDues = (float) $customerBaseQuery()->sum('due_amount');
+        $wholesaleDues = $resellerPortal
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where('payment_status', '!=', 'PAID')
+                ->where('payment_status', '!=', 'CANCELLED')
+                ->sum('due_amount');
         $totalOutstandingDue = $customerDues + $wholesaleDues;
 
         // 9. Generate 12-Month Historical Growth Comparison Matrix
-        $monthlyMatrix = $this->build12MonthMatrix($tenant->id);
+        $monthlyMatrix = $this->build12MonthMatrix($tenant->id, $resellerId);
+        if ($search !== '') {
+            $monthlyMatrix = array_values(array_filter($monthlyMatrix, function (array $row) use ($search): bool {
+                return stripos($row['month_label'], $search) !== false
+                    || stripos($row['month_key'], $search) !== false;
+            }));
+        }
 
         // 10. Top Revenue Generating Internet Packages
         $topPackages = TenantInternetPackage::where('tenant_id', $tenant->id)
-            ->withCount(['customers' => function($q) {
+            ->withCount(['customers' => function ($q) use ($resellerId, $zoneId) {
                 $q->whereIn('status', ['active', 'online']);
+                if ($resellerId !== null) {
+                    $q->where('reseller_id', $resellerId);
+                }
+                if ($zoneId !== 'all' && !empty($zoneId)) {
+                    $q->where('zone_id', (int) $zoneId);
+                }
             }])
             ->get()
             ->map(function($pkg) use ($contractedRetailMrr) {
@@ -220,13 +299,16 @@ class TenantRevenueReportController extends Controller
                     'share_pct' => round($sharePct, 1),
                 ];
             })
+            ->filter(fn ($pkg) => $resellerId === null || $pkg['subscribers_count'] > 0)
             ->sortByDesc('monthly_revenue')
             ->values()
             ->take(6);
 
         // 11. Payment Channels Share
-        $paymentChannels = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$from, $to])
+        $paymentChannelsQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->whereBetween('paid_at', [$from, $to]);
+        $scopeCustomerFilter($paymentChannelsQuery);
+        $paymentChannels = $paymentChannelsQuery
             ->select('payment_method', DB::raw('count(*) as count'), DB::raw('sum(amount) as total'))
             ->groupBy('payment_method')
             ->orderByDesc('total')
@@ -235,7 +317,13 @@ class TenantRevenueReportController extends Controller
         // 12. Top Revenue Zones
         $topZones = DB::table('tenant_coverage_zones')
             ->where('tenant_coverage_zones.tenant_id', $tenant->id)
-            ->leftJoin('tenant_customers', 'tenant_coverage_zones.id', '=', 'tenant_customers.zone_id')
+            ->when($resellerId !== null, fn ($q) => $q->where('tenant_coverage_zones.reseller_id', $resellerId))
+            ->leftJoin('tenant_customers', function ($join) use ($resellerId): void {
+                $join->on('tenant_coverage_zones.id', '=', 'tenant_customers.zone_id');
+                if ($resellerId !== null) {
+                    $join->where('tenant_customers.reseller_id', '=', $resellerId);
+                }
+            })
             ->select('tenant_coverage_zones.name', DB::raw('count(tenant_customers.id) as customers_count'), DB::raw('sum(tenant_customers.monthly_bill) as total_mrr'))
             ->groupBy('tenant_coverage_zones.id', 'tenant_coverage_zones.name')
             ->orderByDesc('total_mrr')
@@ -246,6 +334,7 @@ class TenantRevenueReportController extends Controller
 
         return view('tenant.reports.revenue', compact(
             'tenant',
+            'resellerPortal',
             'preset',
             'startDate',
             'endDate',
@@ -289,20 +378,28 @@ class TenantRevenueReportController extends Controller
     public function printReport(Request $request): View
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $resellerPortal = $resellerId !== null;
         $preset = $request->get('preset', 'last_12_months');
         $startDate = $request->get('start_date') ?: $request->get('date_from');
         $endDate = $request->get('end_date') ?: $request->get('date_to');
 
         [$from, $to] = $this->resolveDateRanges($preset, $startDate, $endDate);
 
-        $periodRetailRevenue = (float) TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$from, $to])
-            ->sum('amount');
-        $periodWholesaleRevenue = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->whereIn('payment_status', ['PAID', 'PARTIAL'])
-            ->whereBetween('paid_at', [$from, $to])
-            ->sum('paid_amount');
+        $periodRetailQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->whereBetween('paid_at', [$from, $to]);
+        if ($resellerId !== null) {
+            $periodRetailQuery->whereHas('customer', fn ($q) => $q->where('tenant_id', $tenant->id)->where('reseller_id', $resellerId));
+        }
+        $periodRetailRevenue = (float) $periodRetailQuery->sum('amount');
+        $periodWholesaleRevenue = $resellerPortal
+            ? 0.0
+            : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->whereIn('payment_status', ['PAID', 'PARTIAL'])
+                ->whereBetween('paid_at', [$from, $to])
+                ->sum('paid_amount');
         $periodDirectIncome = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where('type', 'INCOME')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
@@ -310,13 +407,14 @@ class TenantRevenueReportController extends Controller
 
         $totalRevenue = $periodRetailRevenue + $periodWholesaleRevenue + $periodDirectIncome;
         $periodExpenses = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where('type', 'EXPENSE')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
             ->sum('amount');
 
         $netProfit = $totalRevenue - $periodExpenses;
-        $monthlyMatrix = $this->build12MonthMatrix($tenant->id);
+        $monthlyMatrix = $this->build12MonthMatrix($tenant->id, $resellerId);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
         return view('tenant.reports.revenue_print', compact(
@@ -341,7 +439,8 @@ class TenantRevenueReportController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
-        $matrix = $this->build12MonthMatrix($tenant->id);
+        $resellerId = $this->resolveResellerScope($tenant);
+        $matrix = $this->build12MonthMatrix($tenant->id, $resellerId);
         $filename = 'isp_revenue_growth_analytics_' . date('Y_m_d_His') . '.csv';
 
         $headers = [
@@ -399,7 +498,7 @@ class TenantRevenueReportController extends Controller
     /**
      * Build 12-Month Continuous Growth & Comparative Matrix
      */
-    protected function build12MonthMatrix(int $tenantId): array
+    protected function build12MonthMatrix(int $tenantId, ?int $resellerId = null): array
     {
         $matrix = [];
         $now = Carbon::now();
@@ -412,18 +511,24 @@ class TenantRevenueReportController extends Controller
             $monthLabel = $targetMonth->translatedFormat('M Y');
 
             // Retail Revenue in Month
-            $retail = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
-                ->whereBetween('paid_at', [$monthStart, $monthEnd])
-                ->sum('amount');
+            $retailQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
+                ->whereBetween('paid_at', [$monthStart, $monthEnd]);
+            if ($resellerId !== null) {
+                $retailQuery->whereHas('customer', fn ($q) => $q->where('tenant_id', $tenantId)->where('reseller_id', $resellerId));
+            }
+            $retail = (float) $retailQuery->sum('amount');
 
-            // Wholesale Revenue in Month
-            $wholesale = (float) TenantResellerInvoice::where('tenant_id', $tenantId)
-                ->whereIn('payment_status', ['PAID', 'PARTIAL'])
-                ->whereBetween('paid_at', [$monthStart, $monthEnd])
-                ->sum('paid_amount');
+            // Wholesale Revenue in Month (ISP HQ only)
+            $wholesale = $resellerId !== null
+                ? 0.0
+                : (float) TenantResellerInvoice::where('tenant_id', $tenantId)
+                    ->whereIn('payment_status', ['PAID', 'PARTIAL'])
+                    ->whereBetween('paid_at', [$monthStart, $monthEnd])
+                    ->sum('paid_amount');
 
             // Direct Revenue in Month
             $direct = (float) TenantExpenseTransaction::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
                 ->where('type', 'INCOME')
                 ->where('status', 'APPROVED')
                 ->whereBetween('transaction_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
@@ -433,6 +538,7 @@ class TenantRevenueReportController extends Controller
 
             // Operating OPEX in Month
             $expenses = (float) TenantExpenseTransaction::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
                 ->where('type', 'EXPENSE')
                 ->where('status', 'APPROVED')
                 ->whereBetween('transaction_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
@@ -443,6 +549,7 @@ class TenantRevenueReportController extends Controller
 
             // Active subscriber base in month
             $activeSubs = TenantCustomer::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
                 ->where('created_at', '<=', $monthEnd)
                 ->where(function($q) use ($monthEnd) {
                     $q->where('status', '!=', 'disconnected')
@@ -450,7 +557,9 @@ class TenantRevenueReportController extends Controller
                 })
                 ->count();
             if ($activeSubs === 0) {
-                $activeSubs = TenantCustomer::where('tenant_id', $tenantId)->count();
+                $activeSubs = TenantCustomer::where('tenant_id', $tenantId)
+                    ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                    ->count();
             }
 
             $arpuVal = $activeSubs > 0 ? round($retail / $activeSubs, 2) : 0;
