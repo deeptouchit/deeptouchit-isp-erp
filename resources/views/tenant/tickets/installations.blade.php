@@ -121,65 +121,64 @@
     <x-owner.filter-toolbar
         :action="route('tenant.tickets.installations')"
         :reset-url="route('tenant.tickets.installations')"
-        :search-placeholder="__('Search by Order #, applicant, phone, address, technician...')"
-        :per-page="$perPage"
-        :per-page-options="[15, 20, 30, 50, 100, 250, 500]"
-        :more-open="$isMoreOpen"
+        form-id="installations-filter-form"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
         :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')"
     >
         <x-slot:primary>
-            <div class="w-full md:w-44 flex-shrink-0">
-                <select name="stage" aria-label="{{ __('Pipeline Stage') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Pipeline Stages') }}</option>
-                    <option value="feasibility_check" {{ $stage === 'feasibility_check' ? 'selected' : '' }}>{{ __('1. Feasibility Check') }}</option>
-                    <option value="cable_pulling" {{ $stage === 'cable_pulling' ? 'selected' : '' }}>{{ __('2. Drop Cable Pulling') }}</option>
-                    <option value="splicing_power_test" {{ $stage === 'splicing_power_test' ? 'selected' : '' }}>{{ __('3. Splicing & Power') }}</option>
-                    <option value="mikrotik_binding" {{ $stage === 'mikrotik_binding' ? 'selected' : '' }}>{{ __('4. PPPoE / Router Setup') }}</option>
-                    <option value="active_completed" {{ $stage === 'active_completed' ? 'selected' : '' }}>{{ __('5. Activated & Live') }}</option>
-                    <option value="cancelled" {{ $stage === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled Order') }}</option>
-                </select>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" value="{{ request('search', '') }}" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search by Order #, applicant, phone, address, technician...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
+                </button>
             </div>
-
-            <div class="w-full md:w-36 flex-shrink-0">
-                <select name="zone_id" aria-label="{{ __('Coverage Area') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Coverage Areas') }}</option>
-                    @foreach($zones as $z)
-                        <option value="{{ $z->id }}" {{ (string)$zoneId === (string)$z->id ? 'selected' : '' }}>{{ $z->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            <select name="stage" aria-label="{{ __('Pipeline Stage') }}" onchange="this.form.submit()" class="w-full md:w-44 flex-shrink-0 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Pipeline Stages') }}</option>
+                <option value="feasibility_check" {{ $stage === 'feasibility_check' ? 'selected' : '' }}>{{ __('1. Feasibility Check') }}</option>
+                <option value="cable_pulling" {{ $stage === 'cable_pulling' ? 'selected' : '' }}>{{ __('2. Drop Cable Pulling') }}</option>
+                <option value="splicing_power_test" {{ $stage === 'splicing_power_test' ? 'selected' : '' }}>{{ __('3. Splicing & Power') }}</option>
+                <option value="mikrotik_binding" {{ $stage === 'mikrotik_binding' ? 'selected' : '' }}>{{ __('4. PPPoE / Router Setup') }}</option>
+                <option value="active_completed" {{ $stage === 'active_completed' ? 'selected' : '' }}>{{ __('5. Activated & Live') }}</option>
+                <option value="cancelled" {{ $stage === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled Order') }}</option>
+            </select>
+            <select name="zone_id" aria-label="{{ __('Coverage Area') }}" onchange="this.form.submit()" class="w-full md:w-36 flex-shrink-0 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Coverage Areas') }}</option>
+                @foreach($zones as $z)
+                    <option value="{{ $z->id }}" {{ (string)$zoneId === (string)$z->id ? 'selected' : '' }}>{{ $z->name }}</option>
+                @endforeach
+            </select>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                    <option value="{{ $size }}" {{ (int)$perPage === $size ? 'selected' : '' }}>{{ $size }} / {{ __('page') }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
 
-        <x-slot:more>
-            <div class="w-full sm:w-48">
-                <select name="technician_id" aria-label="{{ __('Technician') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Technicians') }}</option>
-                    @foreach($technicians as $tech)
-                        <option value="{{ $tech->id }}" {{ (string)$technicianId === (string)$tech->id ? 'selected' : '' }}>{{ $tech->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="w-full sm:w-48">
-                <select name="package_id" aria-label="{{ __('Package Plan') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Internet Packages') }}</option>
-                    @foreach($packages as $pkg)
-                        <option value="{{ $pkg->id }}" {{ (string)$packageId === (string)$pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="w-full sm:w-40">
-                <select name="status" aria-label="{{ __('Status') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
-                    <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                    <option value="scheduled" {{ $status === 'scheduled' ? 'selected' : '' }}>{{ __('Scheduled') }}</option>
-                    <option value="in_progress" {{ $status === 'in_progress' ? 'selected' : '' }}>{{ __('In Progress') }}</option>
-                    <option value="completed" {{ $status === 'completed' ? 'selected' : '' }}>{{ __('Completed') }}</option>
-                    <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
-                </select>
-            </div>
-        </x-slot:more>
+        <x-slot:secondary>
+            <select name="technician_id" aria-label="{{ __('Technician') }}" onchange="this.form.submit()" class="w-full sm:w-48 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Technicians') }}</option>
+                @foreach($technicians as $tech)
+                    <option value="{{ $tech->id }}" {{ (string)$technicianId === (string)$tech->id ? 'selected' : '' }}>{{ $tech->name }}</option>
+                @endforeach
+            </select>
+            <select name="package_id" aria-label="{{ __('Package Plan') }}" onchange="this.form.submit()" class="w-full sm:w-48 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Internet Packages') }}</option>
+                @foreach($packages as $pkg)
+                    <option value="{{ $pkg->id }}" {{ (string)$packageId === (string)$pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="{{ __('Status') }}" onchange="this.form.submit()" class="w-full sm:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
+                <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
+                <option value="scheduled" {{ $status === 'scheduled' ? 'selected' : '' }}>{{ __('Scheduled') }}</option>
+                <option value="in_progress" {{ $status === 'in_progress' ? 'selected' : '' }}>{{ __('In Progress') }}</option>
+                <option value="completed" {{ $status === 'completed' ? 'selected' : '' }}>{{ __('Completed') }}</option>
+                <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
+            </select>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}

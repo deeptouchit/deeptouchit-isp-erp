@@ -138,66 +138,65 @@
     <x-owner.filter-toolbar
         :action="route('tenant.tickets.field-jobs')"
         :reset-url="route('tenant.tickets.field-jobs')"
-        :search-placeholder="__('Search by Job #, customer, phone, address, technician...')"
-        :per-page="$perPage"
-        :per-page-options="[15, 20, 30, 50, 100, 250, 500]"
-        :more-open="$isMoreOpen"
+        form-id="field-jobs-filter-form"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
         :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')"
     >
         <x-slot:primary>
-            <div class="w-full md:w-36 flex-shrink-0">
-                <select name="status" aria-label="{{ __('Status') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Statuses') }}</option>
-                    <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                    <option value="dispatched" {{ $status === 'dispatched' ? 'selected' : '' }}>{{ __('Dispatched') }}</option>
-                    <option value="in_progress" {{ $status === 'in_progress' ? 'selected' : '' }}>{{ __('In Progress') }}</option>
-                    <option value="completed" {{ $status === 'completed' ? 'selected' : '' }}>{{ __('Completed') }}</option>
-                    <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
-                </select>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" value="{{ request('search', '') }}" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search by Job #, customer, phone, address, technician...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
+                </button>
             </div>
-
-            <div class="w-full md:w-44 flex-shrink-0">
-                <select name="job_type" aria-label="{{ __('Job Type') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Job Types') }}</option>
-                    <option value="fiber_splicing" {{ $jobType === 'fiber_splicing' ? 'selected' : '' }}>{{ __('Fiber Splicing') }}</option>
-                    <option value="onu_replacement" {{ $jobType === 'onu_replacement' ? 'selected' : '' }}>{{ __('ONU Replacement') }}</option>
-                    <option value="cable_repair" {{ $jobType === 'cable_repair' ? 'selected' : '' }}>{{ __('Cable Repair') }}</option>
-                    <option value="home_visit" {{ $jobType === 'home_visit' ? 'selected' : '' }}>{{ __('Home Visit') }}</option>
-                    <option value="pop_maintenance" {{ $jobType === 'pop_maintenance' ? 'selected' : '' }}>{{ __('POP Maintenance') }}</option>
-                    <option value="new_connection" {{ $jobType === 'new_connection' ? 'selected' : '' }}>{{ __('New Line Installation') }}</option>
-                </select>
-            </div>
+            <select name="status" aria-label="{{ __('Status') }}" onchange="this.form.submit()" class="w-full md:w-36 flex-shrink-0 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Statuses') }}</option>
+                <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
+                <option value="dispatched" {{ $status === 'dispatched' ? 'selected' : '' }}>{{ __('Dispatched') }}</option>
+                <option value="in_progress" {{ $status === 'in_progress' ? 'selected' : '' }}>{{ __('In Progress') }}</option>
+                <option value="completed" {{ $status === 'completed' ? 'selected' : '' }}>{{ __('Completed') }}</option>
+                <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
+            </select>
+            <select name="job_type" aria-label="{{ __('Job Type') }}" onchange="this.form.submit()" class="w-full md:w-44 flex-shrink-0 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Job Types') }}</option>
+                <option value="fiber_splicing" {{ $jobType === 'fiber_splicing' ? 'selected' : '' }}>{{ __('Fiber Splicing') }}</option>
+                <option value="onu_replacement" {{ $jobType === 'onu_replacement' ? 'selected' : '' }}>{{ __('ONU Replacement') }}</option>
+                <option value="cable_repair" {{ $jobType === 'cable_repair' ? 'selected' : '' }}>{{ __('Cable Repair') }}</option>
+                <option value="home_visit" {{ $jobType === 'home_visit' ? 'selected' : '' }}>{{ __('Home Visit') }}</option>
+                <option value="pop_maintenance" {{ $jobType === 'pop_maintenance' ? 'selected' : '' }}>{{ __('POP Maintenance') }}</option>
+                <option value="new_connection" {{ $jobType === 'new_connection' ? 'selected' : '' }}>{{ __('New Line Installation') }}</option>
+            </select>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                    <option value="{{ $size }}" {{ (int)$perPage === $size ? 'selected' : '' }}>{{ $size }} / {{ __('page') }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
 
-        <x-slot:more>
-            <div class="w-full sm:w-48">
-                <select name="technician_id" aria-label="{{ __('Technician') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Technicians') }}</option>
-                    @foreach($technicians as $tech)
-                        <option value="{{ $tech->id }}" {{ (string)$technicianId === (string)$tech->id ? 'selected' : '' }}>{{ $tech->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="w-full sm:w-40">
-                <select name="priority" aria-label="{{ __('Priority') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all" {{ $priority === 'all' ? 'selected' : '' }}>{{ __('All Priorities') }}</option>
-                    <option value="urgent" {{ $priority === 'urgent' ? 'selected' : '' }}>🔥 {{ __('Urgent') }}</option>
-                    <option value="high" {{ $priority === 'high' ? 'selected' : '' }}>{{ __('High') }}</option>
-                    <option value="medium" {{ $priority === 'medium' ? 'selected' : '' }}>{{ __('Medium') }}</option>
-                    <option value="low" {{ $priority === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
-                </select>
-            </div>
-
-            <div class="w-full sm:w-44">
-                <select name="zone_id" aria-label="{{ __('Coverage Zone') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Coverage Zones') }}</option>
-                    @foreach($zones as $z)
-                        <option value="{{ $z->id }}" {{ (string)$zoneId === (string)$z->id ? 'selected' : '' }}>{{ $z->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </x-slot:more>
+        <x-slot:secondary>
+            <select name="technician_id" aria-label="{{ __('Technician') }}" onchange="this.form.submit()" class="w-full sm:w-48 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Technicians') }}</option>
+                @foreach($technicians as $tech)
+                    <option value="{{ $tech->id }}" {{ (string)$technicianId === (string)$tech->id ? 'selected' : '' }}>{{ $tech->name }}</option>
+                @endforeach
+            </select>
+            <select name="priority" aria-label="{{ __('Priority') }}" onchange="this.form.submit()" class="w-full sm:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $priority === 'all' ? 'selected' : '' }}>{{ __('All Priorities') }}</option>
+                <option value="urgent" {{ $priority === 'urgent' ? 'selected' : '' }}>🔥 {{ __('Urgent') }}</option>
+                <option value="high" {{ $priority === 'high' ? 'selected' : '' }}>{{ __('High') }}</option>
+                <option value="medium" {{ $priority === 'medium' ? 'selected' : '' }}>{{ __('Medium') }}</option>
+                <option value="low" {{ $priority === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
+            </select>
+            <select name="zone_id" aria-label="{{ __('Coverage Zone') }}" onchange="this.form.submit()" class="w-full sm:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Coverage Zones') }}</option>
+                @foreach($zones as $z)
+                    <option value="{{ $z->id }}" {{ (string)$zoneId === (string)$z->id ? 'selected' : '' }}>{{ $z->name }}</option>
+                @endforeach
+            </select>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}

@@ -114,50 +114,56 @@
     <x-owner.filter-toolbar
         :action="route('tenant.tickets.sla-analytics')"
         :reset-url="route('tenant.tickets.sla-analytics')"
-        :search-placeholder="__('Search by staff name, role, phone...')"
-        :per-page="$perPage"
-        :per-page-options="[10, 20, 30, 50, 100]"
-        :more-open="$isMoreOpen"
+        form-id="sla-analytics-filter-form"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
         :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')"
     >
         <x-slot:primary>
-            <select name="period" aria-label="{{ __('Time Period') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" value="{{ request('search', '') }}" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search by staff name, role, phone...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
+            <select name="period" aria-label="{{ __('Time Period') }}" onchange="this.form.submit()" class="w-full md:w-36 flex-shrink-0 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <option value="7_days" {{ $period === '7_days' ? 'selected' : '' }}>{{ __('Last 7 Days') }}</option>
                 <option value="30_days" {{ $period === '30_days' ? 'selected' : '' }}>{{ __('Last 30 Days') }}</option>
                 <option value="90_days" {{ $period === '90_days' ? 'selected' : '' }}>{{ __('Last 90 Days') }}</option>
                 <option value="this_month" {{ $period === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
                 <option value="all" {{ $period === 'all' ? 'selected' : '' }}>{{ __('All Time') }}</option>
             </select>
-
-            <select name="channel" aria-label="{{ __('Support Channel') }}" class="w-full md:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <select name="channel" aria-label="{{ __('Support Channel') }}" onchange="this.form.submit()" class="w-full md:w-40 flex-shrink-0 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <option value="all" {{ $channel === 'all' ? 'selected' : '' }}>{{ __('All Channels') }}</option>
                 <option value="tickets" {{ $channel === 'tickets' ? 'selected' : '' }}>{{ __('Support Tickets') }}</option>
                 <option value="field_jobs" {{ $channel === 'field_jobs' ? 'selected' : '' }}>{{ __('Field Jobs') }}</option>
                 <option value="escalations" {{ $channel === 'escalations' ? 'selected' : '' }}>{{ __('Reseller Escalations') }}</option>
             </select>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                @foreach([10, 20, 30, 50, 100] as $size)
+                    <option value="{{ $size }}" {{ (int)$perPage === $size ? 'selected' : '' }}>{{ $size }} / {{ __('page') }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
 
-        <x-slot:more>
-            <div class="w-full sm:w-60">
-                <select name="engineer_id" aria-label="{{ __('Staff / Engineer') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Staff & Engineers') }}</option>
-                    @foreach($engineers as $eng)
-                        <option value="{{ $eng->id }}" {{ (string)$engineerId === (string)$eng->id ? 'selected' : '' }}>
-                            {{ $eng->name }} ({{ $eng->role ? __(ucwords(str_replace('_', ' ', $eng->role))) : __('Staff') }})
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="w-full sm:w-44">
-                <select name="grade" aria-label="{{ __('Performance Grade') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <option value="all" {{ $grade === 'all' ? 'selected' : '' }}>{{ __('All Performance Grades') }}</option>
-                    <option value="A+" {{ $grade === 'A+' ? 'selected' : '' }}>{{ __('Grade A+ (On-Time >= 95%)') }}</option>
-                    <option value="A" {{ $grade === 'A' ? 'selected' : '' }}>{{ __('Grade A (On-Time 90 - 94%)') }}</option>
-                    <option value="B+" {{ $grade === 'B+' ? 'selected' : '' }}>{{ __('Grade B+ (On-Time < 90%)') }}</option>
-                </select>
-            </div>
-        </x-slot:more>
+        <x-slot:secondary>
+            <select name="engineer_id" aria-label="{{ __('Staff / Engineer') }}" onchange="this.form.submit()" class="w-full sm:w-60 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Staff & Engineers') }}</option>
+                @foreach($engineers as $eng)
+                    <option value="{{ $eng->id }}" {{ (string)$engineerId === (string)$eng->id ? 'selected' : '' }}>
+                        {{ $eng->name }} ({{ $eng->role ? __(ucwords(str_replace('_', ' ', $eng->role))) : __('Staff') }})
+                    </option>
+                @endforeach
+            </select>
+            <select name="grade" aria-label="{{ __('Performance Grade') }}" onchange="this.form.submit()" class="w-full sm:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $grade === 'all' ? 'selected' : '' }}>{{ __('All Performance Grades') }}</option>
+                <option value="A+" {{ $grade === 'A+' ? 'selected' : '' }}>{{ __('Grade A+ (On-Time >= 95%)') }}</option>
+                <option value="A" {{ $grade === 'A' ? 'selected' : '' }}>{{ __('Grade A (On-Time 90 - 94%)') }}</option>
+                <option value="B+" {{ $grade === 'B+' ? 'selected' : '' }}>{{ __('Grade B+ (On-Time < 90%)') }}</option>
+            </select>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. CATEGORY SLA ATTAINMENT MATRIX (Compact Overview Strip) --}}
