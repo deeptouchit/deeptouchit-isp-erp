@@ -584,11 +584,11 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
         // 2. Payment Collections & Receipts
         Route::controller(TenantCustomerPaymentReceiptController::class)->group(function () {
-            Route::get('/payments', 'index')->middleware('permission:billing.invoices_access,billing.invoices,billing.collect_access,billing.collect')->name('payments');
+            Route::get('/payments', 'index')->middleware('permission:billing.payments_view,billing.invoices_access,billing.invoices,billing.collect_access,billing.collect')->name('payments');
             Route::post('/payments', 'store')->middleware('permission:billing.collect_access,billing.collect')->name('payments.store');
             Route::get('/payments/export', 'exportCsv')->middleware('permission:billing.export,billing.collect_access,billing.collect')->name('payments.export');
             Route::get('/payments/print', 'printReport')->middleware('permission:billing.export,billing.collect_access,billing.collect')->name('payments.print');
-            Route::get('/payments/{id}', 'show')->middleware('permission:billing.invoices_access,billing.invoices,billing.collect_access,billing.collect')->whereNumber('id')->name('payments.show');
+            Route::get('/payments/{id}', 'show')->middleware('permission:billing.payments_view,billing.invoices_access,billing.invoices,billing.collect_access,billing.collect')->whereNumber('id')->name('payments.show');
         });
         Route::middleware('permission:billing.payments_approve')->group(function () {
             Route::controller(TenantCustomerPaymentReceiptController::class)->group(function () {

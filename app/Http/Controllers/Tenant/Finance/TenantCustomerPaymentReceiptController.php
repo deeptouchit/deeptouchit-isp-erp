@@ -31,6 +31,24 @@ class TenantCustomerPaymentReceiptController extends Controller
 {
     use ResolvesActiveTenant;
 
+    private function canViewAllCollectedPayments(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        if ($user->isOwner() || $user->isIspAdmin()) {
+            return true;
+        }
+
+        return in_array((string) $user->role, [
+            'isp_manager',
+            'reseller_admin',
+            'reseller_owner',
+            'reseller_manager',
+        ], true);
+    }
+
     /**
      * Display listing of Payment Collections & Receipts
      */
@@ -38,7 +56,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
-        $isCollector = $user && $user->isCollector();
+        $isCollector = $user && !$this->canViewAllCollectedPayments($user);
         $isTechnician = $user && $user->isTechnician();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
@@ -477,7 +495,7 @@ class TenantCustomerPaymentReceiptController extends Controller
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
-        $isCollector = $user && $user->isCollector();
+        $isCollector = $user && !$this->canViewAllCollectedPayments($user);
 
         $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->with(['customer', 'customer.package', 'reseller', 'collector', 'invoice']);
@@ -761,7 +779,7 @@ class TenantCustomerPaymentReceiptController extends Controller
             $dateTo = Carbon::parse($selectedMonth . '-01')->endOfMonth()->toDateString();
         }
 
-        $isCollector = $user && $user->isCollector();
+        $isCollector = $user && !$this->canViewAllCollectedPayments($user);
         $selectedResellerId = $isResellerUser ? (string) $userResellerId : ($isCollector ? 'isp' : $request->input('reseller_id', 'all'));
 
         $query = TenantCustomerPayment::where('tenant_id', $tenant->id)
@@ -1116,7 +1134,7 @@ class TenantCustomerPaymentReceiptController extends Controller
         $tenant = $this->getTenant();
         $user = Auth::user();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
-        $isCollector = $user && $user->isCollector();
+        $isCollector = $user && !$this->canViewAllCollectedPayments($user);
 
         $query = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->with(['customer', 'reseller', 'collector'])

@@ -453,7 +453,7 @@ return [
         'color'        => 'amber',
         'active'       => ['tenant.finance*', 'tenant.collector*', 'tenant.accounts*', 'tenant.erp*'],
         'active_paths' => ['admin/collector*', 'admin/finance*'],
-        'permissions'  => ['billing.catchup_access', 'billing.collect_access', 'billing.invoices_access', 'billing.collector_reports_access', 'billing.cash_handover_access', 'billing.wholesale_access', 'billing.gateways_access', 'billing.expenses_access', 'billing.ledger_access'],
+        'permissions'  => ['billing.catchup_access', 'billing.collect_access', 'billing.invoices_access', 'billing.payments_view', 'billing.collector_reports_access', 'billing.cash_handover_access', 'billing.wholesale_access', 'billing.gateways_access', 'billing.expenses_access', 'billing.ledger_access'],
         'keywords'     => 'billing collection accounts erp finance invoices bills receipts payments cash handover closing collector hub due wholesale gateway bkash nagad rocket sslcommerz income expense expenses ledger trial balance profit loss statement',
         'children'     => [
             [
@@ -487,8 +487,16 @@ return [
                 'params'             => [ 'status' => 'paid', ],
                 'active_mode'        => 'paid_invoices',
                 'permission'         => 'billing.invoices_access',
-                'matrix_permissions' => ['billing.payments_view', 'billing.payments_approve', 'billing.payments_delete'],
+                'matrix_permissions' => ['billing.payments_view'],
                 'keywords'           => 'paid invoices customer bills monthly billing ledger',
+            ],
+            [
+                'title'              => 'Payment Receipts',
+                'route'              => 'tenant.finance.payments',
+                'active'             => ['tenant.finance.payments*'],
+                'permissions'        => ['billing.payments_view', 'billing.invoices_access', 'billing.collect_access'],
+                'matrix_permissions' => ['billing.payments_approve', 'billing.payments_delete'],
+                'keywords'           => 'payment receipts money receipt collections cash bkash nagad approve void sms slip',
             ],
             [
                 'title'              => 'Collector Collections',
