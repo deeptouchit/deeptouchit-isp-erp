@@ -2514,199 +2514,235 @@ class TenantCustomerController extends Controller
             'package_id' => 'required|exists:tenant_internet_packages,id',
             'update_bill' => 'nullable|boolean',
             'disconnect_session' => 'nullable|boolean',
+            'direct_proration_mode' => 'nullable|string|in:adjust_expiry,add_to_due,next_cycle',
         ]);
 
         $newPackage = TenantInternetPackage::where('tenant_id', $tenant->id)->findOrFail($validated['package_id']);
-        $oldPackageName = $customer->package_name ?: ($customer->package?->package_name ?: __('Current Plan'));
-        $oldRetailPrice = (float)($customer->package?->price ?? $customer->monthly_bill);
-        $newRetailPrice = (float)$newPackage->price;
 
-        $reseller = $customer->reseller ?: ($customer->reseller_id ? TenantReseller::find($customer->reseller_id) : null);
+        $hasPackageIdCol = Schema::hasColumn('tenant_customers', 'package_id');
+        $hasInternetPackageIdCol = Schema::hasColumn('tenant_customers', 'internet_package_id');
+        $hasPackageNameCol = Schema::hasColumn('tenant_customers', 'package_name');
 
-        // Calculate wholesale / reseller cost
-        $oldCost = $reseller ? $reseller->calculateResellerCost($oldRetailPrice) : $oldRetailPrice;
-        $newCost = $reseller ? $reseller->calculateResellerCost($newRetailPrice) : $newRetailPrice;
+        $currentPackageId = (int) ($customer->getAttributes()['package_id'] ?? ($customer->getAttributes()['internet_package_id'] ?? 0));
+        if ($currentPackageId > 0 && $currentPackageId === (int) $newPackage->id) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Subscriber is already assigned to this package.'),
+            ], 422);
+        }
 
-        // Calculate remaining cycle days
-        $now = Carbon::now()->startOfDay();
-        $expiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date)->startOfDay() : null;
-        $remainingDays = ($expiry && $expiry->greaterThan($now)) ? (int)$now->diffInDays($expiry) : 0;
+        $oldPackageName = ($customer->getAttributes()['package_name'] ?? null)
+            ?: ($customer->package?->package_name ?: ($customer->package?->name ?: __('Current Plan')));
 
-        $walletDeducted = 0.00;
-        $walletRefunded = 0.00;
-        $oldExpiryDate = $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('Y-m-d') : null;
-        $newExpiryDate = $oldExpiryDate;
-        $resellerNotice = '';
-        $actionType = 'DIRECT';
+        $txResult = DB::transaction(function () use (
+            $tenant,
+            $customer,
+            $newPackage,
+            $oldPackageName,
+            $currency,
+            $request,
+            $hasPackageIdCol,
+            $hasInternetPackageIdCol,
+            $hasPackageNameCol
+        ): array {
+            $lockedCustomer = TenantCustomer::where('tenant_id', $tenant->id)
+                ->lockForUpdate()
+                ->findOrFail($customer->id);
 
-        // Process prorated calculation if remaining days exist
-        if ($remainingDays > 0) {
-            $oldDailyCost = $oldCost / 30;
-            $newDailyCost = $newCost / 30;
-            $remainingFinancialValue = $remainingDays * $oldDailyCost;
+            $reseller = $lockedCustomer->reseller_id
+                ? TenantReseller::where('tenant_id', $tenant->id)->lockForUpdate()->find($lockedCustomer->reseller_id)
+                : null;
 
-            if ($reseller) {
-                $resellerAvailableBalance = (float)($reseller->total_available_balance);
+            $oldPkgId = $lockedCustomer->getAttributes()['package_id'] ?? ($lockedCustomer->getAttributes()['internet_package_id'] ?? null);
+            $oldPkg = $oldPkgId ? TenantInternetPackage::where('tenant_id', $tenant->id)->find($oldPkgId) : null;
+            $oldRetailPrice = (float) ($oldPkg?->price ?? $lockedCustomer->monthly_bill);
+            $newRetailPrice = (float) $newPackage->price;
 
-                if ($newCost > $oldCost) {
-                    // Upgrade: Needs additional funds for remaining days
-                    $proratedCostDiff = round(($newDailyCost - $oldDailyCost) * $remainingDays, 2);
+            $oldCost = $reseller ? $reseller->calculateResellerCost($oldRetailPrice) : $oldRetailPrice;
+            $newCost = $reseller ? $reseller->calculateResellerCost($newRetailPrice) : $newRetailPrice;
 
-                    if ($resellerAvailableBalance >= $proratedCostDiff && $proratedCostDiff > 0) {
-                        // Reseller has sufficient wallet balance
-                        $balanceBefore = (float)$reseller->wallet_balance;
-                        $reseller->decrement('wallet_balance', $proratedCostDiff);
-                        $reseller->refresh();
-                        $walletDeducted = $proratedCostDiff;
-                        $actionType = 'RESELLER_WALLET_DEBITED';
+            $now = Carbon::now()->startOfDay();
+            $expiry = $lockedCustomer->expiry_date ? Carbon::parse($lockedCustomer->expiry_date)->startOfDay() : null;
+            $remainingDays = ($expiry && $expiry->greaterThan($now)) ? (int) $now->diffInDays($expiry) : 0;
 
-                        TenantResellerWalletTransaction::create([
-                            'tenant_id' => $tenant->id,
-                            'reseller_id' => $reseller->id,
-                            'trx_id' => 'TRX-' . strtoupper(Str::random(10)),
-                            'type' => 'DEBIT',
-                            'amount' => $proratedCostDiff,
-                            'balance_before' => $balanceBefore,
-                            'balance_after' => $reseller->wallet_balance,
-                            'payment_method' => 'WALLET',
-                            'description' => $remainingDays === 1
-                                ? __("Package upgrade proration for customer ':username' (:old -> :new) for :days remaining day.", ['username' => $customer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays])
-                                : __("Package upgrade proration for customer ':username' (:old -> :new) for :days remaining days.", ['username' => $customer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays]),
-                            'created_by' => Auth::id() ?: 1,
-                        ]);
+            $walletDeducted = 0.00;
+            $walletRefunded = 0.00;
+            $oldExpiryDate = $lockedCustomer->expiry_date ? Carbon::parse($lockedCustomer->expiry_date)->format('Y-m-d') : null;
+            $resellerNotice = '';
+            $actionType = 'DIRECT';
 
-                        $resellerNotice = __(":currency:amount deducted from Partner (:partner) wallet. Expiry remains unchanged.", [
-                            'currency' => $currency,
-                            'amount' => number_format($proratedCostDiff, 2),
-                            'partner' => $reseller->name,
-                        ]);
-                    } else {
-                        // Reseller has insufficient balance -> adjust validity / expiry date
-                        $newDaysCovered = max(1, (int)floor($remainingFinancialValue / $newDailyCost));
-                        $newExpiryDate = Carbon::now()->addDays($newDaysCovered)->format('Y-m-d');
-                        $customer->expiry_date = $newExpiryDate;
-                        $actionType = 'EXPIRY_ADJUSTED';
+            if ($remainingDays > 0) {
+                $oldDailyCost = $oldCost / 30;
+                $newDailyCost = $newCost / 30;
+                $remainingFinancialValue = $remainingDays * $oldDailyCost;
 
-                        $resellerNotice = __("Partner wallet balance insufficient (Available: :currency:available, Required: :currency:required). Validity adjusted from :old_days days to :new_days days (New expiry: :expiry).", [
-                            'currency' => $currency,
-                            'available' => number_format($resellerAvailableBalance, 2),
-                            'required' => number_format($proratedCostDiff, 2),
-                            'old_days' => $remainingDays,
-                            'new_days' => $newDaysCovered,
-                            'expiry' => $newExpiryDate,
-                        ]);
-                    }
-                } elseif ($newCost < $oldCost) {
-                    // Downgrade: Prorated refund back to reseller wallet
-                    $proratedRefund = round(($oldDailyCost - $newDailyCost) * $remainingDays, 2);
-                    if ($proratedRefund > 0) {
-                        $balanceBefore = (float)$reseller->wallet_balance;
-                        $reseller->increment('wallet_balance', $proratedRefund);
-                        $reseller->refresh();
-                        $walletRefunded = $proratedRefund;
-                        $actionType = 'RESELLER_WALLET_REFUNDED';
+                if ($reseller) {
+                    $resellerAvailableBalance = (float) $reseller->total_available_balance;
 
-                        TenantResellerWalletTransaction::create([
-                            'tenant_id' => $tenant->id,
-                            'reseller_id' => $reseller->id,
-                            'trx_id' => 'TRX-' . strtoupper(Str::random(10)),
-                            'type' => 'CREDIT',
-                            'amount' => $proratedRefund,
-                            'balance_before' => $balanceBefore,
-                            'balance_after' => $reseller->wallet_balance,
-                            'payment_method' => 'WALLET',
-                            'description' => $remainingDays === 1
-                                ? __("Package downgrade prorated credit for customer ':username' (:old -> :new) for :days remaining day.", ['username' => $customer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays])
-                                : __("Package downgrade prorated credit for customer ':username' (:old -> :new) for :days remaining days.", ['username' => $customer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays]),
-                            'created_by' => Auth::id() ?: 1,
-                        ]);
+                    if ($newCost > $oldCost) {
+                        $proratedCostDiff = round(($newDailyCost - $oldDailyCost) * $remainingDays, 2);
 
-                        $resellerNotice = __(":currency:amount credited back to Partner (:partner) wallet.", [
-                            'currency' => $currency,
-                            'amount' => number_format($proratedRefund, 2),
-                            'partner' => $reseller->name,
-                        ]);
-                    }
-                }
-            } else {
-                // DIRECT ISP CUSTOMER (Non-Reseller)
-                $prorationMode = $request->input('direct_proration_mode', 'adjust_expiry');
+                        if ($resellerAvailableBalance >= $proratedCostDiff && $proratedCostDiff > 0) {
+                            $balanceBefore = (float) $reseller->wallet_balance;
+                            $reseller->decrement('wallet_balance', $proratedCostDiff);
+                            $reseller->refresh();
+                            $walletDeducted = $proratedCostDiff;
+                            $actionType = 'RESELLER_WALLET_DEBITED';
 
-                if ($newCost > $oldCost) {
-                    // Upgrade for Direct ISP Customer
-                    $proratedCostDiff = round(($newDailyCost - $oldDailyCost) * $remainingDays, 2);
+                            TenantResellerWalletTransaction::create([
+                                'tenant_id' => $tenant->id,
+                                'reseller_id' => $reseller->id,
+                                'trx_id' => 'TRX-' . strtoupper(Str::random(10)),
+                                'type' => 'DEBIT',
+                                'amount' => $proratedCostDiff,
+                                'balance_before' => $balanceBefore,
+                                'balance_after' => $reseller->wallet_balance,
+                                'payment_method' => 'WALLET',
+                                'description' => $remainingDays === 1
+                                    ? __("Package upgrade proration for customer ':username' (:old -> :new) for :days remaining day.", ['username' => $lockedCustomer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays])
+                                    : __("Package upgrade proration for customer ':username' (:old -> :new) for :days remaining days.", ['username' => $lockedCustomer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays]),
+                                'created_by' => Auth::id() ?: 1,
+                            ]);
 
-                    if ($prorationMode === 'adjust_expiry') {
-                        // 1. Recalculate expiry validity based on remaining monetary value
-                        $newDaysCovered = max(1, (int)floor($remainingFinancialValue / $newDailyCost));
-                        $newExpiryDate = Carbon::now()->addDays($newDaysCovered)->format('Y-m-d');
-                        $customer->expiry_date = $newExpiryDate;
-                        $actionType = 'DIRECT_EXPIRY_ADJUSTED';
-                        $resellerNotice = __("Validity adjusted from :old_days days to :new_days days based on paid value (New Expiry: :expiry).", [
-                            'old_days' => $remainingDays,
-                            'new_days' => $newDaysCovered,
-                            'expiry' => $newExpiryDate,
-                        ]);
-                    } elseif ($prorationMode === 'add_to_due') {
-                        // 2. Keep expiry, add difference to customer due
-                        $customer->due_amount = (float)($customer->due_amount ?? 0) + $proratedCostDiff;
-                        $actionType = 'DIRECT_DUE_ADDED';
-                        $resellerNotice = __("Prorated upgrade charge of :currency:amount added to Customer Due. Expiry remains :expiry.", [
-                            'currency' => $currency,
-                            'amount' => number_format($proratedCostDiff, 2),
-                            'expiry' => $oldExpiryDate ?: '--',
-                        ]);
-                    } else {
-                        // 3. Next billing cycle only
-                        $actionType = 'DIRECT_NEXT_CYCLE';
-                        $resellerNotice = __("Package upgraded. New monthly rate applies from next billing cycle.");
-                    }
-                } elseif ($newCost < $oldCost) {
-                    // Downgrade for Direct ISP Customer
-                    $proratedRefund = round(($oldDailyCost - $newDailyCost) * $remainingDays, 2);
-
-                    if ($prorationMode === 'adjust_expiry') {
-                        // 1. Extend expiry validity
-                        $newDaysCovered = max($remainingDays, (int)floor($remainingFinancialValue / $newDailyCost));
-                        $newExpiryDate = Carbon::now()->addDays($newDaysCovered)->format('Y-m-d');
-                        $customer->expiry_date = $newExpiryDate;
-                        $actionType = 'DIRECT_EXPIRY_EXTENDED';
-                        $resellerNotice = __("Validity extended from :old_days days to :new_days days for remaining balance (New Expiry: :expiry).", [
-                            'old_days' => $remainingDays,
-                            'new_days' => $newDaysCovered,
-                            'expiry' => $newExpiryDate,
-                        ]);
-                    } elseif ($prorationMode === 'add_to_due') {
-                        // 2. Adjust customer due/wallet balance
-                        if ((float)$customer->due_amount > 0) {
-                            $customer->due_amount = max(0, (float)$customer->due_amount - $proratedRefund);
+                            $resellerNotice = __(":currency:amount deducted from Partner (:partner) wallet. Expiry remains unchanged.", [
+                                'currency' => $currency,
+                                'amount' => number_format($proratedCostDiff, 2),
+                                'partner' => $reseller->name,
+                            ]);
                         } else {
-                            $customer->wallet_balance = (float)($customer->wallet_balance ?? 0) + $proratedRefund;
+                            $newDaysCovered = $newDailyCost > 0 ? max(1, (int) floor($remainingFinancialValue / $newDailyCost)) : $remainingDays;
+                            $newExpiryDate = Carbon::now()->addDays($newDaysCovered)->format('Y-m-d');
+                            $lockedCustomer->expiry_date = $newExpiryDate;
+                            $actionType = 'EXPIRY_ADJUSTED';
+
+                            $resellerNotice = __("Partner wallet balance insufficient (Available: :currency:available, Required: :currency:required). Validity adjusted from :old_days days to :new_days days (New expiry: :expiry).", [
+                                'currency' => $currency,
+                                'available' => number_format($resellerAvailableBalance, 2),
+                                'required' => number_format($proratedCostDiff, 2),
+                                'old_days' => $remainingDays,
+                                'new_days' => $newDaysCovered,
+                                'expiry' => $newExpiryDate,
+                            ]);
                         }
-                        $actionType = 'DIRECT_CREDIT_ADJUSTED';
-                        $resellerNotice = __("Prorated credit of :currency:amount adjusted to customer balance.", [
-                            'currency' => $currency,
-                            'amount' => number_format($proratedRefund, 2),
-                        ]);
+                    } elseif ($newCost < $oldCost) {
+                        $proratedRefund = round(($oldDailyCost - $newDailyCost) * $remainingDays, 2);
+                        if ($proratedRefund > 0) {
+                            $balanceBefore = (float) $reseller->wallet_balance;
+                            $reseller->increment('wallet_balance', $proratedRefund);
+                            $reseller->refresh();
+                            $walletRefunded = $proratedRefund;
+                            $actionType = 'RESELLER_WALLET_REFUNDED';
+
+                            TenantResellerWalletTransaction::create([
+                                'tenant_id' => $tenant->id,
+                                'reseller_id' => $reseller->id,
+                                'trx_id' => 'TRX-' . strtoupper(Str::random(10)),
+                                'type' => 'CREDIT',
+                                'amount' => $proratedRefund,
+                                'balance_before' => $balanceBefore,
+                                'balance_after' => $reseller->wallet_balance,
+                                'payment_method' => 'WALLET',
+                                'description' => $remainingDays === 1
+                                    ? __("Package downgrade prorated credit for customer ':username' (:old -> :new) for :days remaining day.", ['username' => $lockedCustomer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays])
+                                    : __("Package downgrade prorated credit for customer ':username' (:old -> :new) for :days remaining days.", ['username' => $lockedCustomer->username, 'old' => $oldPackageName, 'new' => $newPackage->name, 'days' => $remainingDays]),
+                                'created_by' => Auth::id() ?: 1,
+                            ]);
+
+                            $resellerNotice = __(":currency:amount credited back to Partner (:partner) wallet.", [
+                                'currency' => $currency,
+                                'amount' => number_format($proratedRefund, 2),
+                                'partner' => $reseller->name,
+                            ]);
+                        }
+                    }
+                } else {
+                    $prorationMode = $request->input('direct_proration_mode', 'adjust_expiry');
+
+                    if ($newCost > $oldCost) {
+                        $proratedCostDiff = round(($newDailyCost - $oldDailyCost) * $remainingDays, 2);
+                        if ($prorationMode === 'adjust_expiry' && (float) ($lockedCustomer->due_amount ?? 0) > 0) {
+                            $prorationMode = 'add_to_due';
+                        }
+
+                        if ($prorationMode === 'adjust_expiry') {
+                            $newDaysCovered = $newDailyCost > 0 ? max(1, (int) floor($remainingFinancialValue / $newDailyCost)) : $remainingDays;
+                            $newExpiryDate = Carbon::now()->addDays($newDaysCovered)->format('Y-m-d');
+                            $lockedCustomer->expiry_date = $newExpiryDate;
+                            $actionType = 'DIRECT_EXPIRY_ADJUSTED';
+                            $resellerNotice = __("Validity adjusted from :old_days days to :new_days days based on paid value (New Expiry: :expiry).", [
+                                'old_days' => $remainingDays,
+                                'new_days' => $newDaysCovered,
+                                'expiry' => $newExpiryDate,
+                            ]);
+                        } elseif ($prorationMode === 'add_to_due') {
+                            $lockedCustomer->due_amount = (float) ($lockedCustomer->due_amount ?? 0) + $proratedCostDiff;
+                            $actionType = 'DIRECT_DUE_ADDED';
+                            $resellerNotice = __("Prorated upgrade charge of :currency:amount added to Customer Due. Expiry remains :expiry.", [
+                                'currency' => $currency,
+                                'amount' => number_format($proratedCostDiff, 2),
+                                'expiry' => $oldExpiryDate ?: '--',
+                            ]);
+                        } else {
+                            $actionType = 'DIRECT_NEXT_CYCLE';
+                            $resellerNotice = __("Package upgraded. New monthly rate applies from next billing cycle.");
+                        }
+                    } elseif ($newCost < $oldCost) {
+                        $proratedRefund = round(($oldDailyCost - $newDailyCost) * $remainingDays, 2);
+
+                        if ($prorationMode === 'adjust_expiry') {
+                            $newDaysCovered = $newDailyCost > 0 ? max($remainingDays, (int) floor($remainingFinancialValue / $newDailyCost)) : $remainingDays;
+                            $newExpiryDate = Carbon::now()->addDays($newDaysCovered)->format('Y-m-d');
+                            $lockedCustomer->expiry_date = $newExpiryDate;
+                            $actionType = 'DIRECT_EXPIRY_EXTENDED';
+                            $resellerNotice = __("Validity extended from :old_days days to :new_days days for remaining balance (New Expiry: :expiry).", [
+                                'old_days' => $remainingDays,
+                                'new_days' => $newDaysCovered,
+                                'expiry' => $newExpiryDate,
+                            ]);
+                        } elseif ($prorationMode === 'add_to_due') {
+                            if ((float) $lockedCustomer->due_amount > 0) {
+                                $lockedCustomer->due_amount = max(0, (float) $lockedCustomer->due_amount - $proratedRefund);
+                            } else {
+                                $lockedCustomer->wallet_balance = (float) ($lockedCustomer->wallet_balance ?? 0) + $proratedRefund;
+                            }
+                            $actionType = 'DIRECT_CREDIT_ADJUSTED';
+                            $resellerNotice = __("Prorated credit of :currency:amount adjusted to customer balance.", [
+                                'currency' => $currency,
+                                'amount' => number_format($proratedRefund, 2),
+                            ]);
+                        }
                     }
                 }
             }
-        }
 
-        // Update Customer Record
-        $customer->package_id = $newPackage->id;
-        $customer->package_name = $newPackage->package_name ?: $newPackage->name;
-        if ($request->input('update_bill', true)) {
-            $customer->monthly_bill = $newPackage->price;
-        }
-        $customer->save();
+            if ($hasPackageIdCol) {
+                $lockedCustomer->package_id = $newPackage->id;
+            }
+            if ($hasInternetPackageIdCol) {
+                $lockedCustomer->internet_package_id = $newPackage->id;
+            }
+            if ($hasPackageNameCol) {
+                $lockedCustomer->package_name = ($newPackage->package_name ?? null) ?: $newPackage->name;
+            }
+            if ($request->input('update_bill', true)) {
+                $lockedCustomer->monthly_bill = $newPackage->price;
+            }
+            $lockedCustomer->save();
+
+            return [$lockedCustomer, $reseller, $walletDeducted, $walletRefunded, $actionType, $resellerNotice];
+        });
+
+        [$customer, $reseller, $walletDeducted, $walletRefunded, $actionType, $resellerNotice] = $txResult;
+        $resolvedPkgName = $hasPackageNameCol
+            ? $customer->package_name
+            : (($newPackage->package_name ?? null) ?: $newPackage->name);
 
         // Sync to MikroTik Router
         $syncMikrotikSuccess = false;
         try {
             $mikrotikApi = new MikrotikApiService();
             $resMt = $mikrotikApi->syncCustomerToMikrotik($customer);
-            $syncMikrotikSuccess = (bool)($resMt['success'] ?? false);
+            $syncMikrotikSuccess = (bool) ($resMt['success'] ?? false);
 
             // Disconnect active session so speed profile is applied immediately
             if ($request->input('disconnect_session', true)) {
@@ -2741,33 +2777,33 @@ class TenantCustomerController extends Controller
                     'name' => $customer->name,
                     'username' => $customer->username,
                     'old' => $oldPackageName,
-                    'new' => $customer->package_name,
+                    'new' => $resolvedPkgName,
                     'notice' => $resellerNotice,
                 ])
                 : __("Changed package for ':name' (:username) from ':old' to ':new'.", [
                     'name' => $customer->name,
                     'username' => $customer->username,
                     'old' => $oldPackageName,
-                    'new' => $customer->package_name,
+                    'new' => $resolvedPkgName,
                 ]),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
 
         $successMsg = $resellerNotice
-            ? __("Package changed to ':package' successfully! :notice", ['package' => $customer->package_name, 'notice' => $resellerNotice])
-            : __("Package changed to ':package' successfully!", ['package' => $customer->package_name]);
+            ? __("Package changed to ':package' successfully! :notice", ['package' => $resolvedPkgName, 'notice' => $resellerNotice])
+            : __("Package changed to ':package' successfully!", ['package' => $resolvedPkgName]);
 
         return response()->json([
             'success' => true,
             'message' => $successMsg,
-            'package_id' => $customer->package_id,
-            'package_name' => $customer->package_name,
-            'monthly_bill' => number_format($customer->monthly_bill, 2),
+            'package_id' => $newPackage->id,
+            'package_name' => $resolvedPkgName,
+            'monthly_bill' => number_format((float) $customer->monthly_bill, 2),
             'expiry_date' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('Y-m-d') : null,
             'wallet_deducted' => $walletDeducted,
             'wallet_refunded' => $walletRefunded,
-            'reseller_balance' => $reseller ? number_format($reseller->wallet_balance, 2) : null,
+            'reseller_balance' => $reseller ? number_format((float) $reseller->wallet_balance, 2) : null,
             'action_type' => $actionType,
             'sync_mikrotik' => $syncMikrotikSuccess,
         ]);

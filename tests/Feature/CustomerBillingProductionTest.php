@@ -6,6 +6,8 @@ use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantInternetPackage;
+use App\Models\TenantReseller;
 use App\Models\User;
 use App\Services\Billing\CustomerPaymentPolicy;
 use Carbon\Carbon;
@@ -811,6 +813,125 @@ class CustomerBillingProductionTest extends TestCase
         $this->actingAs($admin)
             ->postJson(route('tenant.finance.payments.store'), [...$payload, 'amount' => 300])
             ->assertConflict();
+
+        Carbon::setTestNow();
+    }
+
+    public function test_change_package_enforces_same_package_guard_unpaid_due_guard_and_reseller_wallet_proration(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $tenant = Tenant::create([
+            'name' => 'Package Rules ISP',
+            'company_name' => 'Package Rules ISP',
+            'slug' => 'package-rules-isp',
+            'status' => 'active',
+        ]);
+        $admin = User::factory()->create([
+            'tenant_id' => $tenant->id,
+            'role' => 'isp_admin',
+            'is_staff' => true,
+            'status' => 'active',
+        ]);
+
+        $pkg10 = TenantInternetPackage::create([
+            'tenant_id' => $tenant->id,
+            'name' => '10Mbps',
+            'mikrotik_profile' => '10Mbps',
+            'price' => 600,
+            'status' => 'active',
+        ]);
+        $pkg20 = TenantInternetPackage::create([
+            'tenant_id' => $tenant->id,
+            'name' => '20Mbps',
+            'mikrotik_profile' => '20Mbps',
+            'price' => 1200,
+            'status' => 'active',
+        ]);
+
+        $pkgCol = Schema::hasColumn('tenant_customers', 'package_id') ? 'package_id' : 'internet_package_id';
+
+        // 1. Direct customer with unpaid due_amount > 0
+        $directCustomer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            $pkgCol => $pkg10->id,
+            'customer_id' => 'PKG101',
+            'name' => 'Direct Unpaid',
+            'username' => 'pkg101',
+            'password' => 'secret123',
+            'phone' => '01700000901',
+            'monthly_bill' => 600,
+            'due_amount' => 600,
+            'expiry_date' => '2026-12-16',
+            'status' => 'due',
+        ]);
+
+        // Same-package guard returns 422
+        $this->actingAs($admin)
+            ->postJson(route('tenant.customers.update-package', $directCustomer->id), [
+                'package_id' => $pkg10->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        // Unpaid direct customer upgrade forces add_to_due (preserves expiry, adds 300.00 prorated due)
+        $this->actingAs($admin)
+            ->postJson(route('tenant.customers.update-package', $directCustomer->id), [
+                'package_id' => $pkg20->id,
+                'update_bill' => true,
+                'disconnect_session' => false,
+                'direct_proration_mode' => 'adjust_expiry',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('action_type', 'DIRECT_DUE_ADDED');
+
+        $directCustomer->refresh();
+        $this->assertSame(900.0, (float) $directCustomer->due_amount);
+        $this->assertSame(1200.0, (float) $directCustomer->monthly_bill);
+        $this->assertSame('2026-12-16', $directCustomer->expiry_date->format('Y-m-d'));
+
+        // 2. Reseller customer upgrade atomically debits reseller wallet
+        $reseller = TenantReseller::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Partner Net',
+            'mobile' => '01700000999',
+            'wallet_balance' => 1000,
+            'commission_rate' => 20,
+        ]);
+
+        $resellerCustomer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            $pkgCol => $pkg10->id,
+            'customer_id' => 'PKG102',
+            'name' => 'Reseller Active',
+            'username' => 'pkg102',
+            'password' => 'secret123',
+            'phone' => '01700000902',
+            'monthly_bill' => 600,
+            'due_amount' => 0,
+            'expiry_date' => '2026-12-16',
+            'status' => 'active',
+        ]);
+
+        // 15 days remaining: (1200-600)*0.8 / 30 * 15 = 240.00 wallet debit
+        $this->actingAs($admin)
+            ->postJson(route('tenant.customers.update-package', $resellerCustomer->id), [
+                'package_id' => $pkg20->id,
+                'update_bill' => true,
+                'disconnect_session' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('action_type', 'RESELLER_WALLET_DEBITED')
+            ->assertJsonPath('wallet_deducted', 240);
+
+        $this->assertSame(760.0, (float) $reseller->fresh()->wallet_balance);
+        $this->assertDatabaseHas('tenant_reseller_wallet_transactions', [
+            'reseller_id' => $reseller->id,
+            'type' => 'DEBIT',
+            'amount' => 240,
+        ]);
 
         Carbon::setTestNow();
     }
