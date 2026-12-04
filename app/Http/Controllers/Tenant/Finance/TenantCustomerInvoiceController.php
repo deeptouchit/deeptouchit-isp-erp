@@ -164,21 +164,59 @@ class TenantCustomerInvoiceController extends Controller
             $query->where('billing_month', $selectedMonth);
         }
 
-        if (empty($dateFrom) && empty($dateTo) && !empty($selectedMonth) && $selectedMonth !== 'all') {
-            $query->where('billing_month', $selectedMonth);
-        }
-
         // 3. Package Plan Filter
         $selectedPackageId = $request->input('package_id', 'all');
         if (!empty($selectedPackageId) && $selectedPackageId !== 'all') {
             $query->where('package_id', (int) $selectedPackageId);
         }
 
-        // 4. Status Filter
+        // 4. Search Filter (applied before KPI aggregation so KPI cards reflect searched scope)
+        $search = trim($request->input('search', ''));
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('invoice_no', 'like', "%{$search}%")
+                  ->orWhere('package_name', 'like', "%{$search}%")
+                  ->orWhereHas('customer', function ($cq) use ($search) {
+                      $cq->where('name', 'like', "%{$search}%")
+                         ->orWhere('username', 'like', "%{$search}%")
+                         ->orWhere('customer_id', 'like', "%{$search}%")
+                         ->orWhere('phone', 'like', "%{$search}%")
+                         ->orWhere('father_name', 'like', "%{$search}%")
+                         ->orWhere('address', 'like', "%{$search}%");
+                  })
+                  ->orWhereHas('reseller', function ($rq) use ($search) {
+                      $rq->where('name', 'like', "%{$search}%")
+                         ->orWhere('code', 'like', "%{$search}%");
+                  });
+            });
+        }
+
         $statusFilter = $request->input('status', 'all');
+
+        // 5. Compute 6 KPI Stats BEFORE status filter and pagination (avoid LIMIT cap and zeroed Paid/Due stats)
+        $kpiQuery = (clone $query)->setEagerLoads([]);
+        if ($statusFilter !== 'cancelled') {
+            $kpiQuery->where('status', '!=', 'cancelled');
+        }
+        $kpiRow = $kpiQuery->selectRaw("
+            COUNT(*) as total_count,
+            COALESCE(SUM(total_payable), 0) as total_billed,
+            COALESCE(SUM(paid_amount), 0) as total_paid,
+            COALESCE(SUM(CASE WHEN status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0 THEN due_amount ELSE 0 END), 0) as total_due,
+            COALESCE(SUM(CASE WHEN status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0 THEN 1 ELSE 0 END), 0) as unpaid_count
+        ")->first();
+
+        $totalInvoicesCount = (int) ($kpiRow->total_count ?? 0);
+        $totalBilledAmount = (float) ($kpiRow->total_billed ?? 0);
+        $totalPaidAmount = (float) ($kpiRow->total_paid ?? 0);
+        $totalDueAmount = (float) ($kpiRow->total_due ?? 0);
+        $unpaidOverdueCount = (int) ($kpiRow->unpaid_count ?? 0);
+        $collectionRate = $totalBilledAmount > 0 ? round(($totalPaidAmount / $totalBilledAmount) * 100, 1) : 0.0;
+
+        // 6. Status Filter for Table Listing
         if ($statusFilter === 'due') {
             $query->where(function ($q) {
-                $q->whereIn('status', ['unpaid', 'partially_paid', 'overdue'])
+                $q->whereIn('status', ['unpaid', 'partially_paid', 'overdue', 'partial', 'due'])
                   ->orWhere('due_amount', '>', 0);
             })->where('status', '!=', 'cancelled');
         } elseif ($statusFilter === 'paid') {
@@ -200,43 +238,12 @@ class TenantCustomerInvoiceController extends Controller
             $query->where('status', 'cancelled');
         }
 
-        // 5. Search Filter
-        $search = trim($request->input('search', ''));
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('invoice_no', 'like', "%{$search}%")
-                  ->orWhere('package_name', 'like', "%{$search}%")
-                  ->orWhereHas('customer', function ($cq) use ($search) {
-                      $cq->where('name', 'like', "%{$search}%")
-                         ->orWhere('username', 'like', "%{$search}%")
-                         ->orWhere('customer_id', 'like', "%{$search}%")
-                         ->orWhere('phone', 'like', "%{$search}%")
-                         ->orWhere('father_name', 'like', "%{$search}%")
-                         ->orWhere('address', 'like', "%{$search}%");
-                  })
-                  ->orWhereHas('reseller', function ($rq) use ($search) {
-                      $rq->where('name', 'like', "%{$search}%")
-                         ->orWhere('code', 'like', "%{$search}%");
-                  });
-            });
-        }
-
         $perPage = (int) $request->input('per_page', 20);
         if (!in_array($perPage, [10, 15, 20, 30, 50, 100, 250, 500])) {
             $perPage = 20;
         }
 
         $invoices = $query->orderByDesc('id')->paginate($perPage)->withQueryString();
-
-        // 6. Compute 6 KPI Stats (Scoped to Current Query Scope)
-        $kpiBaseQuery = clone $query;
-        $allKpiInvoices = $kpiBaseQuery->get();
-        $totalInvoicesCount = $allKpiInvoices->count();
-        $totalBilledAmount = (float) $allKpiInvoices->sum('total_payable');
-        $totalPaidAmount = (float) $allKpiInvoices->sum('paid_amount');
-        $totalDueAmount = (float) $allKpiInvoices->whereIn('status', ['unpaid', 'partially_paid', 'overdue'])->sum('due_amount');
-        $unpaidOverdueCount = $allKpiInvoices->whereIn('status', ['unpaid', 'partially_paid', 'overdue'])->count();
-        $collectionRate = $totalBilledAmount > 0 ? round(($totalPaidAmount / $totalBilledAmount) * 100, 1) : 0.0;
 
         // Distinct available billing months for filter dropdown
         $availableMonths = TenantCustomerInvoice::where('tenant_id', $tenant->id)

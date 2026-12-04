@@ -406,4 +406,93 @@ class CustomerBillingProductionTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_due_invoices_page_computes_accurate_kpis_beyond_page_limit_and_includes_paid_stats(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'KPI Accuracy ISP',
+            'company_name' => 'KPI Accuracy ISP',
+            'slug' => 'kpi-accuracy-isp',
+            'status' => 'active',
+        ]);
+        $user = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'KPI Admin',
+            'email' => 'kpi-admin@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_admin',
+            'status' => 'active',
+        ]);
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'KPI1001',
+            'name' => 'KPI Customer',
+            'username' => 'kpi-customer',
+            'password' => 'pppoe-password',
+            'phone' => '01900000001',
+            'monthly_bill' => 500,
+            'due_amount' => 500,
+            'status' => 'due',
+        ]);
+
+        for ($i = 1; $i <= 22; $i++) {
+            TenantCustomerInvoice::create([
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'invoice_no' => sprintf('INV-DUE-%03d', $i),
+                'billing_month' => '2026-12',
+                'amount' => 500,
+                'total_payable' => 500,
+                'paid_amount' => 0,
+                'due_amount' => 500,
+                'issue_date' => '2026-12-01',
+                'due_date' => '2026-12-10',
+                'status' => 'unpaid',
+            ]);
+        }
+
+        for ($i = 1; $i <= 3; $i++) {
+            TenantCustomerInvoice::create([
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'invoice_no' => sprintf('INV-PAID-%03d', $i),
+                'billing_month' => '2026-12',
+                'amount' => 1000,
+                'total_payable' => 1000,
+                'paid_amount' => 1000,
+                'due_amount' => 0,
+                'issue_date' => '2026-12-01',
+                'due_date' => '2026-12-10',
+                'status' => 'paid',
+            ]);
+        }
+
+        TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'invoice_no' => 'INV-CANCEL-001',
+            'billing_month' => '2026-12',
+            'amount' => 9999,
+            'total_payable' => 9999,
+            'paid_amount' => 0,
+            'due_amount' => 9999,
+            'issue_date' => '2026-12-01',
+            'due_date' => '2026-12-10',
+            'status' => 'cancelled',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tenant.finance.invoices', ['status' => 'due']));
+
+        $response->assertOk()
+            ->assertViewHas('totalInvoicesCount', 25)
+            ->assertViewHas('totalBilledAmount', 14000.0)
+            ->assertViewHas('totalPaidAmount', 3000.0)
+            ->assertViewHas('totalDueAmount', 11000.0)
+            ->assertViewHas('unpaidOverdueCount', 22)
+            ->assertViewHas('collectionRate', 21.4);
+
+        $invoices = $response->viewData('invoices');
+        $this->assertSame(20, $invoices->count());
+        $this->assertSame(22, $invoices->total());
+    }
 }
