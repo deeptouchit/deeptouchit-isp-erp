@@ -665,7 +665,12 @@ class TenantRbacController extends Controller
             return response()->json(['success' => true, 'message' => $msg, 'permissions' => $newPermissions]);
         }
 
-        return redirect()->route('tenant.settings.rbac.assignments', ['role_id' => $role->id])->with('success', $msg);
+        $redirectParams = ['role_id' => $role->id];
+        if ($request->filled('active_menu')) {
+            $redirectParams['menu'] = (string) $request->input('active_menu');
+        }
+
+        return redirect()->route('tenant.settings.rbac.assignments', $redirectParams)->with('success', $msg);
     }
 
     /**

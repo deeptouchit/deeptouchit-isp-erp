@@ -40,7 +40,8 @@
          @js($navSections),
          @js($selectedRole ? __($selectedRole->display_name) : ''),
          @js($rolesPermissionMap ?? []),
-         @js($readonlyKeys)
+         @js($readonlyKeys),
+         @js($selectedRole ? (string) $selectedRole->id : '')
      )"
      @beforeunload.window="if (dirtyCount > 0 && !isSubmitting) { $event.preventDefault(); $event.returnValue = ''; }">
 
@@ -66,9 +67,11 @@
             @if($canEdit)
                 <button type="button"
                         @click="confirmSave()"
+                        :disabled="isSubmitting"
+                        :class="isSubmitting ? 'opacity-70 cursor-wait' : ''"
                         class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                    <i class="fas fa-check text-[11px] sm:text-xs"></i>
-                    <span class="truncate">{{ __('Save Changes') }}</span>
+                    <i class="fas text-[11px] sm:text-xs" :class="isSubmitting ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                    <span class="truncate" x-text="isSubmitting ? @js(__('Saving...')) : @js(__('Save Changes'))">{{ __('Save Changes') }}</span>
                 </button>
             @else
                 <a href="{{ route('tenant.users.index') }}"
@@ -294,10 +297,11 @@
         <form id="roleAssignmentForm"
               method="POST"
               action="{{ route('tenant.settings.rbac.assignments.update', $selectedRole->id) }}"
-              @submit="isSubmitting = true"
+              @submit.prevent="confirmSave()"
               class="space-y-3">
             @csrf
             @method('PUT')
+            <input type="hidden" name="active_menu" :value="activeMenuId">
             <template x-for="perm in Array.from(new Set(selected))" :key="perm">
                 <input type="hidden" name="permissions[]" :value="perm">
             </template>
@@ -567,9 +571,11 @@
                         </a>
                         <button type="button"
                                 @click="confirmSave()"
+                                :disabled="isSubmitting"
+                                :class="isSubmitting ? 'opacity-70 cursor-wait' : ''"
                                 class="h-[34px] px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                            <i class="fas fa-floppy-disk text-xs"></i>
-                            <span class="truncate">{{ __('Save Permissions for :name', ['name' => __($selectedRole->display_name)]) }}</span>
+                            <i class="fas text-xs" :class="isSubmitting ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+                            <span class="truncate" x-text="isSubmitting ? @js(__('Saving...')) : @js(__('Save Permissions for :name', ['name' => __($selectedRole->display_name)]))">{{ __('Save Permissions for :name', ['name' => __($selectedRole->display_name)]) }}</span>
                         </button>
                     </div>
                 @endif
@@ -581,7 +587,7 @@
 
 @push('scripts')
 <script>
-    function splitRoleMatrixManager(initialSelected, isLocked, navSections, roleLabel, rolesPermissionMap, readonlyKeys) {
+    function splitRoleMatrixManager(initialSelected, isLocked, navSections, roleLabel, rolesPermissionMap, readonlyKeys, selectedRoleId) {
         const allCatalogKeys = @json($permLookup->keys()->values()->all());
         const validCatalogSet = new Set(allCatalogKeys);
         const permSearchMap = @json($permLookup->map(fn ($p) => mb_strtolower($p->name . ' ' . ($p->description ?? '') . ' ' . __($p->description ?? '')))->all());
@@ -605,12 +611,22 @@
                 menuMap[id] = {
                     label: item.label,
                     permissions: perms,
-                    metaText: metaText
+                    metaText: metaText,
+                    sectionKey: `sec_${sIdx}`
                 };
                 menuOrder.push(id);
                 sectionMenus[String(sIdx)].push(id);
             });
         });
+
+        const urlMenu = new URLSearchParams(window.location.search).get('menu');
+        const initialMenuId = (urlMenu && Object.prototype.hasOwnProperty.call(menuMap, urlMenu))
+            ? urlMenu
+            : (firstMenuId || '0_0');
+
+        if (urlMenu && menuMap[initialMenuId]?.sectionKey) {
+            initialCollapsed[menuMap[initialMenuId].sectionKey] = false;
+        }
 
         return {
             selected: [...initialList],
@@ -619,8 +635,17 @@
             isSubmitting: false,
             filterText: '',
             viewFilter: 'all',
-            activeMenuId: firstMenuId || '0_0',
+            activeMenuId: initialMenuId,
             collapsedSections: initialCollapsed,
+
+            init() {
+                this.$watch('activeMenuId', (val) => {
+                    if (!val) return;
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('menu', val);
+                    window.history.replaceState({}, '', url.toString());
+                });
+            },
 
             get addedCount() {
                 const selSet = new Set(this.selected);
@@ -794,7 +819,7 @@
             },
 
             confirmSave() {
-                if (this.isLocked) return;
+                if (this.isLocked || this.isSubmitting) return;
                 const form = document.getElementById('roleAssignmentForm');
                 if (!form) return;
 
@@ -820,13 +845,107 @@
                         buttonsStyling: false
                     }).then((result) => {
                         if (result.isConfirmed) {
-                            this.isSubmitting = true;
-                            form.submit();
+                            this.submitSave(form);
                         }
                     });
                 } else {
-                    this.isSubmitting = true;
-                    form.submit();
+                    this.submitSave(form);
+                }
+            },
+
+            async submitSave(form) {
+                if (this.isLocked || this.isSubmitting) return;
+                this.isSubmitting = true;
+
+                const uniqueSelected = Array.from(new Set(this.selected.filter((k) => validCatalogSet.has(k))));
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    || form.querySelector('input[name="_token"]')?.value
+                    || '';
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'X-HTTP-Method-Override': 'PUT',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({
+                            _method: 'PUT',
+                            permissions: uniqueSelected,
+                            active_menu: this.activeMenuId
+                        })
+                    });
+
+                    let data = null;
+                    const contentType = response.headers.get('content-type') || '';
+                    if (contentType.includes('application/json')) {
+                        data = await response.json();
+                    }
+
+                    if (!response.ok || !data || data.success === false) {
+                        const errMsg = data?.message
+                            || (data?.errors ? Object.values(data.errors).flat().join(' ') : '')
+                            || @js(__('Failed to save permissions. Please try again.'));
+                        this.isSubmitting = false;
+
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'error',
+                                title: @js(__('Save Failed')),
+                                text: errMsg,
+                                customClass: {
+                                    confirmButton: 'bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs px-4 py-2 rounded-lg cursor-pointer'
+                                },
+                                buttonsStyling: false
+                            });
+                        } else {
+                            alert(errMsg);
+                        }
+                        return;
+                    }
+
+                    const savedPerms = Array.isArray(data.permissions)
+                        ? Array.from(new Set(data.permissions.filter((k) => validCatalogSet.has(k))))
+                        : uniqueSelected;
+
+                    this.selected = [...savedPerms];
+                    this.original = new Set(savedPerms);
+                    if (selectedRoleId && rolesPermissionMap) {
+                        rolesPermissionMap[String(selectedRoleId)] = [...savedPerms];
+                    }
+                    this.isSubmitting = false;
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: data.message || @js(__('Permissions updated successfully.')),
+                            showConfirmButton: false,
+                            timer: 2600,
+                            timerProgressBar: true
+                        });
+                    }
+                } catch (err) {
+                    this.isSubmitting = false;
+                    const errMsg = @js(__('Network or session error while saving. Your selections are preserved — please retry.'));
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: @js(__('Error')),
+                            text: errMsg,
+                            customClass: {
+                                confirmButton: 'bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs px-4 py-2 rounded-lg cursor-pointer'
+                            },
+                            buttonsStyling: false
+                        });
+                    } else {
+                        alert(errMsg);
+                    }
                 }
             }
         };

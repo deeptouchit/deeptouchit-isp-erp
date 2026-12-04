@@ -304,6 +304,21 @@ class RbacSecurityAndAccessControlTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['customers.view', 'staff.view'], $managerRole->fresh()->permissions);
 
+        // AJAX JSON update returns saved permissions without redirect
+        $this->actingAs($admin)
+            ->postJson(route('tenant.settings.rbac.assignments.update', $managerRole->id), [
+                '_method' => 'PUT',
+                'permissions' => ['customers.view', 'staff.view', 'billing.invoices'],
+                'active_menu' => '9_2',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'permissions' => ['customers.view', 'staff.view', 'billing.invoices'],
+            ]);
+
+        $this->assertEqualsCanonicalizing(['customers.view', 'staff.view', 'billing.invoices'], $managerRole->fresh()->permissions);
+
         // isp_admin cannot have permissions restricted
         $this->actingAs($admin)
             ->putJson(route('tenant.settings.rbac.assignments.update', $adminRole->id), [
