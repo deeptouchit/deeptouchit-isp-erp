@@ -21,7 +21,7 @@
 
 - [x] **SEC-02** Customer account তৈরি, backfill, staff/reset ও reseller reset-এর provisioning পথ এবং বিদ্যমান login workflow source audit করা। নিচে ফলাফল নথিভুক্ত; production data বা delivery পরীক্ষা করা হয়নি।
 - [x] **SEC-03** নতুন account ও staff/reseller reset-এ email activation বাস্তবায়ন এবং স্থানীয় security test সম্পন্ন। বাস্তব SMTP delivery ও production access-log যাচাই rollout task-এ বাকি।
-- [ ] **SEC-04** বিদ্যমান account-এর জন্য নিরাপদ migration/remediation ও rollout plan তৈরি; data অক্ষত রেখে প্রয়োজনীয় implementation ও test করা।
+- [x] **SEC-04** Tenant-scoped dry-run ও confirmed mobile-suffix match remediation command, audit, automated test এবং সীমাবদ্ধতা-সহ rollout plan প্রস্তুত। Production data-তে প্রয়োগ আলাদা নিয়ন্ত্রিত rollout; এখনো চালানো হয়নি।
 - [ ] **SEC-05** Password পরিবর্তন/reset ও account disable-এর পর পুরোনো session ও remember token কার্যকরভাবে বাতিল করা।
 - [ ] **SEC-06** Verified phone/email ভিত্তিক expiry ও attempt limit-সহ password recovery যোগ করা।
 - [ ] **SEC-07** Login, password পরিবর্তন ও reset-এর audit event এবং sensitive data redaction যাচাই করা।
@@ -69,7 +69,7 @@
 - [ ] **REL-02** সীমিত tenant pilot, monitoring ও পর্যবেক্ষিত সমস্যা সংশোধন করা।
 - [ ] **REL-03** অনুমোদিত rollout শেষে deployed commit, migration, build/cache ও login/billing smoke check যাচাই করা।
 
-**বর্তমান অবস্থান:** SEC-01, TEST-01, SEC-02 ও SEC-03 সম্পন্ন। পরবর্তী task **SEC-04**: বিদ্যমান অনুমানযোগ্য credential account-এর নিরাপদ remediation। SEC-05-এর reset session অংশ বাস্তবায়িত; account disable ও অন্য session driver-সহ পূর্ণ যাচাই বাকি।
+**বর্তমান অবস্থান:** SEC-01 থেকে SEC-04-এর implementation ও স্থানীয় যাচাই সম্পন্ন। পরবর্তী task **SEC-05**: account disable ও বিভিন্ন session driver-সহ session/remember-token revocation সম্পূর্ণ যাচাই ও প্রয়োজনীয় সংশোধন। SEC-04-এর production remediation এখনও চালানো হয়নি।
 
 ### SEC-02 audit ফলাফল
 
@@ -95,6 +95,16 @@
 - **বাস্তবায়িত:** নতুন ISP/reseller customer account pending ও random credential দিয়ে তৈরি; permission-protected staff action থেকে মেয়াদযুক্ত email setup link পাঠানো হয়। Link একবার ব্যবহারযোগ্য; resend বা email পরিবর্তনে পুরোনো link অকার্যকর। Invalid email, disabled account এবং mail failure-এ error; delivery failure-এ account পরিবর্তন rollback। নতুন installation-এর ঐতিহাসিক backfill-ও random pending account তৈরি করে; ইতিমধ্যে চলা migration বা account পরিবর্তন হয়নি।
 - **স্থানীয় পরীক্ষা:** invitation ও foundation suite-এ ১১টি test, ৫০টি assertion সফল। Expiry, resend, changed email, replay, ভুল tenant, missing email, mail failure ও পুরোনো session প্রত্যাখ্যান পরীক্ষা হয়েছে। বাস্তব SMTP delivery পরীক্ষিত নয়।
 - **অবশিষ্ট নিরাপত্তা:** পুরোনো অনুমানযোগ্য password account remediation SEC-04-এ বাকি। Email link HTTP access log-এ প্রকাশ না হওয়ার production configuration যাচাই প্রয়োজন। Account disable ও অন্যান্য session driver-এর পরীক্ষা SEC-05-এ বাকি।
+
+### SEC-04 remediation ও rollout
+
+- `php artisan customers:remediate-portal-credentials TENANT_ID` শুধু ওই tenant-এর active account যাচাই করে; এটি dry-run এবং কোনো data পরিবর্তন করে না। আউটপুটে শুধু মোট সংখ্যা থাকে, password, phone বা email থাকে না।
+- যাচাই বর্তমান phone-এর শেষ ছয় অঙ্ক বিদ্যমান password hash-এর সঙ্গে মেলে কি না নির্ণয় করে। **এটি সব দুর্বল password শনাক্ত করতে পারে না:** পুরোনো/পরিবর্তিত phone, staff-এর custom password, missing phone এবং অন্য দুর্বল password আলাদাভাবে পর্যালোচনা করতে হবে। Disabled ও pending account scan-এর বাইরে; সেগুলো পুনরায় চালুর আগে পর্যালোচনা করতে হবে।
+- Staging-এ verified backup, restore rehearsal, tenant identity, email transport, অনুমতিপ্রাপ্ত staff access এবং dry-run সংখ্যার পর্যালোচনার পরে নির্দিষ্ট tenant-এর জন্য `php artisan customers:remediate-portal-credentials TENANT_ID --apply` interactive confirmation সহ চালাতে হবে। Confirmation না দিলে কোনো পরিবর্তন হবে না।
+- Apply-এ প্রতিটি account ও customer lock করে পুনরায় যাচাই হয়; নিশ্চিত match-এ random password, pending status, remember token ও verified state পরিবর্তন এবং tenant audit event একই transaction-এ সংরক্ষিত হয়। Customer, billing ও network data পরিবর্তন করা হয় না। পুনরায় চালালে একই pending account পরিবর্তন হয় না। কোনো email স্বয়ংক্রিয়ভাবে পাঠানো হয় না।
+- Pending account-এর জন্য ISP staff/customer detail page থেকে email setup link পাঠাবেন। Email অনুপস্থিত, ভুল বা delivery ব্যর্থ হলে customer contact সংশোধন করে পুনরায় পাঠাতে হবে; অকার্যকর transport-এ সফল বলা হবে না।
+- Rollback-এ পুরোনো অনুমানযোগ্য password পুনঃস্থাপন করা যাবে না। প্রয়োজনে backup ও audit ব্যবহার করে প্রভাবিত account শনাক্ত এবং নিরাপদ invitation পুনরায় পাঠাতে হবে; গণ database restore-এর আগে পৃথক প্রভাব বিশ্লেষণ ও অনুমতি প্রয়োজন।
+- স্থানীয় test: remediation, invitation ও foundation suite-এ ১৪টি test, ৭৭টি assertion সফল। Live tenant শনাক্তকরণ, বাস্তব SMTP, backup এবং production apply চালানো হয়নি। GitHub push বা deployment command এই remediation স্বয়ংক্রিয়ভাবে চালায় না।
 
 ## মেনু ও ফাংশন
 
