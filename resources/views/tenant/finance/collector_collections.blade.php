@@ -30,7 +30,7 @@
 @section('content')
 @php
     $authUser = Auth::user();
-    $canExportCollections = $authUser?->hasPermission('billing.export') || $authUser?->hasPermission('billing.collector_reports');
+    $canExportCollections = $authUser && ($authUser->hasPermission('billing.export') || $authUser->hasPermission('billing.collector_reports_access') || $authUser->hasPermission('billing.collector_reports'));
 @endphp
 <div class="space-y-3" x-data="collectorCollectionsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null" @keydown.escape.window="activeMenu = null">
 

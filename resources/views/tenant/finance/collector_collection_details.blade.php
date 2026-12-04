@@ -28,6 +28,11 @@
 @endpush
 
 @section('content')
+@php
+    $authUser = Auth::user();
+    $canExportDetails = $authUser && ($authUser->hasPermission('billing.export') || $authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
+    $canViewReceipt = $authUser && ($authUser->hasPermission('billing.invoices_access') || $authUser->hasPermission('billing.invoices') || $authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
+@endphp
 <div class="space-y-3" x-data="collectorDetailsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
     {{-- 1. TOP HEADER BAR (Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) --}}
@@ -69,6 +74,7 @@
                 <span class="hidden sm:inline">{{ __('Print') }}</span>
             </button>
 
+            @if($canExportDetails)
             {{-- Export CSV --}}
             <a href="{{ route('tenant.finance.payments.export', array_merge(request()->query(), ['collected_by' => $collectorId, 'reseller_id' => $resellerId])) }}" 
                class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3.5 rounded-lg shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
@@ -76,6 +82,7 @@
                 <i class="fas fa-file-csv text-xs"></i>
                 <span class="hidden sm:inline">{{ __('Export') }}</span> {{ __('CSV') }}
             </a>
+            @endif
         </div>
     </div>
 
@@ -285,10 +292,17 @@
 
                             {{-- 2. Invoice # --}}
                             <td class="text-center font-mono text-cyan-800 font-bold whitespace-nowrap">
+                                @if($canViewReceipt)
                                 <a href="{{ route('tenant.finance.payments.show', $p->id) }}" target="_blank" class="hover:underline hover:text-cyan-600 inline-flex items-center gap-1" title="{{ __('View / Print Receipt') }}">
                                     <i class="fas fa-file-invoice text-[10px] text-cyan-600"></i>
                                     <span>{{ $cleanInvoiceNo }}</span>
                                 </a>
+                                @else
+                                <span class="inline-flex items-center gap-1">
+                                    <i class="fas fa-file-invoice text-[10px] text-cyan-600"></i>
+                                    <span>{{ $cleanInvoiceNo }}</span>
+                                </span>
+                                @endif
                             </td>
 
                             {{-- 3. Cust ID --}}
@@ -377,12 +391,16 @@
 
                             {{-- 14. Action --}}
                             <td class="text-center whitespace-nowrap">
+                                @if($canViewReceipt)
                                 <a href="{{ route('tenant.finance.payments.show', $p->id) }}" 
                                    target="_blank"
                                    class="w-6 h-6 rounded-md hover:bg-slate-100 text-slate-500 hover:text-cyan-700 transition inline-flex items-center justify-center cursor-pointer"
                                    title="{{ __('View / Print Receipt') }}">
                                     <i class="fas fa-print text-[11px]"></i>
                                 </a>
+                                @else
+                                <span class="text-slate-300 text-xs">—</span>
+                                @endif
                             </td>
                         </tr>
                     @empty

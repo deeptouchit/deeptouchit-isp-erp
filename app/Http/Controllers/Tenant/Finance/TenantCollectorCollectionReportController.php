@@ -144,51 +144,11 @@ class TenantCollectorCollectionReportController extends Controller
         $activeCollectorsCount = (int) (clone $baseQuery)->distinct('collected_by')->count('collected_by');
 
         // 4. Build Collector-Wise Aggregation Matrix
-        // Group by: collected_by, reseller_id, and period chunk
-        $query = DB::table('tenant_customer_payments as p')
-            ->leftJoin('users as u', 'p.collected_by', '=', 'u.id')
-            ->leftJoin('tenant_resellers as r', 'p.reseller_id', '=', 'r.id')
-            ->where('p.tenant_id', $tenant->id)
-            ->where('p.status', '!=', 'void');
-        $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
-
-        // Select and Grouping
-        $query->select(
-            DB::raw('COALESCE(p.collected_by, 0) as collector_id'),
-            DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m') as collection_month"),
-            DB::raw('CASE WHEN p.collected_by IS NULL THEN "SYS-00" ELSE COALESCE(u.staff_id, CONCAT("COL-", LPAD(p.collected_by, 4, "0"))) END as collector_code'),
-            DB::raw('COALESCE(u.name, "Direct / System") as collector_name'),
-            DB::raw('u.phone as collector_phone'),
-            DB::raw('u.role as collector_role'),
-            DB::raw('p.reseller_id'),
-            DB::raw('COALESCE(r.name, "Direct HQ") as partner_name'),
-            DB::raw('r.code as partner_code'),
-            DB::raw('COUNT(p.id) as total_count'),
-            DB::raw('SUM(p.amount) as total_amount'),
-            DB::raw('SUM(CASE WHEN p.payment_method = "cash" THEN p.amount ELSE 0 END) as cash_amount'),
-            DB::raw('SUM(CASE WHEN p.payment_method != "cash" THEN p.amount ELSE 0 END) as digital_amount'),
-            DB::raw('MIN(p.paid_at) as first_payment_at'),
-            DB::raw('MAX(p.paid_at) as last_payment_at')
-        )
-        ->groupBy('p.collected_by', DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m')"), 'u.staff_id', 'u.name', 'u.phone', 'u.role', 'p.reseller_id', 'r.name', 'r.code')
-        ->orderByDesc('collection_month')
-        ->orderByDesc('total_amount');
-
+        $query = $this->buildSummaryBaseQuery($tenant->id, $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
         $rows = $query->paginate($perPage)->withQueryString();
 
         // 5. Pre-calculate Assigned Coverage Zones / Areas per Collector
-        $assignedAreasMap = DB::table(DB::raw('(
-            SELECT staff_id as user_id, id as zone_id 
-            FROM tenant_coverage_zones 
-            WHERE tenant_id = ' . (int)$tenant->id . ' AND staff_id IS NOT NULL
-            UNION
-            SELECT assigned_collector_id as user_id, zone_id 
-            FROM tenant_customers 
-            WHERE tenant_id = ' . (int)$tenant->id . ' AND assigned_collector_id IS NOT NULL AND zone_id IS NOT NULL
-        ) as u_zones'))
-        ->groupBy('user_id')
-        ->pluck(DB::raw('COUNT(DISTINCT zone_id)'), 'user_id')
-        ->toArray();
+        $assignedAreasMap = $this->buildAssignedAreasMap((int) $tenant->id);
 
         $rows->getCollection()->transform(function ($row) use ($assignedAreasMap) {
             $row->assigned_areas_count = $row->collector_id ? ($assignedAreasMap[$row->collector_id] ?? 0) : 0;
@@ -281,7 +241,9 @@ class TenantCollectorCollectionReportController extends Controller
         $collectorPhone = '';
         $collectorRole = __('System');
         if ($collectorId !== '0' && $collectorId !== 'direct' && !empty($collectorId)) {
-            $collector = User::where('tenant_id', $tenant->id)->find($collectorId);
+            $collector = User::where('tenant_id', $tenant->id)
+                ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
+                ->find($collectorId);
             if ($collector) {
                 $collectorName = $collector->name;
                 $collectorPhone = $collector->phone ?? '';
@@ -388,88 +350,62 @@ class TenantCollectorCollectionReportController extends Controller
     }
 
     /**
-     * Get Itemized Payment Receipts List for a Specific Collector & Partner Row
-     * Used for API / Quick Fetch
+     * Build shared collector-wise summary aggregation query.
      */
-    public function getDetails(Request $request): JsonResponse
+    protected function buildSummaryBaseQuery(
+        int $tenantId,
+        string $partnerFilter,
+        string $collectorFilter,
+        string $search,
+        ?Carbon $startDate,
+        ?Carbon $endDate
+    ) {
+        $query = DB::table('tenant_customer_payments as p')
+            ->leftJoin('users as u', 'p.collected_by', '=', 'u.id')
+            ->leftJoin('tenant_resellers as r', 'p.reseller_id', '=', 'r.id')
+            ->where('p.tenant_id', $tenantId)
+            ->where('p.status', '!=', 'void');
+        $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
+
+        return $query->select(
+            DB::raw('COALESCE(p.collected_by, 0) as collector_id'),
+            DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m') as collection_month"),
+            DB::raw('CASE WHEN p.collected_by IS NULL THEN "SYS-00" ELSE COALESCE(u.staff_id, CONCAT("COL-", LPAD(p.collected_by, 4, "0"))) END as collector_code'),
+            DB::raw('COALESCE(u.name, "Direct / System") as collector_name'),
+            DB::raw('u.phone as collector_phone'),
+            DB::raw('u.role as collector_role'),
+            DB::raw('p.reseller_id'),
+            DB::raw('COALESCE(r.name, "Direct HQ") as partner_name'),
+            DB::raw('r.code as partner_code'),
+            DB::raw('COUNT(p.id) as total_count'),
+            DB::raw('SUM(p.amount) as total_amount'),
+            DB::raw('SUM(CASE WHEN p.payment_method = "cash" THEN p.amount ELSE 0 END) as cash_amount'),
+            DB::raw('SUM(CASE WHEN p.payment_method != "cash" THEN p.amount ELSE 0 END) as digital_amount'),
+            DB::raw('MIN(p.paid_at) as first_payment_at'),
+            DB::raw('MAX(p.paid_at) as last_payment_at')
+        )
+        ->groupBy('p.collected_by', DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m')"), 'u.staff_id', 'u.name', 'u.phone', 'u.role', 'p.reseller_id', 'r.name', 'r.code')
+        ->orderByDesc('collection_month')
+        ->orderByDesc('total_amount');
+    }
+
+    /**
+     * Build collector assigned coverage area count map.
+     */
+    protected function buildAssignedAreasMap(int $tenantId): array
     {
-        $tenant = $this->getTenant();
-        $authUser = Auth::user();
-        [$isResellerUser, $scopedResellerId, $isCollector] = $this->resolveReportScope($authUser);
-        $collectorId = $isCollector ? (string) $authUser->id : $request->get('collector_id');
-        $resellerId = $isResellerUser ? (string) $scopedResellerId : $request->get('reseller_id');
-        $period = $request->get('period', 'monthly');
-        $selectedMonth = $request->get('month', Carbon::now()->format('Y-m'));
-        $selectedYear = $request->get('year', Carbon::now()->format('Y'));
-        $dateFrom = $request->get('date_from', '');
-        $dateTo = $request->get('date_to', '');
-
-        [$startDate, $endDate, $periodLabel] = $this->resolveDateWindow($period, $selectedMonth, $selectedYear, $dateFrom, $dateTo);
-
-        $query = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->where('status', '!=', 'void')
-            ->with(['customer:id,customer_id,username,name,phone,package_id', 'customer.package:id,name,price']);
-
-        if ($collectorId === '0' || $collectorId === '' || is_null($collectorId)) {
-            $query->whereNull('collected_by');
-        } else {
-            $query->where('collected_by', (int) $collectorId);
-        }
-
-        if ($resellerId === '0' || $resellerId === '' || is_null($resellerId)) {
-            $query->whereNull('reseller_id');
-        } else {
-            $query->where('reseller_id', (int) $resellerId);
-        }
-
-        if ($startDate && $endDate) {
-            $query->whereBetween('paid_at', [$startDate, $endDate]);
-        }
-
-        $payments = $query->orderByDesc('paid_at')->limit(500)->get();
-
-        $collectorName = __('Direct / System');
-        if ($collectorId && $collectorId !== '0') {
-            $user = User::where('tenant_id', $tenant->id)->find($collectorId);
-            if ($user) {
-                $collectorName = $user->name . ($user->phone ? " ({$user->phone})" : '');
-            }
-        }
-
-        $partnerName = __('Direct HQ');
-        if ($resellerId && $resellerId !== '0') {
-            $partner = TenantReseller::where('tenant_id', $tenant->id)->find($resellerId);
-            if ($partner) {
-                $partnerName = $partner->name;
-            }
-        }
-
-        $items = $payments->map(function ($p) {
-            return [
-                'id' => $p->id,
-                'invoice_no' => $p->invoice_no ?: ('REC-' . str_pad($p->id, 5, '0', STR_PAD_LEFT)),
-                'customer_id' => $p->customer?->customer_id ?? __('N/A'),
-                'customer_name' => $p->customer?->name ?? __('Unknown'),
-                'customer_username' => $p->customer?->username ?? __('N/A'),
-                'customer_phone' => $p->customer?->phone ?? '—',
-                'package_name' => $p->customer?->package?->name ?? '—',
-                'amount' => (float) $p->amount,
-                'payment_method' => $p->payment_method_name,
-                'paid_at' => $p->paid_at ? $p->paid_at->translatedFormat('d M Y, h:i A') : '—',
-                'status' => __(ucfirst($p->status ?: 'completed')),
-                'receipt_url' => route('tenant.finance.payments.show', $p->id),
-            ];
-        });
-
-        return response()->json([
-            'success' => true,
-            'collector_name' => $collectorName,
-            'partner_name' => $partnerName,
-            'period_label' => $periodLabel,
-            'total_count' => $items->count(),
-            'total_amount' => (float) $payments->sum('amount'),
-            'payments' => $items,
-        ]);
+        return DB::table(DB::raw('(
+            SELECT staff_id as user_id, id as zone_id 
+            FROM tenant_coverage_zones 
+            WHERE tenant_id = ' . $tenantId . ' AND staff_id IS NOT NULL
+            UNION
+            SELECT assigned_collector_id as user_id, zone_id 
+            FROM tenant_customers 
+            WHERE tenant_id = ' . $tenantId . ' AND assigned_collector_id IS NOT NULL AND zone_id IS NOT NULL
+        ) as u_zones'))
+        ->groupBy('user_id')
+        ->pluck(DB::raw('COUNT(DISTINCT zone_id)'), 'user_id')
+        ->toArray();
     }
 
     /**
@@ -491,42 +427,8 @@ class TenantCollectorCollectionReportController extends Controller
 
         [$startDate, $endDate, $periodLabel] = $this->resolveDateWindow($period, $selectedMonth, $selectedYear, $dateFrom, $dateTo);
 
-        $query = DB::table('tenant_customer_payments as p')
-            ->leftJoin('users as u', 'p.collected_by', '=', 'u.id')
-            ->leftJoin('tenant_resellers as r', 'p.reseller_id', '=', 'r.id')
-            ->where('p.tenant_id', $tenant->id)
-            ->where('p.status', '!=', 'void');
-        $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
-
-        $rows = $query->select(
-            DB::raw('COALESCE(p.collected_by, 0) as collector_id'),
-            DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m') as collection_month"),
-            DB::raw('CASE WHEN p.collected_by IS NULL THEN "SYS-00" ELSE COALESCE(u.staff_id, CONCAT("COL-", LPAD(p.collected_by, 4, "0"))) END as collector_code'),
-            DB::raw('COALESCE(u.name, "Direct / System") as collector_name'),
-            DB::raw('u.phone as collector_phone'),
-            DB::raw('COALESCE(r.name, "Direct HQ") as partner_name'),
-            DB::raw('COUNT(p.id) as total_count'),
-            DB::raw('SUM(p.amount) as total_amount'),
-            DB::raw('SUM(CASE WHEN p.payment_method = "cash" THEN p.amount ELSE 0 END) as cash_amount'),
-            DB::raw('SUM(CASE WHEN p.payment_method != "cash" THEN p.amount ELSE 0 END) as digital_amount')
-        )
-        ->groupBy('p.collected_by', DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m')"), 'u.staff_id', 'u.name', 'u.phone', 'p.reseller_id', 'r.name')
-        ->orderByDesc('collection_month')
-        ->orderByDesc('total_amount')
-        ->get();
-
-        $exportAreasMap = DB::table(DB::raw('(
-            SELECT staff_id as user_id, id as zone_id 
-            FROM tenant_coverage_zones 
-            WHERE tenant_id = ' . (int)$tenant->id . ' AND staff_id IS NOT NULL
-            UNION
-            SELECT assigned_collector_id as user_id, zone_id 
-            FROM tenant_customers 
-            WHERE tenant_id = ' . (int)$tenant->id . ' AND assigned_collector_id IS NOT NULL AND zone_id IS NOT NULL
-        ) as u_zones'))
-        ->groupBy('user_id')
-        ->pluck(DB::raw('COUNT(DISTINCT zone_id)'), 'user_id')
-        ->toArray();
+        $rows = $this->buildSummaryBaseQuery($tenant->id, $partnerFilter, $collectorFilter, $search, $startDate, $endDate)->get();
+        $exportAreasMap = $this->buildAssignedAreasMap((int) $tenant->id);
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $filename = 'collector_collections_' . date('Y_m_d_His') . '.csv';
