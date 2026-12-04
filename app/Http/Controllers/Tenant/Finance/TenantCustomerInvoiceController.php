@@ -42,7 +42,9 @@ class TenantCustomerInvoiceController extends Controller
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $allResellers = ($isResellerUser || ($user && $user->isCollector()))
+            ? collect()
+            : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
 
         // Customer selection query for manual invoice modal (Select2 formatted)
@@ -51,9 +53,16 @@ class TenantCustomerInvoiceController extends Controller
             ->orderBy('name');
         if ($isResellerUser) {
             $custSelectQuery->where('reseller_id', $userResellerId);
-        } elseif ($user && $user->isCollector()) {
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $user->id)->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $user->id)->pluck('name');
+        }
+        if ($user && $user->isCollector()) {
+            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)
+                ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $userResellerId))
+                ->where('staff_id', $user->id)
+                ->pluck('id');
+            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)
+                ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $userResellerId))
+                ->where('staff_id', $user->id)
+                ->pluck('name');
             $custSelectQuery->where(function ($scope) use ($user, $zoneIds, $zoneNames) {
                 $scope->where('assigned_collector_id', $user->id);
                 if ($zoneIds->isNotEmpty()) $scope->orWhereIn('zone_id', $zoneIds);
@@ -86,13 +95,10 @@ class TenantCustomerInvoiceController extends Controller
                 'payments.collector'
             ]);
 
-        if (!$isResellerUser && $user && $user->isCollector()) {
-            $this->applyCollectorInvoiceScope($query, $user, (int) $tenant->id);
-        }
+        $this->applyActorInvoiceScope($query, $user, (int) $tenant->id);
 
         // 1. Reseller Scoping
         if ($isResellerUser) {
-            $query->where('reseller_id', $userResellerId);
             $selectedResellerId = (string) $userResellerId;
         } else {
             $selectedResellerId = $request->input('reseller_id', 'all');
@@ -507,11 +513,7 @@ class TenantCustomerInvoiceController extends Controller
         $query = TenantCustomerInvoice::where('tenant_id', $tenant->id)
             ->with(['customer', 'reseller', 'package', 'creator']);
 
-        if ($isResellerUser) {
-            $query->where('reseller_id', $userResellerId);
-        } elseif ($user && $user->isCollector()) {
-            $this->applyCollectorInvoiceScope($query, $user, (int) $tenant->id);
-        }
+        $this->applyActorInvoiceScope($query, $user, (int) $tenant->id);
 
         $inv = $query->findOrFail($id);
 
@@ -582,11 +584,7 @@ class TenantCustomerInvoiceController extends Controller
         ): array {
             Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $invoiceQuery = TenantCustomerInvoice::where('tenant_id', $tenant->id);
-            if ($isResellerUser) {
-                $invoiceQuery->where('reseller_id', $userResellerId);
-            } elseif ($user && $user->isCollector()) {
-                $this->applyCollectorInvoiceScope($invoiceQuery, $user, (int) $tenant->id);
-            }
+            $this->applyActorInvoiceScope($invoiceQuery, $user, (int) $tenant->id);
             $invoice = $invoiceQuery->whereKey($id)->lockForUpdate()->firstOrFail();
             $customer = TenantCustomer::where('tenant_id', $tenant->id)
                 ->whereKey($invoice->customer_id)->lockForUpdate()->firstOrFail();
@@ -778,11 +776,7 @@ class TenantCustomerInvoiceController extends Controller
         $userResellerId = $user?->reseller_id;
 
         $query = TenantCustomerInvoice::where('tenant_id', $tenant->id);
-        if ($isResellerUser) {
-            $query->where('reseller_id', $userResellerId);
-        } elseif ($user && $user->isCollector()) {
-            $this->applyCollectorInvoiceScope($query, $user, (int) $tenant->id);
-        }
+        $this->applyActorInvoiceScope($query, $user, (int) $tenant->id);
         $invoice = $query->findOrFail($id);
 
         $invoice->status = 'cancelled';
@@ -820,11 +814,7 @@ class TenantCustomerInvoiceController extends Controller
         $userResellerId = $user?->reseller_id;
 
         $query = TenantCustomerInvoice::where('tenant_id', $tenant->id);
-        if ($isResellerUser) {
-            $query->where('reseller_id', $userResellerId);
-        } elseif ($user && $user->isCollector()) {
-            $this->applyCollectorInvoiceScope($query, $user, (int) $tenant->id);
-        }
+        $this->applyActorInvoiceScope($query, $user, (int) $tenant->id);
         $invoice = $query->findOrFail($id);
 
         if ($invoice->paid_amount > 0) {
@@ -1252,12 +1242,37 @@ class TenantCustomerInvoiceController extends Controller
     }
 
     /**
+     * Scope invoice queries by both reseller ownership and collector assignment.
+     */
+    private function applyActorInvoiceScope($query, ?User $user, int $tenantId): void
+    {
+        if (!$user) {
+            return;
+        }
+
+        $isResellerUser = $user->isResellerUser() || !empty($user->reseller_id);
+        if ($isResellerUser && !empty($user->reseller_id)) {
+            $query->where('reseller_id', (int) $user->reseller_id);
+        }
+
+        if ($user->isCollector()) {
+            $this->applyCollectorInvoiceScope($query, $user, $tenantId);
+        }
+    }
+
+    /**
      * Scope invoice queries to a collector's assigned customers and coverage zones.
      */
     private function applyCollectorInvoiceScope($query, User $user, int $tenantId): void
     {
-        $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)->where('staff_id', $user->id)->pluck('id');
-        $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)->where('staff_id', $user->id)->pluck('name');
+        $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)
+            ->when(!empty($user->reseller_id), fn ($q) => $q->where('reseller_id', (int) $user->reseller_id))
+            ->where('staff_id', $user->id)
+            ->pluck('id');
+        $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)
+            ->when(!empty($user->reseller_id), fn ($q) => $q->where('reseller_id', (int) $user->reseller_id))
+            ->where('staff_id', $user->id)
+            ->pluck('name');
 
         $query->whereHas('customer', function ($scope) use ($user, $zoneIds, $zoneNames): void {
             $scope->where('assigned_collector_id', $user->id);
@@ -1282,11 +1297,7 @@ class TenantCustomerInvoiceController extends Controller
 
         $query = TenantCustomerInvoice::where('tenant_id', $tenant->id)
             ->with(['customer.package', 'package', 'creator']);
-        if ($isResellerUser) {
-            $query->where('reseller_id', $user->reseller_id);
-        } elseif ($user && $user->isCollector()) {
-            $this->applyCollectorInvoiceScope($query, $user, (int) $tenant->id);
-        }
+        $this->applyActorInvoiceScope($query, $user, (int) $tenant->id);
 
         $invoice = $query->findOrFail($id);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -1390,11 +1401,7 @@ class TenantCustomerInvoiceController extends Controller
             ->with(['customer.package', 'package'])
             ->latest('id');
 
-        if ($isResellerUser) {
-            $query->where('reseller_id', $user->reseller_id);
-        } elseif ($user && $user->isCollector()) {
-            $this->applyCollectorInvoiceScope($query, $user, $tenantId);
-        }
+        $this->applyActorInvoiceScope($query, $user, $tenantId);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {

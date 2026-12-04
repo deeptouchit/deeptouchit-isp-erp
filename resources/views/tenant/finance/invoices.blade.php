@@ -31,9 +31,9 @@
 @section('content')
 @php
     $authUser = Auth::user();
-    $canCreateInvoice = $authUser?->hasPermission('billing.invoices_create') ?? false;
-    $canCollectPayment = ($authUser?->hasPermission('billing.collect') || $authUser?->hasPermission('billing.collect_access')) ?? false;
-    $canDeleteInvoice = $authUser?->hasPermission('billing.invoices_delete') ?? false;
+    $canCreateInvoice = $authUser && ($authUser->hasPermission('billing.invoices_create') || $authUser->hasPermission('billing.invoices'));
+    $canCollectPayment = $authUser && ($authUser->hasPermission('billing.collect') || $authUser->hasPermission('billing.collect_access'));
+    $canDeleteInvoice = $authUser && ($authUser->hasPermission('billing.invoices_delete') || $authUser->hasPermission('billing.invoices'));
     $showCatchUpBtn = $canCreateInvoice && isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0;
 @endphp
 <div class="space-y-3"

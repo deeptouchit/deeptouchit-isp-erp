@@ -623,38 +623,6 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/cash-handover/{id}/reject', [TenantCashHandoverController::class, 'reject'])->whereNumber('id')->name('cash-handover.reject');
         });
 
-        // 3b. Collector Portal & Hub
-        Route::middleware('permission:billing.collect_access,billing.collect,billing.payments_view')->group(function () {
-            Route::controller(TenantCollectorDashboardController::class)->group(function () {
-                Route::get('/collector/dashboard', 'index')->name('collector.dashboard');
-                Route::get('/collector/due-customers', 'dueCustomers')->name('collector.due-customers');
-                Route::get('/collector/receipt/{payment}', 'showThermalReceipt')->whereNumber('payment')->name('collector.receipt');
-            });
-        });
-        Route::get('/collector/due-customers/print', [TenantCollectorDashboardController::class, 'printDueSheet'])->middleware('permission:billing.export,billing.collect_access,billing.collect')->name('collector.due-customers.print');
-        Route::middleware('permission:billing.collect,billing.collect_access')->group(function () {
-            Route::get('/collector/collect/{customer}', [TenantCollectorDashboardController::class, 'showCollectPage'])->whereNumber('customer')->name('collector.collect-page');
-            Route::post('/collector/collect', [TenantCollectorPaymentController::class, 'collectBill'])->name('collector.collect');
-            Route::post('/collector/collect-bill', [TenantCollectorPaymentController::class, 'collectBill'])->name('collector.collect-bill');
-        });
-        Route::middleware('permission:billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
-            Route::controller(TenantCollectorDashboardController::class)->group(function () {
-                Route::get('/collector/handover', 'handover')->name('collector.handover');
-                Route::get('/collector/handover/{id}', 'showHandover')->whereNumber('id')->name('collector.handover.show');
-            });
-        });
-        Route::post('/collector/handover', [TenantCollectorDashboardController::class, 'submitHandover'])->middleware('permission:billing.cash_handover_create,billing.cash_handover')->name('collector.handover.submit');
-        Route::middleware('permission:billing.handover_approve')->group(function () {
-            Route::controller(TenantCollectorDashboardController::class)->group(function () {
-                Route::post('/collector/handover/{id}/approve', 'approveHandover')->whereNumber('id')->name('collector.handover.approve');
-                Route::post('/collector/handover/{id}/update', 'updateHandover')->whereNumber('id')->name('collector.handover.update');
-            });
-        });
-        Route::middleware('permission:billing.handover_delete,billing.handover_approve')->group(function () {
-            Route::post('/collector/handover/{id}/delete', [TenantCollectorDashboardController::class, 'deleteHandover'])->whereNumber('id')->name('collector.handover.delete');
-            Route::delete('/collector/handover/{id}', [TenantCollectorDashboardController::class, 'deleteHandover'])->whereNumber('id')->name('collector.handover.destroy');
-        });
-
         // 4. Reseller Wholesale Billing
         Route::middleware('permission:billing.wholesale_access,billing.wholesale')->group(function () {
             Route::get('/wholesale-billing', [TenantWholesaleBillingController::class, 'index'])->name('wholesale-billing');
