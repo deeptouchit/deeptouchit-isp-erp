@@ -751,17 +751,19 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
     // Helpdesk & Support Tickets Routes (Prefix: admin/support)
     Route::prefix('support')->name('tickets.')->group(function () {
         // Support Tickets
-        Route::middleware('permission:support.tickets')->group(function () {
+        Route::middleware('permission:support.tickets_access,support.tickets')->group(function () {
             Route::controller(TenantTicketController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/topbar-messages', 'getTopbarMessages')->name('topbar-messages');
-                Route::get('/export', 'exportCsv')->name('export');
-                Route::get('/print', 'printReport')->name('print');
                 Route::get('/{ticket}', 'show')->whereNumber('ticket')->name('show');
             });
             Route::get('/{ticket}/attachments/{attachment}', [TenantTicketController::class, 'downloadAttachment'])
                 ->whereNumber(['ticket', 'attachment'])->name('attachments.download');
             Route::post('/{ticket}/reply', [TenantTicketController::class, 'reply'])->whereNumber('ticket')->name('reply');
+        });
+        Route::middleware('permission:support.tickets_export,support.tickets')->group(function () {
+            Route::get('/export', [TenantTicketController::class, 'exportCsv'])->name('export');
+            Route::get('/print', [TenantTicketController::class, 'printReport'])->name('print');
         });
         Route::middleware('permission:support.tickets_create')->group(function () {
             Route::get('/create', [TenantTicketController::class, 'create'])->name('create');
@@ -771,9 +773,12 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::controller(TenantTicketController::class)->group(function () {
                 Route::post('/{id}/close', 'closeTicket')->whereNumber('id')->name('close');
                 Route::post('/{id}/reopen', 'reopenTicket')->whereNumber('id')->name('reopen');
-                Route::delete('/{ticket}', 'destroy')->whereNumber('ticket')->name('destroy');
             });
         });
+        Route::delete('/{ticket}', [TenantTicketController::class, 'destroy'])
+            ->middleware('permission:support.tickets_delete,support.tickets_manage')
+            ->whereNumber('ticket')
+            ->name('destroy');
 
         // 2. Assigned Field Jobs & Dispatch Roster
         Route::middleware('permission:support.field_jobs')->group(function () {

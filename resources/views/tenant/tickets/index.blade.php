@@ -23,7 +23,13 @@
             </div>
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Support Tickets') }}</h1>
         </div>
+        @php
+            $tktUser = auth()->user();
+            $tktCanExport = $tktUser && ($tktUser->hasPermission('support.tickets_export') || $tktUser->hasPermission('support.tickets'));
+            $tktCanCreate = $tktUser && $tktUser->hasPermission('support.tickets_create');
+        @endphp
         <div class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
+            @if($tktCanExport)
             <a href="{{ route('tenant.tickets.print', $reportQuery) }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
@@ -32,10 +38,13 @@
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
+            @endif
+            @if($tktCanCreate)
             <button type="button" @click="openCreateModal = true" class="px-3.5 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-plus text-xs"></i>
                 <span>{{ __('Create Ticket') }}</span>
             </button>
+            @endif
         </div>
     </div>
 
@@ -123,10 +132,15 @@
     </div>
 
     @php $moreCount = (int) ($priority !== 'all'); @endphp
-    <form method="GET" action="{{ route('tenant.tickets.index') }}"
-          x-data="{ showMoreFilters: @js($moreCount > 0), searchQuery: @js($search) }"
-          class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5">
-        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+    <x-owner.filter-toolbar
+        :action="route('tenant.tickets.index')"
+        :reset-url="route('tenant.tickets.index')"
+        form-id="reseller-tickets-filter-form"
+        :show-more-button="true"
+        :show-more-open="$moreCount > 0"
+        :active-more-count="$moreCount"
+        :search-value="$search">
+        <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none"
                    :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'" aria-hidden="true"></i>
@@ -155,31 +169,15 @@
                     <option value="{{ $size }}" @selected($perPage === $size)>{{ __(':count / page', ['count' => $size]) }}</option>
                 @endforeach
             </select>
-            <button type="button" @click="showMoreFilters = !showMoreFilters" :aria-expanded="showMoreFilters" aria-controls="ticket-more-filters"
-                    class="h-[34px] px-2.5 py-0 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap">
-                <i class="fas fa-sliders-h text-[10px]" aria-hidden="true"></i>{{ __('More Filters') }}
-                @if($moreCount)
-                    <span class="px-1.5 rounded-full bg-cyan-600 text-white text-[9px]">{{ $moreCount }}</span>
-                @endif
-                <i class="fas text-[9px]" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'" aria-hidden="true"></i>
-            </button>
-            <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                <button type="submit" class="h-[34px] px-3 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
-                    <i class="fas fa-filter text-[10px]" aria-hidden="true"></i>{{ __('Filter') }}
-                </button>
-                <a href="{{ route('tenant.tickets.index') }}" class="h-[34px] px-2.5 py-0 rounded-lg border border-slate-200/80 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1">
-                    <i class="fas fa-rotate-left text-[10px]" aria-hidden="true"></i>{{ __('Reset') }}
-                </a>
-            </div>
-        </div>
-        <div id="ticket-more-filters" x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        </x-slot:primary>
+        <x-slot:secondary>
             <select name="priority" aria-label="{{ __('Priority') }}" class="h-[34px] w-full sm:w-40 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
                 @foreach(['all' => 'All Priorities', 'urgent' => 'Urgent', 'high' => 'High', 'medium' => 'Medium', 'low' => 'Low'] as $value => $label)
                     <option value="{{ $value }}" @selected($priority === $value)>{{ __($label) }}</option>
                 @endforeach
             </select>
-        </div>
-    </form>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (AGENTS.md Rule 2.D: Max 5-7 Minimal Columns) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
@@ -434,12 +432,14 @@
                 <span class="truncate">{{ __('Refresh') }}</span>
             </a>
 
+            @if(auth()->user()?->hasPermission('support.tickets_create'))
             {{-- Create Ticket Primary Button --}}
             <a href="{{ route('tenant.tickets.create') }}" 
                class="h-[32px] sm:h-[34px] bg-blue-600 hover:bg-blue-700 text-white font-medium text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-0 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[11px]"></i>
                 <span class="truncate">{{ __('Open New Ticket') }}</span>
             </a>
+            @endif
         </div>
     </div>
 
@@ -536,14 +536,21 @@
     <x-owner.filter-toolbar
         :action="route('tenant.tickets.index')"
         :reset-url="route('tenant.tickets.index')"
-        :search-placeholder="__('Search by ticket #, issue subject...')"
-        :per-page="$perPage"
-        :per-page-options="[15, 20, 30, 50, 100, 250]"
-        :more-open="$isMoreOpen"
+        form-id="tenant-tickets-filter-form"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
         :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')"
     >
         <x-slot:primary>
-            <select name="status" aria-label="{{ __('Status') }}" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition flex-shrink-0">
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search by ticket #, issue subject...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
+            <select name="status" aria-label="{{ __('Status') }}" onchange="this.form.submit()" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition flex-shrink-0">
                 <option value="all" {{ $status === 'all' ? 'selected' : '' }}>{{ __('All Statuses') }}</option>
                 <option value="open" {{ $status === 'open' ? 'selected' : '' }}>{{ __('Active / Open') }}</option>
                 <option value="in_progress" {{ $status === 'in_progress' ? 'selected' : '' }}>{{ __('In Progress') }}</option>
@@ -551,30 +558,31 @@
                 <option value="resolved" {{ $status === 'resolved' ? 'selected' : '' }}>{{ __('Resolved') }}</option>
                 <option value="closed" {{ $status === 'closed' ? 'selected' : '' }}>{{ __('Closed') }}</option>
             </select>
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+                @foreach([15, 20, 30, 50, 100, 250] as $size)
+                    <option value="{{ $size }}" {{ (int)$perPage === $size ? 'selected' : '' }}>{{ $size }} / {{ __('page') }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
 
-        <x-slot:more>
-            <div class="w-full sm:w-52">
-                <select name="department" aria-label="{{ __('Department') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Departments') }}</option>
-                    <option value="technical" {{ $department === 'technical' ? 'selected' : '' }}>{{ __('Technical & NOC') }}</option>
-                    <option value="billing" {{ $department === 'billing' ? 'selected' : '' }}>{{ __('Billing & Accounts') }}</option>
-                    <option value="sms_gateway" {{ $department === 'sms_gateway' ? 'selected' : '' }}>{{ __('SMS Gateway API') }}</option>
-                    <option value="payment_gateway" {{ $department === 'payment_gateway' ? 'selected' : '' }}>{{ __('Payment Gateway') }}</option>
-                    <option value="general" {{ $department === 'general' ? 'selected' : '' }}>{{ __('General Support') }}</option>
-                </select>
-            </div>
+        <x-slot:secondary>
+            <select name="department" aria-label="{{ __('Department') }}" onchange="this.form.submit()" class="w-full sm:w-52 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Departments') }}</option>
+                <option value="technical" {{ $department === 'technical' ? 'selected' : '' }}>{{ __('Technical & NOC') }}</option>
+                <option value="billing" {{ $department === 'billing' ? 'selected' : '' }}>{{ __('Billing & Accounts') }}</option>
+                <option value="sms_gateway" {{ $department === 'sms_gateway' ? 'selected' : '' }}>{{ __('SMS Gateway API') }}</option>
+                <option value="payment_gateway" {{ $department === 'payment_gateway' ? 'selected' : '' }}>{{ __('Payment Gateway') }}</option>
+                <option value="general" {{ $department === 'general' ? 'selected' : '' }}>{{ __('General Support') }}</option>
+            </select>
 
-            <div class="w-full sm:w-48">
-                <select name="priority" aria-label="{{ __('Priority') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
-                    <option value="all">{{ __('All Priorities') }}</option>
-                    <option value="urgent" {{ $priority === 'urgent' ? 'selected' : '' }}>🔥 {{ __('Urgent Escalation') }}</option>
-                    <option value="high" {{ $priority === 'high' ? 'selected' : '' }}>{{ __('High Priority') }}</option>
-                    <option value="medium" {{ $priority === 'medium' ? 'selected' : '' }}>{{ __('Medium') }}</option>
-                    <option value="low" {{ $priority === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
-                </select>
-            </div>
-        </x-slot:more>
+            <select name="priority" aria-label="{{ __('Priority') }}" onchange="this.form.submit()" class="w-full sm:w-48 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-blue-500 focus:outline-hidden transition">
+                <option value="all">{{ __('All Priorities') }}</option>
+                <option value="urgent" {{ $priority === 'urgent' ? 'selected' : '' }}>🔥 {{ __('Urgent Escalation') }}</option>
+                <option value="high" {{ $priority === 'high' ? 'selected' : '' }}>{{ __('High Priority') }}</option>
+                <option value="medium" {{ $priority === 'medium' ? 'selected' : '' }}>{{ __('Medium') }}</option>
+                <option value="low" {{ $priority === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
+            </select>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER TABLE (<table class="saas-table"> Pure CSS System) --}}

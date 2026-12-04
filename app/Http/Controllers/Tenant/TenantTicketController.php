@@ -495,7 +495,12 @@ class TenantTicketController extends Controller
     {
         $tenant = $this->getTenant();
         $authUser = auth()->user();
-        $ticket = SupportTicket::where('tenant_id', $tenant->id)->findOrFail($id);
+        if ($this->isResellerPortal()) {
+            [, $reseller] = $this->getResellerData();
+            $ticket = $this->scopedResellerTickets($reseller)->findOrFail((int) $id);
+        } else {
+            $ticket = SupportTicket::where('tenant_id', $tenant->id)->findOrFail($id);
+        }
 
         if ($authUser && ($authUser->isCollector() || $authUser->isTechnician()) && $ticket->user_id !== $authUser->id) {
             abort(403, __('You can only reopen support tickets opened by you.'));
@@ -560,7 +565,12 @@ class TenantTicketController extends Controller
             abort(403, __('Unauthorized: Only Super Admin / ISP Admin can delete support tickets.'));
         }
 
-        $ticket = SupportTicket::where('tenant_id', $tenant->id)->findOrFail($id);
+        if ($this->isResellerPortal()) {
+            [, $reseller] = $this->getResellerData();
+            $ticket = $this->scopedResellerTickets($reseller)->findOrFail((int) $id);
+        } else {
+            $ticket = SupportTicket::where('tenant_id', $tenant->id)->findOrFail($id);
+        }
         $ticketNumber = $ticket->ticket_number;
 
         DB::beginTransaction();
@@ -908,9 +918,20 @@ class TenantTicketController extends Controller
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        [$user, $reseller, $tenant] = $this->getResellerData();
-        $fileName = 'reseller_tickets_' . now()->format('Ymd_His') . '.csv';
-        $tickets = $this->filteredResellerTickets($reseller, $this->resellerFilters($request))->cursor();
+        if ($this->isResellerPortal()) {
+            [$user, $reseller, $tenant] = $this->getResellerData();
+            $fileName = 'reseller_tickets_' . now()->format('Ymd_His') . '.csv';
+            $tickets = $this->filteredResellerTickets($reseller, $this->resellerFilters($request))->cursor();
+        } else {
+            $tenant = $this->getTenant();
+            $authUser = auth()->user();
+            $fileName = 'support_tickets_' . now()->format('Ymd_His') . '.csv';
+            $query = SupportTicket::where('tenant_id', $tenant->id)->latest('updated_at');
+            if ($authUser && ($authUser->isCollector() || $authUser->isTechnician())) {
+                $query->where('user_id', $authUser->id);
+            }
+            $tickets = $query->cursor();
+        }
 
         return response()->streamDownload(function () use ($tickets) {
             $handle = fopen('php://output', 'w');
@@ -938,10 +959,28 @@ class TenantTicketController extends Controller
 
     public function printReport(Request $request): View
     {
-        [$user, $reseller, $tenant] = $this->getResellerData();
-        $tickets = $this->filteredResellerTickets($reseller, $this->resellerFilters($request))->get();
+        if ($this->isResellerPortal()) {
+            [$user, $reseller, $tenant] = $this->getResellerData();
+            $tickets = $this->filteredResellerTickets($reseller, $this->resellerFilters($request))->get();
 
-        return view('tenant.tickets.print', compact('user', 'reseller', 'tenant', 'tickets') + ['departments' => self::RESELLER_DEPARTMENTS]);
+            return view('tenant.tickets.print', compact('user', 'reseller', 'tenant', 'tickets') + ['departments' => self::RESELLER_DEPARTMENTS]);
+        }
+
+        $tenant = $this->getTenant();
+        $user = auth()->user();
+        $query = SupportTicket::where('tenant_id', $tenant->id)->latest('updated_at');
+        if ($user && ($user->isCollector() || $user->isTechnician())) {
+            $query->where('user_id', $user->id);
+        }
+        $tickets = $query->get();
+
+        return view('tenant.tickets.print', [
+            'user' => $user,
+            'reseller' => null,
+            'tenant' => $tenant,
+            'tickets' => $tickets,
+            'departments' => self::RESELLER_DEPARTMENTS,
+        ]);
     }
 
     private function resellerPortalDownloadAttachment(int $id, int $attachment): StreamedResponse
