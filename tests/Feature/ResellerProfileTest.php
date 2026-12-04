@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\TenantReseller;
+use App\Models\TenantRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -19,18 +20,27 @@ class ResellerProfileTest extends TestCase
     {
         [$tenant, $reseller, $admin] = $this->account();
         $this->actingAs($admin)->withSession(['locale' => 'en']);
-        $this->get(route('tenant.profile'))->assertOk()->assertSee('Partner Profile')
+        $this->get(route('tenant.profile'))->assertOk()->assertSee('My Profile')
+            ->assertDontSee('Partner Profile');
+        TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'reseller_admin',
+            'display_name' => 'Reseller Admin',
+            'is_active' => true,
+            'permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
+        ]);
+        $this->get(route('tenant.settings.profile'))->assertOk()->assertSee('Partner Profile')
             ->assertSee('Login Email')->assertDontSee('noc@isp.com')->assertSee('Admin Name');
 
         $admin->update(['name' => 'আজাদ ইসলাম']);
-        $response = $this->withSession(['locale' => 'bn'])->get(route('tenant.profile'))->assertOk()
+        $response = $this->withSession(['locale' => 'bn'])->get(route('tenant.settings.profile'))->assertOk()
             ->assertSee('অ্যাডমিনের নাম')
             ->assertDontSee('Admin Name')
             ->assertSee('class="w-full space-y-4"', false)
             ->assertDontSee('�');
         $this->assertMatchesRegularExpression('/text-xl shadow-xs">\s*আ\s*<\/div>/u', $response->getContent());
 
-        $this->put(route('tenant.profile.update'), [
+        $this->post(route('tenant.settings.profile.update'), [
             'user_name' => 'Updated Admin', 'user_email' => 'new-login@example.com',
             'contact_person' => '=Example', 'mobile' => '01710000331',
             'commission_rate' => 99, 'tenant_id' => 999,
@@ -57,7 +67,8 @@ class ResellerProfileTest extends TestCase
         Storage::fake('public');
         Storage::disk('public')->put('avatars/old.png', 'old avatar');
         $this->actingAs($staff)->withSession(['locale' => 'bn']);
-        $this->get(route('tenant.profile'))->assertOk()->assertSee('প্রোফাইল সংরক্ষণ করুন')->assertDontSee('wallet_balance');
+        $this->get(route('tenant.profile'))->assertOk()->assertSee('আমার প্রোফাইল')->assertSee('Save Profile Details')->assertDontSee('wallet_balance');
+        $this->get(route('tenant.settings.profile'))->assertRedirect(route('tenant.dashboard'));
         $this->get(route('tenant.profile.export'))->assertForbidden();
         $this->get(route('tenant.profile.certificate'))->assertForbidden();
 

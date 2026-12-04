@@ -830,11 +830,11 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
     Route::get('/settings', fn () => redirect()->route('tenant.settings.payment-gateways'))->name('settings.base');
     Route::prefix('settings')->name('settings.')->group(function () {
         // 1. ISP Company Profile & Branding
-        Route::middleware('permission:settings.profile')->group(function () {
+        Route::middleware('permission:settings.profile_access,settings.profile')->group(function () {
             Route::get('/profile', [TenantProfileController::class, 'index'])->name('profile');
             Route::get('/profile/print', [TenantProfileController::class, 'printCertificate'])->name('profile.print');
         });
-        Route::middleware('permission:settings.profile_edit')->group(function () {
+        Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
             Route::post('/profile', [TenantProfileController::class, 'update'])->name('profile.update');
             Route::post('/profile/test-email', [TenantProfileController::class, 'testEmailConnection'])->name('profile.test-email');
         });

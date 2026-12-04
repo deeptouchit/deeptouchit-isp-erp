@@ -1,18 +1,18 @@
 @extends('tenant.layouts.app')
 
-@section('title', (auth()->user()?->reseller_id !== null ? ($isResellerAdmin ? __('Partner Profile') : __('My Profile')) : (__('My Profile') . ' - ' . $user->name)))
+@section('title', (!empty($showResellerBusinessProfile) ? __('Partner Profile') : (__('My Profile') . ' - ' . $user->name)))
 
 @push('styles')
-@if(auth()->user()?->reseller_id !== null)
+@if(!empty($showResellerBusinessProfile))
 {{-- Page-specific CSS --}}
 @endif
-@if(auth()->user()?->reseller_id === null)
+@if(empty($showResellerBusinessProfile))
 {{-- Page-specific CSS --}}
 @endif
 @endpush
 
 @section('content')
-@if(auth()->user()?->reseller_id !== null)
+@if(!empty($showResellerBusinessProfile))
 <div class="space-y-3" x-data="profileManager()">
 
     {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action buttons ONLY) --}}
@@ -283,9 +283,8 @@
 
     {{-- TAB 1: BUSINESS / PERSONAL PROFILE & CONTACT INFO --}}
     <div x-show="activeTab === 'business' || activeTab === 'personal'" class="w-full space-y-4">
-        <form id="profileForm" action="{{ route('tenant.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form id="profileForm" action="{{ route('tenant.settings.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
             @csrf
-            @method('PUT')
 
             <!-- User Profile & Avatar Card -->
             <div class="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
@@ -856,9 +855,8 @@
 
     {{-- TAB 1: PERSONAL PROFILE & CONTACT INFO --}}
     <div x-show="activeTab === 'personal'" class="space-y-4">
-        <form id="profileForm" action="{{ route('tenant.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form id="profileForm" action="{{ route('tenant.settings.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
             @csrf
-            @method('PUT')
 
             <!-- User Profile & Avatar Card -->
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">

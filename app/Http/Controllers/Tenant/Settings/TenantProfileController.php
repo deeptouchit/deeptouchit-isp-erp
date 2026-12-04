@@ -52,10 +52,6 @@ class TenantProfileController extends Controller
         }
 
         if (!$tenant) {
-            abort(403, __("Tenant context not found. Please log in."));
-        }
-
-        if (!$tenant) {
             abort(403, __('Tenant context not found. Please log in.'));
         }
 
@@ -255,14 +251,10 @@ class TenantProfileController extends Controller
     }
 
     /**
-     * Display the Authenticated ISP Staff / User Profile Page (https://somitysoft.com/admin/profile)
+     * Display the Authenticated Staff / Admin Personal Profile Page (/admin/profile)
      */
     public function userProfile(Request $request): View
     {
-        if ($this->isResellerPortal()) {
-            return $this->resellerPortalIndex($request);
-        }
-
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $user = auth()->user();
@@ -273,12 +265,15 @@ class TenantProfileController extends Controller
             'isp_noc' => __('NOC Engineer'),
             'isp_lineman' => __('Lineman'),
             'isp_manager', 'manager' => __('Manager'),
+            'reseller_admin' => __('Reseller Admin'),
+            'reseller_operator' => __('Operator'),
+            'reseller_staff', 'staff' => __('Staff'),
             'isp_admin', 'admin', 'owner' => __('ISP Administrator'),
             default => ucwords(str_replace('_', ' ', $user->role ?? __('Staff')))
         };
 
         $stats = [
-            'staff_id' => $user->staff_id ?: ($user->username ?: 'STF-' . str_pad($user->id, 4, '0', STR_PAD_LEFT)),
+            'staff_id' => $user->staff_id ?: ($user->employee_id ?: ($user->username ?: 'STF-' . str_pad($user->id, 4, '0', STR_PAD_LEFT))),
             'role_title' => $roleTitle,
             'mobile' => $user->mobile ?: ($user->phone ?: __('N/A')),
             'email' => $user->email,
@@ -286,16 +281,23 @@ class TenantProfileController extends Controller
             'status' => __(ucfirst(strtolower($user->status ?? 'active'))),
         ];
 
-        return view('tenant.profile.index', compact('user', 'tenant', 'stats', 'currencySymbol'));
+        return view('tenant.profile.index', [
+            'user' => $user,
+            'tenant' => $tenant,
+            'stats' => $stats,
+            'currencySymbol' => $currencySymbol,
+            'showResellerBusinessProfile' => false,
+            'isResellerAdmin' => false,
+        ]);
     }
 
     /**
-     * Update Authenticated ISP Staff / User Personal Profile Information
+     * Update Authenticated Staff / Admin Personal Profile Information (/admin/profile)
      */
     public function updateUserProfile(Request $request)
     {
         if ($this->isResellerPortal()) {
-            return $this->resellerPortalUpdate($request);
+            return $this->resellerPersonalProfileUpdate($request);
         }
 
         $tenant = $this->getTenant();
@@ -394,53 +396,117 @@ class TenantProfileController extends Controller
     private function resellerPortalIndex(Request $request): View
     {
         [$user, $reseller, $tenant] = $this->getResellerData();
+        abort_unless($user->isResellerAdmin(), 403);
 
-        $isResellerAdmin = $user->isResellerAdmin();
-        $activeSubscribersCount = $isResellerAdmin
-            ? TenantCustomer::where('tenant_id', $reseller->tenant_id)->where('reseller_id', $reseller->id)
-                ->where('status', 'active')->count()
-            : 0;
+        $activeSubscribersCount = TenantCustomer::where('tenant_id', $reseller->tenant_id)
+            ->where('reseller_id', $reseller->id)
+            ->where('status', 'active')
+            ->count();
 
         $walletBal = (float) ($reseller?->wallet_balance ?? 0);
         $creditLim = (float) ($reseller?->credit_limit ?? 0);
         $availableBalance = (float) ($reseller?->total_available_balance ?? ($walletBal + $creditLim));
 
-        if ($isResellerAdmin) {
-            $stats = [
-                'commission_rate' => (float) ($reseller?->commission_rate ?? 0),
-                'billing_type' => __($reseller->billing_badge['label']),
-                'active_subscribers' => $activeSubscribersCount,
-                'wallet_balance' => $walletBal,
-                'available_balance' => $availableBalance,
-                'partner_code' => $reseller?->code ?: ($reseller?->prefix ?: __('N/A')),
-                'status' => __(ucfirst($reseller->status ?? 'active')),
-            ];
-        } else {
-            $roleTitle = match ($user->role) {
-                'reseller_collector', 'collector', 'isp_collector' => 'Bill Collector',
-                'reseller_technician', 'technician', 'isp_technician' => 'Technician',
-                'reseller_operator' => 'Operator',
-                'reseller_staff', 'staff' => 'Staff',
-                default => ucwords(str_replace('_', ' ', $user->role ?? 'Staff')),
-            };
+        $stats = [
+            'commission_rate' => (float) ($reseller?->commission_rate ?? 0),
+            'billing_type' => __($reseller->billing_badge['label']),
+            'active_subscribers' => $activeSubscribersCount,
+            'wallet_balance' => $walletBal,
+            'available_balance' => $availableBalance,
+            'partner_code' => $reseller?->code ?: ($reseller?->prefix ?: __('N/A')),
+            'status' => __(ucfirst($reseller->status ?? 'active')),
+        ];
 
-            $stats = [
-                'staff_id' => $user->staff_id ?: ($user->employee_id ?: ($user->username ?: 'STF-' . str_pad($user->id, 4, '0', STR_PAD_LEFT))),
-                'role_title' => __($roleTitle),
-                'mobile' => $user->mobile ?: ($user->phone ?: 'N/A'),
-                'email' => $user->email,
-                'joined_date' => $user->created_at ? $user->created_at->format('d M, Y') : date('d M, Y'),
-                'status' => __(ucfirst($user->status ?? 'active')),
-            ];
+        return view('tenant.profile.index', [
+            'user' => $user,
+            'reseller' => $reseller,
+            'tenant' => $tenant,
+            'stats' => $stats,
+            'isResellerAdmin' => true,
+            'showResellerBusinessProfile' => true,
+        ]);
+    }
+
+    private function resellerPersonalProfileUpdate(Request $request): RedirectResponse
+    {
+        [$user, $reseller, $tenant] = $this->getResellerData();
+
+        $validated = $request->validateWithBag('profile', [
+            'user_name' => ['required', 'string', 'max:100'],
+            'user_email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($user->id)],
+            'user_mobile' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
+            'remove_avatar' => ['sometimes', 'boolean'],
+        ]);
+
+        $newAvatar = null;
+        if ($request->hasFile('avatar')) {
+            $newAvatar = $request->file('avatar')->store('avatars', 'public');
+            if (!$newAvatar) {
+                return back()->withInput()->withErrors(['avatar' => __('Unable to upload the profile photo.')], 'profile');
+            }
         }
 
-        return view('tenant.profile.index', compact('user', 'reseller', 'tenant', 'stats', 'isResellerAdmin'));
+        try {
+            $previousAvatar = DB::transaction(function () use ($user, $reseller, $validated, $newAvatar) {
+                $account = User::query()->where('tenant_id', $reseller->tenant_id)->where('reseller_id', $reseller->id)
+                    ->lockForUpdate()->findOrFail($user->id);
+
+                $previous = $account->avatar;
+                $account->name = $validated['user_name'];
+                if ($account->email !== $validated['user_email']) {
+                    $account->email = $validated['user_email'];
+                    $account->email_verified_at = null;
+                }
+                if (array_key_exists('user_mobile', $validated)) {
+                    $account->mobile = $validated['user_mobile'];
+                    $account->phone = $validated['user_mobile'];
+                }
+                if (array_key_exists('address', $validated)) {
+                    $account->address = $validated['address'];
+                }
+                if ($newAvatar || !empty($validated['remove_avatar'])) {
+                    $account->avatar = $newAvatar;
+                }
+                $account->save();
+
+                return $previous !== $account->avatar ? $previous : null;
+            });
+        } catch (\Throwable $exception) {
+            if ($newAvatar) {
+                Storage::disk('public')->delete($newAvatar);
+            }
+            throw $exception;
+        }
+
+        if ($previousAvatar && str_starts_with($previousAvatar, 'avatars/')) {
+            Storage::disk('public')->delete($previousAvatar);
+        }
+
+        try {
+            TenantActivityLog::create([
+                'tenant_id' => $tenant?->id,
+                'actor_type' => 'reseller',
+                'actor_id' => $user->id,
+                'actor_name' => $user->name,
+                'event_type' => 'profile_updated',
+                'description' => "User '{$user->name}' updated personal profile information.",
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        } catch (\Throwable $e) {
+            // Ignore log failure
+        }
+
+        return back()->with('success', __('Profile information updated successfully.'));
     }
 
     private function resellerPortalUpdate(Request $request): RedirectResponse
     {
         [$user, $reseller, $tenant] = $this->getResellerData();
-        $isResellerAdmin = $user->isResellerAdmin();
+        abort_unless($user->isResellerAdmin(), 403);
+        $isResellerAdmin = true;
 
         $rules = [
             'user_name' => ['required', 'string', 'max:100'],
