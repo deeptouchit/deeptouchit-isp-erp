@@ -129,6 +129,19 @@ class CollectorPartialPaymentTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_collector_collect_page_renders_without_server_error(): void
+    {
+        app()->setLocale('en');
+        [$tenant, $collector, $customer] = $this->fixture(500, 525);
+
+        $this->actingAs($collector)
+            ->get(route('tenant.collector.collect-page', $customer->id))
+            ->assertOk()
+            ->assertSee('Payment Entry')
+            ->assertSee('COL103')
+            ->assertSee('billingTerminal()');
+    }
+
     private function fixture(float $dueAmount, float $monthlyBill): array
     {
         $tenant = Tenant::create([

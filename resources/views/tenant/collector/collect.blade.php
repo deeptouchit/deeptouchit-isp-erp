@@ -12,6 +12,32 @@
 @endif
 @endpush
 
+@if(!isset($due, $requestKey))
+@php
+    $currencySymbol = $currencySymbol ?? ($tenant?->currency_symbol ?? '৳');
+    $recentPayments = $recentPayments ?? collect();
+    $monthlyRate = (float) ($customer->monthly_bill ?? ($customer->package?->price ?? 0));
+    $totalDue = (float) ($customer->due_amount ?? 0);
+    $defaultAmount = $totalDue > 0 ? $totalDue : $monthlyRate;
+    $expiryFormatted = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('d M Y') : __('Not Set');
+    $expiryIso = $customer->expiry_date ? \Carbon\Carbon::parse($customer->expiry_date)->format('Y-m-d') : '';
+    $coverageName = (is_object($customer->zone) ? ($customer->zone->name ?? '') : ($customer->getRawOriginal('zone') ?: $customer->zone))
+        ?: ($customer->coverageZone?->name ?: '—');
+    $statusBadge = match (strtolower((string) ($customer->status ?? 'active'))) {
+        'active' => ['label' => __('Active'), 'class' => 'text-emerald-700', 'icon_cls' => 'border-emerald-200 bg-emerald-50 text-emerald-600'],
+        'expired' => ['label' => __('Expired'), 'class' => 'text-rose-700', 'icon_cls' => 'border-rose-200 bg-rose-50 text-rose-600'],
+        'due', 'suspended' => ['label' => __('Due'), 'class' => 'text-amber-700', 'icon_cls' => 'border-amber-200 bg-amber-50 text-amber-600'],
+        default => ['label' => __(ucfirst((string) ($customer->status ?? 'Active'))), 'class' => 'text-slate-700', 'icon_cls' => 'border-slate-200 bg-slate-50 text-slate-600'],
+    };
+    $hasPhone = !empty($customer->phone);
+    if ($hasPhone) {
+        $cleanPhone = preg_replace('/[^0-9]/', '', (string) $customer->phone);
+        $intlPhone = str_starts_with($cleanPhone, '0') ? '88' . $cleanPhone : $cleanPhone;
+        $waMsg = rawurlencode("Dear Customer ({$customer->username}), your internet bill due is " . number_format($totalDue, 2) . ". Please pay your bill to keep your internet active. Thank you - " . ($tenant->company_name ?? 'ISP'));
+    }
+@endphp
+@endif
+
 @section('content')
 @if(isset($due, $requestKey))
 <div class="max-w-4xl mx-auto space-y-4" x-data="collectorCustomerStatus()" x-init="start()">
@@ -546,7 +572,7 @@
 @endsection
 
 @push('scripts')
-@if(auth()->user()?->reseller_id !== null)
+@if(isset($due, $requestKey))
 <script>
 function collectorCustomerStatus() {
     return {
