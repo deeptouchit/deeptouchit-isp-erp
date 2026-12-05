@@ -34,47 +34,86 @@
 
 <section class="space-y-3" aria-labelledby="dashboard-title">
     {{-- 1. Floating Balance & Connection Card (Always 2-column side-by-side) --}}
-    <div class="rounded-2xl bg-white p-3.5 shadow-md border border-pink-100/80 grid grid-cols-2 gap-3 items-center">
-        <div class="pr-2 border-r border-slate-100 space-y-1">
-            <p class="text-[10.5px] font-semibold text-slate-500">{{ __('Current Balance') }}</p>
-            <p class="text-lg sm:text-2xl font-extrabold font-mono text-[#c20d65] tracking-tight leading-none">@currency($customer->wallet_balance ?? 0)</p>
-            <p class="text-[9.5px] text-slate-500 leading-tight">{{ __('Recharge to keep your connection active') }}</p>
+    <div class="relative overflow-hidden rounded-2xl bg-white p-3.5 shadow-md border border-pink-100/80 grid grid-cols-2 gap-3 items-stretch">
+        {{-- Soft Pink-Lavender Wave Backdrop on Right Half --}}
+        <svg viewBox="0 0 220 140" preserveAspectRatio="none" aria-hidden="true"
+             class="pointer-events-none absolute inset-y-0 right-0 h-full w-[56%] opacity-90">
+            <defs>
+                <linearGradient id="portalCardWave" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+                    <stop offset="45%" stop-color="#fce7f3" stop-opacity="0.75"/>
+                    <stop offset="100%" stop-color="#f3e8ff" stop-opacity="0.9"/>
+                </linearGradient>
+            </defs>
+            <path d="M25,140 C65,92 120,62 220,38 L220,140 Z" fill="url(#portalCardWave)"/>
+            <path d="M85,140 C125,105 168,85 220,74 L220,140 Z" fill="#f5d0fe" fill-opacity="0.35"/>
+        </svg>
+
+        <div class="relative z-10 pr-2.5 border-r border-slate-100 flex flex-col justify-between gap-1.5">
+            <div class="space-y-1">
+                <p class="text-[11px] font-bold text-slate-700">{{ __('Current Balance') }}</p>
+                <p class="text-xl sm:text-2xl font-extrabold font-mono text-[#c20d65] tracking-tight leading-none">@currency($customer->wallet_balance ?? 0)</p>
+                <p class="text-[10px] text-slate-600 leading-tight">{{ __('Recharge to keep your connection active') }}</p>
+            </div>
             <div class="pt-1">
                 <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
-                   class="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 text-white text-[10.5px] font-bold px-3 py-1.5 shadow-xs transition whitespace-nowrap">
+                   class="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
                     <span>{{ __('Pay Bill') }}</span>
-                    <i class="fas fa-arrow-right text-[9px]"></i>
+                    <i class="fas fa-arrow-right text-[9.5px]"></i>
                 </a>
             </div>
         </div>
 
-        <div class="pl-1 flex flex-col justify-between gap-2">
+        <div class="relative z-10 pl-0.5 flex flex-col justify-between gap-2">
             <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl {{ $isActiveStatus ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600' }} flex items-center justify-center flex-shrink-0">
-                    <i class="fas fa-wifi text-sm"></i>
+                <span class="w-9 h-9 rounded-xl {{ $isActiveStatus ? 'bg-emerald-100/80 text-emerald-600' : 'bg-rose-100/80 text-rose-600' }} flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-wifi text-base"></i>
                 </span>
                 <div class="min-w-0">
-                    <p class="text-[10.5px] font-bold text-slate-800 leading-tight truncate">
+                    <p class="text-[11px] font-bold text-slate-800 leading-tight truncate">
                         {{ __('Connection') }}:
                         <span class="{{ $isActiveStatus ? 'text-emerald-600' : 'text-rose-600' }}">{{ __($statusLabel) }}</span>
                     </p>
-                    <p class="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
+                    <p class="text-[10.5px] text-slate-600 flex items-center gap-1 mt-0.5">
                         <span class="w-2 h-2 rounded-full {{ $isOnline ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
                         <span>{{ $isOnline ? __('Online') : __('Offline') }}</span>
                     </p>
                 </div>
             </div>
 
-            {{-- Clean SVG Router Illustration --}}
-            <div class="flex justify-end pt-0.5">
-                <svg viewBox="0 0 84 44" class="w-16 h-9" aria-hidden="true">
-                    <rect x="20" y="4" width="4" height="20" rx="2" fill="#d8b4fe"/>
-                    <rect x="60" y="4" width="4" height="20" rx="2" fill="#d8b4fe"/>
-                    <rect x="10" y="22" width="64" height="16" rx="5" fill="#fdf2f8" stroke="#f472b6" stroke-width="1.5"/>
-                    <circle cx="22" cy="30" r="2" fill="#10b981"/>
-                    <circle cx="30" cy="30" r="2" fill="#ec4899"/>
-                    <circle cx="38" cy="30" r="2" fill="#ec4899"/>
-                    <circle cx="46" cy="30" r="2" fill="#cbd5e1"/>
+            {{-- 3D Isometric White Wi-Fi Router Illustration --}}
+            <div class="flex justify-end items-end pt-0.5">
+                <svg viewBox="0 0 110 64" class="w-24 h-12 drop-shadow-sm" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="routerTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="100%" stop-color="#f8fafc"/>
+                        </linearGradient>
+                        <linearGradient id="routerFront" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#fdf2f8"/>
+                            <stop offset="100%" stop-color="#e9d5ff"/>
+                        </linearGradient>
+                        <linearGradient id="antennaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#c7d2fe"/>
+                            <stop offset="100%" stop-color="#e2e8f0"/>
+                        </linearGradient>
+                    </defs>
+                    {{-- Soft Ground Shadow --}}
+                    <ellipse cx="56" cy="57" rx="40" ry="5" fill="#d8b4fe" fill-opacity="0.38"/>
+                    {{-- Antennas --}}
+                    <path d="M35,34 L31,10 C31,8.5 34,8.5 34.5,10 L39,34 Z" fill="url(#antennaGrad)" stroke="#cbd5e1" stroke-width="0.6"/>
+                    <path d="M84,36 L90,8 C90.5,6.5 93.5,7 93,8.5 L88,36 Z" fill="url(#antennaGrad)" stroke="#cbd5e1" stroke-width="0.6"/>
+                    {{-- 3D Router Top Face --}}
+                    <polygon points="18,41 44,30 94,35 72,47" fill="url(#routerTop)" stroke="#e2e8f0" stroke-width="0.8"/>
+                    {{-- 3D Router Front Face --}}
+                    <path d="M18,41 L72,47 L72,54 C72,55.5 70,56.5 68,56 L21,50 C19,49.5 18,48.5 18,47 Z" fill="url(#routerFront)" stroke="#f3e8ff" stroke-width="0.8"/>
+                    {{-- 3D Router Right Side Face --}}
+                    <path d="M72,47 L94,35 L94,42 C94,43.5 93,44.5 91,45.5 L72,54 Z" fill="#e9d5ff" stroke="#d8b4fe" stroke-width="0.7"/>
+                    {{-- Front Glowing LED Dots --}}
+                    <circle cx="31" cy="46.8" r="1.4" fill="#ec4899"/>
+                    <circle cx="38" cy="47.6" r="1.4" fill="#ec4899"/>
+                    <circle cx="45" cy="48.4" r="1.4" fill="#ec4899"/>
+                    <circle cx="52" cy="49.2" r="1.4" fill="#f472b6"/>
                 </svg>
             </div>
         </div>
