@@ -20,7 +20,8 @@
     $isOnline = strtolower((string) ($customer->online_status ?? '')) === 'online';
     $statusLabel = ucfirst((string) ($customer->effective_status ?? 'active'));
     $isActiveStatus = strtolower((string) ($customer->effective_status ?? '')) === 'active';
-    $pkgSpeed = $customer->package ? ($customer->package->download_speed . ' Mbps') : ($customer->bandwidth ?: __('Unlimited'));
+    $downloadMbps = (int) ($customer->package?->download_speed ?? 0);
+    $pkgSpeed = $downloadMbps > 0 ? ($downloadMbps . ' Mbps') : ($customer->bandwidth ?: __('Unlimited'));
     $monthStart = now()->startOfMonth()->translatedFormat('d M');
     $monthEnd = now()->endOfMonth()->translatedFormat('d M');
     $usedGb = round((float) (($customer->used_mb ?? 0) / 1024), 2);
@@ -213,7 +214,7 @@
             </span>
             <div class="min-w-0">
                 <p class="text-xs font-extrabold text-[#b80d5d] truncate">{{ __('Special Offer!') }}</p>
-                <p class="text-[10.5px] text-slate-600 truncate">{{ __('Upgrade or renew early for uninterrupted speed') }}</p>
+                <p class="text-[10.5px] text-slate-600 leading-tight">{{ __('Upgrade or renew early for uninterrupted speed') }}</p>
             </div>
         </div>
         <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"

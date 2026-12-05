@@ -9,6 +9,7 @@
     <link rel="manifest" href="{{ route('customer.portal.manifest', ['tenant' => $tenant->slug]) }}">
     <title>@yield('title', __('Customer Portal')) · {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         body { padding-bottom: env(safe-area-inset-bottom); background-color: #fdf7fb; }
         .safe-bottom { padding-bottom: max(.65rem, env(safe-area-inset-bottom)); }
