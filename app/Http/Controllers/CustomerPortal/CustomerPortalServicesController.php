@@ -28,8 +28,10 @@ class CustomerPortalServicesController extends Controller
         abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
         $recentPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->where('customer_id', $account->customer_id)->latest('paid_at')->latest('id')->limit(3)->get();
-        $recentTickets = SupportTicket::where('tenant_id', $tenant->id)
-            ->where('customer_id', $account->customer_id)->latest('updated_at')->latest('id')->limit(3)->get();
+        $recentTickets = \Illuminate\Support\Facades\Schema::hasColumn('support_tickets', 'customer_id')
+            ? SupportTicket::where('tenant_id', $tenant->id)
+                ->where('customer_id', $account->customer_id)->latest('updated_at')->latest('id')->limit(3)->get()
+            : collect();
 
         return view('customer-portal.dashboard', compact('tenant', 'customer', 'recentPayments', 'recentTickets'));
     }
