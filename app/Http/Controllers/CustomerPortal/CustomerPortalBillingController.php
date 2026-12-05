@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerPaymentIntent;
 use App\Models\Tenant;
 use App\Models\TenantCustomerInvoice;
+use App\Services\Payment\CustomerPortalGatewayCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class CustomerPortalBillingController extends Controller
         return $response->header('Cache-Control', 'no-store, private');
     }
 
-    public function createPaymentIntent(Request $request, Tenant $tenant, TenantCustomerInvoice $invoice)
+    public function createPaymentIntent(Request $request, Tenant $tenant, TenantCustomerInvoice $invoice, CustomerPortalGatewayCatalog $catalog)
     {
         $account = Auth::guard('customer')->user();
         abort_unless((int) $invoice->tenant_id === (int) $tenant->id, 404);
@@ -60,6 +61,7 @@ class CustomerPortalBillingController extends Controller
         $data = $request->validate([
             'gateway' => ['required', Rule::in(['bkash', 'nagad', 'sslcommerz', 'aamarpay', 'stripe'])],
         ]);
+        abort_unless($catalog->enabledForTenant($tenant, $data['gateway']), 422, __('The selected payment gateway is unavailable for this tenant.'));
         $key = trim((string) $request->header('Idempotency-Key'));
         abort_if($key === '' || strlen($key) > 255, 422, 'A valid Idempotency-Key header is required.');
 
