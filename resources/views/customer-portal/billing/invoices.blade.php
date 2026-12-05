@@ -183,7 +183,7 @@
         @endif
     </div>
 
-    {{-- 3. Real Invoice Timeline --}}
+    {{-- 3. Real Invoice Timeline (Horizontal Connected Nodes) --}}
     @if(!($hasFilters ?? false) && $timelineInvoices->isNotEmpty())
     <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -193,30 +193,46 @@
             </p>
             <a href="#invoice-list" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }} &rsaquo;</a>
         </div>
-        <div class="grid grid-cols-{{ min(4, $timelineInvoices->count()) }} gap-2 pt-1">
+        <div class="grid grid-cols-{{ min(4, $timelineInvoices->count()) }} pt-1">
             @foreach($timelineInvoices as $tInv)
                 @php
                     $tPaid = $tInv->status === 'paid';
+                    $prevInv = !$loop->first ? $timelineInvoices[$loop->index - 1] : null;
+                    $nextInv = !$loop->last ? $timelineInvoices[$loop->index + 1] : null;
+                    $prevPaid = $prevInv && $prevInv->status === 'paid';
+                    $nextPaid = $nextInv && $nextInv->status === 'paid';
                     $tMonth = $tInv->billing_month && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $tInv->billing_month)
                         ? \Carbon\Carbon::createFromFormat('!Y-m', $tInv->billing_month)->translatedFormat('M Y')
                         : ($tInv->issue_date?->translatedFormat('M Y') ?? '—');
                 @endphp
                 <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $tInv->id]) }}"
-                   class="text-center space-y-1 group">
-                    <div class="flex items-center justify-center">
+                   class="text-center space-y-1 group min-w-0">
+                    <div class="flex items-center w-full">
+                        @if(!$loop->first)
+                            <span class="flex-1 h-0.5 {{ $prevPaid && $tPaid ? 'bg-emerald-500' : ($prevPaid ? 'bg-gradient-to-r from-emerald-500 to-[#ec0075]' : 'border-t-2 border-dashed border-slate-300 h-0') }}"></span>
+                        @else
+                            <span class="flex-1"></span>
+                        @endif
+
                         @if($tPaid)
-                            <span class="w-4 h-4 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-[8px]">
+                            <span class="w-4 h-4 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-[8px] flex-shrink-0 shadow-2xs">
                                 <i class="fas fa-check"></i>
                             </span>
                         @else
-                            <span class="w-4 h-4 rounded-full border-2 border-[#ec0075] bg-white inline-block"></span>
+                            <span class="w-4 h-4 rounded-full border-2 border-[#ec0075] bg-white inline-block flex-shrink-0"></span>
+                        @endif
+
+                        @if(!$loop->last)
+                            <span class="flex-1 h-0.5 {{ $tPaid && $nextPaid ? 'bg-emerald-500' : ($tPaid ? 'bg-gradient-to-r from-emerald-500 to-[#ec0075]' : 'border-t-2 border-dashed border-slate-300 h-0') }}"></span>
+                        @else
+                            <span class="flex-1"></span>
                         @endif
                     </div>
                     <span class="inline-block rounded-full px-2 py-0.5 text-[9px] font-bold {{ $tPaid ? 'bg-emerald-50 text-emerald-700' : 'bg-pink-50 text-[#c20d65]' }}">
                         {{ $tInv->status_badge['label'] }}
                     </span>
-                    <p class="text-[9.5px] text-slate-500 truncate">{{ $tMonth }}</p>
-                    <p class="text-[10.5px] font-extrabold font-mono text-slate-800 truncate">@currency($tInv->total_amount)</p>
+                    <p class="text-[9.5px] text-slate-500 truncate px-0.5">{{ $tMonth }}</p>
+                    <p class="text-[10.5px] font-extrabold font-mono text-slate-900 truncate px-0.5">@currency($tInv->total_amount)</p>
                 </a>
             @endforeach
         </div>
