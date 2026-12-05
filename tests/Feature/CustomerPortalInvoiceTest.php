@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerAccount;
 use App\Models\TenantCustomerInvoice;
+use App\Models\TenantCustomerPayment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -41,6 +42,22 @@ class CustomerPortalInvoiceTest extends TestCase
         $this->actingAs($account, 'customer')->withSession(['customer_password_fingerprint' => $account->sessionFingerprint()]);
         $this->get(route('customer.portal.invoices', $tenant))->assertOk()->assertSee('INV-PAID')->assertSee('INV-OVERDUE')->assertDontSee('INV-FOREIGN');
         $this->get(route('customer.portal.invoice', [$tenant, $foreign]))->assertNotFound();
+    }
+
+    public function test_billing_overview_shows_current_bill_and_only_own_recent_payments(): void
+    {
+        [$tenant, $account] = $this->fixture();
+        $current = $this->invoice($tenant, $account, 'INV-CURRENT', 'unpaid', 450);
+        $current->update(['due_date' => '2026-12-10']);
+        [$otherTenant, $otherAccount] = $this->fixture('foreign-billing-isp', 'CUS-FOREIGN');
+        $payment = TenantCustomerPayment::create(['tenant_id' => $tenant->id, 'customer_id' => $account->customer_id, 'invoice_no' => 'REC-OWN', 'amount' => 125, 'status' => 'completed', 'paid_at' => now()]);
+        $foreign = TenantCustomerPayment::create(['tenant_id' => $otherTenant->id, 'customer_id' => $otherAccount->customer_id, 'invoice_no' => 'REC-FOREIGN', 'amount' => 98765, 'status' => 'completed', 'paid_at' => now()]);
+
+        $this->actingAs($account, 'customer')->withSession(['customer_password_fingerprint' => $account->sessionFingerprint()]);
+        $this->get(route('customer.portal.clean.invoices', $tenant))->assertOk()
+            ->assertViewHas('currentInvoice', fn ($invoice) => $invoice->is($current))
+            ->assertViewHas('recentPayments', fn ($payments) => $payments->contains($payment) && !$payments->contains($foreign))
+            ->assertSee('Current Bill')->assertSee('Payment History')->assertSee('450');
     }
 
     private function fixture(string $slug = 'invoice-isp', string $customerId = 'CUS-INV'): array

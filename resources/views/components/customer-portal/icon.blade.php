@@ -8,6 +8,16 @@
         'more' => 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
         'bell' => 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
         'user' => 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 8 0 0 1 16 0v2Z',
+        'wallet' => 'M3 7h17a1 1 0 0 1 1 1v12H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM4 7l13-4 2 4M21 11h-6a3 3 0 0 0 0 6h6M15 14h.01',
+        'layers' => 'm12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5',
+        'usage' => 'M4 21V14h3v7ZM10 21V9h3v12ZM16 21V3h3v18Z',
+        'ticket' => 'M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4ZM13 8v2M13 12v2M13 16v2',
+        'history' => 'M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v6l4 2',
+        'calendar' => 'M4 5h16v16H4ZM4 10h16M8 2v6M16 2v6M8 14h1M15 14h1M8 17h1M15 17h1',
+        'check' => 'm5 12 4 4L19 6',
+        'card' => 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM2 9h20M6 15h5',
+        'download' => 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+        'chevron' => 'm9 5 7 7-7 7',
     ];
 @endphp
 <svg {{ $attributes->merge(['class' => 'h-6 w-6']) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $paths[$name] ?? $paths['more'] }}"/></svg>

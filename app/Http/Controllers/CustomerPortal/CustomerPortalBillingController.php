@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerPaymentIntent;
 use App\Models\Tenant;
 use App\Models\TenantCustomerInvoice;
+use App\Models\TenantCustomerPayment;
 use App\Services\Payment\CustomerPortalGatewayCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,22 +15,47 @@ use Illuminate\Validation\Rule;
 
 class CustomerPortalBillingController extends Controller
 {
-    public function invoices(Request $request, Tenant $tenant)
+    public function invoices(Request $request, Tenant $tenant, CustomerPortalGatewayCatalog $catalog)
     {
         $account = Auth::guard('customer')->user();
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:80'],
             'status' => ['nullable', Rule::in(['paid', 'partially_paid', 'unpaid', 'overdue', 'cancelled'])],
         ]);
-        $invoices = TenantCustomerInvoice::query()
+        $customerInvoices = TenantCustomerInvoice::query()
             ->where('tenant_id', $tenant->id)
-            ->where('customer_id', $account->customer_id)
+            ->where('customer_id', $account->customer_id);
+
+        $invoices = (clone $customerInvoices)
             ->when($filters['q'] ?? null, fn ($query, $q) => $query->where('invoice_no', 'like', '%' . addcslashes($q, '%_') . '%'))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->latest('issue_date')->latest('id')
             ->paginate(10)->withQueryString();
 
-        return view('customer-portal.billing.invoices', compact('tenant', 'invoices', 'filters'));
+        $hasFilters = filled($filters['q'] ?? null) || filled($filters['status'] ?? null);
+        $currentInvoice = null;
+        $billingPeriod = null;
+        $recentPayments = collect();
+        $gateways = [];
+
+        if (! $hasFilters) {
+            $currentInvoice = (clone $customerInvoices)
+                ->whereNotIn('status', ['paid', 'cancelled'])->where('due_amount', '>', 0)
+                ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('due_date')->latest('id')->first()
+                ?? (clone $customerInvoices)->where('status', '!=', 'cancelled')->latest('issue_date')->latest('id')->first();
+
+            if ($currentInvoice && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $currentInvoice->billing_month)) {
+                $month = \Carbon\Carbon::createFromFormat('!Y-m', $currentInvoice->billing_month);
+                $billingPeriod = $month->translatedFormat('d M') . ' – ' . $month->endOfMonth()->translatedFormat('d M, Y');
+            }
+
+            $recentPayments = TenantCustomerPayment::query()->where('tenant_id', $tenant->id)
+                ->where('customer_id', $account->customer_id)->latest('paid_at')->latest('id')->limit(3)->get();
+            $gateways = array_filter($catalog->forTenant($tenant), fn ($gateway) => $gateway['enabled']);
+        }
+
+        return view('customer-portal.billing.invoices', compact('tenant', 'invoices', 'filters', 'hasFilters', 'currentInvoice', 'billingPeriod', 'recentPayments', 'gateways'));
     }
 
     public function showInvoice(Tenant $tenant, TenantCustomerInvoice $invoice)
