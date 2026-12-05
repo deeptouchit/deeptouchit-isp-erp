@@ -1,72 +1,193 @@
 @extends('customer-portal.layouts.app')
-@section('title', __('Bill & Payment'))
-@push('styles')
-<style>
-    body:has(.portal-billing) { background: linear-gradient(180deg,#f8fbff 0%,#f7fafc 70%,#eff6ff 100%); }
-    body:has(.portal-billing)>div>header, body:has(.portal-billing)>div>nav { display:none; }
-    body:has(.portal-billing) #portal-content { padding-top:0; }
-    .portal-billing { color:#101b32; }
-    .billing-brand { background:linear-gradient(145deg,#e6eeff,#f7fbff 80%); }
-    .billing-current { background:linear-gradient(120deg,#edf7ff,#e3f1ff); }
-    .billing-pay { background:linear-gradient(170deg,#1765cf,#003092 70%,#062480); }
-    .billing-surface { box-shadow:0 2px 8px rgb(30 64 114 / 6%); }
-    body:has(.portal-billing)>nav { background:#f9fbff; border-color:#e2e8f0; }
-    body:has(.portal-billing)>nav>div { gap:3px; padding-top:5px; }
-    body:has(.portal-billing)>nav a { font-size:11px; color:#334155; min-height:58px; }
-    body:has(.portal-billing)>nav a[aria-current=page] { background:#dce9ff; color:#073e9c; }
-    .billing-invoice-list:not([open])>summary { cursor:pointer; }
-    @media(max-width:359px) { .billing-current { padding:10px; } .billing-current .billing-date { gap:4px; } .billing-current .billing-date svg { display:none; } }
-</style>
-@endpush
-@section('content')
-<section class="portal-billing space-y-3" aria-labelledby="bills-title">
-    <div class="billing-brand relative -mx-3 flex items-center justify-between gap-2 overflow-hidden px-3 py-4 sm:mx-0 sm:rounded-lg sm:px-5">
-        <svg class="pointer-events-none absolute inset-0 h-full w-full text-white/60" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M400 0v80H0c110 0 146 0 205-45S320 0 400 0Z"/></svg>
-        <div class="relative flex min-w-0 items-center gap-2.5"><x-customer-portal.icon name="wifi" class="h-11 w-11 shrink-0 text-blue-700"/><div class="min-w-0"><p class="truncate text-lg font-extrabold leading-tight text-blue-950">{{ $tenant->company_name ?: $tenant->name }}</p><p class="text-xs font-medium text-blue-950">{{ __('Customer Portal') }}</p></div></div>
-        <div class="relative flex shrink-0 items-center gap-2"><a href="{{ route('customer.portal.clean.notifications', $tenant->slug) }}" class="relative flex size-10 items-center justify-center text-slate-800" aria-label="{{ __('Notifications') }}"><x-customer-portal.icon name="bell" class="size-6"/>@if($unreadCustomerNotifications > 0)<span class="absolute right-2 top-1 size-2.5 rounded-full bg-red-600" aria-hidden="true"></span>@endif</a><a href="{{ route('customer.portal.clean.profile', $tenant->slug) }}" class="flex size-10 items-center justify-center rounded-full bg-blue-100 text-blue-900" aria-label="{{ __('Profile') }}"><x-customer-portal.icon name="user" class="size-6"/></a></div>
-    </div>
-    <div class="flex items-center gap-3 py-2"><span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-white to-blue-100 text-slate-800"><x-customer-portal.icon name="bill" class="size-7"/></span><div class="min-w-0"><h2 id="bills-title" class="text-[23px] font-extrabold leading-tight sm:text-3xl">{{ __('Bill & Payment') }}</h2><p class="mt-0.5 text-xs text-slate-600">{{ __('View bills and check payment history.') }}</p></div></div>
 
-    @unless($hasFilters)
-        <div class="billing-current relative overflow-hidden rounded-lg border border-blue-100 p-4">
-            <svg class="pointer-events-none absolute bottom-0 right-0 h-28 w-full text-blue-200/45" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 100V60C90 78 125 12 198 36S270 72 400 5v95Z"/><path fill="currentColor" opacity=".65" d="M0 100V76c82 4 130-18 200-46S302 85 400 13v87Z"/></svg>
-            <div class="relative flex items-start justify-between gap-2"><h3 class="text-lg font-bold">{{ __('Current Bill') }}</h3>@if($currentInvoice)<span class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold {{ $currentInvoice->status_badge['class'] }}"><span class="size-2 rounded-full {{ $currentInvoice->status_badge['dot'] }}" aria-hidden="true"></span>{{ $currentInvoice->status_badge['label'] }}</span>@endif</div>
-            <div class="relative mt-1 text-[34px] font-extrabold leading-tight tracking-tight tabular-nums sm:text-[44px]">@if($currentInvoice)@currency($currentInvoice->due_amount)@else<span class="text-xl">{{ __('No bills found') }}</span>@endif</div>
-            <div class="relative mt-5 grid grid-cols-2 divide-x divide-blue-200/70">
-                <div class="billing-date flex min-w-0 items-center gap-2 pr-2"><x-customer-portal.icon name="calendar" class="size-5 shrink-0 text-blue-950"/><div class="min-w-0"><p class="text-xs text-slate-600">{{ __('Due Date') }}</p><p class="text-xs font-bold {{ $currentInvoice && $currentInvoice->due_amount > 0 ? 'text-red-700' : 'text-slate-800' }}">{{ $currentInvoice?->due_date?->translatedFormat('d M, Y') ?? __('Not set') }}</p></div></div>
-                <div class="billing-date flex min-w-0 items-center gap-2 pl-3"><x-customer-portal.icon name="calendar" class="size-5 shrink-0 text-blue-950"/><div class="min-w-0"><p class="text-xs text-slate-600">{{ __('Billing Period') }}</p><p class="text-xs font-semibold">{{ $billingPeriod ?? $currentInvoice?->formatted_month ?? __('Not set') }}</p></div></div>
-            </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-            @php($payable = $currentInvoice && $currentInvoice->due_amount > 0 && !in_array($currentInvoice->status, ['paid','cancelled'], true))
-            @if($payable)<a href="#billing-methods" class="billing-pay flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-bold text-white"><x-customer-portal.icon name="card" class="size-5 shrink-0"/>{{ __('Pay Now') }}</a>@else<button type="button" disabled class="billing-pay flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-bold text-white opacity-50"><x-customer-portal.icon name="card" class="size-5 shrink-0"/>{{ __('Pay Now') }}</button>@endif
-            @if($currentInvoice)<a href="{{ route('customer.portal.clean.invoice.receipt', [$tenant, $currentInvoice, 'download' => 1]) }}" class="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2 py-2 text-sm font-bold text-blue-950"><x-customer-portal.icon name="download" class="size-5 shrink-0"/>{{ __('Download Bill') }}</a>@else<button type="button" disabled class="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2 py-2 text-sm font-bold text-blue-950 opacity-50"><x-customer-portal.icon name="download" class="size-5 shrink-0"/>{{ __('Download Bill') }}</button>@endif
-        </div>
-        <section id="billing-methods" class="scroll-mt-4 rounded-lg border border-blue-100 bg-gradient-to-r from-slate-50 to-blue-50 p-2.5" aria-labelledby="billing-methods-title">
-            <div class="flex items-center gap-2"><h3 id="billing-methods-title" class="shrink-0 text-sm font-bold">{{ __('Pay with') }}</h3><div class="grid min-w-0 flex-1 grid-cols-3 gap-1.5">
-                @forelse($gateways as $slug => $gateway)
-                    <div class="billing-surface flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-white px-1 py-2 text-center"><x-customer-portal.icon name="wallet" class="size-6 {{ match($slug) {'bkash'=>'text-pink-600','nagad'=>'text-orange-600','sslcommerz'=>'text-blue-600',default=>'text-violet-600'} }}"/><span class="break-words text-[11px] font-semibold">{{ $gateway['name'] }}</span></div>
-                @empty<p class="col-span-3 text-xs text-slate-500">{{ __('No payment methods available') }}</p>@endforelse
-            </div></div>
-            @if($payable)<p class="mt-2 text-[11px] text-slate-600" role="status">{{ __('Online payment is not available') }}</p>@endif
-        </section>
-        <section class="space-y-2 border-t border-slate-200 pt-3" aria-labelledby="billing-history-title">
-            <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><x-customer-portal.icon name="history" class="size-6 text-blue-700"/><h3 id="billing-history-title" class="text-lg font-bold">{{ __('Payment History') }}</h3></div><a href="{{ route('customer.portal.clean.payments', $tenant->slug) }}" class="flex min-h-10 items-center gap-1 text-xs font-semibold text-blue-800">{{ __('View All') }}<x-customer-portal.icon name="chevron" class="size-4"/></a></div>
-            <div class="billing-surface divide-y divide-slate-100 rounded-lg border border-slate-100 bg-white">
-                @forelse($recentPayments as $payment)
-                    @php($paid = in_array(strtolower($payment->status ?? 'paid'), ['paid','completed','approved'], true))
-                    <a href="{{ route('customer.portal.clean.payment', [$tenant, $payment]) }}" class="flex min-w-0 items-center gap-2.5 px-3 py-3"><span class="flex size-7 shrink-0 items-center justify-center rounded-full {{ $paid ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-500' }}"><x-customer-portal.icon :name="$paid ? 'check' : 'history'" class="size-4"/></span><div class="min-w-0 flex-1"><p class="text-base font-extrabold leading-tight tabular-nums">@currency($payment->amount)</p><p class="mt-0.5 text-xs text-slate-600">{{ $payment->paid_at?->translatedFormat('d M, Y') ?? __('Pending') }}</p></div><span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $payment->status_badge['class'] }}">{{ $paid ? __('Paid') : $payment->status_badge['label'] }}</span><x-customer-portal.icon name="bill" class="size-5 shrink-0 text-slate-700"/></a>
-                @empty<p class="p-4 text-center text-xs text-slate-500">{{ __('No payment history found.') }}</p>@endforelse
-            </div>
-        </section>
-    @endunless
-    <details class="billing-invoice-list rounded-lg border border-slate-200 bg-white p-3" @if($hasFilters || $invoices->currentPage() > 1) open @endif>
-    <summary class="text-sm font-bold text-blue-900">{{ __('All bills') }}</summary>
-    <div class="mt-3 space-y-2">
-    <form method="GET" class="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[1fr_140px_auto_auto]"><label class="sr-only" for="invoice-search">{{ __('Search invoice') }}</label><input id="invoice-search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('Search invoice number') }}" class="h-9 rounded-md border border-slate-300 px-3 text-xs focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"><label class="sr-only" for="invoice-status">{{ __('Status') }}</label><select id="invoice-status" name="status" class="h-9 rounded-md border border-slate-300 px-2 text-xs focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"><option value="">{{ __('All statuses') }}</option>@foreach(['paid','partially_paid','unpaid','overdue','cancelled'] as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ __($status === 'partially_paid' ? 'Partial' : ucfirst($status)) }}</option>@endforeach</select><button class="h-9 rounded-md bg-cyan-700 px-3 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2">{{ __('Filter') }}</button><a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}" class="flex h-9 items-center justify-center rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-600">{{ __('Reset') }}</a></form>
-    @forelse($invoices as $invoice)<a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoice->id]) }}" class="block rounded-lg border border-slate-200 bg-white p-3 shadow-sm hover:border-cyan-300"><div class="flex items-center justify-between gap-3"><div><p class="text-xs font-bold text-slate-900">{{ $invoice->invoice_no }}</p><p class="mt-1 text-[11px] text-slate-500">{{ __('Due') }} {{ $invoice->due_date?->format('d M Y') ?? '—' }}</p></div><span class="rounded-md px-2 py-1 text-[10px] font-semibold {{ $invoice->status_badge['class'] }}">{{ $invoice->status_badge['label'] }}</span></div><div class="mt-3 flex items-end justify-between"><span class="text-xs text-slate-500">{{ __('Amount due') }}</span><span class="text-lg font-bold font-mono">@currency($invoice->due_amount)</span></div></a>@empty<div class="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500"><i class="fas fa-receipt text-cyan-500"></i><p class="mt-2 font-semibold">{{ __('No bills found') }}</p><p class="mt-1 text-xs">{{ __('Try changing your filters.') }}</p></div>@endforelse
-    @if($invoices->hasPages())<div>{{ $invoices->links() }}</div>@endif
+@section('title', __('Bill & Payment'))
+
+@section('hero')
+<div class="flex items-center justify-between gap-3 pb-3">
+    <div class="min-w-0">
+        <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">{{ __('Billing') }}</h2>
+        <p class="text-[11px] text-pink-100/95">{{ __('Your bills, payments and invoices in one place') }}</p>
     </div>
-    </details>
+    <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
+        <i class="fas fa-file-invoice-dollar text-lg"></i>
+    </div>
+</div>
+@endsection
+
+@section('content')
+<section class="space-y-3.5">
+    {{-- 1. Floating Current / Outstanding Bill Card --}}
+    @if(!($hasFilters ?? false))
+    <div class="rounded-2xl bg-white border border-pink-100/80 p-4 shadow-md space-y-3">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-md bg-pink-50 text-[#d80e6e] inline-flex items-center justify-center text-[10px]">
+                        <i class="fas fa-exclamation"></i>
+                    </span>
+                    <span>{{ __('Current Bill') }}</span>
+                    <span class="sr-only">Current Bill</span>
+                </p>
+                <p class="mt-1 text-2xl font-extrabold font-mono text-[#c20d65]">
+                    @currency($currentInvoice ? $currentInvoice->due_amount : 0)
+                </p>
+                @if($currentInvoice)
+                    <p class="text-[11px] text-slate-500 font-mono">
+                        {{ __('Invoice') }} #{{ $currentInvoice->invoice_no }}
+                    </p>
+                @endif
+            </div>
+
+            <div class="text-right">
+                <p class="text-[10.5px] text-slate-500"><i class="far fa-calendar mr-1 text-[#d80e6e]"></i>{{ __('Due Date') }}</p>
+                <p class="text-xs font-bold text-slate-800 mt-0.5">{{ $currentInvoice?->due_date?->format('d M, Y') ?? '—' }}</p>
+                @if($currentInvoice)
+                    <span class="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold {{ $currentInvoice->status_badge['class'] }}">
+                        {{ $currentInvoice->status_badge['label'] }}
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        @if($currentInvoice && (float) $currentInvoice->due_amount > 0 && !in_array($currentInvoice->status, ['paid', 'cancelled'], true))
+            <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $currentInvoice->id]) }}"
+               class="w-full h-10 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2">
+                <i class="fas fa-paper-plane text-[11px]"></i>
+                <span>{{ __('Pay Now') }}</span>
+                <i class="fas fa-chevron-right text-[10px]"></i>
+            </a>
+        @endif
+    </div>
+    @endif
+
+    {{-- 2. Four Quick Action Tiles --}}
+    <div class="grid grid-cols-4 gap-2">
+        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-pink-50/90 hover:bg-pink-100 border border-pink-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
+            <span class="w-8 h-8 rounded-xl bg-white text-[#d80e6e] flex items-center justify-center shadow-2xs">
+                <i class="fas fa-file-invoice text-xs"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('All Invoices') }}</span>
+        </a>
+
+        <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-amber-50/90 hover:bg-amber-100 border border-amber-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
+            <span class="w-8 h-8 rounded-xl bg-white text-amber-600 flex items-center justify-center shadow-2xs">
+                <i class="fas fa-credit-card text-xs"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Payment History') }}</span>
+            <span class="sr-only">Payment History</span>
+        </a>
+
+        @if(!empty($currentInvoice))
+        <a href="{{ route('customer.portal.invoice.receipt', [$tenant, $currentInvoice, 'download' => 1]) }}"
+           class="rounded-2xl bg-purple-50/90 hover:bg-purple-100 border border-purple-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
+            <span class="w-8 h-8 rounded-xl bg-white text-purple-600 flex items-center justify-center shadow-2xs">
+                <i class="fas fa-download text-xs"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Download Invoice') }}</span>
+        </a>
+        @else
+        <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-purple-50/90 hover:bg-purple-100 border border-purple-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
+            <span class="w-8 h-8 rounded-xl bg-white text-purple-600 flex items-center justify-center shadow-2xs">
+                <i class="fas fa-wifi text-xs"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('My Internet') }}</span>
+        </a>
+        @endif
+
+        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-rose-50/90 hover:bg-rose-100 border border-rose-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
+            <span class="w-8 h-8 rounded-xl bg-white text-rose-600 flex items-center justify-center shadow-2xs">
+                <i class="fas fa-headset text-xs"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Support') }}</span>
+        </a>
+    </div>
+
+    {{-- 3. Available Payment Gateways --}}
+    @if(!empty($gateways))
+    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2">
+        <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <i class="fas fa-wallet text-[#d80e6e] text-xs"></i>
+            <span>{{ __('Pay with') }}</span>
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            @foreach($gateways as $gw)
+                <div class="rounded-xl border border-pink-200/80 bg-pink-50/40 px-3 py-2 text-center text-xs font-bold text-slate-800">
+                    {{ $gw['label'] ?? ucfirst((string) ($gw['key'] ?? 'Gateway')) }}
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
+    {{-- 4. Filter Bar --}}
+    <form method="GET" class="grid grid-cols-1 gap-2 rounded-2xl border border-pink-100/80 bg-white p-3 shadow-sm sm:grid-cols-[1fr_140px_auto_auto]">
+        <label class="sr-only" for="invoice-search">{{ __('Search invoice') }}</label>
+        <input id="invoice-search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('Search invoice number') }}"
+               class="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
+        <label class="sr-only" for="invoice-status">{{ __('Status') }}</label>
+        <select id="invoice-status" name="status" class="h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
+            <option value="">{{ __('All statuses') }}</option>
+            @foreach(['paid','partially_paid','unpaid','overdue','cancelled'] as $status)
+                <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ __($status === 'partially_paid' ? 'Partial' : ucfirst($status)) }}</option>
+            @endforeach
+        </select>
+        <button class="h-9 rounded-lg bg-[#d80e6e] hover:bg-[#b80b5d] px-4 text-xs font-bold text-white transition cursor-pointer">{{ __('Filter') }}</button>
+        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}" class="flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 px-3 text-xs font-semibold text-slate-700">{{ __('Reset') }}</a>
+    </form>
+
+    {{-- 5. Invoice List --}}
+    <div class="space-y-2.5">
+        @forelse($invoices as $invoice)
+            <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoice->id]) }}"
+               class="block rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm hover:border-[#d80e6e]/50 transition">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-slate-900 font-mono">{{ $invoice->invoice_no }}</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">{{ __('Due') }}: {{ $invoice->due_date?->format('d M Y') ?? '—' }}</p>
+                    </div>
+                    <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $invoice->status_badge['class'] }}">
+                        {{ $invoice->status_badge['label'] }}
+                    </span>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+                    <span class="text-[11px] text-slate-500">{{ __('Amount due') }}</span>
+                    <span class="text-base font-extrabold font-mono text-[#c20d65]">@currency($invoice->due_amount)</span>
+                </div>
+            </a>
+        @empty
+            <div class="rounded-2xl border border-dashed border-pink-200 bg-white p-6 text-center text-sm text-slate-500">
+                <i class="fas fa-receipt text-[#d80e6e] text-lg"></i>
+                <p class="mt-2 font-semibold text-slate-700">{{ __('No bills found') }}</p>
+                <p class="mt-1 text-xs">{{ __('Try changing your filters.') }}</p>
+            </div>
+        @endforelse
+    </div>
+
+    @if($invoices->hasPages())
+        <div>{{ $invoices->links() }}</div>
+    @endif
+
+    {{-- 6. Recent Transactions --}}
+    @if(!($hasFilters ?? false) && $recentPayments->isNotEmpty())
+    <div class="rounded-2xl border border-pink-100/80 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900">{{ __('Recent Transactions') }}</h3>
+            <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#d80e6e] hover:underline">{{ __('View all') }} &rsaquo;</a>
+        </div>
+        @foreach($recentPayments as $payment)
+            <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}" class="flex items-center justify-between gap-3 border-t border-slate-100 py-2.5 text-xs">
+                <div class="min-w-0">
+                    <p class="font-semibold text-slate-800 truncate">{{ $payment->invoice_no ?? __('Payment #:id', ['id' => $payment->id]) }}</p>
+                    <p class="text-[10.5px] text-slate-500">{{ $payment->payment_method_name }} · {{ $payment->paid_at?->format('d M, Y h:i A') ?? __('Pending') }}</p>
+                </div>
+                <span class="font-mono font-bold text-emerald-700 flex-shrink-0">@currency($payment->amount)</span>
+            </a>
+        @endforeach
+    </div>
+    @endif
 </section>
 @endsection

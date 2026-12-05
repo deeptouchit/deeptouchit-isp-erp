@@ -1,29 +1,26 @@
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2563EB">
-    <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="{{ route('customer.portal.manifest', ['tenant' => $tenant->slug]) }}"><title>@yield('title', 'Customer Portal') · {{ $tenant->company_name ?? $tenant->name }}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#d80e6e">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="{{ route('customer.portal.manifest', ['tenant' => $tenant->slug]) }}">
+    <title>@yield('title', __('Customer Portal')) · {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        :root{--portal-primary:#2563EB;--portal-navy:#0F172A;--portal-teal:#0D9488;--portal-background:#F8FAFC;--portal-card:#FFFFFF;--portal-muted:#64748B;--portal-border:#E2E8F0;--portal-success:#16A34A;--portal-warning:#D97706;--portal-danger:#DC2626}
-        body{background:var(--portal-background);color:var(--portal-navy);padding-bottom:env(safe-area-inset-bottom);font-size:14px;line-height:1.5}
-        .safe-bottom{padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
-        .portal-focus:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--portal-primary);outline-offset:3px}
-        #portal-content{width:100%;min-width:0;padding-bottom:100px;overflow-wrap:anywhere}
-        body>div{min-width:0;width:100%}
-        header>div>div:first-child{flex:1;min-width:0}
-        header>div>div:last-child{flex-shrink:0}
-        #portal-content section{min-width:0}
-        header a,header button{min-width:44px;min-height:44px}
-        body:has(.portal-dashboard-hero)>div>header,body:has(.portal-dashboard-hero)>div>nav{display:none}
-        body:has(.portal-dashboard-hero) #portal-content{padding-top:0}
-        nav a{min-height:44px}
-        nav a[aria-current=page]{color:var(--portal-primary);background:#EFF6FF}
-        @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+        body { padding-bottom: env(safe-area-inset-bottom); background-color: #fdf7fb; }
+        .safe-bottom { padding-bottom: max(.65rem, env(safe-area-inset-bottom)); }
+        .portal-focus:focus-visible { outline: 2px solid #d80e6e; outline-offset: 2px; }
+        .portal-magenta-hero {
+            background: radial-gradient(circle at 90% 10%, rgba(255, 102, 178, 0.35), transparent 45%),
+                        linear-gradient(135deg, #d80e6e 0%, #bd1075 55%, #841268 100%);
+        }
     </style>
     @stack('styles')
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
+<body class="min-h-screen bg-[#fdf7fb] text-slate-800 antialiased">
     <a href="#portal-content" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-xs">{{ __('Skip to content') }}</a>
     @php
         $unreadCustomerNotifications = 0;
@@ -32,25 +29,125 @@
         } catch (\Throwable) {
             $unreadCustomerNotifications = 0;
         }
+        $portalBrand = $tenant->company_name ?? $tenant->name;
+        $navItems = [
+            ['Home', 'fa-house', ['customer.portal.dashboard', 'customer.portal.clean.dashboard'], 'customer.portal.dashboard'],
+            ['My Internet', 'fa-wifi', ['customer.portal.package'], 'customer.portal.package'],
+            ['Billing', 'fa-file-invoice-dollar', ['customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payments', 'customer.portal.payment'], 'customer.portal.invoices'],
+            ['Support', 'fa-headset', ['customer.portal.tickets', 'customer.portal.ticket'], 'customer.portal.tickets'],
+            ['Account', 'fa-th-large', ['customer.portal.profile', 'customer.portal.clean.profile', 'customer.portal.clean.password.*'], 'customer.portal.profile'],
+        ];
     @endphp
-    <div class="min-h-screen pb-20 sm:pb-6">
-        <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur"><div class="max-w-2xl mx-auto px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
-            <div class="min-w-0 flex items-center gap-2.5"><div class="w-9 h-9 rounded-lg bg-cyan-600 text-white flex items-center justify-center font-bold flex-shrink-0">{{ strtoupper(substr($tenant->company_name ?? $tenant->name, 0, 1)) }}</div><div class="min-w-0"><p class="text-[10px] text-cyan-600 font-semibold uppercase tracking-wide">Customer Portal</p><h1 class="text-sm font-bold truncate">{{ $tenant->company_name ?? $tenant->name }}</h1></div></div>
-            <div class="flex items-center gap-1.5"><button type="button" aria-label="{{ __('Notifications') }}" class="portal-focus relative w-9 h-9 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center" title="{{ __('Notifications') }}"><i class="fas fa-bell text-xs" aria-hidden="true"></i>@if($unreadCustomerNotifications > 0)<span aria-label="{{ trans_choice(':count unread notifications|:count unread notifications', $unreadCustomerNotifications, ['count' => $unreadCustomerNotifications]) }}" class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center">{{ min($unreadCustomerNotifications, 99) }}</span>@endif</button><form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}">@csrf<button aria-label="{{ __('Sign out') }}" class="portal-focus w-9 h-9 rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center"><i class="fas fa-arrow-right-from-bracket text-xs" aria-hidden="true"></i></button></form></div>
-        </div></header>
-        <nav aria-label="{{ __('Customer portal navigation') }}" class="hidden border-b border-slate-200 bg-white sm:block"><div class="mx-auto flex max-w-2xl items-center gap-1 overflow-x-auto px-3 py-1.5 sm:px-4">
-            @foreach([['Home','fa-house','customer.portal.dashboard'],['Bills','fa-file-invoice-dollar','customer.portal.invoices'],['Payments','fa-credit-card','customer.portal.payments'],['Support','fa-headset','customer.portal.tickets'],['Profile','fa-user','customer.portal.profile']] as [$label, $icon, $route])
-                <a href="{{ route($route, ['tenant' => $tenant->slug]) }}" class="flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold {{ request()->routeIs($route) ? 'bg-cyan-50 text-cyan-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700' }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="fas {{ $icon }} text-[11px]"></i><span>{{ __($label) }}</span></a>
-            @endforeach
-        </div></nav>
-        <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3 py-4 sm:px-4">
-            @if(session('success'))<div role="status" class="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{{ session('success') }}</div>@endif
-            @if(session('error'))<div role="alert" class="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{{ session('error') }} <button type="button" onclick="window.location.reload()" class="ml-2 font-semibold underline">{{ __('Retry') }}</button></div>@endif
-            @if($errors->any())<div role="alert" tabindex="-1" class="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"><p class="font-semibold">{{ __('Please check the highlighted fields.') }}</p><ul class="mt-1 list-disc pl-4">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+
+    <div class="min-h-screen pb-24 sm:pb-8">
+        {{-- Top App Bar + Curved Magenta Hero --}}
+        <header class="portal-magenta-hero text-white rounded-b-[26px] shadow-md">
+            <div class="max-w-2xl mx-auto px-4 pt-3 pb-4">
+                <div class="flex items-center justify-between gap-3">
+                    <a href="{{ route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}" class="min-w-0 flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-full bg-white text-[#d80e6e] flex items-center justify-center font-extrabold text-sm shadow-sm flex-shrink-0">
+                            <i class="fas fa-wifi text-xs"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h1 class="text-sm font-bold leading-tight truncate text-white">{{ $portalBrand }}</h1>
+                            <p class="text-[10.5px] text-pink-100/90 leading-tight">{{ __('Customer Portal') }}</p>
+                        </div>
+                    </a>
+
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.notifications') ? route('customer.portal.notifications', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
+                           aria-label="{{ __('Notifications') }}"
+                           title="{{ __('Notifications') }}"
+                           class="portal-focus relative w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                            <i class="fas fa-bell text-xs" aria-hidden="true"></i>
+                            @if($unreadCustomerNotifications > 0)
+                                <span aria-label="{{ trans_choice(':count unread notifications|:count unread notifications', $unreadCustomerNotifications, ['count' => $unreadCustomerNotifications]) }}"
+                                      class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-white text-[#d80e6e] text-[9px] font-extrabold flex items-center justify-center shadow-xs">
+                                    {{ min($unreadCustomerNotifications, 99) }}
+                                </span>
+                            @endif
+                        </a>
+
+                        <a href="{{ route('customer.portal.profile', ['tenant' => $tenant->slug]) }}"
+                           aria-label="{{ __('Profile') }}"
+                           title="{{ __('Profile') }}"
+                           class="portal-focus w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 text-white flex items-center justify-center transition">
+                            <i class="fas fa-user text-xs" aria-hidden="true"></i>
+                        </a>
+
+                        <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}" class="hidden sm:block">
+                            @csrf
+                            <button aria-label="{{ __('Sign out') }}" title="{{ __('Sign out') }}"
+                                    class="portal-focus w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer">
+                                <i class="fas fa-arrow-right-from-bracket text-xs" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                @hasSection('hero')
+                    <div class="mt-3 pb-4">
+                        @yield('hero')
+                    </div>
+                @endif
+            </div>
+        </header>
+
+        {{-- Desktop Navigation Strip --}}
+        <nav aria-label="{{ __('Customer portal navigation') }}" class="hidden sm:block border-b border-pink-100 bg-white/95 backdrop-blur">
+            <div class="mx-auto flex max-w-2xl items-center gap-1.5 overflow-x-auto px-4 py-2">
+                @foreach($navItems as [$label, $icon, $patterns, $routeName])
+                    @php($isActive = request()->routeIs(...$patterns))
+                    <a href="{{ route($routeName, ['tenant' => $tenant->slug]) }}"
+                       class="flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $isActive ? 'bg-pink-50 text-[#d80e6e] border border-pink-200/80' : 'text-slate-600 hover:bg-pink-50/40 hover:text-[#d80e6e]' }}"
+                       @if($isActive) aria-current="page" @endif>
+                        <i class="fas {{ $icon }} text-[11px]"></i>
+                        <span>{{ __($label) }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </nav>
+
+        {{-- Main Content --}}
+        <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3.5 sm:px-4 @hasSection('hero') -mt-6 @else pt-4 @endif">
+            @if(session('success'))
+                <div role="status" class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 shadow-xs">
+                    <i class="fas fa-circle-check mr-1.5 text-emerald-600"></i>{{ session('success') }}
+                </div>
+            @endif
+            @if(session('error'))
+                <div role="alert" class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 shadow-xs">
+                    <i class="fas fa-circle-exclamation mr-1.5 text-rose-600"></i>{{ session('error') }}
+                    <button type="button" onclick="window.location.reload()" class="ml-2 font-semibold underline">{{ __('Retry') }}</button>
+                </div>
+            @endif
+            @if($errors->any())
+                <div role="alert" tabindex="-1" class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 shadow-xs">
+                    <p class="font-semibold">{{ __('Please check the highlighted fields.') }}</p>
+                    <ul class="mt-1 list-disc pl-4">
+                        @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                    </ul>
+                </div>
+            @endif
             @yield('content')
         </main>
     </div>
-    <x-customer-portal.bottom-navigation :tenant="$tenant"/>
+
+    {{-- Mobile 5-Tab Bottom App Navigation --}}
+    <nav aria-label="{{ __('Customer portal navigation') }}" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-pink-100 safe-bottom sm:hidden shadow-[0_-4px_16px_rgba(216,14,110,0.06)]">
+        <div class="max-w-2xl mx-auto grid grid-cols-5 h-16 px-1.5 py-1.5 gap-1">
+            @foreach($navItems as [$label, $icon, $patterns, $routeName])
+                @php($isActive = request()->routeIs(...$patterns))
+                <a href="{{ route($routeName, ['tenant' => $tenant->slug]) }}"
+                   class="flex flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold transition {{ $isActive ? 'bg-pink-50 text-[#d80e6e]' : 'text-slate-500 hover:text-slate-800' }}"
+                   @if($isActive) aria-current="page" @endif>
+                    <i class="fas {{ $icon }} text-sm"></i>
+                    <span class="truncate max-w-full px-0.5">{{ __($label) }}</span>
+                </a>
+            @endforeach
+        </div>
+    </nav>
+
     @stack('scripts')
     <script>
         document.addEventListener('submit', (event) => {

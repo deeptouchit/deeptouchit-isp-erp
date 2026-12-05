@@ -1,66 +1,187 @@
 @extends('customer-portal.layouts.app')
-@section('title', __('Dashboard'))
-@push('styles')
-<style>
-    body:has(.portal-dashboard) { background: #f0f5fc; }
-    .portal-dashboard { color: #111b36; }
-    .portal-dashboard-hero { background: linear-gradient(125deg, #174fce 0%, #147be4 58%, #35b8f4 100%); }
-    .portal-surface { box-shadow: 0 4px 12px rgb(30 64 114 / 8%); }
-    .portal-usage-ring { width: 82px; height: 82px; }
-    body:has(.portal-dashboard) > nav { inset-inline: 8px; bottom: max(6px, env(safe-area-inset-bottom)); border: 1px solid #fff; border-radius: 8px; box-shadow: 0 4px 18px rgb(30 64 114 / 12%); }
-    body:has(.portal-dashboard) > nav a[aria-current="page"] { background: transparent; color: #155bd7; }
-    body:has(.portal-dashboard) > nav a[aria-current="page"] svg { fill: currentColor; }
-    @media (min-width: 640px) {
-        .portal-dashboard-hero { padding-inline: 24px; padding-bottom: 52px; }
-        .portal-usage-ring { width: 100px; height: 100px; }
-        body:has(.portal-dashboard) > nav { max-width: 640px; margin-inline: auto; }
-    }
-    @media (max-width: 359px) {
-        .portal-dashboard .portal-surface { padding-inline: 6px; }
-        .portal-dashboard .portal-usage-ring { width: 64px; height: 64px; }
-    }
-</style>
-@endpush
+
+@section('title', __('Home'))
+
+@section('hero')
+<div class="flex items-center gap-3 pb-3">
+    <div class="w-12 h-12 rounded-full bg-white/20 border-2 border-white/60 text-white flex items-center justify-center font-bold text-base shadow-sm flex-shrink-0">
+        {{ strtoupper(substr($customer->name ?? 'C', 0, 1)) }}
+    </div>
+    <div class="min-w-0">
+        <p class="text-[11px] text-pink-100/95 leading-tight">{{ __('Welcome back,') }}</p>
+        <h2 id="dashboard-title" class="text-base sm:text-lg font-bold text-white truncate leading-snug">{{ $customer->name }}</h2>
+        <p class="text-[11px] text-pink-100/90 font-mono">{{ __('Customer ID') }}: {{ $customer->customer_id }}</p>
+    </div>
+</div>
+@endsection
+
 @section('content')
-<section class="portal-dashboard space-y-3" aria-labelledby="dashboard-title">
-    <div class="portal-dashboard-hero relative -mx-3 overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-sky-400 px-4 pb-12 pt-3 text-white sm:mx-0 sm:rounded-lg">
-        <svg class="pointer-events-none absolute inset-0 h-full w-full text-white/10" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M90 0h170l140 140v40H270Z"/><path fill="white" fill-opacity=".3" d="M0 170Q170 205 400 155v25H0Z"/></svg>
-        <div class="relative z-10 mb-3 flex items-center justify-between gap-1">
-            <a href="{{ route('customer.portal.clean.profile', $tenant->slug) }}" aria-label="{{ __('Menu') }}" class="flex h-11 w-11 shrink-0 items-center justify-center"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></a>
-            <div class="flex min-w-0 flex-1 items-center gap-2"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-xl font-bold text-blue-600">{{ mb_substr($tenant->company_name ?: $tenant->name,0,1) }}</span><div class="min-w-0"><p class="truncate text-sm font-bold">{{ $tenant->company_name ?: $tenant->name }}</p><p class="text-[10px] text-blue-100">{{ __('Customer Portal') }}</p></div></div>
-            <a href="{{ route('customer.portal.clean.notifications', $tenant->slug) }}" class="relative flex h-11 w-11 shrink-0 items-center justify-center" aria-label="{{ __('Notifications') }}"><x-customer-portal.icon name="bell"/>@if($unreadCustomerNotifications > 0)<span class="absolute right-2 top-2 size-2.5 rounded-full bg-red-400" aria-hidden="true"></span>@endif</a>
-            <a href="{{ route('customer.portal.clean.profile', $tenant->slug) }}" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/25" aria-label="{{ __('Profile') }}"><x-customer-portal.icon name="user"/></a>
+@php
+    $isOnline = strtolower((string) ($customer->online_status ?? '')) === 'online';
+    $statusLabel = ucfirst((string) ($customer->effective_status ?? 'active'));
+    $isActiveStatus = strtolower((string) ($customer->effective_status ?? '')) === 'active';
+    $pkgSpeed = $customer->package ? ($customer->package->download_speed . '/' . $customer->package->upload_speed . ' Mbps') : null;
+@endphp
+
+<section class="space-y-3.5" aria-labelledby="dashboard-title">
+    {{-- 1. Floating Balance & Connection Card --}}
+    <div class="rounded-2xl bg-white p-4 shadow-md border border-pink-100/80 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3.5 items-center">
+        <div class="space-y-1.5">
+            <p class="text-[11px] font-semibold text-slate-500">{{ __('Current Balance') }}</p>
+            <p class="text-2xl font-extrabold font-mono text-[#c20d65] tracking-tight">@currency($customer->wallet_balance ?? 0)</p>
+            <p class="text-[11px] text-slate-500">{{ __('Pay bills on time to keep your connection active') }}</p>
+            <div class="pt-1">
+                <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+                   class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 text-white text-xs font-bold px-4 py-1.5 shadow-sm transition">
+                    <span>{{ __('Pay Bill') }}</span>
+                    <i class="fas fa-arrow-right text-[10px]"></i>
+                </a>
+            </div>
         </div>
-        <svg class="pointer-events-none absolute bottom-0 right-0 h-28 w-36 text-white/20" viewBox="0 0 150 120" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m70 115 22-80 22 80M80 80h24M75 100h35M85 60h15M70 115l34-35M114 115 80 80M78 20a20 20 0 0 0 0 30M106 20a20 20 0 0 1 0 30M70 12a31 31 0 0 0 0 46M114 12a31 31 0 0 1 0 46"/><path d="M0 116V95h15v21h8V85h16v31h15V99h14v17" stroke-width="8"/></svg>
-        <div class="relative flex items-center gap-3">
-            <span class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-blue-100" aria-hidden="true"><svg class="h-full w-full" viewBox="0 0 64 64"><path fill="#dbeafe" d="M0 0h64v64H0z"/><path fill="#0284c7" d="M5 64V53c0-10 14-15 27-15s27 5 27 15v11"/><path fill="#fbbf74" d="M25 33h14v14c-4 5-10 5-14 0Z"/><ellipse fill="#fed7aa" cx="32" cy="25" rx="14" ry="18"/><path fill="#1e293b" d="M18 25c-4-20 7-23 14-20 10 4 17-1 17-1 1 15-3 20-5 22V15c-13 5-20-4-23 2v12Z"/></svg></span>
-            <div class="min-w-0"><p class="text-xs text-blue-100">{{ __('Welcome back') }}</p><h2 id="dashboard-title" class="text-lg font-bold leading-snug">{{ $customer->name }}</h2><p class="mt-1 text-[10px] text-blue-100">{{ __('Customer ID') }}: {{ $customer->customer_id }}</p></div>
+
+        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-l border-slate-100 sm:pl-4">
+            <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl {{ $isActiveStatus ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600' }} flex items-center justify-center">
+                    <i class="fas fa-wifi text-sm"></i>
+                </span>
+                <div class="text-left sm:text-right">
+                    <p class="text-[11px] font-bold text-slate-800">
+                        {{ __('Connection') }}:
+                        <span class="{{ $isActiveStatus ? 'text-emerald-600' : 'text-rose-600' }}">{{ __($statusLabel) }}</span>
+                    </p>
+                    <p class="text-[10.5px] text-slate-500 flex items-center sm:justify-end gap-1">
+                        <span class="w-2 h-2 rounded-full {{ $isOnline ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                        <span>{{ $isOnline ? __('Online') : __('Offline') }}</span>
+                    </p>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="relative !-mt-8"><x-customer-portal.connection-status :customer="$customer"/></div>
-    <div id="dashboard-usage" class="portal-surface rounded-lg border border-white bg-white p-3">
-        <div class="flex items-center justify-between gap-2"><h3 class="text-base font-bold">{{ __('This month usage') }}</h3><x-customer-portal.icon name="usage" class="h-5 w-5 text-blue-600"/></div>
-        <div class="mt-3 flex items-center gap-4">
-            <div class="portal-usage-ring flex shrink-0 items-center justify-center rounded-full border-[9px] border-blue-100 text-xl font-bold text-slate-400" aria-hidden="true">—</div>
-            <div class="min-w-0 flex-1"><p class="text-sm font-medium">{{ __('Usage data is currently unavailable.') }}</p><div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>{{ __('Download') }} —</span><span>{{ __('Upload') }} —</span></div><div class="mt-3 h-2 rounded-full bg-slate-200" aria-hidden="true"></div></div>
-        </div>
-    </div>
-    <div class="grid grid-cols-2 gap-2.5">
-        <a href="{{ route('customer.portal.clean.invoices', $tenant->slug) }}" class="portal-surface flex min-w-0 items-start gap-2 rounded-lg border border-white bg-rose-50 p-3">
-            <x-customer-portal.icon name="bill" class="mt-1 h-6 w-6 shrink-0 text-rose-500"/>
-            <div class="min-w-0"><p class="text-xs font-semibold">{{ __('Outstanding due') }}</p><p class="mt-1 break-words font-mono text-lg font-bold text-red-700">@currency($customer->due_amount)</p><span class="mt-1 flex items-center gap-1 text-[11px] font-medium {{ $customer->due_amount > 0 ? 'text-red-700' : 'text-green-700' }}">@if($customer->due_amount <= 0)<x-customer-portal.icon name="check" class="h-3.5 w-3.5 shrink-0"/>{{ __('No outstanding due') }}@else{{ __('Pay Now') }}@endif</span></div>
+
+    {{-- 2. Four Quick Action Tiles --}}
+    <div class="grid grid-cols-4 gap-2">
+        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-pink-50/90 hover:bg-pink-100/80 border border-pink-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-white text-[#d80e6e] flex items-center justify-center shadow-2xs">
+                <i class="fas fa-wallet text-sm"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Pay Bill') }}</span>
         </a>
-        <a href="{{ route('customer.portal.clean.invoices', $tenant->slug) }}" class="portal-surface flex min-w-0 items-start gap-2 rounded-lg border border-white bg-blue-50 p-3">
-            <x-customer-portal.icon name="calendar" class="mt-1 h-6 w-6 shrink-0 text-blue-600"/>
-            <div class="min-w-0"><p class="text-xs font-semibold">{{ __('Next bill') }}</p>@if($nextInvoice)<p class="mt-1 break-words font-mono text-lg font-bold">@currency($nextInvoice->due_amount)</p><p class="mt-1 text-[11px] text-slate-600">{{ $nextInvoice->due_date?->translatedFormat('d M Y') ?? __('Not set') }}</p>@else<p class="mt-1 text-xs font-semibold">{{ __('No upcoming bill') }}</p>@endif</div>
+
+        <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-amber-50/90 hover:bg-amber-100/80 border border-amber-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-white text-amber-600 flex items-center justify-center shadow-2xs">
+                <i class="fas fa-arrow-right-arrow-left text-sm"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('My Internet') }}</span>
+        </a>
+
+        <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-purple-50/90 hover:bg-purple-100/80 border border-purple-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-white text-purple-600 flex items-center justify-center shadow-2xs">
+                <i class="fas fa-receipt text-sm"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Payments') }}</span>
+        </a>
+
+        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-rose-50/90 hover:bg-rose-100/80 border border-rose-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-white text-rose-600 flex items-center justify-center shadow-2xs">
+                <i class="fas fa-headset text-sm"></i>
+            </span>
+            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Support') }}</span>
         </a>
     </div>
-    <section id="quick-actions" aria-labelledby="quick-actions-title"><h3 id="quick-actions-title" class="mb-2 text-base font-bold">{{ __('Quick actions') }}</h3><div class="grid grid-cols-4 gap-2">
-        @foreach([['Pay bill','wallet','invoices','text-violet-600'],['My Internet','layers','package','text-sky-500'],['Usage','usage',null,'text-emerald-500'],['Support','ticket','tickets','text-amber-500'],['Payment history','history','payments','text-violet-600'],['Bills & invoices','bill','invoices','text-pink-500'],['Notifications','bell','notifications','text-blue-600'],['Profile','user','profile','text-indigo-500']] as [$label,$icon,$page,$color])
-        <a href="{{ $page ? route('customer.portal.clean.'.$page, $tenant->slug) : '#dashboard-usage' }}" class="portal-surface flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-white bg-white px-1 py-2 text-center text-[11px] font-semibold leading-tight"><x-customer-portal.icon :name="$icon" class="h-7 w-7 {{ $color }}"/><span>{{ __($label) }}</span></a>
-        @endforeach
-    </div></section>
-    <div class="rounded-lg border border-slate-200 bg-white p-4"><h3 class="mb-3 font-bold">{{ __('Recent payments') }}</h3>@forelse($recentPayments as $payment)<a class="flex min-h-11 items-center justify-between gap-3 border-t border-slate-100 py-2 text-sm" href="{{ route('customer.portal.clean.payment', ['tenant'=>$tenant->slug,'payment'=>$payment->id]) }}"><span>{{ $payment->paid_at?->format('d M Y') ?? __('Payment') }}</span><span class="font-mono font-semibold">@currency($payment->amount)</span></a>@empty<p class="text-sm text-slate-500">{{ __('No payment history found.') }}</p>@endforelse</div>
-    <div class="rounded-lg border border-slate-200 bg-white p-4"><h3 class="mb-3 font-bold">{{ __('Recent support tickets') }}</h3>@forelse($recentTickets as $ticket)<a class="flex min-h-11 items-center justify-between gap-3 border-t border-slate-100 py-2 text-sm" href="{{ route('customer.portal.clean.ticket', ['tenant'=>$tenant->slug,'ticket'=>$ticket->id]) }}"><span class="min-w-0 truncate">{{ $ticket->subject }}</span><span class="text-xs text-slate-500">{{ __(ucfirst($ticket->status)) }}</span></a>@empty<p class="text-sm text-slate-500">{{ __('No support tickets found.') }}</p>@endforelse</div>
+
+    {{-- 3. Two-Column Current Package & Due Bill --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="rounded-2xl portal-magenta-hero text-white p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+                <p class="text-[11px] text-pink-100 flex items-center gap-1.5">
+                    <i class="fas fa-cube text-[10px]"></i>
+                    <span>{{ __('Current Package') }}</span>
+                </p>
+                <h3 class="mt-1 text-base font-extrabold truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
+                <p class="text-[11px] text-pink-100/90 font-mono">
+                    {{ $pkgSpeed ?: ($customer->bandwidth ?: __('Unlimited')) }}
+                </p>
+            </div>
+            <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+               class="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 px-3 py-1.5 text-[11px] font-bold text-white transition">
+                <span>{{ __('Package Details') }}</span>
+                <i class="fas fa-arrow-right text-[9px]"></i>
+            </a>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-pink-100/80 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+                <p class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                    <i class="fas fa-file-invoice text-[#d80e6e] text-[10px]"></i>
+                    <span>{{ __('Due Bill') }}</span>
+                </p>
+                <p class="mt-1 text-xl font-extrabold font-mono text-[#c20d65]">@currency($customer->due_amount)</p>
+                <p class="mt-0.5 text-[11px] text-slate-500 flex items-center gap-1">
+                    <i class="far fa-clock text-[10px]"></i>
+                    <span>{{ __('Expiry') }}: {{ $customer->expiry_date?->format('d M Y') ?? __('Not set') }}</span>
+                </p>
+            </div>
+            <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+               class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition">
+                <span>{{ __('Pay Now') }}</span>
+                <i class="fas fa-arrow-right text-[9px]"></i>
+            </a>
+        </div>
+    </div>
+
+    {{-- 4. Recent Payments --}}
+    <div class="rounded-2xl border border-pink-100/80 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-pink-50 text-[#d80e6e] flex items-center justify-center text-[10px]">
+                    <i class="fas fa-clock-rotate-left"></i>
+                </span>
+                <span>{{ __('Recent payments') }}</span>
+            </h3>
+            <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#d80e6e] hover:underline">
+                {{ __('View all') }} &rsaquo;
+            </a>
+        </div>
+        @forelse($recentPayments as $payment)
+            <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}"
+               class="flex items-center justify-between gap-3 border-t border-slate-100 py-2.5 text-xs hover:bg-pink-50/30 rounded-lg px-1 transition">
+                <div class="min-w-0">
+                    <p class="font-semibold text-slate-800 truncate">{{ $payment->invoice_no ?? __('Payment #:id', ['id' => $payment->id]) }}</p>
+                    <p class="text-[10.5px] text-slate-500">{{ $payment->paid_at?->format('d M Y, h:i A') ?? __('Pending') }}</p>
+                </div>
+                <span class="font-mono font-bold text-emerald-700 flex-shrink-0">@currency($payment->amount)</span>
+            </a>
+        @empty
+            <p class="border-t border-slate-100 pt-3 text-xs text-slate-500">{{ __('No payment history found.') }}</p>
+        @endforelse
+    </div>
+
+    {{-- 5. Recent Support Tickets --}}
+    <div class="rounded-2xl border border-pink-100/80 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-[10px]">
+                    <i class="fas fa-ticket"></i>
+                </span>
+                <span>{{ __('Recent support tickets') }}</span>
+            </h3>
+            <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#d80e6e] hover:underline">
+                {{ __('View all') }} &rsaquo;
+            </a>
+        </div>
+        @forelse($recentTickets as $ticket)
+            <a href="{{ route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
+               class="flex items-center justify-between gap-3 border-t border-slate-100 py-2.5 text-xs hover:bg-pink-50/30 rounded-lg px-1 transition">
+                <span class="font-semibold text-slate-800 truncate">{{ $ticket->subject }}</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold capitalize flex-shrink-0">{{ $ticket->status }}</span>
+            </a>
+        @empty
+            <p class="border-t border-slate-100 pt-3 text-xs text-slate-500">{{ __('No support tickets found.') }}</p>
+        @endforelse
+    </div>
 </section>
 @endsection
