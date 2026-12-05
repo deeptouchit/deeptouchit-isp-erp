@@ -26,6 +26,15 @@ class CustomerPortalServicesController extends Controller
         return view('customer-portal.services.package', compact('tenant', 'customer'));
     }
 
+    public function profile(Tenant $tenant)
+    {
+        $account = $this->account();
+        $customer = $account->customer()->with(['package', 'zone'])->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        return view('customer-portal.services.profile', compact('tenant', 'account', 'customer'));
+    }
+
     public function payments(Tenant $tenant)
     {
         $account = $this->account();
