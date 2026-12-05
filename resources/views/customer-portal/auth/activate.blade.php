@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ __('Set portal password') }}</title><script src="https://cdn.tailwindcss.com"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ __('Set portal password') }}</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
 <body class="min-h-screen bg-slate-100 flex items-center justify-center p-4">
 <main class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
     <h1 class="text-lg font-bold">{{ __('Set portal password') }}</h1>
