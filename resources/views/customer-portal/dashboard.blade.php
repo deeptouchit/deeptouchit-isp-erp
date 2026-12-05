@@ -29,8 +29,12 @@
     $usedGb = isset($usageSummary['used_gb'])
         ? (float) $usageSummary['used_gb']
         : round((float) (($customer->used_mb ?? 0) / 1024), 2);
+    $downloadGb = isset($usageSummary['download_gb']) ? (float) $usageSummary['download_gb'] : $usedGb;
+    $uploadGb = isset($usageSummary['upload_gb']) ? (float) $usageSummary['upload_gb'] : 0.0;
     $quotaGb = (float) ($customer->package?->data_limit_gb ?? 0);
-    $usedPct = $quotaGb > 0 ? min(100, max(0, (int) round(($usedGb / $quotaGb) * 100))) : 0;
+    $usedPct = $quotaGb > 0
+        ? min(100, max(0, (int) round(($usedGb / $quotaGb) * 100)))
+        : (int) ($usageSummary['download_pct'] ?? 0);
     $remainingGb = $quotaGb > 0 ? max(0, round($quotaGb - $usedGb, 2)) : null;
     $ringCircumference = 2 * pi() * 34;
     $ringOffset = $ringCircumference - (($usedPct / 100) * $ringCircumference);
@@ -179,7 +183,7 @@
 
         <div class="grid grid-cols-[auto_1fr_auto] gap-3 items-center">
             @php
-                $displayRingOffset = $quotaGb > 0 ? $ringOffset : ($ringCircumference * 0.25);
+                $displayRingOffset = ($quotaGb > 0 || $usedGb > 0) ? $ringOffset : ($ringCircumference * 0.25);
             @endphp
             <div class="relative w-20 h-20 flex items-center justify-center">
                 <svg viewBox="0 0 84 84" class="w-full h-full -rotate-90">
@@ -190,8 +194,8 @@
                             stroke-dashoffset="{{ number_format($displayRingOffset, 2, '.', '') }}" />
                 </svg>
                 <div class="absolute text-center">
-                    <p class="text-base font-extrabold text-slate-900 font-mono leading-none">{{ $quotaGb > 0 ? $usedPct . '%' : '∞' }}</p>
-                    <p class="text-[9.5px] font-medium text-slate-500 mt-0.5">{{ $quotaGb > 0 ? __('Used') : __('Unlimited') }}</p>
+                    <p class="text-base font-extrabold text-slate-900 font-mono leading-none">{{ $usedPct }}%</p>
+                    <p class="text-[9.5px] font-medium text-slate-500 mt-0.5">{{ $quotaGb > 0 ? __('Used') : __('Download') }}</p>
                 </div>
             </div>
 
@@ -199,15 +203,15 @@
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-[#ec0075] flex-shrink-0"></span>
                     <div>
-                        <p class="text-[10px] text-slate-500 leading-none">{{ __('Used') }}</p>
-                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ number_format($usedGb, 2) }} GB</p>
+                        <p class="text-[10px] text-slate-500 leading-none">{{ $quotaGb > 0 ? __('Used') : __('Downloaded') }}</p>
+                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ number_format($quotaGb > 0 ? $usedGb : $downloadGb, 2) }} GB</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-[#ead7eb] flex-shrink-0"></span>
                     <div>
-                        <p class="text-[10px] text-slate-500 leading-none">{{ __('Remaining') }}</p>
-                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ $remainingGb !== null ? number_format($remainingGb, 2) . ' GB' : __('Unlimited') }}</p>
+                        <p class="text-[10px] text-slate-500 leading-none">{{ $quotaGb > 0 ? __('Remaining') : __('Uploaded') }}</p>
+                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ $quotaGb > 0 ? number_format($remainingGb, 2) . ' GB' : number_format($uploadGb, 2) . ' GB' }}</p>
                     </div>
                 </div>
             </div>
@@ -219,8 +223,8 @@
                     <path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/>
                 </svg>
                 <div>
-                    <p class="text-[10px] text-slate-500 leading-tight">{{ __('Total Data') }}</p>
-                    <p class="text-xs font-extrabold font-mono text-slate-900 leading-tight mt-0.5">{{ $quotaGb > 0 ? number_format($quotaGb, 0) . ' GB' : __('Unlimited') }}</p>
+                    <p class="text-[10px] text-slate-500 leading-tight">{{ $quotaGb > 0 ? __('Total Data') : __('Total Used') }}</p>
+                    <p class="text-xs font-extrabold font-mono text-slate-900 leading-tight mt-0.5">{{ $quotaGb > 0 ? number_format($quotaGb, 0) . ' GB' : number_format($usedGb, 2) . ' GB' }}</p>
                 </div>
             </div>
         </div>

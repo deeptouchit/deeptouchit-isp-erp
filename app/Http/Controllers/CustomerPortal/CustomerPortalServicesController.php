@@ -53,26 +53,32 @@ class CustomerPortalServicesController extends Controller
     {
         $username = trim((string) ($customer->username ?? ''));
         $monthStart = now()->startOfMonth();
-        $closedBytes = 0;
-        $activeRadacctBytes = 0;
+        $closedDownloadBytes = 0;
+        $closedUploadBytes = 0;
+        $activeRadacctDownloadBytes = 0;
+        $activeRadacctUploadBytes = 0;
         $hasActiveRadacct = false;
 
         if ($username !== '' && Schema::hasTable('radacct')) {
             try {
-                $closedBytes = (int) DB::table('radacct')
+                $closedRow = DB::table('radacct')
                     ->where('tenant_id', $tenant->id)
                     ->where('username', $username)
                     ->whereNotNull('acctstoptime')
                     ->where('acctstarttime', '>=', $monthStart)
-                    ->selectRaw('COALESCE(SUM(COALESCE(acctinputoctets, 0) + COALESCE(acctoutputoctets, 0)), 0) as total_bytes')
-                    ->value('total_bytes');
+                    ->selectRaw('COALESCE(SUM(COALESCE(acctoutputoctets, 0)), 0) as dl_bytes, COALESCE(SUM(COALESCE(acctinputoctets, 0)), 0) as ul_bytes')
+                    ->first();
+                $closedDownloadBytes = (int) ($closedRow->dl_bytes ?? 0);
+                $closedUploadBytes = (int) ($closedRow->ul_bytes ?? 0);
 
-                $activeRadacctBytes = (int) DB::table('radacct')
+                $activeRow = DB::table('radacct')
                     ->where('tenant_id', $tenant->id)
                     ->where('username', $username)
                     ->whereNull('acctstoptime')
-                    ->selectRaw('COALESCE(SUM(COALESCE(acctinputoctets, 0) + COALESCE(acctoutputoctets, 0)), 0) as total_bytes')
-                    ->value('total_bytes');
+                    ->selectRaw('COALESCE(SUM(COALESCE(acctoutputoctets, 0)), 0) as dl_bytes, COALESCE(SUM(COALESCE(acctinputoctets, 0)), 0) as ul_bytes')
+                    ->first();
+                $activeRadacctDownloadBytes = (int) ($activeRow->dl_bytes ?? 0);
+                $activeRadacctUploadBytes = (int) ($activeRow->ul_bytes ?? 0);
 
                 $hasActiveRadacct = DB::table('radacct')
                     ->where('tenant_id', $tenant->id)
@@ -84,7 +90,8 @@ class CustomerPortalServicesController extends Controller
             }
         }
 
-        $liveBytes = 0;
+        $liveDownloadBytes = 0;
+        $liveUploadBytes = 0;
         $isLiveOnline = strtolower((string) ($customer->online_status ?? '')) === 'online' || $hasActiveRadacct;
 
         if ($username !== '' && $customer->router) {
@@ -92,21 +99,34 @@ class CustomerPortalServicesController extends Controller
                 $live = app(MikrotikApiService::class)->getLivePppoeTraffic($customer->router, $username);
                 if (!empty($live['success'])) {
                     $isLiveOnline = !empty($live['is_online']) || $hasActiveRadacct;
-                    $liveBytes = (int) ($live['total_rx_bytes'] ?? 0) + (int) ($live['total_tx_bytes'] ?? 0);
+                    $liveDownloadBytes = (int) ($live['total_tx_bytes'] ?? 0);
+                    $liveUploadBytes = (int) ($live['total_rx_bytes'] ?? 0);
                 }
             } catch (\Throwable) {
                 // Keep radacct / DB fallback if router is unreachable
             }
         }
 
-        $totalBytes = $closedBytes + max($activeRadacctBytes, $liveBytes);
+        $activeDownload = max($activeRadacctDownloadBytes, $liveDownloadBytes);
+        $activeUpload = max($activeRadacctUploadBytes, $liveUploadBytes);
+
+        $downloadBytes = $closedDownloadBytes + $activeDownload;
+        $uploadBytes = $closedUploadBytes + $activeUpload;
+        $totalBytes = $downloadBytes + $uploadBytes;
+
         if ($totalBytes <= 0 && (float) ($customer->used_mb ?? 0) > 0) {
             $totalBytes = (int) round((float) $customer->used_mb * 1024 * 1024);
+            $downloadBytes = $totalBytes;
         }
+
+        $downloadPct = $totalBytes > 0 ? min(100, max(1, (int) round(($downloadBytes / $totalBytes) * 100))) : 0;
 
         return [
             'used_bytes' => $totalBytes,
             'used_gb' => round($totalBytes / (1024 * 1024 * 1024), 2),
+            'download_gb' => round($downloadBytes / (1024 * 1024 * 1024), 2),
+            'upload_gb' => round($uploadBytes / (1024 * 1024 * 1024), 2),
+            'download_pct' => $downloadPct,
             'is_online' => $isLiveOnline,
         ];
     }
