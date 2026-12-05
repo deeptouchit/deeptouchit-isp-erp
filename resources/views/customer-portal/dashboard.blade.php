@@ -122,35 +122,42 @@
     {{-- 2. Four Quick Action Tiles --}}
     <div class="grid grid-cols-4 gap-2">
         <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-pink-50/90 hover:bg-pink-100/80 border border-pink-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <span class="w-8 h-8 rounded-xl bg-white text-[#d80e6e] flex items-center justify-center shadow-2xs">
-                <i class="fas fa-wallet text-sm"></i>
-            </span>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('Pay Bill') }}</span>
+           class="rounded-xl bg-[#ffe6f3] hover:bg-[#ffd9ed] border border-pink-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e10b72]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>
+                <path d="M17 12h4v4h-4a2 2 0 0 1 0-4z"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Pay Bill') }}</span>
         </a>
 
         <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-amber-50/90 hover:bg-amber-100/80 border border-amber-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <span class="w-8 h-8 rounded-xl bg-white text-amber-600 flex items-center justify-center shadow-2xs">
-                <i class="fas fa-arrow-right-arrow-left text-sm"></i>
-            </span>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('My Internet') }}</span>
+           class="rounded-xl bg-[#fff1e3] hover:bg-[#ffe5cc] border border-amber-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ea580c]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 8h13m0 0-3.5-3.5M18 8l-3.5 3.5"/>
+                <path d="M19 16H6m0 0 3.5-3.5M6 16l3.5 3.5"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('My Internet') }}</span>
         </a>
 
         <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-purple-50/90 hover:bg-purple-100/80 border border-purple-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <span class="w-8 h-8 rounded-xl bg-white text-purple-600 flex items-center justify-center shadow-2xs">
-                <i class="fas fa-receipt text-sm"></i>
-            </span>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('Payments') }}</span>
+           class="rounded-xl bg-[#eee5ff] hover:bg-[#e3d4ff] border border-purple-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#7c3aed]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 3v5h5"/>
+                <path d="M9 12h6M9 16h4"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Payments') }}</span>
         </a>
 
         <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-rose-50/90 hover:bg-rose-100 border border-rose-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <span class="w-8 h-8 rounded-xl bg-white text-rose-600 flex items-center justify-center shadow-2xs">
-                <i class="fas fa-headset text-sm"></i>
-            </span>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('Support') }}</span>
+           class="rounded-xl bg-[#ffe6ef] hover:bg-[#ffd6e5] border border-rose-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e11d74]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 14v-2a8 8 0 0 1 16 0v2"/>
+                <rect x="2.5" y="13" width="3.5" height="5" rx="1.5"/>
+                <rect x="18" y="13" width="3.5" height="5" rx="1.5"/>
+                <path d="M20 18v1a3 3 0 0 1-3 3h-4"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Support') }}</span>
         </a>
     </div>
 
