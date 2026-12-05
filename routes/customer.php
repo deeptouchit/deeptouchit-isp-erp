@@ -23,18 +23,7 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         Route::get('/password/change', [CustomerPortalAuthController::class, 'editPassword'])->name('password.edit');
         Route::post('/password/change', [CustomerPortalAuthController::class, 'updatePassword'])->middleware('throttle:5,1')->name('password.update');
         Route::get('/', [CustomerPortalServicesController::class, 'dashboard'])->name('dashboard');
-        Route::get('/bills', [CustomerPortalBillingController::class, 'invoices'])->name('invoices');
-        Route::get('/bills/{invoice}', [CustomerPortalBillingController::class, 'showInvoice'])->whereNumber('invoice')->name('invoice');
-        Route::get('/bills/{invoice}/receipt', [CustomerPortalBillingController::class, 'receipt'])->whereNumber('invoice')->name('invoice.receipt');
-        Route::post('/bills/{invoice}/payment-intent', [CustomerPortalBillingController::class, 'createPaymentIntent'])->middleware('throttle:5,1')->whereNumber('invoice')->name('payment-intent');
-        Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
         Route::get('/profile', [CustomerPortalServicesController::class, 'profile'])->name('profile');
-        Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
-        Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');
-        Route::get('/support', [CustomerPortalServicesController::class, 'tickets'])->name('tickets');
-        Route::post('/support', [CustomerPortalServicesController::class, 'createTicket'])->middleware('throttle:5,1')->name('ticket.store');
-        Route::get('/support/{ticket}', [CustomerPortalServicesController::class, 'ticket'])->whereNumber('ticket')->name('ticket');
-        Route::post('/logout', [CustomerPortalAuthController::class, 'logout'])->name('logout');
     });
 });
 
@@ -52,7 +41,7 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
             'icons' => [],
         ])->header('Cache-Control', 'public, max-age=3600');
     })->name('manifest');
-    Route::get('/login', fn (Tenant $tenant) => redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug]))->name('login');
+    Route::get('/login', [CustomerPortalAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [CustomerPortalAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
     Route::middleware([EnsureCustomerAccount::class, CustomerPortalNoStore::class])->group(function () {
         Route::get('/', [CustomerPortalServicesController::class, 'dashboard'])->name('dashboard');
