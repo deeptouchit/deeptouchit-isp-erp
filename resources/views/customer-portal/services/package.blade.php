@@ -35,7 +35,7 @@
     $currentSpeedMbps = (float) ($usageSummary['current_speed_mbps'] ?? 0);
     $downloadHuman = (string) ($usageSummary['download_human'] ?? ($download > 0 ? ($download . ' Mbps') : '0.00 Mbps'));
     $uploadHuman = (string) ($usageSummary['upload_human'] ?? ($upload > 0 ? ($upload . ' Mbps') : '0.00 Mbps'));
-    $needleAngle = (int) ($usageSummary['needle_angle'] ?? -90);
+    $needleAngle = (int) ($usageSummary['needle_angle'] ?? -120);
     $connectedSince = (string) ($usageSummary['connected_since'] ?? ($isOnline ? __('Online') : __('Offline')));
     $downloadGb = (float) ($usageSummary['download_gb'] ?? 0);
     $uploadGb = (float) ($usageSummary['upload_gb'] ?? 0);
@@ -66,9 +66,9 @@
         </div>
 
         <div class="flex flex-col items-center justify-center pl-1">
-            {{-- Speedometer Gauge with Ticks & Needle --}}
-            <div class="relative w-44 h-24 flex items-end justify-center">
-                <svg viewBox="0 0 150 86" class="w-full h-full overflow-visible" aria-hidden="true">
+            {{-- 240-Degree Horseshoe Speedometer Gauge (Zero Overlap) --}}
+            <div class="relative w-44 h-28 flex items-end justify-center">
+                <svg viewBox="0 0 160 108" class="w-full h-full overflow-visible" aria-hidden="true">
                     <defs>
                         <linearGradient id="liveSpeedArc" x1="0%" y1="100%" x2="100%" y2="0%">
                             <stop offset="0%" stop-color="#ec0075" />
@@ -76,27 +76,27 @@
                             <stop offset="100%" stop-color="#9333ea" />
                         </linearGradient>
                     </defs>
-                    {{-- Background & Gradient Speed Arc --}}
-                    <path d="M 15 74 A 60 60 0 0 1 135 74" fill="none" stroke="#f3e8f0" stroke-width="10" stroke-linecap="round" />
-                    <path d="M 15 74 A 60 60 0 0 1 135 74" fill="none" stroke="url(#liveSpeedArc)" stroke-width="10" stroke-linecap="round" />
-                    {{-- Gauge Tick Marks --}}
-                    @foreach([-90, -72, -54, -36, -18, 0, 18, 36, 54, 72, 90] as $deg)
-                        <line x1="75" y1="22" x2="75" y2="{{ $deg % 36 === 0 ? 29 : 26 }}"
-                              stroke="#db2777" stroke-opacity="{{ $deg % 36 === 0 ? '0.85' : '0.45' }}"
-                              stroke-width="{{ $deg % 36 === 0 ? '1.6' : '1' }}" stroke-linecap="round"
-                              transform="rotate({{ $deg }} 75 74)" />
+                    {{-- 240° Horseshoe Arc centered at (80, 52), R=46 --}}
+                    <path d="M 40.16 75 A 46 46 0 1 1 119.84 75" fill="none" stroke="#f3e8f0" stroke-width="7.5" stroke-linecap="round" />
+                    <path d="M 40.16 75 A 46 46 0 1 1 119.84 75" fill="none" stroke="url(#liveSpeedArc)" stroke-width="7.5" stroke-linecap="round" />
+                    {{-- Crisp Radial Tick Marks (-120° to +120°) --}}
+                    @foreach(range(-120, 120, 20) as $deg)
+                        <line x1="80" y1="13" x2="80" y2="{{ $deg % 40 === 0 ? 19.5 : 17 }}"
+                              stroke="#db2777" stroke-opacity="{{ $deg % 40 === 0 ? '0.85' : '0.45' }}"
+                              stroke-width="{{ $deg % 40 === 0 ? '1.5' : '1' }}" stroke-linecap="round"
+                              transform="rotate({{ $deg }} 80 52)" />
                     @endforeach
-                    {{-- Dynamic Needle --}}
-                    <g id="live-speed-needle" transform="rotate({{ $needleAngle }} 75 74)" style="transition: transform 0.6s ease;">
-                        <polygon points="73,74 75,30 77,74" fill="#db2777" />
-                        <circle cx="75" cy="74" r="5" fill="#ffffff" stroke="#db2777" stroke-width="2.5" />
+                    {{-- Needle centered at (80, 52) well above speed text --}}
+                    <g id="live-speed-needle" transform="rotate({{ $needleAngle }} 80 52)" style="transition: transform 0.6s ease;">
+                        <polygon points="78.2,52 80,21 81.8,52" fill="#db2777" />
+                        <circle cx="80" cy="52" r="4.2" fill="#ffffff" stroke="#db2777" stroke-width="2.4" />
                     </g>
                 </svg>
-                <div class="absolute bottom-0 text-center">
+                <div class="absolute inset-x-0 bottom-0.5 text-center pointer-events-none">
                     <p id="live-current-speed" class="text-base sm:text-lg font-extrabold text-slate-900 font-mono leading-none">
                         {{ number_format($currentSpeedMbps, 2) }} Mbps
                     </p>
-                    <p class="text-[9.5px] text-slate-500 mt-0.5">{{ __('Current Speed') }}</p>
+                    <p class="text-[9.5px] font-medium text-slate-500 mt-0.5">{{ __('Current Speed') }}</p>
                 </div>
             </div>
 
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (speedEl && typeof d.current_speed_mbps === 'number') speedEl.textContent = d.current_speed_mbps.toFixed(2) + ' Mbps';
             if (dlEl && d.download_human) dlEl.textContent = d.download_human;
             if (ulEl && d.upload_human) ulEl.textContent = d.upload_human;
-            if (needleEl && typeof d.needle_angle === 'number') needleEl.setAttribute('transform', `rotate(${d.needle_angle} 75 74)`);
+            if (needleEl && typeof d.needle_angle === 'number') needleEl.setAttribute('transform', `rotate(${d.needle_angle} 80 52)`);
             if (sinceEl && d.connected_since) sinceEl.textContent = d.connected_since;
             if (mDl && typeof d.download_gb === 'number') mDl.textContent = d.download_gb.toFixed(2) + ' GB';
             if (mUl && typeof d.upload_gb === 'number') mUl.textContent = d.upload_gb.toFixed(2) + ' GB';
