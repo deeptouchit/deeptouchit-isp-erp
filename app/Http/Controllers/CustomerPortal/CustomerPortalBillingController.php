@@ -16,13 +16,19 @@ class CustomerPortalBillingController extends Controller
     public function invoices(Request $request, Tenant $tenant)
     {
         $account = Auth::guard('customer')->user();
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:80'],
+            'status' => ['nullable', Rule::in(['paid', 'partially_paid', 'unpaid', 'overdue', 'cancelled'])],
+        ]);
         $invoices = TenantCustomerInvoice::query()
             ->where('tenant_id', $tenant->id)
             ->where('customer_id', $account->customer_id)
+            ->when($filters['q'] ?? null, fn ($query, $q) => $query->where('invoice_no', 'like', '%' . addcslashes($q, '%_') . '%'))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->latest('issue_date')->latest('id')
             ->paginate(10)->withQueryString();
 
-        return view('customer-portal.billing.invoices', compact('tenant', 'invoices'));
+        return view('customer-portal.billing.invoices', compact('tenant', 'invoices', 'filters'));
     }
 
     public function showInvoice(Tenant $tenant, TenantCustomerInvoice $invoice)
