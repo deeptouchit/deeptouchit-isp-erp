@@ -18,9 +18,9 @@
     ];
 @endphp
 
-<section class="space-y-3" aria-labelledby="dashboard-title">
-    <div class="relative overflow-hidden rounded-lg bg-gradient-to-br from-blue-700 via-blue-600 to-sky-400 px-5 pb-6 pt-4 text-white shadow-sm sm:px-6">
-        <div class="mb-8 flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-2xl font-black italic text-blue-600">D</span><div><p class="text-lg font-bold leading-none">{{ $tenant->name }}</p><p class="text-xs text-blue-100">{{ __('Customer Portal') }}</p></div></div>
+<section class="mx-auto max-w-sm space-y-2.5" aria-labelledby="dashboard-title">
+    <div class="relative overflow-hidden rounded-lg bg-gradient-to-br from-blue-700 via-blue-600 to-sky-400 px-4 pb-5 pt-3 text-white shadow-sm">
+        <div class="mb-5 flex items-center gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg font-black italic text-blue-600">D</span><div><p class="text-sm font-bold leading-none">{{ $tenant->name }}</p><p class="text-[9px] text-blue-100">{{ __('Customer Portal') }}</p></div></div>
         <div class="flex items-start justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">
                 <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/20 text-2xl font-bold shadow-lg" aria-hidden="true">{{ strtoupper(mb_substr($customer->name, 0, 1)) }}</div>
