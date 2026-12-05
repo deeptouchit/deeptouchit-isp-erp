@@ -26,7 +26,7 @@
 - [x] **SEC-06** Verified email ভিত্তিক মেয়াদযুক্ত একবার ব্যবহারযোগ্য password recovery, rate limit, session revocation ও স্থানীয় security test সম্পন্ন; production SMTP ও migration যাচাই rollout-এ বাকি।
 - [x] **SEC-07** Application-level login, password পরিবর্তন ও reset-এর audit event এবং sensitive data redaction যাচাই সম্পন্ন। Production proxy/access-log redaction verification rollout-এর আগে বাকি।
 - [x] **SEC-08** Tenant isolation, inactive account, ownership, recovery এবং session revocation-এর security test সম্পন্ন করা।
-- [ ] **ROUTE-01** Canonical customer URL, legacy bookmark compatibility ও unauthenticated redirect একীভূত করে পরীক্ষা করা।
+- [x] **ROUTE-01** Canonical customer URL, legacy bookmark compatibility ও unauthenticated redirect একীভূত করে পরীক্ষা করা।
 
 ### মোবাইল interface ও navigation
 
