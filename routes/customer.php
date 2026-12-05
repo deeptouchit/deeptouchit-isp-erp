@@ -22,9 +22,7 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
     Route::middleware([EnsureCustomerAccount::class, CustomerPortalNoStore::class])->group(function () {
         Route::get('/password/change', [CustomerPortalAuthController::class, 'editPassword'])->name('password.edit');
         Route::post('/password/change', [CustomerPortalAuthController::class, 'updatePassword'])->middleware('throttle:5,1')->name('password.update');
-        Route::get('/', function (Tenant $tenant) {
-            return view('customer-portal.dashboard', compact('tenant'));
-        })->name('dashboard');
+        Route::get('/', [CustomerPortalServicesController::class, 'dashboard'])->name('dashboard');
         Route::get('/bills', [CustomerPortalBillingController::class, 'invoices'])->name('invoices');
         Route::get('/bills/{invoice}', [CustomerPortalBillingController::class, 'showInvoice'])->whereNumber('invoice')->name('invoice');
         Route::post('/bills/{invoice}/payment-intent', [CustomerPortalBillingController::class, 'createPaymentIntent'])->middleware('throttle:5,1')->whereNumber('invoice')->name('payment-intent');
@@ -55,9 +53,7 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
     Route::get('/login', fn (Tenant $tenant) => redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug]))->name('login');
     Route::post('/login', [CustomerPortalAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
     Route::middleware([EnsureCustomerAccount::class, CustomerPortalNoStore::class])->group(function () {
-        Route::get('/', function (Tenant $tenant) {
-            return view('customer-portal.dashboard', compact('tenant'));
-        })->name('dashboard');
+        Route::get('/', [CustomerPortalServicesController::class, 'dashboard'])->name('dashboard');
         Route::get('/bills', [CustomerPortalBillingController::class, 'invoices'])->name('invoices');
         Route::get('/bills/{invoice}', [CustomerPortalBillingController::class, 'showInvoice'])->whereNumber('invoice')->name('invoice');
         Route::post('/bills/{invoice}/payment-intent', [CustomerPortalBillingController::class, 'createPaymentIntent'])->middleware('throttle:5,1')->whereNumber('invoice')->name('payment-intent');

@@ -19,6 +19,19 @@ class CustomerPortalServicesController extends Controller
         return Auth::guard('customer')->user();
     }
 
+    public function dashboard(Tenant $tenant)
+    {
+        $account = $this->account();
+        $customer = $account->customer()->with(['package', 'zone'])->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+        $recentPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->where('customer_id', $account->customer_id)->latest('paid_at')->latest('id')->limit(3)->get();
+        $recentTickets = SupportTicket::where('tenant_id', $tenant->id)
+            ->where('customer_id', $account->customer_id)->latest('updated_at')->latest('id')->limit(3)->get();
+
+        return view('customer-portal.dashboard', compact('tenant', 'customer', 'recentPayments', 'recentTickets'));
+    }
+
     public function package(Tenant $tenant)
     {
         $customer = $this->account()->customer()->with(['package', 'zone'])->firstOrFail();

@@ -38,7 +38,7 @@
 
 ### Dashboard, billing ও payment history
 
-- [ ] **BILL-01** Dashboard-এ বাস্তব package, status, due, date, recent payment ও ticket দেখিয়ে placeholder সরানো।
+- [x] **BILL-01** Dashboard-এ বাস্তব package, status, due, date, recent payment ও ticket দেখিয়ে placeholder সরানো।
 - [ ] **BILL-02** Invoice list/filter/detail ও server-side amount যাচাই সম্পন্ন করা।
 - [ ] **BILL-03** নিজের invoice ও receipt view/download এবং অন্য customer-এর access প্রতিরোধ পরীক্ষা করা।
 - [ ] **BILL-04** Payment history, transaction details ও বাস্তব status দেখানো; gateway unavailable হলে স্পষ্ট অবস্থা দেখানো।
