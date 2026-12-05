@@ -41,17 +41,17 @@
     @endphp
 
     <div class="min-h-screen pb-24 sm:pb-8">
-        {{-- Top App Bar + Curved Magenta Hero --}}
-        <header class="portal-magenta-hero text-white rounded-b-[26px] shadow-md">
-            <div class="max-w-2xl mx-auto px-4 pt-3 pb-4">
+        {{-- White Top App Bar + Curved Magenta Hero Below --}}
+        <header class="bg-white border-b border-pink-100/80 shadow-2xs">
+            <div class="max-w-2xl mx-auto px-4 py-2.5">
                 <div class="flex items-center justify-between gap-3">
                     <a href="{{ route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}" class="min-w-0 flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-full bg-white text-[#d80e6e] flex items-center justify-center font-extrabold text-sm shadow-sm flex-shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#d80e6e] to-[#a9106b] text-white flex items-center justify-center font-extrabold text-sm shadow-xs flex-shrink-0">
                             <i class="fas fa-wifi text-xs"></i>
                         </div>
                         <div class="min-w-0">
-                            <h1 class="text-sm font-bold leading-tight truncate text-white">{{ $portalBrand }}</h1>
-                            <p class="text-[10.5px] text-pink-100/90 leading-tight">{{ __('Customer Portal') }}</p>
+                            <h1 class="text-sm font-bold leading-tight truncate text-slate-900">{{ $portalBrand }}</h1>
+                            <p class="text-[10.5px] text-[#c20d65] font-medium leading-tight">{{ __('Customer Portal') }}</p>
                         </div>
                     </a>
 
@@ -59,11 +59,11 @@
                         <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.notifications') ? route('customer.portal.notifications', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Notifications') }}"
                            title="{{ __('Notifications') }}"
-                           class="portal-focus relative w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                           class="portal-focus relative w-9 h-9 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition">
                             <i class="fas fa-bell text-xs" aria-hidden="true"></i>
                             @if($unreadCustomerNotifications > 0)
                                 <span aria-label="{{ trans_choice(':count unread notifications|:count unread notifications', $unreadCustomerNotifications, ['count' => $unreadCustomerNotifications]) }}"
-                                      class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-white text-[#d80e6e] text-[9px] font-extrabold flex items-center justify-center shadow-xs">
+                                      class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#d80e6e] text-white text-[9px] font-extrabold flex items-center justify-center shadow-xs">
                                     {{ min($unreadCustomerNotifications, 99) }}
                                 </span>
                             @endif
@@ -72,27 +72,29 @@
                         <a href="{{ route('customer.portal.profile', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Profile') }}"
                            title="{{ __('Profile') }}"
-                           class="portal-focus w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 text-white flex items-center justify-center transition">
+                           class="portal-focus w-9 h-9 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition">
                             <i class="fas fa-user text-xs" aria-hidden="true"></i>
                         </a>
 
                         <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}" class="hidden sm:block">
                             @csrf
                             <button aria-label="{{ __('Sign out') }}" title="{{ __('Sign out') }}"
-                                    class="portal-focus w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer">
+                                    class="portal-focus w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition cursor-pointer">
                                 <i class="fas fa-arrow-right-from-bracket text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     </div>
                 </div>
-
-                @hasSection('hero')
-                    <div class="mt-3 pb-4">
-                        @yield('hero')
-                    </div>
-                @endif
             </div>
         </header>
+
+        @hasSection('hero')
+            <div class="portal-magenta-hero text-white rounded-b-[26px] shadow-md">
+                <div class="max-w-2xl mx-auto px-4 pt-3.5 pb-8">
+                    @yield('hero')
+                </div>
+            </div>
+        @endif
 
         {{-- Desktop Navigation Strip --}}
         <nav aria-label="{{ __('Customer portal navigation') }}" class="hidden sm:block border-b border-pink-100 bg-white/95 backdrop-blur">
