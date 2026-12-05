@@ -90,6 +90,13 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        View::composer(['customer-portal.dashboard', 'customer-portal.billing.invoices'], function ($view) {
+            $view->with('unreadCustomerNotifications', rescue(
+                fn () => auth('customer')->user()?->unreadNotifications()->count() ?? 0,
+                0,
+            ));
+        });
+
         Blade::directive('currency', fn ($expression) => "<?php echo e(currency({$expression})); ?>");
         Blade::directive('date', fn ($expression) => "<?php echo e(platform_date({$expression})); ?>");
         Blade::directive('datetime', fn ($expression) => "<?php echo e(platform_date({$expression}, true)); ?>");
