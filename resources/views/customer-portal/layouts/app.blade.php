@@ -9,7 +9,14 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
     <a href="#portal-content" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-xs">{{ __('Skip to content') }}</a>
-    @php($unreadCustomerNotifications = auth('customer')->user()?->unreadNotifications()->count() ?? 0)
+    @php
+        $unreadCustomerNotifications = 0;
+        try {
+            $unreadCustomerNotifications = auth('customer')->user()?->unreadNotifications()->count() ?? 0;
+        } catch (\Throwable) {
+            $unreadCustomerNotifications = 0;
+        }
+    @endphp
     <div class="min-h-screen pb-20 sm:pb-6">
         <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur"><div class="max-w-2xl mx-auto px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
             <div class="min-w-0 flex items-center gap-2.5"><div class="w-9 h-9 rounded-lg bg-cyan-600 text-white flex items-center justify-center font-bold flex-shrink-0">{{ strtoupper(substr($tenant->company_name ?? $tenant->name, 0, 1)) }}</div><div class="min-w-0"><p class="text-[10px] text-cyan-600 font-semibold uppercase tracking-wide">Customer Portal</p><h1 class="text-sm font-bold truncate">{{ $tenant->company_name ?? $tenant->name }}</h1></div></div>
