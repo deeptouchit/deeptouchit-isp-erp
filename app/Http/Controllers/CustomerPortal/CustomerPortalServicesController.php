@@ -57,6 +57,15 @@ class CustomerPortalServicesController extends Controller
         return view('customer-portal.services.payments', compact('tenant', 'payments'));
     }
 
+    public function payment(Tenant $tenant, TenantCustomerPayment $payment)
+    {
+        abort_unless((int) $payment->tenant_id === (int) $tenant->id, 404);
+        abort_unless((int) $payment->customer_id === (int) $this->account()->customer_id, 404);
+        $payment->load(['invoice', 'customer']);
+
+        return view('customer-portal.services.payment', compact('tenant', 'payment'));
+    }
+
     public function tickets(Tenant $tenant)
     {
         $account = $this->account();
