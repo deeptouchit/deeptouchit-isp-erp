@@ -239,18 +239,52 @@
     </div>
     @endif
 
-    {{-- 3. Available Payment Gateways --}}
+    {{-- 4. Available Payment Gateways (Exact Mockup Match) --}}
     @if(!empty($gateways))
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2">
-        <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <i class="fas fa-wallet text-[#d80e6e] text-xs"></i>
+    <div class="space-y-2">
+        <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5 px-0.5">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#ec0075]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>
+                <path d="M17 12h4v4h-4a2 2 0 0 1 0-4z"/>
+            </svg>
             <span>{{ __('Pay with') }}</span>
         </p>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            @foreach($gateways as $gw)
-                <div class="rounded-xl border border-pink-200/80 bg-pink-50/40 px-3 py-2 text-center text-xs font-bold text-slate-800">
-                    {{ $gw['label'] ?? ucfirst((string) ($gw['key'] ?? 'Gateway')) }}
-                </div>
+        <div class="grid grid-cols-{{ min(4, max(2, count($gateways))) }} gap-2" id="portal-gateway-picker">
+            @foreach(array_values($gateways) as $gwIndex => $gw)
+                @php
+                    $gwKey = strtolower((string) ($gw['key'] ?? 'card'));
+                    $gwLabel = (string) ($gw['label'] ?? ucfirst($gwKey));
+                    $isFirstGw = $gwIndex === 0;
+                @endphp
+                <button type="button"
+                        data-gateway-key="{{ $gwKey }}"
+                        aria-pressed="{{ $isFirstGw ? 'true' : 'false' }}"
+                        class="portal-gw-btn relative rounded-xl px-2 py-2.5 flex items-center justify-center gap-1.5 text-[11px] font-bold transition shadow-2xs cursor-pointer {{ $isFirstGw ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
+                    <span class="portal-gw-check {{ $isFirstGw ? '' : 'hidden' }} absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#ec0075] text-white inline-flex items-center justify-center text-[8px] shadow-2xs">
+                        <i class="fas fa-check"></i>
+                    </span>
+                    @if(str_contains($gwKey, 'bkash'))
+                        <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
+                            <path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/>
+                        </svg>
+                    @elseif(str_contains($gwKey, 'nagad'))
+                        <svg viewBox="0 0 24 24" class="w-5 h-5 flex-shrink-0" aria-hidden="true">
+                            <circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/>
+                            <path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/>
+                        </svg>
+                    @elseif(str_contains($gwKey, 'rocket'))
+                        <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 2L11 13"/>
+                            <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
+                        </svg>
+                    @else
+                        <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#6d1b9c] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="5" width="20" height="14" rx="2"/>
+                            <line x1="2" y1="10" x2="22" y2="10"/>
+                        </svg>
+                    @endif
+                    <span class="truncate">{{ $gwLabel }}</span>
+                </button>
             @endforeach
         </div>
     </div>
@@ -273,7 +307,7 @@
     </form>
 
     {{-- 5. Invoice List --}}
-    <div class="space-y-2.5">
+    <div id="invoice-list" class="space-y-2.5">
         @forelse($invoices as $invoice)
             <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoice->id]) }}"
                class="block rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm hover:border-[#d80e6e]/50 transition">
@@ -324,3 +358,29 @@
     @endif
 </section>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const picker = document.getElementById('portal-gateway-picker');
+    if (!picker) return;
+    picker.querySelectorAll('.portal-gw-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            picker.querySelectorAll('.portal-gw-btn').forEach((item) => {
+                const active = item === btn;
+                item.setAttribute('aria-pressed', active ? 'true' : 'false');
+                item.classList.toggle('bg-[#fff5fa]', active);
+                item.classList.toggle('border-2', active);
+                item.classList.toggle('border-[#ec0075]', active);
+                item.classList.toggle('text-slate-900', active);
+                item.classList.toggle('bg-white', !active);
+                item.classList.toggle('border', !active);
+                item.classList.toggle('border-pink-100', !active);
+                item.classList.toggle('text-slate-700', !active);
+                item.querySelector('.portal-gw-check')?.classList.toggle('hidden', !active);
+            });
+        });
+    });
+});
+</script>
+@endpush
