@@ -86,8 +86,10 @@
                               stroke-width="{{ $deg % 40 === 0 ? '1.5' : '1' }}" stroke-linecap="round"
                               transform="rotate({{ $deg }} 80 52)" />
                     @endforeach
-                    {{-- Needle centered at (80, 52) well above speed text --}}
-                    <g id="live-speed-needle" transform="rotate({{ $needleAngle }} 80 52)" style="transition: transform 0.6s ease;">
+                    {{-- Needle centered at (80, 52) via CSS transform-origin so transitions never drift --}}
+                    <g id="live-speed-needle"
+                       data-angle="{{ $needleAngle }}"
+                       style="transform-origin: 80px 52px; transform: rotate({{ $needleAngle }}deg); transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);">
                         <polygon points="78.2,52 80,21 81.8,52" fill="#db2777" />
                         <circle cx="80" cy="52" r="4.2" fill="#ffffff" stroke="#db2777" stroke-width="2.4" />
                     </g>
@@ -256,7 +258,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (speedEl && typeof d.current_speed_mbps === 'number') speedEl.textContent = d.current_speed_mbps.toFixed(2) + ' Mbps';
             if (dlEl && d.download_human) dlEl.textContent = d.download_human;
             if (ulEl && d.upload_human) ulEl.textContent = d.upload_human;
-            if (needleEl && typeof d.needle_angle === 'number') needleEl.setAttribute('transform', `rotate(${d.needle_angle} 80 52)`);
+            if (needleEl && typeof d.needle_angle === 'number') {
+                const prev = parseFloat(needleEl.dataset.angle || '-120');
+                const next = Math.round(prev * 0.45 + d.needle_angle * 0.55);
+                needleEl.dataset.angle = String(next);
+                needleEl.style.transform = `rotate(${next}deg)`;
+            }
             if (sinceEl && d.connected_since) sinceEl.textContent = d.connected_since;
             if (mDl && typeof d.download_gb === 'number') mDl.textContent = d.download_gb.toFixed(2) + ' GB';
             if (mUl && typeof d.upload_gb === 'number') mUl.textContent = d.upload_gb.toFixed(2) + ' GB';

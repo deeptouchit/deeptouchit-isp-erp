@@ -152,7 +152,7 @@ class CustomerPortalServicesController extends Controller
         $downloadPct = $totalBytes > 0 ? min(100, max(1, (int) round(($downloadBytes / $totalBytes) * 100))) : 0;
         $pkgMaxMbps = max(10, (float) ($customer->package?->download_speed ?: 50));
         $currentSpeedMbps = round($liveTxMbps, 2);
-        $speedRatio = $currentSpeedMbps > 0 ? min(1, pow($currentSpeedMbps / $pkgMaxMbps, 0.55)) : 0;
+        $speedRatio = $currentSpeedMbps > 0 ? min(1, $currentSpeedMbps / $pkgMaxMbps) : 0;
         $needleAngle = -120 + (int) round($speedRatio * 240);
 
         if ($connectedSince === null && is_string($uptime) && $uptime !== '') {
