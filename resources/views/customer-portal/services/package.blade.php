@@ -46,28 +46,30 @@
 @endphp
 
 <section class="space-y-3" data-live-url="{{ route('customer.portal.package.live', ['tenant' => $tenant->slug]) }}">
-    {{-- 1. Floating Connection & Real-Time Speedometer Card (Always 2-column side-by-side) --}}
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-md grid grid-cols-[0.9fr_1.1fr] gap-2.5 items-center">
-        <div class="space-y-2.5 pr-1">
-            <span id="live-status-pill" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold {{ $isOnline ? 'bg-emerald-100/80 text-emerald-700' : ($isActive ? 'bg-amber-100/80 text-amber-700' : 'bg-rose-100/80 text-rose-700') }}">
-                <span id="live-status-dot" class="w-2.5 h-2.5 rounded-full {{ $isOnline ? 'bg-emerald-500 animate-pulse' : ($isActive ? 'bg-amber-500' : 'bg-rose-500') }}"></span>
-                <span id="live-status-text">{{ $isOnline ? __('Connected') : ($isActive ? __('Offline') : ucfirst((string) $customer->effective_status)) }}</span>
-            </span>
-            <p class="text-[11px] text-slate-700 leading-snug">
-                {{ $isOnline ? __('Your internet is online and working properly.') : __('Your connection is currently offline or awaiting session.') }}
-            </p>
-            <div class="flex items-start gap-1.5 text-slate-600 pt-1">
-                <i class="far fa-clock text-xs text-purple-600 mt-0.5 flex-shrink-0"></i>
+    {{-- 1. Floating Connection & Real-Time Speedometer Card (Compact & Zero Truncation) --}}
+    <div class="rounded-2xl bg-white border border-pink-100/80 p-3 shadow-md grid grid-cols-[0.82fr_1.18fr] gap-2 items-stretch">
+        <div class="flex flex-col justify-between gap-2 pr-1.5 border-r border-slate-100/80">
+            <div class="space-y-2">
+                <span id="live-status-pill" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold {{ $isOnline ? 'bg-emerald-100/80 text-emerald-700' : ($isActive ? 'bg-amber-100/80 text-amber-700' : 'bg-rose-100/80 text-rose-700') }}">
+                    <span id="live-status-dot" class="w-2 h-2 rounded-full {{ $isOnline ? 'bg-emerald-500 animate-pulse' : ($isActive ? 'bg-amber-500' : 'bg-rose-500') }}"></span>
+                    <span id="live-status-text">{{ $isOnline ? __('Connected') : ($isActive ? __('Offline') : ucfirst((string) $customer->effective_status)) }}</span>
+                </span>
+                <p class="text-[10.5px] text-slate-700 leading-snug">
+                    {{ $isOnline ? __('Your internet is online and working properly.') : __('Your connection is currently offline or awaiting session.') }}
+                </p>
+            </div>
+            <div class="flex items-start gap-1.5 text-slate-600">
+                <i class="far fa-clock text-[11px] text-purple-600 mt-0.5 flex-shrink-0"></i>
                 <div class="min-w-0 leading-tight">
-                    <p class="text-[9.5px] text-slate-500">{{ __('Connected since') }}</p>
-                    <p id="live-connected-since" class="text-[11px] font-bold text-slate-900 truncate">{{ $connectedSince }}</p>
+                    <p class="text-[9px] text-slate-500">{{ __('Connected since') }}</p>
+                    <p id="live-connected-since" class="text-[10.5px] font-bold text-slate-900 whitespace-nowrap">{{ $connectedSince }}</p>
                 </div>
             </div>
         </div>
 
-        <div class="flex flex-col items-center justify-center pl-1">
-            {{-- 240-Degree Horseshoe Speedometer Gauge (Zero Overlap) --}}
-            <div class="relative w-44 h-28 flex items-end justify-center">
+        <div class="flex flex-col items-center justify-between pl-0.5">
+            {{-- 240-Degree Horseshoe Speedometer Gauge (Clean Clearance) --}}
+            <div class="relative w-40 h-[108px] flex items-end justify-center">
                 <svg viewBox="0 0 160 108" class="w-full h-full overflow-visible" aria-hidden="true">
                     <defs>
                         <linearGradient id="liveSpeedArc" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -76,50 +78,50 @@
                             <stop offset="100%" stop-color="#9333ea" />
                         </linearGradient>
                     </defs>
-                    {{-- 240° Horseshoe Arc centered at (80, 52), R=46 --}}
-                    <path d="M 40.16 75 A 46 46 0 1 1 119.84 75" fill="none" stroke="#f3e8f0" stroke-width="7.5" stroke-linecap="round" />
-                    <path d="M 40.16 75 A 46 46 0 1 1 119.84 75" fill="none" stroke="url(#liveSpeedArc)" stroke-width="7.5" stroke-linecap="round" />
+                    {{-- 240° Horseshoe Arc centered at (80, 46), R=44 --}}
+                    <path d="M 41.9 68 A 44 44 0 1 1 118.1 68" fill="none" stroke="#f3e8f0" stroke-width="7" stroke-linecap="round" />
+                    <path d="M 41.9 68 A 44 44 0 1 1 118.1 68" fill="none" stroke="url(#liveSpeedArc)" stroke-width="7" stroke-linecap="round" />
                     {{-- Crisp Radial Tick Marks (-120° to +120°) --}}
                     @foreach(range(-120, 120, 20) as $deg)
-                        <line x1="80" y1="13" x2="80" y2="{{ $deg % 40 === 0 ? 19.5 : 17 }}"
+                        <line x1="80" y1="9" x2="80" y2="{{ $deg % 40 === 0 ? 15 : 12.5 }}"
                               stroke="#db2777" stroke-opacity="{{ $deg % 40 === 0 ? '0.85' : '0.45' }}"
                               stroke-width="{{ $deg % 40 === 0 ? '1.5' : '1' }}" stroke-linecap="round"
-                              transform="rotate({{ $deg }} 80 52)" />
+                              transform="rotate({{ $deg }} 80 46)" />
                     @endforeach
-                    {{-- Needle centered at (80, 52) via CSS transform-origin so transitions never drift --}}
+                    {{-- Needle centered at (80, 46) via CSS transform-origin --}}
                     <g id="live-speed-needle"
                        data-angle="{{ $needleAngle }}"
-                       style="transform-origin: 80px 52px; transform: rotate({{ $needleAngle }}deg); transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);">
-                        <polygon points="78.2,52 80,21 81.8,52" fill="#db2777" />
-                        <circle cx="80" cy="52" r="4.2" fill="#ffffff" stroke="#db2777" stroke-width="2.4" />
+                       style="transform-origin: 80px 46px; transform: rotate({{ $needleAngle }}deg); transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);">
+                        <polygon points="78.2,46 80,16 81.8,46" fill="#db2777" />
+                        <circle cx="80" cy="46" r="4" fill="#ffffff" stroke="#db2777" stroke-width="2.2" />
                     </g>
                 </svg>
-                <div class="absolute inset-x-0 bottom-0.5 text-center pointer-events-none">
-                    <p id="live-current-speed" class="text-base sm:text-lg font-extrabold text-slate-900 font-mono leading-none">
+                <div class="absolute inset-x-0 bottom-0 text-center pointer-events-none">
+                    <p id="live-current-speed" class="text-[15px] sm:text-base font-extrabold text-slate-900 font-mono leading-none">
                         {{ number_format($currentSpeedMbps, 2) }} Mbps
                     </p>
-                    <p class="text-[9.5px] font-medium text-slate-500 mt-0.5">{{ __('Current Speed') }}</p>
+                    <p class="text-[9px] font-medium text-slate-500 mt-0.5">{{ __('Current Speed') }}</p>
                 </div>
             </div>
 
-            {{-- Live Download / Upload Speed --}}
-            <div class="mt-2.5 grid grid-cols-2 gap-2 w-full border-t border-slate-100 pt-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="w-6 h-6 rounded-lg bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
-                        <i class="fas fa-arrow-down text-[10px]"></i>
+            {{-- Live Download / Upload Speed (No Truncation) --}}
+            <div class="mt-2 grid grid-cols-2 gap-1.5 w-full border-t border-slate-100 pt-1.5">
+                <div class="flex items-center justify-center gap-1.5 min-w-0">
+                    <span class="w-5 h-5 rounded-md bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-arrow-down text-[9px]"></i>
                     </span>
-                    <div class="min-w-0 leading-tight">
-                        <p id="live-download-speed" class="text-[11px] font-extrabold text-slate-900 font-mono truncate">{{ $downloadHuman }}</p>
-                        <p class="text-[9px] text-slate-500">{{ __('Download') }}</p>
+                    <div class="leading-tight">
+                        <p id="live-download-speed" class="text-[10.5px] font-extrabold text-slate-900 font-mono whitespace-nowrap">{{ $downloadHuman }}</p>
+                        <p class="text-[8.5px] text-slate-500">{{ __('Download') }}</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 min-w-0 pl-1 border-l border-slate-100">
-                    <span class="w-6 h-6 rounded-lg bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
-                        <i class="fas fa-arrow-up text-[10px]"></i>
+                <div class="flex items-center justify-center gap-1.5 min-w-0 pl-1.5 border-l border-slate-100">
+                    <span class="w-5 h-5 rounded-md bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-arrow-up text-[9px]"></i>
                     </span>
-                    <div class="min-w-0 leading-tight">
-                        <p id="live-upload-speed" class="text-[11px] font-extrabold text-slate-900 font-mono truncate">{{ $uploadHuman }}</p>
-                        <p class="text-[9px] text-slate-500">{{ __('Upload') }}</p>
+                    <div class="leading-tight">
+                        <p id="live-upload-speed" class="text-[10.5px] font-extrabold text-slate-900 font-mono whitespace-nowrap">{{ $uploadHuman }}</p>
+                        <p class="text-[8.5px] text-slate-500">{{ __('Upload') }}</p>
                     </div>
                 </div>
             </div>
