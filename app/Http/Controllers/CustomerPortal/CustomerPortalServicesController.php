@@ -35,7 +35,7 @@ class CustomerPortalServicesController extends Controller
             : collect();
         $nextInvoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
             ->where('customer_id', $account->customer_id)
-            ->whereIn('status', ['issued', 'partial', 'overdue', 'unpaid'])
+            ->whereIn('status', ['issued', 'partial', 'partially_paid', 'overdue', 'unpaid'])
             ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
             ->orderBy('due_date')
             ->latest('id')

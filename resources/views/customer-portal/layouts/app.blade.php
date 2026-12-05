@@ -1,10 +1,24 @@
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0891b2">
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2563EB">
     <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="{{ route('customer.portal.manifest', ['tenant' => $tenant->slug]) }}"><title>@yield('title', 'Customer Portal') · {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>body{padding-bottom:env(safe-area-inset-bottom)}.safe-bottom{padding-bottom:max(.75rem,env(safe-area-inset-bottom))}.portal-focus:focus-visible{outline:2px solid #0891b2;outline-offset:2px}</style>
+    <style>
+        :root{--portal-primary:#2563EB;--portal-navy:#0F172A;--portal-teal:#0D9488;--portal-background:#F8FAFC;--portal-card:#FFFFFF;--portal-muted:#64748B;--portal-border:#E2E8F0;--portal-success:#16A34A;--portal-warning:#D97706;--portal-danger:#DC2626}
+        body{background:var(--portal-background);color:var(--portal-navy);padding-bottom:env(safe-area-inset-bottom);font-size:14px;line-height:1.5}
+        .safe-bottom{padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+        .portal-focus:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--portal-primary);outline-offset:3px}
+        #portal-content{width:100%;min-width:0;padding-bottom:100px;overflow-wrap:anywhere}
+        body>div{min-width:0;width:100%}
+        header>div>div:first-child{flex:1;min-width:0}
+        header>div>div:last-child{flex-shrink:0}
+        #portal-content section{min-width:0}
+        header a,header button{min-width:44px;min-height:44px}
+        nav a{min-height:44px}
+        nav a[aria-current=page]{color:var(--portal-primary);background:#EFF6FF}
+        @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+    </style>
     @stack('styles')
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
@@ -34,11 +48,7 @@
             @yield('content')
         </main>
     </div>
-    <nav aria-label="{{ __('Customer portal navigation') }}" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 safe-bottom sm:hidden"><div class="max-w-2xl mx-auto grid grid-cols-5 h-16">
-        @foreach([['Home','fa-house','customer.portal.dashboard'],['Bills','fa-file-invoice-dollar','customer.portal.invoices'],['Payments','fa-credit-card','customer.portal.payments'],['Support','fa-headset','customer.portal.tickets'],['Profile','fa-user','customer.portal.profile']] as [$label, $icon, $route])
-            <a href="{{ route($route, ['tenant' => $tenant->slug]) }}" class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold {{ request()->routeIs($route) ? 'text-cyan-600' : 'text-slate-500' }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="fas {{ $icon }} text-sm"></i><span>{{ __($label) }}</span></a>
-        @endforeach
-    </div></nav>
+    <x-customer-portal.bottom-navigation :tenant="$tenant"/>
     @stack('scripts')
     <script>
         document.addEventListener('submit', (event) => {

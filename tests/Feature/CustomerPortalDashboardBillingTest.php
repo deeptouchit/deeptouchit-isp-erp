@@ -20,6 +20,13 @@ class CustomerPortalDashboardBillingTest extends TestCase
         $account = TenantCustomerAccount::create(['tenant_id' => $tenant->id, 'customer_id' => $customer->id, 'login_identifier' => 'CUS-BILL', 'password' => Hash::make('portal-password'), 'status' => 'active', 'force_password_change' => false]);
 
         $this->actingAs($account, 'customer')->withSession(['customer_password_fingerprint' => $account->sessionFingerprint()]);
-        $this->get(route('customer.portal.clean.dashboard', $tenant))->assertOk()->assertSee('Billing Customer')->assertSee('750')->assertSee('Recent payments')->assertSee('Recent support tickets');
+        $response = $this->get(route('customer.portal.clean.dashboard', $tenant));
+        $response->assertOk()->assertSee('Billing Customer')->assertSee('750')->assertSee('Recent payments')->assertSee('Recent support tickets');
+        if (getenv('PORTAL_VISUAL_EXPORT') === '1') {
+            $assetRoot = 'file:///' . str_replace(['\\', ' '], ['/', '%20'], public_path('build')) . '/';
+            $html = preg_replace('~https?://[^/]+/build/~', $assetRoot, $response->getContent());
+            $html .= '<script>document.body.dataset.viewport=innerWidth;document.body.dataset.scrollWidth=document.documentElement.scrollWidth;</script>';
+            file_put_contents(storage_path('framework/testing/portal-preview.html'), $html);
+        }
     }
 }
