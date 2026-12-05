@@ -7,8 +7,10 @@ use App\Models\SupportTicket;
 use App\Models\Tenant;
 use App\Models\TenantCustomerPayment;
 use App\Models\TicketMessage;
+use App\Models\TicketAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -83,6 +85,7 @@ class CustomerPortalServicesController extends Controller
             'department' => ['required', Rule::in(['general', 'technical', 'billing', 'payment_gateway'])],
             'priority' => ['required', Rule::in(['low', 'medium', 'high'])],
             'message' => ['required', 'string', 'max:5000'],
+            'attachment' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,pdf,txt'],
         ]);
 
         $ticket = SupportTicket::create([
@@ -104,6 +107,12 @@ class CustomerPortalServicesController extends Controller
             'message' => $data['message'],
             'is_internal_note' => false,
         ]);
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $message = TicketMessage::where('support_ticket_id', $ticket->id)->latest('id')->firstOrFail();
+            $path = $file->store('private-ticket-attachments', 'local');
+            TicketAttachment::create(['ticket_id' => $ticket->id, 'ticket_message_id' => $message->id, 'file_name' => $file->getClientOriginalName(), 'file_path' => $path, 'file_size' => $file->getSize(), 'mime_type' => $file->getMimeType(), 'file_type' => $file->extension()]);
+        }
 
         return redirect()->route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id])->with('success', 'Your support ticket has been created.');
     }
@@ -111,7 +120,14 @@ class CustomerPortalServicesController extends Controller
     public function ticket(Tenant $tenant, SupportTicket $ticket)
     {
         abort_unless((int) $ticket->tenant_id === (int) $tenant->id && (int) $ticket->customer_id === (int) $this->account()->customer_id, 404);
-        $ticket->load(['publicMessages']);
+        $ticket->load(['publicMessages.attachments']);
         return view('customer-portal.services.ticket', compact('tenant', 'ticket'));
+    }
+
+    public function downloadAttachment(Tenant $tenant, SupportTicket $ticket, TicketAttachment $attachment)
+    {
+        abort_unless((int) $ticket->tenant_id === (int) $tenant->id && (int) $ticket->customer_id === (int) $this->account()->customer_id, 404);
+        abort_unless((int) $attachment->ticket_id === (int) $ticket->id, 404);
+        return $attachment->download();
     }
 }
