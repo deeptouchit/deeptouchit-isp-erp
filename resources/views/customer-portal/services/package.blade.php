@@ -217,6 +217,22 @@
     </div>
 
     {{-- 4. Current Package Details --}}
+    @php
+        $fmtSpeed = static function ($val): string {
+            $raw = trim((string) ($val ?? ''));
+            if ($raw === '' || $raw === '0') {
+                return '—';
+            }
+            return is_numeric($raw) ? ($raw . ' Mbps') : $raw;
+        };
+        $pkg = $customer->package;
+        $internetSpeedLabel = $download > 0
+            ? ($download . ' Mbps' . ($upload > 0 ? (' / ' . $upload . ' Mbps') : ''))
+            : ($customer->bandwidth ?: ($customer->package_display_name ?: __('Unlimited')));
+        $fbSpeedLabel = $fmtSpeed($pkg?->facebook_speed);
+        $ytSpeedLabel = $fmtSpeed($pkg?->youtube_speed);
+        $bdixSpeedLabel = $fmtSpeed($pkg?->bdix_speed);
+    @endphp
     <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between gap-2">
             <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -238,24 +254,35 @@
                 <p class="font-extrabold font-mono text-[#c20d65] truncate mt-0.5">@currency($customer->monthly_bill)</p>
             </div>
             <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
-                <p class="text-[9.5px] text-slate-500">{{ __('Package Speed') }}</p>
-                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">
-                    {{ $pkgSpeedText }}@if($upload > 0) / {{ $upload }} Mbps @endif
-                </p>
+                <p class="text-[9.5px] text-slate-500">{{ __('Internet Speed') }}</p>
+                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">{{ $internetSpeedLabel }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('Facebook Speed') }}</p>
+                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">{{ $fbSpeedLabel }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('YouTube Speed') }}</p>
+                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">{{ $ytSpeedLabel }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('BDIX Speed') }}</p>
+                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">{{ $bdixSpeedLabel }}</p>
             </div>
             <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
                 <p class="text-[9.5px] text-slate-500">{{ __('Connection') }}</p>
                 <p class="font-bold text-slate-800 uppercase truncate mt-0.5">{{ $customer->connection_type ?: 'PPPoE' }} · {{ $customer->username ?: '—' }}</p>
             </div>
             <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
-                <p class="text-[9.5px] text-slate-500">{{ __('Zone') }}</p>
-                <p class="font-bold text-slate-800 truncate mt-0.5">{{ $customer->zone?->name ?? '—' }}</p>
-            </div>
-            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
-                <p class="text-[9.5px] text-slate-500">{{ __('Expiry Date') }}</p>
-                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">{{ $customer->expiry_date?->format('d M Y') ?? __('Not set') }}</p>
+                <p class="text-[9.5px] text-slate-500">{{ __('Zone') }} &middot; {{ __('Expiry Date') }}</p>
+                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">{{ $customer->zone?->name ?? '—' }} &middot; {{ $customer->expiry_date?->format('d M Y') ?? __('Not set') }}</p>
             </div>
         </div>
+        @if(!empty($pkg?->description))
+            <p class="rounded-xl bg-pink-50/40 border border-pink-100/60 px-3 py-2 text-[10.5px] text-slate-600 leading-relaxed">
+                {{ $pkg->description }}
+            </p>
+        @endif
     </div>
 
     {{-- 5. Upgrade Package CTA --}}
