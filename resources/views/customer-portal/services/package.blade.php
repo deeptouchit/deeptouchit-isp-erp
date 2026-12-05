@@ -216,6 +216,48 @@
         </div>
     </div>
 
+    {{-- 4. Current Package Details --}}
+    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fas fa-cube text-[#ec0075] text-xs"></i>
+                <span>{{ __('Current Package Details') }}</span>
+            </p>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200' }}">
+                {{ __(ucfirst((string) $customer->effective_status)) }}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div class="rounded-xl bg-pink-50/50 border border-pink-100/70 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('Package Name') }}</p>
+                <p class="font-extrabold text-slate-900 truncate mt-0.5">{{ $customer->package_display_name ?: __('Not set') }}</p>
+            </div>
+            <div class="rounded-xl bg-pink-50/50 border border-pink-100/70 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('Monthly Bill') }}</p>
+                <p class="font-extrabold font-mono text-[#c20d65] truncate mt-0.5">@currency($customer->monthly_bill)</p>
+            </div>
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('Package Speed') }}</p>
+                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">
+                    {{ $pkgSpeedText }}@if($upload > 0) / {{ $upload }} Mbps @endif
+                </p>
+            </div>
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('Connection') }}</p>
+                <p class="font-bold text-slate-800 uppercase truncate mt-0.5">{{ $customer->connection_type ?: 'PPPoE' }} · {{ $customer->username ?: '—' }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('Zone') }}</p>
+                <p class="font-bold text-slate-800 truncate mt-0.5">{{ $customer->zone?->name ?? '—' }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
+                <p class="text-[9.5px] text-slate-500">{{ __('Expiry Date') }}</p>
+                <p class="font-bold font-mono text-slate-800 truncate mt-0.5">{{ $customer->expiry_date?->format('d M Y') ?? __('Not set') }}</p>
+            </div>
+        </div>
+    </div>
+
     {{-- 5. Upgrade Package CTA --}}
     <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
        class="relative w-full rounded-full bg-gradient-to-r from-[#ff2d78] via-[#d91a8b] to-[#9333ea] hover:opacity-95 text-white px-5 py-3 shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition">
