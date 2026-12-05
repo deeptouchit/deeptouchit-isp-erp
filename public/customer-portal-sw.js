@@ -1,4 +1,4 @@
-const CACHE_NAME = 'customer-portal-shell-v1';
+const CACHE_NAME = 'customer-portal-shell-v2';
 const SHELL = '/customer-portal-offline.html';
 
 self.addEventListener('install', event => {
@@ -13,9 +13,8 @@ self.addEventListener('fetch', event => {
     const request = event.request;
     const url = new URL(request.url);
 
-    // Never cache portal pages, API responses, forms, invoices, payments or account data.
+    // Never intercept or cache portal pages, API responses, forms, invoices, payments, or cross-origin requests.
     if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/portal/')) {
-        event.respondWith(fetch(request));
         return;
     }
 
