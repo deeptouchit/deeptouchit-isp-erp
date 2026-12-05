@@ -20,7 +20,12 @@
                 <a href="{{ route($route, ['tenant' => $tenant->slug]) }}" class="flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold {{ request()->routeIs($route) ? 'bg-cyan-50 text-cyan-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700' }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="fas {{ $icon }} text-[11px]"></i><span>{{ __($label) }}</span></a>
             @endforeach
         </div></nav>
-        <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3 py-4 sm:px-4">@if(session('success'))<div role="status" class="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{{ session('success') }}</div>@endif @if(session('error'))<div role="alert" class="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{{ session('error') }}</div>@endif @yield('content')</main>
+        <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3 py-4 sm:px-4">
+            @if(session('success'))<div role="status" class="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{{ session('success') }}</div>@endif
+            @if(session('error'))<div role="alert" class="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{{ session('error') }} <button type="button" onclick="window.location.reload()" class="ml-2 font-semibold underline">{{ __('Retry') }}</button></div>@endif
+            @if($errors->any())<div role="alert" tabindex="-1" class="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"><p class="font-semibold">{{ __('Please check the highlighted fields.') }}</p><ul class="mt-1 list-disc pl-4">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            @yield('content')
+        </main>
     </div>
     <nav aria-label="{{ __('Customer portal navigation') }}" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 safe-bottom sm:hidden"><div class="max-w-2xl mx-auto grid grid-cols-5 h-16">
         @foreach([['Home','fa-house','customer.portal.dashboard'],['Bills','fa-file-invoice-dollar','customer.portal.invoices'],['Payments','fa-credit-card','customer.portal.payments'],['Support','fa-headset','customer.portal.tickets'],['Profile','fa-user','customer.portal.profile']] as [$label, $icon, $route])
@@ -28,6 +33,20 @@
         @endforeach
     </div></nav>
     @stack('scripts')
+    <script>
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.dataset.loading === 'true') return;
+            form.dataset.loading = 'true';
+            form.setAttribute('aria-busy', 'true');
+            form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
+                button.disabled = true;
+                button.classList.add('opacity-70', 'cursor-wait');
+                button.dataset.originalLabel = button.textContent;
+                button.textContent = '{{ __('Processing...') }}';
+            });
+        });
+    </script>
     <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/customer-portal-sw.js', { scope: '/portal/' }).catch(() => {})); }</script>
 </body>
 </html>
