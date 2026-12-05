@@ -129,51 +129,85 @@
     </div>
 
     {{-- 2. Active Package Banner --}}
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#ec0075] via-[#bd1075] to-[#841268] text-white p-4 shadow-sm flex items-center justify-between gap-3">
-        <div class="min-w-0">
+    @php
+        $bannerSpeed = $download > 0
+            ? ($download . ' Mbps')
+            : (!empty($customer->bandwidth) ? $customer->bandwidth : ($customer->package_display_name ?: ''));
+        $validityCirc = 2 * pi() * 22;
+        $validityOffset = $validityCirc - (($validityPct / 100) * $validityCirc);
+    @endphp
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#ec0075] via-[#a31072] to-[#6d1b9c] text-white p-4 shadow-sm flex items-center justify-between gap-3">
+        {{-- Decorative Translucent Wave on Right --}}
+        <svg viewBox="0 0 220 90" preserveAspectRatio="none" aria-hidden="true"
+             class="pointer-events-none absolute inset-y-0 right-0 h-full w-[55%] opacity-35">
+            <path d="M25,90 C70,45 125,22 220,30 L220,90 Z" fill="#f472b6"/>
+            <path d="M85,90 C125,60 175,45 220,52 L220,90 Z" fill="#fbcfe8" fill-opacity="0.45"/>
+        </svg>
+
+        <div class="relative z-10 min-w-0">
             <p class="text-[11px] text-pink-100 flex items-center gap-1.5">
-                <i class="fas fa-cube text-[10px]"></i>
+                <svg viewBox="0 0 24 24" class="w-4 h-4 text-white/90 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+                    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+                </svg>
                 <span>{{ __('Active Package') }}</span>
             </p>
-            <h3 class="mt-1 text-lg font-extrabold truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
-            <p class="text-xs text-pink-100 font-mono mt-0.5">
-                {{ $pkgSpeedText }} | {{ __('Unlimited') }}
+            <h3 class="mt-1 text-lg sm:text-xl font-extrabold leading-tight truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
+            <p class="text-[11.5px] text-pink-100/95 font-medium mt-0.5">
+                {{ $bannerSpeed ? ($bannerSpeed . ' | ' . __('Unlimited')) : __('Unlimited') }}
             </p>
         </div>
-        <span class="px-3 py-1 rounded-full bg-white text-emerald-700 text-[11px] font-bold flex-shrink-0 shadow-xs">
-            <i class="fas fa-circle-check mr-1"></i>{{ __(ucfirst((string) $customer->effective_status)) }}
+        <span class="relative z-10 px-3 py-1 rounded-full bg-white {{ $isActive ? 'text-emerald-700' : 'text-rose-600' }} text-[11px] font-bold flex-shrink-0 shadow-xs inline-flex items-center gap-1.5">
+            <i class="fas {{ $isActive ? 'fa-circle-check text-emerald-500' : 'fa-circle-exclamation text-rose-500' }}"></i>
+            <span>{{ __(ucfirst((string) $customer->effective_status)) }}</span>
         </span>
     </div>
 
-    {{-- 3. Data & Validity Cards --}}
+    {{-- 3. Data & Validity Cards (SVG Donut Rings) --}}
     <div class="grid grid-cols-2 gap-2.5">
-        <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full border-4 border-[#ec0075] bg-pink-50 text-[#ec0075] flex items-center justify-center font-bold text-base flex-shrink-0">
-                ∞
+        <div class="rounded-2xl bg-white border border-pink-100/80 p-3 shadow-sm flex items-center gap-2.5">
+            <div class="relative w-13 h-13 flex items-center justify-center flex-shrink-0">
+                <svg viewBox="0 0 56 56" class="w-full h-full -rotate-90" aria-hidden="true">
+                    <circle cx="28" cy="28" r="22" fill="none" stroke="#ec0075" stroke-width="6"/>
+                </svg>
+                <span class="absolute text-[#ec0075] font-extrabold text-lg leading-none">∞</span>
             </div>
             <div class="min-w-0">
-                <p class="text-[10.5px] text-slate-500">{{ __('Internet Data') }}</p>
-                <p class="text-sm font-extrabold text-slate-900">{{ __('Unlimited') }}</p>
-                <p class="text-[10px] text-slate-400 truncate">{{ __('No Fair Usage Limit') }}</p>
+                <p class="text-[10.5px] text-slate-600 leading-tight">{{ __('Internet Data') }}</p>
+                <p class="text-sm font-extrabold text-slate-900 leading-tight mt-0.5">{{ __('Unlimited') }}</p>
+                <p class="text-[9.5px] text-slate-500 truncate mt-0.5">{{ __('No Fair Usage Limit') }}</p>
             </div>
         </div>
 
-        <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full border-4 border-purple-600 bg-purple-50 text-purple-700 flex items-center justify-center font-extrabold text-[11px] font-mono flex-shrink-0">
-                {{ $validityPct }}%
+        <div class="rounded-2xl bg-white border border-pink-100/80 p-3 shadow-sm flex items-center gap-2.5">
+            <div class="relative w-13 h-13 flex items-center justify-center flex-shrink-0">
+                <svg viewBox="0 0 56 56" class="w-full h-full -rotate-90" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="validityRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#ec0075"/>
+                            <stop offset="100%" stop-color="#9333ea"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="28" cy="28" r="22" fill="none" stroke="#e5e7eb" stroke-width="6"/>
+                    <circle cx="28" cy="28" r="22" fill="none" stroke="url(#validityRingGrad)" stroke-width="6"
+                            stroke-linecap="round"
+                            stroke-dasharray="{{ number_format($validityCirc, 2, '.', '') }}"
+                            stroke-dashoffset="{{ number_format($validityOffset, 2, '.', '') }}"/>
+                </svg>
+                <span class="absolute text-[11px] font-extrabold font-mono text-slate-900">{{ $validityPct }}%</span>
             </div>
             <div class="min-w-0">
-                <p class="text-[10.5px] text-slate-500">{{ __('Validity') }}</p>
-                <p class="text-sm font-extrabold text-slate-900 truncate">
+                <p class="text-[10.5px] text-slate-600 leading-tight">{{ __('Validity') }}</p>
+                <p class="text-sm font-extrabold text-slate-900 leading-tight truncate mt-0.5">
                     {{ $daysLeft !== null ? __(':count Days Left', ['count' => $daysLeft]) : __('N/A') }}
                 </p>
-                <p class="text-[10px] text-slate-400 truncate">{{ $customer->expiry_date?->format('d M Y') ?? '—' }}</p>
+                <p class="text-[9.5px] text-slate-500 truncate mt-0.5">{{ $customer->expiry_date?->format('d M Y') ?? '—' }}</p>
             </div>
         </div>
     </div>
 
     {{-- 4. This Month's Usage (Real-Time) --}}
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2.5">
+    <div class="rounded-2xl bg-gradient-to-br from-white via-white to-pink-50/70 border border-pink-100/80 p-3.5 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between gap-2">
             <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                 <i class="fas fa-chart-simple text-[#ec0075] text-xs"></i>
@@ -183,7 +217,7 @@
         </div>
         <div class="grid grid-cols-3 gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <span class="w-7 h-7 rounded-lg bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                <span class="w-7 h-7 rounded-full bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-arrow-down text-[11px]"></i>
                 </span>
                 <div class="min-w-0">
@@ -192,7 +226,7 @@
                 </div>
             </div>
             <div class="flex items-center gap-2 min-w-0 border-l border-slate-100 pl-2">
-                <span class="w-7 h-7 rounded-lg bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                <span class="w-7 h-7 rounded-full bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-arrow-up text-[11px]"></i>
                 </span>
                 <div class="min-w-0">
@@ -201,7 +235,7 @@
                 </div>
             </div>
             <div class="flex items-center gap-2 min-w-0 border-l border-slate-100 pl-2">
-                <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
+                <span class="w-7 h-7 rounded-full bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-layer-group text-[11px]"></i>
                 </span>
                 <div class="min-w-0">
