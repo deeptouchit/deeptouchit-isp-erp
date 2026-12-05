@@ -33,9 +33,11 @@ class CustomerPortalBillingController extends Controller
             ->paginate(10)->withQueryString();
 
         $hasFilters = filled($filters['q'] ?? null) || filled($filters['status'] ?? null);
+        $customer = $account->customer()->first();
         $currentInvoice = null;
         $billingPeriod = null;
         $recentPayments = collect();
+        $timelineInvoices = collect();
         $gateways = [];
 
         if (! $hasFilters) {
@@ -50,12 +52,17 @@ class CustomerPortalBillingController extends Controller
                 $billingPeriod = $month->translatedFormat('d M') . ' – ' . $month->endOfMonth()->translatedFormat('d M, Y');
             }
 
+            $timelineInvoices = (clone $customerInvoices)
+                ->where('status', '!=', 'cancelled')
+                ->latest('issue_date')->latest('id')
+                ->limit(4)->get()->reverse()->values();
+
             $recentPayments = TenantCustomerPayment::query()->where('tenant_id', $tenant->id)
                 ->where('customer_id', $account->customer_id)->latest('paid_at')->latest('id')->limit(3)->get();
             $gateways = array_filter($catalog->forTenant($tenant), fn ($gateway) => $gateway['enabled']);
         }
 
-        return view('customer-portal.billing.invoices', compact('tenant', 'invoices', 'filters', 'hasFilters', 'currentInvoice', 'billingPeriod', 'recentPayments', 'gateways'));
+        return view('customer-portal.billing.invoices', compact('tenant', 'customer', 'invoices', 'filters', 'hasFilters', 'currentInvoice', 'billingPeriod', 'timelineInvoices', 'recentPayments', 'gateways'));
     }
 
     public function showInvoice(Tenant $tenant, TenantCustomerInvoice $invoice)

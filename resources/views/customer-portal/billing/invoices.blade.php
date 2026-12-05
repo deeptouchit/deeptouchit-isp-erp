@@ -5,106 +5,224 @@
 @section('hero')
 <div class="flex items-center justify-between gap-3 pb-3">
     <div class="min-w-0">
-        <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">{{ __('Billing') }}</h2>
-        <p class="text-[11px] text-pink-100/95">{{ __('Your bills, payments and invoices in one place') }}</p>
+        <div class="flex items-center gap-2">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-white flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 3v5h5"/>
+                <path d="M9 12h6M9 16h4"/>
+            </svg>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">{{ __('Billing') }}</h2>
+        </div>
+        <p class="mt-0.5 text-[11px] text-pink-100/95">{{ __('Your bills, payments and invoices in one place') }}</p>
     </div>
-    <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
-        <i class="fas fa-file-invoice-dollar text-lg"></i>
-    </div>
+
+    {{-- Rolled Invoice Scroll + Wi-Fi + Pink Check SVG --}}
+    <svg viewBox="0 0 92 68" class="w-22 h-16 flex-shrink-0 drop-shadow-sm" aria-hidden="true">
+        {{-- Gold Sparkles --}}
+        <line x1="8" y1="18" x2="16" y2="23" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="5" y1="30" x2="14" y2="30" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="10" y1="41" x2="17" y2="37" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
+        {{-- Rolled Invoice Paper --}}
+        <path d="M28,12 C28,9 30,7 33,7 L68,7 C72,7 74,10 72,14 L63,53 C62,56 59,58 56,58 L22,58 C19,58 18,55 19,52 Z" fill="#ffffff"/>
+        <path d="M18,52 L55,52 C57,52 59,54 58,56 C57,58 55,58 53,58 L21,58 C18,58 17,55 18,52 Z" fill="#fce7f3"/>
+        {{-- Wi-Fi Arcs on Invoice --}}
+        <path d="M40,24a12,12 0 0,1 16,0" fill="none" stroke="#ec0075" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M43.5,28a7,7 0 0,1 9,0" fill="none" stroke="#ec0075" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="48" cy="32.5" r="1.6" fill="#ec0075"/>
+        {{-- Invoice Lines --}}
+        <rect x="36" y="38" width="21" height="2.4" rx="1.2" fill="#f9a8d4"/>
+        <rect x="34" y="44" width="16" height="2.4" rx="1.2" fill="#f9a8d4"/>
+        {{-- Pink Check Badge --}}
+        <circle cx="71" cy="48" r="10.5" fill="#ec4899" stroke="#ffffff" stroke-width="2"/>
+        <path d="M66.8,48.2 L69.8,51.2 L75.5,45.2" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
 </div>
 @endsection
 
 @section('content')
-<section class="space-y-3.5">
-    {{-- 1. Floating Current / Outstanding Bill Card --}}
+@php
+    $outstandingAmount = $currentInvoice ? (float) $currentInvoice->due_amount : (float) ($customer->due_amount ?? 0);
+    $dueDateObj = $currentInvoice?->due_date ?? $customer?->expiry_date;
+    $daysDiff = $dueDateObj ? (int) \Carbon\Carbon::today()->diffInDays($dueDateObj, false) : null;
+    if ($outstandingAmount <= 0 && ($currentInvoice?->status ?? '') === 'paid') {
+        $dueBadgeText = __('Paid');
+        $dueBadgeClass = 'bg-emerald-100 text-emerald-700';
+    } elseif ($daysDiff === null) {
+        $dueBadgeText = $currentInvoice ? $currentInvoice->status_badge['label'] : __('Up to date');
+        $dueBadgeClass = 'bg-amber-100/90 text-amber-800';
+    } elseif ($daysDiff > 0) {
+        $dueBadgeText = __('Due in :count days', ['count' => $daysDiff]);
+        $dueBadgeClass = 'bg-amber-100/90 text-amber-800';
+    } elseif ($daysDiff === 0) {
+        $dueBadgeText = __('Due today');
+        $dueBadgeClass = 'bg-amber-100 text-amber-800';
+    } else {
+        $dueBadgeText = __('Overdue by :count days', ['count' => abs($daysDiff)]);
+        $dueBadgeClass = 'bg-rose-100 text-rose-700';
+    }
+@endphp
+<section class="space-y-3">
+    {{-- 1. Floating Outstanding Bill Card (Exact Mockup Match) --}}
     @if(!($hasFilters ?? false))
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-4 shadow-md space-y-3">
-        <div class="flex items-start justify-between gap-3">
-            <div>
-                <p class="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
-                    <span class="w-5 h-5 rounded-md bg-pink-50 text-[#d80e6e] inline-flex items-center justify-center text-[10px]">
-                        <i class="fas fa-exclamation"></i>
+    <div class="relative overflow-hidden rounded-2xl bg-white border border-pink-100/80 p-4 shadow-md space-y-3.5">
+        {{-- Soft Pink Wave at Bottom --}}
+        <svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"
+             class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-16 opacity-90">
+            <path d="M0,32 C85,5 155,55 245,28 C315,6 365,24 400,14 L400,70 L0,70 Z" fill="#fce7f3"/>
+            <path d="M0,48 C95,22 185,62 290,34 C345,20 378,34 400,28 L400,70 L0,70 Z" fill="#f9a8d4" fill-opacity="0.38"/>
+        </svg>
+
+        <div class="relative z-10 grid grid-cols-2 gap-3 items-start">
+            <div class="pr-2 border-r border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg bg-[#ec0075] text-white inline-flex items-center justify-center text-xs font-extrabold flex-shrink-0 shadow-2xs">
+                        <i class="fas fa-exclamation" aria-hidden="true"></i>
                     </span>
-                    <span>{{ __('Current Bill') }}</span>
+                    <p class="text-xs font-bold text-slate-800 truncate">{{ __('Outstanding Bill') }}</p>
                     <span class="sr-only">Current Bill</span>
+                </div>
+                <p class="mt-1.5 text-2xl sm:text-[26px] font-extrabold font-mono text-[#c20d65] tracking-tight leading-none">
+                    @currency($outstandingAmount)
                 </p>
-                <p class="mt-1 text-2xl font-extrabold font-mono text-[#c20d65]">
-                    @currency($currentInvoice ? $currentInvoice->due_amount : 0)
-                </p>
-                @if($currentInvoice)
-                    <p class="text-[11px] text-slate-500 font-mono">
+                <p class="mt-1.5 text-[11px] text-slate-500 font-mono truncate">
+                    @if($currentInvoice)
                         {{ __('Invoice') }} #{{ $currentInvoice->invoice_no }}
-                    </p>
-                @endif
+                    @else
+                        {{ __('No pending invoice') }}
+                    @endif
+                </p>
             </div>
 
-            <div class="text-right">
-                <p class="text-[10.5px] text-slate-500"><i class="far fa-calendar mr-1 text-[#d80e6e]"></i>{{ __('Due Date') }}</p>
-                <p class="text-xs font-bold text-slate-800 mt-0.5">{{ $currentInvoice?->due_date?->format('d M, Y') ?? '—' }}</p>
-                @if($currentInvoice)
-                    <span class="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold {{ $currentInvoice->status_badge['class'] }}">
-                        {{ $currentInvoice->status_badge['label'] }}
+            <div class="pl-1 flex flex-col justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg border border-pink-200 bg-pink-50/70 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                        <i class="far fa-calendar text-sm" aria-hidden="true"></i>
                     </span>
-                @endif
+                    <div class="min-w-0 leading-tight">
+                        <p class="text-[10px] text-slate-500">{{ __('Due Date') }}</p>
+                        <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5">{{ $dueDateObj?->format('d M, Y') ?? '—' }}</p>
+                    </div>
+                </div>
+                <div>
+                    <span class="inline-block rounded-full px-3 py-1 text-[10.5px] font-bold {{ $dueBadgeClass }}">
+                        {{ $dueBadgeText }}
+                    </span>
+                </div>
             </div>
         </div>
 
         @if($currentInvoice && (float) $currentInvoice->due_amount > 0 && !in_array($currentInvoice->status, ['paid', 'cancelled'], true))
             <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $currentInvoice->id]) }}"
-               class="w-full h-10 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2">
-                <i class="fas fa-paper-plane text-[11px]"></i>
+               class="relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
                 <span>{{ __('Pay Now') }}</span>
-                <i class="fas fa-chevron-right text-[10px]"></i>
+                <i class="fas fa-chevron-right text-[10px]" aria-hidden="true"></i>
+            </a>
+        @elseif($outstandingAmount > 0 && $invoices->isNotEmpty())
+            <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoices->first()->id]) }}"
+               class="relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
+                <span>{{ __('Pay Now') }}</span>
+                <i class="fas fa-chevron-right text-[10px]" aria-hidden="true"></i>
             </a>
         @endif
     </div>
     @endif
 
-    {{-- 2. Four Quick Action Tiles --}}
+    {{-- 2. Four Quick Action Tiles (Matching Pastel Outline Style) --}}
     <div class="grid grid-cols-4 gap-2">
         <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-pink-50/90 hover:bg-pink-100 border border-pink-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <span class="w-8 h-8 rounded-xl bg-white text-[#d80e6e] flex items-center justify-center shadow-2xs">
-                <i class="fas fa-file-invoice text-xs"></i>
-            </span>
-            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('All Invoices') }}</span>
+           class="rounded-xl bg-[#ffe6f3] hover:bg-[#ffd9ed] border border-pink-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e10b72]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 3v5h5"/>
+                <path d="M9 12h6M9 16h4"/>
+            </svg>
+            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('All Invoices') }}</span>
         </a>
 
         <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-amber-50/90 hover:bg-amber-100 border border-amber-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <span class="w-8 h-8 rounded-xl bg-white text-amber-600 flex items-center justify-center shadow-2xs">
-                <i class="fas fa-credit-card text-xs"></i>
-            </span>
-            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Payment History') }}</span>
+           class="rounded-xl bg-[#fff1e3] hover:bg-[#ffe5cc] border border-amber-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ea580c]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                <line x1="2" y1="10" x2="22" y2="10"/>
+            </svg>
+            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Payment History') }}</span>
             <span class="sr-only">Payment History</span>
         </a>
 
         @if(!empty($currentInvoice))
         <a href="{{ route('customer.portal.invoice.receipt', [$tenant, $currentInvoice, 'download' => 1]) }}"
-           class="rounded-2xl bg-purple-50/90 hover:bg-purple-100 border border-purple-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <span class="w-8 h-8 rounded-xl bg-white text-purple-600 flex items-center justify-center shadow-2xs">
-                <i class="fas fa-download text-xs"></i>
-            </span>
-            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Download Invoice') }}</span>
+           class="rounded-xl bg-[#eee5ff] hover:bg-[#e3d4ff] border border-purple-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#7c3aed]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Download Invoice') }}</span>
         </a>
         @else
         <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-purple-50/90 hover:bg-purple-100 border border-purple-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <span class="w-8 h-8 rounded-xl bg-white text-purple-600 flex items-center justify-center shadow-2xs">
-                <i class="fas fa-wifi text-xs"></i>
-            </span>
-            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('My Internet') }}</span>
+           class="rounded-xl bg-[#eee5ff] hover:bg-[#e3d4ff] border border-purple-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#7c3aed]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                <circle cx="12" cy="20" r="1"/>
+            </svg>
+            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('My Internet') }}</span>
         </a>
         @endif
 
         <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-rose-50/90 hover:bg-rose-100 border border-rose-100 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <span class="w-8 h-8 rounded-xl bg-white text-rose-600 flex items-center justify-center shadow-2xs">
-                <i class="fas fa-headset text-xs"></i>
-            </span>
-            <span class="text-[10.5px] font-bold text-slate-700 leading-tight">{{ __('Support') }}</span>
+           class="rounded-xl bg-[#ffe6ef] hover:bg-[#ffd6e5] border border-rose-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e11d74]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 14v-2a8 8 0 0 1 16 0v2"/>
+                <rect x="2.5" y="13" width="3.5" height="5" rx="1.5"/>
+                <rect x="18" y="13" width="3.5" height="5" rx="1.5"/>
+                <path d="M20 18v1a3 3 0 0 1-3 3h-4"/>
+            </svg>
+            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Support') }}</span>
         </a>
     </div>
+
+    {{-- 3. Real Invoice Timeline --}}
+    @if(!($hasFilters ?? false) && $timelineInvoices->isNotEmpty())
+    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fas fa-chart-simple text-[#ec0075] text-xs"></i>
+                <span>{{ __('Invoice Timeline') }}</span>
+            </p>
+            <a href="#invoice-list" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }} &rsaquo;</a>
+        </div>
+        <div class="grid grid-cols-{{ min(4, $timelineInvoices->count()) }} gap-2 pt-1">
+            @foreach($timelineInvoices as $tInv)
+                @php
+                    $tPaid = $tInv->status === 'paid';
+                    $tMonth = $tInv->billing_month && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $tInv->billing_month)
+                        ? \Carbon\Carbon::createFromFormat('!Y-m', $tInv->billing_month)->translatedFormat('M Y')
+                        : ($tInv->issue_date?->translatedFormat('M Y') ?? '—');
+                @endphp
+                <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $tInv->id]) }}"
+                   class="text-center space-y-1 group">
+                    <div class="flex items-center justify-center">
+                        @if($tPaid)
+                            <span class="w-4 h-4 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-[8px]">
+                                <i class="fas fa-check"></i>
+                            </span>
+                        @else
+                            <span class="w-4 h-4 rounded-full border-2 border-[#ec0075] bg-white inline-block"></span>
+                        @endif
+                    </div>
+                    <span class="inline-block rounded-full px-2 py-0.5 text-[9px] font-bold {{ $tPaid ? 'bg-emerald-50 text-emerald-700' : 'bg-pink-50 text-[#c20d65]' }}">
+                        {{ $tInv->status_badge['label'] }}
+                    </span>
+                    <p class="text-[9.5px] text-slate-500 truncate">{{ $tMonth }}</p>
+                    <p class="text-[10.5px] font-extrabold font-mono text-slate-800 truncate">@currency($tInv->total_amount)</p>
+                </a>
+            @endforeach
+        </div>
+    </div>
+    @endif
 
     {{-- 3. Available Payment Gateways --}}
     @if(!empty($gateways))

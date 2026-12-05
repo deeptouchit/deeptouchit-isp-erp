@@ -8218,5 +8218,16 @@
     "Package Speed": "প্যাকেজের গতি",
     "Internet Speed": "ইন্টারনেট গতি",
     "Facebook Speed": "ফেসবুক গতি",
-    "YouTube Speed": "ইউটিউব গতি"
+    "YouTube Speed": "ইউটিউব গতি",
+    "Your bills, payments and invoices in one place": "আপনার সব বিল, পেমেন্ট ও ইনভয়েস এক জায়গায়",
+    "Outstanding Bill": "বকেয়া বিল",
+    "No pending invoice": "কোনো বকেয়া ইনভয়েস নেই",
+    "Due in :count days": ":count দিন বাকি",
+    "Due today": "আজই শেষ তারিখ",
+    "Overdue by :count days": ":count দিন মেয়াদোত্তীর্ণ",
+    "Up to date": "হালনাগাদ",
+    "All Invoices": "সব ইনভয়েস",
+    "Download Invoice": "ইনভয়েস ডাউনলোড",
+    "Invoice Timeline": "ইনভয়েস টাইমলাইন",
+    "Recent Transactions": "সাম্প্রতিক লেনদেন"
 }

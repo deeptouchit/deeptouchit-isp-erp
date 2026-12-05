@@ -8223,5 +8223,16 @@
     "Package Speed": "Package Speed",
     "Internet Speed": "Internet Speed",
     "Facebook Speed": "Facebook Speed",
-    "YouTube Speed": "YouTube Speed"
+    "YouTube Speed": "YouTube Speed",
+    "Your bills, payments and invoices in one place": "Your bills, payments and invoices in one place",
+    "Outstanding Bill": "Outstanding Bill",
+    "No pending invoice": "No pending invoice",
+    "Due in :count days": "Due in :count days",
+    "Due today": "Due today",
+    "Overdue by :count days": "Overdue by :count days",
+    "Up to date": "Up to date",
+    "All Invoices": "All Invoices",
+    "Download Invoice": "Download Invoice",
+    "Invoice Timeline": "Invoice Timeline",
+    "Recent Transactions": "Recent Transactions"
 }
