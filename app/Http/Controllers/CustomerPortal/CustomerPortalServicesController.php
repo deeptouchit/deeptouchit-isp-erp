@@ -92,7 +92,32 @@ class CustomerPortalServicesController extends Controller
 
         $liveDownloadBytes = 0;
         $liveUploadBytes = 0;
+        $liveRxMbps = 0.0;
+        $liveTxMbps = 0.0;
+        $liveRxHuman = '0.00 Mbps';
+        $liveTxHuman = '0.00 Mbps';
+        $uptime = null;
+        $connectedSince = null;
         $isLiveOnline = strtolower((string) ($customer->online_status ?? '')) === 'online' || $hasActiveRadacct;
+
+        if ($hasActiveRadacct && $username !== '' && Schema::hasTable('radacct')) {
+            try {
+                $start = DB::table('radacct')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('username', $username)
+                    ->whereNull('acctstoptime')
+                    ->orderByDesc('acctstarttime')
+                    ->value('acctstarttime');
+                if ($start) {
+                    $dt = \Carbon\Carbon::parse($start);
+                    $connectedSince = $dt->isToday()
+                        ? __('Today') . ', ' . $dt->format('h:i A')
+                        : $dt->format('d M, h:i A');
+                }
+            } catch (\Throwable) {
+                // ignore
+            }
+        }
 
         if ($username !== '' && $customer->router) {
             try {
@@ -101,6 +126,11 @@ class CustomerPortalServicesController extends Controller
                     $isLiveOnline = !empty($live['is_online']) || $hasActiveRadacct;
                     $liveDownloadBytes = (int) ($live['total_tx_bytes'] ?? 0);
                     $liveUploadBytes = (int) ($live['total_rx_bytes'] ?? 0);
+                    $liveTxMbps = (float) ($live['tx_mbps'] ?? 0.0);
+                    $liveRxMbps = (float) ($live['rx_mbps'] ?? 0.0);
+                    $liveTxHuman = (string) ($live['tx_human'] ?? '0.00 Mbps');
+                    $liveRxHuman = (string) ($live['rx_human'] ?? '0.00 Mbps');
+                    $uptime = !empty($live['uptime']) && $live['uptime'] !== 'Offline' ? (string) $live['uptime'] : null;
                 }
             } catch (\Throwable) {
                 // Keep radacct / DB fallback if router is unreachable
@@ -120,6 +150,9 @@ class CustomerPortalServicesController extends Controller
         }
 
         $downloadPct = $totalBytes > 0 ? min(100, max(1, (int) round(($downloadBytes / $totalBytes) * 100))) : 0;
+        $pkgMaxMbps = max(10, (float) ($customer->package?->download_speed ?: 50));
+        $currentSpeedMbps = round($liveTxMbps, 2);
+        $needleAngle = -90 + (int) round(min(1, $currentSpeedMbps / $pkgMaxMbps) * 180);
 
         return [
             'used_bytes' => $totalBytes,
@@ -128,14 +161,30 @@ class CustomerPortalServicesController extends Controller
             'upload_gb' => round($uploadBytes / (1024 * 1024 * 1024), 2),
             'download_pct' => $downloadPct,
             'is_online' => $isLiveOnline,
+            'current_speed_mbps' => $currentSpeedMbps,
+            'download_human' => $liveTxHuman,
+            'upload_human' => $liveRxHuman,
+            'needle_angle' => $needleAngle,
+            'uptime' => $uptime,
+            'connected_since' => $connectedSince ?? ($uptime ?: ($isLiveOnline ? __('Online') : __('Offline'))),
         ];
     }
 
     public function package(Tenant $tenant)
     {
-        $customer = $this->account()->customer()->with(['package', 'zone'])->firstOrFail();
+        $customer = $this->account()->customer()->with(['package', 'zone', 'router'])->firstOrFail();
         abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
-        return view('customer-portal.services.package', compact('tenant', 'customer'));
+        $usageSummary = $this->resolveRealTimeMonthlyUsage($tenant, $customer);
+
+        return view('customer-portal.services.package', compact('tenant', 'customer', 'usageSummary'));
+    }
+
+    public function packageLive(Tenant $tenant)
+    {
+        $customer = $this->account()->customer()->with(['package', 'router'])->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        return response()->json($this->resolveRealTimeMonthlyUsage($tenant, $customer));
     }
 
     public function profile(Tenant $tenant)

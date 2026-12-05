@@ -29,6 +29,7 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         Route::get('/bills/{invoice}/receipt', [CustomerPortalBillingController::class, 'receipt'])->whereNumber('invoice')->name('invoice.receipt');
         Route::post('/bills/{invoice}/payment-intent', [CustomerPortalBillingController::class, 'createPaymentIntent'])->middleware('throttle:5,1')->whereNumber('invoice')->name('payment-intent');
         Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
+        Route::get('/package/live', [CustomerPortalServicesController::class, 'packageLive'])->name('package.live');
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
         Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');
         Route::get('/support', [CustomerPortalServicesController::class, 'tickets'])->name('tickets');
@@ -66,6 +67,7 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
         Route::get('/bills/{invoice}/receipt', [CustomerPortalBillingController::class, 'receipt'])->whereNumber('invoice')->name('invoice.receipt');
         Route::post('/bills/{invoice}/payment-intent', [CustomerPortalBillingController::class, 'createPaymentIntent'])->middleware('throttle:5,1')->whereNumber('invoice')->name('payment-intent');
         Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
+        Route::get('/package/live', [CustomerPortalServicesController::class, 'packageLive'])->name('package.live');
         Route::get('/profile', [CustomerPortalServicesController::class, 'profile'])->name('profile');
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
         Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');

@@ -8206,5 +8206,16 @@
     "Special Offer!": "Special Offer!",
     "Upgrade or renew early for uninterrupted speed": "Upgrade or renew early for uninterrupted speed",
     "View Plan": "View Plan",
-    "Sign out": "Sign out"
+    "Sign out": "Sign out",
+    "Manage your connection, package and usage": "Manage your connection, package and usage",
+    "Your internet is online and working properly.": "Your internet is online and working properly.",
+    "Your connection is currently offline or awaiting session.": "Your connection is currently offline or awaiting session.",
+    "Connected since": "Connected since",
+    "Current Speed": "Current Speed",
+    "Active Package": "Active Package",
+    "Internet Data": "Internet Data",
+    "No Fair Usage Limit": "No Fair Usage Limit",
+    "This Month's Usage": "This Month's Usage",
+    "Pay / Extend": "Pay / Extend",
+    "My Account": "My Account"
 }
