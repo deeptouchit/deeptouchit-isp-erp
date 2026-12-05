@@ -17,14 +17,18 @@
 
 @section('content')
 @php
-    $isOnline = strtolower((string) ($customer->online_status ?? '')) === 'online';
+    $isOnline = isset($usageSummary['is_online'])
+        ? (bool) $usageSummary['is_online']
+        : strtolower((string) ($customer->online_status ?? '')) === 'online';
     $statusLabel = ucfirst((string) ($customer->effective_status ?? 'active'));
     $isActiveStatus = strtolower((string) ($customer->effective_status ?? '')) === 'active';
     $downloadMbps = (int) ($customer->package?->download_speed ?? 0);
     $pkgSpeed = $downloadMbps > 0 ? ($downloadMbps . ' Mbps') : ($customer->bandwidth ?: __('Unlimited'));
     $monthStart = now()->startOfMonth()->translatedFormat('d M');
     $monthEnd = now()->endOfMonth()->translatedFormat('d M');
-    $usedGb = round((float) (($customer->used_mb ?? 0) / 1024), 2);
+    $usedGb = isset($usageSummary['used_gb'])
+        ? (float) $usageSummary['used_gb']
+        : round((float) (($customer->used_mb ?? 0) / 1024), 2);
     $quotaGb = (float) ($customer->package?->data_limit_gb ?? 0);
     $usedPct = $quotaGb > 0 ? min(100, max(0, (int) round(($usedGb / $quotaGb) * 100))) : 0;
     $remainingGb = $quotaGb > 0 ? max(0, round($quotaGb - $usedGb, 2)) : null;
