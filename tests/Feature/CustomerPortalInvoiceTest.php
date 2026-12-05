@@ -29,11 +29,25 @@ class CustomerPortalInvoiceTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $receipt->headers->get('Cache-Control'));
     }
 
-    private function fixture(): array
+    public function test_invoice_statuses_render_and_foreign_invoice_is_hidden(): void
     {
-        $tenant = Tenant::create(['name' => 'Invoice ISP', 'company_name' => 'Invoice ISP', 'slug' => 'invoice-isp', 'status' => 'active']);
-        $customer = TenantCustomer::create(['tenant_id' => $tenant->id, 'customer_id' => 'CUS-INV', 'name' => 'Invoice Customer', 'username' => 'invoice', 'password' => 'network', 'phone' => '01700000000', 'status' => 'active']);
-        $account = TenantCustomerAccount::create(['tenant_id' => $tenant->id, 'customer_id' => $customer->id, 'login_identifier' => 'CUS-INV', 'password' => Hash::make('portal-password'), 'status' => 'active']);
+        [$tenant, $account] = $this->fixture();
+        foreach (['paid', 'partially_paid', 'unpaid', 'overdue', 'cancelled'] as $index => $status) {
+            $this->invoice($tenant, $account, 'INV-' . strtoupper($status), $status, $index === 0 ? 0 : 100);
+        }
+        [$otherTenant, $otherAccount] = $this->fixture('other-invoice-isp', 'CUS-OTHER');
+        $foreign = $this->invoice($otherTenant, $otherAccount, 'INV-FOREIGN', 'unpaid', 100);
+
+        $this->actingAs($account, 'customer')->withSession(['customer_password_fingerprint' => $account->sessionFingerprint()]);
+        $this->get(route('customer.portal.invoices', $tenant))->assertOk()->assertSee('INV-PAID')->assertSee('INV-OVERDUE')->assertDontSee('INV-FOREIGN');
+        $this->get(route('customer.portal.invoice', [$tenant, $foreign]))->assertNotFound();
+    }
+
+    private function fixture(string $slug = 'invoice-isp', string $customerId = 'CUS-INV'): array
+    {
+        $tenant = Tenant::create(['name' => $slug, 'company_name' => $slug, 'slug' => $slug, 'status' => 'active']);
+        $customer = TenantCustomer::create(['tenant_id' => $tenant->id, 'customer_id' => $customerId, 'name' => 'Invoice Customer', 'username' => strtolower($customerId), 'password' => 'network', 'phone' => '01700000000', 'status' => 'active']);
+        $account = TenantCustomerAccount::create(['tenant_id' => $tenant->id, 'customer_id' => $customer->id, 'login_identifier' => $customerId, 'password' => Hash::make('portal-password'), 'status' => 'active']);
         return [$tenant, $account];
     }
 
