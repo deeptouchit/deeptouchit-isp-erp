@@ -174,43 +174,50 @@
         </div>
 
         <div class="grid grid-cols-[auto_1fr_auto] gap-3 items-center">
+            @php
+                $displayRingOffset = $quotaGb > 0 ? $ringOffset : ($ringCircumference * 0.25);
+            @endphp
             <div class="relative w-20 h-20 flex items-center justify-center">
                 <svg viewBox="0 0 84 84" class="w-full h-full -rotate-90">
                     <circle cx="42" cy="42" r="34" fill="none" stroke="#f3e8f0" stroke-width="8" />
-                    <circle cx="42" cy="42" r="34" fill="none" stroke="#d80e6e" stroke-width="8"
+                    <circle cx="42" cy="42" r="34" fill="none" stroke="#ec0075" stroke-width="8"
                             stroke-linecap="round"
                             stroke-dasharray="{{ number_format($ringCircumference, 2, '.', '') }}"
-                            stroke-dashoffset="{{ number_format($ringOffset, 2, '.', '') }}" />
+                            stroke-dashoffset="{{ number_format($displayRingOffset, 2, '.', '') }}" />
                 </svg>
                 <div class="absolute text-center">
-                    <p class="text-sm font-extrabold text-slate-900 font-mono leading-none">{{ $quotaGb > 0 ? $usedPct . '%' : '∞' }}</p>
-                    <p class="text-[9px] text-slate-500 mt-0.5">{{ $quotaGb > 0 ? __('Used') : __('Unlimited') }}</p>
+                    <p class="text-base font-extrabold text-slate-900 font-mono leading-none">{{ $quotaGb > 0 ? $usedPct . '%' : '∞' }}</p>
+                    <p class="text-[9.5px] font-medium text-slate-500 mt-0.5">{{ $quotaGb > 0 ? __('Used') : __('Unlimited') }}</p>
                 </div>
             </div>
 
-            <div class="space-y-1.5 text-[11px] min-w-0">
-                <div class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#d80e6e] flex-shrink-0"></span>
+            <div class="space-y-2 text-[11px] min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#ec0075] flex-shrink-0"></span>
                     <div>
                         <p class="text-[10px] text-slate-500 leading-none">{{ __('Used') }}</p>
-                        <p class="font-bold font-mono text-slate-800 mt-0.5">{{ number_format($usedGb, 2) }} GB</p>
+                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ number_format($usedGb, 2) }} GB</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-pink-200 flex-shrink-0"></span>
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#ead7eb] flex-shrink-0"></span>
                     <div>
                         <p class="text-[10px] text-slate-500 leading-none">{{ __('Remaining') }}</p>
-                        <p class="font-bold font-mono text-slate-800 mt-0.5">{{ $remainingGb !== null ? number_format($remainingGb, 2) . ' GB' : __('Unlimited') }}</p>
+                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ $remainingGb !== null ? number_format($remainingGb, 2) . ' GB' : __('Unlimited') }}</p>
                     </div>
                 </div>
             </div>
 
-            <div class="pl-3 border-l border-slate-100 text-right">
-                <span class="w-7 h-7 rounded-lg bg-pink-50 text-[#d80e6e] inline-flex items-center justify-center text-xs mb-1">
-                    <i class="fas fa-database"></i>
-                </span>
-                <p class="text-[10px] text-slate-500">{{ __('Total Data') }}</p>
-                <p class="text-xs font-extrabold font-mono text-slate-900">{{ $quotaGb > 0 ? number_format($quotaGb, 0) . ' GB' : __('Unlimited') }}</p>
+            <div class="pl-3 border-l border-slate-100 flex items-center gap-2 text-left">
+                <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ec0075] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <ellipse cx="12" cy="6" rx="7" ry="3"/>
+                    <path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/>
+                    <path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/>
+                </svg>
+                <div>
+                    <p class="text-[10px] text-slate-500 leading-tight">{{ __('Total Data') }}</p>
+                    <p class="text-xs font-extrabold font-mono text-slate-900 leading-tight mt-0.5">{{ $quotaGb > 0 ? number_format($quotaGb, 0) . ' GB' : __('Unlimited') }}</p>
+                </div>
             </div>
         </div>
     </div>
