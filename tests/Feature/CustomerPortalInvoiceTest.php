@@ -24,6 +24,9 @@ class CustomerPortalInvoiceTest extends TestCase
         $this->get(route('customer.portal.invoices', [$tenant, 'status' => 'paid']))->assertOk()->assertSee('INV-PAID')->assertDontSee('INV-UNPAID');
         $this->get(route('customer.portal.invoice', [$tenant, $unpaid]))->assertOk()->assertSee('450');
         $this->get(route('customer.portal.invoice', [$tenant, $paid]))->assertOk()->assertSee('INV-PAID');
+        $receipt = $this->get(route('customer.portal.invoice.receipt', [$tenant, $unpaid, 'download' => 1]));
+        $receipt->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="invoice-INV-UNPAID.html"');
+        $this->assertStringContainsString('no-store', (string) $receipt->headers->get('Cache-Control'));
     }
 
     private function fixture(): array

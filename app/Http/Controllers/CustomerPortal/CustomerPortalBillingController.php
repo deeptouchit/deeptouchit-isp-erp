@@ -39,6 +39,18 @@ class CustomerPortalBillingController extends Controller
         return view('customer-portal.billing.show', compact('tenant', 'invoice'));
     }
 
+    public function receipt(Request $request, Tenant $tenant, TenantCustomerInvoice $invoice)
+    {
+        abort_unless((int) $invoice->tenant_id === (int) $tenant->id, 404);
+        abort_unless((int) $invoice->customer_id === (int) Auth::guard('customer')->user()->customer_id, 404);
+        $invoice->load(['customer', 'payments']);
+        $response = response()->view('customer-portal.billing.receipt', compact('tenant', 'invoice'));
+        if ($request->boolean('download')) {
+            $response->header('Content-Disposition', 'attachment; filename="invoice-' . $invoice->invoice_no . '.html"');
+        }
+        return $response->header('Cache-Control', 'no-store, private');
+    }
+
     public function createPaymentIntent(Request $request, Tenant $tenant, TenantCustomerInvoice $invoice)
     {
         $account = Auth::guard('customer')->user();
