@@ -65,6 +65,16 @@
                 <span class="truncate">{{ __('Import') }}</span>
             </a>
 
+            @if(auth()->user()->hasPermission('resellers.edit'))
+            <button type="button"
+                    @click="openVatSettingsModal()"
+                    class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    title="{{ __('Configure Reseller VAT Deduction Policy') }}">
+                <i class="fas fa-percent text-violet-600 text-[10px]"></i>
+                <span class="truncate">{{ __('VAT Settings') }}</span>
+            </button>
+            @endif
+
             {{-- Add New Reseller Button --}}
             <button type="button" 
                     @click="openCreateModal()" 
@@ -241,6 +251,7 @@
                                 'wallet_balance' => (float)$res->wallet_balance,
                                 'credit_limit' => (float)$res->credit_limit,
                                 'commission_rate' => (float)$res->commission_rate,
+                                'exclude_vat_from_commission' => (bool)($res->exclude_vat_from_commission ?? true),
                                 'monthly_panel_charge' => (float)$res->monthly_panel_charge,
                                 'panel_expiry_date' => $res->panel_expiry_date ? substr((string)$res->panel_expiry_date, 0, 10) : null,
                                 'status' => $res->status,
@@ -313,7 +324,7 @@
 
                             {{-- 9. Commission --}}
                             <td class="text-center font-mono text-purple-700 whitespace-nowrap">
-                                {{ number_format($res->commission_rate, 1) }}%
+                                {{ number_format($res->commission_rate, 1) }}%@if(!($res->exclude_vat_from_commission ?? true))<span class="ml-1 px-1 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-sans">{{ __('No VAT') }}</span>@endif
                             </td>
 
                             {{-- 10. Wallet Balance --}}
@@ -438,6 +449,15 @@
                 <i class="fas w-3.5 text-center text-[10px]" :class="activeMenuRes?.status === 'active' ? 'fa-ban text-rose-500' : 'fa-check text-emerald-500'"></i>
                 <span x-text="activeMenuRes?.status === 'active' ? i18n.suspendReseller : i18n.activateReseller"></span>
             </button>
+
+            @if(auth()->user()->hasPermission('resellers.edit'))
+            <button type="button"
+                    @click="toggleVatFromMenu()"
+                    class="w-full px-2.5 py-1.5 hover:bg-violet-50 text-slate-700 hover:text-violet-700 font-normal flex items-center gap-2 transition text-left cursor-pointer text-[11px]">
+                <i class="fas fa-percent w-3.5 text-center text-[10px]" :class="activeMenuRes?.exclude_vat_from_commission ? 'text-rose-500' : 'text-emerald-600'"></i>
+                <span x-text="activeMenuRes?.exclude_vat_from_commission ? @js(__('Disable VAT Deduction')) : @js(__('Enable VAT Deduction'))"></span>
+            </button>
+            @endif
         </div>
 
         {{-- Group 3: Destructive Action --}}
@@ -632,6 +652,10 @@
                                    x-model="modal.form.commission_rate" 
                                    placeholder="30.0" 
                                    class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden transition font-normal" />
+                            <label class="mt-1.5 inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                <input type="checkbox" x-model="modal.form.exclude_vat_from_commission" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                                <span class="text-[11px] font-medium text-slate-600">{{ __('Exclude VAT on Commission') }}</span>
+                            </label>
                         </div>
 
                         {{-- Initial Balance (only for new) --}}
@@ -868,6 +892,74 @@
             </div>
         </div>
     </div>
+
+    {{-- 7. Reseller VAT Policy Settings Modal --}}
+    <div x-show="vatModal.open"
+         x-transition.opacity
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-2xs p-3"
+         style="display: none;">
+        <div @click.away="vatModal.open = false"
+             class="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-violet-50 text-violet-600 border border-violet-200 flex items-center justify-center text-xs">
+                        <i class="fas fa-percent"></i>
+                    </span>
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-900">{{ __('Reseller VAT Deduction Settings') }}</h3>
+                </div>
+                <button type="button" @click="vatModal.open = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3 text-xs">
+                <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer">
+                    <div>
+                        <span class="font-semibold text-slate-800 block">{{ __('Enable VAT Exclusion Policy') }}</span>
+                        <span class="text-[11px] text-slate-500">{{ __('Master switch for deducting VAT before reseller commission.') }}</span>
+                    </div>
+                    <input type="checkbox" x-model="vatModal.form.reseller_vat_exclusion_enabled" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                </label>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('VAT Rate (%)') }}</label>
+                        <input type="number" step="0.01" min="0" max="50"
+                               x-model="vatModal.form.reseller_vat_rate"
+                               class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Rate Threshold (> )') }}</label>
+                        <input type="number" step="0.01" min="0" max="100000"
+                               x-model="vatModal.form.reseller_vat_threshold"
+                               class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Apply to Existing Resellers') }}</label>
+                    <select x-model="vatModal.form.apply_to_all"
+                            class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:border-cyan-500 outline-hidden">
+                        <option value="none">{{ __('Keep individual reseller settings') }}</option>
+                        <option value="enable">{{ __('Enable for all resellers') }}</option>
+                        <option value="disable">{{ __('Disable for all resellers') }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button type="button" @click="vatModal.open = false"
+                        class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 rounded-md cursor-pointer">
+                    {{ __('Cancel') }}
+                </button>
+                <button type="button" @click="saveVatSettings()" :disabled="vatModal.saving"
+                        class="h-[34px] bg-violet-600 hover:bg-violet-700 text-white font-medium text-xs px-4 rounded-md shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                    <i class="fas fa-check text-[10px]" :class="{ 'fa-spin fa-spinner': vatModal.saving }"></i>
+                    <span x-text="vatModal.saving ? i18n.saving : i18n.saveChanges"></span>
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -910,6 +1002,72 @@ function resellerDirectoryManager() {
         },
         activeMenuRes: null,
         sendingPortalInvitation: false,
+        vatModal: {
+            open: false,
+            saving: false,
+            form: {
+                reseller_vat_exclusion_enabled: @js((bool) ($tenant->reseller_vat_exclusion_enabled ?? true)),
+                reseller_vat_rate: @js((float) ($tenant->reseller_vat_rate ?? 5.00)),
+                reseller_vat_threshold: @js((float) ($tenant->reseller_vat_threshold ?? 500.00)),
+                apply_to_all: 'none'
+            }
+        },
+        openVatSettingsModal() {
+            this.vatModal.form.apply_to_all = 'none';
+            this.vatModal.open = true;
+        },
+        async saveVatSettings() {
+            if (this.vatModal.saving) return;
+            this.vatModal.saving = true;
+            try {
+                const res = await fetch(@js(route('tenant.resellers.vat-settings')), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(this.vatModal.form)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    this.vatModal.open = false;
+                    this.showToast(data.message || @js(__('VAT rule settings updated successfully.')), 'success');
+                    setTimeout(() => window.location.reload(), 500);
+                } else {
+                    this.showToast(data.message || this.i18n.validationErrorSaving, 'error');
+                }
+            } catch (e) {
+                this.showToast(this.i18n.networkErrorSaving, 'error');
+            } finally {
+                this.vatModal.saving = false;
+            }
+        },
+        async toggleVatFromMenu() {
+            if (!this.activeMenuRes) return;
+            const resObj = this.activeMenuRes;
+            this.activeMenuRes = null;
+            try {
+                const res = await fetch(`/admin/resellers/${resObj.id}/toggle-vat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ exclude_vat_from_commission: !resObj.exclude_vat_from_commission })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    this.showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 500);
+                } else {
+                    this.showToast(data.message || this.i18n.failedUpdateStatus, 'error');
+                }
+            } catch (e) {
+                this.showToast(this.i18n.networkErrorSaving, 'error');
+            }
+        },
         async sendPortalInvitation() {
             if (this.sendingPortalInvitation || !this.activeMenuRes) return;
             const reseller = this.activeMenuRes;
@@ -950,6 +1108,7 @@ function resellerDirectoryManager() {
                 wallet_balance: 0,
                 credit_limit: 0,
                 commission_rate: 30,
+                exclude_vat_from_commission: true,
                 monthly_panel_charge: 0,
                 panel_expiry_date: '',
                 status: 'active',
@@ -1108,6 +1267,7 @@ function resellerDirectoryManager() {
                 wallet_balance: 0,
                 credit_limit: 0,
                 commission_rate: 30,
+                exclude_vat_from_commission: true,
                 monthly_panel_charge: 0,
                 panel_expiry_date: '',
                 status: 'active',
@@ -1133,6 +1293,7 @@ function resellerDirectoryManager() {
                 wallet_balance: res.wallet_balance || 0,
                 credit_limit: res.credit_limit || 0,
                 commission_rate: res.commission_rate ?? 30,
+                exclude_vat_from_commission: res.exclude_vat_from_commission !== undefined ? !!res.exclude_vat_from_commission : true,
                 monthly_panel_charge: res.monthly_panel_charge || 0,
                 panel_expiry_date: res.panel_expiry_date ? String(res.panel_expiry_date).substring(0, 10) : '',
                 status: res.status || 'active',

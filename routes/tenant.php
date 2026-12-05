@@ -341,6 +341,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::put('/{reseller}', 'update')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('update');
             Route::delete('/{reseller}', 'destroy')->whereNumber('reseller')->middleware('permission:resellers.delete')->name('destroy');
             Route::post('/{reseller}/toggle-status', 'toggleStatus')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('toggle-status');
+            Route::post('/vat-settings', 'updateVatSettings')->middleware('permission:resellers.edit')->name('vat-settings');
+            Route::post('/{reseller}/toggle-vat', 'toggleVat')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('toggle-vat');
             Route::post('/{reseller}/adjust-wallet', 'adjustWallet')->whereNumber('reseller')->middleware('permission:resellers.wallet_access,resellers.wallet')->name('adjust-wallet');
             Route::post('/{reseller}/portal-login', 'portalLogin')->whereNumber('reseller')->middleware('permission:resellers.portal')->name('portal-login');
             Route::post('/{reseller}/portal-invitation', 'portalInvitation')->whereNumber('reseller')->middleware(['permission:resellers.portal', 'throttle:6,1'])->name('portal-invitation');

@@ -1257,16 +1257,17 @@ class TenantCollectorDashboardController extends Controller
         if (!empty($customer->reseller_id)) {
             $reseller = \App\Models\TenantReseller::where('tenant_id', $tenant->id)->find($customer->reseller_id);
             if ($reseller) {
-                $excludeVat = \App\Models\TenantReseller::excludesFivePercentVat($customer);
+                $vatPolicy = $reseller->vatPolicyFor($tenant, $customer);
                 $sampleAmount = (float) ($targetInvoice?->due_amount ?: ($customer->due_amount > 0 ? $customer->due_amount : ($customer->monthly_bill ?: ($customer->package?->price ?? 0))));
-                $breakdown = $reseller->calculateCommissionBreakdown($sampleAmount, $excludeVat);
+                $breakdown = $reseller->calculateCommissionBreakdown($sampleAmount, $vatPolicy['excluded'], $vatPolicy['vat_rate']);
                 $resellerSummary = [
                     'name' => $reseller->company_name ?: $reseller->name,
                     'commission_rate' => (float) ($reseller->commission_rate ?? 0),
                     'wallet_balance' => (float) $reseller->wallet_balance,
                     'credit_limit' => (float) $reseller->credit_limit,
                     'available_balance' => (float) $reseller->total_available_balance,
-                    'vat_excluded' => $excludeVat,
+                    'vat_excluded' => $vatPolicy['excluded'],
+                    'vat_rate' => $vatPolicy['vat_rate'],
                     'actor_is_reseller' => $isResellerUser,
                     'sample_amount' => $sampleAmount,
                     'sample_commission' => $breakdown['commission_amount'],
@@ -1479,8 +1480,9 @@ class TenantCollectorDashboardController extends Controller
                 throw ValidationException::withMessages(['amount' => __('The amount exceeds the outstanding balance.')]);
             }
 
-            $excludeVat = TenantReseller::excludesFivePercentVat($customer);
-            $cost = round($reseller->calculateResellerCost($amount, $excludeVat), 2);
+            $tenantModel = \App\Models\Tenant::find($collector->tenant_id);
+            $vatPolicy = $reseller->vatPolicyFor($tenantModel, $customer);
+            $cost = round($reseller->calculateResellerCost($amount, $vatPolicy['excluded'], $vatPolicy['vat_rate']), 2);
             if ($cost > (float) $reseller->total_available_balance) {
                 throw ValidationException::withMessages(['amount' => __('The reseller wallet has insufficient available balance.')]);
             }

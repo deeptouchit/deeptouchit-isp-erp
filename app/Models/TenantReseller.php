@@ -26,6 +26,7 @@ class TenantReseller extends Model
         'wallet_balance',
         'credit_limit',
         'commission_rate',
+        'exclude_vat_from_commission',
         'monthly_panel_charge',
         'panel_expiry_date',
         'panel_billing_status',
@@ -37,6 +38,7 @@ class TenantReseller extends Model
         'wallet_balance' => 'decimal:2',
         'credit_limit' => 'decimal:2',
         'commission_rate' => 'decimal:2',
+        'exclude_vat_from_commission' => 'boolean',
         'monthly_panel_charge' => 'decimal:2',
         'panel_expiry_date' => 'date',
     ];
@@ -60,9 +62,39 @@ class TenantReseller extends Model
     public const FIVE_PERCENT_VAT_RATE = 5.0;
 
     /**
+     * Resolve tenant + reseller VAT exclusion policy for a customer.
+     *
+     * @return array{excluded: bool, vat_rate: float, threshold: float}
+     */
+    public function vatPolicyFor(?Tenant $tenant, ?TenantCustomer $customer): array
+    {
+        $tenantEnabled = $tenant?->reseller_vat_exclusion_enabled ?? true;
+        $resellerEnabled = $this->exclude_vat_from_commission ?? true;
+        $vatRate = max(0.0, (float) ($tenant?->reseller_vat_rate ?? self::FIVE_PERCENT_VAT_RATE));
+        $threshold = max(0.0, (float) ($tenant?->reseller_vat_threshold ?? self::FIVE_PERCENT_VAT_THRESHOLD));
+
+        if (! $tenantEnabled || ! $resellerEnabled || $vatRate <= 0 || ! $customer) {
+            return ['excluded' => false, 'vat_rate' => $vatRate, 'threshold' => $threshold];
+        }
+
+        $monthlyRate = (float) ($customer->monthly_bill ?? 0);
+        if ($monthlyRate <= 0 && $customer->relationLoaded('package')) {
+            $monthlyRate = (float) ($customer->package?->price ?? 0);
+        } elseif ($monthlyRate <= 0 && $customer->package_id) {
+            $monthlyRate = (float) ($customer->package()->value('price') ?? 0);
+        }
+
+        return [
+            'excluded' => $monthlyRate > $threshold,
+            'vat_rate' => $vatRate,
+            'threshold' => $threshold,
+        ];
+    }
+
+    /**
      * Determine whether a customer's plan includes 5% VAT (monthly rate > 500).
      */
-    public static function excludesFivePercentVat(?TenantCustomer $customer): bool
+    public static function excludesFivePercentVat(?TenantCustomer $customer, float $threshold = self::FIVE_PERCENT_VAT_THRESHOLD): bool
     {
         if (!$customer) {
             return false;
@@ -75,11 +107,11 @@ class TenantReseller extends Model
             $monthlyRate = (float) ($customer->package()->value('price') ?? 0);
         }
 
-        return $monthlyRate > self::FIVE_PERCENT_VAT_THRESHOLD;
+        return $monthlyRate > $threshold;
     }
 
     /**
-     * Calculate commissionable base, 5% VAT portion, commission, and net reseller cost.
+     * Calculate commissionable base, VAT portion, commission, and net reseller cost.
      *
      * @return array{
      *   commissionable_amount: float,
@@ -87,16 +119,18 @@ class TenantReseller extends Model
      *   commission_amount: float,
      *   reseller_cost: float,
      *   commission_rate: float,
+     *   vat_rate: float,
      *   vat_excluded: bool
      * }
      */
-    public function calculateCommissionBreakdown(float $retailPrice, bool $excludeFivePercentVat = false): array
+    public function calculateCommissionBreakdown(float $retailPrice, bool $excludeVat = false, float $vatRate = self::FIVE_PERCENT_VAT_RATE): array
     {
         $retailPrice = max(0, round($retailPrice, 2));
         $rate = max(0, (float) ($this->commission_rate ?? 0));
+        $vatRate = max(0, $vatRate);
 
-        if ($excludeFivePercentVat && $retailPrice > 0) {
-            $commissionableAmount = round($retailPrice / (1 + (self::FIVE_PERCENT_VAT_RATE / 100)), 2);
+        if ($excludeVat && $vatRate > 0 && $retailPrice > 0) {
+            $commissionableAmount = round($retailPrice / (1 + ($vatRate / 100)), 2);
             $vatAmount = max(0, round($retailPrice - $commissionableAmount, 2));
         } else {
             $commissionableAmount = $retailPrice;
@@ -112,7 +146,8 @@ class TenantReseller extends Model
             'commission_amount' => $commissionAmount,
             'reseller_cost' => $resellerCost,
             'commission_rate' => $rate,
-            'vat_excluded' => $excludeFivePercentVat,
+            'vat_rate' => $vatRate,
+            'vat_excluded' => $excludeVat && $vatRate > 0,
         ];
     }
 
@@ -120,18 +155,18 @@ class TenantReseller extends Model
      * Calculate Reseller Cost after Commission Discount
      * E.g. retailPrice ৳1000 with commission_rate 30% => ৳700
      */
-    public function calculateResellerCost(float $retailPrice, bool $excludeFivePercentVat = false): float
+    public function calculateResellerCost(float $retailPrice, bool $excludeVat = false, float $vatRate = self::FIVE_PERCENT_VAT_RATE): float
     {
-        return $this->calculateCommissionBreakdown($retailPrice, $excludeFivePercentVat)['reseller_cost'];
+        return $this->calculateCommissionBreakdown($retailPrice, $excludeVat, $vatRate)['reseller_cost'];
     }
 
     /**
      * Calculate Reseller Commission Amount
      * E.g. retailPrice ৳1000 with commission_rate 30% => ৳300
      */
-    public function calculateCommissionAmount(float $retailPrice, bool $excludeFivePercentVat = false): float
+    public function calculateCommissionAmount(float $retailPrice, bool $excludeVat = false, float $vatRate = self::FIVE_PERCENT_VAT_RATE): float
     {
-        return $this->calculateCommissionBreakdown($retailPrice, $excludeFivePercentVat)['commission_amount'];
+        return $this->calculateCommissionBreakdown($retailPrice, $excludeVat, $vatRate)['commission_amount'];
     }
 
     /**

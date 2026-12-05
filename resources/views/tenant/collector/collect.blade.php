@@ -917,6 +917,7 @@ function billingTerminal() {
         resellerCommissionRate: @js((float) ($resellerSummary['commission_rate'] ?? 0)),
         resellerAvailableBalance: @js((float) ($resellerSummary['available_balance'] ?? 0)),
         resellerVatExcluded: @js((bool) ($resellerSummary['vat_excluded'] ?? false)),
+        resellerVatRate: @js((float) ($resellerSummary['vat_rate'] ?? 5.0)),
         resellerActorIsReseller: @js((bool) ($resellerSummary['actor_is_reseller'] ?? false)),
         submitting: false,
 
@@ -977,7 +978,9 @@ function billingTerminal() {
         calcResellerCommission() {
             if (!this.hasReseller) return 0;
             const amt = Math.max(0, Number(this.amount || 0));
-            const base = (this.resellerVatExcluded && amt > 0) ? (amt / 1.05) : amt;
+            const base = (this.resellerVatExcluded && this.resellerVatRate > 0 && amt > 0)
+                ? (amt / (1 + (this.resellerVatRate / 100)))
+                : amt;
             return Math.round(((base * this.resellerCommissionRate) / 100) * 100) / 100;
         },
 

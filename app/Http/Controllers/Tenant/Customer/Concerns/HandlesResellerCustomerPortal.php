@@ -1389,8 +1389,8 @@ trait HandlesResellerCustomerPortal
 
             if ($paymentMethod === 'cash') {
                 // 1. CASH: Customer pays cash to Reseller -> Reseller wallet is debited by Net Reseller Cost
-                $excludeVat = TenantReseller::excludesFivePercentVat($customer);
-                $resellerCost = round($reseller->calculateResellerCost($amount, $excludeVat), 2);
+                $vatPolicy = $reseller->vatPolicyFor($this->getTenant(), $customer);
+                $resellerCost = round($reseller->calculateResellerCost($amount, $vatPolicy['excluded'], $vatPolicy['vat_rate']), 2);
                 $availableBalance = (float)($reseller->total_available_balance);
 
                 if ($availableBalance < $resellerCost) {

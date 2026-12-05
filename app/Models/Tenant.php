@@ -19,6 +19,9 @@ class Tenant extends Model
         'domain_verified_at' => 'datetime',
         'ssl_expires_at' => 'datetime',
         'wallet_balance' => 'float',
+        'reseller_vat_exclusion_enabled' => 'boolean',
+        'reseller_vat_rate' => 'float',
+        'reseller_vat_threshold' => 'float',
     ];
 
     public function plan()

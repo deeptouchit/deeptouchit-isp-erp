@@ -167,6 +167,7 @@ class ResellerDirectoryController extends Controller
             'wallet_balance' => 'nullable|numeric',
             'credit_limit' => 'nullable|numeric|min:0',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'exclude_vat_from_commission' => 'nullable|boolean',
             'monthly_panel_charge' => 'nullable|numeric|min:0',
             'panel_expiry_date' => 'nullable|date',
             'status' => 'required|in:active,inactive,suspended',
@@ -227,6 +228,7 @@ class ResellerDirectoryController extends Controller
                 'wallet_balance' => $validated['wallet_balance'] ?? 0.00,
                 'credit_limit' => $validated['credit_limit'] ?? 0.00,
                 'commission_rate' => $validated['commission_rate'] ?? 0.00,
+                'exclude_vat_from_commission' => $request->has('exclude_vat_from_commission') ? $request->boolean('exclude_vat_from_commission') : true,
                 'monthly_panel_charge' => $validated['monthly_panel_charge'] ?? 0.00,
                 'panel_expiry_date' => $validated['panel_expiry_date'] ?? null,
                 'panel_billing_status' => 'ACTIVE',
@@ -397,6 +399,7 @@ class ResellerDirectoryController extends Controller
             'billing_type' => 'required|in:PREPAID_WALLET,POSTPAID_MONTHLY,BANDWIDTH_WHOLESALE',
             'credit_limit' => 'nullable|numeric|min:0',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'exclude_vat_from_commission' => 'nullable|boolean',
             'monthly_panel_charge' => 'nullable|numeric|min:0',
             'panel_expiry_date' => 'nullable|date',
             'panel_billing_status' => 'nullable|in:ACTIVE,EXPIRED,GRACE_PERIOD',
@@ -443,6 +446,7 @@ class ResellerDirectoryController extends Controller
             'billing_type' => $validated['billing_type'],
             'credit_limit' => $validated['credit_limit'] ?? 0.00,
             'commission_rate' => $validated['commission_rate'] ?? 0.00,
+            'exclude_vat_from_commission' => $request->has('exclude_vat_from_commission') ? $request->boolean('exclude_vat_from_commission') : (bool) ($reseller->exclude_vat_from_commission ?? true),
             'monthly_panel_charge' => $validated['monthly_panel_charge'] ?? 0.00,
             'panel_expiry_date' => $validated['panel_expiry_date'] ?? null,
             'panel_billing_status' => $validated['panel_billing_status'] ?? 'ACTIVE',
@@ -459,6 +463,85 @@ class ResellerDirectoryController extends Controller
         }
 
         return redirect()->route('tenant.resellers.index')->with('success', __('Reseller :name updated successfully!', ['name' => $reseller->name]));
+    }
+
+    /**
+     * Update tenant-wide reseller VAT exclusion policy from /admin/resellers.
+     */
+    public function updateVatSettings(Request $request): JsonResponse
+    {
+        $tenant = \App\Models\Tenant::findOrFail(Auth::user()->tenant_id);
+        $validated = $request->validate([
+            'reseller_vat_exclusion_enabled' => ['required', 'boolean'],
+            'reseller_vat_rate' => ['required', 'numeric', 'min:0', 'max:50'],
+            'reseller_vat_threshold' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'apply_to_all' => ['nullable', 'in:none,enable,disable'],
+        ]);
+
+        $tenant->update([
+            'reseller_vat_exclusion_enabled' => (bool) $validated['reseller_vat_exclusion_enabled'],
+            'reseller_vat_rate' => round((float) $validated['reseller_vat_rate'], 2),
+            'reseller_vat_threshold' => round((float) $validated['reseller_vat_threshold'], 2),
+        ]);
+
+        $applyToAll = $validated['apply_to_all'] ?? 'none';
+        if ($applyToAll === 'enable' || $applyToAll === 'disable') {
+            TenantReseller::where('tenant_id', $tenant->id)->update([
+                'exclude_vat_from_commission' => $applyToAll === 'enable',
+            ]);
+        }
+
+        \App\Models\TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => User::class,
+            'actor_id' => Auth::id(),
+            'actor_name' => Auth::user()?->name ?: 'Admin',
+            'event_type' => 'RESELLER_VAT_SETTINGS_UPDATED',
+            'description' => 'Updated reseller VAT exclusion policy: '
+                . ($tenant->reseller_vat_exclusion_enabled ? 'Enabled' : 'Disabled')
+                . " ({$tenant->reseller_vat_rate}% above {$tenant->reseller_vat_threshold}, bulk={$applyToAll}).",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('VAT rule settings updated successfully.'),
+        ]);
+    }
+
+    /**
+     * Toggle VAT deduction rule for a single reseller.
+     */
+    public function toggleVat(Request $request, $id): JsonResponse
+    {
+        $tenant = \App\Models\Tenant::findOrFail(Auth::user()->tenant_id);
+        $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $next = $request->has('exclude_vat_from_commission')
+            ? $request->boolean('exclude_vat_from_commission')
+            : ! (bool) ($reseller->exclude_vat_from_commission ?? true);
+
+        $reseller->update(['exclude_vat_from_commission' => $next]);
+
+        \App\Models\TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => User::class,
+            'actor_id' => Auth::id(),
+            'actor_name' => Auth::user()?->name ?: 'Admin',
+            'event_type' => 'RESELLER_VAT_TOGGLED',
+            'description' => ($next ? 'Enabled' : 'Disabled') . " VAT deduction on commission for reseller '{$reseller->name}'.",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'exclude_vat_from_commission' => $next,
+            'message' => $next
+                ? __('VAT deduction enabled for :name.', ['name' => $reseller->name])
+                : __('VAT deduction disabled for :name.', ['name' => $reseller->name]),
+        ]);
     }
 
     /**

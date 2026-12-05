@@ -175,6 +175,68 @@ class ResellerUnifiedPaymentRulesTest extends TestCase
         $this->assertEquals(150.00, (float) $trx->balance_after);
     }
 
+    public function test_isp_admin_vat_settings_and_per_reseller_toggle_control_vat_deduction(): void
+    {
+        [$tenant, $reseller, $resellerAdmin, , $package525, $ispAdmin] = $this->setupFixture(walletBalance: 2000.00, commissionRate: 30.0);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'package_id' => $package525->id,
+            'customer_id' => 'RES-TOG-525',
+            'name' => 'Toggle VAT Subscriber',
+            'username' => 'togglevat525',
+            'password' => 'secret123',
+            'phone' => '01755555555',
+            'monthly_bill' => 525.00,
+            'due_amount' => 525.00,
+            'status' => 'expired',
+            'expiry_date' => now()->subDays(1),
+        ]);
+
+        // 1. Disable VAT deduction for this specific reseller via /admin/resellers/{id}/toggle-vat
+        $this->actingAs($ispAdmin)->postJson(route('tenant.resellers.toggle-vat', $reseller), [
+            'exclude_vat_from_commission' => false,
+        ])->assertOk()->assertJsonPath('exclude_vat_from_commission', false);
+
+        $this->actingAs($resellerAdmin)->postJson(route('tenant.collector.collect'), [
+            'customer_id' => $customer->id,
+            'amount' => 525.00,
+            'payment_method' => 'cash',
+            'payment_mode' => 'due',
+            'send_sms' => 0,
+            'request_key' => (string) Str::uuid(),
+        ])->assertOk();
+
+        // Full 30% of 525 = 157.50 commission => reseller cost = 367.50 => balance = 1632.50
+        $this->assertEquals(1632.50, (float) $reseller->refresh()->wallet_balance);
+
+        // 2. Re-enable for reseller, then disable master switch at /admin/resellers/vat-settings
+        $this->actingAs($ispAdmin)->postJson(route('tenant.resellers.toggle-vat', $reseller), [
+            'exclude_vat_from_commission' => true,
+        ])->assertOk()->assertJsonPath('exclude_vat_from_commission', true);
+
+        $this->actingAs($ispAdmin)->postJson(route('tenant.resellers.vat-settings'), [
+            'reseller_vat_exclusion_enabled' => false,
+            'reseller_vat_rate' => 5.00,
+            'reseller_vat_threshold' => 500.00,
+            'apply_to_all' => 'none',
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->actingAs($resellerAdmin)->postJson(route('tenant.collector.collect'), [
+            'customer_id' => $customer->id,
+            'amount' => 525.00,
+            'payment_method' => 'cash',
+            'payment_mode' => 'advance',
+            'months' => 1,
+            'send_sms' => 0,
+            'request_key' => (string) Str::uuid(),
+        ])->assertOk();
+
+        // Master switch OFF => again full 30% (367.50 cost) => 1632.50 - 367.50 = 1265.00
+        $this->assertEquals(1265.00, (float) $reseller->refresh()->wallet_balance);
+    }
+
     private function setupFixture(float $walletBalance, float $commissionRate): array
     {
         $tenant = Tenant::create([

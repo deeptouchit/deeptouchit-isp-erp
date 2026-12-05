@@ -701,11 +701,12 @@ class CustomerPaymentService
             return;
         }
 
-        $excludeVat = TenantReseller::excludesFivePercentVat($customer);
-        $breakdown = $reseller->calculateCommissionBreakdown($amount, $excludeVat);
+        $freshTenant = Tenant::find($tenant->id) ?? $tenant;
+        $vatPolicy = $reseller->vatPolicyFor($freshTenant, $customer);
+        $breakdown = $reseller->calculateCommissionBreakdown($amount, $vatPolicy['excluded'], $vatPolicy['vat_rate']);
         $currency = $tenant->currency_symbol ?: '৳';
         $vatSuffix = $breakdown['vat_excluded']
-            ? " (5% VAT excluded: {$currency}" . number_format($breakdown['vat_amount'], 2) . ", Commissionable: {$currency}" . number_format($breakdown['commissionable_amount'], 2) . ')'
+            ? " ({$breakdown['vat_rate']}% VAT excluded: {$currency}" . number_format($breakdown['vat_amount'], 2) . ", Commissionable: {$currency}" . number_format($breakdown['commissionable_amount'], 2) . ')'
             : '';
 
         if (! empty($actor->reseller_id)) {
