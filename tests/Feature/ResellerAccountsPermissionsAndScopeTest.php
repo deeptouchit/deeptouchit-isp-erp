@@ -130,6 +130,36 @@ class ResellerAccountsPermissionsAndScopeTest extends TestCase
         $this->actingAs($portalViewer)->getJson(route('tenant.resellers.recharge.export'))->assertForbidden();
     }
 
+    public function test_online_recharge_adds_five_bdt_gateway_fee_and_renders_modal_breakdown(): void
+    {
+        [$tenant, $resellerA] = $this->seedFixture();
+
+        TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'portal_online_recharger',
+            'display_name' => 'Portal Online Recharger',
+            'permissions' => ['resellers.recharge_access', 'resellers.recharge', 'resellers.recharge_online', 'resellers.recharge_create'],
+            'is_active' => true,
+        ]);
+
+        $resellerUser = User::factory()->create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $resellerA->id,
+            'role' => 'portal_online_recharger',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($resellerUser)
+            ->get(route('tenant.resellers.recharge'))
+            ->assertOk()
+            ->assertSee('Online Wallet Recharge')
+            ->assertSee('Online Gateway Charge')
+            ->assertSee('Total Payable')
+            ->assertSee('onlineFee: 5');
+
+        $this->assertSame(5.00, \App\Http\Controllers\Tenant\Reseller\ResellerRechargeController::ONLINE_RECHARGE_FEE);
+    }
+
     public function test_isp_admin_can_export_print_and_view_ledger_and_portal_filter_toolbars_render(): void
     {
         [$tenant, $resellerA, , $ispAdmin] = $this->seedFixture();

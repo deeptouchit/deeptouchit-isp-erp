@@ -416,8 +416,10 @@ class BkashPaymentService
 
         $finalTrxId = strtoupper(trim((string) $data['trxID']));
         $createdBy = $metadata['created_by'] ?? null;
+        $walletCreditAmount = (float) ($metadata['wallet_credit_amount'] ?? $amount);
+        $gatewayFee = (float) ($metadata['gateway_fee'] ?? 0.0);
 
-        return DB::transaction(function () use ($session, $tenantId, $resellerId, $amount, $finalTrxId, $paymentId, $createdBy) {
+        return DB::transaction(function () use ($session, $tenantId, $resellerId, $amount, $walletCreditAmount, $gatewayFee, $finalTrxId, $paymentId, $createdBy) {
             Tenant::whereKey($tenantId)->lockForUpdate()->firstOrFail();
             $session = PaymentTransaction::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($session->id);
             $reseller = TenantReseller::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($resellerId);
@@ -431,27 +433,28 @@ class BkashPaymentService
             }
 
             $rechargeNo = TenantResellerRecharge::generateRechargeNo($tenantId);
+            $feeNote = $gatewayFee > 0 ? ', Paid: ' . number_format($amount, 2) . ', Fee: ' . number_format($gatewayFee, 2) : '';
 
             $recharge = TenantResellerRecharge::create([
                 'tenant_id' => $tenantId,
                 'reseller_id' => $reseller->id,
                 'recharge_no' => $rechargeNo,
-                'amount' => $amount,
+                'amount' => $walletCreditAmount,
                 'bonus_amount' => 0.00,
-                'total_credited' => $amount,
+                'total_credited' => $walletCreditAmount,
                 'payment_method' => 'BKASH_MERCHANT',
                 'gateway_trx_id' => $finalTrxId,
                 'deposit_date' => now()->toDateString(),
                 'status' => 'APPROVED',
                 'approved_by' => $createdBy,
                 'approved_at' => now(),
-                'notes' => "Instant bKash API Checkout Clearance (PaymentID: {$paymentId}, TrxID: {$finalTrxId})",
+                'notes' => "Instant bKash API Checkout Clearance (PaymentID: {$paymentId}, TrxID: {$finalTrxId}{$feeNote})",
                 'created_by' => $createdBy,
             ]);
 
             // Increment Reseller Wallet Balance
             $balanceBefore = (float) ($reseller->wallet_balance ?? 0);
-            $reseller->increment('wallet_balance', $amount);
+            $reseller->increment('wallet_balance', $walletCreditAmount);
             $balanceAfter = (float) $reseller->fresh()->wallet_balance;
 
             // Record in Wallet Transaction Ledger
@@ -461,7 +464,7 @@ class BkashPaymentService
                 'reseller_id' => $reseller->id,
                 'trx_id' => $wtxId,
                 'type' => 'CREDIT',
-                'amount' => $amount,
+                'amount' => $walletCreditAmount,
                 'balance_before' => $balanceBefore,
                 'balance_after' => $balanceAfter,
                 'payment_method' => 'BKASH_MERCHANT',

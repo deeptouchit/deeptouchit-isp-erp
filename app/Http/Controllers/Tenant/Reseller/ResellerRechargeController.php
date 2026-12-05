@@ -28,6 +28,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ResellerRechargeController extends Controller
 {
+    public const ONLINE_RECHARGE_FEE = 5.00;
+
     private function isResellerPortal(): bool
     {
         abort_if(Auth::user()?->isResellerCollector(), 403, __('Unauthorized.'));
@@ -892,6 +894,12 @@ class ResellerRechargeController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
+        $walletCreditAmount = round((float) $validated['amount'], 2);
+        $payableAmount = round($walletCreditAmount + self::ONLINE_RECHARGE_FEE, 2);
+        $feeNote = 'Online Fee: ' . number_format(self::ONLINE_RECHARGE_FEE, 2) . ' | Total Payable: ' . number_format($payableAmount, 2);
+        $combinedNotes = trim((string) ($validated['notes'] ?? ''));
+        $combinedNotes = $combinedNotes !== '' ? "{$combinedNotes} ({$feeNote})" : $feeNote;
+
         $request->merge([
             'payment_method' => match ($validated['gateway_channel']) {
                 'BKASH_MERCHANT' => 'BKASH',
@@ -899,6 +907,7 @@ class ResellerRechargeController extends Controller
                 default => $validated['gateway_channel'],
             },
             'gateway_trx_id' => $validated['trx_id'],
+            'notes' => $combinedNotes,
         ]);
 
         return $this->resellerPortalStore($request);
@@ -912,10 +921,11 @@ class ResellerRechargeController extends Controller
             'amount' => 'required|numeric|decimal:0,2|min:10|max:99999999.99',
         ]);
 
-        $amount = (float) $validated['amount'];
+        $walletCreditAmount = round((float) $validated['amount'], 2);
+        $payableAmount = round($walletCreditAmount + self::ONLINE_RECHARGE_FEE, 2);
         $callbackUrl = route('tenant.resellers.recharge.bkash.callback');
         $result = BkashPaymentService::forTenant($tenant->id)->createResellerCheckoutSession(
-            $amount,
+            $payableAmount,
             (string) ($reseller->code ?? ('RES-' . $reseller->id)),
             $callbackUrl,
             $tenant->id
@@ -929,7 +939,7 @@ class ResellerRechargeController extends Controller
                 'payment_method' => 'reseller_wallet',
                 'gateway' => 'bkash',
                 'transaction_reference' => 'reseller-bkash:' . $paymentId,
-                'amount' => $amount,
+                'amount' => $payableAmount,
                 'currency' => 'BDT',
                 'status' => 'pending',
                 'initiated_at' => now(),
@@ -937,6 +947,8 @@ class ResellerRechargeController extends Controller
                     'reseller_id' => $reseller->id,
                     'payment_id' => $paymentId,
                     'merchant_invoice' => $result['merchant_invoice'],
+                    'wallet_credit_amount' => $walletCreditAmount,
+                    'gateway_fee' => self::ONLINE_RECHARGE_FEE,
                     'created_by' => $authUser->id,
                 ],
             ]);
@@ -945,6 +957,9 @@ class ResellerRechargeController extends Controller
                 'success' => true,
                 'redirect_url' => $result['redirect_url'],
                 'payment_id' => $paymentId,
+                'wallet_credit_amount' => $walletCreditAmount,
+                'gateway_fee' => self::ONLINE_RECHARGE_FEE,
+                'payable_amount' => $payableAmount,
             ]);
         }
 

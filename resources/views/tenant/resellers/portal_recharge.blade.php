@@ -645,37 +645,42 @@
          class="bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 fixed inset-0 z-50 overflow-y-auto"
          style="display: none;"
          x-cloak>
-        <div @click.outside="showOnlineModal = false" 
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[92vh] my-auto">
+        <div @click.outside="showOnlineModal = false"
+             @keydown.escape.window="showOnlineModal = false"
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh] my-auto">
             
-            {{-- Fixed Header --}}
-            <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between flex-shrink-0">
-                <div class="flex items-center gap-2">
-                    <div class="w-6 h-6 rounded-md bg-pink-50 text-pink-600 border border-pink-100 flex items-center justify-center text-xs flex-shrink-0">
+            {{-- Fixed Light Header --}}
+            <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-7 h-7 rounded-lg bg-pink-50 text-pink-600 border border-pink-200 flex items-center justify-center text-xs flex-shrink-0">
                         <i class="fas fa-bolt"></i>
                     </div>
-                    <h3 class="text-xs font-bold text-slate-800">Online Wallet Recharge</h3>
+                    <div class="min-w-0">
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-900 truncate">{{ __('Online Wallet Recharge') }}</h3>
+                        <p class="text-[10.5px] text-slate-500 truncate">{{ __('Instant gateway checkout or transaction verification') }}</p>
+                    </div>
                 </div>
-                <button type="button" @click="showOnlineModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                <button type="button" @click="showOnlineModal = false" aria-label="{{ __('Close') }}" class="w-7 h-7 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition flex items-center justify-center cursor-pointer flex-shrink-0">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
             {{-- Scrollable Form Body --}}
             <form @submit.prevent="submitOnlineRecharge()" class="flex flex-col flex-1 overflow-hidden">
-                <div class="p-3.5 space-y-3 overflow-y-auto flex-1">
+                <div class="p-4 space-y-3.5 overflow-y-auto flex-1 text-xs">
 
-                    <!-- 1. Amount & Quick Preset Buttons -->
-                    <div class="space-y-1.5">
+                    {{-- 1. Amount & Quick Preset Buttons --}}
+                    <div class="space-y-2">
                         <div class="flex items-center justify-between">
-                            <label class="block text-[11px] font-bold text-slate-700">Recharge Amount <span class="text-rose-500">*</span></label>
-                            <span class="text-[10px] text-slate-500 font-mono">Wallet: @currency($stats['wallet_balance'])</span>
+                            <label class="block text-[11px] font-bold text-slate-700">{{ __('Wallet Recharge Amount') }} <span class="text-rose-500">*</span></label>
+                            <span class="text-[11px] text-slate-600 font-mono bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                                {{ __('Current') }}: <strong class="text-slate-900">@currency($stats['wallet_balance'])</strong>
+                            </span>
                         </div>
                         
-                        <!-- Clean Input Group -->
                         <div class="flex rounded-lg border border-slate-200 overflow-hidden focus-within:border-pink-500 focus-within:ring-1 focus-within:ring-pink-500 bg-white shadow-2xs">
-                            <span class="inline-flex items-center px-2.5 bg-slate-100 text-slate-700 font-bold text-xs border-r border-slate-200 font-mono select-none">
-                                {{ trim($currencySymbol ?? 'à§³') }}
+                            <span class="inline-flex items-center px-3 bg-slate-100 text-slate-700 font-bold text-xs border-r border-slate-200 font-mono select-none">
+                                {{ trim($currencySymbol ?? '৳') }}
                             </span>
                             <input type="number" 
                                    step="1" 
@@ -683,133 +688,150 @@
                                    x-model="onlineForm.amount" 
                                    required 
                                    placeholder="1000" 
-                                   class="w-full px-2.5 py-1.5 text-xs font-mono font-bold text-slate-900 bg-white focus:outline-none">
+                                   class="w-full h-[38px] px-3 text-sm font-mono font-bold text-slate-900 bg-white focus:outline-none">
                         </div>
 
-                        <!-- Quick Pills -->
-                        <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                        <div class="grid grid-cols-5 gap-1.5">
                             @foreach([500, 1000, 2000, 5000, 10000] as $preset)
                                 <button type="button" 
                                         @click="setPresetAmount({{ $preset }})" 
-                                        class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold transition cursor-pointer border"
-                                        :class="onlineForm.amount == {{ $preset }} ? 'bg-pink-600 text-white border-pink-600 shadow-2xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'">
-                                    +{{ number_format($preset) }}
+                                        class="h-[28px] rounded-md text-[10.5px] font-mono font-semibold transition cursor-pointer border text-center"
+                                        :class="Number(onlineForm.amount) === {{ $preset }} ? 'bg-pink-600 text-white border-pink-600 shadow-2xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
+                                    {{ number_format($preset) }}
                                 </button>
                             @endforeach
                         </div>
                     </div>
 
-                    <!-- 2. Payment Channel Tabs -->
-                    <div class="space-y-1">
-                        <label class="block text-[11px] font-bold text-slate-700">Payment Channel <span class="text-rose-500">*</span></label>
-                        <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100/80 rounded-lg border border-slate-200/80">
-                            
-                            <!-- Tab 1: bKash Merchant -->
-                            <button type="button" 
-                                    @click="selectChannel('BKASH_MERCHANT')" 
-                                    class="py-1.5 px-2 rounded-md text-center transition cursor-pointer flex items-center justify-center gap-1 text-[11px] font-bold"
-                                    :class="onlineForm.gateway_channel === 'BKASH_MERCHANT' ? 'bg-white text-pink-700 shadow-xs border border-pink-200' : 'text-slate-600 hover:text-slate-900'">
-                                <i class="fas fa-mobile-screen text-[10px] text-pink-600"></i>
-                                <span>bKash</span>
-                            </button>
-
-                            <!-- Tab 2: Bangla QR -->
-                            <button type="button" 
-                                    @click="selectChannel('BANGLA_QR')" 
-                                    class="py-1.5 px-2 rounded-md text-center transition cursor-pointer flex items-center justify-center gap-1 text-[11px] font-bold"
-                                    :class="onlineForm.gateway_channel === 'BANGLA_QR' ? 'bg-white text-teal-700 shadow-xs border border-teal-200' : 'text-slate-600 hover:text-slate-900'">
-                                <i class="fas fa-qrcode text-[10px] text-teal-600"></i>
-                                <span>Bangla QR</span>
-                            </button>
-
-                            <!-- Tab 3: Bank & Cards -->
-                            <button type="button" 
-                                    @click="selectChannel('BANK_GATEWAY')" 
-                                    class="py-1.5 px-2 rounded-md text-center transition cursor-pointer flex items-center justify-center gap-1 text-[11px] font-bold"
-                                    :class="onlineForm.gateway_channel === 'BANK_GATEWAY' ? 'bg-white text-blue-700 shadow-xs border border-blue-200' : 'text-slate-600 hover:text-slate-900'">
-                                <i class="fas fa-building-columns text-[10px] text-blue-600"></i>
-                                <span>Bank / Card</span>
-                            </button>
-
+                    {{-- Live Fee & Total Payable Summary --}}
+                    <div class="rounded-lg border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px] text-slate-600">
+                            <span>{{ __('Wallet Credit Amount') }}</span>
+                            <span class="font-mono font-semibold text-slate-800" x-text="formatOnlineMoney(onlineForm.amount)"></span>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-600">
+                            <span>{{ __('Online Gateway Charge') }}</span>
+                            <span class="font-mono font-semibold text-amber-700">+ @currency(\App\Http\Controllers\Tenant\Reseller\ResellerRechargeController::ONLINE_RECHARGE_FEE)</span>
+                        </div>
+                        <div class="pt-1.5 border-t border-dashed border-slate-300 flex items-center justify-between">
+                            <span class="font-bold text-slate-900">{{ __('Total Payable') }}</span>
+                            <span class="font-mono font-bold text-sm text-pink-700" x-text="formatOnlineMoney(calcOnlinePayable())"></span>
                         </div>
                     </div>
 
-                    <!-- 3. Channel Instructions Box -->
-                    
-                    <!-- Channel 1: bKash Merchant -->
+                    {{-- 2. Payment Channel Tabs --}}
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] font-bold text-slate-700">{{ __('Payment Channel') }} <span class="text-rose-500">*</span></label>
+                        <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100/90 rounded-lg border border-slate-200/80">
+                            <button type="button"
+                                    @click="selectChannel('BKASH_MERCHANT'); showManualOnlineTrx = false"
+                                    class="h-[34px] px-2 rounded-md text-center transition cursor-pointer flex items-center justify-center gap-1.5 text-[11px] font-bold"
+                                    :class="onlineForm.gateway_channel === 'BKASH_MERCHANT' ? 'bg-white text-pink-700 shadow-xs border border-pink-200' : 'text-slate-600 hover:text-slate-900'">
+                                <i class="fas fa-mobile-screen text-[10px] text-pink-600"></i>
+                                <span>{{ __('bKash') }}</span>
+                            </button>
+
+                            <button type="button"
+                                    @click="selectChannel('BANGLA_QR'); showManualOnlineTrx = true"
+                                    class="h-[34px] px-2 rounded-md text-center transition cursor-pointer flex items-center justify-center gap-1.5 text-[11px] font-bold"
+                                    :class="onlineForm.gateway_channel === 'BANGLA_QR' ? 'bg-white text-teal-700 shadow-xs border border-teal-200' : 'text-slate-600 hover:text-slate-900'">
+                                <i class="fas fa-qrcode text-[10px] text-teal-600"></i>
+                                <span>{{ __('Bangla QR') }}</span>
+                            </button>
+
+                            <button type="button"
+                                    @click="selectChannel('BANK_GATEWAY'); showManualOnlineTrx = true"
+                                    class="h-[34px] px-2 rounded-md text-center transition cursor-pointer flex items-center justify-center gap-1.5 text-[11px] font-bold"
+                                    :class="onlineForm.gateway_channel === 'BANK_GATEWAY' ? 'bg-white text-blue-700 shadow-xs border border-blue-200' : 'text-slate-600 hover:text-slate-900'">
+                                <i class="fas fa-building-columns text-[10px] text-blue-600"></i>
+                                <span>{{ __('Bank / Card') }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- 3. Channel Instructions Box --}}
                     <template x-if="onlineForm.gateway_channel === 'BKASH_MERCHANT'">
-                        <div class="space-y-2.5">
-                            <!-- Direct 1-Click bKash API Checkout Card -->
-                            <div class="p-3 rounded-lg bg-gradient-to-r from-pink-50 via-rose-50 to-pink-50 border border-pink-200 shadow-2xs space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                        <span class="text-[11px] font-bold text-pink-900">Direct bKash Merchant API</span>
-                                    </div>
-                                    <span class="text-[9.5px] px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 font-mono font-bold">1-Click Auto Credit</span>
+                        <div class="p-3.5 rounded-lg bg-pink-50/70 border border-pink-200 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span class="text-[11px] font-bold text-pink-900">{{ __('Direct bKash Merchant API') }}</span>
                                 </div>
-                                <p class="text-[10.5px] text-slate-600 leading-tight">
-                                    Pay securely using official bKash Payment Gateway (PIN/OTP). The wallet is credited after bKash confirms the payment.
-                                </p>
-                                <button type="button" 
-                                        @click="payWithBkashApi()" 
-                                        :disabled="isInitiatingBkash || !onlineForm.amount || onlineForm.amount < 10" 
-                                        class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 disabled:opacity-50 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
-                                    <template x-if="isInitiatingBkash">
-                                        <i class="fas fa-spinner fa-spin text-xs"></i>
-                                    </template>
-                                    <template x-if="!isInitiatingBkash">
-                                        <i class="fas fa-bolt text-xs"></i>
-                                    </template>
-                                    <span x-text="isInitiatingBkash ? 'Connecting bKash Gateway...' : 'Pay à§³' + Number(onlineForm.amount || 0).toLocaleString() + ' with bKash Checkout'"></span>
+                                <span class="text-[9.5px] px-2 py-0.5 rounded bg-white text-pink-700 border border-pink-200 font-mono font-bold">{{ __('Instant Credit') }}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">
+                                {{ __('Pay securely via official bKash Gateway (PIN/OTP). Your wallet is credited immediately after bKash confirmation.') }}
+                            </p>
+                            <button type="button"
+                                    @click="payWithBkashApi()"
+                                    :disabled="isInitiatingBkash || !onlineForm.amount || Number(onlineForm.amount) < 10"
+                                    class="w-full h-[38px] px-3 rounded-lg bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fas text-xs" :class="isInitiatingBkash ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
+                                <span x-text="isInitiatingBkash ? @js(__('Connecting bKash Gateway...')) : (@js(__('Pay')) + ' ' + formatOnlineMoney(calcOnlinePayable()) + ' ' + @js(__('with bKash Checkout')))"></span>
+                            </button>
+                            <div class="pt-1 text-center">
+                                <button type="button"
+                                        @click="showManualOnlineTrx = !showManualOnlineTrx"
+                                        class="text-[11px] font-semibold text-pink-700 hover:text-pink-900 underline cursor-pointer">
+                                    <span x-text="showManualOnlineTrx ? @js(__('Hide Manual TrxID Form')) : @js(__('Already paid manually via bKash App? Enter TrxID'))"></span>
                                 </button>
                             </div>
-
                         </div>
                     </template>
 
-                    <p class="text-xs text-slate-600">
-                        {{ __('If you have already paid, submit the reference below for verification. Your wallet balance changes after approval.') }}
-                    </p>
+                    <template x-if="onlineForm.gateway_channel !== 'BKASH_MERCHANT'">
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+                            {{ __('Complete payment of') }}
+                            <strong class="font-mono text-slate-900" x-text="formatOnlineMoney(calcOnlinePayable())"></strong>
+                            {{ __('using your selected channel and enter the Transaction ID below for verification.') }}
+                        </div>
+                    </template>
 
-                    <!-- 4. Mandatory TrxID Input -->
-                    <div class="space-y-1">
-                        <label class="block text-[11px] font-bold text-slate-800">
-                            <span x-text="onlineForm.gateway_channel === 'BKASH_MERCHANT' ? 'Manual Transaction ID (If paid manually via bKash App)' : 'Transaction ID (TrxID) / Reference Number'"></span>
-                            <span class="text-rose-500" x-show="onlineForm.gateway_channel !== 'BKASH_MERCHANT'">*</span>
-                        </label>
-                        <input type="text" 
-                               x-model="onlineForm.trx_id" 
-                               :required="onlineForm.gateway_channel !== 'BKASH_MERCHANT'" 
-                               placeholder="e.g. BK98X726419 or FT2609081234" 
-                               class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono font-bold uppercase text-slate-900 focus:bg-white focus:outline-none focus:border-pink-500 shadow-2xs">
+                    {{-- 4. TrxID & Optional Notes --}}
+                    <div class="space-y-2.5" x-show="onlineForm.gateway_channel !== 'BKASH_MERCHANT' || showManualOnlineTrx" x-cloak x-transition>
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-bold text-slate-800">
+                                <span>{{ __('Transaction ID (TrxID) / Reference Number') }}</span>
+                                <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text"
+                                   x-model="onlineForm.trx_id"
+                                   :required="onlineForm.gateway_channel !== 'BKASH_MERCHANT' || showManualOnlineTrx"
+                                   placeholder="e.g. BK98X726419 or FT2609081234"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono font-bold uppercase text-slate-900 focus:bg-white focus:outline-none focus:border-pink-500 shadow-2xs">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-semibold text-slate-700">{{ __('Notes (Optional)') }}</label>
+                            <input type="text"
+                                   x-model="onlineForm.notes"
+                                   placeholder="{{ __('Sender number or payment note...') }}"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-pink-500 shadow-2xs">
+                        </div>
                     </div>
 
-                    <!-- Error Alert -->
-                    <div x-show="onlineError" x-cloak class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-center gap-1.5">
-                        <i class="fas fa-circle-exclamation text-rose-600 text-xs"></i>
+                    {{-- Error Alert --}}
+                    <div x-show="onlineError" x-cloak class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-center gap-2">
+                        <i class="fas fa-circle-exclamation text-rose-600 text-xs flex-shrink-0"></i>
                         <span x-text="onlineError"></span>
                     </div>
 
                 </div>
 
-                {{-- Fixed Footer --}}
+                {{-- Fixed Light Footer --}}
                 <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 flex-shrink-0">
                     <button type="button" 
                             @click="showOnlineModal = false" 
-                            class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
-                        Cancel
+                            class="h-[34px] border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-4 rounded-lg transition cursor-pointer">
+                        {{ __('Cancel') }}
                     </button>
-                    <button type="submit" 
-                            :disabled="isSubmittingOnline || !onlineForm.amount || !onlineForm.trx_id" 
-                            class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 disabled:opacity-50 text-white font-semibold text-xs px-4 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                        <template x-if="isSubmittingOnline">
-                            <i class="fas fa-spinner fa-spin text-xs"></i>
-                        </template>
-                        <template x-if="!isSubmittingOnline">
-                            <i class="fas fa-bolt text-xs"></i>
-                        </template>
-                        <span x-text="isSubmittingOnline ? 'Processing...' : 'Submit Payment Reference'"></span>
+                    <button type="submit"
+                            x-show="onlineForm.gateway_channel !== 'BKASH_MERCHANT' || showManualOnlineTrx"
+                            x-cloak
+                            :disabled="isSubmittingOnline || !onlineForm.amount || Number(onlineForm.amount) < 10 || !onlineForm.trx_id"
+                            class="h-[34px] bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white font-semibold text-xs px-4 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fas text-xs" :class="isSubmittingOnline ? 'fa-spinner fa-spin' : 'fa-check-circle'"></i>
+                        <span x-text="isSubmittingOnline ? @js(__('Processing...')) : @js(__('Submit Payment Reference'))"></span>
                     </button>
                 </div>
             </form>
@@ -829,10 +851,21 @@ function rechargeManager() {
         showTopupModal: false,
         showReceiptModal: false,
         showOnlineModal: false,
+        showManualOnlineTrx: false,
         receiptData: null,
         isSubmittingOnline: false,
         isInitiatingBkash: false,
         onlineError: null,
+        onlineFee: {{ \App\Http\Controllers\Tenant\Reseller\ResellerRechargeController::ONLINE_RECHARGE_FEE }},
+        onlineCurrency: @js(trim($currencySymbol ?? '৳')),
+        calcOnlinePayable() {
+            const amt = Math.max(0, Number(this.onlineForm.amount || 0));
+            return amt > 0 ? Math.round((amt + this.onlineFee) * 100) / 100 : 0;
+        },
+        formatOnlineMoney(val) {
+            const num = Number(val || 0);
+            return `${this.onlineCurrency} ${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        },
         
         form: {
             amount: '',
@@ -843,6 +876,7 @@ function rechargeManager() {
             amount: 1000,
             gateway_channel: 'BKASH_MERCHANT',
             trx_id: '',
+            notes: '',
             bank_name: '',
             bank_account_no: '',
             notes: ''
@@ -850,7 +884,7 @@ function rechargeManager() {
 
         async payWithBkashApi() {
             if (!this.onlineForm.amount || this.onlineForm.amount < 10) {
-                this.onlineError = "Please enter a valid recharge amount (minimum à§³10).";
+                this.onlineError = "Please enter a valid recharge amount (minimum ৳10).";
                 return;
             }
 
@@ -932,7 +966,7 @@ function rechargeManager() {
 
         async submitOnlineRecharge() {
             if (!this.onlineForm.amount || this.onlineForm.amount < 10) {
-                this.onlineError = "Please enter a valid recharge amount (minimum à§³10).";
+                this.onlineError = "Please enter a valid recharge amount (minimum ৳10).";
                 return;
             }
             if (!this.onlineForm.trx_id || this.onlineForm.trx_id.trim() === '') {
