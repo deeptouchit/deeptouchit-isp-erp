@@ -19,22 +19,28 @@
         </div>
 
         <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if(auth()->user()->hasPermission('resellers.recharge_access'))
             <a href="{{ route('tenant.resellers.recharge') }}" 
                class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-clock-rotate-left text-[11px] text-slate-600"></i>
                 <span class="truncate">{{ __('Recharge History') }}</span>
             </a>
+            @endif
+            @if(auth()->user()->hasPermission('resellers.ledger_access'))
             <a href="{{ route('tenant.resellers.ledger') }}" 
                class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-receipt text-[11px] text-slate-600"></i>
                 <span class="truncate">{{ __('Adjustment Ledger') }}</span>
             </a>
+            @endif
+            @if(auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="openTopupModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-circle-dollar-to-slot text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Adjust / Recharge') }}</span>
             </button>
+            @endif
         </div>
     </div>
 
@@ -107,13 +113,12 @@
         </div>
     </div>
 
-    <!-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) -->
+    <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 5: <=4 controls -> no More Filters on desktop) -->
     <x-owner.filter-toolbar
         :action="route('tenant.resellers.wallets')"
         :reset-url="route('tenant.resellers.wallets')"
         form-id="reseller-wallets-filter-form"
-        :show-more-open="$isMoreOpen"
-        :active-more-count="$activeMoreCount"
+        :show-more-button="false"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -125,9 +130,15 @@
             </div>
             <select name="balance_status" aria-label="{{ __('Filter by Balance Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="">{{ __('All Balances') }}</option>
-                <option value="positive" {{ request('balance_status') === 'positive' ? 'selected' : '' }}>{{ __('Positive Balance') }}</option>
-                <option value="zero" {{ request('balance_status') === 'zero' ? 'selected' : '' }}>{{ __('Zero Balance') }}</option>
+                <option value="low" {{ request('balance_status') === 'low' ? 'selected' : '' }}>{{ __('Low (< 1,000)') }}</option>
+                <option value="healthy" {{ request('balance_status') === 'healthy' ? 'selected' : '' }}>{{ __('Healthy (>= 5,000)') }}</option>
                 <option value="negative" {{ request('balance_status') === 'negative' ? 'selected' : '' }}>{{ __('Negative / Overdraft') }}</option>
+            </select>
+            <select name="billing_type" aria-label="{{ __('Filter by Billing Model') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <option value="">{{ __('All Billing Models') }}</option>
+                <option value="PREPAID_WALLET" {{ request('billing_type') === 'PREPAID_WALLET' ? 'selected' : '' }}>{{ __('Prepaid Wallet') }}</option>
+                <option value="POSTPAID_MONTHLY" {{ request('billing_type') === 'POSTPAID_MONTHLY' ? 'selected' : '' }}>{{ __('Postpaid Monthly') }}</option>
+                <option value="BANDWIDTH_WHOLESALE" {{ request('billing_type') === 'BANDWIDTH_WHOLESALE' ? 'selected' : '' }}>{{ __('Bandwidth Wholesale') }}</option>
             </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
@@ -136,14 +147,6 @@
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
-        <x-slot:secondary>
-            <select name="billing_type" aria-label="{{ __('Filter by Billing Model') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
-                <option value="">{{ __('All Billing Models') }}</option>
-                <option value="PREPAID_WALLET" {{ request('billing_type') === 'PREPAID_WALLET' ? 'selected' : '' }}>{{ __('Prepaid Wallet') }}</option>
-                <option value="POSTPAID_MONTHLY" {{ request('billing_type') === 'POSTPAID_MONTHLY' ? 'selected' : '' }}>{{ __('Postpaid Monthly') }}</option>
-                <option value="BANDWIDTH_WHOLESALE" {{ request('billing_type') === 'BANDWIDTH_WHOLESALE' ? 'selected' : '' }}>{{ __('Bandwidth Wholesale') }}</option>
-            </select>
-        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) -->
@@ -307,6 +310,7 @@
         </div>
 
         <div class="py-0.5">
+            @if(auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="const r = activeMenu; activeMenu = null; openTopupModal(r)" 
                     class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
@@ -319,11 +323,14 @@
                 <i class="fas fa-hand-holding-dollar text-blue-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('Set Overdraft Limit') }}</span>
             </button>
+            @endif
+            @if(auth()->user()->hasPermission('resellers.ledger_access'))
             <a :href="`/admin/resellers/ledger?reseller_id=${activeMenu?.id}`" 
                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-receipt text-cyan-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('View Transaction Ledger') }}</span>
             </a>
+            @endif
         </div>
     </div>
 
@@ -408,10 +415,12 @@
                 <button type="button" @click="detailsModal.open = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
                     {{ __('Close') }}
                 </button>
+                @if(auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
                 <button type="button" @click="const r = detailsModal.data; detailsModal.open = false; openTopupModal(r)" class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                     <i class="fas fa-circle-dollar-to-slot text-[10px]"></i>
                     <span>{{ __('Recharge / Adjust') }}</span>
                 </button>
+                @endif
             </div>
         </div>
     </div>

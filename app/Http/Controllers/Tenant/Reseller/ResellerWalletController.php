@@ -37,11 +37,15 @@ class ResellerWalletController extends Controller
      */
     public function index(Request $request): View
     {
+        $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector(), 403, __('Unauthorized.'));
+
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $isResellerUser = (bool) ($authUser && $authUser->isResellerUser());
 
         $search = $request->input('search');
-        $selectedResellerId = $request->input('reseller_id');
+        $selectedResellerId = $isResellerUser ? (int) $authUser->reseller_id : $request->input('reseller_id');
         $balanceFilter = $request->input('balance_status');
         $billingType = $request->input('billing_type');
         $perPage = (int) $request->input('per_page', 20);
@@ -49,11 +53,15 @@ class ResellerWalletController extends Controller
             $perPage = 20;
         }
 
-        // 1. Fetch All Resellers for dropdown filter
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        // 1. Fetch All Resellers for dropdown filter (scoped for reseller users)
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('id', (int) $authUser->reseller_id))
+            ->orderBy('name')
+            ->get();
 
         // 2. Query Resellers for Wallets Grid
-        $resellerQuery = TenantReseller::where('tenant_id', $tenant->id);
+        $resellerQuery = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('id', (int) $authUser->reseller_id));
 
         if ($search) {
             $resellerQuery->where(function ($q) use ($search) {
@@ -95,14 +103,14 @@ class ResellerWalletController extends Controller
         $endOfMonth = Carbon::now()->endOfMonth();
 
         $totalRechargedThisMonth = (float) TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('reseller_id', (int) $authUser->reseller_id))
             ->where('type', 'CREDIT')
             ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
             ->sum('amount');
 
-        // Tier-2 Secondary Filters Count
+        // Tier-2 Secondary Filters Count (disabled when total controls <= 4)
         $activeMoreCount = 0;
-        if (!empty($billingType)) $activeMoreCount++;
-        $isMoreOpen = $activeMoreCount > 0;
+        $isMoreOpen = false;
 
         return view('tenant.resellers.wallets', compact(
             'tenant',
@@ -131,6 +139,9 @@ class ResellerWalletController extends Controller
      */
     public function adjustBalance(Request $request): JsonResponse|RedirectResponse
     {
+        $authUser = Auth::user();
+        abort_if(! $authUser || $authUser->isResellerUser() || $authUser->isResellerCollector(), 403, __('Unauthorized.'));
+
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
 
@@ -261,6 +272,9 @@ class ResellerWalletController extends Controller
      */
     public function updateCreditLimit(Request $request): JsonResponse|RedirectResponse
     {
+        $authUser = Auth::user();
+        abort_if(! $authUser || $authUser->isResellerUser() || $authUser->isResellerCollector(), 403, __('Unauthorized.'));
+
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
 

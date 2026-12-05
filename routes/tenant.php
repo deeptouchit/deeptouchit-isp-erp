@@ -275,10 +275,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 4. Wallets & Balances (Prepaid Balances, Credit Limits & Overdrafts)
-        Route::controller(ResellerWalletController::class)->middleware('permission:resellers.wallet_access,resellers.wallet')->group(function () {
-            Route::get('/wallets', 'index')->name('wallets');
-            Route::post('/wallets/adjust', 'adjustBalance')->name('wallets.adjust');
-            Route::post('/wallets/credit-limit', 'updateCreditLimit')->name('wallets.credit-limit');
+        Route::controller(ResellerWalletController::class)->group(function () {
+            Route::get('/wallets', 'index')->middleware('permission:resellers.wallet_access,resellers.wallet')->name('wallets');
+            Route::post('/wallets/adjust', 'adjustBalance')->middleware('permission:resellers.wallet')->name('wallets.adjust');
+            Route::post('/wallets/credit-limit', 'updateCreditLimit')->middleware('permission:resellers.wallet')->name('wallets.credit-limit');
         });
 
         // 5. Recharge & Adjustment Ledger (Audit Logs & Transaction Vouchers)
@@ -292,15 +292,15 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // 6. Recharge History & Payment Requests (Online PGW, Bank & Cash Top-ups)
         Route::controller(ResellerRechargeController::class)->group(function () {
             Route::get('/recharge', 'index')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge');
-            Route::post('/recharge', 'store')->middleware('permission:resellers.recharge_create,resellers.recharge_access,resellers.recharge,resellers.wallet_access,resellers.wallet')->name('recharge.store');
-            Route::post('/recharge/online', 'onlineRecharge')->middleware('permission:resellers.recharge_create,resellers.recharge_access,resellers.recharge,resellers.wallet_access,resellers.wallet')->name('recharge.online');
-            Route::post('/recharge/bkash/initiate', 'initiateBkashCheckout')->middleware('permission:resellers.recharge_create,resellers.recharge_access,resellers.recharge,resellers.wallet_access,resellers.wallet')->name('recharge.bkash.initiate');
-            Route::get('/recharge/bkash/callback', 'handleBkashCallback')->middleware('permission:resellers.recharge_create,resellers.recharge_access,resellers.recharge,resellers.wallet_access,resellers.wallet')->name('recharge.bkash.callback');
-            Route::get('/recharge/export', 'exportCsv')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.export');
-            Route::get('/recharge/print', 'printReport')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.print');
-            Route::post('/recharge/{id}/approve', 'approve')->whereNumber('id')->middleware('permission:resellers.recharge_approve,resellers.recharge_access,resellers.recharge,resellers.wallet_access,resellers.wallet')->name('recharge.approve');
-            Route::post('/recharge/{id}/reject', 'reject')->whereNumber('id')->middleware('permission:resellers.recharge_approve,resellers.recharge_access,resellers.recharge,resellers.wallet_access,resellers.wallet')->name('recharge.reject');
-            Route::get('/recharge/{id}/receipt', 'receipt')->whereNumber('id')->middleware('permission:resellers.recharge_access,resellers.recharge,resellers.wallet_access,resellers.wallet')->name('recharge.receipt');
+            Route::post('/recharge', 'store')->middleware('permission:resellers.recharge_create')->name('recharge.store');
+            Route::post('/recharge/online', 'onlineRecharge')->middleware('permission:resellers.recharge_create')->name('recharge.online');
+            Route::post('/recharge/bkash/initiate', 'initiateBkashCheckout')->middleware('permission:resellers.recharge_create')->name('recharge.bkash.initiate');
+            Route::get('/recharge/bkash/callback', 'handleBkashCallback')->middleware('permission:resellers.recharge_create,resellers.recharge_access,resellers.recharge')->name('recharge.bkash.callback');
+            Route::get('/recharge/export', 'exportCsv')->middleware('permission:resellers.export,resellers.recharge_access,resellers.recharge')->name('recharge.export');
+            Route::get('/recharge/print', 'printReport')->middleware('permission:resellers.export,resellers.recharge_access,resellers.recharge')->name('recharge.print');
+            Route::post('/recharge/{id}/approve', 'approve')->whereNumber('id')->middleware('permission:resellers.recharge_approve')->name('recharge.approve');
+            Route::post('/recharge/{id}/reject', 'reject')->whereNumber('id')->middleware('permission:resellers.recharge_approve')->name('recharge.reject');
+            Route::get('/recharge/{id}/receipt', 'receipt')->whereNumber('id')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.receipt');
         });
 
         // 7. Bandwidth Allocation & Wholesale MRTG (Committed CIR, Burstable MIR, VLAN & Router Simple Queues)

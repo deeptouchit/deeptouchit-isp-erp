@@ -49,10 +49,12 @@
             <div>
                 <h1 class="text-lg font-bold text-slate-900 tracking-tight">{{ $reseller->name ?? 'Sub-ISP Partner' }}</h1>
                 <p class="text-[11px] text-slate-500">Wallet Recharge Statement • {{ $tenant->company_name ?? $tenant->name ?? 'ISP Management System' }}</p>
+                @if($reseller)
                 <div class="mt-1 text-[10.5px] text-slate-600 font-mono">
                     <div>Partner Code: {{ $reseller->code ?? 'RES-001' }} • Contact: {{ $reseller->mobile ?? 'N/A' }}</div>
                     <div>Wallet Balance: @currency($reseller->wallet_balance) • Credit Limit: @currency($reseller->credit_limit)</div>
                 </div>
+                @endif
             </div>
             <div class="text-right">
                 <div class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-mono font-bold text-xs border border-emerald-200">

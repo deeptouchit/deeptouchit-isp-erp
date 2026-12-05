@@ -18,6 +18,7 @@
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ $type === 'DEBIT' ? __('Balance Deductions') : __('Transaction Ledger') }}</h1>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap justify-start sm:justify-end">
+            @if(auth()->user()->hasPermission('resellers.ledger_export'))
             <a href="{{ route('tenant.resellers.ledger.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
@@ -26,6 +27,7 @@
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
+            @endif
         </div>
     </div>
 
@@ -115,75 +117,64 @@
     @php
         $activeMoreCount = (int) ($month !== 'all') + (int) request()->filled('date_from') + (int) request()->filled('date_to');
     @endphp
-    <div class="bg-white p-2.5 rounded-lg border border-slate-200/90 shadow-2xs space-y-2.5"
-         x-data="{ showMoreFilters: @js($activeMoreCount > 0), searchQuery: @js($search) }">
-        <form method="GET" action="{{ route('tenant.resellers.ledger') }}" class="space-y-2.5">
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-wrap">
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none"
-                       :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
-                    <input type="search"
-                       name="search" x-model="searchQuery"
-                       value="{{ $search }}" 
+    <x-owner.filter-toolbar
+        :action="route('tenant.resellers.ledger')"
+        :reset-url="route('tenant.resellers.ledger', $type === 'DEBIT' ? ['type' => 'DEBIT'] : [])"
+        form-id="portal-ledger-filter-form"
+        :show-more-open="$activeMoreCount > 0"
+        :active-more-count="$activeMoreCount"
+        :search-value="$search">
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none"
+                   :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
+                <input type="search"
+                       name="search"
+                       x-model="searchQuery"
+                       value="{{ $search }}"
                        autocomplete="off"
-                       placeholder="Search trx ID, reference, note..." 
+                       aria-label="{{ __('Search ledger') }}"
+                       placeholder="{{ __('Search trx ID, reference, note...') }}"
                        class="w-full pl-8 pr-7 h-[34px] py-0 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
-                    <button type="button" x-show="searchQuery" x-cloak aria-label="{{ __('Clear Search') }}"
-                            @click="searchQuery = ''; $nextTick(() => $el.closest('form').requestSubmit())"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
-                </div>
-                <div class="w-full md:w-32"><select name="type" onchange="this.form.submit()" class="w-full h-[34px] py-0 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
-                    <option value="all" {{ $type === 'all' ? 'selected' : '' }}>All Types</option>
-                    <option value="CREDIT" {{ $type === 'CREDIT' ? 'selected' : '' }}>Credit (+Inflow)</option>
-                    <option value="DEBIT" {{ $type === 'DEBIT' ? 'selected' : '' }}>Debit (-Outflow)</option>
-                </select></div>
-                <div class="w-full md:w-36"><select name="payment_method" onchange="this.form.submit()" class="w-full h-[34px] py-0 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
-                    <option value="all" {{ $method === 'all' ? 'selected' : '' }}>All Methods</option>
-                    @foreach($availableMethods as $option)
-                        <option value="{{ $option }}" @selected($method === strtoupper($option))>{{ __(ucwords(strtolower(str_replace('_', ' ', $option)))) }}</option>
-                    @endforeach
-                </select></div>
-                <select name="per_page" aria-label="{{ __('Rows per page') }}" onchange="this.form.requestSubmit()"
-                        class="h-[34px] w-full md:w-28 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                    @foreach($pageSizes as $limit)
-                        <option value="{{ $limit }}" @selected($perPage === $limit)>{{ __(':count / page', ['count' => $limit]) }}</option>
-                    @endforeach
-                </select>
-                <button type="button" @click="showMoreFilters = !showMoreFilters" :aria-expanded="showMoreFilters"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold flex items-center justify-center gap-1.5">
-                    <i class="fas fa-sliders-h text-[10px]"></i><span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount)
-                        <span class="px-1.5 rounded-full bg-cyan-600 text-white text-[9px]">{{ $activeMoreCount }}</span>
-                    @endif
-                    <i class="fas text-[9px]" :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+                <button type="button" x-show="searchQuery" x-cloak aria-label="{{ __('Clear Search') }}"
+                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').requestSubmit())"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 cursor-pointer">
+                    <i class="fas fa-times-circle"></i>
                 </button>
-                <div class="flex items-center gap-1.5 md:ml-auto">
-                    <button type="submit" class="h-[34px] py-0 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center gap-1.5">
-                        <i class="fas fa-filter text-[10px]"></i><span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href='{{ route('tenant.resellers.ledger', $type === 'DEBIT' ? ['type' => 'DEBIT'] : []) }}' class="h-[34px] py-0 px-2.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1">
-                        <i class="fas fa-rotate-left text-[10px]"></i><span>{{ __('Reset') }}</span>
-                    </a>
-                </div>
             </div>
-            <div x-show="showMoreFilters" x-cloak x-transition class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <div class="w-full sm:w-40"><select name="month" onchange="this.form.submit()" class="w-full h-[34px] py-0 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
-                    <option value="all" {{ $month === 'all' ? 'selected' : '' }}>All Months</option>
-                    @foreach($availableMonths as $m)
-                        <option value="{{ $m }}" {{ $month === $m ? 'selected' : '' }}>
-                            {{ \Carbon\Carbon::parse($m . '-01')->format('F Y') }}
-                        </option>
-                    @endforeach
-                </select></div>
-                <input type="date" name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('From Date') }}"
-                       class="h-[34px] px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                <input type="date" name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('To Date') }}"
-                       class="h-[34px] px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-            </div>
-        </form>
-    </div>
+            <select name="type" aria-label="{{ __('Filter by Type') }}" onchange="this.form.submit()" class="w-full md:w-32 h-[34px] py-0 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
+                <option value="all" {{ $type === 'all' ? 'selected' : '' }}>{{ __('All Types') }}</option>
+                <option value="CREDIT" {{ $type === 'CREDIT' ? 'selected' : '' }}>{{ __('Credit (+Inflow)') }}</option>
+                <option value="DEBIT" {{ $type === 'DEBIT' ? 'selected' : '' }}>{{ __('Debit (-Outflow)') }}</option>
+            </select>
+            <select name="payment_method" aria-label="{{ __('Filter by Method') }}" onchange="this.form.submit()" class="w-full md:w-36 h-[34px] py-0 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
+                <option value="all" {{ $method === 'all' ? 'selected' : '' }}>{{ __('All Methods') }}</option>
+                @foreach($availableMethods as $option)
+                    <option value="{{ $option }}" @selected($method === strtoupper($option))>{{ __(ucwords(strtolower(str_replace('_', ' ', $option)))) }}</option>
+                @endforeach
+            </select>
+            <select name="per_page" aria-label="{{ __('Rows per page') }}" onchange="this.form.requestSubmit()"
+                    class="h-[34px] w-full md:w-28 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                @foreach($pageSizes as $limit)
+                    <option value="{{ $limit }}" @selected($perPage === $limit)>{{ __(':count / page', ['count' => $limit]) }}</option>
+                @endforeach
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <select name="month" aria-label="{{ __('Filter by Month') }}" onchange="this.form.submit()" class="w-full sm:w-40 h-[34px] py-0 px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-cyan-500 shadow-2xs">
+                <option value="all" {{ $month === 'all' ? 'selected' : '' }}>{{ __('All Months') }}</option>
+                @foreach($availableMonths as $m)
+                    <option value="{{ $m }}" {{ $month === $m ? 'selected' : '' }}>
+                        {{ \Carbon\Carbon::parse($m . '-01')->format('F Y') }}
+                    </option>
+                @endforeach
+            </select>
+            <input type="date" name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('From Date') }}"
+                   class="h-[34px] px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs w-full sm:w-40">
+            <input type="date" name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('To Date') }}"
+                   class="h-[34px] px-2 rounded-lg border border-slate-200 bg-slate-50 text-xs w-full sm:w-40">
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (AGENTS.md Rule 2.D: Max 5-7 Minimal Columns) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">

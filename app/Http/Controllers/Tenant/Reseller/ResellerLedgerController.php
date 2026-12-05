@@ -16,6 +16,8 @@ class ResellerLedgerController extends Controller
 {
     private function isResellerPortal(): bool
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403, __('Unauthorized.'));
+
         return Auth::user()?->reseller_id !== null || request()->routeIs('reseller.*');
     }
 
@@ -260,12 +262,20 @@ class ResellerLedgerController extends Controller
 
     public function show(int $id): JsonResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-
-        $trx = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
-            ->where('reseller_id', $reseller->id)
-            ->with(['creator'])
-            ->findOrFail($id);
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            $trx = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+                ->where('reseller_id', $reseller->id)
+                ->with(['creator', 'reseller'])
+                ->findOrFail($id);
+        } else {
+            $tenant = Auth::user()?->tenant;
+            abort_unless($tenant, 404, __('Tenant record not found.'));
+            $trx = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+                ->with(['creator', 'reseller'])
+                ->findOrFail($id);
+            $reseller = $trx->reseller;
+        }
 
         return response()->json([
             'success' => true,
@@ -282,8 +292,8 @@ class ResellerLedgerController extends Controller
                 'description' => $trx->description,
                 'created_at' => $trx->created_at ? $trx->created_at->format('d M Y, h:i:s A') : 'N/A',
                 'created_by' => $trx->creator?->name ?? 'System Automated',
-                'reseller_name' => $reseller->name,
-                'reseller_code' => $reseller->code,
+                'reseller_name' => $reseller?->name ?? 'N/A',
+                'reseller_code' => $reseller?->code ?? 'N/A',
                 'tenant_name' => $tenant->company_name ?? $tenant->name,
             ],
         ]);
@@ -291,11 +301,35 @@ class ResellerLedgerController extends Controller
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-        [$query] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            [$query] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+            $filename = 'wallet_ledger_' . ($reseller->code ?? 'RES') . '_' . now()->format('Ymd_His') . '.csv';
+        } else {
+            $tenant = Auth::user()?->tenant;
+            abort_unless($tenant, 404, __('Tenant record not found.'));
+            $query = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)->with(['reseller', 'creator']);
+            if ($search = $request->input('search')) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('trx_id', 'like', "%{$search}%")
+                      ->orWhere('reference_no', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%")
+                      ->orWhereHas('reseller', fn ($rq) => $rq->where('name', 'like', "%{$search}%"));
+                });
+            }
+            if ($type = $request->input('type')) {
+                $query->where('type', strtoupper($type));
+            }
+            if ($dateFrom = $request->input('date_from')) {
+                $query->whereDate('created_at', '>=', $dateFrom);
+            }
+            if ($dateTo = $request->input('date_to')) {
+                $query->whereDate('created_at', '<=', $dateTo);
+            }
+            $filename = 'wallet_ledger_all_' . now()->format('Ymd_His') . '.csv';
+        }
 
         $transactions = $query->latest('id')->get();
-        $filename = 'wallet_ledger_' . ($reseller->code ?? 'RES') . '_' . now()->format('Ymd_His') . '.csv';
 
         return response()->streamDownload(function () use ($transactions) {
             $handle = fopen('php://output', 'w');
@@ -323,8 +357,35 @@ class ResellerLedgerController extends Controller
 
     public function printReport(Request $request): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-        [$query, $search, $type, $method, $month] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            [$query, $search, $type, $method, $month] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+        } else {
+            $authUser = Auth::user();
+            $tenant = $authUser?->tenant;
+            abort_unless($tenant, 404, __('Tenant record not found.'));
+            $reseller = null;
+            $type = $request->input('type', 'all');
+            $method = $request->input('payment_method', 'all');
+            $month = $request->input('month', 'all');
+            $query = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)->with(['reseller', 'creator']);
+            if ($search = $request->input('search')) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('trx_id', 'like', "%{$search}%")
+                      ->orWhere('reference_no', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%");
+                });
+            }
+            if ($type && $type !== 'all') {
+                $query->where('type', strtoupper($type));
+            }
+            if ($dateFrom = $request->input('date_from')) {
+                $query->whereDate('created_at', '>=', $dateFrom);
+            }
+            if ($dateTo = $request->input('date_to')) {
+                $query->whereDate('created_at', '<=', $dateTo);
+            }
+        }
 
         $transactions = $query->with(['creator'])->latest('id')->get();
         $totalCredits = $transactions->where('type', 'CREDIT')->sum('amount');

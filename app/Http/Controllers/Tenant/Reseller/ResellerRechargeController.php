@@ -30,6 +30,8 @@ class ResellerRechargeController extends Controller
 {
     private function isResellerPortal(): bool
     {
+        abort_if(Auth::user()?->isResellerCollector(), 403, __('Unauthorized.'));
+
         return Auth::user()?->reseller_id !== null || request()->routeIs('reseller.*');
     }
 
@@ -769,11 +771,35 @@ class ResellerRechargeController extends Controller
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-        [$query] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            [$query] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+            $filename = 'wallet_recharges_' . ($reseller->code ?? 'RES') . '_' . now()->format('Ymd_His') . '.csv';
+        } else {
+            $tenant = Auth::user()?->tenant;
+            abort_unless($tenant, 404, __('Tenant record not found.'));
+            $query = TenantResellerRecharge::where('tenant_id', $tenant->id)->with('reseller');
+            if ($search = $request->input('search')) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('recharge_no', 'like', "%{$search}%")
+                      ->orWhere('gateway_trx_id', 'like', "%{$search}%")
+                      ->orWhere('payment_method', 'like', "%{$search}%")
+                      ->orWhereHas('reseller', fn ($rq) => $rq->where('name', 'like', "%{$search}%"));
+                });
+            }
+            if ($status = $request->input('status')) {
+                $query->where('status', strtoupper($status));
+            }
+            if ($dateFrom = $request->input('date_from')) {
+                $query->whereDate('created_at', '>=', $dateFrom);
+            }
+            if ($dateTo = $request->input('date_to')) {
+                $query->whereDate('created_at', '<=', $dateTo);
+            }
+            $filename = 'wallet_recharges_all_' . now()->format('Ymd_His') . '.csv';
+        }
 
         $recharges = $query->latest('id')->get();
-        $filename = 'wallet_recharges_' . ($reseller->code ?? 'RES') . '_' . now()->format('Ymd_His') . '.csv';
 
         return response()->streamDownload(function () use ($recharges) {
             $handle = fopen('php://output', 'w');
@@ -804,8 +830,35 @@ class ResellerRechargeController extends Controller
 
     public function printReport(Request $request): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-        [$query, $search, $status, $method, $month] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            [$query, $search, $status, $method, $month] = $this->filteredWalletRecords($request, $tenant->id, $reseller->id);
+        } else {
+            $authUser = Auth::user();
+            $tenant = $authUser?->tenant;
+            abort_unless($tenant, 404, __('Tenant record not found.'));
+            $reseller = null;
+            $status = $request->input('status', 'all');
+            $method = $request->input('payment_method', 'all');
+            $month = $request->input('month', 'all');
+            $query = TenantResellerRecharge::where('tenant_id', $tenant->id)->with('reseller');
+            if ($search = $request->input('search')) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('recharge_no', 'like', "%{$search}%")
+                      ->orWhere('gateway_trx_id', 'like', "%{$search}%")
+                      ->orWhere('payment_method', 'like', "%{$search}%");
+                });
+            }
+            if ($status && $status !== 'all') {
+                $query->where('status', strtoupper($status));
+            }
+            if ($dateFrom = $request->input('date_from')) {
+                $query->whereDate('created_at', '>=', $dateFrom);
+            }
+            if ($dateTo = $request->input('date_to')) {
+                $query->whereDate('created_at', '<=', $dateTo);
+            }
+        }
 
         $recharges = $query->with(['approver', 'creator'])->latest('id')->get();
         $totalApproved = $recharges->where('status', 'APPROVED')->sum('total_credited');
