@@ -154,6 +154,26 @@ class CustomerPortalServicesController extends Controller
         $currentSpeedMbps = round($liveTxMbps, 2);
         $needleAngle = -90 + (int) round(min(1, $currentSpeedMbps / $pkgMaxMbps) * 180);
 
+        if ($connectedSince === null && is_string($uptime) && $uptime !== '') {
+            if (preg_match('/^(?:(\d+)w)?(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i', trim($uptime), $m)) {
+                $seconds = ((int) ($m[1] ?? 0) * 604800)
+                    + ((int) ($m[2] ?? 0) * 86400)
+                    + ((int) ($m[3] ?? 0) * 3600)
+                    + ((int) ($m[4] ?? 0) * 60)
+                    + (int) ($m[5] ?? 0);
+                if ($seconds > 0) {
+                    $dt = now()->subSeconds($seconds);
+                    if ($dt->isToday()) {
+                        $connectedSince = __('Today') . ', ' . $dt->format('h:i A');
+                    } elseif ($dt->isYesterday()) {
+                        $connectedSince = __('Yesterday') . ', ' . $dt->format('h:i A');
+                    } else {
+                        $connectedSince = $dt->format('d M, h:i A');
+                    }
+                }
+            }
+        }
+
         return [
             'used_bytes' => $totalBytes,
             'used_gb' => round($totalBytes / (1024 * 1024 * 1024), 2),
@@ -166,7 +186,7 @@ class CustomerPortalServicesController extends Controller
             'upload_human' => $liveRxHuman,
             'needle_angle' => $needleAngle,
             'uptime' => $uptime,
-            'connected_since' => $connectedSince ?? ($uptime ?: ($isLiveOnline ? __('Online') : __('Offline'))),
+            'connected_since' => $connectedSince ?? ($isLiveOnline ? __('Online') : __('Offline')),
         ];
     }
 
