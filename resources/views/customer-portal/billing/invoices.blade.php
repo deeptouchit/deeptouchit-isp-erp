@@ -129,10 +129,10 @@
     </div>
     @endif
 
-    {{-- 2. Four Quick Action Tiles (Matching Pastel Outline Style) --}}
+    {{-- 2. Four Quick Action Tiles (Exact Mockup Match) --}}
     <div class="grid grid-cols-4 gap-2">
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
-           class="rounded-xl bg-[#ffe6f3] hover:bg-[#ffd9ed] border border-pink-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+        <a href="#invoice-list"
+           class="rounded-2xl bg-gradient-to-b from-white to-[#fff0f7] hover:to-[#ffe3f0] border-2 border-white ring-1 ring-pink-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e10b72]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
                 <path d="M14 3v5h5"/>
@@ -142,46 +142,45 @@
         </a>
 
         <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
-           class="rounded-xl bg-[#fff1e3] hover:bg-[#ffe5cc] border border-amber-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+           class="rounded-2xl bg-gradient-to-b from-white to-[#fff5eb] hover:to-[#ffebd6] border-2 border-white ring-1 ring-amber-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ea580c]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="5" width="20" height="14" rx="2"/>
                 <line x1="2" y1="10" x2="22" y2="10"/>
+                <circle cx="17.5" cy="14.5" r="0.8" fill="currentColor"/>
             </svg>
             <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Payment History') }}</span>
             <span class="sr-only">Payment History</span>
         </a>
 
+        <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-gradient-to-b from-white to-[#fff1f4] hover:to-[#ffe2e8] border-2 border-white ring-1 ring-rose-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e11d48]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="17" rx="2.5"/>
+                <path d="M8 2v4M16 2v4M3 9h18"/>
+                <path d="M12 13v4M10 15h4"/>
+            </svg>
+            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Auto Pay') }}</span>
+        </a>
+
         @if(!empty($currentInvoice))
         <a href="{{ route('customer.portal.invoice.receipt', [$tenant, $currentInvoice, 'download' => 1]) }}"
-           class="rounded-xl bg-[#eee5ff] hover:bg-[#e3d4ff] border border-purple-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#7c3aed]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+           class="rounded-2xl bg-gradient-to-b from-white to-[#f6f0ff] hover:to-[#ebe0ff] border-2 border-white ring-1 ring-purple-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#c026d3]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
                 <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
             </svg>
             <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Download Invoice') }}</span>
         </a>
         @else
-        <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
-           class="rounded-xl bg-[#eee5ff] hover:bg-[#e3d4ff] border border-purple-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#7c3aed]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
-                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-                <circle cx="12" cy="20" r="1"/>
+        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-gradient-to-b from-white to-[#f6f0ff] hover:to-[#ebe0ff] border-2 border-white ring-1 ring-purple-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#c026d3]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
             </svg>
-            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('My Internet') }}</span>
+            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Download Invoice') }}</span>
         </a>
         @endif
-
-        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
-           class="rounded-xl bg-[#ffe6ef] hover:bg-[#ffd6e5] border border-rose-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e11d74]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 14v-2a8 8 0 0 1 16 0v2"/>
-                <rect x="2.5" y="13" width="3.5" height="5" rx="1.5"/>
-                <rect x="18" y="13" width="3.5" height="5" rx="1.5"/>
-                <path d="M20 18v1a3 3 0 0 1-3 3h-4"/>
-            </svg>
-            <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Support') }}</span>
-        </a>
     </div>
 
     {{-- 3. Real Invoice Timeline --}}
