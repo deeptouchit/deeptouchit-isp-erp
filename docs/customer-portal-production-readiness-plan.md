@@ -24,7 +24,7 @@
 - [x] **SEC-04** Tenant-scoped dry-run ও confirmed mobile-suffix match remediation command, audit, automated test এবং সীমাবদ্ধতা-সহ rollout plan প্রস্তুত। Production data-তে প্রয়োগ আলাদা নিয়ন্ত্রিত rollout; এখনো চালানো হয়নি।
 - [x] **SEC-05** Password পরিবর্তন/reset ও account/customer disable-এর পর পুরোনো session ও remember token বাতিল; disable→enable, বৈধ remember-cookie এবং database/file session-এর স্থানীয় test সম্পন্ন।
 - [x] **SEC-06** Verified email ভিত্তিক মেয়াদযুক্ত একবার ব্যবহারযোগ্য password recovery, rate limit, session revocation ও স্থানীয় security test সম্পন্ন; production SMTP ও migration যাচাই rollout-এ বাকি।
-- [ ] **SEC-07** Login, password পরিবর্তন ও reset-এর audit event এবং sensitive data redaction যাচাই করা।
+- [x] **SEC-07** Application-level login, password পরিবর্তন ও reset-এর audit event এবং sensitive data redaction যাচাই সম্পন্ন। Production proxy/access-log redaction verification rollout-এর আগে বাকি।
 - [ ] **SEC-08** Tenant isolation, inactive account, ownership, recovery এবং session revocation-এর security test সম্পন্ন করা।
 - [ ] **ROUTE-01** Canonical customer URL, legacy bookmark compatibility ও unauthenticated redirect একীভূত করে পরীক্ষা করা।
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\CustomerPortal;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantCustomerAccount;
+use App\Services\CustomerPortal\CustomerPortalAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -22,6 +23,7 @@ class CustomerPortalRecoveryController extends Controller
     public function send(Request $request, Tenant $tenant)
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:190']]);
+        app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_RECOVERY_REQUESTED');
         $email = mb_strtolower(trim($data['email']));
         $accounts = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('status', 'active')
             ->whereNotNull('verified_at')->whereNotNull('verified_email_fingerprint')
@@ -52,6 +54,7 @@ class CustomerPortalRecoveryController extends Controller
                     }
                 } catch (\Throwable $exception) {
                     Log::warning('Customer portal recovery email delivery failed.', ['tenant_id' => $tenant->id]);
+                    app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_RECOVERY_DELIVERY_FAILED');
                 }
             }
         }
@@ -74,6 +77,7 @@ class CustomerPortalRecoveryController extends Controller
             $locked->setRelation('customer', $customer);
             $this->assertValid($locked, $request);
             $locked->forceFill(['password' => $data['password'], 'force_password_change' => false, 'remember_token' => null])->save();
+            app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_PASSWORD_RESET', $locked);
         });
 
         return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug])->with('status', __('Your password has been reset. Please sign in.'));

@@ -73,6 +73,7 @@ class CustomerPortalRecoveryTest extends TestCase
         $oldHash = $account->password;
         Mail::shouldReceive('raw')->once()->andThrow(new \RuntimeException('transport failed'));
         $this->post(route('customer.portal.clean.recovery.send', $tenant), ['email' => $customer->email])->assertSessionHas('status', __('If the email is eligible, a password reset link will be sent.'));
+        $this->assertDatabaseHas('tenant_activity_logs', ['tenant_id' => $tenant->id, 'event_type' => 'CUSTOMER_PORTAL_RECOVERY_DELIVERY_FAILED']);
         $this->assertSame($oldHash, $account->fresh()->password);
     }
 

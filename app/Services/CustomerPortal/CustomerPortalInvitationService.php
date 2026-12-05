@@ -55,6 +55,7 @@ class CustomerPortalInvitationService
             if ($sent === null) {
                 throw new \RuntimeException('Email transport did not accept the message.');
             }
+            app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_INVITATION_SENT', $account, true);
         });
     }
 

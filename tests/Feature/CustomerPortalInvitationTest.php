@@ -22,6 +22,7 @@ class CustomerPortalInvitationTest extends TestCase
         [$tenant, $customer, $account] = $this->fixture();
         $service = app(CustomerPortalInvitationService::class);
         $service->send($tenant, $customer);
+        $this->assertDatabaseHas('tenant_activity_logs', ['tenant_id' => $tenant->id, 'event_type' => 'CUSTOMER_PORTAL_INVITATION_SENT']);
         $account->refresh();
         $this->assertSame('pending', $account->status);
         $message = Mail::mailer()->getSymfonyTransport()->messages()->last()->getOriginalMessage();
@@ -34,6 +35,7 @@ class CustomerPortalInvitationTest extends TestCase
         $this->assertSame('active', $account->status);
         $this->assertTrue(Hash::check('a-secure-password', $account->password));
         $this->assertNotNull($account->verified_at);
+        $this->assertDatabaseHas('tenant_activity_logs', ['tenant_id' => $tenant->id, 'event_type' => 'CUSTOMER_PORTAL_ACTIVATED']);
         $this->assertTrue($account->hasVerifiedRecoveryEmail($customer->email));
         $this->post($url, ['password' => 'another-secure-password', 'password_confirmation' => 'another-secure-password'])->assertForbidden();
         $this->get(str_replace($tenant->slug, 'wrong-tenant', $url))->assertNotFound();
