@@ -30,7 +30,7 @@
 
 ### মোবাইল interface ও navigation
 
-- [ ] **UI-01** Shared customer layout, design tokens, compact header ও responsive component তৈরি।
+- [x] **UI-01** Shared customer layout, design tokens, compact header ও responsive component তৈরি।
 - [ ] **UI-02** Home, Bills, Payments, Support ও Profile bottom navigation, active state ও safe-area support যোগ করা; desktop navigation তৈরি।
 - [ ] **UI-03** সব page-এ loading, empty, validation, error ও retry state যোগ করা।
 - [ ] **UI-04** বাংলা/ইংরেজি localization, keyboard, screen-reader ও color contrast যাচাই করা।
