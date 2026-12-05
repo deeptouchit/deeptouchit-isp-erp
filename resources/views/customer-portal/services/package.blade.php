@@ -128,42 +128,12 @@
         </div>
     </div>
 
-    {{-- 2. Active Package Banner --}}
     @php
-        $bannerSpeed = $download > 0
-            ? ($download . ' Mbps')
-            : (!empty($customer->bandwidth) ? $customer->bandwidth : ($customer->package_display_name ?: ''));
         $validityCirc = 2 * pi() * 22;
         $validityOffset = $validityCirc - (($validityPct / 100) * $validityCirc);
     @endphp
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#ec0075] via-[#a31072] to-[#6d1b9c] text-white p-4 shadow-sm flex items-center justify-between gap-3">
-        {{-- Decorative Translucent Wave on Right --}}
-        <svg viewBox="0 0 220 90" preserveAspectRatio="none" aria-hidden="true"
-             class="pointer-events-none absolute inset-y-0 right-0 h-full w-[55%] opacity-35">
-            <path d="M25,90 C70,45 125,22 220,30 L220,90 Z" fill="#f472b6"/>
-            <path d="M85,90 C125,60 175,45 220,52 L220,90 Z" fill="#fbcfe8" fill-opacity="0.45"/>
-        </svg>
 
-        <div class="relative z-10 min-w-0">
-            <p class="text-[11px] text-pink-100 flex items-center gap-1.5">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 text-white/90 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
-                    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
-                </svg>
-                <span>{{ __('Active Package') }}</span>
-            </p>
-            <h3 class="mt-1 text-lg sm:text-xl font-extrabold leading-tight truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
-            <p class="text-[11.5px] text-pink-100/95 font-medium mt-0.5">
-                {{ $bannerSpeed ? ($bannerSpeed . ' | ' . __('Unlimited')) : __('Unlimited') }}
-            </p>
-        </div>
-        <span class="relative z-10 px-3 py-1 rounded-full bg-white {{ $isActive ? 'text-emerald-700' : 'text-rose-600' }} text-[11px] font-bold flex-shrink-0 shadow-xs inline-flex items-center gap-1.5">
-            <i class="fas {{ $isActive ? 'fa-circle-check text-emerald-500' : 'fa-circle-exclamation text-rose-500' }}"></i>
-            <span>{{ __(ucfirst((string) $customer->effective_status)) }}</span>
-        </span>
-    </div>
-
-    {{-- 3. Data & Validity Cards (SVG Donut Rings) --}}
+    {{-- 2. Data & Validity Cards (SVG Donut Rings) --}}
     <div class="grid grid-cols-2 gap-2.5">
         <div class="rounded-2xl bg-white border border-pink-100/80 p-3 shadow-sm flex items-center gap-2.5">
             <div class="relative w-13 h-13 flex items-center justify-center flex-shrink-0">
