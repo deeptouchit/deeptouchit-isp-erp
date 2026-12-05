@@ -546,10 +546,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/{customer}/update-due-balance', 'updateDueBalance')->middleware('permission:customers.due_edit')->whereNumber('customer')->name('update-due-balance');
         });
         Route::controller(TenantCustomerPaymentController::class)->group(function () {
-            Route::get('/bulk-payments', 'bulkPaymentPage')->middleware('permission:billing.collect_access,billing.collect')->name('bulk-payments');
-            Route::get('/bulk-payments/print', 'printBulkPayments')->middleware('permission:billing.collect_access,billing.collect,billing.export')->name('bulk-payments.print');
-            Route::post('/bulk-payments/process', 'processBulkPayment')->middleware('permission:billing.collect_access,billing.collect')->name('bulk-payments.process');
-            Route::post('/bulk-pay-bills', 'processBulkPayment')->middleware('permission:billing.collect_access,billing.collect')->name('bulk-pay-bills');
+            Route::get('/bulk-payments', 'bulkPaymentPage')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments')->name('bulk-payments');
+            Route::get('/bulk-payments/print', 'printBulkPayments')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments,billing.export')->name('bulk-payments.print');
+            Route::post('/bulk-payments/process', 'processBulkPayment')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments')->name('bulk-payments.process');
+            Route::post('/bulk-pay-bills', 'processBulkPayment')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments')->name('bulk-pay-bills');
             Route::post('/{customer}/pay-bill', 'receivePayment')->middleware('permission:billing.collect_access,billing.collect')->whereNumber('customer')->name('pay-bill');
             Route::post('/{customer}/payment', 'receivePayment')->middleware('permission:billing.collect_access,billing.collect')->whereNumber('customer')->name('payment');
         });

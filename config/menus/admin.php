@@ -356,7 +356,7 @@ return [
         'icon'        => 'fas fa-users-line',
         'color'       => 'cyan',
         'active'      => ['tenant.customers*'],
-        'permissions' => ['customers.access', 'customers.zones_access', 'customers.online_access', 'customers.analytics_access', 'billing.collect_access'],
+        'permissions' => ['customers.access', 'customers.zones_access', 'customers.online_access', 'customers.analytics_access', 'customers.bulk_payments_access'],
         'keywords'    => 'customers crm subscribers retail users pppoe online sessions expired due zones areas disconnected master database onboard new create add',
         'children'    => [
             [
@@ -389,9 +389,7 @@ return [
                 'title'              => 'Expired Customers',
                 'route'              => 'tenant.customers.expired',
                 'fallback_route'     => 'tenant.customers.index',
-                'fallback_params'    => [
-                    'status' => 'expired',
-                ],
+                'fallback_params'    => ['status' => 'expired',],
                 'active'             => ['tenant.customers.expired*'],
                 'status_in'          => ['expired'],
                 'active_color'       => 'rose',
@@ -403,9 +401,7 @@ return [
                 'title'              => 'Due Customers',
                 'route'              => 'tenant.customers.due',
                 'fallback_route'     => 'tenant.customers.index',
-                'fallback_params'    => [
-                    'status' => 'due',
-                ],
+                'fallback_params'    => [ 'status' => 'due',  ],
                 'active'             => ['tenant.customers.due*'],
                 'status_in'          => ['due'],
                 'active_color'       => 'amber',
@@ -417,9 +413,7 @@ return [
                 'title'              => 'Disconnected',
                 'route'              => 'tenant.customers.disconnected',
                 'fallback_route'     => 'tenant.customers.index',
-                'fallback_params'    => [
-                    'status' => 'disconnected',
-                ],
+                'fallback_params'    => [  'status' => 'disconnected',  ],
                 'active'             => ['tenant.customers.disconnected*', 'tenant.customers.expired-60*'],
                 'status_in'          => ['disconnected', 'expired_60'],
                 'active_color'       => 'rose',
@@ -431,8 +425,8 @@ return [
                 'title'              => 'Bulk Payments',
                 'route'              => 'tenant.customers.bulk-payments',
                 'active'             => ['tenant.customers.bulk-payments*'],
-                'permission'         => 'billing.collect_access',
-                'matrix_permissions' => [],
+                'permission'         => 'customers.bulk_payments_access',
+                'matrix_permissions' => ['customers.bulk_payments_access', 'customers.bulk_payments'],
                 'keywords'           => 'bulk payments batch bill receive pay reseller commission dues',
             ],
             [
