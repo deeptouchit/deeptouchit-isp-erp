@@ -246,29 +246,13 @@
         </div>
     </div>
 
-    {{-- 5. Quick Actions --}}
-    <div class="grid grid-cols-4 gap-2">
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-pink-50/90 hover:bg-pink-100 border border-pink-100 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <i class="fas fa-calendar-check text-[#d80e6e] text-sm"></i>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('Pay / Extend') }}</span>
-        </a>
-        <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-purple-50/90 hover:bg-purple-100 border border-purple-100 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <i class="fas fa-receipt text-purple-600 text-sm"></i>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('Payment History') }}</span>
-        </a>
-        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-amber-50/90 hover:bg-amber-100 border border-amber-100 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <i class="fas fa-headset text-amber-600 text-sm"></i>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('Support') }}</span>
-        </a>
-        <a href="{{ route('customer.portal.profile', ['tenant' => $tenant->slug]) }}"
-           class="rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-200 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition">
-            <i class="fas fa-user text-slate-700 text-sm"></i>
-            <span class="text-[10px] font-bold text-slate-700 leading-tight">{{ __('My Account') }}</span>
-        </a>
-    </div>
+    {{-- 5. Upgrade Package CTA --}}
+    <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+       class="relative w-full rounded-full bg-gradient-to-r from-[#ff2d78] via-[#d91a8b] to-[#9333ea] hover:opacity-95 text-white px-5 py-3 shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition">
+        <i class="fas fa-rocket text-sm" aria-hidden="true"></i>
+        <span>{{ __('Upgrade Package') }}</span>
+        <i class="fas fa-arrow-right text-xs absolute right-5" aria-hidden="true"></i>
+    </a>
 </section>
 @endsection
 
