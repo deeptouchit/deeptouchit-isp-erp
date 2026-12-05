@@ -48,9 +48,9 @@
 
 - [x] **PAY-01** Existing gateway integration ও tenant-enabled provider catalog সম্পন্ন; প্রথম release provider হিসেবে bKash adapter নির্ধারিত, অন্য provider unavailable/adapter-pending state-এ থাকে।
 - [x] **PAY-02** Server-side payable amount, ownership, locking এবং durable idempotency যাচাই/সম্পূর্ণ করা।
-- [ ] **PAY-03** Gateway checkout ও verified callback, replay protection এবং duplicate settlement prevention তৈরি।
-- [ ] **PAY-04** Ledger, pending/success/failure/cancellation, retry, reconciliation ও audit সম্পন্ন করা।
-- [ ] **PAY-05** নির্বাচিত gateway-তে sandbox success, failure, duplicate callback ও receipt পর্যন্ত end-to-end test।
+- [x] **PAY-03** Gateway checkout ও verified callback, replay protection এবং duplicate settlement prevention তৈরি।
+- [x] **PAY-04** Ledger, pending/success/failure/cancellation, retry, reconciliation ও audit সম্পন্ন করা।
+- [ ] **PAY-05** নির্বাচিত gateway-তে sandbox success, failure, duplicate callback ও receipt পর্যন্ত end-to-end test; code-level webhook suite সফল, বাস্তব sandbox credential/device test rollout QA-তে বাকি।
 
 ### Support, profile ও notification
 

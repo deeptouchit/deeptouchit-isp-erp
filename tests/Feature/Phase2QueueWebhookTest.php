@@ -205,6 +205,24 @@ class Phase2QueueWebhookTest extends TestCase
         $this->assertTrue($res2['already_processed'] ?? false);
     }
 
+    public function test_webhook_rejects_amount_mismatch_and_marks_failed_status_without_settlement(): void
+    {
+        $trxRef = 'BKX-WEBHOOK-FAILED-01';
+        PaymentTransaction::create([
+            'tenant_id' => $this->tenant->id, 'saas_invoice_id' => $this->invoice->id,
+            'payment_method' => 'bkash', 'gateway' => 'bkash', 'transaction_reference' => $trxRef,
+            'amount' => 2500, 'currency' => 'BDT', 'status' => 'pending', 'initiated_at' => now(),
+        ]);
+        $service = app(PaymentWebhookService::class);
+        $mismatch = $service->processWebhook('bkash', ['transaction_reference' => $trxRef, 'status' => 'success', 'amount' => 1], $this->tenant->id);
+        $this->assertFalse($mismatch['success']);
+        $this->assertSame('pending', PaymentTransaction::where('transaction_reference', $trxRef)->value('status'));
+        $failed = $service->processWebhook('bkash', ['transaction_reference' => $trxRef, 'status' => 'failed', 'amount' => 2500], $this->tenant->id);
+        $this->assertTrue($failed['success']);
+        $this->assertSame('failed', PaymentTransaction::where('transaction_reference', $trxRef)->value('status'));
+        $this->assertSame('unpaid', $this->invoice->fresh()->status);
+    }
+
     public function test_queue_monitor_service_reports_queue_health_and_failed_jobs(): void
     {
         $queueService = app(QueueMonitorService::class);
