@@ -5,6 +5,7 @@ namespace App\Http\Controllers\CustomerPortal;
 use App\Http\Controllers\Controller;
 use App\Models\SupportTicket;
 use App\Models\Tenant;
+use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
 use App\Models\TicketMessage;
 use App\Models\TicketAttachment;
@@ -32,8 +33,15 @@ class CustomerPortalServicesController extends Controller
             ? SupportTicket::where('tenant_id', $tenant->id)
                 ->where('customer_id', $account->customer_id)->latest('updated_at')->latest('id')->limit(3)->get()
             : collect();
+        $nextInvoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->where('customer_id', $account->customer_id)
+            ->whereIn('status', ['issued', 'partial', 'overdue', 'unpaid'])
+            ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('due_date')
+            ->latest('id')
+            ->first();
 
-        return view('customer-portal.dashboard', compact('tenant', 'customer', 'recentPayments', 'recentTickets'));
+        return view('customer-portal.dashboard', compact('tenant', 'customer', 'recentPayments', 'recentTickets', 'nextInvoice'));
     }
 
     public function package(Tenant $tenant)
