@@ -15,6 +15,8 @@
         header>div>div:last-child{flex-shrink:0}
         #portal-content section{min-width:0}
         header a,header button{min-width:44px;min-height:44px}
+        body:has(.portal-dashboard-hero)>div>header,body:has(.portal-dashboard-hero)>div>nav{display:none}
+        body:has(.portal-dashboard-hero) #portal-content{padding-top:0}
         nav a{min-height:44px}
         nav a[aria-current=page]{color:var(--portal-primary);background:#EFF6FF}
         @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
