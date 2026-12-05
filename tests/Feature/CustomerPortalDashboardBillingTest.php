@@ -21,7 +21,7 @@ class CustomerPortalDashboardBillingTest extends TestCase
 
         $this->actingAs($account, 'customer')->withSession(['customer_password_fingerprint' => $account->sessionFingerprint()]);
         $response = $this->get(route('customer.portal.clean.dashboard', $tenant));
-        $response->assertOk()->assertSee('Billing Customer')->assertSee('750')->assertSee('Recent payments')->assertSee('Recent support tickets');
+        $response->assertOk()->assertSee('Billing Customer')->assertSee('750')->assertSee('Special Offer!');
         if (getenv('PORTAL_VISUAL_EXPORT') === '1') {
             $assetRoot = 'file:///' . str_replace(['\\', ' '], ['/', '%20'], public_path('build')) . '/';
             $html = preg_replace('~https?://[^/]+/build/~', $assetRoot, $response->getContent());

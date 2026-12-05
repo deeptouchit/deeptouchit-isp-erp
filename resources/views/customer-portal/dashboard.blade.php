@@ -293,54 +293,46 @@
     </div>
 
     {{-- 5. Special Offer Banner --}}
-    <div class="rounded-2xl bg-gradient-to-r from-pink-50 via-rose-50 to-pink-100/70 border border-pink-200/80 p-3.5 shadow-xs flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-10 h-10 rounded-xl bg-white text-[#d80e6e] flex items-center justify-center shadow-xs flex-shrink-0">
-                <i class="fas fa-gift text-base"></i>
-            </span>
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#fff5fa] via-[#fdf2f8] to-[#fbcfe8]/80 border border-pink-200/80 p-3.5 shadow-sm flex items-center justify-between gap-2.5">
+        {{-- Subtle Pink Wave + Confetti Dots on Right --}}
+        <svg viewBox="0 0 180 80" preserveAspectRatio="none" aria-hidden="true"
+             class="pointer-events-none absolute inset-y-0 right-0 h-full w-[45%] opacity-75">
+            <path d="M35,80 C65,42 105,18 180,0 L180,80 Z" fill="#f9a8d4" fill-opacity="0.28"/>
+            <circle cx="152" cy="14" r="3" fill="#ec4899" fill-opacity="0.35"/>
+            <circle cx="164" cy="24" r="2.2" fill="#f472b6" fill-opacity="0.45"/>
+            <circle cx="144" cy="28" r="2" fill="#ec4899" fill-opacity="0.3"/>
+        </svg>
+
+        <div class="relative z-10 flex items-center gap-2.5 min-w-0">
+            {{-- 3D Pink Gift Box Illustration --}}
+            <svg viewBox="0 0 64 64" class="w-12 h-12 flex-shrink-0 drop-shadow-xs" aria-hidden="true">
+                {{-- Confetti Sparks --}}
+                <line x1="8" y1="18" x2="14" y2="23" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="6" y1="30" x2="12" y2="30" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="10" y1="42" x2="15" y2="39" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="50" y1="16" x2="45" y2="21" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="53" y1="27" x2="47" y2="28" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+                {{-- Shadow --}}
+                <ellipse cx="32" cy="55" rx="16" ry="3.5" fill="#f472b6" fill-opacity="0.3"/>
+                {{-- Gift Box Body --}}
+                <rect x="17" y="29" width="30" height="23" rx="3" fill="#f9a8d4"/>
+                <rect x="33" y="29" width="14" height="23" rx="2" fill="#f472b6"/>
+                {{-- Lid --}}
+                <rect x="15" y="23" width="34" height="8" rx="2.5" fill="#fbcfe8" stroke="#f472b6" stroke-width="0.8"/>
+                {{-- Ribbon --}}
+                <rect x="29" y="23" width="6" height="29" fill="#db2777"/>
+                <path d="M32,23 C26,14 19,16 22,22 C24,25 32,23 32,23 Z" fill="#ec4899"/>
+                <path d="M32,23 C38,14 45,16 42,22 C40,25 32,23 32,23 Z" fill="#db2777"/>
+            </svg>
             <div class="min-w-0">
-                <p class="text-xs font-extrabold text-[#b80d5d] truncate">{{ __('Special Offer!') }}</p>
-                <p class="text-[10.5px] text-slate-600 leading-tight">{{ __('Upgrade or renew early for uninterrupted speed') }}</p>
+                <p class="text-sm font-extrabold text-[#c20d65] leading-tight">{{ __('Special Offer!') }}</p>
+                <p class="text-[11px] text-slate-700 leading-snug mt-0.5">{{ __('Upgrade or renew early for uninterrupted speed') }}</p>
             </div>
         </div>
         <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
-           class="rounded-full bg-white border border-pink-200 px-3 py-1.5 text-[10.5px] font-bold text-[#d80e6e] hover:bg-pink-50 transition whitespace-nowrap flex-shrink-0 shadow-2xs">
+           class="relative z-10 rounded-full bg-white border border-pink-300 px-3.5 py-1.5 text-[11px] font-bold text-[#c20d65] hover:bg-pink-50 transition whitespace-nowrap flex-shrink-0 shadow-2xs">
             {{ __('View Plan') }} &rarr;
         </a>
-    </div>
-
-    {{-- 6. Recent Payments --}}
-    <div class="rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-bold text-slate-900">{{ __('Recent payments') }}</h3>
-            <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#d80e6e] hover:underline">{{ __('View all') }} &rsaquo;</a>
-        </div>
-        @forelse($recentPayments as $payment)
-            <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}"
-               class="flex items-center justify-between gap-3 border-t border-slate-100 py-2 text-xs">
-                <span class="font-semibold text-slate-800 truncate">{{ $payment->invoice_no ?? __('Payment #:id', ['id' => $payment->id]) }}</span>
-                <span class="font-mono font-bold text-emerald-700 flex-shrink-0">@currency($payment->amount)</span>
-            </a>
-        @empty
-            <p class="border-t border-slate-100 pt-2.5 text-xs text-slate-500">{{ __('No payment history found.') }}</p>
-        @endforelse
-    </div>
-
-    {{-- 7. Recent Support Tickets --}}
-    <div class="rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-bold text-slate-900">{{ __('Recent support tickets') }}</h3>
-            <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#d80e6e] hover:underline">{{ __('View all') }} &rsaquo;</a>
-        </div>
-        @forelse($recentTickets as $ticket)
-            <a href="{{ route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
-               class="flex items-center justify-between gap-3 border-t border-slate-100 py-2 text-xs">
-                <span class="font-semibold text-slate-800 truncate">{{ $ticket->subject }}</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold capitalize flex-shrink-0">{{ $ticket->status }}</span>
-            </a>
-        @empty
-            <p class="border-t border-slate-100 pt-2.5 text-xs text-slate-500">{{ __('No support tickets found.') }}</p>
-        @endforelse
     </div>
 </section>
 @endsection
