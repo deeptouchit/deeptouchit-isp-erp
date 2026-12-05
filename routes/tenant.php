@@ -293,11 +293,11 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::controller(ResellerRechargeController::class)->group(function () {
             Route::get('/recharge', 'index')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge');
             Route::post('/recharge', 'store')->middleware('permission:resellers.recharge_create')->name('recharge.store');
-            Route::post('/recharge/online', 'onlineRecharge')->middleware('permission:resellers.recharge_create')->name('recharge.online');
-            Route::post('/recharge/bkash/initiate', 'initiateBkashCheckout')->middleware('permission:resellers.recharge_create')->name('recharge.bkash.initiate');
-            Route::get('/recharge/bkash/callback', 'handleBkashCallback')->middleware('permission:resellers.recharge_create,resellers.recharge_access,resellers.recharge')->name('recharge.bkash.callback');
-            Route::get('/recharge/export', 'exportCsv')->middleware('permission:resellers.export,resellers.recharge_access,resellers.recharge')->name('recharge.export');
-            Route::get('/recharge/print', 'printReport')->middleware('permission:resellers.export,resellers.recharge_access,resellers.recharge')->name('recharge.print');
+            Route::post('/recharge/online', 'onlineRecharge')->middleware('permission:resellers.recharge_online')->name('recharge.online');
+            Route::post('/recharge/bkash/initiate', 'initiateBkashCheckout')->middleware('permission:resellers.recharge_online')->name('recharge.bkash.initiate');
+            Route::get('/recharge/bkash/callback', 'handleBkashCallback')->middleware('permission:resellers.recharge_online,resellers.recharge_create')->name('recharge.bkash.callback');
+            Route::get('/recharge/export', 'exportCsv')->middleware('permission:resellers.recharge_export')->name('recharge.export');
+            Route::get('/recharge/print', 'printReport')->middleware('permission:resellers.recharge_print')->name('recharge.print');
             Route::post('/recharge/{id}/approve', 'approve')->whereNumber('id')->middleware('permission:resellers.recharge_approve')->name('recharge.approve');
             Route::post('/recharge/{id}/reject', 'reject')->whereNumber('id')->middleware('permission:resellers.recharge_approve')->name('recharge.reject');
             Route::get('/recharge/{id}/receipt', 'receipt')->whereNumber('id')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.receipt');

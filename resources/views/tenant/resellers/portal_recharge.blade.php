@@ -18,13 +18,15 @@
             <h1 class="text-sm font-bold text-slate-800 tracking-tight">{{ __('Recharge Wallet') }}</h1>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap justify-start sm:justify-end">
-            @if(auth()->user()->hasPermission('resellers.recharge_create'))
+            @if(auth()->user()->hasPermission('resellers.recharge_online'))
             <button type="button" 
                     @click="openOnlineModal()" 
                     class="px-3 py-1.5 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-bolt text-xs text-amber-200"></i>
                 <span>{{ __('Online Recharge') }}</span>
             </button>
+            @endif
+            @if(auth()->user()->hasPermission('resellers.recharge_create'))
             <button type="button" 
                     @click="openTopupModal()" 
                     class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
@@ -32,11 +34,13 @@
                 <span>{{ __('Manual Deposit') }}</span>
             </button>
             @endif
-            @if(auth()->user()->hasPermission('resellers.export') || auth()->user()->hasPermission('resellers.recharge'))
+            @if(auth()->user()->hasPermission('resellers.recharge_print'))
             <a href="{{ route('tenant.resellers.recharge.print', request()->query()) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-xs"></i>
                 <span>{{ __('Print Statement') }}</span>
             </a>
+            @endif
+            @if(auth()->user()->hasPermission('resellers.recharge_export'))
             <a href="{{ route('tenant.resellers.recharge.export', request()->query()) }}" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>

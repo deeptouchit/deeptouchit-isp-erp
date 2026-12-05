@@ -99,8 +99,35 @@ class ResellerAccountsPermissionsAndScopeTest extends TestCase
         $this->actingAs($viewer)->get(route('tenant.resellers.recharge'))->assertOk();
         $this->actingAs($viewer)->get(route('tenant.resellers.ledger'))->assertOk();
         $this->actingAs($viewer)->postJson(route('tenant.resellers.recharge.store'), ['amount' => 500])->assertForbidden();
+        $this->actingAs($viewer)->postJson(route('tenant.resellers.recharge.online'), ['amount' => 500])->assertForbidden();
+        $this->actingAs($viewer)->getJson(route('tenant.resellers.recharge.print'))->assertForbidden();
+        $this->actingAs($viewer)->getJson(route('tenant.resellers.recharge.export'))->assertForbidden();
         $this->actingAs($viewer)->postJson(route('tenant.resellers.recharge.approve', 1))->assertForbidden();
         $this->actingAs($viewer)->postJson(route('tenant.resellers.recharge.reject', 1), ['reason' => 'No'])->assertForbidden();
+
+        // Reseller portal viewer without button permissions should not see the 4 header buttons
+        TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'portal_recharge_viewer',
+            'display_name' => 'Portal Recharge Viewer',
+            'permissions' => ['resellers.recharge_access', 'resellers.recharge'],
+            'is_active' => true,
+        ]);
+        $portalViewer = User::factory()->create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $resellerA->id,
+            'role' => 'portal_recharge_viewer',
+            'status' => 'active',
+        ]);
+        $this->actingAs($portalViewer)->get(route('tenant.resellers.recharge'))
+            ->assertOk()
+            ->assertDontSee('Online Recharge')
+            ->assertDontSee('Manual Deposit')
+            ->assertDontSee('Print Statement')
+            ->assertDontSee('Export CSV');
+        $this->actingAs($portalViewer)->postJson(route('tenant.resellers.recharge.online'), ['amount' => 500])->assertForbidden();
+        $this->actingAs($portalViewer)->getJson(route('tenant.resellers.recharge.print'))->assertForbidden();
+        $this->actingAs($portalViewer)->getJson(route('tenant.resellers.recharge.export'))->assertForbidden();
     }
 
     public function test_isp_admin_can_export_print_and_view_ledger_and_portal_filter_toolbars_render(): void

@@ -276,7 +276,7 @@ return [
                 'route'              => 'tenant.resellers.recharge',
                 'active'             => ['tenant.resellers.recharge*'],
                 'permission'         => 'resellers.recharge_access',
-                'matrix_permissions' => ['resellers.recharge_access', 'resellers.recharge', 'resellers.recharge_create', 'resellers.recharge_approve'],
+                'matrix_permissions' => ['resellers.recharge_access', 'resellers.recharge', 'resellers.recharge_create', 'resellers.recharge_online', 'resellers.recharge_print', 'resellers.recharge_export', 'resellers.recharge_approve'],
                 'keywords'           => 'recharge history online offline bank cash deposit gateway bkash nagad approval',
             ],
             [
