@@ -250,17 +250,17 @@
             <span>{{ __('Pay with') }}</span>
         </p>
         <div class="grid grid-cols-{{ min(4, max(2, count($gateways))) }} gap-2" id="portal-gateway-picker">
-            @foreach(array_values($gateways) as $gwIndex => $gw)
+            @foreach($gateways as $gwSlug => $gw)
                 @php
-                    $gwKey = strtolower((string) ($gw['key'] ?? 'card'));
-                    $gwLabel = (string) ($gw['label'] ?? ucfirst($gwKey));
-                    $isFirstGw = $gwIndex === 0;
+                    $gwKey = strtolower((string) $gwSlug);
+                    $gwLabel = (string) ($gw['name'] ?? ucfirst($gwKey));
+                    $isFirstGw = $loop->first;
                 @endphp
                 <button type="button"
                         data-gateway-key="{{ $gwKey }}"
                         aria-pressed="{{ $isFirstGw ? 'true' : 'false' }}"
                         class="portal-gw-btn relative rounded-xl px-2 py-2.5 flex items-center justify-center gap-1.5 text-[11px] font-bold transition shadow-2xs cursor-pointer {{ $isFirstGw ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
-                    <span class="portal-gw-check {{ $isFirstGw ? '' : 'hidden' }} absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#ec0075] text-white inline-flex items-center justify-center text-[8px] shadow-2xs">
+                    <span class="portal-gw-check {{ $isFirstGw ? 'inline-flex' : 'hidden' }} absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#ec0075] text-white items-center justify-center text-[8px] shadow-2xs">
                         <i class="fas fa-check"></i>
                     </span>
                     @if(str_contains($gwKey, 'bkash'))
@@ -377,7 +377,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 item.classList.toggle('border', !active);
                 item.classList.toggle('border-pink-100', !active);
                 item.classList.toggle('text-slate-700', !active);
-                item.querySelector('.portal-gw-check')?.classList.toggle('hidden', !active);
+                const checkEl = item.querySelector('.portal-gw-check');
+                if (checkEl) {
+                    checkEl.classList.toggle('hidden', !active);
+                    checkEl.classList.toggle('inline-flex', active);
+                }
             });
         });
     });
