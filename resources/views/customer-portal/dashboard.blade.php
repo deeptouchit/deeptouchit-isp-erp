@@ -231,38 +231,63 @@
     </div>
 
     {{-- 4. Two-Column Current Package & Due Bill (Always 2-column side-by-side) --}}
+    @php
+        $pkgSubline = $downloadMbps > 0
+            ? ($downloadMbps . ' Mbps (' . __('Unlimited') . ')')
+            : (!empty($customer->bandwidth) ? ($customer->bandwidth . ' (' . __('Unlimited') . ')') : __('Unlimited'));
+    @endphp
     <div class="grid grid-cols-2 gap-2.5">
-        <div class="rounded-2xl portal-magenta-hero text-white p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
-            <div>
-                <p class="text-[10.5px] text-pink-100 flex items-center gap-1">
-                    <i class="fas fa-cube text-[9px]"></i>
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#6d1b9c] via-[#a31072] to-[#db0d6f] text-white p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
+            {{-- Decorative Translucent Wi-Fi Waves on Right --}}
+            <svg viewBox="0 0 80 80" aria-hidden="true"
+                 class="pointer-events-none absolute right-2 top-6 w-16 h-16 text-white/20">
+                <path d="M12 34a36 36 0 0 1 56 0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+                <path d="M22 45a23 23 0 0 1 36 0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+                <path d="M32 56a11 11 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+                <circle cx="40" cy="66" r="3.5" fill="currentColor"/>
+            </svg>
+
+            <div class="relative z-10">
+                <p class="text-[11px] font-medium text-pink-100 flex items-center gap-1.5">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-white/90 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+                        <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+                    </svg>
                     <span>{{ __('Current Package') }}</span>
                 </p>
-                <h3 class="mt-1 text-sm sm:text-base font-extrabold truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
-                <p class="text-[10.5px] text-pink-100/90 font-mono truncate">{{ $pkgSpeed }} ({{ __('Unlimited') }})</p>
+                <h3 class="mt-1.5 text-base sm:text-lg font-extrabold leading-tight truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
+                <p class="mt-0.5 text-[11px] text-pink-100/95 font-medium truncate">{{ $pkgSubline }}</p>
             </div>
             <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
-               class="inline-flex items-center justify-center gap-1 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 px-2.5 py-1.5 text-[10px] font-bold text-white transition whitespace-nowrap">
+               class="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/55 px-3 py-1.5 text-[10.5px] font-bold text-white transition whitespace-nowrap">
                 <span>{{ __('Package Details') }}</span>
-                <i class="fas fa-arrow-right text-[8px]"></i>
+                <i class="fas fa-arrow-right text-[8.5px]"></i>
             </a>
         </div>
 
-        <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
+        <div class="rounded-2xl bg-gradient-to-br from-white via-white to-pink-50/90 border border-pink-100/90 p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
             <div>
-                <p class="text-[10.5px] font-semibold text-slate-500 flex items-center gap-1">
-                    <i class="fas fa-file-invoice text-[#d80e6e] text-[9px]"></i>
+                <p class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#ec0075] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                        <path d="M14 3v5h5"/>
+                        <path d="M9 13h6M9 17h4"/>
+                    </svg>
                     <span>{{ __('Due Bill') }}</span>
                 </p>
-                <p class="mt-1 text-base sm:text-xl font-extrabold font-mono text-[#c20d65] truncate">@currency($customer->due_amount)</p>
-                <p class="mt-0.5 text-[10px] text-slate-500 truncate">
-                    <i class="far fa-clock text-[9px] mr-0.5"></i>{{ $customer->expiry_date?->format('d M Y') ?? __('Not set') }}
-                </p>
+                <p class="mt-1 text-lg sm:text-xl font-extrabold font-mono text-[#c20d65] tracking-tight truncate">@currency($customer->due_amount)</p>
+                <div class="mt-1 flex items-start gap-1.5 text-slate-600">
+                    <i class="far fa-clock text-[11px] text-slate-500 mt-0.5 flex-shrink-0"></i>
+                    <div class="min-w-0 leading-tight">
+                        <p class="text-[9.5px] text-slate-500">{{ __('Due Date') }}</p>
+                        <p class="text-[10.5px] font-bold text-slate-800 truncate">{{ $customer->expiry_date?->format('d M, Y') ?? __('Not set') }}</p>
+                    </div>
+                </div>
             </div>
             <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
-               class="inline-flex items-center justify-center gap-1 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 px-2.5 py-1.5 text-[10px] font-bold text-white shadow-xs transition whitespace-nowrap">
+               class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 px-3 py-1.5 text-[10.5px] font-bold text-white shadow-xs transition whitespace-nowrap">
                 <span>{{ __('Pay Now') }}</span>
-                <i class="fas fa-arrow-right text-[8px]"></i>
+                <i class="fas fa-arrow-right text-[8.5px]"></i>
             </a>
         </div>
     </div>
