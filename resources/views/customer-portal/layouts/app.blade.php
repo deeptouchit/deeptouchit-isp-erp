@@ -55,7 +55,15 @@
                         </div>
                     </a>
 
-                    <div class="flex items-center gap-2 flex-shrink-0">
+                    <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                        <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}"
+                           aria-label="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}"
+                           title="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}"
+                           class="portal-focus h-8 px-2.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-100 text-[#c20d65] text-[10.5px] font-bold inline-flex items-center gap-1 transition">
+                            <i class="fas fa-language text-xs" aria-hidden="true"></i>
+                            <span>{{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}</span>
+                        </a>
+
                         <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.notifications') ? route('customer.portal.notifications', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Notifications') }}"
                            title="{{ __('Notifications') }}"
@@ -88,17 +96,9 @@
             </div>
         </header>
 
-        @hasSection('hero')
-            <div class="portal-magenta-hero text-white rounded-b-[26px] shadow-md">
-                <div class="max-w-2xl mx-auto px-4 pt-3.5 pb-8">
-                    @yield('hero')
-                </div>
-            </div>
-        @endif
-
-        {{-- Desktop Navigation Strip --}}
+        {{-- Desktop Navigation Strip (Above Hero so floating card never overlaps nav) --}}
         <nav aria-label="{{ __('Customer portal navigation') }}" class="hidden sm:block border-b border-pink-100 bg-white/95 backdrop-blur">
-            <div class="mx-auto flex max-w-2xl items-center gap-1.5 overflow-x-auto px-4 py-2">
+            <div class="mx-auto flex max-w-2xl items-center justify-between gap-1.5 overflow-x-auto px-4 py-2">
                 @foreach($navItems as [$label, $icon, $patterns, $routeName])
                     @php($isActive = request()->routeIs(...$patterns))
                     <a href="{{ route($routeName, ['tenant' => $tenant->slug]) }}"
@@ -110,6 +110,14 @@
                 @endforeach
             </div>
         </nav>
+
+        @hasSection('hero')
+            <div class="portal-magenta-hero text-white rounded-b-[26px] shadow-md">
+                <div class="max-w-2xl mx-auto px-4 pt-3.5 pb-8">
+                    @yield('hero')
+                </div>
+            </div>
+        @endif
 
         {{-- Main Content --}}
         <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3.5 sm:px-4 @hasSection('hero') -mt-6 @else pt-4 @endif">

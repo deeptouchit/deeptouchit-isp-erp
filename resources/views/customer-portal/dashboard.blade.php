@@ -5,7 +5,7 @@
 @section('hero')
 <div class="flex items-center gap-3 pb-4">
     <div class="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center font-bold text-base shadow-sm flex-shrink-0">
-        {{ strtoupper(substr($customer->name ?? 'C', 0, 1)) }}
+        {{ mb_strtoupper(mb_substr($customer->name ?? 'C', 0, 1, 'UTF-8'), 'UTF-8') }}
     </div>
     <div class="min-w-0">
         <p class="text-[11px] text-pink-100/95 leading-tight">{{ __('Welcome back,') }}</p>

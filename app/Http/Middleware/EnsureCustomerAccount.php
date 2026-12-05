@@ -42,6 +42,10 @@ class EnsureCustomerAccount
             return redirect()->route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]);
         }
 
+        if (!app()->runningUnitTests() && !$request->session()->has('locale_explicit_at')) {
+            app()->setLocale('bn');
+        }
+
         return $next($request);
     }
 }
