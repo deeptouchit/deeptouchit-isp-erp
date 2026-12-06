@@ -146,10 +146,11 @@ class CustomerPortalBillingController extends Controller
                 ->with('success', __('This invoice is already paid.'));
         }
 
+        $customer = $account->customer()->with('package')->first();
         $gateways = array_filter($catalog->forTenant($tenant), fn ($gw) => ! empty($gw['enabled']));
         $gatewayInfo = $gateways[$intent->gateway] ?? ['name' => strtoupper($intent->gateway), 'logo_url' => null];
 
-        return view('customer-portal.billing.checkout', compact('tenant', 'intent', 'invoice', 'gatewayInfo', 'gateways'));
+        return view('customer-portal.billing.checkout', compact('tenant', 'customer', 'intent', 'invoice', 'gatewayInfo', 'gateways'));
     }
 
     public function confirmIntent(Request $request, Tenant $tenant, CustomerPaymentIntent $intent)
