@@ -32,11 +32,11 @@
         }
         $portalBrand = $tenant->company_name ?? $tenant->name;
         $navItems = [
-            ['Home', 'fa-house', ['customer.portal.dashboard', 'customer.portal.clean.dashboard'], 'customer.portal.dashboard'],
-            ['My Internet', 'fa-wifi', ['customer.portal.package'], 'customer.portal.package'],
-            ['Billing', 'fa-file-invoice-dollar', ['customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payments', 'customer.portal.payment'], 'customer.portal.invoices'],
-            ['Support', 'fa-headset', ['customer.portal.tickets', 'customer.portal.ticket'], 'customer.portal.tickets'],
-            ['Account', 'fa-table-cells-large', ['customer.portal.profile', 'customer.portal.clean.profile', 'customer.portal.clean.password.*'], 'customer.portal.profile'],
+            ['Home', 'home', ['customer.portal.dashboard', 'customer.portal.clean.dashboard'], 'customer.portal.dashboard'],
+            ['My Internet', 'internet', ['customer.portal.package'], 'customer.portal.package'],
+            ['Billing', 'billing', ['customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payments', 'customer.portal.payment'], 'customer.portal.invoices'],
+            ['Support', 'support', ['customer.portal.tickets', 'customer.portal.ticket'], 'customer.portal.tickets'],
+            ['Account', 'account', ['customer.portal.profile', 'customer.portal.clean.profile', 'customer.portal.clean.password.*'], 'customer.portal.profile'],
         ];
     @endphp
 
@@ -105,7 +105,23 @@
                     <a href="{{ route($routeName, ['tenant' => $tenant->slug]) }}"
                        class="flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $isActive ? 'bg-pink-50 text-[#d80e6e] border border-pink-200/80' : 'text-slate-600 hover:bg-pink-50/40 hover:text-[#d80e6e]' }}"
                        @if($isActive) aria-current="page" @endif>
-                        <i class="fas {{ $icon }} text-[11px]"></i>
+                        @switch($icon)
+                            @case('home')
+                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
+                                @break
+                            @case('internet')
+                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
+                                @break
+                            @case('billing')
+                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2-2.5-2-3 2V3Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
+                                @break
+                            @case('support')
+                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>
+                                @break
+                            @case('account')
+                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0"/></svg>
+                                @break
+                        @endswitch
                         <span>{{ __($label) }}</span>
                     </a>
                 @endforeach
@@ -153,7 +169,23 @@
                 <a href="{{ route($routeName, ['tenant' => $tenant->slug]) }}"
                    class="portal-focus flex flex-col items-center justify-center gap-1 min-h-13 py-1.5 rounded-2xl text-[10.5px] leading-none transition active:scale-95 {{ $isActive ? 'bg-[#fdf0f6] text-[#d80e6e] font-bold' : 'text-slate-500 font-medium hover:text-slate-800' }}"
                    @if($isActive) aria-current="page" @endif>
-                    <i class="fas {{ $icon }} text-[15px]" aria-hidden="true"></i>
+                    @switch($icon)
+                        @case('home')
+                            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(216,14,110,0.14)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
+                            @break
+                        @case('internet')
+                            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.25" fill="currentColor" stroke="none"/></svg>
+                            @break
+                        @case('billing')
+                            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(216,14,110,0.14)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2-2.5-2-3 2V3Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
+                            @break
+                        @case('support')
+                            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(216,14,110,0.12)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>
+                            @break
+                        @case('account')
+                            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(216,14,110,0.14)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0"/></svg>
+                            @break
+                    @endswitch
                     <span class="truncate max-w-full px-0.5">{{ __($label) }}</span>
                 </a>
             @endforeach
