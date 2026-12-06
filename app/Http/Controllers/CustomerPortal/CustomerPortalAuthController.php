@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 
@@ -177,10 +178,11 @@ class CustomerPortalAuthController extends Controller
             $defaultMailer = (string) config('mail.default');
             if (! app()->environment('testing') && ! in_array($defaultMailer, ['smtp', 'sendmail', 'ses', 'ses-v2', 'postmark', 'resend'], true)) {
                 $request->session()->forget($this->passwordOtpSessionKey($account->id));
+                $reason = $lastError ? ' (' . Str::limit(trim($lastError->getMessage()), 160) . ')' : '';
 
                 return back()->withErrors([
                     'otp' => $lastError
-                        ? __('Unable to send OTP email right now. Please try again shortly.')
+                        ? __('Unable to send OTP email right now. Please try again shortly.') . $reason
                         : __('Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.'),
                 ]);
             }
@@ -198,7 +200,7 @@ class CustomerPortalAuthController extends Controller
                 ]);
 
                 return back()->withErrors([
-                    'otp' => __('Unable to send OTP email right now. Please try again shortly.'),
+                    'otp' => __('Unable to send OTP email right now. Please try again shortly.') . ' (' . Str::limit(trim($e->getMessage()), 160) . ')',
                 ]);
             }
         }
