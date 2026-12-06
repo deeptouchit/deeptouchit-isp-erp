@@ -241,6 +241,10 @@
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $ticket->status_badge_color }}">
                     <span>{{ $statusLabels[$ticket->status] ?? ucfirst(str_replace('_', ' ', $ticket->status)) }}</span>
                 </span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $ticket->customer_id ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-cyan-50 text-cyan-700 border border-cyan-200' }}">
+                    <i class="fas {{ $ticket->customer_id ? 'fa-user-check' : 'fa-store' }} text-[9px]"></i>
+                    <span>{{ $ticket->customer_id ? __('Customer Portal') : __('Reseller Portal') }}</span>
+                </span>
             </div>
         </div>
 
