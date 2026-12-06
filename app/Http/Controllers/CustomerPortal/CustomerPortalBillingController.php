@@ -179,8 +179,9 @@ class CustomerPortalBillingController extends Controller
             $bkash = new \App\Services\Payment\BkashPaymentService($tenant->id);
             $session = $bkash->createGenericCheckoutSession((float) $intent->amount, $invoice->invoice_no, $callbackUrl, 'CUS');
 
-            if (! empty($session['success']) && ! empty($session['bkash_url'])) {
-                return redirect()->away($session['bkash_url']);
+            $redirectUrl = $session['redirect_url'] ?? $session['bkash_url'] ?? null;
+            if (! empty($session['success']) && ! empty($redirectUrl)) {
+                return redirect()->away($redirectUrl);
             }
 
             return back()->with('error', $session['message'] ?? __('Unable to initiate bKash payment right now.'));
