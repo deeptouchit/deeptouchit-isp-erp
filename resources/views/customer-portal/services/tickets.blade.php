@@ -89,53 +89,74 @@
     </div>
 
     {{-- 2. Create Support Ticket Form --}}
-    <form id="ticket-form" method="POST" action="{{ route('customer.portal.ticket.store', ['tenant' => $tenant->slug]) }}"
-          class="hidden rounded-2xl bg-white border border-pink-200 p-4 space-y-3 shadow-sm">
+    @php($hasTicketErrors = $errors->hasAny(['subject', 'department', 'priority', 'message', 'attachment']))
+    <form id="ticket-form"
+          method="POST"
+          action="{{ route('customer.portal.ticket.store', ['tenant' => $tenant->slug]) }}"
+          enctype="multipart/form-data"
+          class="{{ $hasTicketErrors ? '' : 'hidden' }} rounded-2xl bg-white border border-pink-200 p-4 space-y-3 shadow-sm">
         @csrf
         <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold text-slate-900">{{ __('Create Support Ticket') }}</h3>
-            <button type="button" onclick="document.getElementById('ticket-form').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer">
+            <button type="button" onclick="document.getElementById('ticket-form').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer" aria-label="{{ __('Close') }}">
                 <i class="fas fa-times"></i>
             </button>
         </div>
-        <input name="subject" required placeholder="{{ __('Subject') }}" class="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
+        <input name="subject" value="{{ old('subject') }}" required placeholder="{{ __('Subject') }}" class="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
         <div class="grid grid-cols-2 gap-2">
             <select name="department" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
-                <option value="general">{{ __('General') }}</option>
-                <option value="technical">{{ __('Technical') }}</option>
-                <option value="billing">{{ __('Billing') }}</option>
-                <option value="payment_gateway">{{ __('Payment Gateway') }}</option>
+                <option value="general" @selected(old('department') === 'general')>{{ __('General') }}</option>
+                <option value="technical" @selected(old('department') === 'technical')>{{ __('Technical') }}</option>
+                <option value="billing" @selected(old('department') === 'billing')>{{ __('Billing') }}</option>
+                <option value="payment_gateway" @selected(old('department') === 'payment_gateway')>{{ __('Payment Gateway') }}</option>
             </select>
             <select name="priority" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
-                <option value="low">{{ __('Low priority') }}</option>
-                <option value="medium" selected>{{ __('Medium priority') }}</option>
-                <option value="high">{{ __('High priority') }}</option>
+                <option value="low" @selected(old('priority') === 'low')>{{ __('Low priority') }}</option>
+                <option value="medium" @selected(old('priority', 'medium') === 'medium')>{{ __('Medium priority') }}</option>
+                <option value="high" @selected(old('priority') === 'high')>{{ __('High priority') }}</option>
             </select>
         </div>
-        <textarea name="message" required maxlength="5000" rows="3" placeholder="{{ __('Describe your issue') }}" class="w-full p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none"></textarea>
-        <button class="w-full h-9 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] text-white text-xs font-bold shadow-xs cursor-pointer">{{ __('Create ticket') }}</button>
+        <textarea name="message" required maxlength="5000" rows="3" placeholder="{{ __('Describe your issue') }}" class="w-full p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">{{ old('message') }}</textarea>
+        <div>
+            <label for="ticket-attachment" class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Attachment (optional)') }}</label>
+            <input id="ticket-attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.pdf,.txt" class="w-full text-[11px] text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-pink-50 file:text-[#d80e6e] hover:file:bg-pink-100 cursor-pointer">
+        </div>
+        <button type="submit" class="w-full h-9 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] text-white text-xs font-bold shadow-xs cursor-pointer">{{ __('Create ticket') }}</button>
     </form>
 
-    {{-- 3. My Open Ticket (Exact Mockup Match) --}}
+    {{-- 3. My Tickets --}}
     <div class="space-y-2">
         @forelse($tickets as $ticket)
+            @php
+                $tStatus = strtolower((string) $ticket->status);
+                $isClosed = in_array($tStatus, ['closed', 'resolved'], true);
+                $statusBadgeClass = match ($tStatus) {
+                    'resolved', 'closed' => 'bg-emerald-50 border-emerald-200/70 text-emerald-700',
+                    'in_progress' => 'bg-amber-50 border-amber-200/70 text-amber-700',
+                    default => 'bg-pink-50 border-pink-200/70 text-[#d80e6e]',
+                };
+                $statusLabel = match ($tStatus) {
+                    'in_progress' => 'In Progress',
+                    default => ucfirst($tStatus ?: 'open'),
+                };
+            @endphp
             <a href="{{ route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
-               class="support-searchable block rounded-2xl border border-pink-100/80 border-l-4 border-l-[#ec0075] bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition">
+               class="support-searchable block rounded-2xl border border-pink-100/80 border-l-4 {{ $isClosed ? 'border-l-emerald-500' : 'border-l-[#ec0075]' }} bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition">
                 <div class="flex items-center justify-between gap-2.5">
                     <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-10 h-10 rounded-xl bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                        <span class="w-10 h-10 rounded-xl {{ $isClosed ? 'bg-emerald-50 text-emerald-600' : 'bg-pink-50 text-[#ec0075]' }} flex items-center justify-center flex-shrink-0">
                             <i class="fas fa-ticket -rotate-45 text-lg"></i>
                         </span>
                         <div class="min-w-0">
-                            <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">{{ __('My Open Ticket') }}</p>
+                            <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">{{ $isClosed ? __('Closed Ticket') : __('My Open Ticket') }}</p>
                             <p class="text-[11px] text-slate-600 truncate mt-0.5">#{{ $ticket->ticket_number }} &middot; {{ $ticket->subject }}</p>
                             <p class="text-[10px] text-slate-500 mt-0.5">{{ __('Opened') }}: {{ $ticket->created_at?->format('d M, h:i A') ?? $ticket->updated_at?->format('d M, h:i A') }}</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 flex-shrink-0">
-                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/70 px-2.5 py-1 text-[10px] font-bold text-amber-700 capitalize">
-                            <i class="far fa-clock text-[9px]"></i>
-                            <span>{{ __($ticket->status === 'in_progress' ? 'In Progress' : ucfirst((string) $ticket->status)) }}</span>
+                        <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold capitalize {{ $statusBadgeClass }}">
+                            <i class="{{ $isClosed ? 'fas fa-circle-check' : 'far fa-clock' }} text-[9px]"></i>
+                            <span>{{ __($statusLabel) }}</span>
                         </span>
                         <i class="fas fa-chevron-right text-slate-400 text-xs"></i>
                     </div>
@@ -207,7 +228,7 @@
     <div class="space-y-2">
         <div class="flex items-center justify-between px-0.5">
             <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">{{ __('Frequently Asked Questions (FAQ)') }}</h3>
-            <span class="text-[11px] font-bold text-[#c20d65]">{{ __('View All') }}</span>
+            <button type="button" id="faq-toggle-all" class="text-[11px] font-bold text-[#c20d65] hover:underline cursor-pointer">{{ __('View All') }}</button>
         </div>
         <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
             @foreach([
@@ -235,13 +256,26 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const input = document.getElementById('support-live-search');
-    if (!input) return;
-    input.addEventListener('input', () => {
-        const q = input.value.trim().toLowerCase();
-        document.querySelectorAll('.support-searchable').forEach((el) => {
-            el.classList.toggle('hidden', q !== '' && !el.textContent.toLowerCase().includes(q));
+    if (input) {
+        input.addEventListener('input', () => {
+            const q = input.value.trim().toLowerCase();
+            document.querySelectorAll('.support-searchable').forEach((el) => {
+                el.classList.toggle('hidden', q !== '' && !el.textContent.toLowerCase().includes(q));
+            });
         });
-    });
+    }
+
+    const faqToggleAll = document.getElementById('faq-toggle-all');
+    if (faqToggleAll) {
+        faqToggleAll.addEventListener('click', () => {
+            const items = document.querySelectorAll('details.support-searchable');
+            const anyClosed = Array.from(items).some((item) => !item.open);
+            items.forEach((item) => {
+                item.open = anyClosed;
+            });
+            faqToggleAll.textContent = anyClosed ? @json(__('Collapse All')) : @json(__('View All'));
+        });
+    }
 });
 </script>
 @endpush
