@@ -61,6 +61,8 @@ class TenantPaymentGatewayController extends Controller
         $gateways = PaymentGateway::orderBy('sort_order', 'asc')->get()->keyBy('slug');
         $bkashGateway = $gateways['bkash'] ?? null;
         $nagadGateway = $gateways['nagad'] ?? null;
+        $rocketGateway = $gateways['rocket'] ?? null;
+        $cardGateway = $gateways['card'] ?? ($gateways['sslcommerz'] ?? null);
         $bankGateway = $gateways['bank'] ?? null;
 
         // 2. Fetch Settings for Tenant (with global fallback)
@@ -89,6 +91,29 @@ class TenantPaymentGatewayController extends Controller
             'max_amount' => (float) Setting::get('nagad_max_amount', $nagadGateway?->max_amount ?? 50000.00, $tenantId),
         ];
 
+        $rocketSettings = [
+            'merchant_number' => Setting::get('rocket_merchant_number', $rocketGateway?->credentials['merchant_number'] ?? '', $tenantId),
+            'merchant_name' => Setting::get('rocket_merchant_name', $rocketGateway?->credentials['merchant_name'] ?? ($tenant->company_name ?? $tenant->name), $tenantId),
+            'mode' => Setting::get('rocket_mode', $rocketGateway?->mode ?? 'sandbox', $tenantId),
+            'is_active' => (bool) Setting::get('rocket_enabled', $rocketGateway?->is_active ?? false, $tenantId),
+            'fee_value' => (float) Setting::get('rocket_fee', $rocketGateway?->fee_value ?? 1.50, $tenantId),
+            'min_amount' => (float) Setting::get('rocket_min_amount', $rocketGateway?->min_amount ?? 10.00, $tenantId),
+            'max_amount' => (float) Setting::get('rocket_max_amount', $rocketGateway?->max_amount ?? 50000.00, $tenantId),
+        ];
+
+        $cardSettings = [
+            'store_id' => Setting::get('sslcommerz_store_id', $cardGateway?->credentials['store_id'] ?? '', $tenantId),
+            'store_password' => Setting::get('sslcommerz_store_password', $cardGateway?->credentials['store_password'] ?? '', $tenantId),
+            'mode' => Setting::get('sslcommerz_mode', $cardGateway?->mode ?? 'sandbox', $tenantId),
+            'is_active' => (bool) (
+                Setting::get('card_enabled', null, $tenantId)
+                ?? Setting::get('sslcommerz_enabled', $cardGateway?->is_active ?? false, $tenantId)
+            ),
+            'fee_value' => (float) Setting::get('sslcommerz_fee', $cardGateway?->fee_value ?? 2.00, $tenantId),
+            'min_amount' => (float) Setting::get('sslcommerz_min_amount', $cardGateway?->min_amount ?? 10.00, $tenantId),
+            'max_amount' => (float) Setting::get('sslcommerz_max_amount', $cardGateway?->max_amount ?? 100000.00, $tenantId),
+        ];
+
         $bankQrSettings = [
             'bank_name' => Setting::get('bank_name', $bankGateway?->credentials['bank_name'] ?? __('The City Bank Ltd.'), $tenantId),
             'account_name' => Setting::get('bank_account_name', $bankGateway?->credentials['account_name'] ?? ($tenant->company_name ?? __('ISP Limited')), $tenantId),
@@ -109,6 +134,8 @@ class TenantPaymentGatewayController extends Controller
         $activeChannelsCount = 0;
         if ($bkashSettings['is_active']) $activeChannelsCount++;
         if ($nagadSettings['is_active']) $activeChannelsCount++;
+        if ($rocketSettings['is_active']) $activeChannelsCount++;
+        if ($cardSettings['is_active']) $activeChannelsCount++;
         if ($bankQrSettings['is_active']) $activeChannelsCount++;
 
         $stats = [
@@ -157,6 +184,8 @@ class TenantPaymentGatewayController extends Controller
             'statusFilter',
             'bkashSettings',
             'nagadSettings',
+            'rocketSettings',
+            'cardSettings',
             'bankQrSettings',
             'stats',
             'logs',
@@ -292,6 +321,109 @@ class TenantPaymentGatewayController extends Controller
     /**
      * Update Bangla QR & Bank Gateway Configuration
      */
+    /**
+     * Update Rocket Merchant Configuration
+     */
+    public function updateRocket(Request $request): RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant->id;
+
+        $validated = $request->validate([
+            'merchant_number' => 'nullable|string|max:100',
+            'merchant_name' => 'nullable|string|max:150',
+            'mode' => 'required|in:sandbox,live',
+            'is_active' => 'nullable|boolean',
+            'fee_value' => 'nullable|numeric|min:0|max:100',
+            'min_amount' => 'nullable|numeric|min:1',
+            'max_amount' => 'nullable|numeric|min:10',
+        ]);
+
+        $isActive = $request->boolean('is_active');
+
+        Setting::set('rocket_merchant_number', $validated['merchant_number'] ?? '', 'payment', $tenantId);
+        Setting::set('rocket_merchant_name', $validated['merchant_name'] ?? '', 'payment', $tenantId);
+        Setting::set('rocket_mode', $validated['mode'], 'payment', $tenantId);
+        Setting::set('rocket_enabled', $isActive ? '1' : '0', 'payment', $tenantId);
+        Setting::set('rocket_fee', (string) ($validated['fee_value'] ?? 1.50), 'payment', $tenantId);
+        Setting::set('rocket_min_amount', (string) ($validated['min_amount'] ?? 10.00), 'payment', $tenantId);
+        Setting::set('rocket_max_amount', (string) ($validated['max_amount'] ?? 50000.00), 'payment', $tenantId);
+
+        PaymentGateway::updateOrCreate(
+            ['slug' => 'rocket'],
+            [
+                'name' => 'Rocket',
+                'category' => 'mfs',
+                'mode' => $validated['mode'],
+                'credentials' => [
+                    'merchant_number' => $validated['merchant_number'] ?? '',
+                    'merchant_name' => $validated['merchant_name'] ?? '',
+                ],
+                'fee_type' => 'percentage',
+                'fee_value' => $validated['fee_value'] ?? 1.50,
+                'min_amount' => $validated['min_amount'] ?? 10.00,
+                'max_amount' => $validated['max_amount'] ?? 50000.00,
+                'is_active' => $isActive,
+                'instructions' => 'DBBL Rocket MFS merchant payment.',
+            ]
+        );
+
+        return redirect()->route('tenant.settings.payment-gateways', ['tab' => 'rocket'])
+            ->with('success', __('Rocket gateway settings saved successfully!'));
+    }
+
+    /**
+     * Update Card / SSLCommerz Gateway Configuration
+     */
+    public function updateCard(Request $request): RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant->id;
+
+        $validated = $request->validate([
+            'store_id' => 'nullable|string|max:255',
+            'store_password' => 'nullable|string|max:255',
+            'mode' => 'required|in:sandbox,live',
+            'is_active' => 'nullable|boolean',
+            'fee_value' => 'nullable|numeric|min:0|max:100',
+            'min_amount' => 'nullable|numeric|min:1',
+            'max_amount' => 'nullable|numeric|min:10',
+        ]);
+
+        $isActive = $request->boolean('is_active');
+
+        Setting::set('sslcommerz_store_id', $validated['store_id'] ?? '', 'payment', $tenantId);
+        Setting::set('sslcommerz_store_password', $validated['store_password'] ?? '', 'payment', $tenantId);
+        Setting::set('sslcommerz_mode', $validated['mode'], 'payment', $tenantId);
+        Setting::set('sslcommerz_enabled', $isActive ? '1' : '0', 'payment', $tenantId);
+        Setting::set('card_enabled', $isActive ? '1' : '0', 'payment', $tenantId);
+        Setting::set('sslcommerz_fee', (string) ($validated['fee_value'] ?? 2.00), 'payment', $tenantId);
+        Setting::set('sslcommerz_min_amount', (string) ($validated['min_amount'] ?? 10.00), 'payment', $tenantId);
+        Setting::set('sslcommerz_max_amount', (string) ($validated['max_amount'] ?? 100000.00), 'payment', $tenantId);
+
+        PaymentGateway::updateOrCreate(
+            ['slug' => 'card'],
+            [
+                'name' => 'Card',
+                'category' => 'card',
+                'mode' => $validated['mode'],
+                'credentials' => [
+                    'store_id' => $validated['store_id'] ?? '',
+                    'store_password' => $validated['store_password'] ?? '',
+                ],
+                'fee_type' => 'percentage',
+                'fee_value' => $validated['fee_value'] ?? 2.00,
+                'min_amount' => $validated['min_amount'] ?? 10.00,
+                'max_amount' => $validated['max_amount'] ?? 100000.00,
+                'is_active' => $isActive,
+                'instructions' => 'Visa, Mastercard & Debit/Credit Card checkout.',
+            ]
+        );
+
+        return redirect()->route('tenant.settings.payment-gateways', ['tab' => 'card'])
+            ->with('success', __('Card / SSLCommerz settings saved successfully!'));
+    }
+
     public function updateBankQr(Request $request): RedirectResponse
     {
         $tenant = $this->getTenant();

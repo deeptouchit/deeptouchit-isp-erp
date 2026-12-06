@@ -958,6 +958,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::controller(TenantPaymentGatewayController::class)->group(function () {
                 Route::post('/payment-gateways/bkash', 'updateBkash')->name('payment-gateways.bkash');
                 Route::post('/payment-gateways/nagad', 'updateNagad')->name('payment-gateways.nagad');
+                Route::post('/payment-gateways/rocket', 'updateRocket')->name('payment-gateways.rocket');
+                Route::post('/payment-gateways/card', 'updateCard')->name('payment-gateways.card');
                 Route::post('/payment-gateways/bank-qr', 'updateBankQr')->name('payment-gateways.bank-qr');
                 Route::post('/payment-gateways/toggle/{slug}', 'toggleGateway')->name('payment-gateways.toggle');
                 Route::post('/payment-gateways/test/bkash', 'testBkash')->name('payment-gateways.test.bkash');

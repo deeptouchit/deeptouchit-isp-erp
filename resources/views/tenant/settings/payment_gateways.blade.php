@@ -121,8 +121,10 @@
                     @click="activeTab = 'bkash'" 
                     class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
                     :class="activeTab === 'bkash' ? 'bg-white text-pink-700 border-pink-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <i class="fas fa-mobile-screen text-pink-600 text-xs"></i>
-                <span>{{ __('bKash Merchant API') }}</span>
+                <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
+                    <path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/>
+                </svg>
+                <span>{{ __('bKash') }}</span>
                 @if($bkashSettings['is_active'])
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                 @endif
@@ -132,14 +134,45 @@
                     @click="activeTab = 'nagad'" 
                     class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
                     :class="activeTab === 'nagad' ? 'bg-white text-orange-700 border-orange-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <i class="fas fa-mobile-screen text-orange-600 text-xs"></i>
-                <span>{{ __('Nagad Merchant API') }}</span>
+                <svg viewBox="0 0 24 24" class="w-4 h-4 flex-shrink-0" aria-hidden="true">
+                    <circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/>
+                    <path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/>
+                </svg>
+                <span>{{ __('Nagad') }}</span>
                 @if($nagadSettings['is_active'])
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                 @endif
             </button>
 
-            <button type="button" 
+            <button type="button"
+                    @click="activeTab = 'rocket'"
+                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
+                    :class="activeTab === 'rocket' ? 'bg-white text-purple-700 border-purple-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 2L11 13"/>
+                    <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
+                </svg>
+                <span>{{ __('Rocket') }}</span>
+                @if($rocketSettings['is_active'])
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                @endif
+            </button>
+
+            <button type="button"
+                    @click="activeTab = 'card'"
+                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
+                    :class="activeTab === 'card' ? 'bg-white text-indigo-700 border-indigo-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                    <line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+                <span>{{ __('Card') }}</span>
+                @if($cardSettings['is_active'])
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                @endif
+            </button>
+
+            <button type="button"
                     @click="activeTab = 'bank_qr'" 
                     class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
                     :class="activeTab === 'bank_qr' ? 'bg-white text-teal-700 border-teal-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
@@ -422,6 +455,120 @@
                         </button>
                     </div>
 
+                </form>
+            </div>
+
+            {{-- TAB 2B: Rocket Merchant Configuration --}}
+            <div x-show="activeTab === 'rocket'" class="space-y-4 max-w-4xl">
+                <form action="{{ route('tenant.settings.payment-gateways.rocket') }}" method="POST">
+                    @csrf
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-purple-50/60 border border-purple-100 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-white border border-purple-200 text-[#8b21aa] flex items-center justify-center shadow-xs flex-shrink-0">
+                                <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M22 2L11 13"/>
+                                    <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-bold text-purple-950">{{ __('Rocket (DBBL) Payment Gateway') }}</h3>
+                                <p class="text-[11px] text-purple-800">{{ __('Configure DBBL Rocket merchant number, fee and customer portal visibility') }}</p>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-purple-200 transition">
+                            <input type="checkbox" name="is_active" value="1" {{ $rocketSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 cursor-pointer">
+                            <span class="text-xs font-bold text-slate-800">{{ $rocketSettings['is_active'] ? __('Enabled') : __('Disabled') }}</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Rocket Merchant Number') }}</label>
+                            <input type="text" name="merchant_number" value="{{ $rocketSettings['merchant_number'] }}" placeholder="01XXXXXXXXXX"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Merchant Name') }}</label>
+                            <input type="text" name="merchant_name" value="{{ $rocketSettings['merchant_name'] }}"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Environment Mode') }}</label>
+                            <select name="mode" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
+                                <option value="sandbox" @selected($rocketSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
+                                <option value="live" @selected($rocketSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Gateway Fee (%)') }}</label>
+                            <input type="number" step="0.01" name="fee_value" value="{{ $rocketSettings['fee_value'] }}"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="h-[34px] px-4 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i class="fas fa-floppy-disk text-xs"></i>
+                            <span>{{ __('Save Rocket Settings') }}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {{-- TAB 2C: Card / SSLCommerz Configuration --}}
+            <div x-show="activeTab === 'card'" class="space-y-4 max-w-4xl">
+                <form action="{{ route('tenant.settings.payment-gateways.card') }}" method="POST">
+                    @csrf
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-white border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-xs flex-shrink-0">
+                                <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                    <line x1="2" y1="10" x2="22" y2="10"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-bold text-indigo-950">{{ __('Card / SSLCommerz Gateway') }}</h3>
+                                <p class="text-[11px] text-indigo-800">{{ __('Accept Visa, Mastercard & Debit/Credit cards in customer portal') }}</p>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-indigo-200 transition">
+                            <input type="checkbox" name="is_active" value="1" {{ $cardSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            <span class="text-xs font-bold text-slate-800">{{ $cardSettings['is_active'] ? __('Enabled') : __('Disabled') }}</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Store ID') }}</label>
+                            <input type="text" name="store_id" value="{{ $cardSettings['store_id'] }}" placeholder="Store ID"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Store Password') }}</label>
+                            <input type="password" name="store_password" value="{{ $cardSettings['store_password'] }}" placeholder="••••••••"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Environment Mode') }}</label>
+                            <select name="mode" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
+                                <option value="sandbox" @selected($cardSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
+                                <option value="live" @selected($cardSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Gateway Fee (%)') }}</label>
+                            <input type="number" step="0.01" name="fee_value" value="{{ $cardSettings['fee_value'] }}"
+                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="h-[34px] px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i class="fas fa-floppy-disk text-xs"></i>
+                            <span>{{ __('Save Card Settings') }}</span>
+                        </button>
+                    </div>
                 </form>
             </div>
 
