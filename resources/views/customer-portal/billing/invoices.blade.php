@@ -259,7 +259,7 @@
                 default => 'grid-cols-5',
             };
         @endphp
-        <div class="grid {{ $gwGridClass }} gap-1 sm:gap-1.5" id="portal-gateway-picker">
+        <div class="grid grid-cols-2 gap-2" id="portal-gateway-picker">
             @foreach($gateways as $gwSlug => $gw)
                 @php
                     $gwKey = strtolower((string) $gwSlug);
