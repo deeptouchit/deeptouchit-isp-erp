@@ -612,9 +612,9 @@ class TenantTicketController extends Controller
     private function scopedResellerTickets(TenantReseller $reseller): Builder
     {
         return SupportTicket::where('tenant_id', $reseller->tenant_id)
-            ->where(function (Builder $query) use ($reseller): void {
+            ->where(function ($query) use ($reseller): void {
                 $query->where('reseller_id', $reseller->id)
-                    ->orWhereHas('customer', fn (Builder $q) => $q->where('reseller_id', $reseller->id));
+                    ->orWhereHas('customer', fn ($q) => $q->where('reseller_id', $reseller->id));
             })
             ->when(Auth::user()->isResellerCollector(), fn ($query) => $query->where('user_id', Auth::id()));
     }
