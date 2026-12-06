@@ -8229,5 +8229,15 @@
     "All Invoices": "সব ইনভয়েস",
     "Download Invoice": "ইনভয়েস ডাউনলোড",
     "Invoice Timeline": "ইনভয়েস টাইমলাইন",
-    "Recent Transactions": "সাম্প্রতিক লেনদেন"
+    "Recent Transactions": "সাম্প্রতিক লেনদেন",
+    "Need Help?": "সহায়তা প্রয়োজন?",
+    "We're here to support you 24/7": "আমরা ২৪/৭ আপনাকে সহায়তা করতে প্রস্তুত",
+    "Search for help, issues or topics...": "সমস্যা বা সহায়তার বিষয় খুঁজুন...",
+    "Report an Issue": "সমস্যা জানান",
+    "Select a category to create a support ticket": "সাপোর্ট টিকেট তৈরি করতে একটি ধরন নির্বাচন করুন",
+    "Internet Not Working": "ইন্টারনেট চলছে না",
+    "Slow Internet": "ইন্টারনেট ধীরগতি",
+    "Package & Plan": "প্যাকেজ ও প্ল্যান",
+    "Router & Setup": "রাউটার ও সেটআপ",
+    "Other Issues": "অন্যান্য সমস্যা"
 }

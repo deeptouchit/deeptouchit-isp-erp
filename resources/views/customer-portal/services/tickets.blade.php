@@ -3,17 +3,56 @@
 @section('title', __('Support'))
 
 @section('hero')
-<div class="flex items-center justify-between gap-3 pb-3">
-    <div class="min-w-0">
-        <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">{{ __('Need Help?') }}</h2>
-        <p class="text-[11px] text-pink-100/95">{{ __('We are here to support you 24/7') }}</p>
+<div class="space-y-3 pb-2">
+    <div class="relative flex items-center justify-between gap-2">
+        <div class="min-w-0 z-10">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{{ __('Need Help?') }}</h2>
+            <p class="text-[11.5px] text-pink-100/95 mt-0.5">{{ __("We're here to support you 24/7") }}</p>
+            {{-- Curved Golden-Orange Underline --}}
+            <svg viewBox="0 0 110 12" class="w-24 h-2.5 mt-1.5" aria-hidden="true">
+                <path d="M2,8 Q50,1 106,6" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        {{-- Support Agent with Headset + Warm Orange Blob SVG --}}
+        <svg viewBox="0 0 130 92" class="w-28 h-20 flex-shrink-0" aria-hidden="true">
+            {{-- Warm Orange Blob Backdrop --}}
+            <path d="M26,88 C18,62 42,26 84,22 C108,20 126,38 126,64 L126,88 Z" fill="#f97316"/>
+            <path d="M40,88 C42,66 64,44 96,42 C112,41 124,52 126,68 L126,88 Z" fill="#fb923c" fill-opacity="0.65"/>
+            {{-- Gold Sparkles --}}
+            <line x1="10" y1="22" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="6" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="11" y1="45" x2="19" y2="41" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+            {{-- Agent Shoulders & Shirt --}}
+            <path d="M46,92 C48,73 60,65 76,65 C92,65 104,73 106,92 Z" fill="#db2777"/>
+            <path d="M68,65 L76,77 L84,65" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+            {{-- Head & Hair --}}
+            <path d="M58,42 C58,24 94,24 94,42 L94,56 C94,62 88,65 76,65 C64,65 58,62 58,56 Z" fill="#1e293b"/>
+            <circle cx="76" cy="43" r="13.5" fill="#fde6d8"/>
+            {{-- Friendly Smile & Eyes --}}
+            <circle cx="71.5" cy="41.5" r="1.4" fill="#1e293b"/>
+            <circle cx="80.5" cy="41.5" r="1.4" fill="#1e293b"/>
+            <path d="M72,47.5 Q76,51 80,47.5" fill="none" stroke="#be185d" stroke-width="1.6" stroke-linecap="round"/>
+            {{-- Hair Bangs --}}
+            <path d="M62,38 C66,28 86,28 90,38 C84,33 68,33 62,38 Z" fill="#1e293b"/>
+            {{-- White/Pink Headset & Mic --}}
+            <path d="M61,42 C61,27 91,27 91,42" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+            <rect x="58" y="38" width="5.5" height="10" rx="2.5" fill="#ec4899" stroke="#ffffff" stroke-width="1.2"/>
+            <rect x="88.5" y="38" width="5.5" height="10" rx="2.5" fill="#ec4899" stroke="#ffffff" stroke-width="1.2"/>
+            <path d="M90,47 Q88,54 80,53" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="79" cy="53" r="2" fill="#334155"/>
+        </svg>
     </div>
-    <button type="button"
-            onclick="document.getElementById('ticket-form').classList.toggle('hidden')"
-            class="h-9 px-3.5 rounded-full bg-white text-[#d80e6e] text-xs font-bold shadow-sm hover:bg-pink-50 transition flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
-        <i class="fas fa-plus text-[10px]"></i>
-        <span>{{ __('New ticket') }}</span>
-    </button>
+
+    {{-- Floating Search Bar --}}
+    <div class="relative">
+        <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
+        <input type="search"
+               id="support-live-search"
+               aria-label="{{ __('Search for help, issues or topics...') }}"
+               placeholder="{{ __('Search for help, issues or topics...') }}"
+               class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm font-medium shadow-md border border-pink-100 focus:outline-none focus:ring-2 focus:ring-white/80">
+    </div>
 </div>
 @endsection
 
@@ -21,9 +60,17 @@
 <section class="space-y-3.5">
     {{-- 1. Report an Issue Categories --}}
     <div class="rounded-2xl bg-white border border-pink-100/80 p-4 shadow-md space-y-2.5">
-        <div>
-            <h3 class="text-xs sm:text-sm font-bold text-slate-900">{{ __('Report an Issue') }}</h3>
-            <p class="text-[11px] text-slate-500">{{ __('Select a category to create a support ticket') }}</p>
+        <div class="flex items-center justify-between gap-2">
+            <div>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900">{{ __('Report an Issue') }}</h3>
+                <p class="text-[11px] text-slate-500">{{ __('Select a category to create a support ticket') }}</p>
+            </div>
+            <button type="button"
+                    onclick="document.getElementById('ticket-form').classList.toggle('hidden')"
+                    class="h-8 px-3 rounded-full bg-pink-50 hover:bg-pink-100 text-[#d80e6e] text-[11px] font-bold border border-pink-200/70 transition flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                <i class="fas fa-plus text-[9px]"></i>
+                <span>{{ __('New ticket') }}</span>
+            </button>
         </div>
 
         <div class="grid grid-cols-3 gap-2">
@@ -43,7 +90,7 @@
                             f.querySelector('[name=subject]').value = '{{ __($catLabel) }}';
                             f.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         "
-                        class="rounded-xl border p-2.5 text-left transition hover:shadow-xs cursor-pointer {{ $cls }}">
+                        class="support-searchable rounded-xl border p-2.5 text-left transition hover:shadow-xs cursor-pointer {{ $cls }}">
                     <i class="fas {{ $icon }} text-sm mb-1 block"></i>
                     <span class="text-[10.5px] font-bold text-slate-800 leading-tight block">{{ __($catLabel) }}</span>
                 </button>
@@ -129,3 +176,18 @@
     @endif
 </section>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('support-live-search');
+    if (!input) return;
+    input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        document.querySelectorAll('.support-searchable').forEach((el) => {
+            el.classList.toggle('hidden', q !== '' && !el.textContent.toLowerCase().includes(q));
+        });
+    });
+});
+</script>
+@endpush
