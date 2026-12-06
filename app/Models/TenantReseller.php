@@ -20,6 +20,7 @@ class TenantReseller extends Model
         'prefix',
         'contact_person',
         'mobile',
+        'support_hotline',
         'email',
         'address',
         'billing_type',
