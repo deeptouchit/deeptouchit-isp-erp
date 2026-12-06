@@ -179,4 +179,56 @@ class CustomerPortalProfileEditTest extends TestCase
             'password_confirmation' => 'new-strong-password-123',
         ])->assertSessionHasErrors('otp');
     }
+
+    public function test_customer_can_open_support_page_with_tickets(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'SpeedNet ISP',
+            'company_name' => 'SpeedNet ISP',
+            'slug' => 'speednet-support',
+            'email' => 'owner4@speednet.test',
+            'status' => 'active',
+        ]);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'CUS-9004',
+            'name' => 'Support User',
+            'phone' => '01700000004',
+            'email' => 'support-user@example.com',
+            'username' => 'support-user',
+            'password' => 'pppoe-secret',
+            'status' => 'active',
+        ]);
+
+        TenantCustomerAccount::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'login_identifier' => 'CUS-9004',
+            'password' => Hash::make('portal-secret-123'),
+            'status' => 'active',
+            'force_password_change' => false,
+        ]);
+
+        \App\Models\SupportTicket::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'ticket_number' => 'CUS-26-TEST01',
+            'subject' => 'Slow Internet',
+            'department' => 'technical',
+            'priority' => 'medium',
+            'status' => 'open',
+            'last_reply_by' => 'customer',
+            'last_reply_at' => now(),
+        ]);
+
+        $this->post(route('customer.portal.clean.login.submit', ['tenant' => $tenant->slug]), [
+            'login_identifier' => 'CUS-9004',
+            'password' => 'portal-secret-123',
+        ])->assertRedirect(route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]));
+
+        $this->get(route('customer.portal.tickets', ['tenant' => $tenant->slug]))
+            ->assertOk()
+            ->assertSee('CUS-26-TEST01');
+    }
 }

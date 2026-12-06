@@ -89,7 +89,9 @@
     </div>
 
     {{-- 2. Create Support Ticket Form --}}
-    @php($hasTicketErrors = $errors->hasAny(['subject', 'department', 'priority', 'message', 'attachment']))
+    @php
+        $hasTicketErrors = $errors->hasAny(['subject', 'department', 'priority', 'message', 'attachment']);
+    @endphp
     <form id="ticket-form"
           method="POST"
           action="{{ route('customer.portal.ticket.store', ['tenant' => $tenant->slug]) }}"
@@ -126,19 +128,19 @@
 
     {{-- 3. My Tickets --}}
     <div class="space-y-2">
-        @forelse($tickets as $ticket)
+        @if($tickets->isNotEmpty())
+            @foreach($tickets as $ticket)
             @php
                 $tStatus = strtolower((string) $ticket->status);
                 $isClosed = in_array($tStatus, ['closed', 'resolved'], true);
-                $statusBadgeClass = match ($tStatus) {
-                    'resolved', 'closed' => 'bg-emerald-50 border-emerald-200/70 text-emerald-700',
-                    'in_progress' => 'bg-amber-50 border-amber-200/70 text-amber-700',
-                    default => 'bg-pink-50 border-pink-200/70 text-[#d80e6e]',
-                };
-                $statusLabel = match ($tStatus) {
-                    'in_progress' => 'In Progress',
-                    default => ucfirst($tStatus ?: 'open'),
-                };
+                if ($isClosed) {
+                    $statusBadgeClass = 'bg-emerald-50 border-emerald-200/70 text-emerald-700';
+                } elseif ($tStatus === 'in_progress') {
+                    $statusBadgeClass = 'bg-amber-50 border-amber-200/70 text-amber-700';
+                } else {
+                    $statusBadgeClass = 'bg-pink-50 border-pink-200/70 text-[#d80e6e]';
+                }
+                $statusLabel = $tStatus === 'in_progress' ? 'In Progress' : ucfirst($tStatus ?: 'open');
             @endphp
             <a href="{{ route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
                class="support-searchable block rounded-2xl border border-pink-100/80 border-l-4 {{ $isClosed ? 'border-l-emerald-500' : 'border-l-[#ec0075]' }} bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition">
@@ -162,7 +164,8 @@
                     </div>
                 </div>
             </a>
-        @empty
+        @endforeach
+        @else
             <button type="button"
                     onclick="const f = document.getElementById('ticket-form'); f.classList.remove('hidden'); f.scrollIntoView({ behavior: 'smooth', block: 'center' });"
                     class="w-full text-left rounded-2xl border border-pink-100/80 border-l-4 border-l-[#ec0075] bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition cursor-pointer">
@@ -185,7 +188,7 @@
                     </div>
                 </div>
             </button>
-        @endforelse
+        @endif
     </div>
 
     @if($tickets->hasPages())
