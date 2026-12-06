@@ -52,9 +52,21 @@ class TenantCustomer extends Model
 
     public function getAvatarUrlAttribute(): ?string
     {
-        $path = trim((string) ($this->attributes['avatar_path'] ?? ''));
+        $photo = trim((string) ($this->attributes['photo'] ?? ''));
+        if ($photo !== '' && file_exists(public_path(ltrim($photo, '/')))) {
+            return asset(ltrim($photo, '/'));
+        }
 
-        return $path !== '' ? asset('storage/' . ltrim($path, '/')) : null;
+        $path = trim((string) ($this->attributes['avatar_path'] ?? ''));
+        if ($path === '') {
+            return null;
+        }
+
+        if (file_exists(public_path(ltrim($path, '/')))) {
+            return asset(ltrim($path, '/'));
+        }
+
+        return asset('storage/' . ltrim($path, '/'));
     }
 
     public function tenant(): BelongsTo

@@ -74,8 +74,12 @@ class CustomerPortalProfileEditTest extends TestCase
         $this->assertSame('New Customer Name', $customer->name);
         $this->assertSame('new@example.com', $customer->email);
         $this->assertSame('01811223344', $customer->phone);
+        $this->assertNotNull($customer->photo);
         $this->assertNotNull($customer->avatar_path);
-        Storage::disk('public')->assertExists($customer->avatar_path);
+        $this->assertTrue(file_exists(public_path($customer->photo)));
+
+        @unlink(public_path($customer->photo));
+        @rmdir(dirname(public_path($customer->photo)));
     }
 
     public function test_customer_can_open_security_password_change_page(): void

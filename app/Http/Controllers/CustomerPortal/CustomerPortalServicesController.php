@@ -237,12 +237,37 @@ class CustomerPortalServicesController extends Controller
         ];
 
         if ($request->hasFile('avatar')) {
-            $newPath = $request->file('avatar')->store("customer-avatars/{$tenant->id}", 'public');
-            $oldPath = (string) ($customer->avatar_path ?? '');
-            if ($oldPath !== '' && $oldPath !== $newPath) {
-                Storage::disk('public')->delete($oldPath);
+            $file = $request->file('avatar');
+            $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'png');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $ext = 'png';
             }
-            $updates['avatar_path'] = $newPath;
+
+            $relativeDir = "uploads/customers/{$tenant->id}";
+            $targetDir = public_path($relativeDir);
+            if (! is_dir($targetDir)) {
+                mkdir($targetDir, 0755, true);
+            }
+
+            $filename = Str::random(32) . '.' . $ext;
+            $file->move($targetDir, $filename);
+            $newRelativePath = "{$relativeDir}/{$filename}";
+
+            $oldPhoto = trim((string) ($customer->photo ?? ''));
+            if ($oldPhoto !== '' && $oldPhoto !== $newRelativePath && str_starts_with($oldPhoto, 'uploads/customers/')) {
+                $oldFullPath = public_path($oldPhoto);
+                if (is_file($oldFullPath)) {
+                    @unlink($oldFullPath);
+                }
+            }
+
+            $oldAvatarPath = trim((string) ($customer->avatar_path ?? ''));
+            if ($oldAvatarPath !== '' && $oldAvatarPath !== $newRelativePath && ! str_starts_with($oldAvatarPath, 'uploads/customers/')) {
+                Storage::disk('public')->delete($oldAvatarPath);
+            }
+
+            $updates['photo'] = $newRelativePath;
+            $updates['avatar_path'] = $newRelativePath;
         }
 
         $customer->update($updates);
