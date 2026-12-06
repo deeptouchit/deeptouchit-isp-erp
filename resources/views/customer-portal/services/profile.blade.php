@@ -174,72 +174,11 @@
         </dl>
     </div>
 
-    {{-- 3. Three-Column Summary Strip --}}
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm grid grid-cols-3 divide-x divide-slate-100 text-center">
-        <div class="px-1.5">
-            <span class="w-7 h-7 rounded-lg bg-pink-50 text-[#d80e6e] inline-flex items-center justify-center text-xs mb-1">
-                <i class="fas fa-wifi"></i>
-            </span>
-            <p class="text-[10px] text-slate-500">{{ __('My Package') }}</p>
-            <p class="text-xs font-extrabold text-slate-900 truncate">{{ $customer->package_display_name ?: '—' }}</p>
-        </div>
-
-        <div class="px-1.5">
-            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 inline-flex items-center justify-center text-xs mb-1">
-                <i class="far fa-calendar"></i>
-            </span>
-            <p class="text-[10px] text-slate-500">{{ __('Validity') }}</p>
-            <p class="text-xs font-extrabold text-slate-900 truncate">{{ $customer->expiry_date?->format('d M Y') ?? '—' }}</p>
-            @if($daysLeft !== null)
-                <p class="text-[9.5px] text-slate-400">({{ __(':count days left', ['count' => $daysLeft]) }})</p>
-            @endif
-        </div>
-
-        <div class="px-1.5">
-            <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 inline-flex items-center justify-center text-xs mb-1">
-                <i class="fas fa-file-invoice-dollar"></i>
-            </span>
-            <p class="text-[10px] text-slate-500">{{ __('Due Bill') }}</p>
-            <p class="text-xs font-extrabold font-mono text-[#c20d65]">@currency($customer->due_amount)</p>
-        </div>
-    </div>
-
-    {{-- 4. Navigation Menu List --}}
-    <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
-        <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
-           class="flex items-center justify-between px-4 py-3 hover:bg-pink-50/40 transition">
-            <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xs">
-                    <i class="fas fa-credit-card"></i>
-                </span>
-                <div>
-                    <p class="text-xs font-bold text-slate-800">{{ __('Payment History') }}</p>
-                    <p class="text-[10.5px] text-slate-500">{{ __('View past transactions and receipts') }}</p>
-                </div>
-            </div>
-            <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
-        </a>
-
-        <a href="{{ route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]) }}"
-           class="flex items-center justify-between px-4 py-3 hover:bg-pink-50/40 transition">
-            <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl bg-pink-50 text-[#d80e6e] flex items-center justify-center text-xs">
-                    <i class="fas fa-shield-halved"></i>
-                </span>
-                <div>
-                    <p class="text-xs font-bold text-slate-800">{{ __('Change password') }}</p>
-                    <p class="text-[10.5px] text-slate-500">{{ __('Update your portal login password') }}</p>
-                </div>
-            </div>
-            <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
-        </a>
-    </div>
-
-    {{-- 5. Logout Button --}}
+    {{-- 3. Logout Button --}}
     <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}">
         @csrf
         <button type="submit"
-                class="w-full h-11 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[#d80e6e] text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
+                class="w-full h-11 rounded-xl bg-[#fdebf4] hover:bg-[#fbd8ea] text-[#d80e6e] text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
             <i class="fas fa-arrow-right-from-bracket"></i>
             <span>{{ __('Logout') }}</span>
         </button>
