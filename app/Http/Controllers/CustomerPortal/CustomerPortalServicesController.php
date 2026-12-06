@@ -369,21 +369,14 @@ class CustomerPortalServicesController extends Controller
             TicketAttachment::create(['ticket_id' => $ticket->id, 'ticket_message_id' => $message->id, 'file_name' => $file->getClientOriginalName(), 'file_path' => $path, 'file_size' => $file->getSize(), 'mime_type' => $file->getMimeType(), 'file_type' => $file->extension()]);
         }
 
-        try {
-            $tenantAdmins = User::where('tenant_id', $tenant->id)->get();
-            if ($tenantAdmins->isNotEmpty()) {
-                $customerName = $account->customer?->name ?: ($account->login_identifier ?: __('Customer'));
-                Notification::send($tenantAdmins, new TicketActivityNotification(
-                    $ticket,
-                    __('New Support Ticket') . ' #' . $ticket->ticket_number,
-                    $ticket->subject,
-                    'ticket_created',
-                    $customerName
-                ));
-            }
-        } catch (\Throwable) {
-            // Do not block ticket creation if admin notification fails.
-        }
+        $this->notifyTicketStaff(
+            $tenant,
+            $ticket,
+            __('New Support Ticket') . ' #' . $ticket->ticket_number,
+            $ticket->subject,
+            'ticket_created',
+            $account->customer?->name ?: ($account->login_identifier ?: __('Customer'))
+        );
 
         return redirect()->route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id])->with('success', 'Your support ticket has been created.');
     }
@@ -426,20 +419,14 @@ class CustomerPortalServicesController extends Controller
                 'is_internal_note' => false,
             ]);
 
-            try {
-                $tenantAdmins = User::where('tenant_id', $tenant->id)->get();
-                if ($tenantAdmins->isNotEmpty()) {
-                    $customerName = $account->customer?->name ?: ($account->login_identifier ?: __('Customer'));
-                    Notification::send($tenantAdmins, new TicketActivityNotification(
-                        $ticket,
-                        __('New Live Chat') . ' #' . $ticket->ticket_number,
-                        $ticket->subject,
-                        'ticket_created',
-                        $customerName
-                    ));
-                }
-            } catch (\Throwable) {
-            }
+            $this->notifyTicketStaff(
+                $tenant,
+                $ticket,
+                __('New Live Chat') . ' #' . $ticket->ticket_number,
+                $ticket->subject,
+                'ticket_created',
+                $account->customer?->name ?: ($account->login_identifier ?: __('Customer'))
+            );
         }
 
         return redirect()->route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]);
@@ -491,20 +478,14 @@ class CustomerPortalServicesController extends Controller
             'last_reply_at' => now(),
         ]);
 
-        try {
-            $tenantAdmins = User::where('tenant_id', $tenant->id)->get();
-            if ($tenantAdmins->isNotEmpty()) {
-                $customerName = $account->customer?->name ?: ($account->login_identifier ?: __('Customer'));
-                Notification::send($tenantAdmins, new TicketActivityNotification(
-                    $ticket,
-                    __('Customer Reply') . ' #' . $ticket->ticket_number,
-                    Str::limit($msg->message, 120),
-                    'ticket_reply',
-                    $customerName
-                ));
-            }
-        } catch (\Throwable) {
-        }
+        $this->notifyTicketStaff(
+            $tenant,
+            $ticket,
+            __('Customer Reply') . ' #' . $ticket->ticket_number,
+            Str::limit($msg->message, 120),
+            'ticket_reply',
+            $account->customer?->name ?: ($account->login_identifier ?: __('Customer'))
+        );
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -519,6 +500,40 @@ class CustomerPortalServicesController extends Controller
         }
 
         return back()->with('success', __('Reply sent.'));
+    }
+
+    private function notifyTicketStaff(
+        Tenant $tenant,
+        SupportTicket $ticket,
+        string $title,
+        string $message,
+        string $type,
+        string $senderName
+    ): void {
+        try {
+            $resellerId = $ticket->customer?->reseller_id;
+            $recipients = User::query()
+                ->where('tenant_id', $tenant->id)
+                ->where(function ($query) use ($resellerId): void {
+                    $query->whereNull('reseller_id');
+                    if ($resellerId) {
+                        $query->orWhere('reseller_id', $resellerId);
+                    }
+                })
+                ->get();
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new TicketActivityNotification(
+                    $ticket,
+                    $title,
+                    $message,
+                    $type,
+                    $senderName
+                ));
+            }
+        } catch (\Throwable) {
+            // Do not block ticket flow if notification fails.
+        }
     }
 
     public function downloadAttachment(Tenant $tenant, SupportTicket $ticket, TicketAttachment $attachment)
