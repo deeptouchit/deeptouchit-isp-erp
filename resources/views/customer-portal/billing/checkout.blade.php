@@ -37,6 +37,39 @@
             </div>
         </div>
 
+        <div class="rounded-xl bg-pink-50/40 border border-pink-100 p-3 text-xs space-y-2">
+            <p class="font-extrabold text-slate-800 flex items-center gap-1.5">
+                <i class="fas fa-file-invoice text-[#d80e6e]"></i>
+                <span>{{ __('Invoice Details') }}</span>
+            </p>
+            <dl class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
+                <div>
+                    <dt class="text-slate-400">{{ __('Invoice No') }}</dt>
+                    <dd class="font-bold font-mono text-slate-800">{{ $invoice->invoice_no }}</dd>
+                </div>
+                <div class="text-right">
+                    <dt class="text-slate-400">{{ __('Status') }}</dt>
+                    <dd class="font-bold capitalize text-[#d80e6e]">{{ __($invoice->status_badge['label'] ?? ucfirst((string) $invoice->status)) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-slate-400">{{ __('Issue Date') }}</dt>
+                    <dd class="font-semibold text-slate-700">{{ $invoice->issue_date?->format('d M Y') ?? '—' }}</dd>
+                </div>
+                <div class="text-right">
+                    <dt class="text-slate-400">{{ __('Due Date') }}</dt>
+                    <dd class="font-semibold text-slate-700">{{ $invoice->due_date?->format('d M Y') ?? '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-slate-400">{{ __('Total Amount') }}</dt>
+                    <dd class="font-bold font-mono text-slate-800">@currency($invoice->total_amount ?? $intent->amount)</dd>
+                </div>
+                <div class="text-right">
+                    <dt class="text-slate-400">{{ __('Paid') }}</dt>
+                    <dd class="font-bold font-mono text-emerald-700">@currency($invoice->paid_amount ?? 0)</dd>
+                </div>
+            </dl>
+        </div>
+
         <form method="POST" action="{{ route('customer.portal.payment.confirm', ['tenant' => $tenant->slug, 'intent' => $intent->id]) }}" class="space-y-3.5">
             @csrf
             <div>
