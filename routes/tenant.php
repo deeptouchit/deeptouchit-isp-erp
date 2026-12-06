@@ -44,6 +44,7 @@ use App\Http\Controllers\Tenant\Reseller\ResellerWalletController;
 use App\Http\Controllers\Tenant\Settings\TenantAuditLogController;
 use App\Http\Controllers\Tenant\Settings\TenantAutomationController;
 use App\Http\Controllers\Tenant\Settings\TenantBackupController;
+use App\Http\Controllers\Tenant\Settings\TenantFaqController;
 use App\Http\Controllers\Tenant\Settings\TenantPaymentGatewayController;
 use App\Http\Controllers\Tenant\Settings\TenantProfileController;
 use App\Http\Controllers\Tenant\Settings\TenantRbacController;
@@ -842,6 +843,17 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
             Route::post('/profile', [TenantProfileController::class, 'update'])->name('profile.update');
             Route::post('/profile/test-email', [TenantProfileController::class, 'testEmailConnection'])->name('profile.test-email');
+        });
+        // Customer Portal FAQs
+        Route::middleware('permission:settings.profile_access,settings.profile')->group(function () {
+            Route::get('/faqs', [TenantFaqController::class, 'index'])->name('faqs.index');
+        });
+        Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
+            Route::post('/faqs/import', [TenantFaqController::class, 'importDefaults'])->name('faqs.import');
+            Route::post('/faqs', [TenantFaqController::class, 'store'])->name('faqs.store');
+            Route::put('/faqs/{faq}', [TenantFaqController::class, 'update'])->name('faqs.update');
+            Route::post('/faqs/{faq}/toggle', [TenantFaqController::class, 'toggleStatus'])->name('faqs.toggle');
+            Route::delete('/faqs/{faq}', [TenantFaqController::class, 'destroy'])->name('faqs.destroy');
         });
 
         // 2. SMS & Notification Templates, Gateways & Delivery Logs

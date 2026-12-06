@@ -12,6 +12,7 @@ use App\Models\TicketAttachment;
 use App\Models\User;
 use App\Notifications\TicketActivityNotification;
 use App\Services\Network\MikrotikApiService;
+use App\Support\DefaultCustomerPortalFaqs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -318,8 +319,17 @@ class CustomerPortalServicesController extends Controller
             ? $resellerHotline
             : ($resellerMobile !== '' ? $resellerMobile : ($hotline !== '' ? $hotline : $primaryPhone));
         $supportPhoneDial = preg_replace('/[^0-9+]/', '', $supportPhone) ?: '';
+        $dashboardFaqs = DefaultCustomerPortalFaqs::forTenant($tenant->id, true);
 
-        return view('customer-portal.services.tickets', compact('tenant', 'tickets', 'supportPhone', 'supportPhoneDial'));
+        return view('customer-portal.services.tickets', compact('tenant', 'tickets', 'supportPhone', 'supportPhoneDial', 'dashboardFaqs'));
+    }
+
+    public function faq(Tenant $tenant)
+    {
+        $faqs = DefaultCustomerPortalFaqs::forTenant($tenant->id, false);
+        $groupedFaqs = $faqs->groupBy('category');
+
+        return view('customer-portal.services.faq', compact('tenant', 'faqs', 'groupedFaqs'));
     }
 
     public function createTicket(Request $request, Tenant $tenant)

@@ -233,23 +233,19 @@
     <div class="space-y-2">
         <div class="flex items-center justify-between px-0.5">
             <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">{{ __('Frequently Asked Questions (FAQ)') }}</h3>
-            <button type="button" id="faq-toggle-all" class="text-[11px] font-bold text-[#c20d65] hover:underline cursor-pointer">{{ __('View All') }}</button>
+            <a href="{{ route('customer.portal.faq', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }}</a>
         </div>
         <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
-            @foreach([
-                ['How can I pay my internet bill?', 'Go to the Billing tab, select your preferred payment gateway (bKash, Nagad, Rocket or Card), and tap Pay Now.'],
-                ['How can I change my internet package?', 'Open My Internet or tap Upgrade Package to request a new speed plan from our support team.'],
-                ['What should I do if my internet is not working?', 'Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above.'],
-            ] as [$q, $a])
+            @foreach($dashboardFaqs as $faq)
                 <details class="support-searchable group">
                     <summary class="list-none px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-pink-50/30 transition">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="w-6 h-6 rounded-full border border-pink-300 bg-pink-50/70 text-[#ec0075] inline-flex items-center justify-center text-[11px] font-bold flex-shrink-0">?</span>
-                            <span class="text-[11.5px] font-bold text-slate-800 truncate">{{ __($q) }}</span>
+                            <span class="text-[11.5px] font-bold text-slate-800 truncate">{{ $faq->localizedQuestion() }}</span>
                         </div>
                         <i class="fas fa-chevron-right text-[10px] text-slate-400 group-open:rotate-90 transition-transform flex-shrink-0"></i>
                     </summary>
-                    <p class="px-12 pb-3 text-[11px] text-slate-600 leading-relaxed">{{ __($a) }}</p>
+                    <p class="px-12 pb-3 text-[11px] text-slate-600 leading-relaxed">{{ $faq->localizedAnswer() }}</p>
                 </details>
             @endforeach
         </div>

@@ -34,6 +34,7 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
         Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');
         Route::get('/support', [CustomerPortalServicesController::class, 'tickets'])->name('tickets');
+        Route::get('/faq', [CustomerPortalServicesController::class, 'faq'])->name('faq');
         Route::post('/support', [CustomerPortalServicesController::class, 'createTicket'])->middleware('throttle:5,1')->name('ticket.store');
         Route::get('/support/{ticket}', [CustomerPortalServicesController::class, 'ticket'])->whereNumber('ticket')->name('ticket');
         Route::get('/support/{ticket}/attachments/{attachment}', [CustomerPortalServicesController::class, 'downloadAttachment'])->whereNumber(['ticket', 'attachment'])->name('ticket.attachment');
@@ -75,6 +76,7 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
         Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');
         Route::get('/support', [CustomerPortalServicesController::class, 'tickets'])->name('tickets');
+        Route::get('/faq', [CustomerPortalServicesController::class, 'faq'])->name('faq');
         Route::post('/support', [CustomerPortalServicesController::class, 'createTicket'])->middleware('throttle:5,1')->name('ticket.store');
         Route::get('/support/{ticket}', [CustomerPortalServicesController::class, 'ticket'])->whereNumber('ticket')->name('ticket');
         Route::get('/support/{ticket}/attachments/{attachment}', [CustomerPortalServicesController::class, 'downloadAttachment'])->whereNumber(['ticket', 'attachment'])->name('ticket.attachment');
