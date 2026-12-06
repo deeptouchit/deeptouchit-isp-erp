@@ -14,34 +14,19 @@
             </svg>
         </div>
 
-        {{-- Support Agent with Headset + Warm Orange Blob SVG --}}
-        <svg viewBox="0 0 130 92" class="w-28 h-20 flex-shrink-0" aria-hidden="true">
-            {{-- Warm Orange Blob Backdrop --}}
-            <path d="M26,88 C18,62 42,26 84,22 C108,20 126,38 126,64 L126,88 Z" fill="#f97316"/>
-            <path d="M40,88 C42,66 64,44 96,42 C112,41 124,52 126,68 L126,88 Z" fill="#fb923c" fill-opacity="0.65"/>
-            {{-- Gold Sparkles --}}
-            <line x1="10" y1="22" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-            <line x1="6" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-            <line x1="11" y1="45" x2="19" y2="41" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-            {{-- Agent Shoulders & Shirt --}}
-            <path d="M46,92 C48,73 60,65 76,65 C92,65 104,73 106,92 Z" fill="#db2777"/>
-            <path d="M68,65 L76,77 L84,65" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-            {{-- Head & Hair --}}
-            <path d="M58,42 C58,24 94,24 94,42 L94,56 C94,62 88,65 76,65 C64,65 58,62 58,56 Z" fill="#1e293b"/>
-            <circle cx="76" cy="43" r="13.5" fill="#fde6d8"/>
-            {{-- Friendly Smile & Eyes --}}
-            <circle cx="71.5" cy="41.5" r="1.4" fill="#1e293b"/>
-            <circle cx="80.5" cy="41.5" r="1.4" fill="#1e293b"/>
-            <path d="M72,47.5 Q76,51 80,47.5" fill="none" stroke="#be185d" stroke-width="1.6" stroke-linecap="round"/>
-            {{-- Hair Bangs --}}
-            <path d="M62,38 C66,28 86,28 90,38 C84,33 68,33 62,38 Z" fill="#1e293b"/>
-            {{-- White/Pink Headset & Mic --}}
-            <path d="M61,42 C61,27 91,27 91,42" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-            <rect x="58" y="38" width="5.5" height="10" rx="2.5" fill="#ec4899" stroke="#ffffff" stroke-width="1.2"/>
-            <rect x="88.5" y="38" width="5.5" height="10" rx="2.5" fill="#ec4899" stroke="#ffffff" stroke-width="1.2"/>
-            <path d="M90,47 Q88,54 80,53" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-            <circle cx="79" cy="53" r="2" fill="#334155"/>
-        </svg>
+        {{-- Support Agent Photo over Warm Orange Blob + Gold Sparkles --}}
+        <div class="relative w-32 sm:w-36 h-24 sm:h-28 flex items-end justify-end flex-shrink-0 -mb-2">
+            <svg viewBox="0 0 130 92" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                <path d="M26,90 C18,62 42,26 84,22 C108,20 126,38 126,64 L126,90 Z" fill="#f97316"/>
+                <path d="M40,90 C42,66 64,44 96,42 C112,41 124,52 126,68 L126,90 Z" fill="#fb923c" fill-opacity="0.65"/>
+                <line x1="10" y1="22" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="6" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="11" y1="45" x2="19" y2="41" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <img src="{{ asset('images/portal-support-agent.png') }}"
+                 alt="{{ __('Customer Support') }}"
+                 class="relative z-10 h-24 sm:h-28 w-auto object-contain drop-shadow-sm">
+        </div>
     </div>
 
     {{-- Floating Search Bar --}}
