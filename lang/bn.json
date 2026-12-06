@@ -8261,5 +8261,19 @@
     "Password, 2FA and login activity": "পাসওয়ার্ড, ২FA এবং লগইন কার্যক্রম",
     "Change Photo": "ছবি পরিবর্তন করুন",
     "JPG, PNG or WEBP (max 2MB)": "JPG, PNG অথবা WEBP (সর্বোচ্চ ২MB)",
-    "Profile updated successfully.": "প্রোফাইল সফলভাবে হালনাগাদ হয়েছে।"
+    "Profile updated successfully.": "প্রোফাইল সফলভাবে হালনাগাদ হয়েছে।",
+    "Email verification required": "ইমেইল যাচাই প্রয়োজন",
+    "Please add a valid email address in your profile first before changing your password.": "পাসওয়ার্ড পরিবর্তনের আগে অনুগ্রহ করে আপনার প্রোফাইলে একটি সঠিক ইমেইল ঠিকানা যোগ করুন।",
+    "Update Email in Profile": "প্রোফাইলে ইমেইল আপডেট করুন",
+    "Check your email address": "আপনার ইমেইল ঠিকানা যাচাই করুন",
+    "Please confirm this email is correct before requesting an OTP:": "OTP নেওয়ার আগে এই ইমেইল ঠিকানাটি সঠিক কি না তা নিশ্চিত করুন:",
+    "Change Email": "ইমেইল পরিবর্তন",
+    "Send OTP to Email": "ইমেইলে OTP পাঠান",
+    "Resend OTP": "আবার OTP পাঠান",
+    "Email OTP (6 digits)": "ইমেইল OTP (৬ অঙ্কের)",
+    "Password Change OTP": "পাসওয়ার্ড পরিবর্তনের OTP",
+    "A 6-digit OTP has been sent to :email. Valid for 10 minutes.": ":email ঠিকানায় ৬ অঙ্কের OTP পাঠানো হয়েছে। এটি ১০ মিনিট পর্যন্ত কার্যকর থাকবে।",
+    "Unable to send OTP email right now. Please try again shortly.": "এই মুহূর্তে OTP ইমেইল পাঠানো যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+    "Your OTP has expired or was not requested. Please request a new OTP.": "আপনার OTP-র মেয়াদ শেষ হয়েছে বা অনুরোধ করা হয়নি। অনুগ্রহ করে নতুন OTP নিন।",
+    "Invalid OTP code. Please check your email and try again.": "OTP কোডটি সঠিক নয়। আপনার ইমেইল দেখে আবার চেষ্টা করুন।"
 }

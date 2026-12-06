@@ -25,9 +25,69 @@
             </a>
         @endif
     </div>
+    @php($hasValidEmail = !empty($customer?->email) && filter_var($customer->email, FILTER_VALIDATE_EMAIL))
+
     <p class="mt-2.5 text-xs text-slate-600">{{ __('Set a new portal password before continuing.') }}</p>
+
+    @if(session('otp_status'))
+        <div role="status" class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+            {{ session('otp_status') }}
+        </div>
+    @endif
+
+    @if($requiresOtp)
+        @if(!$hasValidEmail)
+            <div role="alert" class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+                <p class="font-bold">{{ __('Email verification required') }}</p>
+                <p>{{ __('Please add a valid email address in your profile first before changing your password.') }}</p>
+                <a href="{{ route('customer.portal.clean.profile', ['tenant' => $tenant->slug]) }}"
+                   class="inline-flex items-center gap-1 rounded-lg bg-[#d80e6e] hover:bg-[#b90b5d] px-3 py-1.5 text-[11px] font-bold text-white transition">
+                    <span>{{ __('Update Email in Profile') }}</span>
+                </a>
+            </div>
+        @else
+            <div class="mt-3 rounded-xl border border-pink-100 bg-pink-50/50 p-3 text-xs space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800">{{ __('Check your email address') }}</p>
+                        <p class="text-[11px] text-slate-600 mt-0.5">{{ __('Please confirm this email is correct before requesting an OTP:') }}</p>
+                        <p class="font-mono font-bold text-[#d80e6e] truncate mt-1">{{ $customer->email }}</p>
+                    </div>
+                    <a href="{{ route('customer.portal.clean.profile', ['tenant' => $tenant->slug]) }}"
+                       class="text-[11px] font-bold text-[#d80e6e] hover:underline whitespace-nowrap flex-shrink-0">
+                        {{ __('Change Email') }}
+                    </a>
+                </div>
+                <form method="POST" action="{{ route('customer.portal.clean.password.otp', ['tenant' => $tenant->slug]) }}">
+                    @csrf
+                    <button type="submit"
+                            class="w-full h-9 rounded-lg bg-white hover:bg-pink-100/70 border border-pink-200 text-[#d80e6e] text-xs font-bold transition cursor-pointer">
+                        {{ $otpActive ? __('Resend OTP') : __('Send OTP to Email') }}
+                    </button>
+                </form>
+            </div>
+        @endif
+    @endif
+
     <form method="POST" action="{{ route('customer.portal.clean.password.update', ['tenant' => $tenant->slug]) }}" class="mt-4 space-y-3.5">
         @csrf
+        @if($requiresOtp)
+            <div>
+                <label for="otp" class="block text-xs font-bold text-slate-700">{{ __('Email OTP (6 digits)') }}</label>
+                <input id="otp"
+                       name="otp"
+                       type="text"
+                       inputmode="numeric"
+                       pattern="[0-9]{6}"
+                       maxlength="6"
+                       required
+                       autocomplete="one-time-code"
+                       value="{{ old('otp') }}"
+                       placeholder="123456"
+                       class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm font-mono tracking-widest outline-none">
+                @error('otp')<p role="alert" class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+            </div>
+        @endif
         <div>
             <label for="current_password" class="block text-xs font-bold text-slate-700">{{ __('Current password') }}</label>
             <input id="current_password" name="current_password" type="password" required autocomplete="current-password" class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm outline-none">
@@ -43,7 +103,8 @@
             <label for="password_confirmation" class="block text-xs font-bold text-slate-700">{{ __('Confirm password') }}</label>
             <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm outline-none">
         </div>
-        <button class="w-full h-10 rounded-xl bg-[#d80e6e] hover:bg-[#b90b5d] text-white text-xs font-extrabold shadow-xs transition cursor-pointer">{{ __('Save password') }}</button>
+        <button {{ ($requiresOtp && !$hasValidEmail) ? 'disabled' : '' }}
+                class="w-full h-10 rounded-xl bg-[#d80e6e] hover:bg-[#b90b5d] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition cursor-pointer">{{ __('Save password') }}</button>
     </form>
     <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}" class="mt-2.5">@csrf<button class="w-full h-10 rounded-xl bg-[#fdebf4] hover:bg-[#fbd8ea] text-[#d80e6e] text-xs font-extrabold transition cursor-pointer">{{ __('Sign out') }}</button></form>
 </main>

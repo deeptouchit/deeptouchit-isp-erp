@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 
@@ -84,17 +86,122 @@ class CustomerPortalAuthController extends Controller
 
     public function editPassword(Tenant $tenant)
     {
-        return view('customer-portal.auth.change-password', compact('tenant'));
+        $account = Auth::guard('customer')->user();
+        $customer = $account->customer()->firstOrFail();
+        $requiresOtp = ! (bool) $account->force_password_change;
+        $otpSession = session($this->passwordOtpSessionKey($account->id));
+        $otpActive = is_array($otpSession) && ((int) ($otpSession['expires_at'] ?? 0) > now()->timestamp);
+
+        return view('customer-portal.auth.change-password', [
+            'tenant' => $tenant,
+            'customer' => $customer,
+            'requiresOtp' => $requiresOtp,
+            'otpActive' => $otpActive,
+            'otpEmail' => $otpActive ? ($otpSession['email'] ?? $customer->email) : $customer->email,
+        ]);
+    }
+
+    public function sendPasswordOtp(Request $request, Tenant $tenant)
+    {
+        $account = Auth::guard('customer')->user();
+        $customer = $account->customer()->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        $email = trim((string) ($customer->email ?? ''));
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return back()->withErrors([
+                'otp' => __('Please add a valid email address in your profile before requesting an OTP.'),
+            ]);
+        }
+
+        $otp = (string) random_int(100000, 999999);
+        $request->session()->put($this->passwordOtpSessionKey($account->id), [
+            'hash' => Hash::make($otp),
+            'email' => $email,
+            'expires_at' => now()->addMinutes(10)->timestamp,
+            'attempts' => 0,
+        ]);
+
+        $brand = $tenant->company_name ?? $tenant->name;
+        $body = __("Hello :name,\n\nYour 6-digit OTP to change your :brand portal password is: :otp\n\nThis code will expire in 10 minutes. If you did not request this, please ignore this email.", [
+            'name' => $customer->name ?: __('Customer'),
+            'brand' => $brand,
+            'otp' => $otp,
+        ]);
+
+        try {
+            Mail::raw($body, function ($message) use ($email, $brand): void {
+                $message->to($email)->subject(__('Password Change OTP') . ' - ' . $brand);
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Customer portal password OTP mail failed', [
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->withErrors([
+                'otp' => __('Unable to send OTP email right now. Please try again shortly.'),
+            ]);
+        }
+
+        return back()->with('otp_status', __('A 6-digit OTP has been sent to :email. Valid for 10 minutes.', ['email' => $email]));
     }
 
     public function updatePassword(Request $request, Tenant $tenant)
     {
-        $data = $request->validate([
+        $account = Auth::guard('customer')->user();
+        $customer = $account->customer()->firstOrFail();
+        $requiresOtp = ! (bool) $account->force_password_change;
+
+        $rules = [
             'current_password' => ['required', 'current_password:customer'],
             'password' => ['required', 'confirmed', 'different:current_password', Password::min(12)],
-        ]);
+        ];
+        if ($requiresOtp) {
+            $rules['otp'] = ['required', 'digits:6'];
+        }
 
-        $account = Auth::guard('customer')->user();
+        $data = $request->validate($rules);
+
+        if ($requiresOtp) {
+            $sessionKey = $this->passwordOtpSessionKey($account->id);
+            $otpSession = $request->session()->get($sessionKey);
+            $email = trim((string) ($customer->email ?? ''));
+
+            if (! is_array($otpSession) || (int) ($otpSession['expires_at'] ?? 0) < now()->timestamp) {
+                $request->session()->forget($sessionKey);
+                throw ValidationException::withMessages([
+                    'otp' => __('Your OTP has expired or was not requested. Please request a new OTP.'),
+                ]);
+            }
+
+            if (mb_strtolower((string) ($otpSession['email'] ?? '')) !== mb_strtolower($email)) {
+                $request->session()->forget($sessionKey);
+                throw ValidationException::withMessages([
+                    'otp' => __('Your email address changed. Please request a new OTP.'),
+                ]);
+            }
+
+            $attempts = (int) ($otpSession['attempts'] ?? 0);
+            if ($attempts >= 5) {
+                $request->session()->forget($sessionKey);
+                throw ValidationException::withMessages([
+                    'otp' => __('Too many invalid OTP attempts. Please request a new OTP.'),
+                ]);
+            }
+
+            if (! Hash::check((string) $data['otp'], (string) ($otpSession['hash'] ?? ''))) {
+                $otpSession['attempts'] = $attempts + 1;
+                $request->session()->put($sessionKey, $otpSession);
+                throw ValidationException::withMessages([
+                    'otp' => __('Invalid OTP code. Please check your email and try again.'),
+                ]);
+            }
+
+            $request->session()->forget($sessionKey);
+        }
+
         DB::transaction(function () use ($account, $data, $tenant): void {
             $account->forceFill(['password' => $data['password'], 'force_password_change' => false, 'remember_token' => null])->save();
             app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_PASSWORD_CHANGED', $account);
@@ -103,6 +210,11 @@ class CustomerPortalAuthController extends Controller
         $request->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
         return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
+    }
+
+    private function passwordOtpSessionKey(int $accountId): string
+    {
+        return 'customer_password_otp_' . $accountId;
     }
 
     public function logout(Request $request, Tenant $tenant)

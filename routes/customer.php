@@ -22,6 +22,7 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         ->whereNumber('account')->middleware(['signed', 'throttle:5,1', CustomerPortalNoStore::class])->name('activation.show');
     Route::middleware([EnsureCustomerAccount::class, CustomerPortalNoStore::class])->group(function () {
         Route::get('/password/change', [CustomerPortalAuthController::class, 'editPassword'])->name('password.edit');
+        Route::post('/password/otp', [CustomerPortalAuthController::class, 'sendPasswordOtp'])->middleware('throttle:5,5')->name('password.otp');
         Route::post('/password/change', [CustomerPortalAuthController::class, 'updatePassword'])->middleware('throttle:5,1')->name('password.update');
         Route::get('/', [CustomerPortalServicesController::class, 'dashboard'])->name('dashboard');
         Route::get('/bills', [CustomerPortalBillingController::class, 'invoices'])->name('invoices');

@@ -8266,5 +8266,19 @@
     "Password, 2FA and login activity": "Password, 2FA and login activity",
     "Change Photo": "Change Photo",
     "JPG, PNG or WEBP (max 2MB)": "JPG, PNG or WEBP (max 2MB)",
-    "Profile updated successfully.": "Profile updated successfully."
+    "Profile updated successfully.": "Profile updated successfully.",
+    "Email verification required": "Email verification required",
+    "Please add a valid email address in your profile first before changing your password.": "Please add a valid email address in your profile first before changing your password.",
+    "Update Email in Profile": "Update Email in Profile",
+    "Check your email address": "Check your email address",
+    "Please confirm this email is correct before requesting an OTP:": "Please confirm this email is correct before requesting an OTP:",
+    "Change Email": "Change Email",
+    "Send OTP to Email": "Send OTP to Email",
+    "Resend OTP": "Resend OTP",
+    "Email OTP (6 digits)": "Email OTP (6 digits)",
+    "Password Change OTP": "Password Change OTP",
+    "A 6-digit OTP has been sent to :email. Valid for 10 minutes.": "A 6-digit OTP has been sent to :email. Valid for 10 minutes.",
+    "Unable to send OTP email right now. Please try again shortly.": "Unable to send OTP email right now. Please try again shortly.",
+    "Your OTP has expired or was not requested. Please request a new OTP.": "Your OTP has expired or was not requested. Please request a new OTP.",
+    "Invalid OTP code. Please check your email and try again.": "Invalid OTP code. Please check your email and try again."
 }
