@@ -66,7 +66,12 @@ class TenantCustomer extends Model
             return asset(ltrim($path, '/'));
         }
 
-        return asset('storage/' . ltrim($path, '/'));
+        $storagePublicPath = 'storage/' . ltrim($path, '/');
+        if (file_exists(public_path($storagePublicPath))) {
+            return asset($storagePublicPath);
+        }
+
+        return null;
     }
 
     public function tenant(): BelongsTo

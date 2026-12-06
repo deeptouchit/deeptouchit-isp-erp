@@ -353,8 +353,8 @@
                             <!-- Unified Profile & Package Header (Single Center Line) -->
                             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                                    @if(!empty($customer->photo) && file_exists(public_path($customer->photo)))
-                                        <img src="{{ asset($customer->photo) }}"
+                                    @if($customer->avatar_url)
+                                        <img src="{{ $customer->avatar_url }}"
                                              alt="{{ $customer->name }}"
                                              class="w-10 h-10 rounded-full object-cover border border-cyan-200 shadow-2xs flex-shrink-0">
                                     @else
