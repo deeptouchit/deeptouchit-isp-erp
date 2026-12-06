@@ -4,49 +4,116 @@
 
 @section('content')
 <div class="space-y-3">
+    {{-- 1. Header Card --}}
     <div class="bg-white rounded-lg border border-slate-200 p-[5px] sm:p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-2xs">
         <div class="flex items-center gap-2 min-w-0">
-            <span class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center text-sm flex-shrink-0">
+            <span class="w-8 h-8 rounded-md bg-cyan-50 text-cyan-600 flex items-center justify-center text-sm flex-shrink-0">
                 <i class="fas fa-circle-question"></i>
             </span>
             <h1 class="text-sm sm:text-base font-bold text-slate-800 truncate">{{ __('Customer Portal FAQs') }}</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex items-center gap-1.5">
-            @if(!$hasCustomFaqs)
-                <form method="POST" action="{{ route('tenant.settings.faqs.import') }}">
-                    @csrf
-                    <button type="submit" class="w-full h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap cursor-pointer">
-                        <i class="fas fa-download mr-1"></i>{{ __('Customize Defaults') }}
-                    </button>
-                </form>
-            @endif
-            <button type="button" onclick="openFaqModal()" class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus mr-1"></i>{{ __('Add FAQ') }}
+        <div class="grid grid-cols-1 sm:flex items-center gap-1.5">
+            <button type="button" onclick="openFaqModal()"
+                    class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fas fa-plus text-[11px]"></i>
+                <span>{{ __('Add FAQ') }}</span>
             </button>
         </div>
     </div>
 
+    {{-- 2. KPI Strip --}}
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-2xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('Total FAQs') }}</p>
+                <p class="text-base font-extrabold font-mono text-slate-800">{{ $kpis['total'] }}</p>
+            </div>
+            <span class="w-8 h-8 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center text-xs flex-shrink-0"><i class="fas fa-list"></i></span>
+        </div>
+        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-2xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('Active') }}</p>
+                <p class="text-base font-extrabold font-mono text-emerald-700">{{ $kpis['active'] }}</p>
+            </div>
+            <span class="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs flex-shrink-0"><i class="fas fa-circle-check"></i></span>
+        </div>
+        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-2xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('Dashboard') }}</p>
+                <p class="text-base font-extrabold font-mono text-cyan-700">{{ $kpis['dashboard'] }}</p>
+            </div>
+            <span class="w-8 h-8 rounded-md bg-cyan-50 text-cyan-600 flex items-center justify-center text-xs flex-shrink-0"><i class="fas fa-star"></i></span>
+        </div>
+        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-2xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('Inactive') }}</p>
+                <p class="text-base font-extrabold font-mono text-rose-700">{{ $kpis['inactive'] }}</p>
+            </div>
+            <span class="w-8 h-8 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center text-xs flex-shrink-0"><i class="fas fa-circle-pause"></i></span>
+        </div>
+    </div>
+
+    {{-- 3. Filter Toolbar (Rule 5) --}}
+    <form method="GET" action="{{ route('tenant.settings.faqs.index') }}" class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-2xs">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <div class="md:col-span-4">
+                <input type="search" name="search" value="{{ request('search') }}"
+                       aria-label="{{ __('Search') }}"
+                       placeholder="{{ __('Search question or category...') }}"
+                       class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 text-xs text-slate-800 outline-none">
+            </div>
+            <div class="md:col-span-3">
+                <select name="category" aria-label="{{ __('Category') }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 text-xs text-slate-800 outline-none">
+                    <option value="">{{ __('All Categories') }}</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat }}" @selected(request('category') === $cat)>{{ __($cat) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <select name="status" aria-label="{{ __('Status') }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 text-xs text-slate-800 outline-none">
+                    <option value="">{{ __('All Status') }}</option>
+                    <option value="active" @selected(request('status') === 'active')>{{ __('Active') }}</option>
+                    <option value="inactive" @selected(request('status') === 'inactive')>{{ __('Inactive') }}</option>
+                    <option value="dashboard" @selected(request('status') === 'dashboard')>{{ __('Dashboard') }}</option>
+                </select>
+            </div>
+            <div class="md:col-span-1">
+                <select name="per_page" aria-label="{{ __('Per Page') }}" class="w-full h-[34px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 text-xs text-slate-800 outline-none">
+                    @foreach([10, 15, 25, 50, 100] as $size)
+                        <option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:col-span-2 flex items-center gap-1.5">
+                <button type="submit" class="flex-1 h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold cursor-pointer">{{ __('Filter') }}</button>
+                <a href="{{ route('tenant.settings.faqs.index') }}" class="flex-1 h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center justify-center">{{ __('Reset') }}</a>
+            </div>
+        </div>
+    </form>
+
+    {{-- 4. Standard Table (Rule 6) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto m-[3px]">
             <table class="saas-table w-full text-xs">
                 <thead>
                     <tr>
-                        <th class="text-center">#</th>
-                        <th class="text-left">{{ __('Category') }}</th>
-                        <th class="text-left">{{ __('Question (EN)') }}</th>
-                        <th class="text-left">{{ __('Question (BN)') }}</th>
-                        <th class="text-center no-sort">{{ __('Dashboard') }}</th>
-                        <th class="text-center no-sort">{{ __('Status') }}</th>
-                        <th class="text-center no-sort">{{ __('Action') }}</th>
+                        <th class="text-center whitespace-nowrap">{{ __('Order') }}</th>
+                        <th class="text-center whitespace-nowrap">{{ __('Category') }}</th>
+                        <th class="text-center whitespace-nowrap">{{ __('Question (EN)') }}</th>
+                        <th class="text-center whitespace-nowrap">{{ __('Question (BN)') }}</th>
+                        <th class="text-center whitespace-nowrap no-sort">{{ __('Dashboard') }}</th>
+                        <th class="text-center whitespace-nowrap no-sort">{{ __('Status') }}</th>
+                        <th class="text-center whitespace-nowrap no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($faqs as $faq)
-                        <tr>
+                        <tr class="whitespace-nowrap">
                             <td class="text-center font-mono">{{ $faq->display_order }}</td>
-                            <td class="text-left whitespace-nowrap">{{ __($faq->category) }}</td>
-                            <td class="text-left max-w-xs truncate">{{ $faq->question_en }}</td>
-                            <td class="text-left max-w-xs truncate">{{ $faq->question_bn }}</td>
+                            <td class="text-left">{{ __($faq->category) }}</td>
+                            <td class="text-left max-w-[220px] truncate" title="{{ $faq->question_en }}">{{ $faq->question_en }}</td>
+                            <td class="text-left max-w-[220px] truncate" title="{{ $faq->question_bn }}">{{ $faq->question_bn }}</td>
                             <td class="text-center">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $faq->show_on_dashboard ? 'bg-cyan-50 text-cyan-700' : 'bg-slate-100 text-slate-500' }}">
                                     {{ $faq->show_on_dashboard ? __('Yes') : __('No') }}
@@ -57,29 +124,13 @@
                                     {{ $faq->is_active ? __('Active') : __('Inactive') }}
                                 </span>
                             </td>
-                            <td class="text-center whitespace-nowrap">
-                                @if($hasCustomFaqs)
-                                    <button type="button"
-                                            onclick='openFaqModal(@json($faq))'
-                                            class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer">
-                                        {{ __('Edit') }}
-                                    </button>
-                                    <form method="POST" action="{{ route('tenant.settings.faqs.toggle', $faq) }}" class="inline">
-                                        @csrf
-                                        <button type="submit" class="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-semibold cursor-pointer">
-                                            {{ $faq->is_active ? __('Disable') : __('Enable') }}
-                                        </button>
-                                    </form>
-                                    <form method="POST" action="{{ route('tenant.settings.faqs.destroy', $faq) }}" class="inline" onsubmit="return confirm('{{ __('Delete this FAQ?') }}')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer">
-                                            {{ __('Delete') }}
-                                        </button>
-                                    </form>
-                                @else
-                                    <span class="text-[11px] text-slate-400">{{ __('Default') }}</span>
-                                @endif
+                            <td class="text-center">
+                                <button type="button"
+                                        onclick='openFaqActionDrawer(event, @json($faq))'
+                                        aria-label="{{ __('Actions') }}"
+                                        class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center cursor-pointer">
+                                    <i class="fas fa-ellipsis-vertical text-xs"></i>
+                                </button>
                             </td>
                         </tr>
                     @empty
@@ -96,7 +147,27 @@
     </div>
 </div>
 
-{{-- Add/Edit FAQ Modal --}}
+{{-- Global Floating 3-Dot Action Drawer (Rule 6) --}}
+<div id="faq-action-drawer" class="hidden fixed z-50 w-44 rounded-lg bg-white border border-slate-200 shadow-lg py-1 text-xs">
+    <button type="button" id="drawer-edit-btn" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer">
+        <i class="fas fa-pen text-[11px] text-cyan-600 w-3.5"></i><span>{{ __('Edit') }}</span>
+    </button>
+    <form id="drawer-toggle-form" method="POST" action="">
+        @csrf
+        <button type="submit" id="drawer-toggle-btn" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer">
+            <i class="fas fa-power-off text-[11px] text-amber-600 w-3.5"></i><span id="drawer-toggle-label">{{ __('Disable') }}</span>
+        </button>
+    </form>
+    <form id="drawer-delete-form" method="POST" action="" onsubmit="return confirm('{{ __('Delete this FAQ?') }}')">
+        @csrf
+        @method('DELETE')
+        <button type="submit" class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-700 flex items-center gap-2 cursor-pointer">
+            <i class="fas fa-trash text-[11px] w-3.5"></i><span>{{ __('Delete') }}</span>
+        </button>
+    </form>
+</div>
+
+{{-- Add/Edit FAQ Modal (Rule 7) --}}
 <div id="faq-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/45 p-4">
     <div class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
@@ -157,6 +228,46 @@
 
 @push('scripts')
 <script>
+var activeFaqForDrawer = null;
+
+function openFaqActionDrawer(event, faq) {
+    event.stopPropagation();
+    activeFaqForDrawer = faq;
+    var drawer = document.getElementById('faq-action-drawer');
+    var rect = event.currentTarget.getBoundingClientRect();
+
+    document.getElementById('drawer-toggle-form').action = @json(url('/admin/settings/faqs')) + '/' + faq.id + '/toggle';
+    document.getElementById('drawer-toggle-label').textContent = faq.is_active ? @json(__('Disable')) : @json(__('Enable'));
+    document.getElementById('drawer-delete-form').action = @json(url('/admin/settings/faqs')) + '/' + faq.id;
+
+    drawer.classList.remove('hidden');
+    var top = Math.min(window.innerHeight - drawer.offsetHeight - 8, rect.bottom + 4);
+    var left = Math.max(8, rect.right - drawer.offsetWidth);
+    drawer.style.top = top + 'px';
+    drawer.style.left = left + 'px';
+}
+
+function closeFaqActionDrawer() {
+    var drawer = document.getElementById('faq-action-drawer');
+    if (drawer) drawer.classList.add('hidden');
+}
+
+document.getElementById('drawer-edit-btn')?.addEventListener('click', function () {
+    var faq = activeFaqForDrawer;
+    closeFaqActionDrawer();
+    if (faq) openFaqModal(faq);
+});
+
+document.addEventListener('click', closeFaqActionDrawer);
+window.addEventListener('scroll', closeFaqActionDrawer, true);
+window.addEventListener('resize', closeFaqActionDrawer);
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        closeFaqActionDrawer();
+        closeFaqModal();
+    }
+});
+
 function openFaqModal(faq) {
     var modal = document.getElementById('faq-modal');
     var form = document.getElementById('faq-form');
@@ -190,8 +301,10 @@ function openFaqModal(faq) {
 
 function closeFaqModal() {
     var modal = document.getElementById('faq-modal');
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
 }
 </script>
 @endpush

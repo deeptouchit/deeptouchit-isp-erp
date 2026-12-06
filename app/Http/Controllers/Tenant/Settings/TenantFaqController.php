@@ -14,26 +14,48 @@ class TenantFaqController extends Controller
     public function index(Request $request)
     {
         $tenantId = (int) Auth::user()->tenant_id;
-        DefaultCustomerPortalFaqs::ensurePlatformDefaults();
+        DefaultCustomerPortalFaqs::cloneDefaultsToTenant($tenantId);
 
-        $hasCustomFaqs = CustomerPortalFaq::where('tenant_id', $tenantId)->exists();
-        $query = CustomerPortalFaq::query()
-            ->where('tenant_id', $hasCustomFaqs ? $tenantId : null)
+        $perPage = in_array((int) $request->input('per_page', 15), [10, 15, 25, 50, 100], true)
+            ? (int) $request->input('per_page', 15)
+            : 15;
+
+        $baseQuery = CustomerPortalFaq::query()->where('tenant_id', $tenantId);
+
+        $kpis = [
+            'total' => (clone $baseQuery)->count(),
+            'active' => (clone $baseQuery)->where('is_active', true)->count(),
+            'dashboard' => (clone $baseQuery)->where('show_on_dashboard', true)->where('is_active', true)->count(),
+            'inactive' => (clone $baseQuery)->where('is_active', false)->count(),
+        ];
+
+        $faqs = (clone $baseQuery)
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->string('category')))
+            ->when($request->filled('status'), function ($q) use ($request): void {
+                if ($request->input('status') === 'active') {
+                    $q->where('is_active', true);
+                } elseif ($request->input('status') === 'inactive') {
+                    $q->where('is_active', false);
+                } elseif ($request->input('status') === 'dashboard') {
+                    $q->where('show_on_dashboard', true);
+                }
+            })
             ->when($request->filled('search'), function ($q) use ($request): void {
                 $term = '%' . trim((string) $request->input('search')) . '%';
                 $q->where(function ($sub) use ($term): void {
                     $sub->where('question_en', 'like', $term)
-                        ->orWhere('question_bn', 'like', $term);
+                        ->orWhere('question_bn', 'like', $term)
+                        ->orWhere('category', 'like', $term);
                 });
             })
             ->orderBy('display_order')
-            ->orderBy('id');
+            ->orderBy('id')
+            ->paginate($perPage)
+            ->withQueryString();
 
-        $faqs = $query->paginate(20)->withQueryString();
         $categories = DefaultCustomerPortalFaqs::CATEGORIES;
 
-        return view('tenant.settings.faqs', compact('faqs', 'categories', 'hasCustomFaqs'));
+        return view('tenant.settings.faqs', compact('faqs', 'categories', 'kpis', 'perPage'));
     }
 
     public function importDefaults()
