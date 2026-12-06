@@ -230,5 +230,15 @@ class CustomerPortalProfileEditTest extends TestCase
         $this->get(route('customer.portal.tickets', ['tenant' => $tenant->slug]))
             ->assertOk()
             ->assertSee('CUS-26-TEST01');
+
+        $this->followingRedirects()
+            ->post(route('customer.portal.ticket.store', ['tenant' => $tenant->slug]), [
+                'subject' => 'Internet Not Working',
+                'department' => 'technical',
+                'priority' => 'high',
+                'message' => 'Red LOS light is blinking on ONU.',
+            ])
+            ->assertOk()
+            ->assertSee('Internet Not Working');
     }
 }
