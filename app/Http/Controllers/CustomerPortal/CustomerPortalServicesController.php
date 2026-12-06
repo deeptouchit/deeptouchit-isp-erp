@@ -511,13 +511,21 @@ class CustomerPortalServicesController extends Controller
         string $senderName
     ): void {
         try {
-            $resellerId = $ticket->customer?->reseller_id;
+            $customer = $ticket->customer()->with('reseller')->first();
+            $resellerId = $customer?->reseller_id;
+            $resellerEmail = trim((string) ($customer?->reseller?->email ?? ''));
             $recipients = User::query()
                 ->where('tenant_id', $tenant->id)
-                ->where(function ($query) use ($resellerId): void {
-                    $query->whereNull('reseller_id');
+                ->where(function ($query) use ($resellerId, $resellerEmail): void {
+                    $query->whereNull('reseller_id')
+                        ->where(function ($q): void {
+                            $q->whereNull('role')->orWhere('role', 'not like', 'reseller_%');
+                        });
                     if ($resellerId) {
                         $query->orWhere('reseller_id', $resellerId);
+                    }
+                    if ($resellerEmail !== '') {
+                        $query->orWhere('email', $resellerEmail);
                     }
                 })
                 ->get();
