@@ -3,9 +3,9 @@
 @section('title', __('Support'))
 
 @section('hero')
-<div class="space-y-3 pb-2">
-    <div class="relative flex items-center justify-between gap-2">
-        <div class="min-w-0 z-10">
+<div class="pb-1">
+    <div class="relative flex items-end justify-between gap-2">
+        <div class="min-w-0 z-10 pb-4">
             <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{{ __('Need Help?') }}</h2>
             <p class="text-[11.5px] text-pink-100/95 mt-0.5">{{ __("We're here to support you 24/7") }}</p>
             {{-- Curved Golden-Orange Underline --}}
@@ -14,23 +14,23 @@
             </svg>
         </div>
 
-        {{-- Support Agent Photo over Warm Orange Blob + Gold Sparkles --}}
-        <div class="relative w-32 sm:w-36 h-24 sm:h-28 flex items-end justify-end flex-shrink-0 -mb-2">
-            <svg viewBox="0 0 130 92" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-                <path d="M26,90 C18,62 42,26 84,22 C108,20 126,38 126,64 L126,90 Z" fill="#f97316"/>
-                <path d="M40,90 C42,66 64,44 96,42 C112,41 124,52 126,68 L126,90 Z" fill="#fb923c" fill-opacity="0.65"/>
-                <line x1="10" y1="22" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-                <line x1="6" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-                <line x1="11" y1="45" x2="19" y2="41" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+        {{-- Support Agent Photo flush onto top of Search Bar --}}
+        <div class="relative w-36 sm:w-44 h-28 sm:h-32 flex items-end justify-end flex-shrink-0">
+            <svg viewBox="0 0 150 104" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                <path d="M18,104 C12,68 44,30 96,24 C124,21 148,40 148,72 L148,104 Z" fill="#f97316"/>
+                <path d="M38,104 C42,74 68,50 108,46 C128,44 144,56 148,76 L148,104 Z" fill="#fb923c" fill-opacity="0.65"/>
+                <line x1="8" y1="20" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
+                <line x1="3" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
+                <line x1="9" y1="47" x2="19" y2="42" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
             </svg>
             <img src="{{ asset('images/portal-support-agent.png') }}"
                  alt="{{ __('Customer Support') }}"
-                 class="relative z-10 h-24 sm:h-28 w-auto object-contain drop-shadow-sm">
+                 class="relative z-10 h-28 sm:h-32 w-auto object-contain object-bottom drop-shadow-sm">
         </div>
     </div>
 
-    {{-- Floating Search Bar --}}
-    <div class="relative">
+    {{-- Floating Search Bar flush beneath Agent --}}
+    <div class="relative z-20">
         <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
         <input type="search"
                id="support-live-search"
