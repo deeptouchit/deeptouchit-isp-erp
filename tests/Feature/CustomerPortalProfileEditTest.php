@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Tenant;
+use App\Models\TenantCustomer;
+use App\Models\TenantCustomerAccount;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class CustomerPortalProfileEditTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_customer_can_update_name_email_phone_and_avatar_on_profile(): void
+    {
+        Storage::fake('public');
+
+        $tenant = Tenant::create([
+            'name' => 'SpeedNet ISP',
+            'company_name' => 'SpeedNet ISP',
+            'slug' => 'speednet-profile',
+            'email' => 'owner@speednet.test',
+            'status' => 'active',
+        ]);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'CUS-9001',
+            'name' => 'Old Name',
+            'phone' => '01700000001',
+            'email' => 'old@example.com',
+            'username' => 'old-user',
+            'password' => 'pppoe-secret',
+            'status' => 'active',
+        ]);
+
+        $account = TenantCustomerAccount::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'login_identifier' => 'CUS-9001',
+            'password' => Hash::make('portal-secret-123'),
+            'status' => 'active',
+            'force_password_change' => false,
+        ]);
+
+        $this->post(route('customer.portal.clean.login.submit', ['tenant' => $tenant->slug]), [
+            'login_identifier' => 'CUS-9001',
+            'password' => 'portal-secret-123',
+        ])->assertRedirect(route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]));
+
+        $this->get(route('customer.portal.clean.profile', ['tenant' => $tenant->slug]))
+            ->assertOk()
+            ->assertSee('Old Name')
+            ->assertSee(route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]));
+
+        $pngBinary = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+        $file = UploadedFile::fake()->createWithContent('avatar.png', $pngBinary);
+
+        $this->post(route('customer.portal.clean.profile.update', ['tenant' => $tenant->slug]), [
+                'name' => 'New Customer Name',
+                'email' => 'new@example.com',
+                'phone' => '01811223344',
+                'avatar' => $file,
+            ])
+            ->assertRedirect(route('customer.portal.clean.profile', ['tenant' => $tenant->slug]))
+            ->assertSessionHas('success');
+
+        $customer->refresh();
+
+        $this->assertSame('New Customer Name', $customer->name);
+        $this->assertSame('new@example.com', $customer->email);
+        $this->assertSame('01811223344', $customer->phone);
+        $this->assertNotNull($customer->avatar_path);
+        Storage::disk('public')->assertExists($customer->avatar_path);
+    }
+
+    public function test_customer_can_open_security_password_change_page(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'SpeedNet ISP',
+            'company_name' => 'SpeedNet ISP',
+            'slug' => 'speednet-security',
+            'email' => 'owner2@speednet.test',
+            'status' => 'active',
+        ]);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'CUS-9002',
+            'name' => 'Security User',
+            'phone' => '01700000002',
+            'email' => 'sec@example.com',
+            'username' => 'sec-user',
+            'password' => 'pppoe-secret',
+            'status' => 'active',
+        ]);
+
+        $account = TenantCustomerAccount::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'login_identifier' => 'CUS-9002',
+            'password' => Hash::make('portal-secret-123'),
+            'status' => 'active',
+            'force_password_change' => false,
+        ]);
+
+        $this->post(route('customer.portal.clean.login.submit', ['tenant' => $tenant->slug]), [
+            'login_identifier' => 'CUS-9002',
+            'password' => 'portal-secret-123',
+        ])->assertRedirect(route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]));
+
+        $this->get(route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]))
+            ->assertOk()
+            ->assertSee('current_password')
+            ->assertSee('password_confirmation');
+    }
+}

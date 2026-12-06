@@ -50,6 +50,13 @@ class TenantCustomer extends Model
         return $this->attributes['password'] ?? null;
     }
 
+    public function getAvatarUrlAttribute(): ?string
+    {
+        $path = trim((string) ($this->attributes['avatar_path'] ?? ''));
+
+        return $path !== '' ? asset('storage/' . ltrim($path, '/')) : null;
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);

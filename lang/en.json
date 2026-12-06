@@ -8263,5 +8263,8 @@
     "Account Details": "Account Details",
     "Portal Login": "Portal Login",
     "Manage your profile, settings and more": "Manage your profile, settings and more",
-    "Password, 2FA and login activity": "Password, 2FA and login activity"
+    "Password, 2FA and login activity": "Password, 2FA and login activity",
+    "Change Photo": "Change Photo",
+    "JPG, PNG or WEBP (max 2MB)": "JPG, PNG or WEBP (max 2MB)",
+    "Profile updated successfully.": "Profile updated successfully."
 }

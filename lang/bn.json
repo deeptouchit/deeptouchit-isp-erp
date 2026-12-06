@@ -8258,5 +8258,8 @@
     "Account Details": "অ্যাকাউন্টের বিবরণ",
     "Portal Login": "পোর্টাল লগইন",
     "Manage your profile, settings and more": "আপনার প্রোফাইল, সেটিংস ও অন্যান্য তথ্য পরিচালনা করুন",
-    "Password, 2FA and login activity": "পাসওয়ার্ড, ২FA এবং লগইন কার্যক্রম"
+    "Password, 2FA and login activity": "পাসওয়ার্ড, ২FA এবং লগইন কার্যক্রম",
+    "Change Photo": "ছবি পরিবর্তন করুন",
+    "JPG, PNG or WEBP (max 2MB)": "JPG, PNG অথবা WEBP (সর্বোচ্চ ২MB)",
+    "Profile updated successfully.": "প্রোফাইল সফলভাবে হালনাগাদ হয়েছে।"
 }

@@ -217,6 +217,41 @@ class CustomerPortalServicesController extends Controller
         return view('customer-portal.services.profile', compact('tenant', 'account', 'customer'));
     }
 
+    public function updateProfile(Request $request, Tenant $tenant)
+    {
+        $account = $this->account();
+        $customer = $account->customer()->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['nullable', 'email:rfc', 'max:150'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,20}$/'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $updates = [
+            'name' => trim($validated['name']),
+            'email' => filled($validated['email'] ?? null) ? trim((string) $validated['email']) : null,
+            'phone' => trim($validated['phone']),
+        ];
+
+        if ($request->hasFile('avatar')) {
+            $newPath = $request->file('avatar')->store("customer-avatars/{$tenant->id}", 'public');
+            $oldPath = (string) ($customer->avatar_path ?? '');
+            if ($oldPath !== '' && $oldPath !== $newPath) {
+                Storage::disk('public')->delete($oldPath);
+            }
+            $updates['avatar_path'] = $newPath;
+        }
+
+        $customer->update($updates);
+
+        return redirect()
+            ->route('customer.portal.clean.profile', ['tenant' => $tenant->slug])
+            ->with('success', __('Profile updated successfully.'));
+    }
+
     public function payments(Tenant $tenant)
     {
         $account = $this->account();
