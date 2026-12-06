@@ -176,7 +176,7 @@
 
     {{-- 3. Language & Security Card --}}
     <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100">
-        <div class="flex items-center justify-between gap-3 px-4 py-3 relative" x-data="{ langOpen: false }" @click.away="langOpen = false">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 relative">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-pink-50 text-[#d80e6e] flex items-center justify-center text-sm flex-shrink-0">
                     <i class="fas fa-language"></i>
@@ -187,18 +187,17 @@
                 </div>
             </div>
 
-            <div class="relative flex-shrink-0">
+            <div class="relative flex-shrink-0" id="portal-lang-dropdown">
                 <button type="button"
-                        @click="langOpen = !langOpen"
-                        :aria-expanded="langOpen"
+                        id="portal-lang-toggle"
+                        aria-expanded="false"
+                        aria-controls="portal-lang-menu"
                         class="inline-flex items-center gap-1.5 rounded-full bg-[#fdebf4] hover:bg-[#fbd8ea] text-[#d80e6e] px-3 py-1 text-xs font-bold transition cursor-pointer">
                     <span>{{ app()->getLocale() === 'bn' ? 'বাংলা' : 'English' }}</span>
                     <i class="fas fa-chevron-down text-[10px]"></i>
                 </button>
-                <div x-show="langOpen"
-                     x-cloak
-                     x-transition
-                     class="absolute right-0 mt-1.5 w-28 rounded-xl bg-white border border-pink-100 shadow-lg py-1 z-30 text-xs">
+                <div id="portal-lang-menu"
+                     class="hidden absolute right-0 mt-1.5 w-28 rounded-xl bg-white border border-pink-100 shadow-lg py-1 z-30 text-xs">
                     <a href="{{ route('locale.switch', ['lang' => 'bn']) }}"
                        class="flex items-center justify-between px-3 py-1.5 hover:bg-pink-50 {{ app()->getLocale() === 'bn' ? 'font-bold text-[#d80e6e]' : 'text-slate-700' }}">
                         <span>বাংলা</span>
@@ -243,3 +242,45 @@
     </form>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var wrapper = document.getElementById('portal-lang-dropdown');
+        var toggle = document.getElementById('portal-lang-toggle');
+        var menu = document.getElementById('portal-lang-menu');
+
+        if (!wrapper || !toggle || !menu) {
+            return;
+        }
+
+        function closeMenu() {
+            menu.classList.add('hidden');
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+
+        toggle.addEventListener('click', function (event) {
+            event.stopPropagation();
+            var isHidden = menu.classList.contains('hidden');
+            if (isHidden) {
+                menu.classList.remove('hidden');
+                toggle.setAttribute('aria-expanded', 'true');
+            } else {
+                closeMenu();
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!wrapper.contains(event.target)) {
+                closeMenu();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeMenu();
+            }
+        });
+    });
+</script>
+@endpush
