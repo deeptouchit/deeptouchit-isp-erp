@@ -653,7 +653,7 @@ return [
         'title'       => 'Settings & Admin',
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
-        'active'      => ['tenant.settings.profile*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
+        'active'      => ['tenant.settings.profile*', 'tenant.settings.faqs*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
         'permissions' => ['settings.profile_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access', 'settings.backup_access'],
         'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut backup maintenance',
         'children'    => [
@@ -664,6 +664,14 @@ return [
                 'permission'         => 'settings.profile_access',
                 'matrix_permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
                 'keywords'           => 'isp company profile company name logo trade license contact info branding',
+            ],
+            [
+                'title'              => 'Customer Portal FAQs',
+                'route'              => 'tenant.settings.faqs.index',
+                'active'             => ['tenant.settings.faqs*'],
+                'permission'         => 'settings.profile_access',
+                'matrix_permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
+                'keywords'           => 'customer portal faq frequently asked questions help support',
             ],
             [
                 'title'              => 'SMS & Notifications',

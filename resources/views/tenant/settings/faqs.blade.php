@@ -1,4 +1,4 @@
-@extends('layouts.tenant')
+@extends('tenant.layouts.app')
 
 @section('title', __('Customer Portal FAQs'))
 
