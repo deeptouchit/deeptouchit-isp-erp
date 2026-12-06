@@ -7,7 +7,7 @@
 @endpush
 
 @section('content')
-<div class="space-y-3" x-data="paymentGatewayManager()" @scroll.window="closeActionMenu()" @resize.window="closeActionMenu()" @keydown.escape.window="closeActionMenu(); detailsModalOpen = false; editModalOpen = false;">
+<div class="space-y-3" x-data="paymentGatewayManager()" @scroll.window="closeActionMenu()" @resize.window="closeActionMenu()" @keydown.escape.window="closeActionMenu(); detailsModalOpen = false; editModalOpen = false; addModalOpen = false;">
     
     {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A & Mobile Header Card Rule) --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
@@ -17,16 +17,22 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Payment Gateways') }}</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5">
+            <button type="button"
+                    @click="addModalOpen = true"
+                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-plus text-[10px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Add Gateway') }}</span>
+            </button>
             <button type="button" 
                     @click="activeTab === 'bkash' ? testBkashConnection() : (activeTab === 'nagad' ? testNagadConnection() : testBankQr())" 
-                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plug text-slate-500 text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Test API Handshake') }}</span>
+                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-plug text-slate-500 text-[10px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Test API') }}</span>
             </button>
-            <a href="{{ route('tenant.finance.gateway-transactions') }}" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-receipt text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('View Transactions') }}</span>
+            <a href="{{ route('tenant.finance.gateway-transactions') }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-receipt text-[10px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Transactions') }}</span>
             </a>
         </div>
     </div>
@@ -168,6 +174,7 @@
                         <table class="saas-table w-full">
                             <thead>
                                 <tr>
+                                    <th class="text-center no-sort">{{ __('Logo') }}</th>
                                     <th class="text-center">{{ __('Gateway') }}</th>
                                     <th class="text-center">{{ __('Category') }}</th>
                                     <th class="text-center">{{ __('Environment') }}</th>
@@ -181,22 +188,24 @@
                             <tbody>
                                 @forelse($gatewayRegistry as $gw)
                                     <tr class="whitespace-nowrap">
-                                        <td class="text-left font-semibold text-slate-800">
-                                            <div class="inline-flex items-center gap-2">
+                                        <td class="text-center">
+                                            <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 inline-flex items-center justify-center">
                                                 @if($gw['slug'] === 'bkash')
-                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true"><path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/></svg>
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#e2136e]" fill="currentColor" aria-hidden="true"><path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/></svg>
                                                 @elseif($gw['slug'] === 'nagad')
-                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 flex-shrink-0" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/><path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/></svg>
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/><path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/></svg>
                                                 @elseif($gw['slug'] === 'rocket')
-                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#8b21aa]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
                                                 @elseif($gw['slug'] === 'card')
-                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                                @elseif($gw['slug'] === 'bank_qr')
+                                                    <i class="fas fa-qrcode text-teal-600 text-sm"></i>
                                                 @else
-                                                    <i class="fas fa-qrcode text-teal-600 text-sm flex-shrink-0"></i>
+                                                    <i class="fas fa-credit-card text-blue-600 text-sm"></i>
                                                 @endif
-                                                <span>{{ $gw['name'] }}</span>
-                                            </div>
+                                            </span>
                                         </td>
+                                        <td class="text-left font-semibold text-slate-800">{{ $gw['name'] }}</td>
                                         <td class="text-left text-xs text-slate-600">{{ $gw['category'] }}</td>
                                         <td class="text-center">
                                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $gw['mode'] === 'live' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($gw['mode'] === 'manual' ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-amber-50 text-amber-700 border border-amber-200') }}">
@@ -232,7 +241,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="text-center py-6 text-xs text-slate-500">{{ __('No payment gateways matched your filters.') }}</td>
+                                        <td colspan="9" class="text-center py-6 text-xs text-slate-500">{{ __('No payment gateways matched your filters.') }}</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -711,6 +720,66 @@
         </div>
     </div>
 
+    {{-- 7. ADD GATEWAY MODAL --}}
+    <div x-show="addModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+        <div @click.outside="addModalOpen = false" class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden text-xs">
+            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800">{{ __('Add Payment Gateway') }}</h3>
+                <button type="button" @click="addModalOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fas fa-times"></i></button>
+            </div>
+            <form action="{{ route('tenant.settings.payment-gateways.store') }}" method="POST" class="p-4 space-y-3">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Name *') }}</label>
+                        <input type="text" name="name" required placeholder="e.g. Rocket, Upay, Card" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Slug *') }}</label>
+                        <input type="text" name="slug" required placeholder="e.g. rocket, upay, card" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Category *') }}</label>
+                        <select name="category" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                            <option value="mfs">MFS (Mobile Banking)</option>
+                            <option value="card">Card / PGW</option>
+                            <option value="bank">Bank / QR</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Environment Mode *') }}</label>
+                        <select name="mode" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                            <option value="sandbox">Sandbox</option>
+                            <option value="live">Live</option>
+                            <option value="manual">Manual</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant / Account No') }}</label>
+                        <input type="text" name="merchant_number" placeholder="01XXXXXXXXX" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
+                        <input type="number" step="0.01" name="fee_value" value="1.50" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Instructions') }}</label>
+                    <input type="text" name="instructions" placeholder="{{ __('Optional checkout instructions') }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
+                    <input type="checkbox" name="is_active" value="1" checked class="w-4 h-4 rounded text-blue-600">
+                    <span class="font-bold text-slate-700">{{ __('Enable immediately in Customer Portal') }}</span>
+                </label>
+                <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" @click="addModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                    <button type="submit" class="h-[34px] px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">{{ __('Save Gateway') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -726,6 +795,7 @@ function paymentGatewayManager() {
         activeGateway: null,
         detailsModalOpen: false,
         editModalOpen: false,
+        addModalOpen: false,
         editSlug: '',
         openActionMenu(event, gw) {
             const rect = event.currentTarget.getBoundingClientRect();

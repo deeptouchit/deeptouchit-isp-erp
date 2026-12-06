@@ -186,6 +186,28 @@ class TenantPaymentGatewayController extends Controller
             return mb_strlen($raw) > 4 ? (mb_substr($raw, 0, 4) . '••••••••') : '••••••••';
         };
 
+        $customGateways = $gateways->reject(fn ($g, $slug) => in_array($slug, ['bkash', 'nagad', 'rocket', 'card', 'sslcommerz', 'bank', 'bank_qr'], true))
+            ->map(function (PaymentGateway $g) use ($tenantId) {
+                $isActive = (bool) Setting::get("{$g->slug}_enabled", $g->is_active ?? false, $tenantId);
+                return [
+                    'slug' => $g->slug,
+                    'name' => $g->name,
+                    'category' => strtoupper((string) ($g->category ?: 'Custom')),
+                    'mode' => $g->mode ?: 'sandbox',
+                    'fee_value' => (float) ($g->fee_value ?? 0),
+                    'min_amount' => (float) ($g->min_amount ?? 10),
+                    'max_amount' => (float) ($g->max_amount ?? 50000),
+                    'is_active' => $isActive,
+                    'configured' => !empty($g->credentials),
+                    'last_test' => $g->last_test_status ?: __('Not tested'),
+                    'can_test' => false,
+                    'summary' => [
+                        __('Merchant / Account') => $g->credentials['merchant_number'] ?? __('Not set'),
+                        __('Instructions') => $g->instructions ?: '—',
+                    ],
+                ];
+            })->values();
+
         $gatewayRegistry = collect([
             [
                 'slug' => 'bkash',
@@ -276,6 +298,7 @@ class TenantPaymentGatewayController extends Controller
                 ],
             ],
         ])
+            ->merge($customGateways)
             ->when($gwSearch !== '', fn ($c) => $c->filter(fn (array $g) => str_contains(mb_strtolower($g['name'] . ' ' . $g['category'] . ' ' . $g['slug']), mb_strtolower($gwSearch))))
             ->when($gwMode !== '', fn ($c) => $c->where('mode', $gwMode))
             ->when($gwStatus !== '', fn ($c) => $c->where('is_active', $gwStatus === 'active'))
@@ -586,6 +609,61 @@ class TenantPaymentGatewayController extends Controller
 
         return redirect()->route('tenant.settings.payment-gateways', ['tab' => 'bank_qr'])
             ->with('success', __('Bangla QR and Bank Transfer settings saved successfully!'));
+    }
+
+    /**
+     * Add or Update a Gateway from the Add Gateway Modal
+     */
+    public function storeGateway(Request $request): RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant->id;
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'slug' => 'required|alpha_dash|max:50',
+            'category' => 'required|in:mfs,card,bank,custom',
+            'mode' => 'required|in:sandbox,live,manual',
+            'merchant_number' => 'nullable|string|max:120',
+            'fee_value' => 'nullable|numeric|min:0|max:100',
+            'instructions' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $slug = strtolower(trim($validated['slug']));
+        if ($slug === 'bkash') {
+            return redirect()->route('tenant.settings.payment-gateways')
+                ->with('error', __('bKash is already configured. Please use Edit Gateway from the action menu to update it safely.'));
+        }
+
+        $isActive = $request->boolean('is_active');
+        $dbSlug = $slug === 'bank_qr' ? 'bank' : $slug;
+
+        Setting::set("{$slug}_enabled", $isActive ? '1' : '0', 'payment', $tenantId);
+        if ($slug === 'card') {
+            Setting::set('sslcommerz_enabled', $isActive ? '1' : '0', 'payment', $tenantId);
+        }
+
+        PaymentGateway::updateOrCreate(
+            ['slug' => $dbSlug],
+            [
+                'name' => $validated['name'],
+                'category' => $validated['category'],
+                'mode' => $validated['mode'],
+                'credentials' => [
+                    'merchant_number' => $validated['merchant_number'] ?? '',
+                ],
+                'fee_type' => 'percentage',
+                'fee_value' => $validated['fee_value'] ?? 0,
+                'min_amount' => 10.00,
+                'max_amount' => 50000.00,
+                'is_active' => $isActive,
+                'instructions' => $validated['instructions'] ?? '',
+            ]
+        );
+
+        return redirect()->route('tenant.settings.payment-gateways')
+            ->with('success', __(':name gateway saved successfully!', ['name' => $validated['name']]));
     }
 
     /**
