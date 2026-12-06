@@ -211,7 +211,7 @@ class CustomerPortalServicesController extends Controller
     public function profile(Tenant $tenant)
     {
         $account = $this->account();
-        $customer = $account->customer()->with(['package', 'zone'])->firstOrFail();
+        $customer = $account->customer()->with(['package', 'zone', 'reseller'])->firstOrFail();
         abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
 
         return view('customer-portal.services.profile', compact('tenant', 'account', 'customer'));
