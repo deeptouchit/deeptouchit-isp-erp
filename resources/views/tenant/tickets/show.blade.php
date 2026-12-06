@@ -49,13 +49,44 @@
         </div>
     </div>
 
-    {{-- Ticket Overview Card --}}
-    <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-2">
-        <h2 class="text-sm font-bold text-slate-900 leading-snug">
-            {{ $ticket->subject }}
-        </h2>
+    {{-- Ticket Overview & Source Card --}}
+    <div class="bg-white p-3.5 sm:p-4 rounded-lg border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-900 leading-snug">
+                {{ $ticket->subject }}
+            </h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $ticket->customer_id ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-cyan-50 text-cyan-700 border border-cyan-200' }}">
+                <i class="fas {{ $ticket->customer_id ? 'fa-user-check' : 'fa-store' }} mr-1 text-[9px]"></i>
+                {{ $ticket->customer_id ? __('Customer Portal') : __('Reseller Portal') }}
+            </span>
+        </div>
 
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 pt-1 border-t border-slate-100 font-mono">
+        @if($ticket->customer)
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs">
+                <div class="min-w-0">
+                    <span class="block text-[10px] text-slate-400 uppercase font-semibold">{{ __('Customer') }}</span>
+                    <strong class="text-slate-800 truncate block">{{ $ticket->customer->name }}</strong>
+                </div>
+                <div class="min-w-0">
+                    <span class="block text-[10px] text-slate-400 uppercase font-semibold">{{ __('Customer ID') }}</span>
+                    <strong class="font-mono text-slate-800 truncate block">{{ $ticket->customer->customer_id }}</strong>
+                </div>
+                <div class="min-w-0">
+                    <span class="block text-[10px] text-slate-400 uppercase font-semibold">{{ __('Mobile') }}</span>
+                    @if($ticket->customer->phone)
+                        <a href="tel:{{ $ticket->customer->phone }}" class="font-mono font-bold text-cyan-700 hover:underline truncate block">{{ $ticket->customer->phone }}</a>
+                    @else
+                        <span class="text-slate-400">—</span>
+                    @endif
+                </div>
+                <div class="min-w-0">
+                    <span class="block text-[10px] text-slate-400 uppercase font-semibold">{{ __('Package') }}</span>
+                    <strong class="text-slate-800 truncate block">{{ $ticket->customer->package_display_name ?: '—' }}</strong>
+                </div>
+            </div>
+        @endif
+
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 pt-2 border-t border-slate-100 font-mono">
             <div>
                 <span class="text-slate-400">{{ __('Department') }}:</span>
                 <strong class="text-slate-700 capitalize font-sans">{{ __($departments[$ticket->department] ?? ucfirst($ticket->department ?? 'general')) }}</strong>
@@ -65,12 +96,12 @@
                 <strong class="text-slate-700 capitalize font-sans">{{ __(ucfirst($ticket->priority)) }}</strong>
             </div>
             <div>
-                <span class="text-slate-400">{{ __('Created') }}:</span>
+                <span class="block sm:inline text-slate-400">{{ __('Created') }}:</span>
                 <strong class="text-slate-700">{{ $ticket->created_at->format('d M Y, h:i A') }}</strong>
             </div>
             @if($ticket->last_reply_at)
                 <div>
-                    <span class="text-slate-400">{{ __('Last Reply') }}:</span>
+                    <span class="block sm:inline text-slate-400">{{ __('Last Reply') }}:</span>
                     <strong class="text-purple-700">{{ $ticket->last_reply_at->diffForHumans() }}</strong>
                 </div>
             @endif

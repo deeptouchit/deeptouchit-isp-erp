@@ -791,7 +791,7 @@ class TenantTicketController extends Controller
         [$user, $reseller, $tenant] = $this->getResellerData();
 
         $ticket = $this->scopedResellerTickets($reseller)
-            ->with(['publicMessages.user', 'publicMessages.attachments'])
+            ->with(['customer.package', 'publicMessages.user', 'publicMessages.attachments'])
             ->findOrFail($id);
 
         return view('tenant.tickets.show', compact('user', 'reseller', 'tenant', 'ticket') + ['departments' => self::RESELLER_DEPARTMENTS]);
