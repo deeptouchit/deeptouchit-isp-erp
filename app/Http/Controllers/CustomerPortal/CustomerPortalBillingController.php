@@ -228,9 +228,12 @@ class CustomerPortalBillingController extends Controller
 
             $payAmount = min((float) $lockedIntent->amount, (float) $lockedInvoice->due_amount);
             if ($payAmount > 0) {
-                TenantCustomerPayment::create([
+                $customer = $account->customer()->lockForUpdate()->first();
+
+                $payment = TenantCustomerPayment::create([
                     'tenant_id' => $tenant->id,
                     'customer_id' => $account->customer_id,
+                    'reseller_id' => $customer?->reseller_id,
                     'invoice_id' => $lockedInvoice->id,
                     'invoice_no' => $lockedInvoice->invoice_no,
                     'amount' => $payAmount,
@@ -250,15 +253,47 @@ class CustomerPortalBillingController extends Controller
                     'paid_at' => $newDue <= 0 ? now() : $lockedInvoice->paid_at,
                 ]);
 
-                $customer = $account->customer()->lockForUpdate()->first();
                 if ($customer) {
                     $customerUpdates = [
                         'due_amount' => max(0, (float) ($customer->due_amount ?? 0) - $payAmount),
                     ];
-                    if ($newDue <= 0 && in_array($customer->status, ['suspended', 'expired'], true)) {
+                    if ($newDue <= 0 && in_array($customer->status, ['due', 'suspended', 'expired'], true)) {
                         $customerUpdates['status'] = 'active';
                     }
+                    if ($newDue <= 0 && (! $customer->expiry_date || $customer->expiry_date->isPast())) {
+                        $customerUpdates['expiry_date'] = now()->addMonth()->toDateString();
+                    }
                     $customer->update($customerUpdates);
+
+                    if (! empty($customer->reseller_id)) {
+                        $reseller = \App\Models\TenantReseller::where('tenant_id', $tenant->id)
+                            ->lockForUpdate()
+                            ->find($customer->reseller_id);
+
+                        if ($reseller) {
+                            $vatPolicy = $reseller->vatPolicyFor($tenant, $customer);
+                            $breakdown = $reseller->calculateCommissionBreakdown($payAmount, $vatPolicy['excluded'], $vatPolicy['vat_rate']);
+                            $commission = round((float) ($breakdown['commission_amount'] ?? 0), 2);
+
+                            if ($commission > 0) {
+                                $balanceBefore = (float) ($reseller->wallet_balance ?? 0);
+                                $balanceAfter = round($balanceBefore + $commission, 2);
+                                $reseller->update(['wallet_balance' => $balanceAfter]);
+
+                                \App\Models\TenantResellerWalletTransaction::create([
+                                    'tenant_id' => $tenant->id,
+                                    'reseller_id' => $reseller->id,
+                                    'type' => 'credit',
+                                    'amount' => $commission,
+                                    'balance_before' => $balanceBefore,
+                                    'balance_after' => $balanceAfter,
+                                    'reference_type' => TenantCustomerPayment::class,
+                                    'reference_id' => $payment->id,
+                                    'description' => 'Online payment commission for Invoice #' . $lockedInvoice->invoice_no,
+                                ]);
+                            }
+                        }
+                    }
                 }
             }
 
