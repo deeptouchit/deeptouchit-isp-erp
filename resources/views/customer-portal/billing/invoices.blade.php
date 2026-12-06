@@ -300,78 +300,119 @@
     </div>
     @endif
 
-    {{-- 4. Filter Bar --}}
-    <form method="GET" class="grid grid-cols-1 gap-2 rounded-2xl border border-pink-100/80 bg-white p-3 shadow-sm sm:grid-cols-[1fr_140px_auto_auto]">
-        <label class="sr-only" for="invoice-search">{{ __('Search invoice') }}</label>
-        <input id="invoice-search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('Search invoice number') }}"
-               class="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
-        <label class="sr-only" for="invoice-status">{{ __('Status') }}</label>
-        <select id="invoice-status" name="status" class="h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
-            <option value="">{{ __('All statuses') }}</option>
-            @foreach(['paid','partially_paid','unpaid','overdue','cancelled'] as $status)
-                <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ __($status === 'partially_paid' ? 'Partial' : ucfirst($status)) }}</option>
-            @endforeach
-        </select>
-        <button class="h-9 rounded-lg bg-[#d80e6e] hover:bg-[#b80b5d] px-4 text-xs font-bold text-white transition cursor-pointer">{{ __('Filter') }}</button>
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}" class="flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 px-3 text-xs font-semibold text-slate-700">{{ __('Reset') }}</a>
-    </form>
-
-    {{-- 5. Invoice List --}}
-    <div id="invoice-list" class="space-y-2.5">
-        @forelse($invoices as $invoice)
-            <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoice->id]) }}"
-               class="block rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm hover:border-[#d80e6e]/50 transition">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <p class="text-xs font-bold text-slate-900 font-mono">{{ $invoice->invoice_no }}</p>
-                        <p class="mt-0.5 text-[11px] text-slate-500">{{ __('Due') }}: {{ $invoice->due_date?->format('d M Y') ?? '—' }}</p>
-                    </div>
-                    <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $invoice->status_badge['class'] }}">
-                        {{ $invoice->status_badge['label'] }}
+    {{-- 5. Recent Transactions (Exact Mockup Match) --}}
+    @if(!($hasFilters ?? false))
+    <div class="rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i class="fas fa-clock-rotate-left text-[#ec0075] text-xs" aria-hidden="true"></i>
+                <span>{{ __('Recent Transactions') }}</span>
+            </h3>
+            <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }} &rsaquo;</a>
+        </div>
+        @forelse($recentPayments as $payment)
+            @php
+                $pmKey = strtolower((string) ($payment->payment_method ?? 'bkash'));
+                $pmLogo = $gateways[$pmKey]['logo_url'] ?? null;
+            @endphp
+            <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}" class="flex items-center justify-between gap-2.5 border-t border-slate-100 py-2.5 text-xs">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-pink-50 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        @if($pmLogo)
+                            <img src="{{ $pmLogo }}" alt="{{ $payment->payment_method_name }}" class="w-6 h-6 object-contain">
+                        @elseif(str_contains($pmKey, 'nagad'))
+                            <svg viewBox="0 0 24 24" class="w-5 h-5" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/><path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/></svg>
+                        @elseif(str_contains($pmKey, 'rocket'))
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#8b21aa]" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+                        @else
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#e2136e]" fill="currentColor" aria-hidden="true"><path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/></svg>
+                        @endif
                     </span>
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-900 truncate">{{ __('Bill Payment') }} &ndash; {{ $payment->invoice_no ?? __('Payment #:id', ['id' => $payment->id]) }}</p>
+                        <p class="text-[10.5px] text-slate-500 truncate">{{ $payment->payment_method_name }} &middot; {{ $payment->paid_at?->format('d M, Y h:i A') ?? __('Pending') }}</p>
+                    </div>
                 </div>
-                <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span class="text-[11px] text-slate-500">{{ __('Amount due') }}</span>
-                    <span class="text-base font-extrabold font-mono text-[#c20d65]">@currency($invoice->due_amount)</span>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <span class="font-mono font-extrabold text-emerald-700 text-xs">@currency($payment->amount)</span>
+                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <i class="fas fa-circle-check text-emerald-500 text-[9px]"></i>
+                        <span>{{ __('Paid') }}</span>
+                    </span>
                 </div>
             </a>
         @empty
-            <div class="rounded-2xl border border-dashed border-pink-200 bg-white p-6 text-center text-sm text-slate-500">
-                <i class="fas fa-receipt text-[#d80e6e] text-lg"></i>
-                <p class="mt-2 font-semibold text-slate-700">{{ __('No bills found') }}</p>
-                <p class="mt-1 text-xs">{{ __('Try changing your filters.') }}</p>
-            </div>
+            <p class="border-t border-slate-100 pt-2.5 text-xs text-slate-500">{{ __('No payment history found.') }}</p>
         @endforelse
     </div>
-
-    @if($invoices->hasPages())
-        <div>{{ $invoices->links() }}</div>
     @endif
 
-    {{-- 6. Recent Transactions --}}
-    @if(!($hasFilters ?? false) && $recentPayments->isNotEmpty())
-    <div class="rounded-2xl border border-pink-100/80 bg-white p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs sm:text-sm font-bold text-slate-900">{{ __('Recent Transactions') }}</h3>
-            <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#d80e6e] hover:underline">{{ __('View all') }} &rsaquo;</a>
-        </div>
-        @foreach($recentPayments as $payment)
-            <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}" class="flex items-center justify-between gap-3 border-t border-slate-100 py-2.5 text-xs">
-                <div class="min-w-0">
-                    <p class="font-semibold text-slate-800 truncate">{{ $payment->invoice_no ?? __('Payment #:id', ['id' => $payment->id]) }}</p>
-                    <p class="text-[10.5px] text-slate-500">{{ $payment->payment_method_name }} · {{ $payment->paid_at?->format('d M, Y h:i A') ?? __('Pending') }}</p>
+    {{-- 6. Filter Bar & All Invoices Drawer (Hidden by default unless filtered or toggled via All Invoices) --}}
+    <div id="all-invoices-drawer" class="{{ ($hasFilters ?? false) ? '' : 'hidden' }} space-y-2.5">
+        <form method="GET" class="grid grid-cols-1 gap-2 rounded-2xl border border-pink-100/80 bg-white p-3 shadow-sm sm:grid-cols-[1fr_140px_auto_auto]">
+            <label class="sr-only" for="invoice-search">{{ __('Search invoice') }}</label>
+            <input id="invoice-search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('Search invoice number') }}"
+                   class="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
+            <label class="sr-only" for="invoice-status">{{ __('Status') }}</label>
+            <select id="invoice-status" name="status" class="h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
+                <option value="">{{ __('All statuses') }}</option>
+                @foreach(['paid','partially_paid','unpaid','overdue','cancelled'] as $status)
+                    <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ __($status === 'partially_paid' ? 'Partial' : ucfirst($status)) }}</option>
+                @endforeach
+            </select>
+            <button class="h-9 rounded-lg bg-[#d80e6e] hover:bg-[#b80b5d] px-4 text-xs font-bold text-white transition cursor-pointer">{{ __('Filter') }}</button>
+            <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}" class="flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 px-3 text-xs font-semibold text-slate-700">{{ __('Reset') }}</a>
+        </form>
+
+        <div id="invoice-list" class="space-y-2.5">
+            @forelse($invoices as $invoice)
+                <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoice->id]) }}"
+                   class="block rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm hover:border-[#d80e6e]/50 transition">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 font-mono">{{ $invoice->invoice_no }}</p>
+                            <p class="mt-0.5 text-[11px] text-slate-500">{{ __('Due') }}: {{ $invoice->due_date?->format('d M Y') ?? '—' }}</p>
+                        </div>
+                        <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $invoice->status_badge['class'] }}">
+                            {{ $invoice->status_badge['label'] }}
+                        </span>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-[11px] text-slate-500">{{ __('Amount due') }}</span>
+                        <span class="text-base font-extrabold font-mono text-[#c20d65]">@currency($invoice->due_amount)</span>
+                    </div>
+                </a>
+            @empty
+                <div class="rounded-2xl border border-dashed border-pink-200 bg-white p-6 text-center text-sm text-slate-500">
+                    <i class="fas fa-receipt text-[#d80e6e] text-lg"></i>
+                    <p class="mt-2 font-semibold text-slate-700">{{ __('No bills found') }}</p>
+                    <p class="mt-1 text-xs">{{ __('Try changing your filters.') }}</p>
                 </div>
-                <span class="font-mono font-bold text-emerald-700 flex-shrink-0">@currency($payment->amount)</span>
-            </a>
-        @endforeach
+            @endforelse
+        </div>
+
+        @if($invoices->hasPages())
+            <div>{{ $invoices->links() }}</div>
+        @endif
     </div>
-    @endif
 </section>
 @endsection
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const drawer = document.getElementById('all-invoices-drawer');
+    document.querySelectorAll('a[href="#invoice-list"]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+            if (!drawer) return;
+            e.preventDefault();
+            drawer.classList.toggle('hidden');
+            if (!drawer.classList.contains('hidden')) {
+                drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+
     const picker = document.getElementById('portal-gateway-picker');
     if (!picker) return;
     picker.querySelectorAll('.portal-gw-btn').forEach((btn) => {
