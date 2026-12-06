@@ -7,7 +7,7 @@
 @endpush
 
 @section('content')
-<div class="space-y-3" x-data="paymentGatewayManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+<div class="space-y-3" x-data="paymentGatewayManager()" @scroll.window="closeActionMenu()" @resize.window="closeActionMenu()" @keydown.escape.window="closeActionMenu(); detailsModalOpen = false; editModalOpen = false;">
     
     {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A & Mobile Header Card Rule) --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
@@ -112,564 +112,136 @@
         </div>
     </div>
 
-    {{-- 3. TABBED CONFIGURATION HUB --}}
+    {{-- 3. TOP-LEVEL VIEW SWITCHER (Gateways Table vs Logs) --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        
-        <!-- Segmented Tab Header -->
-        <div class="flex items-center border-b border-slate-200 bg-slate-50/70 px-3 pt-2 gap-1 overflow-x-auto">
-            <button type="button" 
-                    @click="activeTab = 'bkash'" 
-                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'bkash' ? 'bg-white text-pink-700 border-pink-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
-                    <path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/>
-                </svg>
-                <span>{{ __('bKash') }}</span>
-                @if($bkashSettings['is_active'])
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                @endif
-            </button>
+        <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-3 pt-2 gap-2 overflow-x-auto">
+            <div class="flex items-center gap-1">
+                <button type="button"
+                        @click="activeView = 'gateways'"
+                        class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
+                        :class="activeView === 'gateways' ? 'bg-white text-cyan-700 border-cyan-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
+                    <i class="fas fa-table-list text-cyan-600 text-xs"></i>
+                    <span>{{ __('Payment Gateway Registry') }}</span>
+                    <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono">{{ $gatewayRegistry->count() }}</span>
+                </button>
 
-            <button type="button" 
-                    @click="activeTab = 'nagad'" 
-                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'nagad' ? 'bg-white text-orange-700 border-orange-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 flex-shrink-0" aria-hidden="true">
-                    <circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/>
-                    <path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/>
-                </svg>
-                <span>{{ __('Nagad') }}</span>
-                @if($nagadSettings['is_active'])
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                @endif
-            </button>
-
-            <button type="button"
-                    @click="activeTab = 'rocket'"
-                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'rocket' ? 'bg-white text-purple-700 border-purple-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M22 2L11 13"/>
-                    <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
-                </svg>
-                <span>{{ __('Rocket') }}</span>
-                @if($rocketSettings['is_active'])
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                @endif
-            </button>
-
-            <button type="button"
-                    @click="activeTab = 'card'"
-                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'card' ? 'bg-white text-indigo-700 border-indigo-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2" y="5" width="20" height="14" rx="2"/>
-                    <line x1="2" y1="10" x2="22" y2="10"/>
-                </svg>
-                <span>{{ __('Card') }}</span>
-                @if($cardSettings['is_active'])
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                @endif
-            </button>
-
-            <button type="button"
-                    @click="activeTab = 'bank_qr'" 
-                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'bank_qr' ? 'bg-white text-teal-700 border-teal-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <i class="fas fa-qrcode text-teal-600 text-xs"></i>
-                <span>{{ __('Bangla QR & Bank Info') }}</span>
-                @if($bankQrSettings['is_active'])
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                @endif
-            </button>
-
-            <button type="button" 
-                    @click="activeTab = 'logs'" 
-                    class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'logs' ? 'bg-white text-blue-700 border-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                <i class="fas fa-list-check text-blue-600 text-xs"></i>
-                <span>{{ __('Gateway Logs & Webhooks (:count)', ['count' => $logs->total()]) }}</span>
-            </button>
+                <button type="button"
+                        @click="activeView = 'logs'"
+                        class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
+                        :class="activeView === 'logs' ? 'bg-white text-blue-700 border-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
+                    <i class="fas fa-list-check text-blue-600 text-xs"></i>
+                    <span>{{ __('Gateway Logs & Webhooks (:count)', ['count' => $logs->total()]) }}</span>
+                </button>
+            </div>
         </div>
 
-        <div class="p-4 sm:p-5">
-            
-            {{-- TAB 1: bKash Merchant API Configuration --}}
-            <div x-show="activeTab === 'bkash'" class="space-y-4 max-w-4xl">
-                <form action="{{ route('tenant.settings.payment-gateways.bkash') }}" method="POST">
-                    @csrf
-                    
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-pink-50/50 border border-pink-100 mb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-lg bg-pink-600 text-white flex items-center justify-center text-lg shadow-xs flex-shrink-0">
-                                <i class="fas fa-mobile-screen"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-xs font-bold text-pink-950">{{ __('bKash Tokenized Checkout API') }}</h3>
-                                <p class="text-[11px] text-pink-800">{{ __('Automated 1-click customer invoice payment and reseller wallet recharge via bKash PGW') }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Active Toggle -->
-                        <div class="flex items-center gap-2">
-                            <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-pink-200 transition">
-                                <input type="checkbox" name="is_active" value="1" {{ $bkashSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-pink-600 focus:ring-pink-500 cursor-pointer">
-                                <span class="text-xs font-bold text-slate-800">{{ $bkashSettings['is_active'] ? __('Enabled') : __('Disabled') }}</span>
-                            </label>
-                        </div>
+        <div class="p-3 sm:p-4 space-y-3">
+            {{-- VIEW 1: GATEWAY REGISTRY TABLE --}}
+            <div x-show="activeView === 'gateways'" class="space-y-3">
+                {{-- Filter Toolbar --}}
+                <form method="GET" action="{{ route('tenant.settings.payment-gateways') }}" class="flex flex-col md:flex-row md:items-center gap-2 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/80">
+                    <div class="relative flex-1 min-w-[200px]">
+                        <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400"></i>
+                        <input type="text" name="gw_search" value="{{ $gwSearch }}" placeholder="{{ __('Search gateway or provider...') }}"
+                               class="w-full h-[34px] pl-8 pr-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 focus:border-cyan-500 focus:outline-hidden">
                     </div>
-
-                    <!-- Environment Mode Selector -->
-                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 mb-4">
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">{{ __('Environment Mode *') }}</label>
-                        <div class="grid grid-cols-2 gap-2 sm:w-80">
-                            <label class="h-[34px] flex items-center gap-2 px-3 rounded-lg border cursor-pointer transition {{ $bkashSettings['mode'] === 'sandbox' ? 'bg-white border-pink-500 ring-1 ring-pink-400 font-bold text-pink-900' : 'bg-white border-slate-200 text-slate-700' }}">
-                                <input type="radio" name="mode" value="sandbox" {{ $bkashSettings['mode'] === 'sandbox' ? 'checked' : '' }} class="text-pink-600 focus:ring-pink-500 cursor-pointer">
-                                <span class="text-xs">{{ __('Sandbox (Testing)') }}</span>
-                            </label>
-                            <label class="h-[34px] flex items-center gap-2 px-3 rounded-lg border cursor-pointer transition {{ $bkashSettings['mode'] === 'live' ? 'bg-white border-emerald-500 ring-1 ring-emerald-400 font-bold text-emerald-900' : 'bg-white border-slate-200 text-slate-700' }}">
-                                <input type="radio" name="mode" value="live" {{ $bkashSettings['mode'] === 'live' ? 'checked' : '' }} class="text-emerald-600 focus:ring-emerald-500 cursor-pointer">
-                                <span class="text-xs">{{ __('Live (Production)') }}</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- API Credentials Grid (Strict Uniform h-[34px]) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        
-                        <!-- App Key -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('App Key *') }}</label>
-                            <input type="text" 
-                                   name="app_key" 
-                                   value="{{ $bkashSettings['app_key'] }}" 
-                                   placeholder="{{ __('e.g. 4fxxxxxxxxxxxxxxxxxxxxxx') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-pink-500 shadow-2xs">
-                        </div>
-
-                        <!-- App Secret -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('App Secret *') }}</label>
-                            <div class="relative">
-                                <input :type="showBkashSecret ? 'text' : 'password'" 
-                                       name="app_secret" 
-                                       value="{{ $bkashSettings['app_secret'] }}" 
-                                       placeholder="••••••••••••••••••••••••" 
-                                       class="h-[34px] w-full pl-3 pr-8 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-pink-500 shadow-2xs">
-                                <button type="button" @click="showBkashSecret = !showBkashSecret" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
-                                    <i class="fas" :class="showBkashSecret ? 'fa-eye-slash' : 'fa-eye'"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Username -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Username *') }}</label>
-                            <input type="text" 
-                                   name="username" 
-                                   value="{{ $bkashSettings['username'] }}" 
-                                   placeholder="{{ __('e.g. sandboxTestUser') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-pink-500 shadow-2xs">
-                        </div>
-
-                        <!-- Password -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Password *') }}</label>
-                            <div class="relative">
-                                <input :type="showBkashPass ? 'text' : 'password'" 
-                                       name="password" 
-                                       value="{{ $bkashSettings['password'] }}" 
-                                       placeholder="••••••••••••••••" 
-                                       class="h-[34px] w-full pl-3 pr-8 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-pink-500 shadow-2xs">
-                                <button type="button" @click="showBkashPass = !showBkashPass" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
-                                    <i class="fas" :class="showBkashPass ? 'fa-eye-slash' : 'fa-eye'"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Merchant Phone / Number -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Merchant Account / Till Number') }}</label>
-                            <input type="text" 
-                                   name="merchant_number" 
-                                   value="{{ $bkashSettings['merchant_number'] }}" 
-                                   placeholder="{{ __('e.g. 01819000000') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-pink-500 shadow-2xs">
-                        </div>
-
-                        <!-- Transaction Fee Percentage -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Gateway Fee (%)') }}</label>
-                            <input type="number" 
-                                   step="0.01" 
-                                   name="fee_value" 
-                                   value="{{ $bkashSettings['fee_value'] }}" 
-                                   placeholder="1.50" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-pink-500 shadow-2xs">
-                        </div>
-
-                    </div>
-
-                    <!-- Integration URLs / Webhook Box -->
-                    <div class="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-                        <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">{{ __('bKash Webhook & Callback Endpoint URLs') }}</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            <div class="p-2 rounded bg-white border border-slate-200 flex items-center justify-between">
-                                <div class="min-w-0 pr-2">
-                                    <span class="text-[9.5px] text-slate-400 block uppercase font-bold">{{ __('IPN / Webhook URL') }}</span>
-                                    <span class="font-mono text-[10.5px] text-slate-800 truncate block">{{ url('/api/payment/webhook/bkash') }}</span>
-                                </div>
-                                <button type="button" @click="copyText('{{ url('/api/payment/webhook/bkash') }}', i18n.webhookUrl)" class="h-[28px] px-2.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold border border-slate-300 transition cursor-pointer">
-                                    {{ __('Copy') }}
-                                </button>
-                            </div>
-
-                            <div class="p-2 rounded bg-white border border-slate-200 flex items-center justify-between">
-                                <div class="min-w-0 pr-2">
-                                    <span class="text-[9.5px] text-slate-400 block uppercase font-bold">{{ __('Callback Return URL') }}</span>
-                                    <span class="font-mono text-[10.5px] text-slate-800 truncate block">{{ url('/api/payment/callback/bkash') }}</span>
-                                </div>
-                                <button type="button" @click="copyText('{{ url('/api/payment/callback/bkash') }}', i18n.callbackUrl)" class="h-[28px] px-2.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold border border-slate-300 transition cursor-pointer">
-                                    {{ __('Copy') }}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Form Action Buttons -->
-                    <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                        <button type="button" 
-                                @click="testBkashConnection()" 
-                                :disabled="isTestingBkash"
-                                class="h-[34px] py-0 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
-                            <template x-if="isTestingBkash">
-                                <i class="fas fa-spinner fa-spin text-xs"></i>
-                            </template>
-                            <template x-if="!isTestingBkash">
-                                <i class="fas fa-bolt text-pink-600 text-xs"></i>
-                            </template>
-                            <span>{{ __('Test Live Token Grant') }}</span>
-                        </button>
-
-                        <button type="submit" class="h-[34px] py-0 px-5 bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-floppy-disk text-xs"></i>
-                            <span>{{ __('Save bKash Settings') }}</span>
-                        </button>
-                    </div>
-
-                </form>
-            </div>
-
-            {{-- TAB 2: Nagad Merchant API Configuration --}}
-            <div x-show="activeTab === 'nagad'" class="space-y-4 max-w-4xl">
-                <form action="{{ route('tenant.settings.payment-gateways.nagad') }}" method="POST">
-                    @csrf
-                    
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-orange-50/50 border border-orange-100 mb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-lg bg-orange-600 text-white flex items-center justify-center text-lg shadow-xs flex-shrink-0">
-                                <i class="fas fa-mobile-screen"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-xs font-bold text-orange-950">{{ __('Nagad Direct Payment Gateway') }}</h3>
-                                <p class="text-[11px] text-orange-800">{{ __('Secure automated merchant clearance via Nagad Public/Private RSA signature exchange') }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Active Toggle -->
-                        <div class="flex items-center gap-2">
-                            <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-orange-200 transition">
-                                <input type="checkbox" name="is_active" value="1" {{ $nagadSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 cursor-pointer">
-                                <span class="text-xs font-bold text-slate-800">{{ $nagadSettings['is_active'] ? __('Enabled') : __('Disabled') }}</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Environment Mode Selector -->
-                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 mb-4">
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">{{ __('Environment Mode *') }}</label>
-                        <div class="grid grid-cols-2 gap-2 sm:w-80">
-                            <label class="h-[34px] flex items-center gap-2 px-3 rounded-lg border cursor-pointer transition {{ $nagadSettings['mode'] === 'sandbox' ? 'bg-white border-orange-500 ring-1 ring-orange-400 font-bold text-orange-900' : 'bg-white border-slate-200 text-slate-700' }}">
-                                <input type="radio" name="mode" value="sandbox" {{ $nagadSettings['mode'] === 'sandbox' ? 'checked' : '' }} class="text-orange-600 focus:ring-orange-500 cursor-pointer">
-                                <span class="text-xs">{{ __('Sandbox (Testing)') }}</span>
-                            </label>
-                            <label class="h-[34px] flex items-center gap-2 px-3 rounded-lg border cursor-pointer transition {{ $nagadSettings['mode'] === 'live' ? 'bg-white border-emerald-500 ring-1 ring-emerald-400 font-bold text-emerald-900' : 'bg-white border-slate-200 text-slate-700' }}">
-                                <input type="radio" name="mode" value="live" {{ $nagadSettings['mode'] === 'live' ? 'checked' : '' }} class="text-emerald-600 focus:ring-emerald-500 cursor-pointer">
-                                <span class="text-xs">{{ __('Live (Production)') }}</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Credentials (Strict Uniform h-[34px]) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Merchant ID *') }}</label>
-                            <input type="text" 
-                                   name="merchant_id" 
-                                   value="{{ $nagadSettings['merchant_id'] }}" 
-                                   placeholder="{{ __('e.g. 68xxxxxxxxxxxxx') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-orange-500 shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Merchant Phone / A/C') }}</label>
-                            <input type="text" 
-                                   name="merchant_phone" 
-                                   value="{{ $nagadSettings['merchant_phone'] }}" 
-                                   placeholder="{{ __('e.g. 01711000000') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-orange-500 shadow-2xs">
-                        </div>
-                    </div>
-
-                    <!-- Public & Private Keys -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Nagad PGW Public Key') }}</label>
-                            <textarea name="public_key" 
-                                      rows="5" 
-                                      placeholder="-----BEGIN PUBLIC KEY-----&#10;MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...&#10;-----END PUBLIC KEY-----" 
-                                      class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 font-mono text-[10.5px] text-slate-800 focus:bg-white focus:outline-hidden focus:border-orange-500 shadow-2xs leading-relaxed">{{ $nagadSettings['public_key'] }}</textarea>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Merchant Private Key') }}</label>
-                            <textarea name="private_key" 
-                                      rows="5" 
-                                      placeholder="-----BEGIN RSA PRIVATE KEY-----&#10;MIIEowIBAAKCAQEA0wZk...&#10;-----END RSA PRIVATE KEY-----" 
-                                      class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 font-mono text-[10.5px] text-slate-800 focus:bg-white focus:outline-hidden focus:border-orange-500 shadow-2xs leading-relaxed">{{ $nagadSettings['private_key'] }}</textarea>
-                        </div>
-                    </div>
-
-                    <!-- Form Action Buttons -->
-                    <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                        <button type="button" 
-                                @click="testNagadConnection()" 
-                                class="h-[34px] py-0 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-shield-halved text-orange-600 text-xs"></i>
-                            <span>{{ __('Verify RSA Keys') }}</span>
-                        </button>
-
-                        <button type="submit" class="h-[34px] py-0 px-5 bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-floppy-disk text-xs"></i>
-                            <span>{{ __('Save Nagad Settings') }}</span>
-                        </button>
-                    </div>
-
-                </form>
-            </div>
-
-            {{-- TAB 2B: Rocket Merchant Configuration --}}
-            <div x-show="activeTab === 'rocket'" class="space-y-4 max-w-4xl">
-                <form action="{{ route('tenant.settings.payment-gateways.rocket') }}" method="POST">
-                    @csrf
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-purple-50/60 border border-purple-100 mb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-lg bg-white border border-purple-200 text-[#8b21aa] flex items-center justify-center shadow-xs flex-shrink-0">
-                                <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M22 2L11 13"/>
-                                    <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="text-xs font-bold text-purple-950">{{ __('Rocket (DBBL) Payment Gateway') }}</h3>
-                                <p class="text-[11px] text-purple-800">{{ __('Configure DBBL Rocket merchant number, fee and customer portal visibility') }}</p>
-                            </div>
-                        </div>
-                        <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-purple-200 transition">
-                            <input type="checkbox" name="is_active" value="1" {{ $rocketSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 cursor-pointer">
-                            <span class="text-xs font-bold text-slate-800">{{ $rocketSettings['is_active'] ? __('Enabled') : __('Disabled') }}</span>
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Rocket Merchant Number') }}</label>
-                            <input type="text" name="merchant_number" value="{{ $rocketSettings['merchant_number'] }}" placeholder="01XXXXXXXXXX"
-                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Merchant Name') }}</label>
-                            <input type="text" name="merchant_name" value="{{ $rocketSettings['merchant_name'] }}"
-                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Environment Mode') }}</label>
-                            <select name="mode" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
-                                <option value="sandbox" @selected($rocketSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
-                                <option value="live" @selected($rocketSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Gateway Fee (%)') }}</label>
-                            <input type="number" step="0.01" name="fee_value" value="{{ $rocketSettings['fee_value'] }}"
-                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:outline-none">
-                        </div>
-                    </div>
-
-                    <div class="flex justify-end pt-2">
-                        <button type="submit" class="h-[34px] px-4 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-floppy-disk text-xs"></i>
-                            <span>{{ __('Save Rocket Settings') }}</span>
-                        </button>
+                    <select name="gw_mode" aria-label="{{ __('Environment Mode') }}" class="h-[34px] w-full md:w-36 px-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 focus:border-cyan-500 focus:outline-hidden">
+                        <option value="">{{ __('All Environments') }}</option>
+                        <option value="live" @selected($gwMode === 'live')>{{ __('Live') }}</option>
+                        <option value="sandbox" @selected($gwMode === 'sandbox')>{{ __('Sandbox') }}</option>
+                        <option value="manual" @selected($gwMode === 'manual')>{{ __('Manual') }}</option>
+                    </select>
+                    <select name="gw_status" aria-label="{{ __('Status') }}" class="h-[34px] w-full md:w-32 px-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 focus:border-cyan-500 focus:outline-hidden">
+                        <option value="">{{ __('All Statuses') }}</option>
+                        <option value="active" @selected($gwStatus === 'active')>{{ __('Active') }}</option>
+                        <option value="inactive" @selected($gwStatus === 'inactive')>{{ __('Inactive') }}</option>
+                    </select>
+                    <div class="flex items-center gap-1.5">
+                        <button type="submit" class="h-[34px] px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap">{{ __('Filter') }}</button>
+                        <a href="{{ route('tenant.settings.payment-gateways') }}" class="h-[34px] px-3.5 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-700 text-xs font-semibold inline-flex items-center justify-center transition whitespace-nowrap">{{ __('Reset') }}</a>
                     </div>
                 </form>
+
+                {{-- Standard Master Table Shell (m-[3px] around overflow-x-auto) --}}
+                <div class="rounded-md border border-slate-200 bg-white overflow-hidden">
+                    <div class="m-[3px] overflow-x-auto">
+                        <table class="saas-table w-full">
+                            <thead>
+                                <tr>
+                                    <th class="text-center">{{ __('Gateway') }}</th>
+                                    <th class="text-center">{{ __('Category') }}</th>
+                                    <th class="text-center">{{ __('Environment') }}</th>
+                                    <th class="text-center">{{ __('Fee') }}</th>
+                                    <th class="text-center">{{ __('Credentials') }}</th>
+                                    <th class="text-center">{{ __('Last Test') }}</th>
+                                    <th class="text-center no-sort">{{ __('Status') }}</th>
+                                    <th class="text-center no-sort">{{ __('Action') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($gatewayRegistry as $gw)
+                                    <tr class="whitespace-nowrap">
+                                        <td class="text-left font-semibold text-slate-800">
+                                            <div class="inline-flex items-center gap-2">
+                                                @if($gw['slug'] === 'bkash')
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true"><path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/></svg>
+                                                @elseif($gw['slug'] === 'nagad')
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 flex-shrink-0" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/><path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/></svg>
+                                                @elseif($gw['slug'] === 'rocket')
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+                                                @elseif($gw['slug'] === 'card')
+                                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                                @else
+                                                    <i class="fas fa-qrcode text-teal-600 text-sm flex-shrink-0"></i>
+                                                @endif
+                                                <span>{{ $gw['name'] }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-left text-xs text-slate-600">{{ $gw['category'] }}</td>
+                                        <td class="text-center">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $gw['mode'] === 'live' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($gw['mode'] === 'manual' ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-amber-50 text-amber-700 border border-amber-200') }}">
+                                                {{ $gw['mode'] }}
+                                            </span>
+                                        </td>
+                                        <td class="text-right font-mono text-xs text-slate-800">{{ number_format((float) $gw['fee_value'], 2) }}%</td>
+                                        <td class="text-center">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $gw['configured'] ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
+                                                {{ $gw['configured'] ? __('Configured') : __('Setup needed') }}
+                                            </span>
+                                        </td>
+                                        <td class="text-center text-xs text-slate-600">{{ $gw['last_test'] }}</td>
+                                        <td class="text-center">
+                                            @if($gw['is_active'])
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>{{ __('Active') }}
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>{{ __('Inactive') }}
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button"
+                                                    @click.stop="openActionMenu($event, {{ Js::from($gw) }})"
+                                                    aria-label="{{ __('Actions for :name', ['name' => $gw['name']]) }}"
+                                                    class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition cursor-pointer">
+                                                <i class="fas fa-ellipsis-v text-xs"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="8" class="text-center py-6 text-xs text-slate-500">{{ __('No payment gateways matched your filters.') }}</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
-            {{-- TAB 2C: Card / SSLCommerz Configuration --}}
-            <div x-show="activeTab === 'card'" class="space-y-4 max-w-4xl">
-                <form action="{{ route('tenant.settings.payment-gateways.card') }}" method="POST">
-                    @csrf
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 mb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-lg bg-white border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-xs flex-shrink-0">
-                                <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                    <line x1="2" y1="10" x2="22" y2="10"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="text-xs font-bold text-indigo-950">{{ __('Card / SSLCommerz Gateway') }}</h3>
-                                <p class="text-[11px] text-indigo-800">{{ __('Accept Visa, Mastercard & Debit/Credit cards in customer portal') }}</p>
-                            </div>
-                        </div>
-                        <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-indigo-200 transition">
-                            <input type="checkbox" name="is_active" value="1" {{ $cardSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
-                            <span class="text-xs font-bold text-slate-800">{{ $cardSettings['is_active'] ? __('Enabled') : __('Disabled') }}</span>
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Store ID') }}</label>
-                            <input type="text" name="store_id" value="{{ $cardSettings['store_id'] }}" placeholder="Store ID"
-                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Store Password') }}</label>
-                            <input type="password" name="store_password" value="{{ $cardSettings['store_password'] }}" placeholder="••••••••"
-                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Environment Mode') }}</label>
-                            <select name="mode" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
-                                <option value="sandbox" @selected($cardSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
-                                <option value="live" @selected($cardSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Gateway Fee (%)') }}</label>
-                            <input type="number" step="0.01" name="fee_value" value="{{ $cardSettings['fee_value'] }}"
-                                   class="w-full h-[34px] px-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:outline-none">
-                        </div>
-                    </div>
-
-                    <div class="flex justify-end pt-2">
-                        <button type="submit" class="h-[34px] px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-floppy-disk text-xs"></i>
-                            <span>{{ __('Save Card Settings') }}</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            {{-- TAB 3: Bangla QR & Bank Info Configuration --}}
-            <div x-show="activeTab === 'bank_qr'" class="space-y-4 max-w-4xl">
-                <form action="{{ route('tenant.settings.payment-gateways.bank-qr') }}" method="POST">
-                    @csrf
-                    
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-teal-50/50 border border-teal-100 mb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-lg bg-teal-600 text-white flex items-center justify-center text-lg shadow-xs flex-shrink-0">
-                                <i class="fas fa-qrcode"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-xs font-bold text-teal-950">{{ __('Interoperable Bangla QR & Official Bank Account') }}</h3>
-                                <p class="text-[11px] text-teal-800">{{ __('Display official company bank transfer info and Bangla QR on invoices and reseller recharge portal') }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Active Toggle -->
-                        <div class="flex items-center gap-2">
-                            <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-teal-200 transition">
-                                <input type="checkbox" name="is_active" value="1" {{ $bankQrSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 cursor-pointer">
-                                <span class="text-xs font-bold text-slate-800">{{ $bankQrSettings['is_active'] ? __('Enabled') : __('Disabled') }}</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Bank Account Details Grid (Strict Uniform h-[34px]) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Bank Name *') }}</label>
-                            <input type="text" 
-                                   name="bank_name" 
-                                   value="{{ $bankQrSettings['bank_name'] }}" 
-                                   required 
-                                   placeholder="{{ __('e.g. The City Bank Ltd.') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-teal-500 shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Account Holder Name *') }}</label>
-                            <input type="text" 
-                                   name="account_name" 
-                                   value="{{ $bankQrSettings['account_name'] }}" 
-                                   required 
-                                   placeholder="{{ __('e.g. SpeedNet Online') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-teal-500 shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Account Number *') }}</label>
-                            <input type="text" 
-                                   name="account_number" 
-                                   value="{{ $bankQrSettings['account_number'] }}" 
-                                   required 
-                                   placeholder="{{ __('e.g. 1102983746001') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-teal-500 shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Branch Name') }}</label>
-                            <input type="text" 
-                                   name="branch_name" 
-                                   value="{{ $bankQrSettings['branch_name'] }}" 
-                                   placeholder="{{ __('e.g. Principal Branch') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-teal-500 shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Routing Number') }}</label>
-                            <input type="text" 
-                                   name="routing_number" 
-                                   value="{{ $bankQrSettings['routing_number'] }}" 
-                                   placeholder="{{ __('e.g. 225271890') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-teal-500 shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Bangla QR Merchant Number') }}</label>
-                            <input type="text" 
-                                   name="bangla_qr_number" 
-                                   value="{{ $bankQrSettings['bangla_qr_number'] }}" 
-                                   placeholder="{{ __('e.g. 01819000000') }}" 
-                                   class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-hidden focus:border-teal-500 shadow-2xs">
-                        </div>
-                    </div>
-
-                    <!-- Form Action Buttons -->
-                    <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-end">
-                        <button type="submit" class="h-[34px] py-0 px-5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fas fa-floppy-disk text-xs"></i>
-                            <span>{{ __('Save Bank & QR Settings') }}</span>
-                        </button>
-                    </div>
-
-                </form>
-            </div>
-
-            {{-- TAB 4: Live Gateway Logs & Webhooks --}}
-            <div x-show="activeTab === 'logs'" class="space-y-3">
+            <div x-show="activeView === 'logs'" class="space-y-3">
                 
                 {{-- Search & Multi-Filter Bar --}}
                 <x-owner.filter-toolbar
@@ -850,6 +422,295 @@
         </div>
     </div>
 
+    {{-- 4. GLOBAL FLOATING 3-DOT ACTION DRAWER (Outside table, ip_pools pattern) --}}
+    <div x-show="actionMenuOpen" x-cloak
+         @click.outside="closeActionMenu()"
+         :style="`top: ${menuTop}px; left: ${menuLeft}px;`"
+         class="fixed z-50 w-44 rounded-xl bg-white border border-slate-200 shadow-xl py-1 text-xs">
+        <button type="button" @click="openDetails(activeGateway)" class="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+            <i class="fas fa-circle-info text-blue-600 w-4"></i>
+            <span>{{ __('View Details') }}</span>
+        </button>
+        <button type="button" x-show="activeGateway?.can_test" @click="runTest(activeGateway)" class="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+            <i class="fas fa-plug text-cyan-600 w-4"></i>
+            <span>{{ __('Test Connection') }}</span>
+        </button>
+        <button type="button" @click="toggleGatewayStatus(activeGateway)" class="w-full px-3 py-2 text-left text-amber-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer">
+            <i class="fas fa-toggle-on w-4"></i>
+            <span x-text="activeGateway?.is_active ? '{{ __('Disable') }}' : '{{ __('Enable') }}'"></span>
+        </button>
+        <button type="button" @click="openEdit(activeGateway)" class="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-t border-slate-100 cursor-pointer">
+            <i class="fas fa-pen text-emerald-600 w-4"></i>
+            <span>{{ __('Edit Gateway') }}</span>
+        </button>
+    </div>
+
+    {{-- 5. VIEW DETAILS MODAL --}}
+    <div x-show="detailsModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+        <div @click.outside="detailsModalOpen = false" class="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden text-xs">
+            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800" x-text="(activeGateway?.name || '') + ' — {{ __('Details') }}'"></h3>
+                <button type="button" @click="detailsModalOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-4 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ __('Environment') }}</span>
+                        <span class="font-bold uppercase text-slate-800" x-text="activeGateway?.mode"></span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ __('Fee') }}</span>
+                        <span class="font-bold font-mono text-slate-800" x-text="(activeGateway?.fee_value ?? 0) + '%'"></span>
+                    </div>
+                </div>
+                <div class="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                    <template x-for="(val, label) in (activeGateway?.summary || {})" :key="label">
+                        <div class="px-3 py-2 flex items-center justify-between gap-3">
+                            <span class="text-slate-500 font-medium" x-text="label"></span>
+                            <span class="font-mono font-semibold text-slate-800 truncate" x-text="val"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" @click="detailsModalOpen = false; openEdit(activeGateway)" class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg cursor-pointer">{{ __('Edit Gateway') }}</button>
+                <button type="button" @click="detailsModalOpen = false" class="h-[34px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg cursor-pointer">{{ __('Close') }}</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- 6. EDIT GATEWAY MODAL (Per-Gateway Dynamic Forms, Live bKash Untouched) --}}
+    <div x-show="editModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+        <div @click.outside="editModalOpen = false" class="w-full max-w-2xl rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden text-xs max-h-[90vh] flex flex-col">
+            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800" x-text="'{{ __('Configure') }}: ' + (activeGateway?.name || '')"></h3>
+                <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-3">
+                {{-- bKash Form --}}
+                <form x-show="editSlug === 'bkash'" action="{{ route('tenant.settings.payment-gateways.bkash') }}" method="POST" class="space-y-3">
+                    @csrf
+                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-pink-50/60 border border-pink-100">
+                        <span class="font-bold text-pink-900">{{ __('bKash Tokenized Checkout API') }}</span>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_active" value="1" {{ $bkashSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-pink-600">
+                            <span class="font-bold text-slate-800">{{ __('Enabled') }}</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Environment Mode *') }}</label>
+                            <select name="mode" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                                <option value="sandbox" @selected($bkashSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
+                                <option value="live" @selected($bkashSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant Number') }}</label>
+                            <input type="text" name="merchant_number" value="{{ $bkashSettings['merchant_number'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('App Key *') }}</label>
+                            <input type="text" name="app_key" value="{{ $bkashSettings['app_key'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('App Secret *') }}</label>
+                            <input type="password" name="app_secret" value="{{ $bkashSettings['app_secret'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant Username *') }}</label>
+                            <input type="text" name="username" value="{{ $bkashSettings['username'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant Password *') }}</label>
+                            <input type="password" name="password" value="{{ $bkashSettings['password'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
+                            <input type="number" step="0.01" name="fee_value" value="{{ $bkashSettings['fee_value'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Min') }}</label>
+                                <input type="number" step="1" name="min_amount" value="{{ $bkashSettings['min_amount'] }}" class="h-[34px] w-full px-2.5 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Max') }}</label>
+                                <input type="number" step="1" name="max_amount" value="{{ $bkashSettings['max_amount'] }}" class="h-[34px] w-full px-2.5 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                        <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                        <button type="submit" class="h-[34px] px-4 rounded-lg bg-pink-600 hover:bg-pink-700 text-white font-bold cursor-pointer">{{ __('Save bKash Settings') }}</button>
+                    </div>
+                </form>
+
+                {{-- Nagad Form --}}
+                <form x-show="editSlug === 'nagad'" action="{{ route('tenant.settings.payment-gateways.nagad') }}" method="POST" class="space-y-3">
+                    @csrf
+                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-orange-50/60 border border-orange-100">
+                        <span class="font-bold text-orange-900">{{ __('Nagad Direct Payment Gateway') }}</span>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_active" value="1" {{ $nagadSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-orange-600">
+                            <span class="font-bold text-slate-800">{{ __('Enabled') }}</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Environment Mode *') }}</label>
+                            <select name="mode" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                                <option value="sandbox" @selected($nagadSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
+                                <option value="live" @selected($nagadSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant ID *') }}</label>
+                            <input type="text" name="merchant_id" value="{{ $nagadSettings['merchant_id'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant Account Number') }}</label>
+                            <input type="text" name="merchant_phone" value="{{ $nagadSettings['merchant_phone'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
+                            <input type="number" step="0.01" name="fee_value" value="{{ $nagadSettings['fee_value'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Nagad PGW Public Key *') }}</label>
+                            <textarea name="public_key" rows="3" class="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 font-mono text-[11px]">{{ $nagadSettings['public_key'] }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant Private Key *') }}</label>
+                            <textarea name="private_key" rows="3" class="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 font-mono text-[11px]">{{ $nagadSettings['private_key'] }}</textarea>
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                        <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                        <button type="submit" class="h-[34px] px-4 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">{{ __('Save Nagad Settings') }}</button>
+                    </div>
+                </form>
+
+                {{-- Rocket Form --}}
+                <form x-show="editSlug === 'rocket'" action="{{ route('tenant.settings.payment-gateways.rocket') }}" method="POST" class="space-y-3">
+                    @csrf
+                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-purple-50/60 border border-purple-100">
+                        <span class="font-bold text-purple-900">{{ __('Rocket (DBBL) Payment Gateway') }}</span>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_active" value="1" {{ $rocketSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-purple-600">
+                            <span class="font-bold text-slate-800">{{ __('Enabled') }}</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Rocket Merchant Number') }}</label>
+                            <input type="text" name="merchant_number" value="{{ $rocketSettings['merchant_number'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant Name') }}</label>
+                            <input type="text" name="merchant_name" value="{{ $rocketSettings['merchant_name'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Environment Mode') }}</label>
+                            <select name="mode" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                                <option value="sandbox" @selected($rocketSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
+                                <option value="live" @selected($rocketSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
+                            <input type="number" step="0.01" name="fee_value" value="{{ $rocketSettings['fee_value'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                        <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                        <button type="submit" class="h-[34px] px-4 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold cursor-pointer">{{ __('Save Rocket Settings') }}</button>
+                    </div>
+                </form>
+
+                {{-- Card / SSLCommerz Form --}}
+                <form x-show="editSlug === 'card'" action="{{ route('tenant.settings.payment-gateways.card') }}" method="POST" class="space-y-3">
+                    @csrf
+                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-indigo-50/60 border border-indigo-100">
+                        <span class="font-bold text-indigo-900">{{ __('Card / SSLCommerz Gateway') }}</span>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_active" value="1" {{ $cardSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-indigo-600">
+                            <span class="font-bold text-slate-800">{{ __('Enabled') }}</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Store ID') }}</label>
+                            <input type="text" name="store_id" value="{{ $cardSettings['store_id'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Store Password') }}</label>
+                            <input type="password" name="store_password" value="{{ $cardSettings['store_password'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Environment Mode') }}</label>
+                            <select name="mode" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                                <option value="sandbox" @selected($cardSettings['mode'] === 'sandbox')>{{ __('Sandbox (Testing)') }}</option>
+                                <option value="live" @selected($cardSettings['mode'] === 'live')>{{ __('Live (Production)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
+                            <input type="number" step="0.01" name="fee_value" value="{{ $cardSettings['fee_value'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                        <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                        <button type="submit" class="h-[34px] px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">{{ __('Save Card Settings') }}</button>
+                    </div>
+                </form>
+
+                {{-- Bank & QR Form --}}
+                <form x-show="editSlug === 'bank_qr'" action="{{ route('tenant.settings.payment-gateways.bank-qr') }}" method="POST" class="space-y-3">
+                    @csrf
+                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-teal-50/60 border border-teal-100">
+                        <span class="font-bold text-teal-900">{{ __('Corporate Bank Transfer & Bangla QR') }}</span>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_active" value="1" {{ $bankQrSettings['is_active'] ? 'checked' : '' }} class="w-4 h-4 rounded text-teal-600">
+                            <span class="font-bold text-slate-800">{{ __('Enabled') }}</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Bank Name *') }}</label>
+                            <input type="text" name="bank_name" value="{{ $bankQrSettings['bank_name'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Account Title / Name *') }}</label>
+                            <input type="text" name="account_name" value="{{ $bankQrSettings['account_name'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Account Number *') }}</label>
+                            <input type="text" name="account_number" value="{{ $bankQrSettings['account_number'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Branch Name') }}</label>
+                            <input type="text" name="branch_name" value="{{ $bankQrSettings['branch_name'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Routing Number') }}</label>
+                            <input type="text" name="routing_number" value="{{ $bankQrSettings['routing_number'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Bangla QR Merchant Number') }}</label>
+                            <input type="text" name="bangla_qr_number" value="{{ $bankQrSettings['bangla_qr_number'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                        <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                        <button type="submit" class="h-[34px] px-4 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer">{{ __('Save Bank & QR Settings') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -858,6 +719,64 @@
 function paymentGatewayManager() {
     return {
         activeTab: '{{ $tab }}',
+        activeView: '{{ $tab === "logs" ? "logs" : "gateways" }}',
+        actionMenuOpen: false,
+        menuTop: 0,
+        menuLeft: 0,
+        activeGateway: null,
+        detailsModalOpen: false,
+        editModalOpen: false,
+        editSlug: '',
+        openActionMenu(event, gw) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const menuWidth = 176;
+            const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+            const top = Math.min(rect.bottom + 6, window.innerHeight - 170);
+            this.activeGateway = gw;
+            this.menuLeft = left;
+            this.menuTop = top;
+            this.actionMenuOpen = true;
+        },
+        closeActionMenu() {
+            this.actionMenuOpen = false;
+        },
+        openDetails(gw) {
+            this.activeGateway = gw;
+            this.closeActionMenu();
+            this.detailsModalOpen = true;
+        },
+        openEdit(gw) {
+            this.activeGateway = gw;
+            this.editSlug = gw?.slug || '';
+            this.closeActionMenu();
+            this.editModalOpen = true;
+        },
+        runTest(gw) {
+            this.closeActionMenu();
+            if (gw?.slug === 'bkash') return this.testBkashConnection();
+            if (gw?.slug === 'nagad') return this.testNagadConnection();
+            return this.testBankQr();
+        },
+        async toggleGatewayStatus(gw) {
+            this.closeActionMenu();
+            if (!gw?.slug) return;
+            const url = `{{ url('/admin/settings/payment-gateways/toggle') }}/${gw.slug}`;
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                    },
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.reload();
+                }
+            } catch (err) {
+                console.error('Toggle failed', err);
+            }
+        },
         searchQuery: '{{ addslashes($search) }}',
         showBkashSecret: false,
         showBkashPass: false,

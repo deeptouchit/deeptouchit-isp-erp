@@ -174,6 +174,113 @@ class TenantPaymentGatewayController extends Controller
 
         $logs = $logsQuery->paginate(15)->withQueryString();
 
+        $gwSearch = trim((string) $request->get('gw_search', ''));
+        $gwMode = (string) $request->get('gw_mode', '');
+        $gwStatus = (string) $request->get('gw_status', '');
+
+        $maskValue = static function (?string $val): string {
+            $raw = trim((string) $val);
+            if ($raw === '') {
+                return __('Not set');
+            }
+            return mb_strlen($raw) > 4 ? (mb_substr($raw, 0, 4) . '••••••••') : '••••••••';
+        };
+
+        $gatewayRegistry = collect([
+            [
+                'slug' => 'bkash',
+                'name' => 'bKash',
+                'category' => 'MFS / Tokenized API',
+                'mode' => $bkashSettings['mode'],
+                'fee_value' => $bkashSettings['fee_value'],
+                'min_amount' => $bkashSettings['min_amount'],
+                'max_amount' => $bkashSettings['max_amount'],
+                'is_active' => $bkashSettings['is_active'],
+                'configured' => filled($bkashSettings['app_key']) && filled($bkashSettings['app_secret']),
+                'last_test' => $bkashGateway?->last_test_status ?: ($bkashSettings['is_active'] ? __('Ready') : __('Not tested')),
+                'can_test' => true,
+                'summary' => [
+                    __('Merchant Number') => $bkashSettings['merchant_number'] ?: __('Not set'),
+                    __('App Key') => $maskValue($bkashSettings['app_key']),
+                    __('Username') => $maskValue($bkashSettings['username']),
+                ],
+            ],
+            [
+                'slug' => 'nagad',
+                'name' => 'Nagad',
+                'category' => 'MFS / Direct PGW',
+                'mode' => $nagadSettings['mode'],
+                'fee_value' => $nagadSettings['fee_value'],
+                'min_amount' => $nagadSettings['min_amount'],
+                'max_amount' => $nagadSettings['max_amount'],
+                'is_active' => $nagadSettings['is_active'],
+                'configured' => filled($nagadSettings['merchant_id']) && filled($nagadSettings['public_key']),
+                'last_test' => $nagadGateway?->last_test_status ?: __('Not tested'),
+                'can_test' => true,
+                'summary' => [
+                    __('Merchant ID') => $nagadSettings['merchant_id'] ?: __('Not set'),
+                    __('Merchant Phone') => $nagadSettings['merchant_phone'] ?: __('Not set'),
+                    __('Public Key') => $maskValue($nagadSettings['public_key']),
+                ],
+            ],
+            [
+                'slug' => 'rocket',
+                'name' => 'Rocket',
+                'category' => 'MFS / DBBL',
+                'mode' => $rocketSettings['mode'],
+                'fee_value' => $rocketSettings['fee_value'],
+                'min_amount' => $rocketSettings['min_amount'],
+                'max_amount' => $rocketSettings['max_amount'],
+                'is_active' => $rocketSettings['is_active'],
+                'configured' => filled($rocketSettings['merchant_number']),
+                'last_test' => $rocketGateway?->last_test_status ?: __('Not tested'),
+                'can_test' => false,
+                'summary' => [
+                    __('Merchant Number') => $rocketSettings['merchant_number'] ?: __('Not set'),
+                    __('Merchant Name') => $rocketSettings['merchant_name'] ?: __('Not set'),
+                ],
+            ],
+            [
+                'slug' => 'card',
+                'name' => 'Card',
+                'category' => 'Card / SSLCommerz',
+                'mode' => $cardSettings['mode'],
+                'fee_value' => $cardSettings['fee_value'],
+                'min_amount' => $cardSettings['min_amount'],
+                'max_amount' => $cardSettings['max_amount'],
+                'is_active' => $cardSettings['is_active'],
+                'configured' => filled($cardSettings['store_id']) && filled($cardSettings['store_password']),
+                'last_test' => $cardGateway?->last_test_status ?: __('Not tested'),
+                'can_test' => false,
+                'summary' => [
+                    __('Store ID') => $cardSettings['store_id'] ?: __('Not set'),
+                    __('Store Password') => $maskValue($cardSettings['store_password']),
+                ],
+            ],
+            [
+                'slug' => 'bank_qr',
+                'name' => 'Bangla QR & Bank',
+                'category' => 'Bank / Manual QR',
+                'mode' => 'manual',
+                'fee_value' => 0.00,
+                'min_amount' => 10.00,
+                'max_amount' => 1000000.00,
+                'is_active' => $bankQrSettings['is_active'],
+                'configured' => filled($bankQrSettings['account_number']),
+                'last_test' => __('Ready'),
+                'can_test' => true,
+                'summary' => [
+                    __('Bank Name') => $bankQrSettings['bank_name'],
+                    __('Account Number') => $bankQrSettings['account_number'],
+                    __('Bangla QR') => $bankQrSettings['bangla_qr_number'],
+                ],
+            ],
+        ])
+            ->when($gwSearch !== '', fn ($c) => $c->filter(fn (array $g) => str_contains(mb_strtolower($g['name'] . ' ' . $g['category'] . ' ' . $g['slug']), mb_strtolower($gwSearch))))
+            ->when($gwMode !== '', fn ($c) => $c->where('mode', $gwMode))
+            ->when($gwStatus !== '', fn ($c) => $c->where('is_active', $gwStatus === 'active'))
+            ->values();
+
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
         return view('tenant.settings.payment_gateways', compact(
@@ -182,6 +289,10 @@ class TenantPaymentGatewayController extends Controller
             'search',
             'gatewayFilter',
             'statusFilter',
+            'gwSearch',
+            'gwMode',
+            'gwStatus',
+            'gatewayRegistry',
             'bkashSettings',
             'nagadSettings',
             'rocketSettings',
@@ -485,16 +596,26 @@ class TenantPaymentGatewayController extends Controller
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
 
-        $gateway = PaymentGateway::where('slug', $slug)->first();
+        $dbSlug = $slug === 'bank_qr' ? 'bank' : $slug;
+        $gateway = PaymentGateway::where('slug', $dbSlug)->first();
         if ($gateway) {
             $gateway->is_active = !$gateway->is_active;
             $gateway->save();
             $state = $gateway->is_active;
         } else {
-            $state = true;
+            $settingKey = $slug === 'bank_qr' ? 'bank_qr_enabled' : "{$slug}_enabled";
+            $current = (bool) Setting::get($settingKey, $slug === 'bkash', $tenantId);
+            $state = !$current;
         }
 
-        Setting::set("{$slug}_enabled", $state ? '1' : '0', 'payment', $tenantId);
+        if ($slug === 'bank_qr' || $slug === 'bank') {
+            Setting::set('bank_qr_enabled', $state ? '1' : '0', 'payment', $tenantId);
+        } elseif ($slug === 'card') {
+            Setting::set('card_enabled', $state ? '1' : '0', 'payment', $tenantId);
+            Setting::set('sslcommerz_enabled', $state ? '1' : '0', 'payment', $tenantId);
+        } else {
+            Setting::set("{$slug}_enabled", $state ? '1' : '0', 'payment', $tenantId);
+        }
 
         $gatewayName = ucfirst($slug);
 
