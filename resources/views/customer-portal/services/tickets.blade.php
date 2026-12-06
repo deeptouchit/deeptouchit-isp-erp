@@ -3,59 +3,49 @@
 @section('title', __('Support'))
 
 @section('hero')
-<div class="pb-1">
-    <div class="relative flex items-end justify-between gap-2">
-        <div class="min-w-0 z-10 pb-4">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{{ __('Need Help?') }}</h2>
-            <p class="text-[11.5px] text-pink-100/95 mt-0.5">{{ __("We're here to support you 24/7") }}</p>
-            {{-- Curved Golden-Orange Underline --}}
-            <svg viewBox="0 0 110 12" class="w-24 h-2.5 mt-1.5" aria-hidden="true">
-                <path d="M2,8 Q50,1 106,6" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
-            </svg>
-        </div>
-
-        {{-- Support Agent Photo flush onto top of Search Bar --}}
-        <div class="relative w-36 sm:w-44 h-28 sm:h-32 flex items-end justify-end flex-shrink-0">
-            <svg viewBox="0 0 150 104" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-                <path d="M18,104 C12,68 44,30 96,24 C124,21 148,40 148,72 L148,104 Z" fill="#f97316"/>
-                <path d="M38,104 C42,74 68,50 108,46 C128,44 144,56 148,76 L148,104 Z" fill="#fb923c" fill-opacity="0.65"/>
-                <line x1="8" y1="20" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
-                <line x1="3" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
-                <line x1="9" y1="47" x2="19" y2="42" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
-            </svg>
-            <img src="{{ asset('images/portal-support-agent.png') }}"
-                 alt="{{ __('Customer Support') }}"
-                 class="relative z-10 h-28 sm:h-32 w-auto object-contain object-bottom drop-shadow-sm">
-        </div>
+<div class="relative flex items-end justify-between gap-2 pb-1">
+    <div class="min-w-0 z-10 pb-5">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{{ __('Need Help?') }}</h2>
+        <p class="text-[11.5px] text-pink-100/95 mt-0.5">{{ __("We're here to support you 24/7") }}</p>
+        {{-- Curved Golden-Orange Underline --}}
+        <svg viewBox="0 0 110 12" class="w-24 h-2.5 mt-1.5" aria-hidden="true">
+            <path d="M2,8 Q50,1 106,6" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+        </svg>
     </div>
 
-    {{-- Floating Search Bar flush beneath Agent --}}
+    {{-- Support Agent Photo flush onto bottom of Hero --}}
+    <div class="relative w-36 sm:w-44 h-28 sm:h-32 flex items-end justify-end flex-shrink-0 -mb-2">
+        <svg viewBox="0 0 150 104" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+            <path d="M18,104 C12,68 44,30 96,24 C124,21 148,40 148,72 L148,104 Z" fill="#f97316"/>
+            <path d="M38,104 C42,74 68,50 108,46 C128,44 144,56 148,76 L148,104 Z" fill="#fb923c" fill-opacity="0.65"/>
+            <line x1="8" y1="20" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="3" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="9" y1="47" x2="19" y2="42" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+        <img src="{{ asset('images/portal-support-agent.png') }}"
+             alt="{{ __('Customer Support') }}"
+             class="relative z-10 h-28 sm:h-32 w-auto object-contain object-bottom drop-shadow-sm">
+    </div>
+</div>
+@endsection
+
+@section('content')
+<section class="space-y-3.5">
+    {{-- Floating Search Bar overlapping bottom of Hero --}}
     <div class="relative z-20">
         <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
         <input type="search"
                id="support-live-search"
                aria-label="{{ __('Search for help, issues or topics...') }}"
                placeholder="{{ __('Search for help, issues or topics...') }}"
-               class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm font-medium shadow-md border border-pink-100 focus:outline-none focus:ring-2 focus:ring-white/80">
+               class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm font-medium shadow-md border border-pink-100 focus:outline-none focus:ring-2 focus:ring-pink-300">
     </div>
-</div>
-@endsection
 
-@section('content')
-<section class="space-y-3.5 pt-7">
     {{-- 1. Report an Issue Categories (Direct on background, pastel tiles + chevrons) --}}
     <div class="space-y-2.5">
-        <div class="flex items-center justify-between gap-2 px-0.5">
-            <div>
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">{{ __('Report an Issue') }}</h3>
-                <p class="text-[11px] text-slate-600 mt-0.5">{{ __('Select a category to create a support ticket') }}</p>
-            </div>
-            <button type="button"
-                    onclick="document.getElementById('ticket-form').classList.toggle('hidden')"
-                    class="h-8 px-3 rounded-full bg-white hover:bg-pink-50 text-[#d80e6e] text-[11px] font-bold border border-pink-200/80 shadow-2xs transition flex items-center gap-1 flex-shrink-0 cursor-pointer">
-                <i class="fas fa-plus text-[9px]"></i>
-                <span>{{ __('New ticket') }}</span>
-            </button>
+        <div class="px-0.5">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">{{ __('Report an Issue') }}</h3>
+            <p class="text-[11px] text-slate-600 mt-0.5">{{ __('Select a category to create a support ticket') }}</p>
         </div>
 
         <div class="grid grid-cols-3 gap-2">
