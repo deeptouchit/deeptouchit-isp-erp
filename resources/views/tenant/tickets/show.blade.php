@@ -1,4 +1,4 @@
-﻿@extends('tenant.layouts.app')
+@extends('tenant.layouts.app')
 
 @section('title', (auth()->user()?->reseller_id !== null ? (__('Ticket') . ' #' . $ticket->ticket_number . ' - ' . ($reseller->name ?? 'Reseller Portal')) : (__('Ticket #:number', ['number' => $ticket->ticket_number]) . ' - ' . ($tenant->company_name ?? $tenant->name))))
 
@@ -111,19 +111,27 @@
                             <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
                                 <div class="flex items-center gap-2">
                                     @if($msg->sender_type === 'owner')
-                                        <div class="w-6 h-6 rounded-md bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center">
+                                        <div class="w-6 h-6 rounded-md bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">
                                             <i class="fas fa-headset text-[9px]"></i>
                                         </div>
-                                        <div>
+                                        <div class="min-w-0">
                                             <span class="font-bold text-xs text-blue-900">{{ __('Platform Support Staff') }}</span>
-                                            <span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 text-[9px] font-bold ml-1">{{ __('Official Response') }}</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-bold ml-1">{{ __('Official Response') }}</span>
+                                        </div>
+                                    @elseif($msg->sender_type === 'customer')
+                                        <div class="w-6 h-6 rounded-md bg-pink-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">
+                                            {{ mb_strtoupper(mb_substr(trim((string) ($ticket->customer?->name ?? 'C')), 0, 1, 'UTF-8'), 'UTF-8') }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="font-bold text-xs text-slate-900">{{ $ticket->customer?->name ?? __('Customer') }}</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-pink-50 text-pink-700 border border-pink-200 text-[9px] font-bold ml-1">{{ __('Customer') }}</span>
                                         </div>
                                     @else
-                                        <div class="w-6 h-6 rounded-md bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center">
-                                            {{ strtoupper(mb_substr($msg->user?->name ?? __('You'), 0, 1)) }}
+                                        <div class="w-6 h-6 rounded-md bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center flex-shrink-0">
+                                            {{ mb_strtoupper(mb_substr(trim((string) ($msg->user?->name ?? __('Support'))), 0, 1, 'UTF-8'), 'UTF-8') }}
                                         </div>
-                                        <div>
-                                            <span class="font-bold text-xs text-slate-800">{{ $msg->user?->name ?? __('You') }}</span>
+                                        <div class="min-w-0">
+                                            <span class="font-bold text-xs text-slate-800">{{ $msg->user?->name ?? __('Support Team') }}</span>
                                             <span class="text-[10px] text-slate-400 ml-1">{{ __('(Your Team)') }}</span>
                                         </div>
                                     @endif
@@ -209,7 +217,38 @@
                         <span>{{ __('Ticket Information') }}</span>
                     </h3>
 
-                    <div class="space-y-2 text-xs">
+                    <div class="space-y-2.5 text-xs">
+                        <div>
+                            <span class="text-slate-400 text-[10.5px] block">{{ __('Source') }}</span>
+                            <span class="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $ticket->customer_id ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-cyan-50 text-cyan-700 border border-cyan-200' }}">
+                                <i class="fas {{ $ticket->customer_id ? 'fa-user-check' : 'fa-store' }} text-[9px]"></i>
+                                <span>{{ $ticket->customer_id ? __('Customer Portal') : __('Reseller Portal') }}</span>
+                            </span>
+                        </div>
+
+                        @if($ticket->customer)
+                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                <div>
+                                    <span class="text-slate-400 text-[10px] block">{{ __('Customer') }}</span>
+                                    <span class="font-bold text-slate-800">{{ $ticket->customer->name }}</span>
+                                    <span class="font-mono text-[11px] text-slate-500 ml-1">({{ $ticket->customer->customer_id }})</span>
+                                </div>
+                                @if($ticket->customer->phone)
+                                    <div>
+                                        <span class="text-slate-400 text-[10px] block">{{ __('Mobile') }}</span>
+                                        <a href="tel:{{ $ticket->customer->phone }}" class="font-mono font-bold text-cyan-700 hover:underline">{{ $ticket->customer->phone }}</a>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+
+                        @if($ticket->reseller ?? $ticket->customer?->reseller)
+                            <div>
+                                <span class="text-slate-400 text-[10.5px] block">{{ __('Reseller') }}</span>
+                                <span class="font-bold text-slate-800">{{ ($ticket->reseller ?? $ticket->customer?->reseller)->name }}</span>
+                            </div>
+                        @endif
+
                         <div>
                             <span class="text-slate-400 text-[10.5px] block">{{ __('Department') }}</span>
                             <span class="font-bold text-slate-800">{{ $departmentLabels[$ticket->department] ?? __($ticket->department_name) }}</span>
@@ -217,7 +256,7 @@
 
                         <div>
                             <span class="text-slate-400 text-[10.5px] block">{{ __('Opened By') }}</span>
-                            <span class="font-bold text-slate-800">{{ $ticket->user?->name ?? __('Admin') }}</span>
+                            <span class="font-bold text-slate-800">{{ $ticket->customer?->name ?? ($ticket->user?->name ?? __('Admin')) }}</span>
                         </div>
 
                         <div>
@@ -241,7 +280,7 @@
                         <span>{{ __('SomitySoft Support SLA') }}</span>
                     </div>
                     <p class="text-[11px] leading-relaxed text-blue-800">
-                        {{ __('Our technical and billing operations team monitors incoming support tickets 24/7. Urgent issues receive prioritized responses within 15â€“30 minutes.') }}
+                        {{ __('Our technical and billing operations team monitors incoming support tickets 24/7. Urgent issues receive prioritized responses within 15–30 minutes.') }}
                     </p>
                 </div>
 
