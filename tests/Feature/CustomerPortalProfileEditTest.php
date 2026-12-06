@@ -321,8 +321,6 @@ class CustomerPortalProfileEditTest extends TestCase
             'tenant_id' => $tenant->id,
             'name' => '10Mbps',
             'price' => 500,
-            'download_speed' => 10,
-            'upload_speed' => 10,
             'is_active' => true,
         ]);
 
@@ -330,8 +328,6 @@ class CustomerPortalProfileEditTest extends TestCase
             'tenant_id' => $tenant->id,
             'name' => '5Mbps',
             'price' => 250,
-            'download_speed' => 5,
-            'upload_speed' => 5,
             'is_active' => true,
         ]);
 
@@ -339,8 +335,6 @@ class CustomerPortalProfileEditTest extends TestCase
             'tenant_id' => $tenant->id,
             'name' => '20Mbps',
             'price' => 1000,
-            'download_speed' => 20,
-            'upload_speed' => 20,
             'is_active' => true,
         ]);
 
