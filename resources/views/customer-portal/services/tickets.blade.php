@@ -191,10 +191,6 @@
         @endif
     </div>
 
-    @if($tickets->hasPages())
-        <div>{{ $tickets->links() }}</div>
-    @endif
-
     {{-- 4. Two-Column Live Chat & Call Support --}}
     <div class="grid grid-cols-2 gap-2.5">
         <button type="button"

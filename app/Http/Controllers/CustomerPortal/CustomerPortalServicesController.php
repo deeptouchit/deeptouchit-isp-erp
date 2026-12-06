@@ -9,10 +9,13 @@ use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
 use App\Models\TicketMessage;
 use App\Models\TicketAttachment;
+use App\Models\User;
+use App\Notifications\TicketActivityNotification;
 use App\Services\Network\MikrotikApiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -300,7 +303,10 @@ class CustomerPortalServicesController extends Controller
         $account = $this->account();
         $tickets = SupportTicket::where('tenant_id', $tenant->id)
             ->where('customer_id', $account->customer_id)
-            ->latest('updated_at')->paginate(10);
+            ->latest('updated_at')
+            ->latest('id')
+            ->limit(1)
+            ->get();
         return view('customer-portal.services.tickets', compact('tenant', 'tickets'));
     }
 
@@ -339,6 +345,22 @@ class CustomerPortalServicesController extends Controller
             $message = TicketMessage::where('support_ticket_id', $ticket->id)->latest('id')->firstOrFail();
             $path = $file->store('private-ticket-attachments', 'local');
             TicketAttachment::create(['ticket_id' => $ticket->id, 'ticket_message_id' => $message->id, 'file_name' => $file->getClientOriginalName(), 'file_path' => $path, 'file_size' => $file->getSize(), 'mime_type' => $file->getMimeType(), 'file_type' => $file->extension()]);
+        }
+
+        try {
+            $tenantAdmins = User::where('tenant_id', $tenant->id)->get();
+            if ($tenantAdmins->isNotEmpty()) {
+                $customerName = $account->customer?->name ?: ($account->login_identifier ?: __('Customer'));
+                Notification::send($tenantAdmins, new TicketActivityNotification(
+                    $ticket,
+                    __('New Support Ticket') . ' #' . $ticket->ticket_number,
+                    $ticket->subject,
+                    'ticket_created',
+                    $customerName
+                ));
+            }
+        } catch (\Throwable) {
+            // Do not block ticket creation if admin notification fails.
         }
 
         return redirect()->route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id])->with('success', 'Your support ticket has been created.');
