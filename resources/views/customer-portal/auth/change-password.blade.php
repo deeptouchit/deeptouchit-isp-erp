@@ -39,6 +39,13 @@
         </div>
     @endif
 
+    @error('otp')
+        <div role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800 shadow-xs flex items-center gap-2">
+            <i class="fas fa-circle-exclamation text-rose-600"></i>
+            <span>{{ $message }}</span>
+        </div>
+    @enderror
+
     @if($requiresOtp)
         @if(!$hasValidEmail)
             <div role="alert" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 shadow-sm space-y-2.5">

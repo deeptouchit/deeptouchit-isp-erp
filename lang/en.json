@@ -8283,5 +8283,6 @@
     "Invalid OTP code. Please check your email and try again.": "Invalid OTP code. Please check your email and try again.",
     "Use at least 6 characters.": "Use at least 6 characters.",
     "Show password": "Show password",
-    "Hide password": "Hide password"
+    "Hide password": "Hide password",
+    "Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.": "Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env."
 }

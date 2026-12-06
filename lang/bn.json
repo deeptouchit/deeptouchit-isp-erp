@@ -8278,5 +8278,6 @@
     "Invalid OTP code. Please check your email and try again.": "OTP কোডটি সঠিক নয়। আপনার ইমেইল দেখে আবার চেষ্টা করুন।",
     "Use at least 6 characters.": "কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।",
     "Show password": "পাসওয়ার্ড দেখুন",
-    "Hide password": "পাসওয়ার্ড লুকান"
+    "Hide password": "পাসওয়ার্ড লুকান",
+    "Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.": "এই সার্ভারে ইমেইল সার্ভিস কনফিগার করা নেই। অনুগ্রহ করে Owner Mail Settings অথবা .env-এ SMTP সেট করুন।"
 }
