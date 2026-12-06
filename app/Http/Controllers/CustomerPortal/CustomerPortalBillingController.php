@@ -146,10 +146,10 @@ class CustomerPortalBillingController extends Controller
                 ->with('success', __('This invoice is already paid.'));
         }
 
-        $gateways = $catalog->forTenant($tenant);
+        $gateways = array_filter($catalog->forTenant($tenant), fn ($gw) => ! empty($gw['enabled']));
         $gatewayInfo = $gateways[$intent->gateway] ?? ['name' => strtoupper($intent->gateway), 'logo_url' => null];
 
-        return view('customer-portal.billing.checkout', compact('tenant', 'intent', 'invoice', 'gatewayInfo'));
+        return view('customer-portal.billing.checkout', compact('tenant', 'intent', 'invoice', 'gatewayInfo', 'gateways'));
     }
 
     public function confirmIntent(Request $request, Tenant $tenant, CustomerPaymentIntent $intent)
@@ -158,6 +158,7 @@ class CustomerPortalBillingController extends Controller
         abort_unless((int) $intent->tenant_id === (int) $tenant->id && (int) $intent->customer_id === (int) $account->customer_id, 404);
 
         $data = $request->validate([
+            'gateway' => ['nullable', Rule::in(['bkash', 'nagad', 'rocket', 'card', 'bangla_qr', 'sslcommerz', 'aamarpay', 'stripe'])],
             'transaction_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
@@ -169,11 +170,12 @@ class CustomerPortalBillingController extends Controller
                 return $lockedInvoice;
             }
 
+            $chosenGateway = ! empty($data['gateway']) ? $data['gateway'] : $lockedIntent->gateway;
             $payAmount = min((float) $lockedIntent->amount, (float) $lockedInvoice->due_amount);
             if ($payAmount > 0) {
                 $txId = trim((string) ($data['transaction_reference'] ?? ''));
                 if ($txId === '') {
-                    $txId = strtoupper($lockedIntent->gateway) . '-' . date('ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6));
+                    $txId = strtoupper($chosenGateway) . '-' . date('ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6));
                 }
 
                 TenantCustomerPayment::create([
@@ -181,7 +183,7 @@ class CustomerPortalBillingController extends Controller
                     'customer_id' => $account->customer_id,
                     'invoice_id' => $lockedInvoice->id,
                     'amount' => $payAmount,
-                    'payment_method' => $lockedIntent->gateway,
+                    'payment_method' => $chosenGateway,
                     'transaction_id' => $txId,
                     'status' => 'completed',
                     'paid_at' => now(),
@@ -209,7 +211,10 @@ class CustomerPortalBillingController extends Controller
                 }
             }
 
-            $lockedIntent->update(['status' => 'completed']);
+            $lockedIntent->update([
+                'gateway' => $chosenGateway,
+                'status' => 'completed',
+            ]);
 
             return $lockedInvoice;
         });
