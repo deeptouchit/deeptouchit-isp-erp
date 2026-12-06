@@ -199,9 +199,8 @@
 
     {{-- 4. Two-Column Live Chat & Call Support --}}
     <div class="grid grid-cols-2 gap-2.5">
-        <button type="button"
-                onclick="const f = document.getElementById('ticket-form'); f.classList.remove('hidden'); f.scrollIntoView({ behavior: 'smooth', block: 'center' });"
-                class="rounded-2xl bg-gradient-to-r from-[#ec0075] to-[#b50966] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 text-left transition cursor-pointer">
+        <a href="{{ route('customer.portal.live-chat', ['tenant' => $tenant->slug]) }}"
+           class="rounded-2xl bg-gradient-to-r from-[#ec0075] to-[#b50966] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 text-left transition">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
                     <i class="far fa-comment-dots text-sm"></i>
@@ -212,7 +211,7 @@
                 </div>
             </div>
             <i class="fas fa-chevron-right text-[11px] text-white/90 flex-shrink-0"></i>
-        </button>
+        </a>
 
         <a href="{{ !empty($supportPhoneDial) ? 'tel:' . $supportPhoneDial : '#ticket-form' }}"
            class="rounded-2xl bg-gradient-to-r from-[#f59e0b] to-[#ea580c] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 transition">

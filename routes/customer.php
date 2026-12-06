@@ -34,9 +34,12 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
         Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');
         Route::get('/support', [CustomerPortalServicesController::class, 'tickets'])->name('tickets');
+        Route::get('/support/live-chat', [CustomerPortalServicesController::class, 'liveChat'])->name('live-chat');
         Route::get('/faq', [CustomerPortalServicesController::class, 'faq'])->name('faq');
         Route::post('/support', [CustomerPortalServicesController::class, 'createTicket'])->middleware('throttle:5,1')->name('ticket.store');
         Route::get('/support/{ticket}', [CustomerPortalServicesController::class, 'ticket'])->whereNumber('ticket')->name('ticket');
+        Route::get('/support/{ticket}/messages', [CustomerPortalServicesController::class, 'ticketMessages'])->whereNumber('ticket')->name('ticket.messages');
+        Route::post('/support/{ticket}/reply', [CustomerPortalServicesController::class, 'replyTicket'])->middleware('throttle:20,1')->whereNumber('ticket')->name('ticket.reply');
         Route::get('/support/{ticket}/attachments/{attachment}', [CustomerPortalServicesController::class, 'downloadAttachment'])->whereNumber(['ticket', 'attachment'])->name('ticket.attachment');
         Route::post('/logout', [CustomerPortalAuthController::class, 'logout'])->name('logout');
         Route::get('/profile', [CustomerPortalServicesController::class, 'profile'])->name('profile');
@@ -76,9 +79,12 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
         Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');
         Route::get('/support', [CustomerPortalServicesController::class, 'tickets'])->name('tickets');
+        Route::get('/support/live-chat', [CustomerPortalServicesController::class, 'liveChat'])->name('live-chat');
         Route::get('/faq', [CustomerPortalServicesController::class, 'faq'])->name('faq');
         Route::post('/support', [CustomerPortalServicesController::class, 'createTicket'])->middleware('throttle:5,1')->name('ticket.store');
         Route::get('/support/{ticket}', [CustomerPortalServicesController::class, 'ticket'])->whereNumber('ticket')->name('ticket');
+        Route::get('/support/{ticket}/messages', [CustomerPortalServicesController::class, 'ticketMessages'])->whereNumber('ticket')->name('ticket.messages');
+        Route::post('/support/{ticket}/reply', [CustomerPortalServicesController::class, 'replyTicket'])->middleware('throttle:20,1')->whereNumber('ticket')->name('ticket.reply');
         Route::get('/support/{ticket}/attachments/{attachment}', [CustomerPortalServicesController::class, 'downloadAttachment'])->whereNumber(['ticket', 'attachment'])->name('ticket.attachment');
         Route::post('/logout', [CustomerPortalAuthController::class, 'logout'])->name('logout');
         Route::get('/notifications', [CustomerPortalNotificationController::class, 'index'])->name('notifications');

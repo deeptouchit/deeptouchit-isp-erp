@@ -395,6 +395,132 @@ class CustomerPortalServicesController extends Controller
         return view('customer-portal.services.ticket', compact('tenant', 'ticket'));
     }
 
+    public function liveChat(Tenant $tenant)
+    {
+        $account = $this->account();
+        $ticket = SupportTicket::where('tenant_id', $tenant->id)
+            ->where('customer_id', $account->customer_id)
+            ->whereIn('status', ['open', 'in_progress'])
+            ->latest('updated_at')
+            ->latest('id')
+            ->first();
+
+        if (! $ticket) {
+            $ticket = SupportTicket::create([
+                'tenant_id' => $tenant->id,
+                'customer_id' => $account->customer_id,
+                'ticket_number' => 'CUS-' . date('y') . '-' . strtoupper(Str::random(6)),
+                'subject' => __('Live Support Chat'),
+                'department' => 'general',
+                'priority' => 'medium',
+                'status' => 'open',
+                'last_reply_by' => 'customer',
+                'last_reply_at' => now(),
+            ]);
+
+            TicketMessage::create([
+                'support_ticket_id' => $ticket->id,
+                'sender_type' => 'customer',
+                'sender_id' => $account->id,
+                'message' => __('Started a live support chat.'),
+                'is_internal_note' => false,
+            ]);
+
+            try {
+                $tenantAdmins = User::where('tenant_id', $tenant->id)->get();
+                if ($tenantAdmins->isNotEmpty()) {
+                    $customerName = $account->customer?->name ?: ($account->login_identifier ?: __('Customer'));
+                    Notification::send($tenantAdmins, new TicketActivityNotification(
+                        $ticket,
+                        __('New Live Chat') . ' #' . $ticket->ticket_number,
+                        $ticket->subject,
+                        'ticket_created',
+                        $customerName
+                    ));
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        return redirect()->route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]);
+    }
+
+    public function ticketMessages(Request $request, Tenant $tenant, SupportTicket $ticket)
+    {
+        abort_unless((int) $ticket->tenant_id === (int) $tenant->id && (int) $ticket->customer_id === (int) $this->account()->customer_id, 404);
+
+        $afterId = max(0, (int) $request->query('after_id', 0));
+        $messages = $ticket->publicMessages()
+            ->when($afterId > 0, fn ($q) => $q->where('id', '>', $afterId))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (TicketMessage $msg): array => [
+                'id' => $msg->id,
+                'sender_type' => $msg->sender_type,
+                'is_customer' => $msg->sender_type === 'customer',
+                'message' => $msg->message,
+                'time' => $msg->created_at?->format('d M, h:i A') ?? '',
+            ]);
+
+        return response()->json([
+            'status' => $ticket->status,
+            'messages' => $messages,
+        ]);
+    }
+
+    public function replyTicket(Request $request, Tenant $tenant, SupportTicket $ticket)
+    {
+        $account = $this->account();
+        abort_unless((int) $ticket->tenant_id === (int) $tenant->id && (int) $ticket->customer_id === (int) $account->customer_id, 404);
+
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $msg = TicketMessage::create([
+            'support_ticket_id' => $ticket->id,
+            'sender_type' => 'customer',
+            'sender_id' => $account->id,
+            'message' => trim($data['message']),
+            'is_internal_note' => false,
+        ]);
+
+        $ticket->update([
+            'status' => $ticket->status === 'closed' ? 'open' : $ticket->status,
+            'last_reply_by' => 'customer',
+            'last_reply_at' => now(),
+        ]);
+
+        try {
+            $tenantAdmins = User::where('tenant_id', $tenant->id)->get();
+            if ($tenantAdmins->isNotEmpty()) {
+                $customerName = $account->customer?->name ?: ($account->login_identifier ?: __('Customer'));
+                Notification::send($tenantAdmins, new TicketActivityNotification(
+                    $ticket,
+                    __('Customer Reply') . ' #' . $ticket->ticket_number,
+                    Str::limit($msg->message, 120),
+                    'ticket_reply',
+                    $customerName
+                ));
+            }
+        } catch (\Throwable) {
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => [
+                    'id' => $msg->id,
+                    'sender_type' => $msg->sender_type,
+                    'is_customer' => true,
+                    'message' => $msg->message,
+                    'time' => $msg->created_at?->format('d M, h:i A') ?? '',
+                ],
+            ]);
+        }
+
+        return back()->with('success', __('Reply sent.'));
+    }
+
     public function downloadAttachment(Tenant $tenant, SupportTicket $ticket, TicketAttachment $attachment)
     {
         abort_unless((int) $ticket->tenant_id === (int) $tenant->id && (int) $ticket->customer_id === (int) $this->account()->customer_id, 404);
