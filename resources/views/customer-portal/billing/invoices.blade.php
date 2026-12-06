@@ -344,7 +344,7 @@
                 <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>
                 <path d="M17 12h4v4h-4a2 2 0 0 1 0-4z"/>
             </svg>
-            <span>{{ __('Pay with') }}</span>
+            <span>{{ __('Payment Gateways') }}</span>
         </p>
         @php
             $gwGridClass = match (min(5, max(2, count($gateways)))) {
@@ -354,20 +354,14 @@
                 default => 'grid-cols-5',
             };
         @endphp
-        <div class="grid grid-cols-2 gap-2" id="portal-gateway-picker">
+        <div class="grid grid-cols-3 gap-2" id="portal-gateway-picker">
             @foreach($gateways as $gwSlug => $gw)
                 @php
                     $gwKey = strtolower((string) $gwSlug);
                     $gwLabel = (string) ($gw['name'] ?? ucfirst($gwKey));
-                    $isFirstGw = $loop->first;
                 @endphp
-                <button type="button"
-                        data-gateway-key="{{ $gwKey }}"
-                        aria-pressed="{{ $isFirstGw ? 'true' : 'false' }}"
-                        class="portal-gw-btn relative rounded-xl px-1 py-1.5 flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold transition shadow-xs cursor-pointer {{ $isFirstGw ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
-                    <span class="portal-gw-check {{ $isFirstGw ? 'inline-flex' : 'hidden' }} absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#ec0075] text-white items-center justify-center text-[7px] shadow-2xs">
-                        <i class="fas fa-check"></i>
-                    </span>
+                <div data-gateway-key="{{ $gwKey }}"
+                     class="rounded-xl px-1.5 py-2 flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-bold shadow-xs bg-white border border-pink-100 text-slate-700">
                     @if(!empty($gw['logo_url']))
                         <img src="{{ $gw['logo_url'] }}" alt="{{ $gwLabel }}" class="h-7 sm:h-8 w-auto max-w-[44px] object-contain rounded flex-shrink-0">
                     @elseif(str_contains($gwKey, 'bkash'))
@@ -391,7 +385,7 @@
                         </svg>
                     @endif
                     <span class="truncate">{{ $gwLabel }}</span>
-                </button>
+                </div>
             @endforeach
         </div>
     </div>
