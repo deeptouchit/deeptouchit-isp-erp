@@ -1,4 +1,4 @@
-@extends('customer-portal.layouts.app')
+﻿@extends('customer-portal.layouts.app')
 
 @section('title', __('Bill & Payment'))
 
@@ -100,7 +100,7 @@
                     </span>
                     <div class="min-w-0 leading-tight">
                         <p class="text-[10px] text-slate-500">{{ __('Due Date') }}</p>
-                        <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5">{{ $dueDateObj?->format('d M, Y') ?? '—' }}</p>
+                        <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5">{{ $dueDateObj?->format('d M, Y') ?? 'â€”' }}</p>
                     </div>
                 </div>
                 <div>
@@ -205,7 +205,7 @@
                     $nextPaid = $nextInv && $nextInv->status === 'paid';
                     $tMonth = $tInv->billing_month && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $tInv->billing_month)
                         ? \Carbon\Carbon::createFromFormat('!Y-m', $tInv->billing_month)->translatedFormat('M Y')
-                        : ($tInv->issue_date?->translatedFormat('M Y') ?? '—');
+                        : ($tInv->issue_date?->translatedFormat('M Y') ?? 'â€”');
                 @endphp
                 <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $tInv->id]) }}"
                    class="text-center space-y-1 group min-w-0">
@@ -236,67 +236,6 @@
                     <p class="text-[9.5px] text-slate-500 truncate px-0.5">{{ $tMonth }}</p>
                     <p class="text-[10.5px] font-extrabold font-mono text-slate-900 truncate px-0.5">@currency($tInv->total_amount)</p>
                 </a>
-            @endforeach
-        </div>
-    </div>
-    @endif
-
-    {{-- 4. Available Payment Gateways (Exact Mockup Match) --}}
-    @if(!empty($gateways))
-    <div class="space-y-2">
-        <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5 px-0.5">
-            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#ec0075]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>
-                <path d="M17 12h4v4h-4a2 2 0 0 1 0-4z"/>
-            </svg>
-            <span>{{ __('Pay with') }}</span>
-        </p>
-        @php
-            $gwGridClass = match (min(5, max(2, count($gateways)))) {
-                2 => 'grid-cols-2',
-                3 => 'grid-cols-3',
-                4 => 'grid-cols-4',
-                default => 'grid-cols-5',
-            };
-        @endphp
-        <div class="grid grid-cols-2 gap-2" id="portal-gateway-picker">
-            @foreach($gateways as $gwSlug => $gw)
-                @php
-                    $gwKey = strtolower((string) $gwSlug);
-                    $gwLabel = (string) ($gw['name'] ?? ucfirst($gwKey));
-                    $isFirstGw = $loop->first;
-                @endphp
-                <button type="button"
-                        data-gateway-key="{{ $gwKey }}"
-                        aria-pressed="{{ $isFirstGw ? 'true' : 'false' }}"
-                        class="portal-gw-btn relative rounded-xl px-1 py-1.5 flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold transition shadow-xs cursor-pointer {{ $isFirstGw ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
-                    <span class="portal-gw-check {{ $isFirstGw ? 'inline-flex' : 'hidden' }} absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#ec0075] text-white items-center justify-center text-[7px] shadow-2xs">
-                        <i class="fas fa-check"></i>
-                    </span>
-                    @if(!empty($gw['logo_url']))
-                        <img src="{{ $gw['logo_url'] }}" alt="{{ $gwLabel }}" class="h-7 sm:h-8 w-auto max-w-[44px] object-contain rounded flex-shrink-0">
-                    @elseif(str_contains($gwKey, 'bkash'))
-                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
-                            <path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/>
-                        </svg>
-                    @elseif(str_contains($gwKey, 'nagad'))
-                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 flex-shrink-0" aria-hidden="true">
-                            <circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/>
-                            <path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/>
-                        </svg>
-                    @elseif(str_contains($gwKey, 'rocket'))
-                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M22 2L11 13"/>
-                            <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
-                        </svg>
-                    @else
-                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#6d1b9c] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="2" y="5" width="20" height="14" rx="2"/>
-                            <line x1="2" y1="10" x2="22" y2="10"/>
-                        </svg>
-                    @endif
-                    <span class="truncate">{{ $gwLabel }}</span>
-                </button>
             @endforeach
         </div>
     </div>
@@ -373,7 +312,7 @@
                     <div class="flex items-center justify-between gap-3">
                         <div>
                             <p class="text-xs font-bold text-slate-900 font-mono">{{ $invoice->invoice_no }}</p>
-                            <p class="mt-0.5 text-[11px] text-slate-500">{{ __('Due') }}: {{ $invoice->due_date?->format('d M Y') ?? '—' }}</p>
+                            <p class="mt-0.5 text-[11px] text-slate-500">{{ __('Due') }}: {{ $invoice->due_date?->format('d M Y') ?? 'â€”' }}</p>
                         </div>
                         <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $invoice->status_badge['class'] }}">
                             {{ $invoice->status_badge['label'] }}
@@ -397,6 +336,67 @@
             <div>{{ $invoices->links() }}</div>
         @endif
     </div>
+    {{-- 4. Available Payment Gateways (Exact Mockup Match) --}}
+    @if(!empty($gateways))
+    <div class="space-y-2">
+        <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5 px-0.5">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#ec0075]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>
+                <path d="M17 12h4v4h-4a2 2 0 0 1 0-4z"/>
+            </svg>
+            <span>{{ __('Pay with') }}</span>
+        </p>
+        @php
+            $gwGridClass = match (min(5, max(2, count($gateways)))) {
+                2 => 'grid-cols-2',
+                3 => 'grid-cols-3',
+                4 => 'grid-cols-4',
+                default => 'grid-cols-5',
+            };
+        @endphp
+        <div class="grid grid-cols-2 gap-2" id="portal-gateway-picker">
+            @foreach($gateways as $gwSlug => $gw)
+                @php
+                    $gwKey = strtolower((string) $gwSlug);
+                    $gwLabel = (string) ($gw['name'] ?? ucfirst($gwKey));
+                    $isFirstGw = $loop->first;
+                @endphp
+                <button type="button"
+                        data-gateway-key="{{ $gwKey }}"
+                        aria-pressed="{{ $isFirstGw ? 'true' : 'false' }}"
+                        class="portal-gw-btn relative rounded-xl px-1 py-1.5 flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold transition shadow-xs cursor-pointer {{ $isFirstGw ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
+                    <span class="portal-gw-check {{ $isFirstGw ? 'inline-flex' : 'hidden' }} absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#ec0075] text-white items-center justify-center text-[7px] shadow-2xs">
+                        <i class="fas fa-check"></i>
+                    </span>
+                    @if(!empty($gw['logo_url']))
+                        <img src="{{ $gw['logo_url'] }}" alt="{{ $gwLabel }}" class="h-7 sm:h-8 w-auto max-w-[44px] object-contain rounded flex-shrink-0">
+                    @elseif(str_contains($gwKey, 'bkash'))
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
+                            <path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/>
+                        </svg>
+                    @elseif(str_contains($gwKey, 'nagad'))
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 flex-shrink-0" aria-hidden="true">
+                            <circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/>
+                            <path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/>
+                        </svg>
+                    @elseif(str_contains($gwKey, 'rocket'))
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 2L11 13"/>
+                            <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
+                        </svg>
+                    @else
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#6d1b9c] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="5" width="20" height="14" rx="2"/>
+                            <line x1="2" y1="10" x2="22" y2="10"/>
+                        </svg>
+                    @endif
+                    <span class="truncate">{{ $gwLabel }}</span>
+                </button>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
 </section>
 @endsection
 
