@@ -140,7 +140,13 @@
                 } else {
                     $statusBadgeClass = 'bg-pink-50 border-pink-200/70 text-[#d80e6e]';
                 }
-                $statusLabel = $tStatus === 'in_progress' ? 'In Progress' : ucfirst($tStatus ?: 'open');
+                if ($tStatus === 'in_progress') {
+                    $statusLabel = 'In Progress';
+                } elseif ($tStatus === 'open' || $tStatus === '') {
+                    $statusLabel = 'Pending';
+                } else {
+                    $statusLabel = ucfirst($tStatus);
+                }
             @endphp
             <a href="{{ route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
                class="support-searchable block rounded-2xl border border-pink-100/80 border-l-4 {{ $isClosed ? 'border-l-emerald-500' : 'border-l-[#ec0075]' }} bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition">
