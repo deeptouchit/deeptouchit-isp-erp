@@ -3,7 +3,7 @@
 @section('title', __('My Account'))
 
 @section('hero')
-<div class="relative flex items-center justify-between gap-3 pt-1 pb-5 overflow-visible">
+<div class="relative flex items-center justify-between gap-3 pt-0 pb-0 overflow-visible">
     <div class="min-w-0 z-10 pr-2">
         <h2 id="profile-title" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{{ __('My Account') }}</h2>
         <p class="text-[11.5px] sm:text-xs text-pink-100/95 mt-0.5 leading-snug">{{ __('Manage your profile, settings and more') }}</p>
@@ -46,7 +46,7 @@
 
 <section class="space-y-3.5" aria-labelledby="profile-title">
     {{-- 1. Floating Profile Summary Card --}}
-    <div class="-mt-3 relative z-20 rounded-2xl bg-white border border-pink-100/90 p-3.5 sm:p-4 shadow-md flex items-center justify-between gap-3">
+    <div class="-mt-6 relative z-20 rounded-2xl bg-white border border-pink-100/90 p-3.5 sm:p-4 shadow-md flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-[#d80e6e] bg-gradient-to-br from-pink-50 to-rose-100 text-[#d80e6e] flex items-center justify-center font-extrabold text-xl flex-shrink-0 shadow-xs">
                 {{ $avatarInitial }}
