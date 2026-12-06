@@ -130,17 +130,12 @@ class CustomerPortalAuthController extends Controller
             'otp' => $otp,
         ]);
 
-        try {
-            $sent = false;
+        $sent = false;
+        $lastError = null;
 
-            if (! app()->environment('testing')) {
-                $smtp = [];
-                try {
-                    $smtp = Setting::getGroup('smtp');
-                } catch (\Throwable) {
-                    $smtp = [];
-                }
-
+        if (! app()->environment('testing')) {
+            try {
+                $smtp = Setting::getGroup('smtp');
                 $dbHost = trim((string) ($smtp['mail_host'] ?? ''));
                 $dbMailer = trim((string) ($smtp['mail_mailer'] ?? ''));
                 if ($dbHost !== '' && ($dbMailer === '' || $dbMailer === 'smtp')) {
@@ -168,33 +163,44 @@ class CustomerPortalAuthController extends Controller
                         $message->to($email)->subject(__('Password Change OTP') . ' - ' . $brand);
                     }) !== null;
                 }
+            } catch (\Throwable $e) {
+                $lastError = $e;
+                Log::warning('Customer portal password OTP DB SMTP failed, trying default mailer', [
+                    'tenant_id' => $tenant->id,
+                    'customer_id' => $customer->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        if (! $sent) {
+            $defaultMailer = (string) config('mail.default');
+            if (! app()->environment('testing') && ! in_array($defaultMailer, ['smtp', 'sendmail', 'ses', 'ses-v2', 'postmark', 'resend'], true)) {
+                $request->session()->forget($this->passwordOtpSessionKey($account->id));
+
+                return back()->withErrors([
+                    'otp' => $lastError
+                        ? __('Unable to send OTP email right now. Please try again shortly.')
+                        : __('Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.'),
+                ]);
             }
 
-            if (! $sent) {
-                $defaultMailer = (string) config('mail.default');
-                if (! app()->environment('testing') && ! in_array($defaultMailer, ['smtp', 'sendmail', 'ses', 'ses-v2', 'postmark', 'resend'], true)) {
-                    $request->session()->forget($this->passwordOtpSessionKey($account->id));
-
-                    return back()->withErrors([
-                        'otp' => __('Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.'),
-                    ]);
-                }
-
+            try {
                 Mail::raw($body, function ($message) use ($email, $brand): void {
                     $message->to($email)->subject(__('Password Change OTP') . ' - ' . $brand);
                 });
-            }
-        } catch (\Throwable $e) {
-            $request->session()->forget($this->passwordOtpSessionKey($account->id));
-            Log::warning('Customer portal password OTP mail failed', [
-                'tenant_id' => $tenant->id,
-                'customer_id' => $customer->id,
-                'error' => $e->getMessage(),
-            ]);
+            } catch (\Throwable $e) {
+                $request->session()->forget($this->passwordOtpSessionKey($account->id));
+                Log::warning('Customer portal password OTP default mailer failed', [
+                    'tenant_id' => $tenant->id,
+                    'customer_id' => $customer->id,
+                    'error' => $e->getMessage(),
+                ]);
 
-            return back()->withErrors([
-                'otp' => __('Unable to send OTP email right now. Please try again shortly.'),
-            ]);
+                return back()->withErrors([
+                    'otp' => __('Unable to send OTP email right now. Please try again shortly.'),
+                ]);
+            }
         }
 
         return back()->with('otp_status', __('A 6-digit OTP has been sent to :email. Valid for 10 minutes.', ['email' => $email]));
