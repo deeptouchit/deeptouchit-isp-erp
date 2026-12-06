@@ -164,6 +164,14 @@ return [
                 'keywords'           => 'vlans 802.1q trunk access qinq broadcast',
             ],
             [
+                'title'              => 'Network Diagram',
+                'route'              => 'tenant.network.diagram',
+                'active'             => ['tenant.network.diagram'],
+                'permission'         => 'network.map_access',
+                'matrix_permissions' => ['network.map_access', 'network.map'],
+                'keywords'           => 'network diagram topology router olt pon onu',
+            ],
+            [
                 'title'              => 'Network Map',
                 'route'              => 'tenant.network.map',
                 'active'             => ['tenant.network.map*'],

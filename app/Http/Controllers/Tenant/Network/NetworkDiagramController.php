@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\Network;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class NetworkDiagramController extends Controller
+{
+    public function index(Request $request)
+    {
+        $tenantId = $request->user()?->tenant?->id;
+        abort_unless($tenantId, 404);
+
+        $routers = DB::table('tenant_routers')->where('tenant_id', $tenantId)
+            ->orderBy('name')->get(['id', 'name', 'status', 'last_ping_at']);
+        $olts = DB::table('tenant_olts')->where('tenant_id', $tenantId)
+            ->orderBy('name')->get(['id', 'router_id', 'name', 'status', 'last_sync_at']);
+        $onus = DB::table('tenant_onus as o')->where('o.tenant_id', $tenantId)
+            ->whereIn('o.olt_id', $olts->pluck('id'))
+            ->leftJoin('tenant_customers as c', function ($join) use ($tenantId) {
+                $join->on('c.id', '=', 'o.customer_id')->where('c.tenant_id', '=', $tenantId);
+            })->orderBy('o.onu_id')->get([
+                'o.id', 'o.olt_id', 'o.pon_port', 'o.onu_id', 'o.status', 'o.mac_address',
+                'o.rx_power_dbm', 'o.distance_m', 'o.pppoe_username', 'o.last_sync_at',
+                'c.id as bound_customer_id', 'c.name as customer_name', 'c.customer_id as customer_code',
+            ]);
+
+        $byOlt = $onus->groupBy('olt_id');
+        $olts->each(function ($olt) use ($byOlt) {
+            $olt->ports = $byOlt->get($olt->id, collect())->groupBy('pon_port')
+                ->map(fn ($items, $port) => [
+                    'name' => (string) $port, 'onus' => $items->values(),
+                    'online' => $items->where('status', 'online')->count(),
+                    'total' => $items->count(),
+                ])->values();
+        });
+        $routerIds = $routers->pluck('id')->all();
+        $routers->each(function ($router) use ($olts) {
+            $router->olts = $olts->where('router_id', $router->id)->values();
+        });
+        $unassigned = $olts->filter(fn ($olt) => !in_array($olt->router_id, $routerIds))->values();
+        if ($unassigned->isNotEmpty()) {
+            $routers->push((object) ['id' => null, 'name' => __('Unassigned OLTs'), 'status' => null, 'olts' => $unassigned]);
+        }
+
+        $data = ['routers' => $routers, 'metrics' => [
+            'routers' => count($routerIds), 'olts' => $olts->count(),
+            'ports' => $olts->sum(fn ($olt) => $olt->ports->count()),
+            'online' => $onus->where('status', 'online')->count(),
+            'offline' => $onus->whereIn('status', ['offline', 'los'])->count(),
+            'customers' => $onus->pluck('bound_customer_id')->filter()->unique()->count(),
+        ]];
+
+        return $request->expectsJson() ? response()->json($data) : view('tenant.network.diagram', ['data' => $data]);
+    }
+}

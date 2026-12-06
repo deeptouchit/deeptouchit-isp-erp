@@ -77,11 +77,11 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
-            @if(Route::has('tenant.network.map'))
-                <a href="{{ route('tenant.network.map') }}" 
+            @if(Route::has('tenant.network.diagram'))
+                <a href="{{ route('tenant.network.diagram') }}"
                    class="h-[32px] sm:h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-[11px] sm:text-xs font-medium transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-project-diagram text-indigo-600 text-[11px]"></i>
-                    <span class="truncate">{{ __('Topology Map') }}</span>
+                    <span class="truncate">{{ __('Network Diagram') }}</span>
                 </a>
             @endif
 

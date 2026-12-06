@@ -1,4 +1,12 @@
 {
+    "Network Diagram": "নেটওয়ার্ক ডায়াগ্রাম",
+    "Detected PON Ports": "শনাক্ত করা PON পোর্ট",
+    "Bound Customers": "সংযুক্ত গ্রাহক",
+    "Search device, customer or PPPoE": "ডিভাইস, গ্রাহক বা PPPoE খুঁজুন",
+    "Problems only": "শুধু সমস্যা",
+    "Not checked": "যাচাই হয়নি",
+    "Unassigned OLTs": "রাউটারবিহীন OLT",
+    "Failed to refresh network data.": "নেটওয়ার্ক তথ্য রিফ্রেশ করা যায়নি।",
     "Bill & Payment": "বিল ও পেমেন্ট",
     "Download Bill": "বিল ডাউনলোড",
     "Pay with": "পরিশোধ মাধ্যম",

@@ -1,4 +1,12 @@
 {
+    "Network Diagram": "Network Diagram",
+    "Detected PON Ports": "Detected PON Ports",
+    "Bound Customers": "Bound Customers",
+    "Search device, customer or PPPoE": "Search device, customer or PPPoE",
+    "Problems only": "Problems only",
+    "Not checked": "Not checked",
+    "Unassigned OLTs": "Unassigned OLTs",
+    "Failed to refresh network data.": "Failed to refresh network data.",
     "Bill & Payment": "Bill & Payment",
     "Download Bill": "Download Bill",
     "Pay with": "Pay with",

@@ -24,6 +24,7 @@ use App\Http\Controllers\Tenant\Network\IpPoolController;
 use App\Http\Controllers\Tenant\Network\MikrotikController;
 use App\Http\Controllers\Tenant\Network\NasController;
 use App\Http\Controllers\Tenant\Network\NetworkMapController;
+use App\Http\Controllers\Tenant\Network\NetworkDiagramController;
 use App\Http\Controllers\Tenant\Network\OltController;
 use App\Http\Controllers\Tenant\Network\OnuController;
 use App\Http\Controllers\Tenant\Network\SimpleQueueController;
@@ -242,6 +243,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/vlans/{vlan}/sync', 'syncMikrotik')->middleware('permission:network.vlans_configure,network.configure')->name('vlans.sync');
         });
         Route::get('/map', [NetworkMapController::class, 'index'])->middleware('permission:network.map_access,network.map')->name('map');
+        Route::get('/diagram', [NetworkDiagramController::class, 'index'])->middleware('permission:network.map_access,network.map')->name('diagram');
     });
 
     // Reseller Network Management (Prefix: admin/resellers)
