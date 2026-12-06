@@ -3,7 +3,9 @@
 @section('title', __('Payment Gateway Settings') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
 @push('styles')
-    {{-- Page-specific CSS --}}
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 @endpush
 
 @section('content')
@@ -24,8 +26,8 @@
                 <i class="fas fa-plus text-[10px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Add Gateway') }}</span>
             </button>
-            <button type="button" 
-                    @click="activeTab === 'bkash' ? testBkashConnection() : (activeTab === 'nagad' ? testNagadConnection() : testBankQr())" 
+            <button type="button"
+                    @click="runTest(activeGateway || { slug: 'bkash' })"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plug text-slate-500 text-[10px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Test API') }}</span>
@@ -254,7 +256,7 @@
                 </div>
             </div>
 
-            <div x-show="activeView === 'logs'" class="space-y-3">
+            <div x-show="activeView === 'logs'" x-cloak class="space-y-3">
                 
                 {{-- Search & Multi-Filter Bar --}}
                 <x-owner.filter-toolbar
@@ -492,15 +494,38 @@
         </div>
     </div>
 
-    {{-- 6. EDIT GATEWAY MODAL (Per-Gateway Dynamic Forms, Live bKash Untouched) --}}
-    <div x-show="editModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
-        <div @click.outside="editModalOpen = false" class="w-full max-w-2xl rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden text-xs max-h-[90vh] flex flex-col">
-            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <h3 class="text-sm font-bold text-slate-800" x-text="'{{ __('Configure') }}: ' + (activeGateway?.name || '')"></h3>
-                <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fas fa-times"></i></button>
+    {{-- 6. EDIT GATEWAY MODAL (Light Professional Design, Live bKash Untouched) --}}
+    <div x-show="editModalOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+        <div @click.outside="editModalOpen = false" class="w-full max-w-2xl rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-xs max-h-[90vh] flex flex-col">
+            <div class="px-5 py-3.5 bg-white border-b border-slate-100 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-100 text-cyan-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-sliders text-xs"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-bold text-slate-800 truncate" x-text="'{{ __('Configure') }}: ' + (activeGateway?.name || '')"></h3>
+                        <p class="text-[11px] text-slate-500 truncate">{{ __('Update credentials, fee, mode & gateway logo') }}</p>
+                    </div>
+                </div>
+                <button type="button" @click="editModalOpen = false" aria-label="{{ __('Close') }}" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"><i class="fas fa-times"></i></button>
             </div>
 
-            <div class="p-4 overflow-y-auto space-y-3">
+            <div class="p-5 overflow-y-auto space-y-4">
+                {{-- Current Logo Preview Bar --}}
+                <div class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200/80" x-show="activeGateway">
+                    <span class="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden flex-shrink-0">
+                        <template x-if="activeGateway?.logo_url">
+                            <img :src="activeGateway.logo_url" :alt="activeGateway.name" class="w-8 h-8 object-contain">
+                        </template>
+                        <template x-if="!activeGateway?.logo_url">
+                            <i class="fas fa-image text-slate-400 text-sm"></i>
+                        </template>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800" x-text="activeGateway?.name"></p>
+                        <p class="text-[10.5px] text-slate-500" x-text="activeGateway?.logo_url ? '{{ __('Custom logo active — upload below to replace') }}' : '{{ __('Using default icon — upload PNG/JPG/WEBP below') }}'"></p>
+                    </div>
+                </div>
                 {{-- bKash Form --}}
                 <form x-show="editSlug === 'bkash'" action="{{ route('tenant.settings.payment-gateways.bkash') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                     @csrf
@@ -744,27 +769,35 @@
         </div>
     </div>
 
-    {{-- 7. ADD GATEWAY MODAL --}}
-    <div x-show="addModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
-        <div @click.outside="addModalOpen = false" class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden text-xs">
-            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <h3 class="text-sm font-bold text-slate-800">{{ __('Add Payment Gateway') }}</h3>
-                <button type="button" @click="addModalOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fas fa-times"></i></button>
+    {{-- 7. ADD GATEWAY MODAL (Light Professional Design) --}}
+    <div x-show="addModalOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+        <div @click.outside="addModalOpen = false" class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-xs">
+            <div class="px-5 py-3.5 bg-white border-b border-slate-100 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-plus text-xs"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">{{ __('Add Payment Gateway') }}</h3>
+                        <p class="text-[11px] text-slate-500">{{ __('Add a payment channel with logo and fee settings') }}</p>
+                    </div>
+                </div>
+                <button type="button" @click="addModalOpen = false" aria-label="{{ __('Close') }}" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"><i class="fas fa-times"></i></button>
             </div>
-            <form action="{{ route('tenant.settings.payment-gateways.store') }}" method="POST" enctype="multipart/form-data" class="p-4 space-y-3">
+            <form action="{{ route('tenant.settings.payment-gateways.store') }}" method="POST" enctype="multipart/form-data" class="p-5 space-y-3.5" x-data="{ addName: '', addSlug: '', slugTouched: false }">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Name *') }}</label>
-                        <input type="text" name="name" required placeholder="e.g. Rocket, Upay, Card" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                        <input type="text" name="name" x-model="addName" @input="if (!slugTouched) addSlug = addName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')" required placeholder="e.g. Rocket, Upay, Card" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 focus:outline-hidden">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Slug *') }}</label>
-                        <input type="text" name="slug" required placeholder="e.g. rocket, upay, card" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="text" name="slug" x-model="addSlug" @input="slugTouched = true" required placeholder="e.g. rocket, upay, card" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-white font-mono focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 focus:outline-hidden">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Category *') }}</label>
-                        <select name="category" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                        <select name="category" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-white focus:border-cyan-500 focus:outline-hidden">
                             <option value="mfs">MFS (Mobile Banking)</option>
                             <option value="card">Card / PGW</option>
                             <option value="bank">Bank / QR</option>
@@ -773,7 +806,7 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Environment Mode *') }}</label>
-                        <select name="mode" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                        <select name="mode" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-white focus:border-cyan-500 focus:outline-hidden">
                             <option value="sandbox">Sandbox</option>
                             <option value="live">Live</option>
                             <option value="manual">Manual</option>
@@ -781,28 +814,28 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant / Account No') }}</label>
-                        <input type="text" name="merchant_number" placeholder="01XXXXXXXXX" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="text" name="merchant_number" placeholder="01XXXXXXXXX" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-white font-mono focus:border-cyan-500 focus:outline-hidden">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
-                        <input type="number" step="0.01" name="fee_value" value="1.50" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="number" step="0.01" name="fee_value" value="1.50" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-white font-mono focus:border-cyan-500 focus:outline-hidden">
                     </div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Logo (PNG / JPG / WEBP)') }}</label>
-                    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="h-[34px] w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-cyan-50 file:text-cyan-700 file:font-semibold hover:file:bg-cyan-100 cursor-pointer">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Instructions') }}</label>
-                    <input type="text" name="instructions" placeholder="{{ __('Optional checkout instructions') }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50">
+                    <input type="text" name="instructions" placeholder="{{ __('Optional checkout instructions') }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-white focus:border-cyan-500 focus:outline-hidden">
                 </div>
                 <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
-                    <input type="checkbox" name="is_active" value="1" checked class="w-4 h-4 rounded text-blue-600">
+                    <input type="checkbox" name="is_active" value="1" checked class="w-4 h-4 rounded text-cyan-600">
                     <span class="font-bold text-slate-700">{{ __('Enable immediately in Customer Portal') }}</span>
                 </label>
-                <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
-                    <button type="button" @click="addModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
-                    <button type="submit" class="h-[34px] px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">{{ __('Save Gateway') }}</button>
+                <div class="px-5 py-3 -mx-5 -mb-3.5 bg-slate-50/80 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" @click="addModalOpen = false" class="h-[34px] px-4 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                    <button type="submit" class="h-[34px] px-4 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold shadow-xs cursor-pointer">{{ __('Save Gateway') }}</button>
                 </div>
             </form>
         </div>
