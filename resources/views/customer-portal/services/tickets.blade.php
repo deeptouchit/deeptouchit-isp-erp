@@ -42,17 +42,17 @@
 @endsection
 
 @section('content')
-<section class="space-y-3.5">
-    {{-- 1. Report an Issue Categories --}}
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-4 shadow-md space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
+<section class="space-y-3.5 pt-7">
+    {{-- 1. Report an Issue Categories (Direct on background, pastel tiles + chevrons) --}}
+    <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 px-0.5">
             <div>
-                <h3 class="text-xs sm:text-sm font-bold text-slate-900">{{ __('Report an Issue') }}</h3>
-                <p class="text-[11px] text-slate-500">{{ __('Select a category to create a support ticket') }}</p>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">{{ __('Report an Issue') }}</h3>
+                <p class="text-[11px] text-slate-600 mt-0.5">{{ __('Select a category to create a support ticket') }}</p>
             </div>
             <button type="button"
                     onclick="document.getElementById('ticket-form').classList.toggle('hidden')"
-                    class="h-8 px-3 rounded-full bg-pink-50 hover:bg-pink-100 text-[#d80e6e] text-[11px] font-bold border border-pink-200/70 transition flex items-center gap-1 flex-shrink-0 cursor-pointer">
+                    class="h-8 px-3 rounded-full bg-white hover:bg-pink-50 text-[#d80e6e] text-[11px] font-bold border border-pink-200/80 shadow-2xs transition flex items-center gap-1 flex-shrink-0 cursor-pointer">
                 <i class="fas fa-plus text-[9px]"></i>
                 <span>{{ __('New ticket') }}</span>
             </button>
@@ -60,13 +60,13 @@
 
         <div class="grid grid-cols-3 gap-2">
             @foreach([
-                ['Internet Not Working', 'technical', 'fa-wifi', 'bg-pink-50 text-[#d80e6e] border-pink-100'],
-                ['Slow Internet', 'technical', 'fa-gauge-high', 'bg-amber-50 text-amber-600 border-amber-100'],
-                ['Package & Plan', 'general', 'fa-layer-group', 'bg-purple-50 text-purple-600 border-purple-100'],
-                ['Billing & Payment', 'billing', 'fa-credit-card', 'bg-rose-50 text-rose-600 border-rose-100'],
-                ['Router & Setup', 'technical', 'fa-router', 'bg-indigo-50 text-indigo-600 border-indigo-100'],
-                ['Other Issues', 'general', 'fa-grid-2', 'bg-orange-50 text-orange-600 border-orange-100'],
-            ] as [$catLabel, $dept, $icon, $cls])
+                ['Internet Not Working', 'technical', 'wifi', 'bg-gradient-to-b from-[#fff5fa] to-[#ffe4f2] border-white ring-1 ring-pink-100/80 text-[#e10b72]'],
+                ['Slow Internet', 'technical', 'gauge', 'bg-gradient-to-b from-[#fff9f2] to-[#ffeedd] border-white ring-1 ring-amber-100/80 text-[#ea580c]'],
+                ['Package & Plan', 'general', 'layers', 'bg-gradient-to-b from-[#f9f5ff] to-[#eee3ff] border-white ring-1 ring-purple-100/80 text-[#7c3aed]'],
+                ['Billing & Payment', 'billing', 'card', 'bg-gradient-to-b from-[#fff5fa] to-[#ffe4f2] border-white ring-1 ring-pink-100/80 text-[#e10b72]'],
+                ['Router & Setup', 'technical', 'router', 'bg-gradient-to-b from-[#f9f5ff] to-[#eee3ff] border-white ring-1 ring-purple-100/80 text-[#7c3aed]'],
+                ['Other Issues', 'general', 'grid', 'bg-gradient-to-b from-[#fff9f2] to-[#ffeedd] border-white ring-1 ring-amber-100/80 text-[#ea580c]'],
+            ] as [$catLabel, $dept, $svgKind, $cls])
                 <button type="button"
                         onclick="
                             const f = document.getElementById('ticket-form');
@@ -75,9 +75,24 @@
                             f.querySelector('[name=subject]').value = '{{ __($catLabel) }}';
                             f.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         "
-                        class="support-searchable rounded-xl border p-2.5 text-left transition hover:shadow-xs cursor-pointer {{ $cls }}">
-                    <i class="fas {{ $icon }} text-sm mb-1 block"></i>
-                    <span class="text-[10.5px] font-bold text-slate-800 leading-tight block">{{ __($catLabel) }}</span>
+                        class="support-searchable rounded-2xl border-2 p-2.5 text-left transition hover:shadow-sm shadow-2xs cursor-pointer flex items-center justify-between gap-1 {{ $cls }}">
+                    <div class="min-w-0">
+                        @if($svgKind === 'wifi')
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+                        @elseif($svgKind === 'gauge')
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                        @elseif($svgKind === 'layers')
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        @elseif($svgKind === 'card')
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                        @elseif($svgKind === 'router')
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="14" width="20" height="6" rx="2"/><path d="M6 14V7M18 14V7"/><circle cx="7" cy="17" r="0.8" fill="currentColor"/><circle cx="11" cy="17" r="0.8" fill="currentColor"/></svg>
+                        @else
+                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                        @endif
+                        <span class="text-[10.5px] font-bold text-slate-900 leading-tight block">{{ __($catLabel) }}</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-[10px] opacity-80 flex-shrink-0" aria-hidden="true"></i>
                 </button>
             @endforeach
         </div>
