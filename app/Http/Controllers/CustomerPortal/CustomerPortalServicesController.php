@@ -301,13 +301,22 @@ class CustomerPortalServicesController extends Controller
     public function tickets(Tenant $tenant)
     {
         $account = $this->account();
+        $customer = $account->customer()->with('reseller')->first();
         $tickets = SupportTicket::where('tenant_id', $tenant->id)
             ->where('customer_id', $account->customer_id)
             ->latest('updated_at')
             ->latest('id')
             ->limit(1)
             ->get();
-        return view('customer-portal.services.tickets', compact('tenant', 'tickets'));
+
+        $resellerPhone = trim((string) ($customer?->reseller?->phone ?? ''));
+        $hotline = trim((string) ($tenant->support_hotline ?? ''));
+        $primaryPhone = trim((string) ($tenant->phone ?? ''));
+
+        $supportPhone = $resellerPhone !== '' ? $resellerPhone : ($hotline !== '' ? $hotline : $primaryPhone);
+        $supportPhoneDial = preg_replace('/[^0-9+]/', '', $supportPhone) ?: '';
+
+        return view('customer-portal.services.tickets', compact('tenant', 'tickets', 'supportPhone', 'supportPhoneDial'));
     }
 
     public function createTicket(Request $request, Tenant $tenant)

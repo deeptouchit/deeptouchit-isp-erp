@@ -214,7 +214,7 @@
             <i class="fas fa-chevron-right text-[11px] text-white/90 flex-shrink-0"></i>
         </button>
 
-        <a href="{{ !empty($tenant->phone) ? 'tel:' . $tenant->phone : '#ticket-form' }}"
+        <a href="{{ !empty($supportPhoneDial) ? 'tel:' . $supportPhoneDial : '#ticket-form' }}"
            class="rounded-2xl bg-gradient-to-r from-[#f59e0b] to-[#ea580c] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 transition">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
@@ -222,7 +222,7 @@
                 </span>
                 <div class="min-w-0 leading-tight">
                     <p class="text-xs font-extrabold truncate">{{ __('Call Support') }}</p>
-                    <p class="text-[10px] font-mono text-amber-50 truncate mt-0.5">{{ $tenant->phone ?: __('24/7 Helpdesk') }}</p>
+                    <p class="text-[10px] font-mono text-amber-50 truncate mt-0.5">{{ !empty($supportPhone) ? $supportPhone : __('24/7 Helpdesk') }}</p>
                 </div>
             </div>
             <i class="fas fa-chevron-right text-[11px] text-white/90 flex-shrink-0"></i>
