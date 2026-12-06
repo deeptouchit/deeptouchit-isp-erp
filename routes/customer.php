@@ -29,6 +29,8 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         Route::get('/bills/{invoice}', [CustomerPortalBillingController::class, 'showInvoice'])->whereNumber('invoice')->name('invoice');
         Route::get('/bills/{invoice}/receipt', [CustomerPortalBillingController::class, 'receipt'])->whereNumber('invoice')->name('invoice.receipt');
         Route::post('/bills/{invoice}/payment-intent', [CustomerPortalBillingController::class, 'createPaymentIntent'])->middleware('throttle:5,1')->whereNumber('invoice')->name('payment-intent');
+        Route::get('/bills/checkout/{intent}', [CustomerPortalBillingController::class, 'checkoutIntent'])->whereNumber('intent')->name('payment.checkout');
+        Route::post('/bills/checkout/{intent}/confirm', [CustomerPortalBillingController::class, 'confirmIntent'])->middleware('throttle:10,1')->whereNumber('intent')->name('payment.confirm');
         Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
         Route::get('/package/live', [CustomerPortalServicesController::class, 'packageLive'])->name('package.live');
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
@@ -72,6 +74,8 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
         Route::get('/bills/{invoice}', [CustomerPortalBillingController::class, 'showInvoice'])->whereNumber('invoice')->name('invoice');
         Route::get('/bills/{invoice}/receipt', [CustomerPortalBillingController::class, 'receipt'])->whereNumber('invoice')->name('invoice.receipt');
         Route::post('/bills/{invoice}/payment-intent', [CustomerPortalBillingController::class, 'createPaymentIntent'])->middleware('throttle:5,1')->whereNumber('invoice')->name('payment-intent');
+        Route::get('/bills/checkout/{intent}', [CustomerPortalBillingController::class, 'checkoutIntent'])->whereNumber('intent')->name('payment.checkout');
+        Route::post('/bills/checkout/{intent}/confirm', [CustomerPortalBillingController::class, 'confirmIntent'])->middleware('throttle:10,1')->whereNumber('intent')->name('payment.confirm');
         Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
         Route::get('/package/live', [CustomerPortalServicesController::class, 'packageLive'])->name('package.live');
         Route::get('/profile', [CustomerPortalServicesController::class, 'profile'])->name('profile');

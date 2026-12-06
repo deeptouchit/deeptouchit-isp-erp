@@ -92,7 +92,7 @@ class CustomerPortalBillingController extends Controller
         abort_unless((int) $invoice->customer_id === (int) $account->customer_id, 404);
 
         $data = $request->validate([
-            'gateway' => ['required', Rule::in(['bkash', 'nagad', 'sslcommerz', 'aamarpay', 'stripe'])],
+            'gateway' => ['required', Rule::in(['bkash', 'nagad', 'rocket', 'card', 'bangla_qr', 'sslcommerz', 'aamarpay', 'stripe'])],
         ]);
         abort_unless($catalog->enabledForTenant($tenant, $data['gateway']), 422, __('The selected payment gateway is unavailable for this tenant.'));
         $key = trim((string) $request->header('Idempotency-Key'));
@@ -127,7 +127,95 @@ class CustomerPortalBillingController extends Controller
             'intent_id' => $intent->id,
             'amount' => $intent->amount,
             'currency' => $intent->currency,
-            'message' => 'Payment intent created. Gateway checkout will be connected in the payment adapter phase.',
+            'checkout_url' => route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id]),
+            'message' => __('Redirecting to payment checkout...'),
         ], 201);
+    }
+
+    public function checkoutIntent(Tenant $tenant, CustomerPaymentIntent $intent, CustomerPortalGatewayCatalog $catalog)
+    {
+        $account = Auth::guard('customer')->user();
+        abort_unless((int) $intent->tenant_id === (int) $tenant->id && (int) $intent->customer_id === (int) $account->customer_id, 404);
+
+        $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->where('customer_id', $account->customer_id)
+            ->findOrFail($intent->invoice_id);
+
+        if ($intent->status === 'completed' || $invoice->status === 'paid') {
+            return redirect()->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+                ->with('success', __('This invoice is already paid.'));
+        }
+
+        $gateways = $catalog->forTenant($tenant);
+        $gatewayInfo = $gateways[$intent->gateway] ?? ['name' => strtoupper($intent->gateway), 'logo_url' => null];
+
+        return view('customer-portal.billing.checkout', compact('tenant', 'intent', 'invoice', 'gatewayInfo'));
+    }
+
+    public function confirmIntent(Request $request, Tenant $tenant, CustomerPaymentIntent $intent)
+    {
+        $account = Auth::guard('customer')->user();
+        abort_unless((int) $intent->tenant_id === (int) $tenant->id && (int) $intent->customer_id === (int) $account->customer_id, 404);
+
+        $data = $request->validate([
+            'transaction_reference' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $invoice = DB::transaction(function () use ($tenant, $intent, $account, $data) {
+            $lockedIntent = CustomerPaymentIntent::whereKey($intent->id)->lockForUpdate()->firstOrFail();
+            $lockedInvoice = TenantCustomerInvoice::whereKey($lockedIntent->invoice_id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedIntent->status === 'completed' || $lockedInvoice->status === 'paid') {
+                return $lockedInvoice;
+            }
+
+            $payAmount = min((float) $lockedIntent->amount, (float) $lockedInvoice->due_amount);
+            if ($payAmount > 0) {
+                $txId = trim((string) ($data['transaction_reference'] ?? ''));
+                if ($txId === '') {
+                    $txId = strtoupper($lockedIntent->gateway) . '-' . date('ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6));
+                }
+
+                TenantCustomerPayment::create([
+                    'tenant_id' => $tenant->id,
+                    'customer_id' => $account->customer_id,
+                    'invoice_id' => $lockedInvoice->id,
+                    'amount' => $payAmount,
+                    'payment_method' => $lockedIntent->gateway,
+                    'transaction_id' => $txId,
+                    'status' => 'completed',
+                    'paid_at' => now(),
+                ]);
+
+                $newPaid = (float) ($lockedInvoice->paid_amount ?? 0) + $payAmount;
+                $newDue = max(0, (float) $lockedInvoice->due_amount - $payAmount);
+
+                $lockedInvoice->update([
+                    'paid_amount' => $newPaid,
+                    'due_amount' => $newDue,
+                    'status' => $newDue <= 0 ? 'paid' : 'partially_paid',
+                    'paid_at' => $newDue <= 0 ? now() : $lockedInvoice->paid_at,
+                ]);
+
+                $customer = $account->customer()->lockForUpdate()->first();
+                if ($customer) {
+                    $customerUpdates = [
+                        'due_amount' => max(0, (float) ($customer->due_amount ?? 0) - $payAmount),
+                    ];
+                    if ($newDue <= 0 && in_array($customer->status, ['suspended', 'expired'], true)) {
+                        $customerUpdates['status'] = 'active';
+                    }
+                    $customer->update($customerUpdates);
+                }
+            }
+
+            $lockedIntent->update(['status' => 'completed']);
+
+            return $lockedInvoice;
+        });
+
+        return redirect()
+            ->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+            ->with('success', __('Payment completed successfully for Invoice #:no.', ['no' => $invoice->invoice_no]));
     }
 }
