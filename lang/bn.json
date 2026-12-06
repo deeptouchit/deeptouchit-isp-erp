@@ -8239,5 +8239,20 @@
     "Slow Internet": "ইন্টারনেট ধীরগতি",
     "Package & Plan": "প্যাকেজ ও প্ল্যান",
     "Router & Setup": "রাউটার ও সেটআপ",
-    "Other Issues": "অন্যান্য সমস্যা"
+    "Other Issues": "অন্যান্য সমস্যা",
+    "My Open Ticket": "আমার খোলা টিকেট",
+    "No open tickets — tap to create one": "কোনো খোলা টিকেট নেই — তৈরি করতে ট্যাপ করুন",
+    "All Clear": "সব ঠিক আছে",
+    "Opened": "খোলা হয়েছে",
+    "Live Chat": "লাইভ চ্যাট",
+    "Chat with our support team": "আমাদের সাপোর্ট টিমের সাথে কথা বলুন",
+    "Call Support": "কল সাপোর্ট",
+    "24/7 Helpdesk": "২৪/৭ হেল্পডেস্ক",
+    "Frequently Asked Questions (FAQ)": "সাধারণ জিজ্ঞাসা (FAQ)",
+    "How can I pay my internet bill?": "আমি কীভাবে আমার ইন্টারনেট বিল পরিশোধ করব?",
+    "Go to the Billing tab, select your preferred payment gateway (bKash, Nagad, Rocket or Card), and tap Pay Now.": "বিলিং ট্যাবে যান, আপনার পছন্দের পেমেন্ট মাধ্যম (বিকাশ, নগদ, রকেট বা কার্ড) নির্বাচন করে এখনই পরিশোধ করুন-এ ট্যাপ করুন।",
+    "How can I change my internet package?": "আমি কীভাবে আমার ইন্টারনেট প্যাকেজ পরিবর্তন করব?",
+    "Open My Internet or tap Upgrade Package to request a new speed plan from our support team.": "আমার ইন্টারনেট পেজ থেকে প্যাকেজ আপগ্রেড করুন বা সাপোর্ট টিকেট খুলে নতুন প্যাকেজের অনুরোধ করুন।",
+    "What should I do if my internet is not working?": "ইন্টারনেট কাজ না করলে আমার কী করা উচিত?",
+    "Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above.": "আপনার রাউটার ও ONU ৩০ সেকেন্ডের জন্য বন্ধ করে আবার চালু করুন। লাল LOS লাইট জ্বললে বা অফলাইন থাকলে ওপরে একটি টিকেট খুলুন।"
 }

@@ -126,31 +126,54 @@
         <button class="w-full h-9 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] text-white text-xs font-bold shadow-xs cursor-pointer">{{ __('Create ticket') }}</button>
     </form>
 
-    {{-- 3. My Tickets List --}}
-    <div class="space-y-2.5">
+    {{-- 3. My Open Ticket (Exact Mockup Match) --}}
+    <div class="space-y-2">
         @forelse($tickets as $ticket)
             <a href="{{ route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
-               class="block rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm hover:border-[#d80e6e]/50 transition">
-                <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-8 h-8 rounded-xl bg-pink-50 text-[#d80e6e] flex items-center justify-center flex-shrink-0">
-                            <i class="fas fa-ticket text-xs"></i>
+               class="support-searchable block rounded-2xl border border-pink-100/80 border-l-4 border-l-[#ec0075] bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition">
+                <div class="flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-ticket -rotate-45 text-lg"></i>
                         </span>
                         <div class="min-w-0">
-                            <p class="text-xs font-bold text-slate-900 truncate">{{ $ticket->subject }}</p>
-                            <p class="text-[10.5px] text-slate-500 font-mono">#{{ $ticket->ticket_number }} · {{ $ticket->updated_at?->format('d M Y, h:i A') }}</p>
+                            <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">{{ __('My Open Ticket') }}</p>
+                            <p class="text-[11px] text-slate-600 truncate mt-0.5">#{{ $ticket->ticket_number }} &middot; {{ $ticket->subject }}</p>
+                            <p class="text-[10px] text-slate-500 mt-0.5">{{ __('Opened') }}: {{ $ticket->created_at?->format('d M, h:i A') ?? $ticket->updated_at?->format('d M, h:i A') }}</p>
                         </div>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold capitalize flex-shrink-0">
-                        {{ $ticket->status }}
-                    </span>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/70 px-2.5 py-1 text-[10px] font-bold text-amber-700 capitalize">
+                            <i class="far fa-clock text-[9px]"></i>
+                            <span>{{ __($ticket->status === 'in_progress' ? 'In Progress' : ucfirst((string) $ticket->status)) }}</span>
+                        </span>
+                        <i class="fas fa-chevron-right text-slate-400 text-xs"></i>
+                    </div>
                 </div>
             </a>
         @empty
-            <div class="rounded-2xl border border-dashed border-pink-200 bg-white p-6 text-center text-xs text-slate-500">
-                <i class="fas fa-headset text-[#d80e6e] text-lg mb-2 block"></i>
-                {{ __('No support tickets found.') }}
-            </div>
+            <button type="button"
+                    onclick="const f = document.getElementById('ticket-form'); f.classList.remove('hidden'); f.scrollIntoView({ behavior: 'smooth', block: 'center' });"
+                    class="w-full text-left rounded-2xl border border-pink-100/80 border-l-4 border-l-[#ec0075] bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition cursor-pointer">
+                <div class="flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-ticket -rotate-45 text-lg"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">{{ __('My Open Ticket') }}</p>
+                            <p class="text-[11px] text-slate-500 truncate mt-0.5">{{ __('No open tickets — tap to create one') }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+                            <i class="fas fa-circle-check text-[9px]"></i>
+                            <span>{{ __('All Clear') }}</span>
+                        </span>
+                        <i class="fas fa-chevron-right text-slate-400 text-xs"></i>
+                    </div>
+                </div>
+            </button>
         @endforelse
     </div>
 
@@ -158,22 +181,63 @@
         <div>{{ $tickets->links() }}</div>
     @endif
 
-    {{-- 4. Direct Call / Help Strip --}}
-    @if(!empty($tenant->phone))
-    <a href="tel:{{ $tenant->phone }}"
-       class="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white p-3.5 shadow-sm flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <span class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-                <i class="fas fa-phone text-sm"></i>
-            </span>
-            <div>
-                <p class="text-xs font-bold">{{ __('Call Support') }}</p>
-                <p class="text-[11px] font-mono text-amber-50">{{ $tenant->phone }}</p>
+    {{-- 4. Two-Column Live Chat & Call Support --}}
+    <div class="grid grid-cols-2 gap-2.5">
+        <button type="button"
+                onclick="const f = document.getElementById('ticket-form'); f.classList.remove('hidden'); f.scrollIntoView({ behavior: 'smooth', block: 'center' });"
+                class="rounded-2xl bg-gradient-to-r from-[#ec0075] to-[#b50966] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 text-left transition cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
+                    <i class="far fa-comment-dots text-sm"></i>
+                </span>
+                <div class="min-w-0 leading-tight">
+                    <p class="text-xs font-extrabold truncate">{{ __('Live Chat') }}</p>
+                    <p class="text-[9.5px] text-pink-100 truncate mt-0.5">{{ __('Chat with our support team') }}</p>
+                </div>
             </div>
+            <i class="fas fa-chevron-right text-[11px] text-white/90 flex-shrink-0"></i>
+        </button>
+
+        <a href="{{ !empty($tenant->phone) ? 'tel:' . $tenant->phone : '#ticket-form' }}"
+           class="rounded-2xl bg-gradient-to-r from-[#f59e0b] to-[#ea580c] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-phone text-sm"></i>
+                </span>
+                <div class="min-w-0 leading-tight">
+                    <p class="text-xs font-extrabold truncate">{{ __('Call Support') }}</p>
+                    <p class="text-[10px] font-mono text-amber-50 truncate mt-0.5">{{ $tenant->phone ?: __('24/7 Helpdesk') }}</p>
+                </div>
+            </div>
+            <i class="fas fa-chevron-right text-[11px] text-white/90 flex-shrink-0"></i>
+        </a>
+    </div>
+
+    {{-- 5. Frequently Asked Questions (FAQ) --}}
+    <div class="space-y-2">
+        <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">{{ __('Frequently Asked Questions (FAQ)') }}</h3>
+            <span class="text-[11px] font-bold text-[#c20d65]">{{ __('View All') }}</span>
         </div>
-        <i class="fas fa-chevron-right text-xs"></i>
-    </a>
-    @endif
+        <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
+            @foreach([
+                ['How can I pay my internet bill?', 'Go to the Billing tab, select your preferred payment gateway (bKash, Nagad, Rocket or Card), and tap Pay Now.'],
+                ['How can I change my internet package?', 'Open My Internet or tap Upgrade Package to request a new speed plan from our support team.'],
+                ['What should I do if my internet is not working?', 'Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above.'],
+            ] as [$q, $a])
+                <details class="support-searchable group">
+                    <summary class="list-none px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-pink-50/30 transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-full border border-pink-300 bg-pink-50/70 text-[#ec0075] inline-flex items-center justify-center text-[11px] font-bold flex-shrink-0">?</span>
+                            <span class="text-[11.5px] font-bold text-slate-800 truncate">{{ __($q) }}</span>
+                        </div>
+                        <i class="fas fa-chevron-right text-[10px] text-slate-400 group-open:rotate-90 transition-transform flex-shrink-0"></i>
+                    </summary>
+                    <p class="px-12 pb-3 text-[11px] text-slate-600 leading-relaxed">{{ __($a) }}</p>
+                </details>
+            @endforeach
+        </div>
+    </div>
 </section>
 @endsection
 

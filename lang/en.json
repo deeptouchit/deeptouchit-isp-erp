@@ -8244,5 +8244,20 @@
     "Slow Internet": "Slow Internet",
     "Package & Plan": "Package & Plan",
     "Router & Setup": "Router & Setup",
-    "Other Issues": "Other Issues"
+    "Other Issues": "Other Issues",
+    "My Open Ticket": "My Open Ticket",
+    "No open tickets — tap to create one": "No open tickets — tap to create one",
+    "All Clear": "All Clear",
+    "Opened": "Opened",
+    "Live Chat": "Live Chat",
+    "Chat with our support team": "Chat with our support team",
+    "Call Support": "Call Support",
+    "24/7 Helpdesk": "24/7 Helpdesk",
+    "Frequently Asked Questions (FAQ)": "Frequently Asked Questions (FAQ)",
+    "How can I pay my internet bill?": "How can I pay my internet bill?",
+    "Go to the Billing tab, select your preferred payment gateway (bKash, Nagad, Rocket or Card), and tap Pay Now.": "Go to the Billing tab, select your preferred payment gateway (bKash, Nagad, Rocket or Card), and tap Pay Now.",
+    "How can I change my internet package?": "How can I change my internet package?",
+    "Open My Internet or tap Upgrade Package to request a new speed plan from our support team.": "Open My Internet or tap Upgrade Package to request a new speed plan from our support team.",
+    "What should I do if my internet is not working?": "What should I do if my internet is not working?",
+    "Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above.": "Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above."
 }
