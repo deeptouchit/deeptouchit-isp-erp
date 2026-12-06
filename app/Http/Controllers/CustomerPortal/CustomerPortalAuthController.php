@@ -135,42 +135,63 @@ class CustomerPortalAuthController extends Controller
         $lastError = null;
 
         if (! app()->environment('testing')) {
+            $smtpCandidates = [];
             try {
-                $smtp = Setting::getGroup('smtp');
-                $dbHost = trim((string) ($smtp['mail_host'] ?? ''));
-                $dbMailer = trim((string) ($smtp['mail_mailer'] ?? ''));
-                if ($dbHost !== '' && ($dbMailer === '' || $dbMailer === 'smtp')) {
-                    $encryption = (string) ($smtp['mail_encryption'] ?? 'ssl');
-                    $connectHost = in_array(strtolower($dbHost), ['mail.somitysoft.com', 'somitysoft.com', 'localhost', '127.0.0.1', '103.59.177.138', '103.59.177.139'], true)
-                        ? 'deeptouchcloud'
-                        : $dbHost;
-                    $fromAddress = trim((string) ($smtp['mail_from_address'] ?? $smtp['billing_email'] ?? config('mail.from.address', 'noreply@somitysoft.com')));
-                    $fromName = trim((string) ($smtp['mail_from_name'] ?? $brand));
-
-                    $mailer = Mail::build([
-                        'transport' => 'smtp',
-                        'scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp',
-                        'host' => $connectHost,
-                        'port' => (int) ($smtp['mail_port'] ?? 465),
-                        'username' => ($smtp['mail_username'] ?? '') !== '' ? $smtp['mail_username'] : null,
-                        'password' => ($smtp['mail_password'] ?? '') !== '' ? $smtp['mail_password'] : null,
-                        'timeout' => max(1, min(120, (int) ($smtp['mail_timeout'] ?? 15))),
-                        'verify_peer' => ($smtp['mail_verify_peer'] ?? '1') === '1',
-                        'auto_tls' => $encryption !== 'none',
-                        'require_tls' => $encryption === 'tls',
-                    ]);
-                    $mailer->alwaysFrom($fromAddress, $fromName);
-                    $sent = $mailer->raw($body, function ($message) use ($email, $brand): void {
-                        $message->to($email)->subject(__('Password Change OTP') . ' - ' . $brand);
-                    }) !== null;
+                $tenantSmtp = Setting::getGroup('smtp', $tenant->id);
+                if (trim((string) ($tenantSmtp['mail_host'] ?? '')) !== '') {
+                    $smtpCandidates[] = $tenantSmtp;
                 }
-            } catch (\Throwable $e) {
-                $lastError = $e;
-                Log::warning('Customer portal password OTP DB SMTP failed, trying default mailer', [
-                    'tenant_id' => $tenant->id,
-                    'customer_id' => $customer->id,
-                    'error' => $e->getMessage(),
-                ]);
+            } catch (\Throwable) {
+            }
+            try {
+                $globalSmtp = Setting::getGroup('smtp');
+                if (trim((string) ($globalSmtp['mail_host'] ?? '')) !== '') {
+                    $smtpCandidates[] = $globalSmtp;
+                }
+            } catch (\Throwable) {
+            }
+
+            foreach ($smtpCandidates as $smtp) {
+                try {
+                    $dbHost = trim((string) ($smtp['mail_host'] ?? ''));
+                    $dbMailer = trim((string) ($smtp['mail_mailer'] ?? ''));
+                    if ($dbHost !== '' && ($dbMailer === '' || $dbMailer === 'smtp')) {
+                        $encryption = (string) ($smtp['mail_encryption'] ?? 'ssl');
+                        $connectHost = in_array(strtolower($dbHost), ['mail.somitysoft.com', 'somitysoft.com', 'localhost', '127.0.0.1', '103.59.177.138', '103.59.177.139'], true)
+                            ? 'deeptouchcloud'
+                            : $dbHost;
+                        $fromAddress = trim((string) ($smtp['mail_from_address'] ?? $smtp['billing_email'] ?? config('mail.from.address', 'noreply@somitysoft.com')));
+                        $fromName = trim((string) ($smtp['mail_from_name'] ?? $brand));
+
+                        $mailer = Mail::build([
+                            'transport' => 'smtp',
+                            'scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp',
+                            'host' => $connectHost,
+                            'port' => (int) ($smtp['mail_port'] ?? 465),
+                            'username' => ($smtp['mail_username'] ?? '') !== '' ? $smtp['mail_username'] : null,
+                            'password' => ($smtp['mail_password'] ?? '') !== '' ? $smtp['mail_password'] : null,
+                            'timeout' => max(1, min(120, (int) ($smtp['mail_timeout'] ?? 15))),
+                            'verify_peer' => ($smtp['mail_verify_peer'] ?? '1') === '1',
+                            'auto_tls' => $encryption !== 'none',
+                            'require_tls' => $encryption === 'tls',
+                        ]);
+                        $mailer->alwaysFrom($fromAddress, $fromName);
+                        $sent = $mailer->raw($body, function ($message) use ($email, $brand): void {
+                            $message->to($email)->subject(__('Password Change OTP') . ' - ' . $brand);
+                        }) !== null;
+
+                        if ($sent) {
+                            break;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    $lastError = $e;
+                    Log::warning('Customer portal password OTP SMTP candidate failed', [
+                        'tenant_id' => $tenant->id,
+                        'customer_id' => $customer->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
         }
 
