@@ -102,7 +102,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             
             <!-- Left 2 Cols: Thread and Reply -->
-            <div class="lg:col-span-2 space-y-4">
+            <div class="lg:col-span-2 min-w-0 space-y-4">
                 
                 <!-- Conversation Thread -->
                 <div class="space-y-3">
@@ -139,7 +139,7 @@
                                 <span class="text-[10px] text-slate-400">{{ $msg->created_at->translatedFormat('d M Y, h:i A') }} ({{ $msg->created_at->locale(app()->getLocale())->diffForHumans() }})</span>
                             </div>
 
-                            <div class="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
+                            <div class="text-xs text-slate-800 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">
                                 {!! nl2br(e($msg->message)) !!}
                             </div>
 
