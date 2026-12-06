@@ -106,23 +106,31 @@
             </div>
         </div>
 
-        <form method="POST" action="{{ route('customer.portal.clean.password.update', ['tenant' => $tenant->slug]) }}" class="space-y-3.5">
+        <form method="POST" action="{{ route('customer.portal.clean.password.update', ['tenant' => $tenant->slug]) }}" autocomplete="off" class="space-y-3">
             @csrf
 
             @if($requiresOtp)
                 <div>
                     <label for="otp" class="block text-xs font-bold text-slate-700 mb-1">{{ __('Email OTP (6 digits)') }}</label>
-                    <input id="otp"
-                           name="otp"
-                           type="text"
-                           inputmode="numeric"
-                           pattern="[0-9]{6}"
-                           maxlength="6"
-                           required
-                           autocomplete="one-time-code"
-                           value="{{ old('otp') }}"
-                           placeholder="123456"
-                           class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm font-mono tracking-widest text-slate-900 outline-none" />
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fas fa-shield-halved text-xs"></i>
+                        </span>
+                        <input id="otp"
+                               name="otp"
+                               type="text"
+                               inputmode="numeric"
+                               pattern="[0-9]{6}"
+                               maxlength="6"
+                               required
+                               readonly
+                               onfocus="this.removeAttribute('readonly')"
+                               autocomplete="off"
+                               data-lpignore="true"
+                               value="{{ old('otp') }}"
+                               placeholder="••••••"
+                               class="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 bg-white focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm font-mono tracking-[0.3em] text-slate-900 outline-none" />
+                    </div>
                     @error('otp')<p role="alert" class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>@enderror
                 </div>
             @endif
@@ -130,18 +138,20 @@
             <div>
                 <label for="current_password" class="block text-xs font-bold text-slate-700 mb-1">{{ __('Current password') }}</label>
                 <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <i class="fas fa-lock text-xs"></i>
+                    </span>
                     <input id="current_password"
                            name="current_password"
                            type="password"
                            required
                            autocomplete="current-password"
-                           class="w-full h-10 pl-3 pr-10 rounded-xl border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm text-slate-900 outline-none" />
+                           class="w-full h-10 pl-9 pr-10 rounded-xl border border-slate-200 bg-white focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm text-slate-900 outline-none" />
                     <button type="button"
                             data-toggle-password="current_password"
                             aria-label="{{ __('Show password') }}"
                             class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#d80e6e] transition cursor-pointer">
-                        <i class="fas fa-eye text-xs" data-eye-show></i>
-                        <i class="fas fa-eye-slash text-xs hidden" data-eye-hide></i>
+                        <i class="fas fa-eye text-xs" data-eye-icon></i>
                     </button>
                 </div>
                 @error('current_password')<p role="alert" class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>@enderror
@@ -150,19 +160,21 @@
             <div>
                 <label for="password" class="block text-xs font-bold text-slate-700 mb-1">{{ __('New password') }}</label>
                 <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <i class="fas fa-key text-xs"></i>
+                    </span>
                     <input id="password"
                            name="password"
                            type="password"
                            required
                            minlength="6"
                            autocomplete="new-password"
-                           class="w-full h-10 pl-3 pr-10 rounded-xl border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm text-slate-900 outline-none" />
+                           class="w-full h-10 pl-9 pr-10 rounded-xl border border-slate-200 bg-white focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm text-slate-900 outline-none" />
                     <button type="button"
                             data-toggle-password="password"
                             aria-label="{{ __('Show password') }}"
                             class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#d80e6e] transition cursor-pointer">
-                        <i class="fas fa-eye text-xs" data-eye-show></i>
-                        <i class="fas fa-eye-slash text-xs hidden" data-eye-hide></i>
+                        <i class="fas fa-eye text-xs" data-eye-icon></i>
                     </button>
                 </div>
                 <p class="mt-1 text-[11px] text-slate-500">{{ __('Use at least 6 characters.') }}</p>
@@ -172,19 +184,21 @@
             <div>
                 <label for="password_confirmation" class="block text-xs font-bold text-slate-700 mb-1">{{ __('Confirm password') }}</label>
                 <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <i class="fas fa-check-double text-xs"></i>
+                    </span>
                     <input id="password_confirmation"
                            name="password_confirmation"
                            type="password"
                            required
                            minlength="6"
                            autocomplete="new-password"
-                           class="w-full h-10 pl-3 pr-10 rounded-xl border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm text-slate-900 outline-none" />
+                           class="w-full h-10 pl-9 pr-10 rounded-xl border border-slate-200 bg-white focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-sm text-slate-900 outline-none" />
                     <button type="button"
                             data-toggle-password="password_confirmation"
                             aria-label="{{ __('Show password') }}"
                             class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#d80e6e] transition cursor-pointer">
-                        <i class="fas fa-eye text-xs" data-eye-show></i>
-                        <i class="fas fa-eye-slash text-xs hidden" data-eye-hide></i>
+                        <i class="fas fa-eye text-xs" data-eye-icon></i>
                     </button>
                 </div>
             </div>
@@ -211,11 +225,10 @@
                 var isPassword = input.type === 'password';
                 input.type = isPassword ? 'text' : 'password';
 
-                var showIcon = button.querySelector('[data-eye-show]');
-                var hideIcon = button.querySelector('[data-eye-hide]');
-                if (showIcon && hideIcon) {
-                    showIcon.classList.toggle('hidden', isPassword);
-                    hideIcon.classList.toggle('hidden', !isPassword);
+                var icon = button.querySelector('[data-eye-icon]');
+                if (icon) {
+                    icon.classList.toggle('fa-eye', !isPassword);
+                    icon.classList.toggle('fa-eye-slash', isPassword);
                 }
                 button.setAttribute('aria-label', isPassword ? @json(__('Hide password')) : @json(__('Show password')));
             });
