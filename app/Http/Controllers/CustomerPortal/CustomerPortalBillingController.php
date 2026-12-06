@@ -146,7 +146,7 @@ class CustomerPortalBillingController extends Controller
                 ->with('success', __('This invoice is already paid.'));
         }
 
-        $customer = $account->customer()->with('package')->first();
+        $customer = $account->customer()->with(['package', 'zone', 'reseller'])->first();
         $gateways = array_filter($catalog->forTenant($tenant), fn ($gw) => ! empty($gw['enabled']));
         $gatewayInfo = $gateways[$intent->gateway] ?? ['name' => strtoupper($intent->gateway), 'logo_url' => null];
 

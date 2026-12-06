@@ -12,7 +12,7 @@
         </a>
         <div class="min-w-0">
             <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">{{ __('Payment Checkout') }}</h2>
-            <p class="text-[11px] text-pink-100/95 font-mono truncate">{{ __('Invoice') }} #{{ $invoice->invoice_no }}</p>
+            <p class="text-[11px] text-pink-100/95 font-mono truncate">#{{ $invoice->invoice_no }}</p>
         </div>
     </div>
     <div class="text-right flex-shrink-0">
@@ -23,92 +23,90 @@
 @endsection
 
 @section('content')
-<section class="space-y-3.5">
-    {{-- 1. Professional Invoice Details Summary --}}
-    <div class="rounded-2xl bg-white border border-pink-100/90 p-4 shadow-md space-y-3">
-        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-pink-100">
-            <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-pink-50 text-[#d80e6e] flex items-center justify-center text-xs">
-                    <i class="fas fa-file-invoice"></i>
-                </span>
-                <div>
-                    <p class="text-xs font-extrabold text-slate-900 leading-tight">{{ __('Invoice Details') }}</p>
-                    <p class="text-[10.5px] text-slate-500 font-mono">#{{ $invoice->invoice_no }}</p>
-                </div>
-            </div>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-[#d80e6e] border border-pink-200 capitalize">
-                {{ __($invoice->status_badge['label'] ?? ucfirst((string) $invoice->status)) }}
-            </span>
-        </div>
+@php
+    $zoneName = $customer?->zone?->name
+        ?? (is_string($customer?->getRawOriginal('zone')) && $customer?->getRawOriginal('zone') !== '' ? $customer->getRawOriginal('zone') : '—');
+    $packagePrice = $customer?->monthly_bill ?? ($customer?->package?->price ?? $invoice->subtotal ?? $invoice->total_amount ?? $intent->amount);
+@endphp
 
-        <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-            @if(!empty($customer))
-                <div>
-                    <dt class="text-[10px] text-slate-400 uppercase font-semibold">{{ __('Customer') }}</dt>
-                    <dd class="font-bold text-slate-800 truncate">{{ $customer->name }}</dd>
-                </div>
-                <div class="text-right">
-                    <dt class="text-[10px] text-slate-400 uppercase font-semibold">{{ __('Customer ID') }}</dt>
-                    <dd class="font-bold font-mono text-slate-800">{{ $customer->customer_id }}</dd>
-                </div>
-                <div>
-                    <dt class="text-[10px] text-slate-400 uppercase font-semibold">{{ __('Package') }}</dt>
-                    <dd class="font-semibold text-slate-800 truncate">{{ $customer->package_display_name ?: '—' }}</dd>
-                </div>
-                <div class="text-right">
-                    <dt class="text-[10px] text-slate-400 uppercase font-semibold">{{ __('Billing Month') }}</dt>
-                    <dd class="font-semibold font-mono text-slate-800">{{ $invoice->billing_month ?: ($invoice->issue_date?->format('M Y') ?? '—') }}</dd>
-                </div>
-            @endif
-            <div>
-                <dt class="text-[10px] text-slate-400 uppercase font-semibold">{{ __('Issue Date') }}</dt>
-                <dd class="font-semibold text-slate-700">{{ $invoice->issue_date?->format('d M Y') ?? '—' }}</dd>
-            </div>
-            <div class="text-right">
-                <dt class="text-[10px] text-slate-400 uppercase font-semibold">{{ __('Due Date') }}</dt>
-                <dd class="font-bold text-slate-800">{{ $invoice->due_date?->format('d M Y') ?? '—' }}</dd>
-            </div>
-        </dl>
-
-        <div class="rounded-xl bg-slate-50/80 border border-slate-200/70 p-3 space-y-1.5 text-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-slate-500">{{ __('Subtotal') }}</span>
-                <span class="font-semibold font-mono text-slate-800">@currency($invoice->subtotal ?? $invoice->total_amount ?? $intent->amount)</span>
-            </div>
-            @if((float) ($invoice->discount_amount ?? 0) > 0)
-                <div class="flex items-center justify-between">
-                    <span class="text-slate-500">{{ __('Discount') }}</span>
-                    <span class="font-semibold font-mono text-emerald-700">-@currency($invoice->discount_amount)</span>
-                </div>
-            @endif
-            @if((float) ($invoice->vat_amount ?? 0) > 0)
-                <div class="flex items-center justify-between">
-                    <span class="text-slate-500">{{ __('VAT / Tax') }}</span>
-                    <span class="font-semibold font-mono text-slate-800">+@currency($invoice->vat_amount)</span>
-                </div>
-            @endif
-            <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/80">
-                <span class="font-bold text-slate-700">{{ __('Total Amount') }}</span>
-                <span class="font-bold font-mono text-slate-900">@currency($invoice->total_amount ?? $intent->amount)</span>
-            </div>
-            <div class="flex items-center justify-between">
-                <span class="text-slate-500">{{ __('Paid') }}</span>
-                <span class="font-bold font-mono text-emerald-700">@currency($invoice->paid_amount ?? 0)</span>
-            </div>
-            <div class="flex items-center justify-between pt-1.5 border-t border-pink-200/80">
-                <span class="font-extrabold text-slate-900">{{ __('Amount Due') }}</span>
-                <span class="font-extrabold font-mono text-[#c20d65] text-sm">@currency($invoice->due_amount ?? $intent->amount)</span>
-            </div>
-        </div>
-    </div>
-
-    {{-- 2. Gateway Selection & Payment Confirmation --}}
-    <form method="POST" action="{{ route('customer.portal.payment.confirm', ['tenant' => $tenant->slug, 'intent' => $intent->id]) }}" class="rounded-2xl bg-white border border-pink-100/90 p-4 shadow-sm space-y-4">
+<section>
+    <form method="POST"
+          action="{{ route('customer.portal.payment.confirm', ['tenant' => $tenant->slug, 'intent' => $intent->id]) }}"
+          class="rounded-2xl bg-white border border-pink-100/90 p-4 sm:p-5 shadow-md space-y-4">
         @csrf
         <input type="hidden" id="checkout-selected-gateway" name="gateway" value="{{ $intent->gateway }}">
 
+        {{-- Invoice & Customer Summary --}}
+        <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-pink-100">
+                <p class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <i class="fas fa-file-invoice text-[#d80e6e]"></i>
+                    <span>{{ __('Invoice Details') }}</span>
+                </p>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-[#d80e6e] border border-pink-200 capitalize">
+                    {{ __($invoice->status_badge['label'] ?? ucfirst((string) $invoice->status)) }}
+                </span>
+            </div>
+
+            <dl class="divide-y divide-slate-100 text-xs">
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('ID') }}</dt>
+                    <dd class="font-bold font-mono text-slate-800">{{ $customer?->customer_id ?? '—' }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Customer') }}</dt>
+                    <dd class="font-bold text-slate-800 text-right truncate">{{ $customer?->name ?? '—' }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Mobile') }}</dt>
+                    <dd class="font-bold font-mono text-slate-800">{{ $customer?->phone ?: '—' }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Reseller') }}</dt>
+                    <dd class="font-semibold text-slate-800 text-right truncate">{{ $customer?->reseller?->name ?? __('Direct ISP') }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Area / Zone') }}</dt>
+                    <dd class="font-semibold text-slate-800 text-right truncate">{{ $zoneName }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Date') }}</dt>
+                    <dd class="font-semibold text-slate-700">{{ $invoice->issue_date?->format('d M Y') ?? '—' }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Invoice') }}</dt>
+                    <dd class="font-bold font-mono text-slate-800">#{{ $invoice->invoice_no }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Billing Month') }}</dt>
+                    <dd class="font-semibold font-mono text-slate-800">{{ $invoice->billing_month ?: ($invoice->issue_date?->format('M Y') ?? '—') }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Package') }}</dt>
+                    <dd class="font-semibold text-slate-800 text-right truncate">{{ $customer?->package_display_name ?: '—' }}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Price') }}</dt>
+                    <dd class="font-bold font-mono text-slate-800">@currency($packagePrice)</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Due') }}</dt>
+                    <dd class="font-bold font-mono text-[#c20d65]">@currency($invoice->due_amount ?? $intent->amount)</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 py-1.5">
+                    <dt class="text-slate-500">{{ __('Subtotal') }}</dt>
+                    <dd class="font-bold font-mono text-slate-800">@currency($invoice->subtotal ?? $invoice->total_amount ?? $intent->amount)</dd>
+                </div>
+                <div class="flex items-center justify-between gap-3 pt-2">
+                    <dt class="font-extrabold text-slate-900">{{ __('Total Amount') }}</dt>
+                    <dd class="font-extrabold font-mono text-[#c20d65] text-sm">@currency($invoice->total_amount ?? $intent->amount)</dd>
+                </div>
+            </dl>
+        </div>
+
+        {{-- Select Payment Method --}}
         @if(!empty($gateways))
-            <div class="space-y-2">
+            <div class="space-y-2 pt-2 border-t border-pink-100">
                 <p class="text-xs font-extrabold text-slate-800">{{ __('Select Payment Method') }}</p>
                 <div class="grid grid-cols-3 gap-2" id="checkout-gateway-grid">
                     @foreach($gateways as $gwSlug => $gw)
@@ -126,22 +124,10 @@
             </div>
         @endif
 
-        <div>
-            <label for="transaction_reference" class="block text-xs font-bold text-slate-700 mb-1">
-                {{ __('Transaction ID / Reference (Optional)') }}
-            </label>
-            <input id="transaction_reference"
-                   name="transaction_reference"
-                   type="text"
-                   maxlength="100"
-                   placeholder="{{ __('Enter TrxID if already paid, or leave blank to auto-generate') }}"
-                   class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-xs font-mono text-slate-900 outline-none" />
-        </div>
-
         <button type="submit"
                 class="w-full h-11 rounded-xl bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-            <i class="fas fa-lock text-xs"></i>
-            <span>{{ __('Confirm & Complete Payment') }} (@currency($intent->amount))</span>
+            <i class="fas fa-paper-plane text-xs"></i>
+            <span>{{ __('Pay Now') }} (@currency($intent->amount))</span>
         </button>
     </form>
 </section>
