@@ -163,7 +163,61 @@ class CustomerPortalBillingController extends Controller
             'transaction_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $invoice = DB::transaction(function () use ($tenant, $intent, $account, $data) {
+        $chosenGateway = ! empty($data['gateway']) ? $data['gateway'] : $intent->gateway;
+        $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->where('customer_id', $account->customer_id)
+            ->findOrFail($intent->invoice_id);
+
+        if ($intent->status === 'completed' || $invoice->status === 'paid') {
+            return redirect()->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+                ->with('success', __('This invoice is already paid.'));
+        }
+
+        if ($chosenGateway === 'bkash') {
+            $intent->update(['gateway' => 'bkash']);
+            $callbackUrl = route('customer.portal.payment.callback', ['tenant' => $tenant->slug, 'intent' => $intent->id]);
+            $bkash = new \App\Services\Payment\BkashPaymentService($tenant->id);
+            $session = $bkash->createGenericCheckoutSession((float) $intent->amount, $invoice->invoice_no, $callbackUrl, 'CUS');
+
+            if (! empty($session['success']) && ! empty($session['bkash_url'])) {
+                return redirect()->away($session['bkash_url']);
+            }
+
+            return back()->with('error', $session['message'] ?? __('Unable to initiate bKash payment right now.'));
+        }
+
+        return back()->with('error', __('Online checkout for :gateway is not configured yet.', ['gateway' => strtoupper($chosenGateway)]));
+    }
+
+    public function paymentCallback(Request $request, Tenant $tenant, CustomerPaymentIntent $intent)
+    {
+        $account = Auth::guard('customer')->user();
+        abort_unless((int) $intent->tenant_id === (int) $tenant->id && (int) $intent->customer_id === (int) $account->customer_id, 404);
+
+        if ($intent->status === 'completed') {
+            return redirect()->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+                ->with('success', __('This invoice is already paid.'));
+        }
+
+        $status = strtolower((string) $request->query('status', ''));
+        $paymentId = trim((string) $request->query('paymentID', ''));
+
+        if ($status !== 'success' || $paymentId === '') {
+            return redirect()->route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
+                ->with('error', __('Payment was cancelled or not completed.'));
+        }
+
+        $bkash = new \App\Services\Payment\BkashPaymentService($tenant->id);
+        $exec = $bkash->executeTokenizedPayment($paymentId);
+
+        if (empty($exec['success'])) {
+            return redirect()->route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
+                ->with('error', $exec['message'] ?? __('Payment verification failed.'));
+        }
+
+        $txId = (string) ($exec['trx_id'] ?? $paymentId);
+
+        $invoice = DB::transaction(function () use ($tenant, $intent, $account, $txId) {
             $lockedIntent = CustomerPaymentIntent::whereKey($intent->id)->lockForUpdate()->firstOrFail();
             $lockedInvoice = TenantCustomerInvoice::whereKey($lockedIntent->invoice_id)->lockForUpdate()->firstOrFail();
 
@@ -171,21 +225,15 @@ class CustomerPortalBillingController extends Controller
                 return $lockedInvoice;
             }
 
-            $chosenGateway = ! empty($data['gateway']) ? $data['gateway'] : $lockedIntent->gateway;
             $payAmount = min((float) $lockedIntent->amount, (float) $lockedInvoice->due_amount);
             if ($payAmount > 0) {
-                $txId = trim((string) ($data['transaction_reference'] ?? ''));
-                if ($txId === '') {
-                    $txId = strtoupper($chosenGateway) . '-' . date('ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6));
-                }
-
                 TenantCustomerPayment::create([
                     'tenant_id' => $tenant->id,
                     'customer_id' => $account->customer_id,
                     'invoice_id' => $lockedInvoice->id,
                     'invoice_no' => $lockedInvoice->invoice_no,
                     'amount' => $payAmount,
-                    'payment_method' => $chosenGateway,
+                    'payment_method' => $lockedIntent->gateway,
                     'transaction_id' => $txId,
                     'status' => 'completed',
                     'paid_at' => now(),
@@ -213,10 +261,7 @@ class CustomerPortalBillingController extends Controller
                 }
             }
 
-            $lockedIntent->update([
-                'gateway' => $chosenGateway,
-                'status' => 'completed',
-            ]);
+            $lockedIntent->update(['status' => 'completed']);
 
             return $lockedInvoice;
         });

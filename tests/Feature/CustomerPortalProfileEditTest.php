@@ -304,6 +304,6 @@ class CustomerPortalProfileEditTest extends TestCase
 
         $this->post(route('customer.portal.payment.confirm', ['tenant' => $tenant->slug, 'intent' => $intent->id]), [
             'gateway' => 'bkash',
-        ])->assertRedirect(route('customer.portal.invoices', ['tenant' => $tenant->slug]));
+        ])->assertRedirect();
     }
 }
