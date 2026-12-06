@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\TenantCustomerAccount;
 use App\Services\CustomerPortal\CustomerPortalInvitationService;
 use App\Services\CustomerPortal\CustomerPortalAuditService;
+use App\Services\Email\TenantMailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -135,23 +136,36 @@ class CustomerPortalAuthController extends Controller
         $lastError = null;
 
         if (! app()->environment('testing')) {
-            $smtpCandidates = [];
-            try {
-                $tenantSmtp = Setting::getGroup('smtp', $tenant->id);
-                if (trim((string) ($tenantSmtp['mail_host'] ?? '')) !== '') {
-                    $smtpCandidates[] = $tenantSmtp;
+            if (trim((string) ($tenant->mail_host ?? '')) !== '') {
+                try {
+                    app(TenantMailService::class)->sendRawText(
+                        $tenant,
+                        $email,
+                        __('Password Change OTP') . ' - ' . $brand,
+                        $body
+                    );
+                    $sent = true;
+                } catch (\Throwable $e) {
+                    $lastError = $e;
+                    Log::warning('Customer portal password OTP tenant SMTP failed', [
+                        'tenant_id' => $tenant->id,
+                        'customer_id' => $customer->id,
+                        'error' => $e->getMessage(),
+                    ]);
                 }
-            } catch (\Throwable) {
-            }
-            try {
-                $globalSmtp = Setting::getGroup('smtp');
-                if (trim((string) ($globalSmtp['mail_host'] ?? '')) !== '') {
-                    $smtpCandidates[] = $globalSmtp;
-                }
-            } catch (\Throwable) {
             }
 
-            foreach ($smtpCandidates as $smtp) {
+            if (! $sent) {
+                $smtpCandidates = [];
+                try {
+                    $globalSmtp = Setting::getGroup('smtp');
+                    if (trim((string) ($globalSmtp['mail_host'] ?? '')) !== '') {
+                        $smtpCandidates[] = $globalSmtp;
+                    }
+                } catch (\Throwable) {
+                }
+
+                foreach ($smtpCandidates as $smtp) {
                 try {
                     $dbHost = trim((string) ($smtp['mail_host'] ?? ''));
                     $dbMailer = trim((string) ($smtp['mail_mailer'] ?? ''));
@@ -192,6 +206,7 @@ class CustomerPortalAuthController extends Controller
                         'error' => $e->getMessage(),
                     ]);
                 }
+            }
             }
         }
 

@@ -204,4 +204,21 @@ class TenantMailService
             ];
         }
     }
+
+    /**
+     * Send a plain-text email using the tenant's configured SMTP gateway.
+     */
+    public function sendRawText(Tenant $tenant, string $to, string $subject, string $body): void
+    {
+        $mailer = $this->getMailerForTenant($tenant);
+        $from = $this->getFromAddress($tenant);
+
+        $email = (new Email())
+            ->from($from)
+            ->to($to)
+            ->subject($subject)
+            ->text($body);
+
+        $mailer->send($email);
+    }
 }
