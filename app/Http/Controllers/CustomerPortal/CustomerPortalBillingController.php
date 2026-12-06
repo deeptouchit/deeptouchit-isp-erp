@@ -183,6 +183,7 @@ class CustomerPortalBillingController extends Controller
                     'tenant_id' => $tenant->id,
                     'customer_id' => $account->customer_id,
                     'invoice_id' => $lockedInvoice->id,
+                    'invoice_no' => $lockedInvoice->invoice_no,
                     'amount' => $payAmount,
                     'payment_method' => $chosenGateway,
                     'transaction_id' => $txId,

@@ -241,4 +241,69 @@ class CustomerPortalProfileEditTest extends TestCase
             ->assertOk()
             ->assertSee('Internet Not Working');
     }
+
+    public function test_customer_can_confirm_checkout_payment(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'SpeedNet ISP',
+            'company_name' => 'SpeedNet ISP',
+            'slug' => 'speednet-pay',
+            'email' => 'owner5@speednet.test',
+            'status' => 'active',
+        ]);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'CUS-9005',
+            'name' => 'Pay User',
+            'phone' => '01700000005',
+            'email' => 'pay-user@example.com',
+            'username' => 'pay-user',
+            'password' => 'pppoe-secret',
+            'status' => 'active',
+            'due_amount' => 500,
+        ]);
+
+        TenantCustomerAccount::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'login_identifier' => 'CUS-9005',
+            'password' => Hash::make('portal-secret-123'),
+            'status' => 'active',
+            'force_password_change' => false,
+        ]);
+
+        $invoice = \App\Models\TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'invoice_no' => 'INV-202612-0001',
+            'billing_month' => '2026-12',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(7)->toDateString(),
+            'total_amount' => 500,
+            'paid_amount' => 0,
+            'due_amount' => 500,
+            'status' => 'unpaid',
+        ]);
+
+        $intent = \App\Models\CustomerPaymentIntent::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'invoice_id' => $invoice->id,
+            'idempotency_key' => 'test-idem-key-1',
+            'amount' => 500,
+            'currency' => 'BDT',
+            'gateway' => 'bkash',
+            'status' => 'pending',
+        ]);
+
+        $this->post(route('customer.portal.clean.login.submit', ['tenant' => $tenant->slug]), [
+            'login_identifier' => 'CUS-9005',
+            'password' => 'portal-secret-123',
+        ])->assertRedirect(route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]));
+
+        $this->post(route('customer.portal.payment.confirm', ['tenant' => $tenant->slug, 'intent' => $intent->id]), [
+            'gateway' => 'bkash',
+        ])->assertRedirect(route('customer.portal.invoices', ['tenant' => $tenant->slug]));
+    }
 }
