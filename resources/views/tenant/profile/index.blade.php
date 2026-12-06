@@ -355,6 +355,21 @@
                         @error('email', 'profile') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
                         </div>
 
+                        <!-- 24/7 Support Helpline (Optional) -->
+                        <div>
+                            <label for="support_hotline" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                                {{ __('24/7 Support Helpline') }}
+                            </label>
+                            <input type="text"
+                                   id="support_hotline"
+                                   name="support_hotline" maxlength="100" inputmode="tel"
+                                   value="{{ old('support_hotline', $reseller->support_hotline) }}"
+                                   placeholder="{{ __('e.g. 017xxxxxxxx') }}"
+                                   class="w-full border @error('support_hotline', 'profile') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border-slate-200 text-slate-800 @enderror rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 shadow-2xs">
+                            <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Shown to your customers on Call Support (falls back to Mobile Number if empty).') }}</span>
+                            @error('support_hotline', 'profile') <p class="mt-1 text-xs text-rose-700" role="alert">{{ $message }}</p> @enderror
+                        </div>
+
                         <!-- Location / Address -->
                         <div class="sm:col-span-2 md:col-span-3">
                             <label for="address" class="block text-[11px] font-semibold text-slate-700 mb-1">

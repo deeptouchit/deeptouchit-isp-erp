@@ -309,11 +309,14 @@ class CustomerPortalServicesController extends Controller
             ->limit(1)
             ->get();
 
-        $resellerPhone = trim((string) ($customer?->reseller?->phone ?? ''));
+        $resellerHotline = trim((string) ($customer?->reseller?->support_hotline ?? ''));
+        $resellerMobile = trim((string) ($customer?->reseller?->mobile ?? ''));
         $hotline = trim((string) ($tenant->support_hotline ?? ''));
         $primaryPhone = trim((string) ($tenant->phone ?? ''));
 
-        $supportPhone = $resellerPhone !== '' ? $resellerPhone : ($hotline !== '' ? $hotline : $primaryPhone);
+        $supportPhone = $resellerHotline !== ''
+            ? $resellerHotline
+            : ($resellerMobile !== '' ? $resellerMobile : ($hotline !== '' ? $hotline : $primaryPhone));
         $supportPhoneDial = preg_replace('/[^0-9+]/', '', $supportPhone) ?: '';
 
         return view('customer-portal.services.tickets', compact('tenant', 'tickets', 'supportPhone', 'supportPhoneDial'));

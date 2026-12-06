@@ -510,6 +510,7 @@ class TenantProfileController extends Controller
         $validated = $request->validateWithBag('profile', [
             'contact_person' => ['required', 'string', 'max:150'],
             'mobile' => ['required', 'string', 'max:30'],
+            'support_hotline' => ['nullable', 'string', 'max:100'],
             'email' => ['nullable', 'email', 'max:100'],
             'address' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -519,7 +520,7 @@ class TenantProfileController extends Controller
             $account = User::query()->where('tenant_id', $reseller->tenant_id)->where('reseller_id', $reseller->id)
                 ->lockForUpdate()->findOrFail($user->id);
             abort_unless($account->isResellerAdmin(), 403);
-            $reseller->update(array_intersect_key($validated, array_flip(['contact_person', 'mobile', 'email', 'address', 'notes'])));
+            $reseller->update(array_intersect_key($validated, array_flip(['contact_person', 'mobile', 'support_hotline', 'email', 'address', 'notes'])));
         });
 
         try {
