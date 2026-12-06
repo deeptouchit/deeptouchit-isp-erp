@@ -321,21 +321,18 @@ class CustomerPortalProfileEditTest extends TestCase
             'tenant_id' => $tenant->id,
             'name' => '10Mbps',
             'price' => 500,
-            'is_active' => true,
         ]);
 
         $pkg250 = \App\Models\TenantInternetPackage::create([
             'tenant_id' => $tenant->id,
             'name' => '5Mbps',
             'price' => 250,
-            'is_active' => true,
         ]);
 
         $pkg1000 = \App\Models\TenantInternetPackage::create([
             'tenant_id' => $tenant->id,
             'name' => '20Mbps',
             'price' => 1000,
-            'is_active' => true,
         ]);
 
         $customer = TenantCustomer::create([

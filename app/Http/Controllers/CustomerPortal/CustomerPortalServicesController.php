@@ -222,8 +222,8 @@ class CustomerPortalServicesController extends Controller
 
         $packages = TenantInternetPackage::query()
             ->where('tenant_id', $tenant->id)
-            ->where('is_active', true)
-            ->when(! empty($customer->reseller_id), fn ($q) => $q->where('allow_resellers', true))
+            ->when(Schema::hasColumn('tenant_internet_packages', 'is_active'), fn ($q) => $q->where('is_active', true))
+            ->when(! empty($customer->reseller_id) && Schema::hasColumn('tenant_internet_packages', 'allow_resellers'), fn ($q) => $q->where('allow_resellers', true))
             ->orderBy('price')
             ->get()
             ->filter(fn (TenantInternetPackage $pkg) => (int) $pkg->id !== (int) $customer->package_id)
@@ -248,7 +248,7 @@ class CustomerPortalServicesController extends Controller
 
         $newPackage = TenantInternetPackage::query()
             ->where('tenant_id', $tenant->id)
-            ->where('is_active', true)
+            ->when(Schema::hasColumn('tenant_internet_packages', 'is_active'), fn ($q) => $q->where('is_active', true))
             ->findOrFail((int) $data['package_id']);
 
         if ((int) $newPackage->id === (int) $customer->package_id) {
