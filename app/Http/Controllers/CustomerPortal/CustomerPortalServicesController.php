@@ -346,6 +346,7 @@ class CustomerPortalServicesController extends Controller
         $ticket = SupportTicket::create([
             'tenant_id' => $tenant->id,
             'customer_id' => $account->customer_id,
+            'reseller_id' => $account->customer?->reseller_id,
             'ticket_number' => 'CUS-' . date('y') . '-' . strtoupper(Str::random(6)),
             'subject' => $data['subject'],
             'department' => $data['department'],
@@ -402,6 +403,7 @@ class CustomerPortalServicesController extends Controller
             $ticket = SupportTicket::create([
                 'tenant_id' => $tenant->id,
                 'customer_id' => $account->customer_id,
+                'reseller_id' => $account->customer?->reseller_id,
                 'ticket_number' => 'CUS-' . date('y') . '-' . strtoupper(Str::random(6)),
                 'subject' => __('Live Support Chat'),
                 'department' => 'general',
