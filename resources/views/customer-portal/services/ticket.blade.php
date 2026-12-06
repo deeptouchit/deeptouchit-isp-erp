@@ -43,6 +43,7 @@
 
     {{-- Message Composer --}}
     <form id="chat-reply-form"
+          data-no-global-loading="true"
           method="POST"
           action="{{ route('customer.portal.ticket.reply', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
           class="p-2.5 sm:p-3 bg-white border-t border-pink-100 flex items-center gap-2">

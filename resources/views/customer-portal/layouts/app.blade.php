@@ -196,7 +196,7 @@
     <script>
         document.addEventListener('submit', (event) => {
             const form = event.target;
-            if (!(form instanceof HTMLFormElement) || form.dataset.loading === 'true') return;
+            if (!(form instanceof HTMLFormElement) || form.dataset.loading === 'true' || form.dataset.noGlobalLoading === 'true') return;
             form.dataset.loading = 'true';
             form.setAttribute('aria-busy', 'true');
             form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
