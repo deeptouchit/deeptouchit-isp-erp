@@ -112,19 +112,21 @@
         </div>
 
         @if($currentInvoice && (float) $currentInvoice->due_amount > 0 && !in_array($currentInvoice->status, ['paid', 'cancelled'], true))
-            <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $currentInvoice->id]) }}"
-               class="relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <button type="button"
+                    data-pay-intent-url="{{ route('customer.portal.payment-intent', ['tenant' => $tenant->slug, 'invoice' => $currentInvoice->id]) }}"
+                    class="portal-pay-now-btn relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                 <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
                 <span>{{ __('Pay Now') }}</span>
                 <i class="fas fa-chevron-right text-[10px]" aria-hidden="true"></i>
-            </a>
+            </button>
         @elseif($outstandingAmount > 0 && $invoices->isNotEmpty())
-            <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoices->first()->id]) }}"
-               class="relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <button type="button"
+                    data-pay-intent-url="{{ route('customer.portal.payment-intent', ['tenant' => $tenant->slug, 'invoice' => $invoices->first()->id]) }}"
+                    class="portal-pay-now-btn relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                 <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
                 <span>{{ __('Pay Now') }}</span>
                 <i class="fas fa-chevron-right text-[10px]" aria-hidden="true"></i>
-            </a>
+            </button>
         @endif
     </div>
     @endif
@@ -433,6 +435,50 @@ document.addEventListener('DOMContentLoaded', () => {
                     checkEl.classList.toggle('hidden', !active);
                     checkEl.classList.toggle('inline-flex', active);
                 }
+            });
+        });
+    });
+    document.querySelectorAll('.portal-pay-now-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const url = btn.getAttribute('data-pay-intent-url');
+            if (!url || btn.disabled) return;
+
+            const selectedInput = document.querySelector('input[name="selected_gateway"]:checked')
+                || document.querySelector('#portal-gateway-picker [data-gateway].is-selected')
+                || document.querySelector('#portal-gateway-picker [data-gateway]');
+            const gateway = selectedInput ? (selectedInput.value || selectedInput.getAttribute('data-gateway') || 'bkash') : 'bkash';
+
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-wait');
+
+            const idemKey = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : ('pay-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    'Idempotency-Key': idemKey
+                },
+                body: JSON.stringify({ gateway: gateway })
+            })
+            .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok && data && data.checkout_url) {
+                    window.location.href = data.checkout_url;
+                    return;
+                }
+                alert((data && data.message) ? data.message : @json(__('Unable to start payment. Please try again.')));
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-wait');
+            })
+            .catch(() => {
+                alert(@json(__('Unable to start payment. Please try again.')));
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-wait');
             });
         });
     });
