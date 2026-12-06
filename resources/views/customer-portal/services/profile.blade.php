@@ -174,7 +174,65 @@
         </dl>
     </div>
 
-    {{-- 3. Logout Button --}}
+    {{-- 3. Language & Security Card --}}
+    <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 relative" x-data="{ langOpen: false }" @click.away="langOpen = false">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-pink-50 text-[#d80e6e] flex items-center justify-center text-sm flex-shrink-0">
+                    <i class="fas fa-language"></i>
+                </span>
+                <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-slate-900 leading-tight">{{ __('Language') }}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5 truncate">English / বাংলা</p>
+                </div>
+            </div>
+
+            <div class="relative flex-shrink-0">
+                <button type="button"
+                        @click="langOpen = !langOpen"
+                        :aria-expanded="langOpen"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-[#fdebf4] hover:bg-[#fbd8ea] text-[#d80e6e] px-3 py-1 text-xs font-bold transition cursor-pointer">
+                    <span>{{ app()->getLocale() === 'bn' ? 'বাংলা' : 'English' }}</span>
+                    <i class="fas fa-chevron-down text-[10px]"></i>
+                </button>
+                <div x-show="langOpen"
+                     x-cloak
+                     x-transition
+                     class="absolute right-0 mt-1.5 w-28 rounded-xl bg-white border border-pink-100 shadow-lg py-1 z-30 text-xs">
+                    <a href="{{ route('locale.switch', ['lang' => 'bn']) }}"
+                       class="flex items-center justify-between px-3 py-1.5 hover:bg-pink-50 {{ app()->getLocale() === 'bn' ? 'font-bold text-[#d80e6e]' : 'text-slate-700' }}">
+                        <span>বাংলা</span>
+                        @if(app()->getLocale() === 'bn')
+                            <i class="fas fa-check text-[10px]"></i>
+                        @endif
+                    </a>
+                    <a href="{{ route('locale.switch', ['lang' => 'en']) }}"
+                       class="flex items-center justify-between px-3 py-1.5 hover:bg-pink-50 {{ app()->getLocale() !== 'bn' ? 'font-bold text-[#d80e6e]' : 'text-slate-700' }}">
+                        <span>English</span>
+                        @if(app()->getLocale() !== 'bn')
+                            <i class="fas fa-check text-[10px]"></i>
+                        @endif
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <a href="{{ route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]) }}"
+           class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-pink-50/40 transition rounded-b-2xl">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm flex-shrink-0">
+                    <i class="fas fa-shield-halved"></i>
+                </span>
+                <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-slate-900 leading-tight">{{ __('Security') }}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5 truncate">{{ __('Password, 2FA and login activity') }}</p>
+                </div>
+            </div>
+            <i class="fas fa-chevron-right text-[11px] text-slate-400 flex-shrink-0"></i>
+        </a>
+    </div>
+
+    {{-- 4. Logout Button --}}
     <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}">
         @csrf
         <button type="submit"

@@ -8257,5 +8257,6 @@
     "Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above.": "আপনার রাউটার ও ONU ৩০ সেকেন্ডের জন্য বন্ধ করে আবার চালু করুন। লাল LOS লাইট জ্বললে বা অফলাইন থাকলে ওপরে একটি টিকেট খুলুন।",
     "Account Details": "অ্যাকাউন্টের বিবরণ",
     "Portal Login": "পোর্টাল লগইন",
-    "Manage your profile, settings and more": "আপনার প্রোফাইল, সেটিংস ও অন্যান্য তথ্য পরিচালনা করুন"
+    "Manage your profile, settings and more": "আপনার প্রোফাইল, সেটিংস ও অন্যান্য তথ্য পরিচালনা করুন",
+    "Password, 2FA and login activity": "পাসওয়ার্ড, ২FA এবং লগইন কার্যক্রম"
 }

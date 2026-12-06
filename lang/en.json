@@ -8262,5 +8262,6 @@
     "Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above.": "Restart your router and ONU for 30 seconds. If the red LOS light blinks or connection stays offline, open a ticket above.",
     "Account Details": "Account Details",
     "Portal Login": "Portal Login",
-    "Manage your profile, settings and more": "Manage your profile, settings and more"
+    "Manage your profile, settings and more": "Manage your profile, settings and more",
+    "Password, 2FA and login activity": "Password, 2FA and login activity"
 }
