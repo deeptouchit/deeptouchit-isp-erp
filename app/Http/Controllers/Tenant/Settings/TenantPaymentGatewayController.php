@@ -186,12 +186,18 @@ class TenantPaymentGatewayController extends Controller
             return mb_strlen($raw) > 4 ? (mb_substr($raw, 0, 4) . '••••••••') : '••••••••';
         };
 
+        $logoUrlFor = static function (string $slug) use ($tenantId): ?string {
+            $path = trim((string) Setting::get("gateway_logo_{$slug}", '', $tenantId));
+            return $path !== '' ? asset('storage/' . ltrim($path, '/')) : null;
+        };
+
         $customGateways = $gateways->reject(fn ($g, $slug) => in_array($slug, ['bkash', 'nagad', 'rocket', 'card', 'sslcommerz', 'bank', 'bank_qr'], true))
-            ->map(function (PaymentGateway $g) use ($tenantId) {
+            ->map(function (PaymentGateway $g) use ($tenantId, $logoUrlFor) {
                 $isActive = (bool) Setting::get("{$g->slug}_enabled", $g->is_active ?? false, $tenantId);
                 return [
                     'slug' => $g->slug,
                     'name' => $g->name,
+                    'logo_url' => $logoUrlFor($g->slug),
                     'category' => strtoupper((string) ($g->category ?: 'Custom')),
                     'mode' => $g->mode ?: 'sandbox',
                     'fee_value' => (float) ($g->fee_value ?? 0),
@@ -212,6 +218,7 @@ class TenantPaymentGatewayController extends Controller
             [
                 'slug' => 'bkash',
                 'name' => 'bKash',
+                'logo_url' => $logoUrlFor('bkash'),
                 'category' => 'MFS / Tokenized API',
                 'mode' => $bkashSettings['mode'],
                 'fee_value' => $bkashSettings['fee_value'],
@@ -230,6 +237,7 @@ class TenantPaymentGatewayController extends Controller
             [
                 'slug' => 'nagad',
                 'name' => 'Nagad',
+                'logo_url' => $logoUrlFor('nagad'),
                 'category' => 'MFS / Direct PGW',
                 'mode' => $nagadSettings['mode'],
                 'fee_value' => $nagadSettings['fee_value'],
@@ -248,6 +256,7 @@ class TenantPaymentGatewayController extends Controller
             [
                 'slug' => 'rocket',
                 'name' => 'Rocket',
+                'logo_url' => $logoUrlFor('rocket'),
                 'category' => 'MFS / DBBL',
                 'mode' => $rocketSettings['mode'],
                 'fee_value' => $rocketSettings['fee_value'],
@@ -265,6 +274,7 @@ class TenantPaymentGatewayController extends Controller
             [
                 'slug' => 'card',
                 'name' => 'Card',
+                'logo_url' => $logoUrlFor('card'),
                 'category' => 'Card / SSLCommerz',
                 'mode' => $cardSettings['mode'],
                 'fee_value' => $cardSettings['fee_value'],
@@ -282,6 +292,7 @@ class TenantPaymentGatewayController extends Controller
             [
                 'slug' => 'bank_qr',
                 'name' => 'Bangla QR & Bank',
+                'logo_url' => $logoUrlFor('bank_qr'),
                 'category' => 'Bank / Manual QR',
                 'mode' => 'manual',
                 'fee_value' => 0.00,
@@ -385,6 +396,8 @@ class TenantPaymentGatewayController extends Controller
             ]
         );
 
+        $this->storeGatewayLogo($request, 'bkash', $tenantId);
+
         // Clear bKash Token Cache
         Cache::forget('bkash_token_' . md5(($validated['app_key'] ?? '') . 'https://tokenized.pay.bka.sh/v1.2.0-beta'));
         Cache::forget('bkash_token_' . md5(($validated['app_key'] ?? '') . 'https://tokenized.sandbox.bka.sh/v1.2.0-beta'));
@@ -448,6 +461,8 @@ class TenantPaymentGatewayController extends Controller
             ]
         );
 
+        $this->storeGatewayLogo($request, 'nagad', $tenantId);
+
         return redirect()->route('tenant.settings.payment-gateways', ['tab' => 'nagad'])
             ->with('success', __('Nagad Merchant API settings saved successfully!'));
     }
@@ -502,6 +517,8 @@ class TenantPaymentGatewayController extends Controller
             ]
         );
 
+        $this->storeGatewayLogo($request, 'rocket', $tenantId);
+
         return redirect()->route('tenant.settings.payment-gateways', ['tab' => 'rocket'])
             ->with('success', __('Rocket gateway settings saved successfully!'));
     }
@@ -553,6 +570,8 @@ class TenantPaymentGatewayController extends Controller
                 'instructions' => 'Visa, Mastercard & Debit/Credit Card checkout.',
             ]
         );
+
+        $this->storeGatewayLogo($request, 'card', $tenantId);
 
         return redirect()->route('tenant.settings.payment-gateways', ['tab' => 'card'])
             ->with('success', __('Card / SSLCommerz settings saved successfully!'));
@@ -606,6 +625,8 @@ class TenantPaymentGatewayController extends Controller
                 'instructions' => 'Deposit directly to company bank account or scan Bangla QR.',
             ]
         );
+
+        $this->storeGatewayLogo($request, 'bank_qr', $tenantId);
 
         return redirect()->route('tenant.settings.payment-gateways', ['tab' => 'bank_qr'])
             ->with('success', __('Bangla QR and Bank Transfer settings saved successfully!'));
@@ -662,8 +683,25 @@ class TenantPaymentGatewayController extends Controller
             ]
         );
 
+        $this->storeGatewayLogo($request, $slug, $tenantId);
+
         return redirect()->route('tenant.settings.payment-gateways')
             ->with('success', __(':name gateway saved successfully!', ['name' => $validated['name']]));
+    }
+
+    private function storeGatewayLogo(Request $request, string $slug, int $tenantId): void
+    {
+        if (!$request->hasFile('logo')) {
+            return;
+        }
+        $request->validate([
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
+        ]);
+        $file = $request->file('logo');
+        if ($file && $file->isValid()) {
+            $path = $file->store("tenant-gateways/{$tenantId}", 'public');
+            Setting::set("gateway_logo_{$slug}", $path, 'payment', $tenantId);
+        }
     }
 
     /**

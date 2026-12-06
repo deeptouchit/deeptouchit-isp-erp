@@ -21,21 +21,29 @@ final class CustomerPortalGatewayCatalog
         $rocketGw = $configured->get('rocket');
         $cardGw = $configured->get('card') ?? $configured->get('sslcommerz') ?? $configured->get('stripe');
 
+        $logoUrlFor = static function (string $slug) use ($tenant): ?string {
+            $path = trim((string) Setting::get("gateway_logo_{$slug}", '', $tenant->id));
+            return $path !== '' ? asset('storage/' . ltrim($path, '/')) : null;
+        };
+
         return [
             'bkash' => [
                 'name' => 'bKash',
                 'enabled' => (bool) Setting::get('bkash_enabled', $bkashGw?->is_active ?? true, $tenant->id),
                 'adapter' => true,
+                'logo_url' => $logoUrlFor('bkash'),
             ],
             'nagad' => [
                 'name' => 'Nagad',
                 'enabled' => (bool) Setting::get('nagad_enabled', $nagadGw?->is_active ?? false, $tenant->id),
                 'adapter' => false,
+                'logo_url' => $logoUrlFor('nagad'),
             ],
             'rocket' => [
                 'name' => 'Rocket',
                 'enabled' => (bool) Setting::get('rocket_enabled', $rocketGw?->is_active ?? false, $tenant->id),
                 'adapter' => false,
+                'logo_url' => $logoUrlFor('rocket'),
             ],
             'card' => [
                 'name' => 'Card',
@@ -45,6 +53,7 @@ final class CustomerPortalGatewayCatalog
                     ?? Setting::get('stripe_enabled', $cardGw?->is_active ?? false, $tenant->id)
                 ),
                 'adapter' => false,
+                'logo_url' => $logoUrlFor('card'),
             ],
         ];
     }

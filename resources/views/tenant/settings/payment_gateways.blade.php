@@ -174,6 +174,7 @@
                         <table class="saas-table w-full">
                             <thead>
                                 <tr>
+                                    <th class="text-center w-10 no-sort">#</th>
                                     <th class="text-center no-sort">{{ __('Logo') }}</th>
                                     <th class="text-center">{{ __('Gateway') }}</th>
                                     <th class="text-center">{{ __('Category') }}</th>
@@ -188,9 +189,12 @@
                             <tbody>
                                 @forelse($gatewayRegistry as $gw)
                                     <tr class="whitespace-nowrap">
+                                        <td class="text-center font-mono text-xs text-slate-500">{{ $loop->iteration }}</td>
                                         <td class="text-center">
-                                            <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 inline-flex items-center justify-center">
-                                                @if($gw['slug'] === 'bkash')
+                                            <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 inline-flex items-center justify-center overflow-hidden">
+                                                @if(!empty($gw['logo_url']))
+                                                    <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="w-6 h-6 object-contain">
+                                                @elseif($gw['slug'] === 'bkash')
                                                     <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#e2136e]" fill="currentColor" aria-hidden="true"><path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/></svg>
                                                 @elseif($gw['slug'] === 'nagad')
                                                     <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/><path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/></svg>
@@ -241,7 +245,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="9" class="text-center py-6 text-xs text-slate-500">{{ __('No payment gateways matched your filters.') }}</td>
+                                        <td colspan="10" class="text-center py-6 text-xs text-slate-500">{{ __('No payment gateways matched your filters.') }}</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -498,7 +502,7 @@
 
             <div class="p-4 overflow-y-auto space-y-3">
                 {{-- bKash Form --}}
-                <form x-show="editSlug === 'bkash'" action="{{ route('tenant.settings.payment-gateways.bkash') }}" method="POST" class="space-y-3">
+                <form x-show="editSlug === 'bkash'" action="{{ route('tenant.settings.payment-gateways.bkash') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                     @csrf
                     <div class="flex items-center justify-between p-2.5 rounded-lg bg-pink-50/60 border border-pink-100">
                         <span class="font-bold text-pink-900">{{ __('bKash Tokenized Checkout API') }}</span>
@@ -549,6 +553,10 @@
                                 <input type="number" step="1" name="max_amount" value="{{ $bkashSettings['max_amount'] }}" class="h-[34px] w-full px-2.5 rounded-lg border border-slate-200 bg-slate-50 font-mono">
                             </div>
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Logo (PNG / JPG / WEBP)') }}</label>
+                            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="h-[34px] w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                        </div>
                     </div>
                     <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
                         <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
@@ -557,7 +565,7 @@
                 </form>
 
                 {{-- Nagad Form --}}
-                <form x-show="editSlug === 'nagad'" action="{{ route('tenant.settings.payment-gateways.nagad') }}" method="POST" class="space-y-3">
+                <form x-show="editSlug === 'nagad'" action="{{ route('tenant.settings.payment-gateways.nagad') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                     @csrf
                     <div class="flex items-center justify-between p-2.5 rounded-lg bg-orange-50/60 border border-orange-100">
                         <span class="font-bold text-orange-900">{{ __('Nagad Direct Payment Gateway') }}</span>
@@ -594,6 +602,10 @@
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Merchant Private Key *') }}</label>
                             <textarea name="private_key" rows="3" class="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 font-mono text-[11px]">{{ $nagadSettings['private_key'] }}</textarea>
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Logo (PNG / JPG / WEBP)') }}</label>
+                            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="h-[34px] w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                        </div>
                     </div>
                     <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
                         <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
@@ -602,7 +614,7 @@
                 </form>
 
                 {{-- Rocket Form --}}
-                <form x-show="editSlug === 'rocket'" action="{{ route('tenant.settings.payment-gateways.rocket') }}" method="POST" class="space-y-3">
+                <form x-show="editSlug === 'rocket'" action="{{ route('tenant.settings.payment-gateways.rocket') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                     @csrf
                     <div class="flex items-center justify-between p-2.5 rounded-lg bg-purple-50/60 border border-purple-100">
                         <span class="font-bold text-purple-900">{{ __('Rocket (DBBL) Payment Gateway') }}</span>
@@ -631,6 +643,10 @@
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
                             <input type="number" step="0.01" name="fee_value" value="{{ $rocketSettings['fee_value'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Logo (PNG / JPG / WEBP)') }}</label>
+                            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="h-[34px] w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                        </div>
                     </div>
                     <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
                         <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
@@ -639,7 +655,7 @@
                 </form>
 
                 {{-- Card / SSLCommerz Form --}}
-                <form x-show="editSlug === 'card'" action="{{ route('tenant.settings.payment-gateways.card') }}" method="POST" class="space-y-3">
+                <form x-show="editSlug === 'card'" action="{{ route('tenant.settings.payment-gateways.card') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                     @csrf
                     <div class="flex items-center justify-between p-2.5 rounded-lg bg-indigo-50/60 border border-indigo-100">
                         <span class="font-bold text-indigo-900">{{ __('Card / SSLCommerz Gateway') }}</span>
@@ -668,6 +684,10 @@
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
                             <input type="number" step="0.01" name="fee_value" value="{{ $cardSettings['fee_value'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Logo (PNG / JPG / WEBP)') }}</label>
+                            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="h-[34px] w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                        </div>
                     </div>
                     <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
                         <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
@@ -676,7 +696,7 @@
                 </form>
 
                 {{-- Bank & QR Form --}}
-                <form x-show="editSlug === 'bank_qr'" action="{{ route('tenant.settings.payment-gateways.bank-qr') }}" method="POST" class="space-y-3">
+                <form x-show="editSlug === 'bank_qr'" action="{{ route('tenant.settings.payment-gateways.bank-qr') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                     @csrf
                     <div class="flex items-center justify-between p-2.5 rounded-lg bg-teal-50/60 border border-teal-100">
                         <span class="font-bold text-teal-900">{{ __('Corporate Bank Transfer & Bangla QR') }}</span>
@@ -710,6 +730,10 @@
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Bangla QR Merchant Number') }}</label>
                             <input type="text" name="bangla_qr_number" value="{{ $bankQrSettings['bangla_qr_number'] }}" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Logo (PNG / JPG / WEBP)') }}</label>
+                            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="h-[34px] w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                        </div>
                     </div>
                     <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
                         <button type="button" @click="editModalOpen = false" class="h-[34px] px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
@@ -727,7 +751,7 @@
                 <h3 class="text-sm font-bold text-slate-800">{{ __('Add Payment Gateway') }}</h3>
                 <button type="button" @click="addModalOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fas fa-times"></i></button>
             </div>
-            <form action="{{ route('tenant.settings.payment-gateways.store') }}" method="POST" class="p-4 space-y-3">
+            <form action="{{ route('tenant.settings.payment-gateways.store') }}" method="POST" enctype="multipart/form-data" class="p-4 space-y-3">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -763,6 +787,10 @@
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Fee (%)') }}</label>
                         <input type="number" step="0.01" name="fee_value" value="1.50" class="h-[34px] w-full px-3 rounded-lg border border-slate-200 bg-slate-50 font-mono">
                     </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Gateway Logo (PNG / JPG / WEBP)') }}</label>
+                    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="h-[34px] w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">{{ __('Instructions') }}</label>

@@ -263,7 +263,9 @@
                     <span class="portal-gw-check {{ $isFirstGw ? 'inline-flex' : 'hidden' }} absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#ec0075] text-white items-center justify-center text-[8px] shadow-2xs">
                         <i class="fas fa-check"></i>
                     </span>
-                    @if(str_contains($gwKey, 'bkash'))
+                    @if(!empty($gw['logo_url']))
+                        <img src="{{ $gw['logo_url'] }}" alt="{{ $gwLabel }}" class="w-5 h-5 object-contain rounded flex-shrink-0">
+                    @elseif(str_contains($gwKey, 'bkash'))
                         <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
                             <path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/>
                         </svg>
