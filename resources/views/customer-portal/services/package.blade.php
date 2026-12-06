@@ -285,8 +285,8 @@
         @endif
     </div>
 
-    {{-- 5. Upgrade Package CTA --}}
-    <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+    {{-- 5. Upgrade / Change Package CTA --}}
+    <a href="{{ route('customer.portal.package.change', ['tenant' => $tenant->slug]) }}"
        class="relative w-full rounded-full bg-gradient-to-r from-[#ff2d78] via-[#d91a8b] to-[#9333ea] hover:opacity-95 text-white px-5 py-3 shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition">
         <i class="fas fa-rocket text-sm" aria-hidden="true"></i>
         <span>{{ __('Upgrade Package') }}</span>

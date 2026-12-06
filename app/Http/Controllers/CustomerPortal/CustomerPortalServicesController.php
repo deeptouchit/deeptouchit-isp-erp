@@ -7,11 +7,14 @@ use App\Models\SupportTicket;
 use App\Models\Tenant;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantInternetPackage;
 use App\Models\TicketMessage;
 use App\Models\TicketAttachment;
 use App\Models\User;
 use App\Notifications\TicketActivityNotification;
+use App\Services\CustomerPortal\CustomerPackageChangeService;
 use App\Services\Network\MikrotikApiService;
+use App\Services\Payment\BkashPaymentService;
 use App\Support\DefaultCustomerPortalFaqs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -210,6 +213,135 @@ class CustomerPortalServicesController extends Controller
         abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
 
         return response()->json($this->resolveRealTimeMonthlyUsage($tenant, $customer));
+    }
+
+    public function packageChange(Tenant $tenant, CustomerPackageChangeService $packageService)
+    {
+        $customer = $this->account()->customer()->with(['package', 'reseller'])->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        $packages = TenantInternetPackage::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->when(! empty($customer->reseller_id), fn ($q) => $q->where('allow_resellers', true))
+            ->orderBy('price')
+            ->get()
+            ->filter(fn (TenantInternetPackage $pkg) => (int) $pkg->id !== (int) $customer->package_id)
+            ->values();
+
+        $quotes = $packages->mapWithKeys(fn (TenantInternetPackage $pkg): array => [
+            $pkg->id => $packageService->calculateQuote($customer, $pkg),
+        ]);
+
+        return view('customer-portal.services.package-change', compact('tenant', 'customer', 'packages', 'quotes'));
+    }
+
+    public function submitPackageChange(Request $request, Tenant $tenant, CustomerPackageChangeService $packageService)
+    {
+        $customer = $this->account()->customer()->with(['package', 'router'])->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        $data = $request->validate([
+            'package_id' => ['required', 'integer'],
+            'upgrade_mode' => ['nullable', Rule::in(['keep_expiry_pay', 'adjust_expiry'])],
+        ]);
+
+        $newPackage = TenantInternetPackage::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->findOrFail((int) $data['package_id']);
+
+        if ((int) $newPackage->id === (int) $customer->package_id) {
+            return back()->with('error', __('You are already subscribed to this package.'));
+        }
+
+        $quote = $packageService->calculateQuote($customer, $newPackage);
+
+        if ($quote['direction'] === 'downgrade' || $quote['direction'] === 'same') {
+            $packageService->applyPackageChange($tenant, $customer, $newPackage, 'adjust_expiry');
+
+            return redirect()
+                ->route('customer.portal.package', ['tenant' => $tenant->slug])
+                ->with('success', __('Package changed to :pkg. New validity until :date.', [
+                    'pkg' => $newPackage->name,
+                    'date' => $quote['adjusted_expiry_formatted'],
+                ]));
+        }
+
+        $mode = $data['upgrade_mode'] ?? 'adjust_expiry';
+        if ($mode === 'adjust_expiry') {
+            if ($quote['remaining_days'] <= 0) {
+                return back()->with('error', __('Your current validity has expired. Please pay the upgrade amount via bKash to activate.'));
+            }
+
+            $packageService->applyPackageChange($tenant, $customer, $newPackage, 'adjust_expiry');
+
+            return redirect()
+                ->route('customer.portal.package', ['tenant' => $tenant->slug])
+                ->with('success', __('Package upgraded to :pkg. Validity adjusted to :date.', [
+                    'pkg' => $newPackage->name,
+                    'date' => $quote['adjusted_expiry_formatted'],
+                ]));
+        }
+
+        $amount = (float) $quote['upgrade_difference'];
+        $callbackUrl = route('customer.portal.package.change.callback', [
+            'tenant' => $tenant->slug,
+            'package' => $newPackage->id,
+        ]);
+
+        $bkash = new BkashPaymentService($tenant->id);
+        $session = $bkash->createGenericCheckoutSession($amount, $customer->customer_id . '-UPG', $callbackUrl, 'PKG');
+        $redirectUrl = $session['redirect_url'] ?? $session['bkash_url'] ?? null;
+
+        if (! empty($session['success']) && ! empty($redirectUrl)) {
+            $request->session()->put('portal_pkg_upgrade_' . $customer->id . '_' . $newPackage->id, [
+                'amount' => $amount,
+                'payment_id' => $session['payment_id'] ?? null,
+            ]);
+
+            return redirect()->away($redirectUrl);
+        }
+
+        return back()->with('error', $session['message'] ?? __('Unable to initiate bKash payment for package upgrade.'));
+    }
+
+    public function packageChangeCallback(Request $request, Tenant $tenant, TenantInternetPackage $package, CustomerPackageChangeService $packageService)
+    {
+        $customer = $this->account()->customer()->with(['package', 'router'])->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id && (int) $package->tenant_id === (int) $tenant->id, 404);
+
+        $status = strtolower((string) $request->query('status', ''));
+        $paymentId = trim((string) $request->query('paymentID', ''));
+
+        if ($status !== 'success' || $paymentId === '') {
+            return redirect()
+                ->route('customer.portal.package.change', ['tenant' => $tenant->slug])
+                ->with('error', __('Package upgrade payment was cancelled or not completed.'));
+        }
+
+        $bkash = new BkashPaymentService($tenant->id);
+        $exec = $bkash->executeTokenizedPayment($paymentId);
+
+        if (empty($exec['success'])) {
+            return redirect()
+                ->route('customer.portal.package.change', ['tenant' => $tenant->slug])
+                ->with('error', $exec['message'] ?? __('bKash payment verification failed.'));
+        }
+
+        $sessionKey = 'portal_pkg_upgrade_' . $customer->id . '_' . $package->id;
+        $pending = $request->session()->pull($sessionKey);
+        $paidAmount = (float) ($exec['amount'] ?? ($pending['amount'] ?? $packageService->calculateQuote($customer, $package)['upgrade_difference']));
+        $txId = (string) ($exec['trx_id'] ?? $paymentId);
+
+        $quote = $packageService->applyPackageChange($tenant, $customer, $package, 'keep_expiry_pay', 'bkash', $txId, $paidAmount);
+
+        return redirect()
+            ->route('customer.portal.package', ['tenant' => $tenant->slug])
+            ->with('success', __('Package upgraded to :pkg! Validity remains until :date.', [
+                'pkg' => $package->name,
+                'date' => $quote['keep_expiry_formatted'],
+            ]));
     }
 
     public function profile(Tenant $tenant)

@@ -306,4 +306,94 @@ class CustomerPortalProfileEditTest extends TestCase
             'gateway' => 'bkash',
         ])->assertRedirect();
     }
+
+    public function test_customer_can_downgrade_with_extended_validity_and_upgrade_with_adjusted_validity(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'SpeedNet ISP',
+            'company_name' => 'SpeedNet ISP',
+            'slug' => 'speednet-pkg-change',
+            'email' => 'owner6@speednet.test',
+            'status' => 'active',
+        ]);
+
+        $pkg500 = \App\Models\TenantInternetPackage::create([
+            'tenant_id' => $tenant->id,
+            'name' => '10Mbps',
+            'price' => 500,
+            'download_speed' => 10,
+            'upload_speed' => 10,
+            'is_active' => true,
+        ]);
+
+        $pkg250 = \App\Models\TenantInternetPackage::create([
+            'tenant_id' => $tenant->id,
+            'name' => '5Mbps',
+            'price' => 250,
+            'download_speed' => 5,
+            'upload_speed' => 5,
+            'is_active' => true,
+        ]);
+
+        $pkg1000 = \App\Models\TenantInternetPackage::create([
+            'tenant_id' => $tenant->id,
+            'name' => '20Mbps',
+            'price' => 1000,
+            'download_speed' => 20,
+            'upload_speed' => 20,
+            'is_active' => true,
+        ]);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'CUS-9006',
+            'name' => 'Pkg User',
+            'phone' => '01700000006',
+            'email' => 'pkg@example.com',
+            'username' => 'pkg-user',
+            'password' => 'pppoe-secret',
+            'package_id' => $pkg500->id,
+            'monthly_bill' => 500,
+            'expiry_date' => now()->addDays(10)->toDateString(),
+            'status' => 'active',
+        ]);
+
+        TenantCustomerAccount::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'login_identifier' => 'CUS-9006',
+            'password' => Hash::make('portal-secret-123'),
+            'status' => 'active',
+            'force_password_change' => false,
+        ]);
+
+        $this->post(route('customer.portal.clean.login.submit', ['tenant' => $tenant->slug]), [
+            'login_identifier' => 'CUS-9006',
+            'password' => 'portal-secret-123',
+        ])->assertRedirect(route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]));
+
+        $this->get(route('customer.portal.package.change', ['tenant' => $tenant->slug]))
+            ->assertOk()
+            ->assertSee('5Mbps')
+            ->assertSee('20Mbps');
+
+        // Downgrade 500 -> 250 with 10 days left => 20 days validity
+        $this->post(route('customer.portal.package.change.submit', ['tenant' => $tenant->slug]), [
+            'package_id' => $pkg250->id,
+        ])->assertRedirect(route('customer.portal.package', ['tenant' => $tenant->slug]));
+
+        $customer->refresh();
+        $this->assertSame($pkg250->id, $customer->package_id);
+        $this->assertSame(now()->addDays(20)->toDateString(), $customer->expiry_date->toDateString());
+
+        // Upgrade 250 -> 1000 with 20 days left (adjust_expiry) => 5 days validity
+        $this->post(route('customer.portal.package.change.submit', ['tenant' => $tenant->slug]), [
+            'package_id' => $pkg1000->id,
+            'upgrade_mode' => 'adjust_expiry',
+        ])->assertRedirect(route('customer.portal.package', ['tenant' => $tenant->slug]));
+
+        $customer->refresh();
+        $this->assertSame($pkg1000->id, $customer->package_id);
+        $this->assertSame(now()->addDays(5)->toDateString(), $customer->expiry_date->toDateString());
+    }
 }

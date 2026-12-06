@@ -34,6 +34,9 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         Route::get('/bills/checkout/{intent}/callback', [CustomerPortalBillingController::class, 'paymentCallback'])->whereNumber('intent')->name('payment.callback');
         Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
         Route::get('/package/live', [CustomerPortalServicesController::class, 'packageLive'])->name('package.live');
+        Route::get('/package/change', [CustomerPortalServicesController::class, 'packageChange'])->name('package.change');
+        Route::post('/package/change', [CustomerPortalServicesController::class, 'submitPackageChange'])->middleware('throttle:10,1')->name('package.change.submit');
+        Route::get('/package/change/callback/{package}', [CustomerPortalServicesController::class, 'packageChangeCallback'])->whereNumber('package')->name('package.change.callback');
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
         Route::get('/payments/{payment}', [CustomerPortalServicesController::class, 'payment'])->whereNumber('payment')->name('payment');
         Route::get('/support', [CustomerPortalServicesController::class, 'tickets'])->name('tickets');
@@ -80,6 +83,9 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
         Route::get('/bills/checkout/{intent}/callback', [CustomerPortalBillingController::class, 'paymentCallback'])->whereNumber('intent')->name('payment.callback');
         Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
         Route::get('/package/live', [CustomerPortalServicesController::class, 'packageLive'])->name('package.live');
+        Route::get('/package/change', [CustomerPortalServicesController::class, 'packageChange'])->name('package.change');
+        Route::post('/package/change', [CustomerPortalServicesController::class, 'submitPackageChange'])->middleware('throttle:10,1')->name('package.change.submit');
+        Route::get('/package/change/callback/{package}', [CustomerPortalServicesController::class, 'packageChangeCallback'])->whereNumber('package')->name('package.change.callback');
         Route::get('/profile', [CustomerPortalServicesController::class, 'profile'])->name('profile');
         Route::post('/profile', [CustomerPortalServicesController::class, 'updateProfile'])->middleware('throttle:10,1')->name('profile.update');
         Route::get('/payments', [CustomerPortalServicesController::class, 'payments'])->name('payments');
