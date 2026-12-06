@@ -8280,5 +8280,8 @@
     "A 6-digit OTP has been sent to :email. Valid for 10 minutes.": "A 6-digit OTP has been sent to :email. Valid for 10 minutes.",
     "Unable to send OTP email right now. Please try again shortly.": "Unable to send OTP email right now. Please try again shortly.",
     "Your OTP has expired or was not requested. Please request a new OTP.": "Your OTP has expired or was not requested. Please request a new OTP.",
-    "Invalid OTP code. Please check your email and try again.": "Invalid OTP code. Please check your email and try again."
+    "Invalid OTP code. Please check your email and try again.": "Invalid OTP code. Please check your email and try again.",
+    "Use at least 6 characters.": "Use at least 6 characters.",
+    "Show password": "Show password",
+    "Hide password": "Hide password"
 }

@@ -156,7 +156,7 @@ class CustomerPortalAuthController extends Controller
 
         $rules = [
             'current_password' => ['required', 'current_password:customer'],
-            'password' => ['required', 'confirmed', 'different:current_password', Password::min(12)],
+            'password' => ['required', 'confirmed', 'different:current_password', Password::min(6)],
         ];
         if ($requiresOtp) {
             $rules['otp'] = ['required', 'digits:6'];

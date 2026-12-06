@@ -123,6 +123,8 @@ class CustomerPortalProfileEditTest extends TestCase
             ->assertSee('sec@example.com')
             ->assertSee('current_password')
             ->assertSee('password_confirmation')
+            ->assertSee('minlength="6"', false)
+            ->assertSee('data-toggle-password="password"', false)
             ->assertSee('name="otp"', false);
     }
 

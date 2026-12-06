@@ -8275,5 +8275,8 @@
     "A 6-digit OTP has been sent to :email. Valid for 10 minutes.": ":email ঠিকানায় ৬ অঙ্কের OTP পাঠানো হয়েছে। এটি ১০ মিনিট পর্যন্ত কার্যকর থাকবে।",
     "Unable to send OTP email right now. Please try again shortly.": "এই মুহূর্তে OTP ইমেইল পাঠানো যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
     "Your OTP has expired or was not requested. Please request a new OTP.": "আপনার OTP-র মেয়াদ শেষ হয়েছে বা অনুরোধ করা হয়নি। অনুগ্রহ করে নতুন OTP নিন।",
-    "Invalid OTP code. Please check your email and try again.": "OTP কোডটি সঠিক নয়। আপনার ইমেইল দেখে আবার চেষ্টা করুন।"
+    "Invalid OTP code. Please check your email and try again.": "OTP কোডটি সঠিক নয়। আপনার ইমেইল দেখে আবার চেষ্টা করুন।",
+    "Use at least 6 characters.": "কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।",
+    "Show password": "পাসওয়ার্ড দেখুন",
+    "Hide password": "পাসওয়ার্ড লুকান"
 }
