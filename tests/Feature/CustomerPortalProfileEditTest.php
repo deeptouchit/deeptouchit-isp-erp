@@ -320,18 +320,21 @@ class CustomerPortalProfileEditTest extends TestCase
         $pkg500 = \App\Models\TenantInternetPackage::create([
             'tenant_id' => $tenant->id,
             'name' => '10Mbps',
+            'mikrotik_profile' => '10Mbps',
             'price' => 500,
         ]);
 
         $pkg250 = \App\Models\TenantInternetPackage::create([
             'tenant_id' => $tenant->id,
             'name' => '5Mbps',
+            'mikrotik_profile' => '5Mbps',
             'price' => 250,
         ]);
 
         $pkg1000 = \App\Models\TenantInternetPackage::create([
             'tenant_id' => $tenant->id,
             'name' => '20Mbps',
+            'mikrotik_profile' => '20Mbps',
             'price' => 1000,
         ]);
 
@@ -343,7 +346,7 @@ class CustomerPortalProfileEditTest extends TestCase
             'email' => 'pkg@example.com',
             'username' => 'pkg-user',
             'password' => 'pppoe-secret',
-            'package_id' => $pkg500->id,
+            'internet_package_id' => $pkg500->id,
             'monthly_bill' => 500,
             'expiry_date' => now()->addDays(10)->toDateString(),
             'status' => 'active',
@@ -374,7 +377,7 @@ class CustomerPortalProfileEditTest extends TestCase
         ])->assertRedirect(route('customer.portal.package', ['tenant' => $tenant->slug]));
 
         $customer->refresh();
-        $this->assertSame($pkg250->id, $customer->package_id);
+        $this->assertSame($pkg250->id, (int) ($customer->package_id ?: $customer->internet_package_id));
         $this->assertSame(now()->addDays(20)->toDateString(), $customer->expiry_date->toDateString());
 
         // Upgrade 250 -> 1000 with 20 days left (adjust_expiry) => 5 days validity
@@ -384,7 +387,7 @@ class CustomerPortalProfileEditTest extends TestCase
         ])->assertRedirect(route('customer.portal.package', ['tenant' => $tenant->slug]));
 
         $customer->refresh();
-        $this->assertSame($pkg1000->id, $customer->package_id);
+        $this->assertSame($pkg1000->id, (int) ($customer->package_id ?: $customer->internet_package_id));
         $this->assertSame(now()->addDays(5)->toDateString(), $customer->expiry_date->toDateString());
     }
 }

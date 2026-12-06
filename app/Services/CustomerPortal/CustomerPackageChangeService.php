@@ -11,6 +11,7 @@ use App\Models\TenantResellerWalletTransaction;
 use App\Services\Network\MikrotikApiService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class CustomerPackageChangeService
@@ -98,11 +99,19 @@ class CustomerPackageChangeService
                 : $lockedCustomer->bandwidth;
 
             $updates = [
-                'package_id' => $newPackage->id,
                 'monthly_bill' => $newPackage->price,
-                'bandwidth' => $bandwidth,
                 'expiry_date' => $newExpiry,
             ];
+
+            if (Schema::hasColumn('tenant_customers', 'package_id')) {
+                $updates['package_id'] = $newPackage->id;
+            }
+            if (Schema::hasColumn('tenant_customers', 'internet_package_id')) {
+                $updates['internet_package_id'] = $newPackage->id;
+            }
+            if (Schema::hasColumn('tenant_customers', 'bandwidth')) {
+                $updates['bandwidth'] = $bandwidth;
+            }
 
             if ($paidAmount > 0 && in_array($lockedCustomer->status, ['due', 'suspended', 'expired'], true)) {
                 $updates['status'] = 'active';

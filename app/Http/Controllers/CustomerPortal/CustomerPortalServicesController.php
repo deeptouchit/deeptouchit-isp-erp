@@ -226,7 +226,7 @@ class CustomerPortalServicesController extends Controller
             ->when(! empty($customer->reseller_id) && Schema::hasColumn('tenant_internet_packages', 'allow_resellers'), fn ($q) => $q->where('allow_resellers', true))
             ->orderBy('price')
             ->get()
-            ->filter(fn (TenantInternetPackage $pkg) => (int) $pkg->id !== (int) $customer->package_id)
+            ->filter(fn (TenantInternetPackage $pkg) => (int) $pkg->id !== (int) ($customer->package_id ?: $customer->internet_package_id))
             ->values();
 
         $quotes = $packages->mapWithKeys(fn (TenantInternetPackage $pkg): array => [
@@ -251,7 +251,7 @@ class CustomerPortalServicesController extends Controller
             ->when(Schema::hasColumn('tenant_internet_packages', 'is_active'), fn ($q) => $q->where('is_active', true))
             ->findOrFail((int) $data['package_id']);
 
-        if ((int) $newPackage->id === (int) $customer->package_id) {
+        if ((int) $newPackage->id === (int) ($customer->package_id ?: $customer->internet_package_id)) {
             return back()->with('error', __('You are already subscribed to this package.'));
         }
 
