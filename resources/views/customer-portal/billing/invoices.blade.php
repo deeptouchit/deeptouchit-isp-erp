@@ -271,23 +271,23 @@
                         <i class="fas fa-check"></i>
                     </span>
                     @if(!empty($gw['logo_url']))
-                        <img src="{{ $gw['logo_url'] }}" alt="{{ $gwLabel }}" class="w-5 h-5 object-contain rounded flex-shrink-0">
+                        <img src="{{ $gw['logo_url'] }}" alt="{{ $gwLabel }}" class="h-7 sm:h-8 w-auto max-w-[44px] object-contain rounded flex-shrink-0">
                     @elseif(str_contains($gwKey, 'bkash'))
-                        <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#e2136e] flex-shrink-0" fill="currentColor" aria-hidden="true">
                             <path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/>
                         </svg>
                     @elseif(str_contains($gwKey, 'nagad'))
-                        <svg viewBox="0 0 24 24" class="w-5 h-5 flex-shrink-0" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 flex-shrink-0" aria-hidden="true">
                             <circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/>
                             <path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/>
                         </svg>
                     @elseif(str_contains($gwKey, 'rocket'))
-                        <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#8b21aa] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M22 2L11 13"/>
                             <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
                         </svg>
                     @else
-                        <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#6d1b9c] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 sm:w-7 sm:h-7 text-[#6d1b9c] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="2" y="5" width="20" height="14" rx="2"/>
                             <line x1="2" y1="10" x2="22" y2="10"/>
                         </svg>

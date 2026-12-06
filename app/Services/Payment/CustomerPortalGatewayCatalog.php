@@ -12,7 +12,7 @@ final class CustomerPortalGatewayCatalog
     public function forTenant(Tenant $tenant): array
     {
         $configured = PaymentGateway::query()
-            ->whereIn('slug', ['bkash', 'nagad', 'rocket', 'card', 'sslcommerz', 'stripe'])
+            ->orderBy('sort_order')
             ->get()
             ->keyBy('slug');
 
@@ -20,13 +20,14 @@ final class CustomerPortalGatewayCatalog
         $nagadGw = $configured->get('nagad');
         $rocketGw = $configured->get('rocket');
         $cardGw = $configured->get('card') ?? $configured->get('sslcommerz') ?? $configured->get('stripe');
+        $bankGw = $configured->get('bank');
 
         $logoUrlFor = static function (string $slug) use ($tenant): ?string {
             $path = trim((string) Setting::get("gateway_logo_{$slug}", '', $tenant->id));
             return $path !== '' ? asset('storage/' . ltrim($path, '/')) : null;
         };
 
-        return [
+        $catalog = [
             'bkash' => [
                 'name' => 'bKash',
                 'enabled' => (bool) Setting::get('bkash_enabled', $bkashGw?->is_active ?? true, $tenant->id),
@@ -55,7 +56,27 @@ final class CustomerPortalGatewayCatalog
                 'adapter' => false,
                 'logo_url' => $logoUrlFor('card'),
             ],
+            'bank_qr' => [
+                'name' => 'Bangla QR & Bank',
+                'enabled' => (bool) Setting::get('bank_qr_enabled', $bankGw?->is_active ?? false, $tenant->id),
+                'adapter' => false,
+                'logo_url' => $logoUrlFor('bank_qr'),
+            ],
         ];
+
+        foreach ($configured as $slug => $gw) {
+            if (in_array($slug, ['bkash', 'nagad', 'rocket', 'card', 'sslcommerz', 'stripe', 'bank', 'bank_qr'], true)) {
+                continue;
+            }
+            $catalog[$slug] = [
+                'name' => $gw->name ?: ucfirst($slug),
+                'enabled' => (bool) Setting::get("{$slug}_enabled", $gw->is_active ?? false, $tenant->id),
+                'adapter' => false,
+                'logo_url' => $logoUrlFor($slug),
+            ];
+        }
+
+        return $catalog;
     }
 
     public function enabledForTenant(Tenant $tenant, string $slug): bool
