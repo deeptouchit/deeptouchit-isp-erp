@@ -250,13 +250,14 @@
             <span>{{ __('Pay with') }}</span>
         </p>
         @php
-            $gwGridClass = match (min(4, max(2, count($gateways)))) {
+            $gwGridClass = match (min(5, max(2, count($gateways)))) {
                 2 => 'grid-cols-2',
                 3 => 'grid-cols-3',
-                default => 'grid-cols-4',
+                4 => 'grid-cols-4',
+                default => 'grid-cols-5',
             };
         @endphp
-        <div class="grid {{ $gwGridClass }} gap-1.5 sm:gap-2" id="portal-gateway-picker">
+        <div class="grid {{ $gwGridClass }} gap-1 sm:gap-1.5" id="portal-gateway-picker">
             @foreach($gateways as $gwSlug => $gw)
                 @php
                     $gwKey = strtolower((string) $gwSlug);
@@ -266,8 +267,8 @@
                 <button type="button"
                         data-gateway-key="{{ $gwKey }}"
                         aria-pressed="{{ $isFirstGw ? 'true' : 'false' }}"
-                        class="portal-gw-btn relative rounded-xl px-1.5 sm:px-2.5 py-2.5 flex items-center justify-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-bold transition shadow-xs cursor-pointer {{ $isFirstGw ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
-                    <span class="portal-gw-check {{ $isFirstGw ? 'inline-flex' : 'hidden' }} absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-[#ec0075] text-white items-center justify-center text-[7px] shadow-2xs">
+                        class="portal-gw-btn relative rounded-xl px-1 py-1.5 flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold transition shadow-xs cursor-pointer {{ $isFirstGw ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
+                    <span class="portal-gw-check {{ $isFirstGw ? 'inline-flex' : 'hidden' }} absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#ec0075] text-white items-center justify-center text-[7px] shadow-2xs">
                         <i class="fas fa-check"></i>
                     </span>
                     @if(!empty($gw['logo_url']))

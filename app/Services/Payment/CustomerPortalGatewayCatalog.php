@@ -57,7 +57,7 @@ final class CustomerPortalGatewayCatalog
                 'logo_url' => $logoUrlFor('card'),
             ],
             'bank_qr' => [
-                'name' => 'Bangla QR & Bank',
+                'name' => 'Bangla QR',
                 'enabled' => (bool) Setting::get('bank_qr_enabled', $bankGw?->is_active ?? false, $tenant->id),
                 'adapter' => false,
                 'logo_url' => $logoUrlFor('bank_qr'),
