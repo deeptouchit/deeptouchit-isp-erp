@@ -167,6 +167,45 @@
             </svg>
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Support') }}</span>
         </a>
+
+        <a href="{{ route('customer.portal.notifications', ['tenant' => $tenant->slug]) }}"
+           class="rounded-xl bg-[#e0f2fe] hover:bg-[#bae6fd] border border-sky-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#0284c7]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Notifications') }}</span>
+        </a>
+
+        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+           class="rounded-xl bg-[#dcfce7] hover:bg-[#bbf7d0] border border-emerald-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#059669]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M12 7v5l3 2"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Bill History') }}</span>
+        </a>
+
+        <a href="{{ route('customer.portal.router-login', ['tenant' => $tenant->slug]) }}"
+           class="rounded-xl bg-[#e0e7ff] hover:bg-[#c7d2fe] border border-indigo-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#4f46e5]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="14" width="18" height="6" rx="2"/>
+                <path d="M7 17h.01M11 17h.01"/>
+                <path d="M12 10v4M8.5 7.5a5 5 0 0 1 7 0M6 5a8.5 8.5 0 0 1 12 0"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Router Login') }}</span>
+        </a>
+
+        <a href="{{ route('customer.portal.about', ['tenant' => $tenant->slug]) }}"
+           class="rounded-xl bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-slate-200/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#475569]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 16v-4"/>
+                <path d="M12 8h.01"/>
+            </svg>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('About App') }}</span>
+        </a>
     </div>
 
     {{-- 3. Monthly Internet Usage Card --}}

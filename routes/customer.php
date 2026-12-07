@@ -53,6 +53,8 @@ Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function (
         Route::get('/notifications', [CustomerPortalNotificationController::class, 'index'])->name('notifications');
         Route::post('/notifications/read-all', [CustomerPortalNotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('/notifications/{id}/read', [CustomerPortalNotificationController::class, 'read'])->name('notifications.read');
+        Route::get('/router-login', [CustomerPortalServicesController::class, 'routerLogin'])->name('router-login');
+        Route::get('/about', [CustomerPortalServicesController::class, 'about'])->name('about');
     });
 });
 
@@ -102,5 +104,7 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
         Route::get('/notifications', [CustomerPortalNotificationController::class, 'index'])->name('notifications');
         Route::post('/notifications/read-all', [CustomerPortalNotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('/notifications/{id}/read', [CustomerPortalNotificationController::class, 'read'])->name('notifications.read');
+        Route::get('/router-login', [CustomerPortalServicesController::class, 'routerLogin'])->name('router-login');
+        Route::get('/about', [CustomerPortalServicesController::class, 'about'])->name('about');
     });
 });

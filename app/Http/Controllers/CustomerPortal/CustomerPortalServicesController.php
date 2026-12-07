@@ -344,6 +344,22 @@ class CustomerPortalServicesController extends Controller
             ]));
     }
 
+    public function routerLogin(Tenant $tenant)
+    {
+        $customer = $this->account()->customer()->with(['package', 'router'])->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        return view('customer-portal.services.router-login', compact('tenant', 'customer'));
+    }
+
+    public function about(Tenant $tenant)
+    {
+        $customer = $this->account()->customer()->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+
+        return view('customer-portal.services.about', compact('tenant', 'customer'));
+    }
+
     public function profile(Tenant $tenant)
     {
         $account = $this->account();
