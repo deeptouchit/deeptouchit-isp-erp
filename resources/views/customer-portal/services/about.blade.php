@@ -29,26 +29,18 @@
 <section class="space-y-3" aria-labelledby="about-title">
     {{-- 1. Owner Branding & Application Info Card --}}
     <div class="rounded-2xl bg-white p-4 shadow-md border border-pink-100/80 space-y-3">
-        <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <span class="w-10 h-10 rounded-xl bg-pink-50 text-[#c20d65] flex items-center justify-center flex-shrink-0">
-                    <i class="fas fa-shield-halved text-base"></i>
-                </span>
-                <div class="min-w-0">
-                    <h3 class="text-sm font-extrabold text-slate-800 truncate">{{ $appName }}</h3>
-                    @if($appTagline)
-                        <p class="text-[11px] text-slate-500 truncate">{{ $appTagline }}</p>
-                    @else
-                        <p class="text-[11px] text-slate-500 font-mono">{{ $appVersion }}</p>
-                    @endif
-                </div>
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl bg-pink-50 text-[#c20d65] flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-shield-halved text-base"></i>
+            </span>
+            <div class="min-w-0">
+                <h3 class="text-sm font-extrabold text-slate-800">{{ $appName }}</h3>
+                @if($appTagline)
+                    <p class="text-[11px] text-slate-500">{{ $appTagline }}</p>
+                @else
+                    <p class="text-[11px] text-slate-500 font-mono">{{ $appVersion }}</p>
+                @endif
             </div>
-
-            <a href="{{ route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
-               class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-1.5 shadow-sm transition whitespace-nowrap">
-                <i class="fas fa-home text-[10px]"></i>
-                <span>{{ __('Home') }}</span>
-            </a>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1">
