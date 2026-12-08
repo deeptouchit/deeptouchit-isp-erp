@@ -117,7 +117,7 @@ class OwnerAutomationController extends Controller
 
         $automationTasks = [
             [
-                'name' => 'Tenants: Bill Generation & Wallet Renew',
+                'name' => 'Tenants: Monthly Billing',
                 'dot' => 'bg-blue-500',
                 'freq_field' => 'automation_tenant_billing_frequency',
                 'freq_val' => $policy['tenant_billing_frequency'],
@@ -137,7 +137,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Upcoming SaaS tenant invoices will be generated now.',
             ],
             [
-                'name' => 'Tenants: Service Auto-Suspension',
+                'name' => 'Tenants: Auto Suspend',
                 'dot' => 'bg-rose-500',
                 'freq_field' => 'automation_tenant_suspend_frequency',
                 'freq_val' => $policy['tenant_suspend_frequency'],
@@ -157,7 +157,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Overdue tenant accounts past grace period will be suspended.',
             ],
             [
-                'name' => 'Tenants: SMS & Email Reminders',
+                'name' => 'Tenants: SMS & Email Alert',
                 'dot' => 'bg-amber-500',
                 'freq_field' => 'automation_tenant_reminder_frequency',
                 'freq_val' => $policy['tenant_reminder_frequency'],
@@ -177,7 +177,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Pre-expiry and overdue tenant reminders will be sent now.',
             ],
             [
-                'name' => 'Resellers: Wholesale Billing',
+                'name' => 'Resellers: Monthly Billing',
                 'dot' => 'bg-purple-500',
                 'freq_field' => 'automation_wholesale_frequency',
                 'freq_val' => $policy['wholesale_frequency'],
@@ -197,7 +197,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Monthly reseller wholesale invoices will be generated now.',
             ],
             [
-                'name' => 'Customers: Monthly Bill Generation',
+                'name' => 'Customers: Monthly Billing',
                 'dot' => 'bg-cyan-500',
                 'freq_field' => 'automation_customer_billing_frequency',
                 'freq_val' => $policy['customer_billing_frequency'],
@@ -217,7 +217,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Customer monthly billing generation will run now.',
             ],
             [
-                'name' => 'Customers: Auto-Cut (MikroTik & RADIUS)',
+                'name' => 'Customers: Auto Disconnect',
                 'dot' => 'bg-rose-500',
                 'freq_field' => 'automation_customer_autocut_frequency',
                 'freq_val' => $policy['customer_autocut_frequency'],
@@ -237,7 +237,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Expired subscribers will be disconnected on MikroTik & RADIUS.',
             ],
             [
-                'name' => 'Customers: Pre-Expiry SMS Reminders',
+                'name' => 'Customers: Expiry SMS Alert',
                 'dot' => 'bg-amber-500',
                 'freq_field' => 'automation_customer_sms_frequency',
                 'freq_val' => $policy['customer_sms_frequency'],
@@ -257,7 +257,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Pre-expiry customer SMS reminders will be sent now.',
             ],
             [
-                'name' => 'Network: MikroTik PPPoE Session Sync',
+                'name' => 'Network: Online User Sync',
                 'dot' => 'bg-emerald-500',
                 'freq_field' => 'automation_session_sync_interval',
                 'freq_val' => $policy['session_sync_interval'],
@@ -277,7 +277,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Active MikroTik PPPoE sessions will be synced now.',
             ],
             [
-                'name' => 'Network: OLT & ONU Diagnostics',
+                'name' => 'Network: OLT & ONU Check',
                 'dot' => 'bg-indigo-500',
                 'freq_field' => 'automation_olt_sync_interval',
                 'freq_val' => $policy['olt_sync_interval'],
@@ -317,7 +317,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Unlinked ONUs will be matched to customers.',
             ],
             [
-                'name' => 'System: DB Backup Snapshot',
+                'name' => 'System: Database Backup',
                 'dot' => 'bg-slate-500',
                 'freq_field' => 'backup_frequency',
                 'freq_val' => $policy['backup_frequency'],
@@ -337,7 +337,7 @@ class OwnerAutomationController extends Controller
                 'run_text' => 'Check scheduler heartbeat now.',
             ],
             [
-                'name' => 'System: SMS Log Prune',
+                'name' => 'System: Clean Old SMS Logs',
                 'dot' => 'bg-slate-400',
                 'freq_field' => 'automation_sms_prune_frequency',
                 'freq_val' => $policy['sms_prune_frequency'],
