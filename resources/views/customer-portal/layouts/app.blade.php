@@ -57,14 +57,6 @@
                     </a>
 
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                        <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}"
-                           aria-label="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}"
-                           title="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}"
-                           class="portal-focus h-8 sm:h-9 px-2 sm:px-2.5 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center gap-1 transition active:scale-95">
-                            <i class="fas fa-language text-xs" aria-hidden="true"></i>
-                            <span>{{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}</span>
-                        </a>
-
                         <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.notifications') ? route('customer.portal.notifications', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Notifications') }}"
                            title="{{ __('Notifications') }}"
@@ -78,21 +70,69 @@
                             @endif
                         </a>
 
-                        @php($isProfileActive = request()->routeIs('customer.portal.profile', 'customer.portal.clean.profile', 'customer.portal.clean.password.*'))
-                        <a href="{{ route('customer.portal.profile', ['tenant' => $tenant->slug]) }}"
-                           aria-label="{{ __('Profile') }}"
-                           title="{{ __('Profile') }}"
-                           class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition active:scale-95 {{ $isProfileActive ? 'bg-[#d80e6e] border-[#d80e6e] text-white shadow-xs' : 'bg-[#fdf0f6] hover:bg-pink-100 border-pink-100 text-[#c20d65]' }}">
-                            <i class="fas fa-user text-xs" aria-hidden="true"></i>
+                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.messages') ? route('customer.portal.messages', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
+                           aria-label="{{ __('Messages') }}"
+                           title="{{ __('Messages') }}"
+                           class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95">
+                            <i class="fas fa-comment-dots text-xs" aria-hidden="true"></i>
                         </a>
 
-                        <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}" class="hidden sm:block">
-                            @csrf
-                            <button aria-label="{{ __('Sign out') }}" title="{{ __('Sign out') }}"
-                                    class="portal-focus w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition active:scale-95 cursor-pointer">
-                                <i class="fas fa-arrow-right-from-bracket text-xs" aria-hidden="true"></i>
+                        <div class="relative" x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false">
+                            <button type="button"
+                                    @click="menuOpen = !menuOpen"
+                                    :aria-expanded="menuOpen.toString()"
+                                    aria-label="{{ __('More options') }}"
+                                    title="{{ __('More options') }}"
+                                    class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95 cursor-pointer">
+                                <i class="fas fa-ellipsis-vertical text-xs" aria-hidden="true"></i>
                             </button>
-                        </form>
+
+                            <div x-show="menuOpen"
+                                 x-cloak
+                                 x-transition
+                                 @click.outside="menuOpen = false"
+                                 class="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-pink-100 shadow-xl py-1.5 z-50 text-xs">
+                                <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}"
+                                   class="flex items-center justify-between px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
+                                    <span class="flex items-center gap-2.5">
+                                        <i class="fas fa-language w-4 text-center text-[#c20d65]"></i>
+                                        <span>{{ __('Language') }}</span>
+                                    </span>
+                                    <span class="rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#c20d65]">
+                                        {{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('customer.portal.profile', ['tenant' => $tenant->slug]) }}"
+                                   class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
+                                    <i class="fas fa-user w-4 text-center text-[#c20d65]"></i>
+                                    <span>{{ __('Profile') }}</span>
+                                </a>
+
+                                <a href="{{ route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]) }}"
+                                   class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
+                                    <i class="fas fa-key w-4 text-center text-[#c20d65]"></i>
+                                    <span>{{ __('Change Password') }}</span>
+                                </a>
+
+                                <a href="{{ route('customer.portal.about', ['tenant' => $tenant->slug]) }}"
+                                   class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
+                                    <i class="fas fa-circle-info w-4 text-center text-[#c20d65]"></i>
+                                    <span>{{ __('About App') }}</span>
+                                </a>
+
+                                <div class="my-1 border-t border-slate-100"></div>
+
+                                <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-600 hover:bg-rose-50 font-semibold transition cursor-pointer">
+                                        <i class="fas fa-arrow-right-from-bracket w-4 text-center"></i>
+                                        <span>{{ __('Logout') }}</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
