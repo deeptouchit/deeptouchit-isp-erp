@@ -90,8 +90,8 @@
                             <th class="text-center font-semibold">Automation Task</th>
                             <th class="text-center font-semibold no-sort">Frequency</th>
                             <th class="text-center font-semibold no-sort">Run / Suspend Time</th>
-                            <th class="text-center font-semibold no-sort">Day / Week</th>
-                            <th class="text-center font-semibold no-sort">Days / Grace</th>
+                            <th class="text-center font-semibold no-sort">Day of Month</th>
+                            <th class="text-center font-semibold no-sort">Days Before</th>
                             <th class="text-center font-semibold no-sort">Status</th>
                             <th class="text-center font-semibold no-sort">Action</th>
                         </tr>
@@ -117,10 +117,7 @@
                                 <input type="number" name="automation_tenant_billing_day" value="{{ $policy['tenant_billing_day'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="number" name="automation_invoice_lead_days" value="{{ $policy['invoice_lead_days'] }}" min="1" max="30" required class="w-14 h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                                    <span class="text-[10px] text-slate-500">Days Before</span>
-                                </div>
+                                <input type="number" name="automation_invoice_lead_days" value="{{ $policy['invoice_lead_days'] }}" min="1" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -154,10 +151,7 @@
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="number" name="automation_grace_period_days" value="{{ $policy['grace_period_days'] }}" min="0" max="30" required class="w-14 h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                                    <span class="text-[10px] text-slate-500">Grace Days</span>
-                                </div>
+                                <input type="number" name="automation_grace_period_days" value="{{ $policy['grace_period_days'] }}" min="0" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -188,10 +182,7 @@
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="number" name="automation_tenant_reminder_days_before" value="{{ $policy['tenant_reminder_days_before'] ?? 3 }}" min="1" max="15" required class="w-14 h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                                    <span class="text-[10px] text-slate-500">Days Before</span>
-                                </div>
+                                <input type="number" name="automation_tenant_reminder_days_before" value="{{ $policy['tenant_reminder_days_before'] ?? 3 }}" min="1" max="15" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -221,14 +212,7 @@
                                 <input type="time" name="automation_wholesale_run_time" value="{{ $policy['wholesale_run_time'] ?? '00:10' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="number" name="automation_wholesale_day_of_month" value="{{ $policy['wholesale_day_of_month'] ?? 1 }}" min="1" max="28" title="Day of Month" class="w-12 h-[30px] px-1 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                                    <select name="automation_wholesale_day_of_week" title="Day of Week" class="h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs">
-                                        @foreach($weekDays as $dIdx => $dName)
-                                            <option value="{{ $dIdx }}" {{ (int) ($policy['wholesale_day_of_week'] ?? 0) === $dIdx ? 'selected' : '' }}>{{ $dName }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                <input type="number" name="automation_wholesale_day_of_month" value="{{ $policy['wholesale_day_of_month'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
@@ -262,10 +246,7 @@
                                 <input type="number" name="automation_customer_billing_day" value="{{ $policy['customer_billing_day'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="number" name="automation_customer_lead_days" value="{{ $policy['customer_lead_days'] ?? 3 }}" min="1" max="30" required class="w-14 h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                                    <span class="text-[10px] text-slate-500">Days Before</span>
-                                </div>
+                                <input type="number" name="automation_customer_lead_days" value="{{ $policy['customer_lead_days'] ?? 3 }}" min="1" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -299,10 +280,7 @@
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="number" name="automation_customer_grace_days" value="{{ $policy['customer_grace_days'] ?? 0 }}" min="0" max="30" required class="w-14 h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                                    <span class="text-[10px] text-slate-500">Grace Days</span>
-                                </div>
+                                <input type="number" name="automation_customer_grace_days" value="{{ $policy['customer_grace_days'] ?? 0 }}" min="0" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -333,10 +311,7 @@
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="number" name="automation_customer_sms_days_before" value="{{ $policy['customer_sms_days_before'] ?? 3 }}" min="1" max="15" required class="w-14 h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                                    <span class="text-[10px] text-slate-500">Days Before</span>
-                                </div>
+                                <input type="number" name="automation_customer_sms_days_before" value="{{ $policy['customer_sms_days_before'] ?? 3 }}" min="1" max="15" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -442,13 +417,7 @@
                             <td class="text-center whitespace-nowrap">
                                 <input type="time" name="automation_backup_time" value="{{ $policy['backup_time'] ?? '03:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_backup_day_of_week" title="Weekly Backup Day" class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs">
-                                    @foreach($weekDays as $dIdx => $dName)
-                                        <option value="{{ $dIdx }}" {{ (int) ($policy['backup_day_of_week'] ?? 0) === $dIdx ? 'selected' : '' }}>{{ $dName }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
+                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
                             <td class="text-center whitespace-nowrap">
