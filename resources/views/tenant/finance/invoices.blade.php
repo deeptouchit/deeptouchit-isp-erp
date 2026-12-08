@@ -307,7 +307,7 @@
                             </td>
 
                             <!-- 2. Invoice # (Clickable) -->
-                            <td class="text-center font-mono text-cyan-800 font-bold whitespace-nowrap">
+                            <td class="text-left font-mono text-cyan-800 font-bold whitespace-nowrap">
                                 <button type="button" 
                                         @click="openViewModal({{ $inv->id }})" 
                                         class="hover:underline hover:text-cyan-600 cursor-pointer inline-flex items-center gap-1"
