@@ -187,34 +187,79 @@
 
     {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Architecture & Uniform h-[34px] - AGENTS.md Rule 2.C) --}}
     @php
-        $activeMoreCount = (request()->filled('date_from') ? 1 : 0) + (request()->filled('date_to') ? 1 : 0);
-        $isMoreOpen = $activeMoreCount > 0;
+        $activeMoreCount = collect([
+            request('package_id') && request('package_id') !== 'all' ? request('package_id') : null,
+            request('overdue_range') && request('overdue_range') !== 'all' ? request('overdue_range') : null,
+            request('custom_date'),
+        ])->filter()->count();
+        $isMoreOpen = $activeMoreCount > 0 || request('target_date_type') === 'custom';
     @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.finance.billing-catchup')"
         :reset-url="route('tenant.finance.billing-catchup')"
         form-id="billing-catchup-filter-form"
-        :show-more-button="false"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer, ID, mobile, invoice...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer, ID, mobile, username...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
                 <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="target_date_type" aria-label="{{ __('Target Expiry') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+                <option value="all" {{ request('target_date_type', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Uninvoiced') }}</option>
+                <option value="today" {{ request('target_date_type') === 'today' ? 'selected' : '' }}>{{ __('Expires Today') }}</option>
+                <option value="tomorrow" {{ request('target_date_type') === 'tomorrow' ? 'selected' : '' }}>{{ __('Expires Tomorrow') }}</option>
+                <option value="next_3_days" {{ request('target_date_type') === 'next_3_days' ? 'selected' : '' }}>{{ __('Next 3 Days') }}</option>
+                <option value="overdue" {{ request('target_date_type') === 'overdue' ? 'selected' : '' }}>{{ __('Overdue Only') }}</option>
+                <option value="custom" {{ request('target_date_type') === 'custom' ? 'selected' : '' }}>{{ __('Custom Date') }}</option>
+            </select>
+            <select name="partner_id" aria-label="{{ __('Filter by Owner / Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <option value="all">{{ __('All Owners (ISP + Reseller)') }}</option>
+                <option value="direct" {{ request('partner_id') === 'direct' ? 'selected' : '' }}>{{ __('ISP Own Customers') }}</option>
+                @foreach($resellers ?? [] as $res)
+                    <option value="{{ $res->id }}" {{ (string) request('partner_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                @endforeach
+            </select>
+            @if(!empty($zones) && $zones->count() > 0)
+                <select name="zone_id" aria-label="{{ __('Filter by Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                    <option value="all">{{ __('All Zones') }}</option>
+                    @foreach($zones as $z)
+                        <option value="{{ $z->id }}" {{ (string) request('zone_id') === (string) $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
+                    @endforeach
+                </select>
+            @endif
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="250" {{ request('per_page', 20) == 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
+                <option value="500" {{ request('per_page', 20) == 500 ? 'selected' : '' }}>500 / {{ __('page') }}</option>
+                <option value="all" {{ request('per_page') === 'all' ? 'selected' : '' }}>{{ __('All') }}</option>
             </select>
         </x-slot:primary>
+        <x-slot:secondary>
+            @if(!empty($packages) && $packages->count() > 0)
+                <select name="package_id" aria-label="{{ __('Filter by Package') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                    <option value="all">{{ __('All Packages') }}</option>
+                    @foreach($packages as $pkg)
+                        <option value="{{ $pkg->id }}" {{ (string) request('package_id') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="overdue_range" aria-label="{{ __('Overdue Range') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="all">{{ __('All Overdue Ranges') }}</option>
+                <option value="upcoming" {{ request('overdue_range') === 'upcoming' ? 'selected' : '' }}>{{ __('Upcoming (Not Expired)') }}</option>
+                <option value="overdue_1_7" {{ request('overdue_range') === 'overdue_1_7' ? 'selected' : '' }}>{{ __('Overdue 1–7 Days') }}</option>
+                <option value="overdue_8_plus" {{ request('overdue_range') === 'overdue_8_plus' ? 'selected' : '' }}>{{ __('Overdue 8+ Days') }}</option>
+            </select>
+            <input type="date" name="custom_date" aria-label="{{ __('Custom Expiry Date') }}" title="{{ __('Custom Expiry Date') }}" value="{{ request('custom_date') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
