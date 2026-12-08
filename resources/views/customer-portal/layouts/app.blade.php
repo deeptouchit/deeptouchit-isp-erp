@@ -50,16 +50,16 @@
                         @if(!empty($tenant->logo))
                             <img src="{{ str_starts_with($tenant->logo, 'http') ? $tenant->logo : \Illuminate\Support\Facades\Storage::disk('public')->url($tenant->logo) }}"
                                  alt="{{ $portalBrand }}"
-                                 class="w-9 h-9 rounded-xl object-cover border border-pink-100 shadow-xs flex-shrink-0 bg-white">
+                                 class="h-9 max-w-[170px] w-auto object-contain flex-shrink-0">
                         @else
                             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#e11d74] via-[#d80e6e] to-[#841268] text-white flex items-center justify-center font-extrabold text-sm shadow-[0_3px_10px_rgba(216,14,110,0.22)] ring-1 ring-white/25 flex-shrink-0">
                                 <i class="fas fa-wifi text-xs"></i>
                             </div>
+                            <div class="min-w-0">
+                                <h1 class="text-sm sm:text-base font-extrabold leading-snug text-slate-900 tracking-tight">{{ $portalBrand }}</h1>
+                                <p class="text-[10.5px] text-[#c20d65] font-semibold leading-tight">{{ __('Customer Portal') }}</p>
+                            </div>
                         @endif
-                        <div class="min-w-0">
-                            <h1 class="text-sm sm:text-base font-extrabold leading-snug text-slate-900 tracking-tight">{{ $portalBrand }}</h1>
-                            <p class="text-[10.5px] text-[#c20d65] font-semibold leading-tight">{{ __('Customer Portal') }}</p>
-                        </div>
                     </a>
 
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
