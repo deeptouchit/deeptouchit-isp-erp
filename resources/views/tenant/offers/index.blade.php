@@ -52,41 +52,43 @@
         </div>
     </div>
 
-    {{-- Filter Toolbar --}}
-    <form method="GET" action="{{ route('tenant.settings.offers.index') }}" class="rounded-lg bg-white border border-slate-200 p-3 shadow-sm">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-            <div class="md:col-span-5">
-                <input type="text" name="search" value="{{ request('search') }}"
+    {{-- 3. Shared Filter Toolbar --}}
+    <x-owner.filter-toolbar
+        :action="route('tenant.settings.offers.index')"
+        :reset-url="route('tenant.settings.offers.index')"
+        :search-value="request('search', '')"
+        :show-more-button="false"
+        form-id="tenant-offers-filter-form"
+    >
+        <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text"
+                       name="search"
+                       x-model="searchQuery"
+                       value="{{ request('search') }}"
                        placeholder="{{ __('Search offers...') }}"
                        aria-label="{{ __('Search offers') }}"
-                       class="w-full h-[34px] rounded-md border border-slate-300 px-3 text-xs focus:border-cyan-500 focus:ring-cyan-500">
+                       class="w-full h-[34px] pl-8 pr-3 rounded-sm border border-slate-200 text-xs focus:border-cyan-500 focus:ring-cyan-500">
             </div>
-            <div class="md:col-span-3">
-                <select name="status" aria-label="{{ __('Status') }}"
-                        class="w-full h-[34px] rounded-md border border-slate-300 px-2.5 text-xs focus:border-cyan-500 focus:ring-cyan-500">
-                    <option value="">{{ __('All Status') }}</option>
-                    <option value="active" @selected(request('status') === 'active')>{{ __('Active') }}</option>
-                    <option value="inactive" @selected(request('status') === 'inactive')>{{ __('Inactive') }}</option>
-                </select>
-            </div>
-            <div class="md:col-span-2">
-                <select name="per_page" aria-label="{{ __('Per Page') }}"
-                        class="w-full h-[34px] rounded-md border border-slate-300 px-2.5 text-xs focus:border-cyan-500 focus:ring-cyan-500">
-                    @foreach([15, 25, 50, 100] as $size)
-                        <option value="{{ $size }}" @selected((int) request('per_page', 15) === $size)>{{ $size }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="md:col-span-2 flex items-center gap-2">
-                <button type="submit" class="flex-1 h-[34px] rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold px-3 whitespace-nowrap">
-                    {{ __('Filter') }}
-                </button>
-                <a href="{{ route('tenant.settings.offers.index') }}" class="flex-1 h-[34px] inline-flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 whitespace-nowrap">
-                    {{ __('Reset') }}
-                </a>
-            </div>
-        </div>
-    </form>
+
+            <select name="status"
+                    aria-label="{{ __('Status') }}"
+                    class="h-[34px] rounded-sm border border-slate-200 px-2.5 text-xs focus:border-cyan-500 focus:ring-cyan-500">
+                <option value="">{{ __('All Status') }}</option>
+                <option value="active" @selected(request('status') === 'active')>{{ __('Active') }}</option>
+                <option value="inactive" @selected(request('status') === 'inactive')>{{ __('Inactive') }}</option>
+            </select>
+
+            <select name="per_page"
+                    aria-label="{{ __('Per Page') }}"
+                    class="h-[34px] rounded-sm border border-slate-200 px-2.5 text-xs focus:border-cyan-500 focus:ring-cyan-500">
+                @foreach([15, 25, 50, 100] as $size)
+                    <option value="{{ $size }}" @selected((int) request('per_page', 15) === $size)>{{ $size }}</option>
+                @endforeach
+            </select>
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
 
     {{-- Table Card --}}
     <div class="rounded-md bg-white border border-slate-200 shadow-sm">
