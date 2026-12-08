@@ -46,6 +46,7 @@ class SyncCustomersFromIsptdc extends Command
 
         $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : 'coverage_zone_id';
         $hasBillingCycleDate = Schema::hasColumn('tenant_customers', 'billing_cycle_date');
+        $noteColumn = Schema::hasColumn('tenant_customers', 'notes') ? 'notes' : (Schema::hasColumn('tenant_customers', 'note') ? 'note' : null);
 
         $this->info("Target Tenant ID: {$tenantId}");
         $this->info("Zone Column: {$zoneColumn} | billing_cycle_date column: " . ($hasBillingCycleDate ? 'YES' : 'NO'));
@@ -130,6 +131,7 @@ class SyncCustomersFromIsptdc extends Command
             $dryRun,
             $zoneColumn,
             $hasBillingCycleDate,
+            $noteColumn,
             $areaToZoneMap,
             &$existingByUsername,
             &$existingByCustomerId,
@@ -201,10 +203,16 @@ class SyncCustomersFromIsptdc extends Command
                         'billing_type' => strtolower((string) ($row['bill_type'] ?? 'prepaid')) === 'postpaid' ? 'postpaid' : 'prepaid',
                         'expiry_date' => $expiryDate,
                         'status' => $this->mapStatus((string) ($row['status'] ?? 'active')),
-                        'notes' => !empty($row['note']) ? trim((string) $row['note']) : (!empty($row['comment']) ? trim((string) $row['comment']) : null),
                         'created_at' => $row['created_at'] ?? now(),
                         'updated_at' => now(),
                     ];
+
+                    if ($noteColumn !== null) {
+                        $noteVal = !empty($row['note']) ? trim((string) $row['note']) : (!empty($row['comment']) ? trim((string) $row['comment']) : null);
+                        if ($noteVal !== null) {
+                            $insertData[$noteColumn] = $noteVal;
+                        }
+                    }
 
                     if ($hasBillingCycleDate && $billingCycleDate !== null) {
                         $insertData['billing_cycle_date'] = $billingCycleDate;
