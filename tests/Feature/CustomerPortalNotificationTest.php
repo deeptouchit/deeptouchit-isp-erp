@@ -53,5 +53,6 @@ class CustomerPortalNotificationTest extends TestCase
         $response->assertStatus(200);
 
         $this->get('/portal/speednet/messages')->assertStatus(200);
+        $this->get('/portal/speednet/offers')->assertStatus(200);
     }
 }

@@ -982,6 +982,13 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             });
         });
         Route::get('/gateways', fn () => redirect()->route('tenant.settings.payment-gateways'));
+
+        // Customer Portal Special Offers
+        Route::get('/offers', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'index'])->name('offers.index');
+        Route::post('/offers', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'store'])->name('offers.store');
+        Route::put('/offers/{offer}', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'update'])->name('offers.update');
+        Route::patch('/offers/{offer}/toggle', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'toggle'])->name('offers.toggle');
+        Route::delete('/offers/{offer}', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'destroy'])->name('offers.destroy');
     });
 
 });

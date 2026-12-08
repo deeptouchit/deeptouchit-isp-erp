@@ -367,9 +367,9 @@
                 <p class="text-[11px] text-slate-700 leading-snug mt-0.5">{{ __('Upgrade or renew early for uninterrupted speed') }}</p>
             </div>
         </div>
-        <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.offers', ['tenant' => $tenant->slug]) }}"
            class="relative z-10 rounded-full bg-white border border-pink-300 px-3.5 py-1.5 text-[11px] font-bold text-[#c20d65] hover:bg-pink-50 transition whitespace-nowrap flex-shrink-0 shadow-2xs">
-            {{ __('View Plan') }} &rarr;
+            {{ __('View Offers') }} &rarr;
         </a>
     </div>
 </section>

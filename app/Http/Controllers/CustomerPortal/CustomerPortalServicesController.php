@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantInternetPackage;
+use App\Models\TenantOffer;
 use App\Models\TicketMessage;
 use App\Models\TicketAttachment;
 use App\Models\User;
@@ -453,6 +454,22 @@ class CustomerPortalServicesController extends Controller
             : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
 
         return view('customer-portal.services.messages', compact('tenant', 'messages'));
+    }
+
+    public function offers(Tenant $tenant)
+    {
+        $account = $this->account();
+        abort_if((int) $account->tenant_id !== (int) $tenant->id, 403);
+
+        $offers = \Illuminate\Support\Facades\Schema::hasTable('tenant_offers')
+            ? TenantOffer::where('tenant_id', $tenant->id)
+                ->active()
+                ->orderBy('sort_order')
+                ->latest('id')
+                ->paginate(12)
+            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 12);
+
+        return view('customer-portal.services.offers', compact('tenant', 'offers'));
     }
 
     public function payment(Tenant $tenant, TenantCustomerPayment $payment)

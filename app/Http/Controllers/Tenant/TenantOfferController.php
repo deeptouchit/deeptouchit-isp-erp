@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers\Tenant;
+
+use App\Http\Controllers\Controller;
+use App\Models\TenantOffer;
+use Illuminate\Http\Request;
+
+class TenantOfferController extends Controller
+{
+    public function index(Request $request)
+    {
+        $tenantId = (int) auth()->user()->tenant_id;
+
+        $query = TenantOffer::where('tenant_id', $tenantId)
+            ->orderBy('sort_order')
+            ->latest('id');
+
+        if ($search = trim((string) $request->input('search', ''))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('badge_text', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_active', $request->input('status') === 'active');
+        }
+
+        $perPage = in_array((int) $request->input('per_page', 15), [15, 25, 50, 100], true)
+            ? (int) $request->input('per_page', 15)
+            : 15;
+
+        $offers = $query->paginate($perPage)->withQueryString();
+
+        return view('tenant.offers.index', compact('offers'));
+    }
+
+    public function store(Request $request)
+    {
+        $tenantId = (int) auth()->user()->tenant_id;
+        $data = $this->validatedData($request);
+        $data['tenant_id'] = $tenantId;
+
+        TenantOffer::create($data);
+
+        return back()->with('success', __('Offer created successfully.'));
+    }
+
+    public function update(Request $request, TenantOffer $offer)
+    {
+        abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
+
+        $offer->update($this->validatedData($request));
+
+        return back()->with('success', __('Offer updated successfully.'));
+    }
+
+    public function toggle(TenantOffer $offer)
+    {
+        abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
+
+        $offer->update(['is_active' => ! $offer->is_active]);
+
+        return back()->with('success', __('Offer status updated.'));
+    }
+
+    public function destroy(TenantOffer $offer)
+    {
+        abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
+
+        $offer->delete();
+
+        return back()->with('success', __('Offer deleted successfully.'));
+    }
+
+    private function validatedData(Request $request): array
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'badge_text' => ['nullable', 'string', 'max:60'],
+            'discount_text' => ['nullable', 'string', 'max:60'],
+            'cta_label' => ['nullable', 'string', 'max:60'],
+            'cta_url' => ['nullable', 'string', 'max:500'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
+
+        return $validated;
+    }
+}
