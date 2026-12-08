@@ -51,7 +51,7 @@
                             <i class="fas fa-wifi text-xs"></i>
                         </div>
                         <div class="min-w-0">
-                            <h1 class="text-sm font-extrabold leading-tight truncate text-slate-900 tracking-tight">{{ $portalBrand }}</h1>
+                            <h1 class="text-xs sm:text-sm font-extrabold leading-snug text-slate-900 tracking-tight">{{ $portalBrand }}</h1>
                             <p class="text-[10.5px] text-[#c20d65] font-semibold leading-tight">{{ __('Customer Portal') }}</p>
                         </div>
                     </a>
@@ -60,7 +60,7 @@
                         <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}"
                            aria-label="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}"
                            title="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}"
-                           class="portal-focus h-9 px-2.5 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] text-[11px] font-bold inline-flex items-center gap-1.5 transition active:scale-95">
+                           class="portal-focus h-8 sm:h-9 px-2 sm:px-2.5 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center gap-1 transition active:scale-95">
                             <i class="fas fa-language text-xs" aria-hidden="true"></i>
                             <span>{{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}</span>
                         </a>
@@ -68,7 +68,7 @@
                         <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.notifications') ? route('customer.portal.notifications', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Notifications') }}"
                            title="{{ __('Notifications') }}"
-                           class="portal-focus relative w-9 h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95">
+                           class="portal-focus relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95">
                             <i class="fas fa-bell text-xs" aria-hidden="true"></i>
                             @if($unreadCustomerNotifications > 0)
                                 <span aria-label="{{ trans_choice(':count unread notifications|:count unread notifications', $unreadCustomerNotifications, ['count' => $unreadCustomerNotifications]) }}"
@@ -82,7 +82,7 @@
                         <a href="{{ route('customer.portal.profile', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Profile') }}"
                            title="{{ __('Profile') }}"
-                           class="portal-focus w-9 h-9 rounded-full border flex items-center justify-center transition active:scale-95 {{ $isProfileActive ? 'bg-[#d80e6e] border-[#d80e6e] text-white shadow-xs' : 'bg-[#fdf0f6] hover:bg-pink-100 border-pink-100 text-[#c20d65]' }}">
+                           class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition active:scale-95 {{ $isProfileActive ? 'bg-[#d80e6e] border-[#d80e6e] text-white shadow-xs' : 'bg-[#fdf0f6] hover:bg-pink-100 border-pink-100 text-[#c20d65]' }}">
                             <i class="fas fa-user text-xs" aria-hidden="true"></i>
                         </a>
 
