@@ -29,12 +29,25 @@ $wholesaleFreq = $safeSetting('automation_wholesale_frequency', 'monthly');
 $wholesaleDom = max(1, min(28, (int) $safeSetting('automation_wholesale_day_of_month', '1')));
 $wholesaleDow = max(0, min(6, (int) $safeSetting('automation_wholesale_day_of_week', '0')));
 $wholesaleTime = $validTime($safeSetting('automation_wholesale_run_time', '00:10'), '00:10');
-$sessionInterval = in_array((int) $safeSetting('automation_session_sync_interval', '2'), [1, 2, 5, 10], true)
-    ? (int) $safeSetting('automation_session_sync_interval', '2') : 2;
-$oltInterval = in_array((int) $safeSetting('automation_olt_sync_interval', '5'), [5, 10, 15, 30], true)
-    ? (int) $safeSetting('automation_olt_sync_interval', '5') : 5;
-$onuInterval = in_array((int) $safeSetting('automation_onu_link_interval', '10'), [10, 15, 30, 60], true)
-    ? (int) $safeSetting('automation_onu_link_interval', '10') : 10;
+$applyFreq = static function ($event, string $freq, string $time = '00:05', int $dom = 1, int $dow = 0, string $offset = '0') use ($appTimezone) {
+    $event->timezone($appTimezone);
+    return match ($freq) {
+        'every_1m', '1' => $event->everyMinute(),
+        'every_2m', '2' => $event->everyTwoMinutes(),
+        'every_5m', '5' => $event->cron("{$offset}-59/5 * * * *"),
+        'every_10m', '10' => $event->cron("{$offset}-59/10 * * * *"),
+        'every_15m', '15' => $event->cron("{$offset}-59/15 * * * *"),
+        'every_30m', '30' => $event->cron("{$offset},30 * * * *"),
+        'hourly', '60' => $event->cron("{$offset} * * * *"),
+        'weekly' => $event->weeklyOn($dow, $time),
+        'monthly' => $event->monthlyOn($dom, $time),
+        default => $event->dailyAt($time),
+    };
+};
+
+$sessionFreq = $safeSetting('automation_session_sync_interval', 'every_2m');
+$oltFreq = $safeSetting('automation_olt_sync_interval', 'every_5m');
+$onuFreq = $safeSetting('automation_onu_link_interval', 'every_10m');
 $smsPruneTime = $validTime($safeSetting('automation_sms_prune_time', '03:30'), '03:30');
 $backupTime = $validTime($safeSetting('automation_backup_time', '03:00'), '03:00');
 $backupDow = max(0, min(6, (int) $safeSetting('automation_backup_day_of_week', '0')));
@@ -164,23 +177,20 @@ Schedule::command('isp:process-subscribers --mode=auto')
     ->onFailure(fn () => Log::error('Scheduled task failed: isp:process-subscribers --mode=auto'));
 
 // 5. Network & Subscribers: Staggered Session, OLT & ONU Sync
-Schedule::command('network:sync-sessions')
-    ->cron($sessionInterval === 1 ? '* * * * *' : "*/{$sessionInterval} * * * *")
-    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
+$applyFreq(Schedule::command('network:sync-sessions'), $sessionFreq)
+    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1' && $sessionFreq !== 'disabled')
     ->withoutOverlapping(10)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-sessions'));
 
-Schedule::command('network:sync-olts')
-    ->cron("1-59/{$oltInterval} * * * *")
-    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
+$applyFreq(Schedule::command('network:sync-olts'), $oltFreq, '00:05', 1, 0, '1')
+    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1' && $oltFreq !== 'disabled')
     ->withoutOverlapping(10)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-olts'));
 
-Schedule::command('isp:auto-link-onus')
-    ->cron($onuInterval === 60 ? '3 * * * *' : "3-59/{$onuInterval} * * * *")
-    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
+$applyFreq(Schedule::command('isp:auto-link-onus'), $onuFreq, '00:10', 1, 0, '3')
+    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1' && $onuFreq !== 'disabled')
     ->withoutOverlapping(10)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: isp:auto-link-onus'));

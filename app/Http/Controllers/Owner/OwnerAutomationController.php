@@ -55,9 +55,9 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
         $policy['wholesale_run_time'] = (string) Setting::get('automation_wholesale_run_time', '00:10');
-        $policy['session_sync_interval'] = (int) Setting::get('automation_session_sync_interval', '2');
-        $policy['olt_sync_interval'] = (int) Setting::get('automation_olt_sync_interval', '5');
-        $policy['onu_link_interval'] = (int) Setting::get('automation_onu_link_interval', '10');
+        $policy['session_sync_interval'] = (string) Setting::get('automation_session_sync_interval', 'every_2m');
+        $policy['olt_sync_interval'] = (string) Setting::get('automation_olt_sync_interval', 'every_5m');
+        $policy['onu_link_interval'] = (string) Setting::get('automation_onu_link_interval', 'every_10m');
         $policy['sms_prune_time'] = (string) Setting::get('automation_sms_prune_time', '03:30');
         $policy['backup_frequency'] = (string) Setting::get('backup_frequency', 'disabled');
         $policy['backup_time'] = (string) Setting::get('automation_backup_time', '03:00');
@@ -151,6 +151,7 @@ class OwnerAutomationController extends Controller
      */
     public function updatePolicy(Request $request)
     {
+        $freqRule = ['sometimes', 'in:every_1m,every_2m,every_5m,every_10m,every_15m,every_30m,hourly,daily,twice_daily,weekly,monthly,disabled'];
         $validated = $request->validate([
             'automation_invoice_lead_days' => ['sometimes', 'integer', 'min:1', 'max:30'],
             'automation_grace_period_days' => ['sometimes', 'integer', 'min:0', 'max:30'],
@@ -160,35 +161,35 @@ class OwnerAutomationController extends Controller
             'automation_subscriber_engine_enabled' => ['nullable', 'boolean'],
             'automation_network_sync_enabled' => ['nullable', 'boolean'],
             'automation_cron_run_hour' => ['sometimes', 'date_format:H:i'],
-            'automation_tenant_billing_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
+            'automation_tenant_billing_frequency' => $freqRule,
             'automation_tenant_billing_day' => ['sometimes', 'integer', 'min:1', 'max:28'],
-            'automation_tenant_suspend_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
+            'automation_tenant_suspend_frequency' => $freqRule,
             'automation_tenant_suspend_time' => ['sometimes', 'date_format:H:i'],
             'automation_tenant_reminder_enabled' => ['nullable', 'boolean'],
-            'automation_tenant_reminder_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
+            'automation_tenant_reminder_frequency' => $freqRule,
             'automation_tenant_reminder_days_before' => ['sometimes', 'integer', 'min:1', 'max:15'],
             'automation_tenant_reminder_time' => ['sometimes', 'date_format:H:i'],
-            'automation_customer_billing_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
+            'automation_customer_billing_frequency' => $freqRule,
             'automation_customer_billing_day' => ['sometimes', 'integer', 'min:1', 'max:28'],
             'automation_customer_billing_time' => ['sometimes', 'date_format:H:i'],
             'automation_customer_lead_days' => ['sometimes', 'integer', 'min:1', 'max:30'],
             'automation_customer_grace_days' => ['sometimes', 'integer', 'min:0', 'max:30'],
-            'automation_customer_autocut_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
+            'automation_customer_autocut_frequency' => $freqRule,
             'automation_customer_autocut_time' => ['sometimes', 'date_format:H:i'],
             'automation_customer_autocut_enabled' => ['nullable', 'boolean'],
             'automation_customer_sms_enabled' => ['nullable', 'boolean'],
-            'automation_customer_sms_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
+            'automation_customer_sms_frequency' => $freqRule,
             'automation_customer_sms_time' => ['sometimes', 'date_format:H:i'],
             'automation_customer_sms_days_before' => ['sometimes', 'integer', 'min:1', 'max:15'],
-            'automation_wholesale_frequency' => ['sometimes', 'in:daily,weekly,monthly'],
+            'automation_wholesale_frequency' => $freqRule,
             'automation_wholesale_day_of_month' => ['sometimes', 'integer', 'min:1', 'max:28'],
             'automation_wholesale_day_of_week' => ['sometimes', 'integer', 'min:0', 'max:6'],
             'automation_wholesale_run_time' => ['sometimes', 'date_format:H:i'],
-            'automation_session_sync_interval' => ['sometimes', 'integer', 'in:1,2,5,10'],
-            'automation_olt_sync_interval' => ['sometimes', 'integer', 'in:5,10,15,30'],
-            'automation_onu_link_interval' => ['sometimes', 'integer', 'in:10,15,30,60'],
+            'automation_session_sync_interval' => $freqRule,
+            'automation_olt_sync_interval' => $freqRule,
+            'automation_onu_link_interval' => $freqRule,
             'automation_sms_prune_time' => ['sometimes', 'date_format:H:i'],
-            'backup_frequency' => ['sometimes', 'in:disabled,daily,twice_daily,weekly'],
+            'backup_frequency' => $freqRule,
             'automation_backup_time' => ['sometimes', 'date_format:H:i'],
             'automation_backup_day_of_week' => ['sometimes', 'integer', 'min:0', 'max:6'],
         ]);
@@ -424,9 +425,9 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
         $policy['wholesale_run_time'] = (string) Setting::get('automation_wholesale_run_time', '00:10');
-        $policy['session_sync_interval'] = (int) Setting::get('automation_session_sync_interval', '2');
-        $policy['olt_sync_interval'] = (int) Setting::get('automation_olt_sync_interval', '5');
-        $policy['onu_link_interval'] = (int) Setting::get('automation_onu_link_interval', '10');
+        $policy['session_sync_interval'] = (string) Setting::get('automation_session_sync_interval', 'every_2m');
+        $policy['olt_sync_interval'] = (string) Setting::get('automation_olt_sync_interval', 'every_5m');
+        $policy['onu_link_interval'] = (string) Setting::get('automation_onu_link_interval', 'every_10m');
         $policy['sms_prune_time'] = (string) Setting::get('automation_sms_prune_time', '03:30');
         $policy['backup_frequency'] = (string) Setting::get('backup_frequency', 'disabled');
         $policy['backup_time'] = (string) Setting::get('automation_backup_time', '03:00');
@@ -471,9 +472,9 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
         $policy['wholesale_run_time'] = (string) Setting::get('automation_wholesale_run_time', '00:10');
-        $policy['session_sync_interval'] = (int) Setting::get('automation_session_sync_interval', '2');
-        $policy['olt_sync_interval'] = (int) Setting::get('automation_olt_sync_interval', '5');
-        $policy['onu_link_interval'] = (int) Setting::get('automation_onu_link_interval', '10');
+        $policy['session_sync_interval'] = (string) Setting::get('automation_session_sync_interval', 'every_2m');
+        $policy['olt_sync_interval'] = (string) Setting::get('automation_olt_sync_interval', 'every_5m');
+        $policy['onu_link_interval'] = (string) Setting::get('automation_onu_link_interval', 'every_10m');
         $policy['sms_prune_time'] = (string) Setting::get('automation_sms_prune_time', '03:30');
         $policy['backup_frequency'] = (string) Setting::get('backup_frequency', 'disabled');
         $policy['backup_time'] = (string) Setting::get('automation_backup_time', '03:00');

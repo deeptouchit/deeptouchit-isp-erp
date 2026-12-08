@@ -30,7 +30,20 @@
     <!-- 0. Master Automation Schedule & Control Matrix (Directly Below KPI Cards) -->
     @php
         $weekDays = [0 => 'Sun', 1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat'];
-        $standardFreqOptions = ['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly', 'disabled' => 'Disabled'];
+        $standardFreqOptions = [
+            'every_1m' => 'Every 1m',
+            'every_2m' => 'Every 2m',
+            'every_5m' => 'Every 5m',
+            'every_10m' => 'Every 10m',
+            'every_15m' => 'Every 15m',
+            'every_30m' => 'Every 30m',
+            'hourly' => 'Hourly',
+            'daily' => 'Daily',
+            'twice_daily' => 'Twice Daily',
+            'weekly' => 'Weekly',
+            'monthly' => 'Monthly',
+            'disabled' => 'Disabled',
+        ];
     @endphp
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <form action="{{ route('owner.automation.policy.update') }}" method="POST" id="masterAutomationForm">
@@ -343,9 +356,9 @@
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Network: MikroTik PPPoE Session Sync</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <select name="automation_session_sync_interval" class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach([1 => 'Every 1m', 2 => 'Every 2m', 5 => 'Every 5m', 10 => 'Every 10m'] as $iv => $lbl)
-                                        <option value="{{ $iv }}" {{ (int) ($policy['session_sync_interval'] ?? 2) === $iv ? 'selected' : '' }}>{{ $lbl }}</option>
+                                <select name="automation_session_sync_interval" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['session_sync_interval'] ?? 'every_2m') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
                                     @endforeach
                                 </select>
                             </td>
@@ -363,50 +376,61 @@
                             </td>
                         </tr>
 
-                        <!-- 9. Network: OLT & ONU Diagnostics + Auto-Link -->
+                        <!-- 9. Network: OLT & ONU Diagnostics -->
                         <tr>
                             <td class="text-center font-mono text-slate-500">9</td>
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>Network: OLT Diagnostics &amp; ONU Auto-Link</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>Network: OLT &amp; ONU Diagnostics</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <select name="automation_olt_sync_interval" title="OLT Sync Interval" class="h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                        @foreach([5 => 'OLT 5m', 10 => 'OLT 10m', 15 => 'OLT 15m', 30 => 'OLT 30m'] as $iv => $lbl)
-                                            <option value="{{ $iv }}" {{ (int) ($policy['olt_sync_interval'] ?? 5) === $iv ? 'selected' : '' }}>{{ $lbl }}</option>
-                                        @endforeach
-                                    </select>
-                                    <select name="automation_onu_link_interval" title="ONU Auto-Link Interval" class="h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                        @foreach([10 => 'ONU 10m', 15 => 'ONU 15m', 30 => 'ONU 30m', 60 => 'ONU 60m'] as $iv => $lbl)
-                                            <option value="{{ $iv }}" {{ (int) ($policy['onu_link_interval'] ?? 10) === $iv ? 'selected' : '' }}>{{ $lbl }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                <select name="automation_olt_sync_interval" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['olt_sync_interval'] ?? 'every_5m') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
+                                </select>
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">Auto</td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Linked</td>
+                            <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'network_olts') }}', 'Sync OLT & ONUs?', 'OLT diagnostics will run now.')" class="h-[26px] px-2 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-semibold cursor-pointer">OLT</button>
-                                    <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'auto_link_onus') }}', 'Auto-Link ONUs?', 'Unlinked ONUs will be matched to customers.')" class="h-[26px] px-2 rounded bg-slate-700 hover:bg-slate-800 text-white text-[10.5px] font-semibold cursor-pointer">ONU</button>
-                                </div>
+                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'network_olts') }}', 'Sync OLT & ONUs?', 'OLT diagnostics will run now.')" class="h-[26px] px-2.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-semibold cursor-pointer">Sync</button>
                             </td>
                         </tr>
 
-                        <!-- 10. System: DB Backup & SMS Log Prune -->
+                        <!-- 10. Network: ONU Auto-Link -->
                         <tr>
                             <td class="text-center font-mono text-slate-500">10</td>
+                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-700"></span>Network: ONU Auto-Link</span>
+                            </td>
+                            <td class="text-center whitespace-nowrap">
+                                <select name="automation_onu_link_interval" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['onu_link_interval'] ?? 'every_10m') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td class="text-center text-slate-400 whitespace-nowrap">Auto</td>
+                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
+                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
+                            <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
+                            <td class="text-center whitespace-nowrap">
+                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'auto_link_onus') }}', 'Auto-Link ONUs?', 'Unlinked ONUs will be matched to customers.')" class="h-[26px] px-2.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-[10.5px] font-semibold cursor-pointer">Run</button>
+                            </td>
+                        </tr>
+
+                        <!-- 11. System: DB Backup & SMS Log Prune -->
+                        <tr>
+                            <td class="text-center font-mono text-slate-500">11</td>
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-500"></span>System: DB Backup &amp; SMS Log Prune</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <select name="backup_frequency" class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    <option value="disabled" {{ ($policy['backup_frequency'] ?? 'disabled') === 'disabled' ? 'selected' : '' }}>Disabled</option>
-                                    <option value="daily" {{ ($policy['backup_frequency'] ?? 'disabled') === 'daily' ? 'selected' : '' }}>Daily</option>
-                                    <option value="twice_daily" {{ ($policy['backup_frequency'] ?? 'disabled') === 'twice_daily' ? 'selected' : '' }}>Twice Daily</option>
-                                    <option value="weekly" {{ ($policy['backup_frequency'] ?? 'disabled') === 'weekly' ? 'selected' : '' }}>Weekly</option>
+                                <select name="backup_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['backup_frequency'] ?? 'disabled') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
