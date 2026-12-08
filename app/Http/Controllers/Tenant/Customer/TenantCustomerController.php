@@ -1280,6 +1280,9 @@ class TenantCustomerController extends Controller
                 $mikrotikApi->togglePppSecret($router, $customer->username, $newStatus !== 'active');
                 // 2. Comprehensive secret sync with full profile & customer comment
                 $mRes = $mikrotikApi->syncCustomerToMikrotik($customer);
+                if ($newStatus !== 'active') {
+                    $mikrotikApi->terminateActiveSession($router, $customer->username);
+                }
                 if (!empty($mRes['message'])) {
                     $mikrotikDetail = $mRes['message'];
                 }
@@ -2440,6 +2443,9 @@ class TenantCustomerController extends Controller
                 $mikrotikApi = new MikrotikApiService();
                 $mikrotikApi->togglePppSecret($router, $customer->username, $newStatus !== 'active');
                 $mRes = $mikrotikApi->syncCustomerToMikrotik($customer);
+                if ($newStatus !== 'active') {
+                    $mikrotikApi->terminateActiveSession($router, $customer->username);
+                }
                 if (!empty($mRes['message'])) {
                     $mikrotikDetail = $mRes['message'];
                 }
