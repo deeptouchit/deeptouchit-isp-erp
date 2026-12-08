@@ -170,7 +170,7 @@
         :action="route($handoverRoute)"
         :reset-url="route($handoverRoute)"
         form-id="cash-handover-filter-form"
-        :show-more-button="false"
+        :show-more-button="true"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"
         :search-value="request('search', '')">
@@ -182,15 +182,45 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all">{{ __('All Statuses') }}</option>
+                <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
+                <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>{{ __('Approved') }}</option>
+                <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
+            </select>
+            @if(!empty($allCollectors) && $allCollectors->count() > 0)
+                <select name="collector_id" aria-label="{{ __('Filter by Collector') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                    <option value="all">{{ __('All Collectors') }}</option>
+                    @foreach($allCollectors as $col)
+                        <option value="{{ $col->id }}" {{ (string) request('collector_id') === (string) $col->id ? 'selected' : '' }}>{{ $col->name }}</option>
+                    @endforeach
+                </select>
+            @endif
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="250" {{ request('per_page', 20) == 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
+                <option value="500" {{ request('per_page', 20) == 500 ? 'selected' : '' }}>500 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
+        <x-slot:secondary>
+            <select name="shift" aria-label="{{ __('Filter by Shift') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="all">{{ __('All Shifts') }}</option>
+                <option value="morning" {{ request('shift') === 'morning' ? 'selected' : '' }}>{{ __('Morning') }}</option>
+                <option value="evening" {{ request('shift') === 'evening' ? 'selected' : '' }}>{{ __('Evening') }}</option>
+                <option value="night" {{ request('shift') === 'night' ? 'selected' : '' }}>{{ __('Night') }}</option>
+            </select>
+            <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="">{{ __('All Time') }}</option>
+                <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
+                <option value="this_week" {{ request('period') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
+                <option value="this_month" {{ request('period') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
+            </select>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (.saas-table Pure CSS System - AGENTS.md Rule 2.D) -->

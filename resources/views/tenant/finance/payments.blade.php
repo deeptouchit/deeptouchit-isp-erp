@@ -226,7 +226,7 @@
                     <select name="per_page" 
                             onchange="this.form.submit()"
                             class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
-                        @foreach([15, 20, 30, 50, 100] as $pp)
+                        @foreach([15, 20, 30, 50, 100, 250, 500] as $pp)
                             <option value="{{ $pp }}" {{ $perPage == $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
                         @endforeach
                     </select>

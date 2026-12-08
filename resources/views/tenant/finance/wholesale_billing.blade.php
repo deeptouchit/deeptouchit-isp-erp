@@ -152,7 +152,7 @@
         :action="route('tenant.finance.wholesale-billing')"
         :reset-url="route('tenant.finance.wholesale-billing')"
         form-id="wholesale-billing-filter-form"
-        :show-more-button="false"
+        :show-more-button="true"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"
         :search-value="request('search', '')">
@@ -164,8 +164,21 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            @if(!empty($allResellers) && $allResellers->count() > 0)
+                <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                    <option value="all">{{ __('All Resellers') }}</option>
+                    @foreach($allResellers as $res)
+                        <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all">{{ __('All Statuses') }}</option>
+                <option value="UNPAID" {{ strtoupper((string) request('status')) === 'UNPAID' ? 'selected' : '' }}>{{ __('Unpaid') }}</option>
+                <option value="PARTIAL" {{ strtoupper((string) request('status')) === 'PARTIAL' ? 'selected' : '' }}>{{ __('Partial') }}</option>
+                <option value="PAID" {{ strtoupper((string) request('status')) === 'PAID' ? 'selected' : '' }}>{{ __('Paid') }}</option>
+                <option value="CANCELLED" {{ strtoupper((string) request('status')) === 'CANCELLED' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -173,6 +186,21 @@
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
+        <x-slot:secondary>
+            <select name="type" aria-label="{{ __('Filter by Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="all">{{ __('All Types') }}</option>
+                <option value="BANDWIDTH" {{ strtoupper((string) request('type')) === 'BANDWIDTH' ? 'selected' : '' }}>{{ __('Bandwidth') }}</option>
+                <option value="SUBSCRIPTION" {{ strtoupper((string) request('type')) === 'SUBSCRIPTION' ? 'selected' : '' }}>{{ __('Subscription') }}</option>
+                <option value="OTHER" {{ strtoupper((string) request('type')) === 'OTHER' ? 'selected' : '' }}>{{ __('Other') }}</option>
+            </select>
+            <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="all">{{ __('All Time') }}</option>
+                <option value="this_month" {{ request('period') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
+                <option value="last_month" {{ request('period') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
+            </select>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}

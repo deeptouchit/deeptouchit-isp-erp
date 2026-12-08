@@ -167,16 +167,22 @@
 
     <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 2.C - Customer-Standard 2-Tier Architecture & Uniform h-[34px]) -->
     @php
-        $activeMoreCount = (request()->filled('date_from') ? 1 : 0) + (request()->filled('date_to') ? 1 : 0);
+    @php
+        $activeMoreCount = collect([
+            request('package_id') && request('package_id') !== 'all' ? request('package_id') : null,
+            request('collector_id') && request('collector_id') !== 'all' ? request('collector_id') : null,
+            request('date_from'),
+            request('date_to'),
+        ])->filter()->count();
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.finance.invoices')"
         :reset-url="request()->filled('status') ? route('tenant.finance.invoices', ['status' => request('status')]) : route('tenant.finance.invoices')"
         form-id="finance-invoices-filter-form"
-        :show-more-button="false"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-button="true"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -189,15 +195,52 @@
             @if(request()->filled('status'))
                 <input type="hidden" name="status" value="{{ request('status') }}">
             @endif
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            @if(!empty($allResellers) && $allResellers->count() > 0)
+                <select name="reseller_id" aria-label="{{ __('Filter by Owner / Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                    <option value="all">{{ __('All Owners (ISP + Reseller)') }}</option>
+                    <option value="isp" {{ request('reseller_id') === 'isp' ? 'selected' : '' }}>{{ __('ISP Own Customers') }}</option>
+                    @foreach($allResellers as $res)
+                        <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all" {{ request('period', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Time') }}</option>
+                <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
+                <option value="yesterday" {{ request('period') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
+                <option value="this_week" {{ request('period') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
+                <option value="this_month" {{ request('period') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
+                <option value="last_month" {{ request('period') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="250" {{ request('per_page', 20) == 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
+                <option value="500" {{ request('per_page', 20) == 500 ? 'selected' : '' }}>500 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
+        <x-slot:secondary>
+            @if(!empty($allPackages) && $allPackages->count() > 0)
+                <select name="package_id" aria-label="{{ __('Filter by Package') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                    <option value="all">{{ __('All Packages') }}</option>
+                    @foreach($allPackages as $pkg)
+                        <option value="{{ $pkg->id }}" {{ (string) request('package_id') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            @if(!empty($allCollectors) && $allCollectors->count() > 0)
+                <select name="collector_id" aria-label="{{ __('Filter by Collector') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                    <option value="all">{{ __('All Collectors') }}</option>
+                    @foreach($allCollectors as $col)
+                        <option value="{{ $col->id }}" {{ (string) request('collector_id') === (string) $col->id ? 'selected' : '' }}>{{ $col->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     @php

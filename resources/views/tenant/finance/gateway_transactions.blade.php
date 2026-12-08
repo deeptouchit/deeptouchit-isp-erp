@@ -114,7 +114,7 @@
         :action="route($gatewayRoute)"
         :reset-url="route($gatewayRoute)"
         form-id="gateway-txns-filter-form"
-        :show-more-button="false"
+        :show-more-button="true"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"
         :search-value="request('search', '')">
@@ -126,15 +126,45 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="gateway" aria-label="{{ __('Filter by Gateway') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all">{{ __('All Gateways') }}</option>
+                <option value="bkash" {{ request('gateway') === 'bkash' ? 'selected' : '' }}>bKash</option>
+                <option value="nagad" {{ request('gateway') === 'nagad' ? 'selected' : '' }}>Nagad</option>
+                <option value="sslcommerz" {{ request('gateway') === 'sslcommerz' ? 'selected' : '' }}>SSLCommerz</option>
+                <option value="aamarpay" {{ request('gateway') === 'aamarpay' ? 'selected' : '' }}>Aamarpay</option>
+                <option value="shurjopay" {{ request('gateway') === 'shurjopay' ? 'selected' : '' }}>ShurjoPay</option>
+            </select>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
+                <option value="all">{{ __('All Statuses') }}</option>
+                <option value="SUCCESS" {{ strtoupper((string) request('status')) === 'SUCCESS' ? 'selected' : '' }}>{{ __('Success') }}</option>
+                <option value="PENDING" {{ strtoupper((string) request('status')) === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
+                <option value="FAILED" {{ strtoupper((string) request('status')) === 'FAILED' ? 'selected' : '' }}>{{ __('Failed') }}</option>
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="250" {{ request('per_page', 20) == 250 ? 'selected' : '' }}>250 / {{ __('page') }}</option>
+                <option value="500" {{ request('per_page', 20) == 500 ? 'selected' : '' }}>500 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
+        <x-slot:secondary>
+            <select name="purpose" aria-label="{{ __('Filter by Purpose') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="all">{{ __('All Purposes') }}</option>
+                <option value="CUSTOMER_BILL" {{ strtoupper((string) request('purpose')) === 'CUSTOMER_BILL' ? 'selected' : '' }}>{{ __('Customer Bill') }}</option>
+                <option value="RESELLER_TOPUP" {{ strtoupper((string) request('purpose')) === 'RESELLER_TOPUP' ? 'selected' : '' }}>{{ __('Reseller Topup') }}</option>
+                <option value="WHOLESALE_BILL" {{ strtoupper((string) request('purpose')) === 'WHOLESALE_BILL' ? 'selected' : '' }}>{{ __('Wholesale Bill') }}</option>
+            </select>
+            <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="all">{{ __('All Time') }}</option>
+                <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
+                <option value="this_week" {{ request('period') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
+                <option value="this_month" {{ request('period') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
+            </select>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
