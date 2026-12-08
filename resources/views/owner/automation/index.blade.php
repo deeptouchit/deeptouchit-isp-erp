@@ -5,12 +5,31 @@
 @section('content')
 <div class="space-y-4" x-data="{
     copied: false,
+    activeMenu: null,
+    menuPos: { top: '0px', left: '0px' },
     copyCode(text) {
         navigator.clipboard.writeText(text);
         this.copied = true;
         setTimeout(() => this.copied = false, 2500);
+    },
+    openMenu(event, item) {
+        if (this.activeMenu && this.activeMenu.idx === item.idx) {
+            this.activeMenu = null;
+            return;
+        }
+        const rect = event.currentTarget.getBoundingClientRect();
+        const menuWidth = 180;
+        const menuHeight = item.test_url ? 116 : 82;
+        const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+        const openUp = (rect.bottom + menuHeight + 8) > window.innerHeight;
+        const top = openUp ? Math.max(8, rect.top - menuHeight - 4) : (rect.bottom + 4);
+        this.menuPos = { top: top + 'px', left: left + 'px' };
+        this.activeMenu = item;
+    },
+    closeMenu() {
+        this.activeMenu = null;
     }
-}">
+}" @scroll.window="closeMenu()" @resize.window="closeMenu()" @keydown.escape.window="closeMenu()">
     <span class="sr-only">SaaS Automation</span>
 
 
@@ -93,7 +112,7 @@
                             <th class="text-center font-semibold no-sort">Day of Month</th>
                             <th class="text-center font-semibold no-sort">Days Before</th>
                             <th class="text-center font-semibold no-sort">Status</th>
-                            <th class="text-center font-semibold no-sort">Action</th>
+                            <th class="w-14 text-center font-semibold no-sort">Action</th>
                         </tr>
                     </thead>
                     <tbody class="text-xs">
@@ -133,12 +152,20 @@
                                     </button>
                                 </td>
                                 <td class="text-center whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1">
-                                        @if(!empty($task['test_task']))
-                                            <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', $task['test_task']) }}', '', '', true)" class="h-[26px] px-2 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 text-[10.5px] font-semibold cursor-pointer">Test</button>
-                                        @endif
-                                        <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', $task['run_task']) }}', @js($task['run_title']), @js($task['run_text']))" class="h-[26px] px-2.5 rounded {{ $task['run_color'] }} text-white text-[10.5px] font-semibold cursor-pointer">{{ $task['run_label'] }}</button>
-                                    </div>
+                                    <button type="button"
+                                            @click.stop="openMenu($event, {{ Js::from([
+                                                'idx' => $idx,
+                                                'name' => $task['name'],
+                                                'test_url' => !empty($task['test_task']) ? route('owner.automation.dispatch', $task['test_task']) : null,
+                                                'run_url' => route('owner.automation.dispatch', $task['run_task']),
+                                                'run_label' => $task['run_label'],
+                                                'run_title' => $task['run_title'],
+                                                'run_text' => $task['run_text'],
+                                            ]) }})"
+                                            aria-label="Row Actions"
+                                            class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center text-xs transition cursor-pointer">
+                                        <i class="fas fa-ellipsis-vertical"></i>
+                                    </button>
                                 </td>
                             </tr>
                         @endforeach
@@ -146,6 +173,33 @@
                 </table>
             </div>
         </form>
+    </div>
+
+    <!-- Global Floating 3-Dot Action Drawer (AGENTS.md Rule) -->
+    <div x-show="activeMenu !== null"
+         x-cloak
+         @click.outside="closeMenu()"
+         :style="`top: ${menuPos.top}; left: ${menuPos.left};`"
+         class="fixed z-50 w-[180px] bg-white rounded-lg border border-slate-200 shadow-lg py-1 text-xs">
+        <template x-if="activeMenu && activeMenu.test_url">
+            <button type="button"
+                    @click="const u = activeMenu.test_url; closeMenu(); dispatchAutomationTask(u, '', '', true)"
+                    class="w-full px-3 py-1.5 text-left text-cyan-700 hover:bg-cyan-50 flex items-center gap-2 font-medium cursor-pointer">
+                <i class="fas fa-vial w-3.5 text-center"></i>
+                <span>Test (Dry-Run)</span>
+            </button>
+        </template>
+        <button type="button"
+                @click="const m = activeMenu; closeMenu(); dispatchAutomationTask(m.run_url, m.run_title, m.run_text)"
+                class="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium cursor-pointer">
+            <i class="fas fa-play w-3.5 text-center text-blue-600"></i>
+            <span x-text="(activeMenu?.run_label || 'Run') + ' Now'"></span>
+        </button>
+        <a href="{{ route('owner.automation.logs') }}"
+           class="w-full px-3 py-1.5 text-left text-slate-600 hover:bg-slate-50 flex items-center gap-2 font-medium border-t border-slate-100">
+            <i class="fas fa-list-check w-3.5 text-center text-slate-400"></i>
+            <span>View Logs</span>
+        </a>
     </div>
     <!-- 1. Live Cron Heartbeat & Server Setup Card -->
     <div class="bg-white text-slate-800 rounded-lg p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
