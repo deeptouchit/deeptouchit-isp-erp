@@ -160,12 +160,12 @@
             @yield('content')
         </main>
 
-        <footer class="pb-20 sm:pb-0 sm:fixed sm:bottom-0 sm:inset-x-0 z-30 border-t border-pink-100/80 bg-white/95 backdrop-blur-md">
-            <div class="mx-auto max-w-2xl px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-slate-500 text-center sm:text-left">
-                <div class="truncate max-w-full">
-                    {{ $globalSettings['footer_copyright_text'] ?? ('© ' . date('Y') . ' SomitySoft SaaS. All rights reserved.') }}
+        <footer class="mt-4 pb-20 sm:mt-0 sm:pb-0 sm:fixed sm:bottom-0 sm:inset-x-0 z-30 border-t border-pink-100/80 bg-white/95 backdrop-blur-md">
+            <div class="mx-auto max-w-2xl px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-slate-500 text-center sm:text-left">
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5 gap-y-0.5 leading-snug">
+                    <span>{{ $globalSettings['footer_copyright_text'] ?? ('© ' . date('Y') . ' SomitySoft SaaS. All rights reserved.') }}</span>
                     @if(($globalSettings['show_developer_credit'] ?? '1') == '1' && !empty($globalSettings['footer_developed_by']))
-                        <span class="mx-1 text-slate-300">|</span>
+                        <span class="hidden sm:inline text-slate-300">|</span>
                         <a href="{{ $globalSettings['footer_developer_url'] ?? 'https://www.deeptouchit.com' }}" target="_blank" rel="noopener noreferrer" class="font-bold text-[#c20d65] hover:underline">
                             {{ $globalSettings['footer_developed_by'] }}
                         </a>
