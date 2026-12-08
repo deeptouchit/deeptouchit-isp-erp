@@ -28,6 +28,9 @@ class OwnerAutomationController extends Controller
     public function index()
     {
         $policy = $this->engine->getPolicy();
+        $policy['wholesale_enabled'] = Setting::get('automation_wholesale_enabled', '1') === '1';
+        $policy['subscriber_engine_enabled'] = Setting::get('automation_subscriber_engine_enabled', '1') === '1';
+        $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
 
         // Calculate Cron Heartbeat Status
         $queueHealth = $this->queueMonitor->getQueueHealth();
@@ -122,6 +125,9 @@ class OwnerAutomationController extends Controller
             'automation_grace_period_days' => ['required', 'integer', 'min:0', 'max:30'],
             'automation_auto_suspend_enabled' => ['nullable', 'boolean'],
             'automation_auto_wallet_renew_enabled' => ['nullable', 'boolean'],
+            'automation_wholesale_enabled' => ['nullable', 'boolean'],
+            'automation_subscriber_engine_enabled' => ['nullable', 'boolean'],
+            'automation_network_sync_enabled' => ['nullable', 'boolean'],
             'automation_cron_run_hour' => ['required', 'date_format:H:i'],
         ]);
 
@@ -130,6 +136,9 @@ class OwnerAutomationController extends Controller
             Setting::set('billing_grace_days', (string) $validated['automation_grace_period_days'], 'saas_policy');
             Setting::set('auto_suspend_tenant', $request->boolean('automation_auto_suspend_enabled') ? '1' : '0', 'saas_policy');
             Setting::set('automation_auto_wallet_renew_enabled', $request->boolean('automation_auto_wallet_renew_enabled') ? '1' : '0');
+            Setting::set('automation_wholesale_enabled', $request->boolean('automation_wholesale_enabled') ? '1' : '0', 'saas_policy');
+            Setting::set('automation_subscriber_engine_enabled', $request->boolean('automation_subscriber_engine_enabled') ? '1' : '0', 'saas_policy');
+            Setting::set('automation_network_sync_enabled', $request->boolean('automation_network_sync_enabled') ? '1' : '0', 'saas_policy');
             Setting::set('automation_cron_run_hour', $validated['automation_cron_run_hour']);
         });
 
@@ -191,6 +200,9 @@ class OwnerAutomationController extends Controller
 
             case 'invoices_only':
                 $policy = $this->engine->getPolicy();
+        $policy['wholesale_enabled'] = Setting::get('automation_wholesale_enabled', '1') === '1';
+        $policy['subscriber_engine_enabled'] = Setting::get('automation_subscriber_engine_enabled', '1') === '1';
+        $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
                 $count = $this->engine->generateUpcomingInvoices($policy['invoice_lead_days']);
                 AutomationLog::create([
                     'task_name' => 'invoices_generation_only',
@@ -204,6 +216,9 @@ class OwnerAutomationController extends Controller
 
             case 'suspensions_only':
                 $policy = $this->engine->getPolicy();
+        $policy['wholesale_enabled'] = Setting::get('automation_wholesale_enabled', '1') === '1';
+        $policy['subscriber_engine_enabled'] = Setting::get('automation_subscriber_engine_enabled', '1') === '1';
+        $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
                 $res = $this->engine->enforceGraceAndSuspensionPolicy($policy['grace_period_days'], $policy['auto_suspend_enabled']);
                 AutomationLog::create([
                     'task_name' => 'suspensions_check_only',
@@ -232,8 +247,48 @@ class OwnerAutomationController extends Controller
 
                 return back()->with($success ? 'success' : 'error', $success ? 'Heartbeat ping updated successfully.' : 'Heartbeat update failed.');
 
+            case 'wholesale_billing':
+                return $this->runArtisanTask('billing:process-wholesale', [], 'reseller_wholesale_billing', $adminName, 'Reseller wholesale billing executed.');
+
+            case 'subscriber_billing':
+                return $this->runArtisanTask('isp:process-subscribers', ['--mode' => 'billing'], 'subscriber_billing', $adminName, 'Customer monthly billing generation executed.');
+
+            case 'subscriber_autocut':
+                return $this->runArtisanTask('isp:process-subscribers', ['--mode' => 'autocut'], 'subscriber_autocut', $adminName, 'Customer expiry & auto-cut enforcement executed.');
+
+            case 'subscriber_reminders':
+                return $this->runArtisanTask('isp:process-subscribers', ['--mode' => 'reminders'], 'subscriber_reminders', $adminName, 'Customer pre-expiry SMS reminders dispatched.');
+
+            case 'network_sessions':
+                return $this->runArtisanTask('network:sync-sessions', [], 'network_sync_sessions', $adminName, 'MikroTik active PPPoE sessions synced.');
+
+            case 'network_olts':
+                return $this->runArtisanTask('network:sync-olts', [], 'network_sync_olts', $adminName, 'OLT & ONU diagnostics synced.');
+
+            case 'auto_link_onus':
+                return $this->runArtisanTask('isp:auto-link-onus', [], 'isp_auto_link_onus', $adminName, 'Customer-ONU auto-link executed.');
+
             default:
                 return back()->with('error', 'Unknown automation task.');
         }
+    }
+
+    private function runArtisanTask(string $command, array $params, string $taskName, string $adminName, string $successMsg)
+    {
+        $started = microtime(true);
+        $exitCode = Artisan::call($command, $params);
+        $durationMs = (int) round((microtime(true) - $started) * 1000);
+        $ok = $exitCode === 0;
+
+        AutomationLog::create([
+            'task_name' => $taskName,
+            'triggered_by' => "manual ({$adminName})",
+            'status' => $ok ? 'success' : 'failed',
+            'duration_ms' => $durationMs,
+            'metrics' => ['exit_code' => $exitCode],
+            'output_summary' => $ok ? $successMsg : trim(Artisan::output()) ?: "Command {$command} failed with exit code {$exitCode}.",
+        ]);
+
+        return back()->with($ok ? 'success' : 'error', $ok ? $successMsg : "Task {$taskName} failed.");
     }
 }

@@ -3,7 +3,23 @@
 use App\Models\Setting;
 use App\Services\Backup\OwnerBackupService;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
+
+$appTimezone = config('app.timezone', 'Asia/Dhaka');
+
+$safeSetting = static function (string $key, string $default): string {
+    try {
+        return (string) Setting::get($key, $default);
+    } catch (\Throwable) {
+        return $default;
+    }
+};
+
+$masterRunHour = $safeSetting('automation_cron_run_hour', '00:05');
+if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $masterRunHour)) {
+    $masterRunHour = '00:05';
+}
 
 Artisan::command('owner:backup-snapshot', function (OwnerBackupService $backups): int {
     try {
@@ -30,101 +46,127 @@ Artisan::command('owner:backup-snapshot', function (OwnerBackupService $backups)
 
 Schedule::command('owner:backup-snapshot')
     ->name('owner-backup-morning')
+    ->timezone($appTimezone)
     ->dailyAt('03:00')
-    ->when(fn () => match (Setting::get('backup_frequency', 'disabled')) {
+    ->when(fn () => match ($safeSetting('backup_frequency', 'disabled')) {
         'daily', 'twice_daily' => true,
         'weekly' => now()->isSunday(),
         default => false,
     })
-    ->withoutOverlapping();
+    ->withoutOverlapping(30)
+    ->onFailure(fn () => Log::error('Scheduled task failed: owner-backup-morning'));
 
 Schedule::command('owner:backup-snapshot')
     ->name('owner-backup-afternoon')
+    ->timezone($appTimezone)
     ->dailyAt('15:00')
-    ->when(fn () => Setting::get('backup_frequency', 'disabled') === 'twice_daily')
-    ->withoutOverlapping();
+    ->when(fn () => $safeSetting('backup_frequency', 'disabled') === 'twice_daily')
+    ->withoutOverlapping(30)
+    ->onFailure(fn () => Log::error('Scheduled task failed: owner-backup-afternoon'));
 
 /*
 |--------------------------------------------------------------------------
-| Console Tasks & Master Automation Scheduler
+| Console Tasks & Master Automation Scheduler (Tenants, Resellers, Customers)
 |--------------------------------------------------------------------------
-| Formulated as:
-| Scheduler → Dispatcher → Queue → Job → Idempotent Service → DB Transaction → Audit Ledger → Monitoring/Alerting
+| Controlled centrally from /owner/automation.
+| Staggered cron offsets prevent simultaneous process spikes on any host.
 */
 
 // 1. Live Cron Heartbeat Monitor (Every Minute)
 Schedule::command('system:heartbeat')
     ->everyMinute()
-    ->runInBackground();
+    ->withoutOverlapping(2)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: system:heartbeat'));
 
-Schedule::command('mail:check-health')
-    ->everyThirtyMinutes()
-    ->withoutOverlapping(10)
-    ->runInBackground();
+// 1b. Queue Workers (Default/SMS/Notifications + Network)
+Schedule::command('queue:work database --queue=default,notifications,sms --stop-when-empty --max-time=50 --timeout=120 --tries=3')
+    ->name('queue-worker-default')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: queue-worker-default'));
 
-// 2. Master SaaS Subscription Billing Engine (Daily at 00:05 AM)
-// Evaluates upcoming renewals, generates itemized invoices, executes wallet auto-settlements,
-// enforces grace periods, and applies non-destructive safe suspensions.
+Schedule::command('queue:work network --queue=network --stop-when-empty --max-time=50 --timeout=600 --tries=1')
+    ->name('queue-worker-network')
+    ->everyMinute()
+    ->withoutOverlapping(20)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: queue-worker-network'));
+
+// 2. Tenants: Master SaaS Subscription Billing Engine (Dynamic Hour from /owner/automation)
 Schedule::command('billing:process-subscriptions --triggered-by=cron')
-    ->dailyAt('00:05')
+    ->timezone($appTimezone)
+    ->dailyAt($masterRunHour)
     ->withoutOverlapping(60)
-    ->runInBackground();
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron)'));
 
-// 2b. Master Wholesale Reseller Billing Engine (Monthly on 1st at 00:10 AM)
-// Evaluates dedicated bandwidth CIR trunks & SaaS panel maintenance fees for all Sub-ISPs,
-// auto-generates itemized wholesale invoices, and executes prepaid wallet settlements.
-Schedule::command('billing:process-wholesale')
-    ->monthlyOn(1, '00:10')
-    ->withoutOverlapping(60)
-    ->runInBackground();
-
-// 3. Staged Multi-Channel Reminder Dispatcher (Daily at 09:00 AM)
-// Sends email & SMS notifications for upcoming, due today, and past due invoices.
+// 2b. Tenants: Staged Multi-Channel Reminder Dispatcher (Daily at 09:00 AM)
 Schedule::command('billing:process-subscriptions --triggered-by=cron_reminder')
+    ->timezone($appTimezone)
     ->dailyAt('09:00')
     ->withoutOverlapping(30)
-    ->runInBackground();
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron_reminder)'));
 
-// 4. Failed Jobs & Log Housekeeping (Weekly)
-Schedule::command('queue:prune-failed --hours=168')
-    ->weekly()
-    ->runInBackground();
+// 3. Resellers: Master Wholesale Reseller Billing Engine (Monthly on 1st at 00:10 AM)
+Schedule::command('billing:process-wholesale')
+    ->timezone($appTimezone)
+    ->monthlyOn(1, '00:10')
+    ->when(fn () => $safeSetting('automation_wholesale_enabled', '1') === '1')
+    ->withoutOverlapping(60)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-wholesale'));
 
-// 4b. SMS audit-log retention (configurable from Owner settings).
-Schedule::command('sms:prune-logs')
-    ->dailyAt('03:30')
-    ->withoutOverlapping(30)
-    ->runInBackground();
-
-// 5. Automated Core OLT Fleet & ONU Diagnostics Sync (Every 5 Minutes)
-Schedule::command('queue:work network --queue=network --stop-when-empty --max-time=50 --timeout=600 --tries=1')
-    ->everyMinute()->withoutOverlapping(20)->runInBackground();
-
-Schedule::command('network:sync-olts')
-    ->everyFiveMinutes()
-    ->withoutOverlapping(10)
-    ->runInBackground();
-
-// 5b. Automated Customer-ONU Auto-Link Engine (Every 10 Minutes)
-Schedule::command('isp:auto-link-onus --force')
-    ->everyTenMinutes()
-    ->withoutOverlapping(10)
-    ->runInBackground();
-
-// 6. ISP Master Subscriber Automation Engine (Dynamic UI-Driven Scheduler)
-// Continuously evaluates and executes the exact rules configured on admin/settings/automation:
-// - Monthly Billing Generation Time (e.g. 12:05 AM)
-// - Auto-Cut Expiry & MikroTik/RADIUS Disconnection Time (e.g. 02:00 AM)
-// - Pre-Expiry Multi-Stage SMS Reminder Dispatch Time (e.g. 10:00 AM)
+// 4. Customers: ISP Master Subscriber Automation Engine (Dynamic UI-Driven Scheduler)
 Schedule::command('isp:process-subscribers --mode=auto')
+    ->timezone($appTimezone)
     ->everyMinute()
+    ->when(fn () => $safeSetting('automation_subscriber_engine_enabled', '1') === '1')
     ->withoutOverlapping(15)
-    ->runInBackground();
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: isp:process-subscribers --mode=auto'));
 
-// 7. Automated MikroTik Active PPPoE & Live Sessions Sync (Every 2 Minutes)
+// 5. Network & Subscribers: Staggered Session, OLT & ONU Sync
 Schedule::command('network:sync-sessions')
     ->everyTwoMinutes()
+    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
     ->withoutOverlapping(10)
-    ->runInBackground();
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-sessions'));
 
+Schedule::command('network:sync-olts')
+    ->cron('1-59/5 * * * *')
+    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-olts'));
 
+Schedule::command('isp:auto-link-onus')
+    ->cron('3-59/10 * * * *')
+    ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: isp:auto-link-onus'));
+
+// 6. Health & Housekeeping
+Schedule::command('mail:check-health')
+    ->cron('7,37 * * * *')
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: mail:check-health'));
+
+Schedule::command('sms:prune-logs')
+    ->timezone($appTimezone)
+    ->dailyAt('03:30')
+    ->withoutOverlapping(30)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: sms:prune-logs'));
+
+Schedule::command('queue:prune-failed --hours=168')
+    ->timezone($appTimezone)
+    ->weekly()
+    ->withoutOverlapping(30)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: queue:prune-failed'));

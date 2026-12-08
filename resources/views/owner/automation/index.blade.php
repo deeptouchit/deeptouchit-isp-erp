@@ -266,6 +266,33 @@
                             <span class="text-[10.5px] text-slate-500">If a tenant has sufficient prepaid advance balance, automatically debit wallet and renew subscription.</span>
                         </div>
                     </label>
+
+                    <!-- Resellers: Wholesale Billing Switch -->
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+                        <input type="checkbox" name="automation_wholesale_enabled" value="1" {{ ($policy['wholesale_enabled'] ?? true) ? 'checked' : '' }} class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
+                        <div class="leading-tight">
+                            <span class="font-bold text-slate-800 block text-[11.5px]">Reseller Monthly Wholesale Billing Engine</span>
+                            <span class="text-[10.5px] text-slate-500">Auto-generate monthly bandwidth & reseller invoices on the 1st at 00:10 and settle prepaid wallets.</span>
+                        </div>
+                    </label>
+
+                    <!-- Customers: Master Subscriber Automation Switch -->
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+                        <input type="checkbox" name="automation_subscriber_engine_enabled" value="1" {{ ($policy['subscriber_engine_enabled'] ?? true) ? 'checked' : '' }} class="mt-0.5 rounded text-cyan-600 focus:ring-cyan-500">
+                        <div class="leading-tight">
+                            <span class="font-bold text-slate-800 block text-[11.5px]">Customer Billing, Auto-Cut & SMS Engine</span>
+                            <span class="text-[10.5px] text-slate-500">Run tenant subscriber billing generation, expiry auto-cut (MikroTik/RADIUS), and pre-expiry SMS reminders.</span>
+                        </div>
+                    </label>
+
+                    <!-- Network Sync Switch -->
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition md:col-span-2">
+                        <input type="checkbox" name="automation_network_sync_enabled" value="1" {{ ($policy['network_sync_enabled'] ?? true) ? 'checked' : '' }} class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
+                        <div class="leading-tight">
+                            <span class="font-bold text-slate-800 block text-[11.5px]">Automated Network Session, OLT & ONU Auto-Link Sync</span>
+                            <span class="text-[10.5px] text-slate-500">Staggered background sync for MikroTik PPPoE sessions (2m), OLT/ONU diagnostics (5m), and ONU auto-linking (10m).</span>
+                        </div>
+                    </label>
                 </div>
 
                 <div class="pt-2 flex justify-end">
@@ -277,68 +304,150 @@
             </form>
         </div>
 
-        <!-- Column 3: 1-Click Manual Command Dispatchers -->
-        <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
-            <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xs">
-                    <i class="fas fa-terminal"></i>
+        <!-- 3-Tier Manual Dispatchers: Tenants, Resellers & Customers/Network -->
+        <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xs">
+                        <i class="fas fa-terminal"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-xs">Manual Dispatchers (Tenants, Resellers &amp; Customers)</h3>
                 </div>
-                <div>
-                    <h3 class="font-bold text-slate-900 text-xs">Manual Dispatchers</h3>
-                </div>
+                <a href="{{ route('owner.automation.logs') }}" class="text-[11px] font-semibold text-cyan-700 hover:underline">View Execution Logs &rarr;</a>
             </div>
 
-            <div class="space-y-2 text-xs">
-                <!-- Task 1: Invoices Only -->
-                <form action="{{ route('owner.automation.dispatch', 'invoices_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Generate invoices?', 'The invoice generation task will run now.')">
-                    @csrf
-                    <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 hover:border-blue-200 border border-slate-200 text-left transition flex items-center justify-between group">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs">
-                                <i class="fas fa-file-invoice"></i>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+                <!-- Tier 1: Tenants (SaaS) -->
+                <div class="space-y-2">
+                    <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 px-1">1. Tenants (SaaS)</div>
+                    <form action="{{ route('owner.automation.dispatch', 'invoices_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Generate tenant invoices?', 'Upcoming tenant subscription invoices will be generated now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 hover:border-blue-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs"><i class="fas fa-file-invoice"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-blue-700 block text-[11px]">Generate Tenant Invoices</span>
+                                    <span class="text-[10px] text-slate-400">Upcoming SaaS renewals</span>
+                                </div>
                             </div>
-                            <div>
-                                <span class="font-bold text-slate-800 group-hover:text-blue-700 block text-[11px]">Generate Invoices</span>
-                                <span class="text-[10px] text-slate-400">Generate upcoming period vouchers</span>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-blue-600"></i>
+                        </button>
+                    </form>
+                    <form action="{{ route('owner.automation.dispatch', 'suspensions_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Enforce tenant suspensions?', 'Overdue tenant suspension policy will run now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-rose-50 hover:border-rose-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs"><i class="fas fa-lock"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-rose-700 block text-[11px]">Enforce Tenant Suspensions</span>
+                                    <span class="text-[10px] text-slate-400">Grace &amp; overdue checks</span>
+                                </div>
                             </div>
-                        </div>
-                        <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-blue-600"></i>
-                    </button>
-                </form>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-rose-600"></i>
+                        </button>
+                    </form>
+                    <form action="{{ route('owner.automation.dispatch', 'reminders_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Dispatch tenant reminders?', 'SaaS billing reminders will be sent now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50 hover:border-amber-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs"><i class="fas fa-bell"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-amber-700 block text-[11px]">Dispatch Tenant Reminders</span>
+                                    <span class="text-[10px] text-slate-400">Email &amp; SMS alerts</span>
+                                </div>
+                            </div>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-amber-600"></i>
+                        </button>
+                    </form>
+                </div>
 
-                <!-- Task 2: Suspensions Only -->
-                <form action="{{ route('owner.automation.dispatch', 'suspensions_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Enforce suspensions?', 'The overdue account suspension task will run now.')">
-                    @csrf
-                    <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-rose-50 hover:border-rose-200 border border-slate-200 text-left transition flex items-center justify-between group">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs">
-                                <i class="fas fa-lock"></i>
+                <!-- Tier 2: Resellers & Customer Billing -->
+                <div class="space-y-2">
+                    <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 px-1">2. Resellers &amp; Customers</div>
+                    <form action="{{ route('owner.automation.dispatch', 'wholesale_billing') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Run reseller wholesale billing?', 'Monthly reseller wholesale billing engine will run now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-purple-50 hover:border-purple-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center text-xs"><i class="fas fa-handshake"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-purple-700 block text-[11px]">Reseller Wholesale Billing</span>
+                                    <span class="text-[10px] text-slate-400">CIR bandwidth &amp; wallet settle</span>
+                                </div>
                             </div>
-                            <div>
-                                <span class="font-bold text-slate-800 group-hover:text-rose-700 block text-[11px]">Enforce Suspensions</span>
-                                <span class="text-[10px] text-slate-400">Check overdue & grace status</span>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-purple-600"></i>
+                        </button>
+                    </form>
+                    <form action="{{ route('owner.automation.dispatch', 'subscriber_billing') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Run customer billing?', 'Customer monthly billing generation will run now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-cyan-50 hover:border-cyan-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center text-xs"><i class="fas fa-users"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-cyan-700 block text-[11px]">Customer Monthly Billing</span>
+                                    <span class="text-[10px] text-slate-400">Generate subscriber invoices</span>
+                                </div>
                             </div>
-                        </div>
-                        <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-rose-600"></i>
-                    </button>
-                </form>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-cyan-600"></i>
+                        </button>
+                    </form>
+                    <form action="{{ route('owner.automation.dispatch', 'subscriber_autocut') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Run customer auto-cut?', 'Expired subscribers will be disconnected on MikroTik & RADIUS.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-rose-50 hover:border-rose-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs"><i class="fas fa-scissors"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-rose-700 block text-[11px]">Customer Auto-Cut Expiry</span>
+                                    <span class="text-[10px] text-slate-400">MikroTik &amp; RADIUS reject</span>
+                                </div>
+                            </div>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-rose-600"></i>
+                        </button>
+                    </form>
+                </div>
 
-                <!-- Task 3: Reminders Only -->
-                <form action="{{ route('owner.automation.dispatch', 'reminders_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Dispatch reminders?', 'The reminder notification task will run now.')">
-                    @csrf
-                    <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50 hover:border-amber-200 border border-slate-200 text-left transition flex items-center justify-between group">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs">
-                                <i class="fas fa-bell"></i>
+                <!-- Tier 3: Customer SMS & Network Sync -->
+                <div class="space-y-2">
+                    <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 px-1">3. SMS &amp; Network Sync</div>
+                    <form action="{{ route('owner.automation.dispatch', 'subscriber_reminders') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Send customer SMS reminders?', 'Pre-expiry SMS reminders will be dispatched now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50 hover:border-amber-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs"><i class="fas fa-comment-sms"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-amber-700 block text-[11px]">Customer SMS Reminders</span>
+                                    <span class="text-[10px] text-slate-400">Pre-expiry alerts</span>
+                                </div>
                             </div>
-                            <div>
-                                <span class="font-bold text-slate-800 group-hover:text-amber-700 block text-[11px]">Dispatch Reminders</span>
-                                <span class="text-[10px] text-slate-400">Send multi-stage notifications</span>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-amber-600"></i>
+                        </button>
+                    </form>
+                    <form action="{{ route('owner.automation.dispatch', 'network_sessions') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Sync PPPoE sessions?', 'MikroTik active PPPoE sessions will be synced now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-emerald-50 hover:border-emerald-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fas fa-tower-broadcast"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-emerald-700 block text-[11px]">Sync MikroTik Sessions</span>
+                                    <span class="text-[10px] text-slate-400">Live online/offline state</span>
+                                </div>
                             </div>
-                        </div>
-                        <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-amber-600"></i>
-                    </button>
-                </form>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-emerald-600"></i>
+                        </button>
+                    </form>
+                    <form action="{{ route('owner.automation.dispatch', 'network_olts') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Sync OLT & ONUs?', 'OLT fleet & ONU diagnostics will run now.')">
+                        @csrf
+                        <button type="submit" class="w-full p-2.5 rounded-lg bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs"><i class="fas fa-server"></i></div>
+                                <div>
+                                    <span class="font-bold text-slate-800 group-hover:text-indigo-700 block text-[11px]">Sync OLT &amp; Auto-Link ONUs</span>
+                                    <span class="text-[10px] text-slate-400">Optical power &amp; bindings</span>
+                                </div>
+                            </div>
+                            <i class="fas fa-play text-[10px] text-slate-400 group-hover:text-indigo-600"></i>
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
