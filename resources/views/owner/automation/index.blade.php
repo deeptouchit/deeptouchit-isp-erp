@@ -127,7 +127,7 @@
                                     <button type="button"
                                             @click="active = !active"
                                             :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'"
-                                            class="inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-full text-[10.5px] font-semibold border transition cursor-pointer">
+                                            class="inline-flex items-center justify-center gap-1.5 w-20 h-[28px] px-2 rounded-md text-[10.5px] font-semibold border transition cursor-pointer">
                                         <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
                                         <span x-text="active ? 'Active' : 'Inactive'"></span>
                                     </button>
