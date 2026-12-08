@@ -167,7 +167,6 @@
 
     <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 2.C - Customer-Standard 2-Tier Architecture & Uniform h-[34px]) -->
     @php
-    @php
         $activeMoreCount = collect([
             request('package_id') && request('package_id') !== 'all' ? request('package_id') : null,
             request('collector_id') && request('collector_id') !== 'all' ? request('collector_id') : null,
