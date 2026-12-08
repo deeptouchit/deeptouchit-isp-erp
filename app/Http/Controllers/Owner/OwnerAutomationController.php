@@ -37,6 +37,16 @@ class OwnerAutomationController extends Controller
         $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
         $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
+        $policy['customer_billing_frequency'] = (string) Setting::get('automation_customer_billing_frequency', 'daily');
+        $policy['customer_billing_day'] = (int) Setting::get('automation_customer_billing_day', '1');
+        $policy['customer_billing_time'] = (string) Setting::get('automation_customer_billing_time', '00:05');
+        $policy['customer_lead_days'] = (int) Setting::get('automation_customer_lead_days', '3');
+        $policy['customer_grace_days'] = (int) Setting::get('automation_customer_grace_days', '0');
+        $policy['customer_autocut_time'] = (string) Setting::get('automation_customer_autocut_time', '02:00');
+        $policy['customer_autocut_enabled'] = Setting::get('automation_customer_autocut_enabled', '1') === '1';
+        $policy['customer_sms_enabled'] = Setting::get('automation_customer_sms_enabled', '1') === '1';
+        $policy['customer_sms_time'] = (string) Setting::get('automation_customer_sms_time', '10:00');
+        $policy['customer_sms_days_before'] = (int) Setting::get('automation_customer_sms_days_before', '3');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
@@ -152,6 +162,16 @@ class OwnerAutomationController extends Controller
             'automation_tenant_reminder_enabled' => ['nullable', 'boolean'],
             'automation_tenant_reminder_days_before' => ['sometimes', 'integer', 'min:1', 'max:15'],
             'automation_tenant_reminder_time' => ['sometimes', 'date_format:H:i'],
+            'automation_customer_billing_frequency' => ['sometimes', 'in:daily,monthly'],
+            'automation_customer_billing_day' => ['sometimes', 'integer', 'min:1', 'max:28'],
+            'automation_customer_billing_time' => ['sometimes', 'date_format:H:i'],
+            'automation_customer_lead_days' => ['sometimes', 'integer', 'min:1', 'max:30'],
+            'automation_customer_grace_days' => ['sometimes', 'integer', 'min:0', 'max:30'],
+            'automation_customer_autocut_time' => ['sometimes', 'date_format:H:i'],
+            'automation_customer_autocut_enabled' => ['nullable', 'boolean'],
+            'automation_customer_sms_enabled' => ['nullable', 'boolean'],
+            'automation_customer_sms_time' => ['sometimes', 'date_format:H:i'],
+            'automation_customer_sms_days_before' => ['sometimes', 'integer', 'min:1', 'max:15'],
             'automation_wholesale_frequency' => ['sometimes', 'in:daily,weekly,monthly'],
             'automation_wholesale_day_of_month' => ['sometimes', 'integer', 'min:1', 'max:28'],
             'automation_wholesale_day_of_week' => ['sometimes', 'integer', 'min:0', 'max:6'],
@@ -195,6 +215,36 @@ class OwnerAutomationController extends Controller
                 }
                 if (isset($validated['automation_tenant_reminder_time'])) {
                     Setting::set('automation_tenant_reminder_time', $validated['automation_tenant_reminder_time'], 'saas_policy');
+                }
+            }
+
+            if ($scope === 'all' || $scope === 'customers') {
+                Setting::set('automation_subscriber_engine_enabled', $request->boolean('automation_subscriber_engine_enabled') ? '1' : '0', 'saas_policy');
+                Setting::set('automation_customer_autocut_enabled', $request->boolean('automation_customer_autocut_enabled') ? '1' : '0', 'saas_policy');
+                Setting::set('automation_customer_sms_enabled', $request->boolean('automation_customer_sms_enabled') ? '1' : '0', 'saas_policy');
+                if (isset($validated['automation_customer_billing_frequency'])) {
+                    Setting::set('automation_customer_billing_frequency', $validated['automation_customer_billing_frequency'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_billing_day'])) {
+                    Setting::set('automation_customer_billing_day', (string) $validated['automation_customer_billing_day'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_billing_time'])) {
+                    Setting::set('automation_customer_billing_time', $validated['automation_customer_billing_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_lead_days'])) {
+                    Setting::set('automation_customer_lead_days', (string) $validated['automation_customer_lead_days'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_grace_days'])) {
+                    Setting::set('automation_customer_grace_days', (string) $validated['automation_customer_grace_days'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_autocut_time'])) {
+                    Setting::set('automation_customer_autocut_time', $validated['automation_customer_autocut_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_sms_time'])) {
+                    Setting::set('automation_customer_sms_time', $validated['automation_customer_sms_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_sms_days_before'])) {
+                    Setting::set('automation_customer_sms_days_before', (string) $validated['automation_customer_sms_days_before'], 'saas_policy');
                 }
             }
 
@@ -336,6 +386,16 @@ class OwnerAutomationController extends Controller
         $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
         $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
+        $policy['customer_billing_frequency'] = (string) Setting::get('automation_customer_billing_frequency', 'daily');
+        $policy['customer_billing_day'] = (int) Setting::get('automation_customer_billing_day', '1');
+        $policy['customer_billing_time'] = (string) Setting::get('automation_customer_billing_time', '00:05');
+        $policy['customer_lead_days'] = (int) Setting::get('automation_customer_lead_days', '3');
+        $policy['customer_grace_days'] = (int) Setting::get('automation_customer_grace_days', '0');
+        $policy['customer_autocut_time'] = (string) Setting::get('automation_customer_autocut_time', '02:00');
+        $policy['customer_autocut_enabled'] = Setting::get('automation_customer_autocut_enabled', '1') === '1';
+        $policy['customer_sms_enabled'] = Setting::get('automation_customer_sms_enabled', '1') === '1';
+        $policy['customer_sms_time'] = (string) Setting::get('automation_customer_sms_time', '10:00');
+        $policy['customer_sms_days_before'] = (int) Setting::get('automation_customer_sms_days_before', '3');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
@@ -369,6 +429,16 @@ class OwnerAutomationController extends Controller
         $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
         $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
+        $policy['customer_billing_frequency'] = (string) Setting::get('automation_customer_billing_frequency', 'daily');
+        $policy['customer_billing_day'] = (int) Setting::get('automation_customer_billing_day', '1');
+        $policy['customer_billing_time'] = (string) Setting::get('automation_customer_billing_time', '00:05');
+        $policy['customer_lead_days'] = (int) Setting::get('automation_customer_lead_days', '3');
+        $policy['customer_grace_days'] = (int) Setting::get('automation_customer_grace_days', '0');
+        $policy['customer_autocut_time'] = (string) Setting::get('automation_customer_autocut_time', '02:00');
+        $policy['customer_autocut_enabled'] = Setting::get('automation_customer_autocut_enabled', '1') === '1';
+        $policy['customer_sms_enabled'] = Setting::get('automation_customer_sms_enabled', '1') === '1';
+        $policy['customer_sms_time'] = (string) Setting::get('automation_customer_sms_time', '10:00');
+        $policy['customer_sms_days_before'] = (int) Setting::get('automation_customer_sms_days_before', '3');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
@@ -410,6 +480,45 @@ class OwnerAutomationController extends Controller
 
             case 'wholesale_billing':
                 return $this->runArtisanTask('billing:process-wholesale', [], 'reseller_wholesale_billing', $adminName, 'Reseller wholesale billing executed.');
+
+            case 'test_customers_engine':
+                $leadDays = (int) Setting::get('automation_customer_lead_days', '3');
+                $smsDays = (int) Setting::get('automation_customer_sms_days_before', '3');
+                $leadDate = Carbon::today()->addDays($leadDays);
+                $cutoff30 = Carbon::today()->subDays(30);
+
+                $uninvoicedCustomers = \App\Models\TenantCustomer::whereIn('status', ['active', 'due', 'suspended', 'expired'])
+                    ->whereNotNull('expiry_date')
+                    ->whereDate('expiry_date', '>=', $cutoff30)
+                    ->whereDate('expiry_date', '<=', $leadDate)
+                    ->count();
+                $autocutCandidates = \App\Models\TenantCustomer::whereIn('status', ['active', 'due'])
+                    ->whereNotNull('expiry_date')
+                    ->whereDate('expiry_date', '<', Carbon::today())
+                    ->count();
+                $smsCandidates = \App\Models\TenantCustomer::whereIn('status', ['active', 'due'])
+                    ->whereNotNull('expiry_date')
+                    ->whereDate('expiry_date', '>=', Carbon::today())
+                    ->whereDate('expiry_date', '<=', Carbon::today()->addDays($smsDays))
+                    ->count();
+
+                $summary = "Customer Dry-Run Test (No DB changes): {$uninvoicedCustomers} billing targets, {$autocutCandidates} auto-cut candidates, {$smsCandidates} pre-expiry SMS targets.";
+                AutomationLog::create([
+                    'task_name' => 'customers_dry_run_test',
+                    'triggered_by' => "test ({$adminName})",
+                    'status' => 'success',
+                    'duration_ms' => 40,
+                    'metrics' => [
+                        'billing_targets' => $uninvoicedCustomers,
+                        'autocut_candidates' => $autocutCandidates,
+                        'sms_targets' => $smsCandidates,
+                    ],
+                    'output_summary' => $summary,
+                ]);
+                return back()->with('success', $summary);
+
+            case 'subscriber_auto':
+                return $this->runArtisanTask('isp:process-subscribers', ['--mode' => 'auto'], 'subscriber_auto_engine', $adminName, 'Full customer automation engine executed.');
 
             case 'subscriber_billing':
                 return $this->runArtisanTask('isp:process-subscribers', ['--mode' => 'billing'], 'subscriber_billing', $adminName, 'Customer monthly billing generation executed.');

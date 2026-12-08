@@ -173,6 +173,155 @@
         </form>
     </div>
 
+    <!-- 0b. Customers (ISP & Reseller Subscribers) Automation Control Section -->
+    <div class="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
+        <!-- Section Header with Test & Manual Command Buttons -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-4 py-3 bg-slate-50/70 border-b border-slate-200">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-200 flex items-center justify-center text-sm flex-shrink-0">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-900">Customers (Subscribers) Automation Control</h3>
+                    <span class="text-[10.5px] text-slate-500">Subscriber monthly bill generation, MikroTik/RADIUS auto-cut &amp; pre-expiry SMS schedule</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <form action="{{ route('owner.automation.dispatch', 'test_customers_engine') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-vial text-cyan-600"></i>
+                        <span>Test (Dry-Run)</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'subscriber_billing') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Generate customer bills?', 'Customer monthly billing generation will run now.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-file-invoice text-blue-600"></i>
+                        <span>Generate Bills</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'subscriber_autocut') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Run customer auto-cut?', 'Expired subscribers will be disconnected on MikroTik & RADIUS.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-scissors text-rose-600"></i>
+                        <span>Auto-Cut Expiry</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'subscriber_reminders') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Send customer SMS?', 'Pre-expiry customer SMS reminders will be dispatched now.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-comment-sms text-amber-600"></i>
+                        <span>Send SMS</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'subscriber_auto') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Run full customer engine?', 'Billing, auto-cut and SMS reminders will run immediately.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-bolt"></i>
+                        <span>Run Engine</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Customers Schedule Form -->
+        <form action="{{ route('owner.automation.policy.update') }}" method="POST" class="p-4 space-y-3 text-xs">
+            @csrf
+            <input type="hidden" name="policy_scope" value="customers">
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                <!-- 1. Customer Bill Generation -->
+                <div class="p-3 rounded-lg bg-slate-50/80 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                        <span class="w-6 h-6 rounded-md bg-cyan-100 text-cyan-700 flex items-center justify-center text-[11px]"><i class="fas fa-file-invoice-dollar"></i></span>
+                        <span class="font-bold text-slate-800 text-xs">1. Customer Bill Generation</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Frequency</label>
+                            <select name="automation_customer_billing_frequency" class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold">
+                                <option value="daily" {{ ($policy['customer_billing_frequency'] ?? 'daily') === 'daily' ? 'selected' : '' }}>Daily Check</option>
+                                <option value="monthly" {{ ($policy['customer_billing_frequency'] ?? 'daily') === 'monthly' ? 'selected' : '' }}>Monthly Date</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Day of Month (1–28)</label>
+                            <input type="number" name="automation_customer_billing_day" value="{{ $policy['customer_billing_day'] ?? 1 }}" min="1" max="28" class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Run Time</label>
+                            <input type="time" name="automation_customer_billing_time" value="{{ $policy['customer_billing_time'] ?? '00:05' }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Lead Days</label>
+                            <input type="number" name="automation_customer_lead_days" value="{{ $policy['customer_lead_days'] ?? 3 }}" min="1" max="30" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                        <input type="checkbox" name="automation_subscriber_engine_enabled" value="1" {{ ($policy['subscriber_engine_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-cyan-600 focus:ring-cyan-500">
+                        <span class="font-semibold text-slate-700 text-[11px]">Enable Subscriber Billing Engine</span>
+                    </label>
+                </div>
+
+                <!-- 2. Auto-Cut & Disconnection -->
+                <div class="p-3 rounded-lg bg-slate-50/80 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                        <span class="w-6 h-6 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center text-[11px]"><i class="fas fa-scissors"></i></span>
+                        <span class="font-bold text-slate-800 text-xs">2. Auto-Cut (MikroTik &amp; RADIUS)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Grace Period (Days)</label>
+                            <input type="number" name="automation_customer_grace_days" value="{{ $policy['customer_grace_days'] ?? 0 }}" min="0" max="30" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Auto-Cut Time</label>
+                            <input type="time" name="automation_customer_autocut_time" value="{{ $policy['customer_autocut_time'] ?? '02:00' }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                    <p class="text-[10.5px] text-slate-500 leading-snug">Disconnects expired lines on MikroTik PPPoE and sets RADIUS Auth-Type := Reject.</p>
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                        <input type="checkbox" name="automation_customer_autocut_enabled" value="1" {{ ($policy['customer_autocut_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-rose-600 focus:ring-rose-500">
+                        <span class="font-semibold text-slate-700 text-[11px]">Enable Auto-Cut Disconnection</span>
+                    </label>
+                </div>
+
+                <!-- 3. Pre-Expiry Customer SMS -->
+                <div class="p-3 rounded-lg bg-slate-50/80 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                        <span class="w-6 h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center text-[11px]"><i class="fas fa-comment-sms"></i></span>
+                        <span class="font-bold text-slate-800 text-xs">3. Pre-Expiry Customer SMS</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">SMS Send Time</label>
+                            <input type="time" name="automation_customer_sms_time" value="{{ $policy['customer_sms_time'] ?? '10:00' }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Days Before Expiry</label>
+                            <input type="number" name="automation_customer_sms_days_before" value="{{ $policy['customer_sms_days_before'] ?? 3 }}" min="1" max="15" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                    <p class="text-[10.5px] text-slate-500 leading-snug">Sends upcoming bill &amp; expiry reminder SMS to active ISP and reseller subscribers.</p>
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                        <input type="checkbox" name="automation_customer_sms_enabled" value="1" {{ ($policy['customer_sms_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-amber-600 focus:ring-amber-500">
+                        <span class="font-semibold text-slate-700 text-[11px]">Enable Customer SMS Reminders</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <span class="text-[10.5px] text-slate-500">Per-tenant overrides remain configurable in <code class="text-cyan-700">/admin/settings/automation</code>.</span>
+                <button type="submit" class="h-[34px] px-4 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    <i class="fas fa-save"></i>
+                    <span>Save Customers Schedule</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- 1. Live Cron Heartbeat & Server Setup Card -->
     <div class="bg-white text-slate-800 rounded-lg p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
