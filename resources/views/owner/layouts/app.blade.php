@@ -36,10 +36,10 @@
         <!-- Compact Clean Dynamic Footer -->
         <footer class="bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-[11px] text-slate-500">
             <div>
-                {{ $globalSettings['footer_copyright_text'] ?? ('© ' . date('Y') . ' SomitySoft SaaS. All rights reserved.') }}
+                {{ $globalSettings['footer_copyright_text'] ?? ('© ' . date('Y') . ' DeepTouch IT. All rights reserved.') }}
                 @if(($globalSettings['show_developer_credit'] ?? '1') == '1' && !empty($globalSettings['footer_developed_by']))
                     <span class="mx-1 text-slate-300">|</span>
-                    <a href="{{ $globalSettings['footer_developer_url'] ?? 'https://somitysoft.com' }}" target="_blank" class="hover:text-blue-600 transition font-medium">
+                    <a href="{{ $globalSettings['footer_developer_url'] ?? 'https://deeptouchit.com' }}" target="_blank" class="hover:text-blue-600 transition font-medium">
                         {{ $globalSettings['footer_developed_by'] }}
                     </a>
                 @endif
