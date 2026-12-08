@@ -257,7 +257,7 @@ class SyncBillingFromIsptdc extends Command
                 'reseller_id' => $mappedReseller,
                 'customer_id' => $cust['id'],
                 'invoice_id' => $invInfo['id'] ?? null,
-                'invoice_no' => $invInfo['invoice_no'] ?? null,
+                'invoice_no' => $invInfo['invoice_no'] ?? (!empty($p['transaction_id']) ? trim((string) $p['transaction_id']) : ('PAY-' . (int) $p['id'])),
                 'billing_month' => $billingMonth,
                 'amount' => (float) ($p['amount'] ?? 0),
                 'discount' => 0,
