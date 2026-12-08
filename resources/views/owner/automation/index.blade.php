@@ -97,355 +97,47 @@
                         </tr>
                     </thead>
                     <tbody class="text-xs">
-                        <!-- 1. Tenants: Bill Generation -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">1</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span>Tenants: Bill Generation &amp; Wallet Renew</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_tenant_billing_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['tenant_billing_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_cron_run_hour" value="{{ $policy['cron_run_hour'] }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_tenant_billing_day" value="{{ $policy['tenant_billing_day'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_invoice_lead_days" value="{{ $policy['invoice_lead_days'] }}" min="1" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_auto_wallet_renew_enabled" value="1" {{ $policy['auto_wallet_renew_enabled'] ? 'checked' : '' }} class="rounded text-blue-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Wallet Auto</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'test_tenants_engine') }}', '', '', true)" class="h-[26px] px-2 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 text-[10.5px] font-semibold cursor-pointer">Test</button>
-                                    <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'invoices_only') }}', 'Generate Tenant Bills?', 'Upcoming SaaS tenant invoices will be generated now.')" class="h-[26px] px-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-semibold cursor-pointer">Run</button>
-                                </div>
-                            </td>
-                        </tr>
-
-                        <!-- 2. Tenants: Auto-Suspension -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">2</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Tenants: Service Auto-Suspension</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_tenant_suspend_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['tenant_suspend_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_tenant_suspend_time" value="{{ $policy['tenant_suspend_time'] ?? '01:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_grace_period_days" value="{{ $policy['grace_period_days'] }}" min="0" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_auto_suspend_enabled" value="1" {{ $policy['auto_suspend_enabled'] ? 'checked' : '' }} class="rounded text-rose-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'suspensions_only') }}', 'Enforce Tenant Suspensions?', 'Overdue tenant accounts past grace period will be suspended.')" class="h-[26px] px-2.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-semibold cursor-pointer">Run</button>
-                            </td>
-                        </tr>
-
-                        <!-- 3. Tenants: SMS & Reminders -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">3</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Tenants: SMS &amp; Email Reminders</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_tenant_reminder_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['tenant_reminder_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_tenant_reminder_time" value="{{ $policy['tenant_reminder_time'] ?? '09:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_tenant_reminder_days_before" value="{{ $policy['tenant_reminder_days_before'] ?? 3 }}" min="1" max="15" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_tenant_reminder_enabled" value="1" {{ ($policy['tenant_reminder_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-amber-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'reminders_only') }}', 'Send Tenant Reminders?', 'Pre-expiry and overdue tenant reminders will be sent now.')" class="h-[26px] px-2.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-semibold cursor-pointer">Send</button>
-                            </td>
-                        </tr>
-
-                        <!-- 4. Resellers: Wholesale Billing -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">4</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-500"></span>Resellers: Wholesale Billing</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_wholesale_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['wholesale_frequency'] ?? 'monthly') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_wholesale_run_time" value="{{ $policy['wholesale_run_time'] ?? '00:10' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_wholesale_day_of_month" value="{{ $policy['wholesale_day_of_month'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_wholesale_enabled" value="1" {{ ($policy['wholesale_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-purple-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'wholesale_billing') }}', 'Run Reseller Wholesale Billing?', 'Monthly reseller wholesale invoices will be generated now.')" class="h-[26px] px-2.5 rounded bg-purple-600 hover:bg-purple-700 text-white text-[10.5px] font-semibold cursor-pointer">Run</button>
-                            </td>
-                        </tr>
-
-                        <!-- 5. Customers: Bill Generation -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">5</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-500"></span>Customers: Monthly Bill Generation</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_customer_billing_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['customer_billing_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_customer_billing_time" value="{{ $policy['customer_billing_time'] ?? '00:05' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_customer_billing_day" value="{{ $policy['customer_billing_day'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_customer_lead_days" value="{{ $policy['customer_lead_days'] ?? 3 }}" min="1" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_subscriber_engine_enabled" value="1" {{ ($policy['subscriber_engine_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-cyan-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'test_customers_engine') }}', '', '', true)" class="h-[26px] px-2 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 text-[10.5px] font-semibold cursor-pointer">Test</button>
-                                    <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'subscriber_billing') }}', 'Generate Customer Bills?', 'Customer monthly billing generation will run now.')" class="h-[26px] px-2 rounded bg-cyan-600 hover:bg-cyan-700 text-white text-[10.5px] font-semibold cursor-pointer">Run</button>
-                                </div>
-                            </td>
-                        </tr>
-
-                        <!-- 6. Customers: Auto-Cut Expiry -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">6</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Customers: Auto-Cut (MikroTik &amp; RADIUS)</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_customer_autocut_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['customer_autocut_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_customer_autocut_time" value="{{ $policy['customer_autocut_time'] ?? '02:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_customer_grace_days" value="{{ $policy['customer_grace_days'] ?? 0 }}" min="0" max="30" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_customer_autocut_enabled" value="1" {{ ($policy['customer_autocut_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-rose-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'subscriber_autocut') }}', 'Run Customer Auto-Cut?', 'Expired subscribers will be disconnected on MikroTik & RADIUS.')" class="h-[26px] px-2.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-semibold cursor-pointer">Run</button>
-                            </td>
-                        </tr>
-
-                        <!-- 7. Customers: Pre-Expiry SMS -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">7</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Customers: Pre-Expiry SMS Reminders</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_customer_sms_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['customer_sms_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_customer_sms_time" value="{{ $policy['customer_sms_time'] ?? '10:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" name="automation_customer_sms_days_before" value="{{ $policy['customer_sms_days_before'] ?? 3 }}" min="1" max="15" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_customer_sms_enabled" value="1" {{ ($policy['customer_sms_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-amber-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'subscriber_reminders') }}', 'Send Customer SMS?', 'Pre-expiry customer SMS reminders will be sent now.')" class="h-[26px] px-2.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-semibold cursor-pointer">Send</button>
-                            </td>
-                        </tr>
-
-                        <!-- 8. Network: PPPoE Session Sync -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">8</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Network: MikroTik PPPoE Session Sync</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_session_sync_interval" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['session_sync_interval'] ?? 'every_2m') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_session_sync_time" value="{{ $policy['session_sync_time'] ?? '00:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" name="automation_network_sync_enabled" value="1" {{ ($policy['network_sync_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-emerald-600">
-                                    <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'network_sessions') }}', 'Sync PPPoE Sessions?', 'Active MikroTik PPPoE sessions will be synced now.')" class="h-[26px] px-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-semibold cursor-pointer">Sync</button>
-                            </td>
-                        </tr>
-
-                        <!-- 9. Network: OLT & ONU Diagnostics -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">9</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>Network: OLT &amp; ONU Diagnostics</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_olt_sync_interval" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['olt_sync_interval'] ?? 'every_5m') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_olt_sync_time" value="{{ $policy['olt_sync_time'] ?? '00:01' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'network_olts') }}', 'Sync OLT & ONUs?', 'OLT diagnostics will run now.')" class="h-[26px] px-2.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-semibold cursor-pointer">Sync</button>
-                            </td>
-                        </tr>
-
-                        <!-- 10. Network: ONU Auto-Link -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">10</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-700"></span>Network: ONU Auto-Link</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_onu_link_interval" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['onu_link_interval'] ?? 'every_10m') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_onu_link_time" value="{{ $policy['onu_link_time'] ?? '00:03' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'auto_link_onus') }}', 'Auto-Link ONUs?', 'Unlinked ONUs will be matched to customers.')" class="h-[26px] px-2.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-[10.5px] font-semibold cursor-pointer">Run</button>
-                            </td>
-                        </tr>
-
-                        <!-- 11. System: DB Backup Snapshot -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">11</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-500"></span>System: DB Backup Snapshot</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="backup_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['backup_frequency'] ?? 'disabled') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_backup_time" value="{{ $policy['backup_time'] ?? '03:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'heartbeat_now') }}', '', '', true)" class="h-[26px] px-2.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10.5px] font-semibold cursor-pointer">Ping</button>
-                            </td>
-                        </tr>
-
-                        <!-- 12. System: SMS Log Prune -->
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">12</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400"></span>System: SMS Log Prune</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="automation_sms_prune_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    @foreach($standardFreqOptions as $fVal => $fLbl)
-                                        <option value="{{ $fVal }}" {{ ($policy['sms_prune_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_sms_prune_time" value="{{ $policy['sms_prune_time'] ?? '03:30' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
-                            </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
-                        </tr>
+                        @foreach($automationTasks as $idx => $task)
+                            <tr>
+                                <td class="text-center font-mono text-slate-500">{{ $idx + 1 }}</td>
+                                <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full {{ $task['dot'] }}"></span>
+                                        <span>{{ $task['name'] }}</span>
+                                    </span>
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <select name="{{ $task['freq_field'] }}" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                        @foreach($frequencyOptions as $fVal => $fLbl)
+                                            <option value="{{ $fVal }}" {{ ($task['freq_val'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                        @endforeach
+                                    </select>
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <input type="time" name="{{ $task['time_field'] }}" value="{{ $task['time_val'] }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <input type="number" name="{{ $task['day_field'] }}" value="{{ $task['day_val'] }}" min="1" max="28" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <input type="number" name="{{ $task['days_field'] }}" value="{{ $task['days_val'] }}" min="0" max="365" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <label class="inline-flex items-center gap-1 cursor-pointer">
+                                        <input type="checkbox" name="{{ $task['status_field'] }}" value="1" {{ !empty($task['status_val']) ? 'checked' : '' }} class="rounded text-blue-600">
+                                        <span class="text-[11px] font-medium text-slate-700">Active</span>
+                                    </label>
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1">
+                                        @if(!empty($task['test_task']))
+                                            <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', $task['test_task']) }}', '', '', true)" class="h-[26px] px-2 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 text-[10.5px] font-semibold cursor-pointer">Test</button>
+                                        @endif
+                                        <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', $task['run_task']) }}', @js($task['run_title']), @js($task['run_text']))" class="h-[26px] px-2.5 rounded {{ $task['run_color'] }} text-white text-[10.5px] font-semibold cursor-pointer">{{ $task['run_label'] }}</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
                     </tbody>
                 </table>
             </div>
