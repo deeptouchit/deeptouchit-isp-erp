@@ -16,10 +16,25 @@ $safeSetting = static function (string $key, string $default): string {
     }
 };
 
-$masterRunHour = $safeSetting('automation_cron_run_hour', '00:05');
-if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $masterRunHour)) {
-    $masterRunHour = '00:05';
-}
+$validTime = static function (string $val, string $fallback): string {
+    return preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $val) ? $val : $fallback;
+};
+
+$masterRunHour = $validTime($safeSetting('automation_cron_run_hour', '00:05'), '00:05');
+$tenantReminderTime = $validTime($safeSetting('automation_tenant_reminder_time', '09:00'), '09:00');
+$wholesaleFreq = $safeSetting('automation_wholesale_frequency', 'monthly');
+$wholesaleDom = max(1, min(28, (int) $safeSetting('automation_wholesale_day_of_month', '1')));
+$wholesaleDow = max(0, min(6, (int) $safeSetting('automation_wholesale_day_of_week', '0')));
+$wholesaleTime = $validTime($safeSetting('automation_wholesale_run_time', '00:10'), '00:10');
+$sessionInterval = in_array((int) $safeSetting('automation_session_sync_interval', '2'), [1, 2, 5, 10], true)
+    ? (int) $safeSetting('automation_session_sync_interval', '2') : 2;
+$oltInterval = in_array((int) $safeSetting('automation_olt_sync_interval', '5'), [5, 10, 15, 30], true)
+    ? (int) $safeSetting('automation_olt_sync_interval', '5') : 5;
+$onuInterval = in_array((int) $safeSetting('automation_onu_link_interval', '10'), [10, 15, 30, 60], true)
+    ? (int) $safeSetting('automation_onu_link_interval', '10') : 10;
+$smsPruneTime = $validTime($safeSetting('automation_sms_prune_time', '03:30'), '03:30');
+$backupTime = $validTime($safeSetting('automation_backup_time', '03:00'), '03:00');
+$backupDow = max(0, min(6, (int) $safeSetting('automation_backup_day_of_week', '0')));
 
 Artisan::command('owner:backup-snapshot', function (OwnerBackupService $backups): int {
     try {
@@ -47,10 +62,10 @@ Artisan::command('owner:backup-snapshot', function (OwnerBackupService $backups)
 Schedule::command('owner:backup-snapshot')
     ->name('owner-backup-morning')
     ->timezone($appTimezone)
-    ->dailyAt('03:00')
+    ->dailyAt($backupTime)
     ->when(fn () => match ($safeSetting('backup_frequency', 'disabled')) {
         'daily', 'twice_daily' => true,
-        'weekly' => now()->isSunday(),
+        'weekly' => now($appTimezone)->dayOfWeek === $backupDow,
         default => false,
     })
     ->withoutOverlapping(30)
@@ -68,18 +83,16 @@ Schedule::command('owner:backup-snapshot')
 |--------------------------------------------------------------------------
 | Console Tasks & Master Automation Scheduler (Tenants, Resellers, Customers)
 |--------------------------------------------------------------------------
-| Controlled centrally from /owner/automation.
-| Staggered cron offsets prevent simultaneous process spikes on any host.
+| Controlled dynamically from /owner/automation.
 */
 
-// 1. Live Cron Heartbeat Monitor (Every Minute)
+// 1. Live Cron Heartbeat Monitor & Queue Workers (Every Minute)
 Schedule::command('system:heartbeat')
     ->everyMinute()
     ->withoutOverlapping(2)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: system:heartbeat'));
 
-// 1b. Queue Workers (Default/SMS/Notifications + Network)
 Schedule::command('queue:work database --queue=default,notifications,sms --stop-when-empty --max-time=50 --timeout=120 --tries=3')
     ->name('queue-worker-default')
     ->everyMinute()
@@ -94,7 +107,7 @@ Schedule::command('queue:work network --queue=network --stop-when-empty --max-ti
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: queue-worker-network'));
 
-// 2. Tenants: Master SaaS Subscription Billing Engine (Dynamic Hour from /owner/automation)
+// 2. Tenants: Master SaaS Subscription Billing & Reminders
 Schedule::command('billing:process-subscriptions --triggered-by=cron')
     ->timezone($appTimezone)
     ->dailyAt($masterRunHour)
@@ -102,24 +115,29 @@ Schedule::command('billing:process-subscriptions --triggered-by=cron')
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron)'));
 
-// 2b. Tenants: Staged Multi-Channel Reminder Dispatcher (Daily at 09:00 AM)
 Schedule::command('billing:process-subscriptions --triggered-by=cron_reminder')
     ->timezone($appTimezone)
-    ->dailyAt('09:00')
+    ->dailyAt($tenantReminderTime)
     ->withoutOverlapping(30)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron_reminder)'));
 
-// 3. Resellers: Master Wholesale Reseller Billing Engine (Monthly on 1st at 00:10 AM)
-Schedule::command('billing:process-wholesale')
-    ->timezone($appTimezone)
-    ->monthlyOn(1, '00:10')
+// 3. Resellers: Dynamic Wholesale Billing Engine (Daily / Weekly / Monthly)
+$wholesaleEvent = Schedule::command('billing:process-wholesale')->timezone($appTimezone);
+if ($wholesaleFreq === 'daily') {
+    $wholesaleEvent->dailyAt($wholesaleTime);
+} elseif ($wholesaleFreq === 'weekly') {
+    $wholesaleEvent->weeklyOn($wholesaleDow, $wholesaleTime);
+} else {
+    $wholesaleEvent->monthlyOn($wholesaleDom, $wholesaleTime);
+}
+$wholesaleEvent
     ->when(fn () => $safeSetting('automation_wholesale_enabled', '1') === '1')
     ->withoutOverlapping(60)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-wholesale'));
 
-// 4. Customers: ISP Master Subscriber Automation Engine (Dynamic UI-Driven Scheduler)
+// 4. Customers: ISP Master Subscriber Automation Engine
 Schedule::command('isp:process-subscribers --mode=auto')
     ->timezone($appTimezone)
     ->everyMinute()
@@ -130,21 +148,21 @@ Schedule::command('isp:process-subscribers --mode=auto')
 
 // 5. Network & Subscribers: Staggered Session, OLT & ONU Sync
 Schedule::command('network:sync-sessions')
-    ->everyTwoMinutes()
+    ->cron($sessionInterval === 1 ? '* * * * *' : "*/{$sessionInterval} * * * *")
     ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
     ->withoutOverlapping(10)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-sessions'));
 
 Schedule::command('network:sync-olts')
-    ->cron('1-59/5 * * * *')
+    ->cron("1-59/{$oltInterval} * * * *")
     ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
     ->withoutOverlapping(10)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-olts'));
 
 Schedule::command('isp:auto-link-onus')
-    ->cron('3-59/10 * * * *')
+    ->cron($onuInterval === 60 ? '3 * * * *' : "3-59/{$onuInterval} * * * *")
     ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1')
     ->withoutOverlapping(10)
     ->runInBackground()
@@ -159,7 +177,7 @@ Schedule::command('mail:check-health')
 
 Schedule::command('sms:prune-logs')
     ->timezone($appTimezone)
-    ->dailyAt('03:30')
+    ->dailyAt($smsPruneTime)
     ->withoutOverlapping(30)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: sms:prune-logs'));

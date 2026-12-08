@@ -290,9 +290,119 @@
                         <input type="checkbox" name="automation_network_sync_enabled" value="1" {{ ($policy['network_sync_enabled'] ?? true) ? 'checked' : '' }} class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
                         <div class="leading-tight">
                             <span class="font-bold text-slate-800 block text-[11.5px]">Automated Network Session, OLT & ONU Auto-Link Sync</span>
-                            <span class="text-[10.5px] text-slate-500">Staggered background sync for MikroTik PPPoE sessions (2m), OLT/ONU diagnostics (5m), and ONU auto-linking (10m).</span>
+                            <span class="text-[10.5px] text-slate-500">Staggered background sync for MikroTik PPPoE sessions, OLT/ONU diagnostics, and ONU auto-linking.</span>
                         </div>
                     </label>
+                </div>
+
+                <!-- Schedule & Timing Configuration (Time, Day, Week & Month) -->
+                @php
+                    $weekDays = [0 => 'Sunday', 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday'];
+                @endphp
+                <div class="pt-3 border-t border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-800 text-[11.5px] uppercase tracking-wider">Schedule &amp; Timing Configuration (Time, Day, Week &amp; Month)</h4>
+                        <span class="text-[10px] text-slate-500">Timezone: {{ config('app.timezone', 'Asia/Dhaka') }}</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50/70 p-3 rounded-lg border border-slate-200/80">
+                        <!-- Tenant Reminder Time -->
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Tenant Reminder Time</label>
+                            <input type="time" name="automation_tenant_reminder_time" value="{{ $policy['tenant_reminder_time'] ?? '09:00' }}" required class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-mono font-bold">
+                        </div>
+
+                        <!-- Reseller Wholesale Frequency -->
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Reseller Billing Frequency</label>
+                            <select name="automation_wholesale_frequency" class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-semibold">
+                                <option value="monthly" {{ ($policy['wholesale_frequency'] ?? 'monthly') === 'monthly' ? 'selected' : '' }}>Monthly</option>
+                                <option value="weekly" {{ ($policy['wholesale_frequency'] ?? 'monthly') === 'weekly' ? 'selected' : '' }}>Weekly</option>
+                                <option value="daily" {{ ($policy['wholesale_frequency'] ?? 'monthly') === 'daily' ? 'selected' : '' }}>Daily</option>
+                            </select>
+                        </div>
+
+                        <!-- Reseller Day of Month -->
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Reseller Day of Month (1–28)</label>
+                            <input type="number" name="automation_wholesale_day_of_month" value="{{ $policy['wholesale_day_of_month'] ?? 1 }}" min="1" max="28" required class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-mono font-bold">
+                        </div>
+
+                        <!-- Reseller Day of Week & Time -->
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Reseller Week Day &amp; Time</label>
+                            <div class="flex items-center gap-1.5">
+                                <select name="automation_wholesale_day_of_week" class="flex-1 h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs">
+                                    @foreach($weekDays as $dIdx => $dName)
+                                        <option value="{{ $dIdx }}" {{ (int) ($policy['wholesale_day_of_week'] ?? 0) === $dIdx ? 'selected' : '' }}>{{ $dName }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="time" name="automation_wholesale_run_time" value="{{ $policy['wholesale_run_time'] ?? '00:10' }}" required class="w-24 h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-mono font-bold">
+                            </div>
+                        </div>
+
+                        <!-- Network Intervals -->
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">PPPoE Session Sync</label>
+                            <select name="automation_session_sync_interval" class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-semibold">
+                                @foreach([1 => 'Every 1 min', 2 => 'Every 2 mins', 5 => 'Every 5 mins', 10 => 'Every 10 mins'] as $iv => $lbl)
+                                    <option value="{{ $iv }}" {{ (int) ($policy['session_sync_interval'] ?? 2) === $iv ? 'selected' : '' }}>{{ $lbl }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">OLT &amp; ONU Sync</label>
+                            <select name="automation_olt_sync_interval" class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-semibold">
+                                @foreach([5 => 'Every 5 mins', 10 => 'Every 10 mins', 15 => 'Every 15 mins', 30 => 'Every 30 mins'] as $iv => $lbl)
+                                    <option value="{{ $iv }}" {{ (int) ($policy['olt_sync_interval'] ?? 5) === $iv ? 'selected' : '' }}>{{ $lbl }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">ONU Auto-Link Interval</label>
+                            <select name="automation_onu_link_interval" class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-semibold">
+                                @foreach([10 => 'Every 10 mins', 15 => 'Every 15 mins', 30 => 'Every 30 mins', 60 => 'Every 60 mins'] as $iv => $lbl)
+                                    <option value="{{ $iv }}" {{ (int) ($policy['onu_link_interval'] ?? 10) === $iv ? 'selected' : '' }}>{{ $lbl }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">SMS Log Prune Time</label>
+                            <input type="time" name="automation_sms_prune_time" value="{{ $policy['sms_prune_time'] ?? '03:30' }}" required class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-mono font-bold">
+                        </div>
+
+                        <!-- Backup Schedule -->
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">DB Backup Frequency</label>
+                            <select name="backup_frequency" class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-semibold">
+                                <option value="disabled" {{ ($policy['backup_frequency'] ?? 'disabled') === 'disabled' ? 'selected' : '' }}>Disabled</option>
+                                <option value="daily" {{ ($policy['backup_frequency'] ?? 'disabled') === 'daily' ? 'selected' : '' }}>Daily</option>
+                                <option value="twice_daily" {{ ($policy['backup_frequency'] ?? 'disabled') === 'twice_daily' ? 'selected' : '' }}>Twice Daily</option>
+                                <option value="weekly" {{ ($policy['backup_frequency'] ?? 'disabled') === 'weekly' ? 'selected' : '' }}>Weekly</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Backup Weekly Day</label>
+                            <select name="automation_backup_day_of_week" class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs">
+                                @foreach($weekDays as $dIdx => $dName)
+                                    <option value="{{ $dIdx }}" {{ (int) ($policy['backup_day_of_week'] ?? 0) === $dIdx ? 'selected' : '' }}>{{ $dName }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Backup Run Time</label>
+                            <input type="time" name="automation_backup_time" value="{{ $policy['backup_time'] ?? '03:00' }}" required class="w-full h-[34px] px-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-mono font-bold">
+                        </div>
+
+                        <div class="space-y-1 flex flex-col justify-end">
+                            <span class="text-[10px] text-slate-500 leading-snug">Customer billing/auto-cut/SMS times also honor each tenant&rsquo;s <code class="text-cyan-700">/admin/settings/automation</code>.</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="pt-2 flex justify-end">
