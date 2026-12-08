@@ -45,6 +45,8 @@ class TenantOfferController extends Controller
             ? (int) $request->input('per_page', 15)
             : 15;
 
+        $offers = $query->paginate($perPage)->withQueryString();
+
         return view('tenant.offers.index', compact('offers', 'stats'));
     }
 
