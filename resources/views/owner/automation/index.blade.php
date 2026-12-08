@@ -106,7 +106,7 @@
                             <input type="time" name="automation_cron_run_hour" value="{{ $policy['cron_run_hour'] }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
                         </div>
                         <div class="space-y-1">
-                            <label class="font-semibold text-slate-700 block text-[11px]">Lead Days</label>
+                            <label class="font-semibold text-slate-700 block text-[11px]">Days Before Expiry</label>
                             <input type="number" name="automation_invoice_lead_days" value="{{ $policy['invoice_lead_days'] }}" min="1" max="30" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
                         </div>
                     </div>
@@ -255,7 +255,7 @@
                             <input type="time" name="automation_customer_billing_time" value="{{ $policy['customer_billing_time'] ?? '00:05' }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
                         </div>
                         <div class="space-y-1">
-                            <label class="font-semibold text-slate-700 block text-[11px]">Lead Days</label>
+                            <label class="font-semibold text-slate-700 block text-[11px]">Days Before Expiry</label>
                             <input type="number" name="automation_customer_lead_days" value="{{ $policy['customer_lead_days'] ?? 3 }}" min="1" max="30" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
                         </div>
                     </div>
