@@ -3,7 +3,7 @@
 @section('title', __('Special Offers'))
 
 @section('content')
-<div class="space-y-3" x-data="tenantOffersPage()">
+<div class="space-y-3" x-data="tenantOffersPage()" @scroll.window="menuOpen = false" @resize.window="menuOpen = false">
     {{-- Header Card --}}
     <div class="rounded-lg bg-white border border-slate-200 p-[5px] sm:p-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
@@ -18,6 +18,37 @@
                 <i class="fas fa-plus text-[11px]"></i>
                 <span>{{ __('Add Offer') }}</span>
             </button>
+        </div>
+    </div>
+
+    {{-- KPI Strip --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div class="rounded-lg bg-white border border-slate-200 p-2.5 shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">{{ __('Total Offers') }}</p>
+                <p class="text-base font-bold font-mono text-slate-800">{{ $stats['total'] ?? 0 }}</p>
+            </div>
+            <span class="w-8 h-8 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-gift text-xs"></i>
+            </span>
+        </div>
+        <div class="rounded-lg bg-white border border-slate-200 p-2.5 shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">{{ __('Active') }}</p>
+                <p class="text-base font-bold font-mono text-emerald-600">{{ $stats['active'] ?? 0 }}</p>
+            </div>
+            <span class="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-check-circle text-xs"></i>
+            </span>
+        </div>
+        <div class="col-span-2 sm:col-span-1 rounded-lg bg-white border border-slate-200 p-2.5 shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">{{ __('Inactive') }}</p>
+                <p class="text-base font-bold font-mono text-slate-500">{{ $stats['inactive'] ?? 0 }}</p>
+            </div>
+            <span class="w-8 h-8 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-pause-circle text-xs"></i>
+            </span>
         </div>
     </div>
 
@@ -74,9 +105,7 @@
                     @forelse($offers as $offer)
                         <tr class="whitespace-nowrap">
                             <td class="text-left font-semibold text-slate-800">{{ $offer->title }}</td>
-                            <td class="text-center">
-                                {{ $offer->badge_text ?: ($offer->discount_text ?: '—') }}
-                            </td>
+                            <td class="text-center">{{ $offer->badge_text ?: ($offer->discount_text ?: '—') }}</td>
                             <td class="text-center font-mono text-[11px] text-slate-600">
                                 {{ $offer->starts_at?->format('d M Y') ?? __('Anytime') }} - {{ $offer->ends_at?->format('d M Y') ?? __('No expiry') }}
                             </td>
@@ -140,7 +169,7 @@
     </div>
 
     {{-- Create / Edit Modal --}}
-    <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+    <div x-show="modalOpen" x-cloak @keydown.escape.window="modalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
         <div class="w-full max-w-lg rounded-xl bg-white shadow-xl border border-slate-200 overflow-hidden" @click.outside="modalOpen = false">
             <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                 <h2 class="text-sm font-bold text-slate-800" x-text="form.id ? '{{ __('Edit Offer') }}' : '{{ __('Add Offer') }}'"></h2>
@@ -174,7 +203,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">{{ __('Button Label') }}</label>
-                        <input type="text" name="cta_label" x-model="form.cta_label" placeholder="{{ __('View Plan') }}" class="w-full rounded-md border border-slate-300 px-3 py-2">
+                        <input type="text" name="cta_label" x-model="form.cta_label" placeholder="{{ __('View Offers') }}" class="w-full rounded-md border border-slate-300 px-3 py-2">
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">{{ __('Button URL') }}</label>
