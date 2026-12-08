@@ -184,11 +184,9 @@
             @foreach($navItems as [$label, $icon, $patterns, $routeName])
                 @php($isActive = request()->routeIs(...$patterns))
                 <a href="{{ route($routeName, ['tenant' => $tenant->slug]) }}"
-                   class="portal-focus relative flex flex-col items-center justify-center gap-1 pt-2.5 pb-2 text-[11px] leading-none transition active:scale-95 {{ $isActive ? 'text-[#e10b72] font-semibold' : 'text-slate-500 font-medium hover:text-slate-800' }}"
+                   class="portal-focus relative flex flex-col items-center justify-center gap-1 pt-1.5 pb-2 text-[11px] leading-none transition active:scale-95 {{ $isActive ? 'text-[#e10b72] font-semibold' : 'text-slate-500 font-medium hover:text-slate-800' }}"
                    @if($isActive) aria-current="page" @endif>
-                    @if($isActive)
-                        <span class="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-[#e10b72]" aria-hidden="true"></span>
-                    @endif
+                    <span class="flex items-center justify-center transition {{ $isActive ? '-mt-4 w-11 h-11 rounded-full bg-white shadow-md ring-4 ring-pink-50/90 text-[#e10b72]' : 'w-6 h-6' }}">
                     @switch($icon)
                         @case('home')
                             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
@@ -206,6 +204,7 @@
                             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/></svg>
                             @break
                     @endswitch
+                    </span>
                     <span class="truncate max-w-full px-0.5">{{ __($label) }}</span>
                 </a>
             @endforeach
