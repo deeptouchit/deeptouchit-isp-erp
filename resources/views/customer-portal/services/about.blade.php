@@ -8,7 +8,7 @@
         <i class="fas fa-circle-info"></i>
     </div>
     <div class="min-w-0">
-        <p class="text-[11px] text-pink-100/95 leading-tight">{{ $tenant->company_name ?: $tenant->name }}</p>
+        <p class="text-[11px] text-pink-100/95 leading-tight">{{ $globalSettings['app_short_name'] ?? ($globalSettings['app_name'] ?? config('app.name', 'SomitySoft')) }}</p>
         <h2 id="about-title" class="text-base sm:text-lg font-extrabold text-white truncate leading-snug">{{ __('About App') }}</h2>
         <p class="text-[11px] text-pink-100/90">{{ __('Customer Self-Care Portal') }}</p>
     </div>
@@ -18,6 +18,8 @@
 @section('content')
 @php
     $appName = $globalSettings['app_name'] ?? ($globalSettings['app_short_name'] ?? config('app.name', 'SomitySoft'));
+    $appShortName = $globalSettings['app_short_name'] ?? $appName;
+    $appTagline = $globalSettings['app_tagline'] ?? null;
     $appVersion = $globalSettings['app_version'] ?? 'v3.2 Enterprise';
     $developedBy = $globalSettings['footer_developed_by'] ?? 'DeepTouch IT';
     $developerUrl = $globalSettings['footer_developer_url'] ?? 'https://www.deeptouchit.com';
@@ -25,7 +27,7 @@
 @endphp
 
 <section class="space-y-3" aria-labelledby="about-title">
-    {{-- 1. Platform & Branding Card --}}
+    {{-- 1. Owner Branding & Application Info Card --}}
     <div class="rounded-2xl bg-white p-4 shadow-md border border-pink-100/80 space-y-3">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -34,7 +36,11 @@
                 </span>
                 <div class="min-w-0">
                     <h3 class="text-sm font-extrabold text-slate-800 truncate">{{ $appName }}</h3>
-                    <p class="text-[11px] text-slate-500 font-mono">{{ $appVersion }}</p>
+                    @if($appTagline)
+                        <p class="text-[11px] text-slate-500 truncate">{{ $appTagline }}</p>
+                    @else
+                        <p class="text-[11px] text-slate-500 font-mono">{{ $appVersion }}</p>
+                    @endif
                 </div>
             </div>
 
@@ -47,11 +53,16 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1">
             <div class="rounded-xl border border-pink-100 bg-pink-50/30 p-3">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ __('Customer ID') }}</div>
-                <div class="font-bold font-mono text-slate-900 mt-0.5">{{ $customer->customer_id }}</div>
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ __('Application Name') }}</div>
+                <div class="font-bold text-slate-900 mt-0.5">{{ $appShortName }}</div>
             </div>
 
             <div class="rounded-xl border border-pink-100 bg-pink-50/30 p-3">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ __('Version') }}</div>
+                <div class="font-bold font-mono text-slate-900 mt-0.5">{{ $appVersion }}</div>
+            </div>
+
+            <div class="sm:col-span-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
                 <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ __('Developed By') }}</div>
                 <div class="mt-0.5">
                     <a href="{{ $developerUrl }}" target="_blank" rel="noopener noreferrer" class="font-bold text-[#c20d65] hover:underline">
@@ -59,27 +70,6 @@
                     </a>
                 </div>
             </div>
-
-            @if (!empty($tenant->phone))
-                <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ __('Helpline') }}</div>
-                    <div class="font-bold text-slate-900 mt-0.5">{{ $tenant->phone }}</div>
-                </div>
-            @endif
-
-            @if (!empty($tenant->email))
-                <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ __('Support Email') }}</div>
-                    <div class="font-bold text-slate-900 mt-0.5 truncate">{{ $tenant->email }}</div>
-                </div>
-            @endif
-
-            @if (!empty($tenant->address))
-                <div class="sm:col-span-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ __('Office Address') }}</div>
-                    <div class="font-medium text-slate-800 mt-0.5">{{ $tenant->address }}</div>
-                </div>
-            @endif
         </div>
     </div>
 
