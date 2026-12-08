@@ -31,40 +31,55 @@
     </div>
 
     @forelse($offers as $offer)
-        <article class="rounded-2xl border border-pink-200/80 bg-gradient-to-br from-white to-pink-50/40 p-4 shadow-sm space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="w-9 h-9 rounded-xl bg-pink-100 text-[#c20d65] flex items-center justify-center flex-shrink-0">
-                        <i class="fas fa-tags text-sm"></i>
-                    </span>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-extrabold text-slate-800 leading-snug">{{ $offer->title }}</h3>
-                        @if($offer->ends_at)
-                            <p class="text-[11px] text-slate-500">{{ __('Valid until :date', ['date' => $offer->ends_at->format('d M Y')]) }}</p>
-                        @endif
+        <article class="overflow-hidden rounded-2xl border border-pink-200/80 bg-white shadow-sm">
+            @if($offer->thumbnail_url)
+                <div class="relative h-40 w-full bg-pink-50">
+                    <img src="{{ $offer->thumbnail_url }}"
+                         alt="{{ $offer->title }}"
+                         class="h-full w-full object-cover">
+                    @if($offer->badge_text || $offer->discount_text)
+                        <span class="absolute top-3 right-3 inline-flex items-center rounded-full bg-[#e10b72] text-white text-[10px] font-bold px-2.5 py-0.5 shadow-sm whitespace-nowrap">
+                            {{ $offer->discount_text ?: $offer->badge_text }}
+                        </span>
+                    @endif
+                </div>
+            @endif
+
+            <div class="p-4 space-y-2.5 bg-gradient-to-br from-white to-pink-50/30">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-9 h-9 rounded-xl bg-pink-100 text-[#c20d65] flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-tags text-sm"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-extrabold text-slate-800 leading-snug">{{ $offer->title }}</h3>
+                            @if($offer->ends_at)
+                                <p class="text-[11px] text-slate-500">{{ __('Valid until :date', ['date' => $offer->ends_at->format('d M Y')]) }}</p>
+                            @endif
+                        </div>
                     </div>
+
+                    @if(! $offer->thumbnail_url && ($offer->badge_text || $offer->discount_text))
+                        <span class="inline-flex items-center rounded-full bg-[#e10b72] text-white text-[10px] font-bold px-2.5 py-0.5 whitespace-nowrap">
+                            {{ $offer->discount_text ?: $offer->badge_text }}
+                        </span>
+                    @endif
                 </div>
 
-                @if($offer->badge_text || $offer->discount_text)
-                    <span class="inline-flex items-center rounded-full bg-[#e10b72] text-white text-[10px] font-bold px-2.5 py-0.5 whitespace-nowrap">
-                        {{ $offer->discount_text ?: $offer->badge_text }}
-                    </span>
+                @if($offer->description)
+                    <p class="text-xs text-slate-600 leading-relaxed">{{ $offer->description }}</p>
+                @endif
+
+                @if($offer->cta_url)
+                    <div class="pt-1">
+                        <a href="{{ $offer->cta_url }}"
+                           class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white px-4 py-1.5 text-[11px] font-bold shadow-sm transition">
+                            <span>{{ $offer->cta_label ?: __('Claim Offer') }}</span>
+                            <i class="fas fa-arrow-right text-[9.5px]"></i>
+                        </a>
+                    </div>
                 @endif
             </div>
-
-            @if($offer->description)
-                <p class="text-xs text-slate-600 leading-relaxed">{{ $offer->description }}</p>
-            @endif
-
-            @if($offer->cta_url)
-                <div class="pt-1">
-                    <a href="{{ $offer->cta_url }}"
-                       class="inline-flex items-center gap-1.5 rounded-full bg-white border border-pink-300 px-3.5 py-1.5 text-[11px] font-bold text-[#c20d65] hover:bg-pink-50 transition">
-                        <span>{{ $offer->cta_label ?: __('Claim Offer') }}</span>
-                        <i class="fas fa-arrow-right text-[9.5px]"></i>
-                    </a>
-                </div>
-            @endif
         </article>
     @empty
         <div class="rounded-2xl bg-white border border-dashed border-pink-200 p-8 text-center shadow-sm">
