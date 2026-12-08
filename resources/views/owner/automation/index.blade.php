@@ -122,11 +122,15 @@
                                 <td class="text-center whitespace-nowrap">
                                     <input type="number" name="{{ $task['days_field'] }}" value="{{ $task['days_val'] }}" min="0" max="365" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
                                 </td>
-                                <td class="text-center whitespace-nowrap">
-                                    <label class="inline-flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" name="{{ $task['status_field'] }}" value="1" {{ !empty($task['status_val']) ? 'checked' : '' }} class="rounded text-blue-600">
-                                        <span class="text-[11px] font-medium text-slate-700">Active</span>
-                                    </label>
+                                <td class="text-center whitespace-nowrap" x-data="{ active: {{ !empty($task['status_val']) ? 'true' : 'false' }} }">
+                                    <input type="checkbox" name="{{ $task['status_field'] }}" value="1" :checked="active" class="hidden">
+                                    <button type="button"
+                                            @click="active = !active"
+                                            :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'"
+                                            class="inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-full text-[10.5px] font-semibold border transition cursor-pointer">
+                                        <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                                        <span x-text="active ? 'Active' : 'Inactive'"></span>
+                                    </button>
                                 </td>
                                 <td class="text-center whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1">
