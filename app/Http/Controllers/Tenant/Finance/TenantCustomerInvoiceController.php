@@ -695,10 +695,13 @@ class TenantCustomerInvoiceController extends Controller
         $leadDays = (int) ($settings->billing_generation_day ?: 3);
         $targetDate = Carbon::today()->addDays($leadDays);
 
-        // 2. Base Uninvoiced Query
+        $cutoffDate = Carbon::today()->subDays(30);
+
+        // 2. Base Uninvoiced Query (exclude 30+ days overdue disconnected lines)
         $baseQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->whereIn('status', ['active', 'due', 'suspended', 'expired'])
             ->whereNotNull('expiry_date')
+            ->whereDate('expiry_date', '>=', $cutoffDate)
             ->whereDate('expiry_date', '<=', $targetDate)
             ->whereNotExists(function ($sub) use ($tenant) {
                 $sub->select(DB::raw(1))
@@ -900,11 +903,13 @@ class TenantCustomerInvoiceController extends Controller
             $query->whereDate('expiry_date', '>', Carbon::today())
                   ->whereDate('expiry_date', '<=', Carbon::today()->addDays(3));
         } elseif ($targetDateType === 'overdue') {
-            $query->whereDate('expiry_date', '<', Carbon::today());
+            $query->whereDate('expiry_date', '>=', Carbon::today()->subDays(30))
+                  ->whereDate('expiry_date', '<', Carbon::today());
         } elseif ($targetDateType === 'custom' && !empty($customDate)) {
             $query->whereDate('expiry_date', Carbon::parse($customDate)->toDateString());
         } else {
-            $query->whereDate('expiry_date', '<=', $targetDate);
+            $query->whereDate('expiry_date', '>=', Carbon::today()->subDays(30))
+                  ->whereDate('expiry_date', '<=', $targetDate);
         }
 
         if ($isResellerUser) {
