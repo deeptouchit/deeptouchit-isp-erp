@@ -183,6 +183,12 @@ class SyncCustomersFromIsptdc extends Command
                     if ($mappedZoneId !== null) {
                         $updateData[$zoneColumn] = $mappedZoneId;
                     }
+                    $mappedStatus = $this->mapStatus((string) ($row['status'] ?? 'active'));
+                    if ($expiryDate !== null && Carbon::parse($expiryDate)->endOfDay()->isFuture() && $mappedStatus === 'active') {
+                        $updateData['status'] = 'active';
+                    } else {
+                        $updateData['status'] = $mappedStatus;
+                    }
 
                     if (!$dryRun) {
                         DB::table('tenant_customers')->where('id', $targetId)->update($updateData);
