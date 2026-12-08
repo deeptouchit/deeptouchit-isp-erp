@@ -159,6 +159,19 @@
             @endif
             @yield('content')
         </main>
+
+        <footer class="mx-auto max-w-2xl px-4 pt-2 pb-20 sm:pb-6 text-center text-[11px] text-slate-500">
+            <div class="rounded-2xl bg-white/80 border border-pink-100/80 px-4 py-3 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-2">
+                <p class="font-medium text-slate-600">
+                    &copy; {{ date('Y') }} {{ $tenant->company_name ?? $tenant->name }}. {{ __('All rights reserved.') }}
+                </p>
+                <div class="flex items-center gap-3 font-semibold text-[#c20d65]">
+                    <a href="{{ route('customer.portal.about', ['tenant' => $tenant->slug]) }}" class="hover:underline">{{ __('About') }}</a>
+                    <a href="{{ route('customer.portal.faq', ['tenant' => $tenant->slug]) }}" class="hover:underline">{{ __('FAQ') }}</a>
+                    <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}" class="hover:underline">{{ __('Support') }}</a>
+                </div>
+            </div>
+        </footer>
     </div>
 
     {{-- Mobile 5-Tab Bottom App Navigation --}}
