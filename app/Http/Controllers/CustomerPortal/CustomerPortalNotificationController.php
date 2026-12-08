@@ -21,11 +21,18 @@ class CustomerPortalNotificationController extends Controller
         return $user;
     }
 
+    private function hasNotificationsTable(): bool
+    {
+        static $exists = null;
+
+        return $exists ??= Schema::hasTable('notifications');
+    }
+
     public function index(Tenant $tenant)
     {
         $user = $this->authorizeCustomer($tenant);
 
-        $notifications = Schema::hasTable('notifications')
+        $notifications = $this->hasNotificationsTable()
             ? $user->notifications()->latest()->paginate(15)
             : new LengthAwarePaginator([], 0, 15);
 
@@ -36,8 +43,10 @@ class CustomerPortalNotificationController extends Controller
     {
         $user = $this->authorizeCustomer($tenant);
 
-        if (! Schema::hasTable('notifications')) {
-            return $request->expectsJson() ? response()->json(['success' => true]) : back();
+        if (! $this->hasNotificationsTable()) {
+            return $request->expectsJson()
+                ? response()->json(['success' => true])
+                : back()->with('info', __('Notifications are currently unavailable.'));
         }
 
         $notification = $user->notifications()->whereKey($id)->firstOrFail();
@@ -46,14 +55,16 @@ class CustomerPortalNotificationController extends Controller
         return $request->expectsJson() ? response()->json(['success' => true]) : back();
     }
 
-    public function readAll(Tenant $tenant)
+    public function readAll(Request $request, Tenant $tenant)
     {
         $user = $this->authorizeCustomer($tenant);
 
-        if (Schema::hasTable('notifications')) {
+        if ($this->hasNotificationsTable()) {
             $user->unreadNotifications()->update(['read_at' => now()]);
         }
 
-        return back()->with('success', __('All notifications marked as read.'));
+        return $request->expectsJson()
+            ? response()->json(['success' => true])
+            : back()->with('success', __('All notifications marked as read.'));
     }
 }
