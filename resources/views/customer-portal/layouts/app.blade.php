@@ -160,9 +160,9 @@
             @yield('content')
         </main>
 
-        <footer class="sticky bottom-0 z-30 hidden sm:block border-t border-pink-100/80 bg-white/90 backdrop-blur-md">
-            <div class="mx-auto max-w-2xl px-4 py-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                <div class="truncate">
+        <footer class="pb-20 sm:pb-0 sm:fixed sm:bottom-0 sm:inset-x-0 z-30 border-t border-pink-100/80 bg-white/95 backdrop-blur-md">
+            <div class="mx-auto max-w-2xl px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-slate-500 text-center sm:text-left">
+                <div class="truncate max-w-full">
                     {{ $globalSettings['footer_copyright_text'] ?? ('© ' . date('Y') . ' SomitySoft SaaS. All rights reserved.') }}
                     @if(($globalSettings['show_developer_credit'] ?? '1') == '1' && !empty($globalSettings['footer_developed_by']))
                         <span class="mx-1 text-slate-300">|</span>
