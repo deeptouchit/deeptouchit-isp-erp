@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Models\TenantCustomer;
+use App\Services\Network\RadiusService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +15,8 @@ class SyncCustomersFromIsptdc extends Command
     protected $signature = 'customers:sync-isptdc
                             {--tenant= : Target tenant ID (auto-selected if only one tenant exists)}
                             {--file=database/seeders/data/isptdc_customers_export.json : Path to exported JSON file}
-                            {--dry-run : Preview changes without modifying the database}';
+                            {--dry-run : Preview changes without modifying the database}
+                            {--skip-radius : Skip syncing subscribers to FreeRADIUS radcheck/radreply}';
 
     protected $description = 'Safely sync (update + insert) customers with full package, zone, reseller, router, OLT, billing_cycle, and status mappings from isptdc export';
 
@@ -286,6 +289,25 @@ class SyncCustomersFromIsptdc extends Command
             $run();
         } else {
             DB::transaction($run);
+
+            if (!$this->option('skip-radius') && Schema::hasTable('radcheck')) {
+                $radiusService = app(RadiusService::class);
+                $radiusSynced = 0;
+                $radiusFailed = 0;
+                TenantCustomer::where('tenant_id', $tenantId)
+                    ->orderBy('id')
+                    ->chunkById(200, function ($customers) use ($radiusService, &$radiusSynced, &$radiusFailed) {
+                        foreach ($customers as $customer) {
+                            $res = $radiusService->syncCustomerSubscriber($customer);
+                            if (!empty($res['success'])) {
+                                $radiusSynced++;
+                            } else {
+                                $radiusFailed++;
+                            }
+                        }
+                    });
+                $this->info("RADIUS synced: {$radiusSynced} | failed: {$radiusFailed}");
+            }
         }
 
         $this->newLine();

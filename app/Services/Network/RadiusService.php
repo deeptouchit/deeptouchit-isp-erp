@@ -268,7 +268,8 @@ class RadiusService
 
         $tenantId = (int) $customer->tenant_id;
         $effectiveStatus = $customer->effective_status;
-        $isDisabled = in_array($effectiveStatus, ['disabled', 'suspended', 'expired']);
+        $isDisabled = in_array($effectiveStatus, ['disabled', 'suspended', 'expired'])
+            || strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled';
 
         try {
             DB::transaction(function () use ($customer, $username, $tenantId, $isDisabled) {
