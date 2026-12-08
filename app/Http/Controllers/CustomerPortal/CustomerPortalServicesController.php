@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\CustomerPortal;
 
 use App\Http\Controllers\Controller;
+use App\Models\SmsLog;
 use App\Models\SupportTicket;
 use App\Models\Tenant;
 use App\Models\TenantCustomerInvoice;
@@ -436,6 +437,21 @@ class CustomerPortalServicesController extends Controller
             ->where('customer_id', $account->customer_id)
             ->latest('paid_at')->latest('id')->paginate(10);
         return view('customer-portal.services.payments', compact('tenant', 'payments'));
+    }
+
+    public function messages(Tenant $tenant)
+    {
+        $account = $this->account();
+        abort_if((int) $account->tenant_id !== (int) $tenant->id, 403);
+
+        $messages = \Illuminate\Support\Facades\Schema::hasTable('sms_logs')
+            ? SmsLog::where('tenant_id', $tenant->id)
+                ->where('customer_id', $account->customer_id)
+                ->latest('id')
+                ->paginate(15)
+            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+        return view('customer-portal.services.messages', compact('tenant', 'messages'));
     }
 
     public function payment(Tenant $tenant, TenantCustomerPayment $payment)

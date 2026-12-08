@@ -177,14 +177,13 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Notifications') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.messages', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#dcfce7] hover:bg-[#bbf7d0] border border-emerald-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#059669]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-                <path d="M3 3v5h5"/>
-                <path d="M12 7v5l3 2"/>
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                <path d="M8 9h8M8 13h5"/>
             </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Bill History') }}</span>
+            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Messages') }}</span>
         </a>
 
         <a href="{{ route('customer.portal.router-login', ['tenant' => $tenant->slug]) }}"
