@@ -89,6 +89,7 @@
 
                             <div x-show="menuOpen"
                                  x-cloak
+                                 style="display: none;"
                                  x-transition
                                  @click.outside="menuOpen = false"
                                  class="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-pink-100 shadow-xl py-1.5 z-50 text-xs">
