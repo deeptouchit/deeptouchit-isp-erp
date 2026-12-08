@@ -12,6 +12,12 @@ class TenantOfferController extends Controller
     {
         $tenantId = (int) auth()->user()->tenant_id;
 
+        if (! \Illuminate\Support\Facades\Schema::hasTable('tenant_offers')) {
+            $offers = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+            return view('tenant.offers.index', compact('offers'));
+        }
+
         $query = TenantOffer::where('tenant_id', $tenantId)
             ->orderBy('sort_order')
             ->latest('id');
