@@ -111,6 +111,10 @@ class SyncBillingFromIsptdc extends Command
 
         $billIdToInvoice = [];
         $invoiceBatch = [];
+        $seenCycles = [];
+        foreach (DB::table('tenant_customer_invoices')->where('tenant_id', $tenantId)->select('customer_id', 'cycle_key')->get() as $ex) {
+            $seenCycles[$ex->customer_id . '|' . $ex->cycle_key] = true;
+        }
 
         foreach ($payload['bills'] as $b) {
             $uname = mb_strtolower(trim((string) ($b['pppoe_name'] ?? '')));
@@ -137,6 +141,14 @@ class SyncBillingFromIsptdc extends Command
             $mappedReseller = ($resellerId && in_array($resellerId, $validResellers, true)) ? $resellerId : null;
 
             $billingMonth = $this->resolveBillingMonth($b['billing_month'] ?? null, $b['billing_date'] ?? null);
+            $cycleKey = $billingMonth;
+            $cycleSuffix = 2;
+            while (isset($seenCycles[$cust['id'] . '|' . $cycleKey])) {
+                $cycleKey = $billingMonth . '-' . $cycleSuffix;
+                $cycleSuffix++;
+            }
+            $seenCycles[$cust['id'] . '|' . $cycleKey] = true;
+
             $amount = (float) ($b['amount'] ?? 0);
             $discount = (float) ($b['discount'] ?? 0);
             $totalPayable = (float) ($b['total_payable'] ?? max(0, $amount - $discount));
@@ -154,7 +166,7 @@ class SyncBillingFromIsptdc extends Command
                     'customer_id' => $cust['id'],
                     'invoice_no' => $invNo,
                     'billing_month' => $billingMonth,
-                    'cycle_key' => $billingMonth,
+                    'cycle_key' => $cycleKey,
                     'package_id' => $cust['package_id'],
                     'package_name' => $cust['package_name'],
                     'amount' => $amount,
