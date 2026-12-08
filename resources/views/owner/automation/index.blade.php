@@ -30,6 +30,7 @@
     <!-- 0. Master Automation Schedule & Control Matrix (Directly Below KPI Cards) -->
     @php
         $weekDays = [0 => 'Sun', 1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat'];
+        $standardFreqOptions = ['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly', 'disabled' => 'Disabled'];
     @endphp
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <form action="{{ route('owner.automation.policy.update') }}" method="POST" id="masterAutomationForm">
@@ -90,9 +91,10 @@
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span>Tenants: Bill Generation &amp; Wallet Renew</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <select name="automation_tenant_billing_frequency" class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    <option value="daily" {{ ($policy['tenant_billing_frequency'] ?? 'daily') === 'daily' ? 'selected' : '' }}>Daily</option>
-                                    <option value="monthly" {{ ($policy['tenant_billing_frequency'] ?? 'daily') === 'monthly' ? 'selected' : '' }}>Monthly</option>
+                                <select name="automation_tenant_billing_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['tenant_billing_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
@@ -127,7 +129,13 @@
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Tenants: Service Auto-Suspension</span>
                             </td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Daily</td>
+                            <td class="text-center whitespace-nowrap">
+                                <select name="automation_tenant_suspend_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['tenant_suspend_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
                             <td class="text-center whitespace-nowrap">
                                 <input type="time" name="automation_tenant_suspend_time" value="{{ $policy['tenant_suspend_time'] ?? '01:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
@@ -155,7 +163,13 @@
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Tenants: SMS &amp; Email Reminders</span>
                             </td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Daily</td>
+                            <td class="text-center whitespace-nowrap">
+                                <select name="automation_tenant_reminder_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['tenant_reminder_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
                             <td class="text-center whitespace-nowrap">
                                 <input type="time" name="automation_tenant_reminder_time" value="{{ $policy['tenant_reminder_time'] ?? '09:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
@@ -184,10 +198,10 @@
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-500"></span>Resellers: Wholesale Billing</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <select name="automation_wholesale_frequency" class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    <option value="monthly" {{ ($policy['wholesale_frequency'] ?? 'monthly') === 'monthly' ? 'selected' : '' }}>Monthly</option>
-                                    <option value="weekly" {{ ($policy['wholesale_frequency'] ?? 'monthly') === 'weekly' ? 'selected' : '' }}>Weekly</option>
-                                    <option value="daily" {{ ($policy['wholesale_frequency'] ?? 'monthly') === 'daily' ? 'selected' : '' }}>Daily</option>
+                                <select name="automation_wholesale_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['wholesale_frequency'] ?? 'monthly') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
@@ -222,9 +236,10 @@
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-500"></span>Customers: Monthly Bill Generation</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <select name="automation_customer_billing_frequency" class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                    <option value="daily" {{ ($policy['customer_billing_frequency'] ?? 'daily') === 'daily' ? 'selected' : '' }}>Daily</option>
-                                    <option value="monthly" {{ ($policy['customer_billing_frequency'] ?? 'daily') === 'monthly' ? 'selected' : '' }}>Monthly</option>
+                                <select name="automation_customer_billing_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['customer_billing_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
@@ -259,7 +274,13 @@
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Customers: Auto-Cut (MikroTik &amp; RADIUS)</span>
                             </td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Daily</td>
+                            <td class="text-center whitespace-nowrap">
+                                <select name="automation_customer_autocut_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['customer_autocut_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
                             <td class="text-center whitespace-nowrap">
                                 <input type="time" name="automation_customer_autocut_time" value="{{ $policy['customer_autocut_time'] ?? '02:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
@@ -287,7 +308,13 @@
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Customers: Pre-Expiry SMS Reminders</span>
                             </td>
-                            <td class="text-center text-slate-500 whitespace-nowrap">Daily</td>
+                            <td class="text-center whitespace-nowrap">
+                                <select name="automation_customer_sms_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['customer_sms_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
                             <td class="text-center whitespace-nowrap">
                                 <input type="time" name="automation_customer_sms_time" value="{{ $policy['customer_sms_time'] ?? '10:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>

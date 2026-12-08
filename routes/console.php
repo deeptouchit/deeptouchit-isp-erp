@@ -23,6 +23,7 @@ $validTime = static function (string $val, string $fallback): string {
 $masterRunHour = $validTime($safeSetting('automation_cron_run_hour', '00:05'), '00:05');
 $tenantBillingFreq = $safeSetting('automation_tenant_billing_frequency', 'daily');
 $tenantBillingDay = max(1, min(28, (int) $safeSetting('automation_tenant_billing_day', '1')));
+$tenantReminderFreq = $safeSetting('automation_tenant_reminder_frequency', 'daily');
 $tenantReminderTime = $validTime($safeSetting('automation_tenant_reminder_time', '09:00'), '09:00');
 $wholesaleFreq = $safeSetting('automation_wholesale_frequency', 'monthly');
 $wholesaleDom = max(1, min(28, (int) $safeSetting('automation_wholesale_day_of_month', '1')));
@@ -113,18 +114,27 @@ Schedule::command('queue:work network --queue=network --stop-when-empty --max-ti
 $tenantBillingEvent = Schedule::command('billing:process-subscriptions --triggered-by=cron')->timezone($appTimezone);
 if ($tenantBillingFreq === 'monthly') {
     $tenantBillingEvent->monthlyOn($tenantBillingDay, $masterRunHour);
+} elseif ($tenantBillingFreq === 'weekly') {
+    $tenantBillingEvent->weeklyOn(0, $masterRunHour);
 } else {
     $tenantBillingEvent->dailyAt($masterRunHour);
 }
 $tenantBillingEvent
+    ->when(fn () => $tenantBillingFreq !== 'disabled')
     ->withoutOverlapping(60)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron)'));
 
-Schedule::command('billing:process-subscriptions --triggered-by=cron_reminder')
-    ->timezone($appTimezone)
-    ->dailyAt($tenantReminderTime)
-    ->when(fn () => $safeSetting('automation_tenant_reminder_enabled', '1') === '1')
+$tenantReminderEvent = Schedule::command('billing:process-subscriptions --triggered-by=cron_reminder')->timezone($appTimezone);
+if ($tenantReminderFreq === 'monthly') {
+    $tenantReminderEvent->monthlyOn($tenantBillingDay, $tenantReminderTime);
+} elseif ($tenantReminderFreq === 'weekly') {
+    $tenantReminderEvent->weeklyOn(0, $tenantReminderTime);
+} else {
+    $tenantReminderEvent->dailyAt($tenantReminderTime);
+}
+$tenantReminderEvent
+    ->when(fn () => $safeSetting('automation_tenant_reminder_enabled', '1') === '1' && $tenantReminderFreq !== 'disabled')
     ->withoutOverlapping(30)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron_reminder)'));

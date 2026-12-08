@@ -33,8 +33,10 @@ class OwnerAutomationController extends Controller
         $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
         $policy['tenant_billing_frequency'] = (string) Setting::get('automation_tenant_billing_frequency', 'daily');
         $policy['tenant_billing_day'] = (int) Setting::get('automation_tenant_billing_day', '1');
+        $policy['tenant_suspend_frequency'] = (string) Setting::get('automation_tenant_suspend_frequency', 'daily');
         $policy['tenant_suspend_time'] = (string) Setting::get('automation_tenant_suspend_time', '01:00');
         $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
+        $policy['tenant_reminder_frequency'] = (string) Setting::get('automation_tenant_reminder_frequency', 'daily');
         $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
         $policy['customer_billing_frequency'] = (string) Setting::get('automation_customer_billing_frequency', 'daily');
@@ -42,9 +44,11 @@ class OwnerAutomationController extends Controller
         $policy['customer_billing_time'] = (string) Setting::get('automation_customer_billing_time', '00:05');
         $policy['customer_lead_days'] = (int) Setting::get('automation_customer_lead_days', '3');
         $policy['customer_grace_days'] = (int) Setting::get('automation_customer_grace_days', '0');
+        $policy['customer_autocut_frequency'] = (string) Setting::get('automation_customer_autocut_frequency', 'daily');
         $policy['customer_autocut_time'] = (string) Setting::get('automation_customer_autocut_time', '02:00');
         $policy['customer_autocut_enabled'] = Setting::get('automation_customer_autocut_enabled', '1') === '1';
         $policy['customer_sms_enabled'] = Setting::get('automation_customer_sms_enabled', '1') === '1';
+        $policy['customer_sms_frequency'] = (string) Setting::get('automation_customer_sms_frequency', 'daily');
         $policy['customer_sms_time'] = (string) Setting::get('automation_customer_sms_time', '10:00');
         $policy['customer_sms_days_before'] = (int) Setting::get('automation_customer_sms_days_before', '3');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
@@ -156,20 +160,24 @@ class OwnerAutomationController extends Controller
             'automation_subscriber_engine_enabled' => ['nullable', 'boolean'],
             'automation_network_sync_enabled' => ['nullable', 'boolean'],
             'automation_cron_run_hour' => ['sometimes', 'date_format:H:i'],
-            'automation_tenant_billing_frequency' => ['sometimes', 'in:daily,monthly'],
+            'automation_tenant_billing_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
             'automation_tenant_billing_day' => ['sometimes', 'integer', 'min:1', 'max:28'],
+            'automation_tenant_suspend_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
             'automation_tenant_suspend_time' => ['sometimes', 'date_format:H:i'],
             'automation_tenant_reminder_enabled' => ['nullable', 'boolean'],
+            'automation_tenant_reminder_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
             'automation_tenant_reminder_days_before' => ['sometimes', 'integer', 'min:1', 'max:15'],
             'automation_tenant_reminder_time' => ['sometimes', 'date_format:H:i'],
-            'automation_customer_billing_frequency' => ['sometimes', 'in:daily,monthly'],
+            'automation_customer_billing_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
             'automation_customer_billing_day' => ['sometimes', 'integer', 'min:1', 'max:28'],
             'automation_customer_billing_time' => ['sometimes', 'date_format:H:i'],
             'automation_customer_lead_days' => ['sometimes', 'integer', 'min:1', 'max:30'],
             'automation_customer_grace_days' => ['sometimes', 'integer', 'min:0', 'max:30'],
+            'automation_customer_autocut_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
             'automation_customer_autocut_time' => ['sometimes', 'date_format:H:i'],
             'automation_customer_autocut_enabled' => ['nullable', 'boolean'],
             'automation_customer_sms_enabled' => ['nullable', 'boolean'],
+            'automation_customer_sms_frequency' => ['sometimes', 'in:daily,weekly,monthly,disabled'],
             'automation_customer_sms_time' => ['sometimes', 'date_format:H:i'],
             'automation_customer_sms_days_before' => ['sometimes', 'integer', 'min:1', 'max:15'],
             'automation_wholesale_frequency' => ['sometimes', 'in:daily,weekly,monthly'],
@@ -206,8 +214,14 @@ class OwnerAutomationController extends Controller
                 if (isset($validated['automation_tenant_billing_day'])) {
                     Setting::set('automation_tenant_billing_day', (string) $validated['automation_tenant_billing_day'], 'saas_policy');
                 }
+                if (isset($validated['automation_tenant_suspend_frequency'])) {
+                    Setting::set('automation_tenant_suspend_frequency', $validated['automation_tenant_suspend_frequency'], 'saas_policy');
+                }
                 if (isset($validated['automation_tenant_suspend_time'])) {
                     Setting::set('automation_tenant_suspend_time', $validated['automation_tenant_suspend_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_tenant_reminder_frequency'])) {
+                    Setting::set('automation_tenant_reminder_frequency', $validated['automation_tenant_reminder_frequency'], 'saas_policy');
                 }
                 Setting::set('automation_tenant_reminder_enabled', $request->boolean('automation_tenant_reminder_enabled') ? '1' : '0', 'saas_policy');
                 if (isset($validated['automation_tenant_reminder_days_before'])) {
@@ -237,8 +251,14 @@ class OwnerAutomationController extends Controller
                 if (isset($validated['automation_customer_grace_days'])) {
                     Setting::set('automation_customer_grace_days', (string) $validated['automation_customer_grace_days'], 'saas_policy');
                 }
+                if (isset($validated['automation_customer_autocut_frequency'])) {
+                    Setting::set('automation_customer_autocut_frequency', $validated['automation_customer_autocut_frequency'], 'saas_policy');
+                }
                 if (isset($validated['automation_customer_autocut_time'])) {
                     Setting::set('automation_customer_autocut_time', $validated['automation_customer_autocut_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_customer_sms_frequency'])) {
+                    Setting::set('automation_customer_sms_frequency', $validated['automation_customer_sms_frequency'], 'saas_policy');
                 }
                 if (isset($validated['automation_customer_sms_time'])) {
                     Setting::set('automation_customer_sms_time', $validated['automation_customer_sms_time'], 'saas_policy');
@@ -382,8 +402,10 @@ class OwnerAutomationController extends Controller
         $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
         $policy['tenant_billing_frequency'] = (string) Setting::get('automation_tenant_billing_frequency', 'daily');
         $policy['tenant_billing_day'] = (int) Setting::get('automation_tenant_billing_day', '1');
+        $policy['tenant_suspend_frequency'] = (string) Setting::get('automation_tenant_suspend_frequency', 'daily');
         $policy['tenant_suspend_time'] = (string) Setting::get('automation_tenant_suspend_time', '01:00');
         $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
+        $policy['tenant_reminder_frequency'] = (string) Setting::get('automation_tenant_reminder_frequency', 'daily');
         $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
         $policy['customer_billing_frequency'] = (string) Setting::get('automation_customer_billing_frequency', 'daily');
@@ -391,9 +413,11 @@ class OwnerAutomationController extends Controller
         $policy['customer_billing_time'] = (string) Setting::get('automation_customer_billing_time', '00:05');
         $policy['customer_lead_days'] = (int) Setting::get('automation_customer_lead_days', '3');
         $policy['customer_grace_days'] = (int) Setting::get('automation_customer_grace_days', '0');
+        $policy['customer_autocut_frequency'] = (string) Setting::get('automation_customer_autocut_frequency', 'daily');
         $policy['customer_autocut_time'] = (string) Setting::get('automation_customer_autocut_time', '02:00');
         $policy['customer_autocut_enabled'] = Setting::get('automation_customer_autocut_enabled', '1') === '1';
         $policy['customer_sms_enabled'] = Setting::get('automation_customer_sms_enabled', '1') === '1';
+        $policy['customer_sms_frequency'] = (string) Setting::get('automation_customer_sms_frequency', 'daily');
         $policy['customer_sms_time'] = (string) Setting::get('automation_customer_sms_time', '10:00');
         $policy['customer_sms_days_before'] = (int) Setting::get('automation_customer_sms_days_before', '3');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
@@ -425,8 +449,10 @@ class OwnerAutomationController extends Controller
         $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
         $policy['tenant_billing_frequency'] = (string) Setting::get('automation_tenant_billing_frequency', 'daily');
         $policy['tenant_billing_day'] = (int) Setting::get('automation_tenant_billing_day', '1');
+        $policy['tenant_suspend_frequency'] = (string) Setting::get('automation_tenant_suspend_frequency', 'daily');
         $policy['tenant_suspend_time'] = (string) Setting::get('automation_tenant_suspend_time', '01:00');
         $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
+        $policy['tenant_reminder_frequency'] = (string) Setting::get('automation_tenant_reminder_frequency', 'daily');
         $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
         $policy['customer_billing_frequency'] = (string) Setting::get('automation_customer_billing_frequency', 'daily');
@@ -434,9 +460,11 @@ class OwnerAutomationController extends Controller
         $policy['customer_billing_time'] = (string) Setting::get('automation_customer_billing_time', '00:05');
         $policy['customer_lead_days'] = (int) Setting::get('automation_customer_lead_days', '3');
         $policy['customer_grace_days'] = (int) Setting::get('automation_customer_grace_days', '0');
+        $policy['customer_autocut_frequency'] = (string) Setting::get('automation_customer_autocut_frequency', 'daily');
         $policy['customer_autocut_time'] = (string) Setting::get('automation_customer_autocut_time', '02:00');
         $policy['customer_autocut_enabled'] = Setting::get('automation_customer_autocut_enabled', '1') === '1';
         $policy['customer_sms_enabled'] = Setting::get('automation_customer_sms_enabled', '1') === '1';
+        $policy['customer_sms_frequency'] = (string) Setting::get('automation_customer_sms_frequency', 'daily');
         $policy['customer_sms_time'] = (string) Setting::get('automation_customer_sms_time', '10:00');
         $policy['customer_sms_days_before'] = (int) Setting::get('automation_customer_sms_days_before', '3');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
