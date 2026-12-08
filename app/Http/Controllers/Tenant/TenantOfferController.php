@@ -56,6 +56,10 @@ class TenantOfferController extends Controller
         $data = $this->validatedData($request);
         $data['tenant_id'] = $tenantId;
 
+        if ($request->hasFile('thumbnail')) {
+            $data['thumbnail_path'] = $request->file('thumbnail')->store("tenant-offers/{$tenantId}", 'public');
+        }
+
         TenantOffer::create($data);
 
         return back()->with('success', __('Offer created successfully.'));
@@ -65,7 +69,16 @@ class TenantOfferController extends Controller
     {
         abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
 
-        $offer->update($this->validatedData($request));
+        $data = $this->validatedData($request);
+
+        if ($request->hasFile('thumbnail')) {
+            if ($offer->thumbnail_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($offer->thumbnail_path);
+            }
+            $data['thumbnail_path'] = $request->file('thumbnail')->store("tenant-offers/{$offer->tenant_id}", 'public');
+        }
+
+        $offer->update($data);
 
         return back()->with('success', __('Offer updated successfully.'));
     }
@@ -82,6 +95,10 @@ class TenantOfferController extends Controller
     public function destroy(TenantOffer $offer)
     {
         abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
+
+        if ($offer->thumbnail_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($offer->thumbnail_path);
+        }
 
         $offer->delete();
 
@@ -101,8 +118,10 @@ class TenantOfferController extends Controller
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
+        unset($validated['thumbnail']);
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
 

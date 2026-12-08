@@ -96,6 +96,8 @@
             <table class="saas-table w-full text-xs">
                 <thead>
                     <tr>
+                        <th class="text-center no-sort">#</th>
+                        <th class="text-center no-sort">{{ __('Thumbnail') }}</th>
                         <th class="text-center">{{ __('Title') }}</th>
                         <th class="text-center">{{ __('Badge / Discount') }}</th>
                         <th class="text-center">{{ __('Validity') }}</th>
@@ -106,6 +108,16 @@
                 <tbody>
                     @forelse($offers as $offer)
                         <tr class="whitespace-nowrap">
+                            <td class="text-center font-mono text-slate-500">{{ ($offers->firstItem() ?? 1) + $loop->index }}</td>
+                            <td class="text-center">
+                                @if($offer->thumbnail_url)
+                                    <img src="{{ $offer->thumbnail_url }}" alt="{{ $offer->title }}" class="w-9 h-9 rounded-md object-cover border border-slate-200 mx-auto">
+                                @else
+                                    <span class="w-9 h-9 rounded-md bg-slate-100 text-slate-400 inline-flex items-center justify-center mx-auto">
+                                        <i class="far fa-image text-xs"></i>
+                                    </span>
+                                @endif
+                            </td>
                             <td class="text-left font-semibold text-slate-800">{{ $offer->title }}</td>
                             <td class="text-center">{{ $offer->badge_text ?: ($offer->discount_text ?: '—') }}</td>
                             <td class="text-center font-mono text-[11px] text-slate-600">
@@ -127,7 +139,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center py-6 text-slate-500">
+                            <td colspan="7" class="text-center py-6 text-slate-500">
                                 {{ __('No offers found.') }}
                             </td>
                         </tr>
@@ -179,7 +191,7 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <form :action="form.id ? `/admin/settings/offers/${form.id}` : '{{ route('tenant.settings.offers.store') }}'" method="POST" class="p-4 space-y-3 text-xs">
+            <form :action="form.id ? `/admin/settings/offers/${form.id}` : '{{ route('tenant.settings.offers.store') }}'" method="POST" enctype="multipart/form-data" class="p-4 space-y-3 text-xs">
                 @csrf
                 <template x-if="form.id">
                     <input type="hidden" name="_method" value="PUT">
@@ -187,6 +199,15 @@
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">{{ __('Title') }} *</label>
                     <input type="text" name="title" x-model="form.title" required class="w-full rounded-md border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">{{ __('Thumbnail Image') }}</label>
+                    <div class="flex items-center gap-3">
+                        <template x-if="form.thumbnail_url">
+                            <img :src="form.thumbnail_url" alt="" class="w-12 h-12 rounded-md object-cover border border-slate-200 flex-shrink-0">
+                        </template>
+                        <input type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" class="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs">
+                    </div>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">{{ __('Description') }}</label>
@@ -247,7 +268,7 @@ function tenantOffersPage() {
         menuLeft: 0,
         activeOffer: null,
         modalOpen: false,
-        form: { id: null, title: '', description: '', badge_text: '', discount_text: '', cta_label: '', cta_url: '', starts_at: '', ends_at: '', is_active: true },
+        form: { id: null, title: '', description: '', badge_text: '', discount_text: '', cta_label: '', cta_url: '', starts_at: '', ends_at: '', is_active: true, thumbnail_url: null },
         openMenu(event, offer) {
             const rect = event.currentTarget.getBoundingClientRect();
             this.activeOffer = offer;
@@ -256,7 +277,7 @@ function tenantOffersPage() {
             this.menuOpen = true;
         },
         openCreate() {
-            this.form = { id: null, title: '', description: '', badge_text: '', discount_text: '', cta_label: '', cta_url: '', starts_at: '', ends_at: '', is_active: true };
+            this.form = { id: null, title: '', description: '', badge_text: '', discount_text: '', cta_label: '', cta_url: '', starts_at: '', ends_at: '', is_active: true, thumbnail_url: null };
             this.modalOpen = true;
         },
         openEdit(offer) {
@@ -271,6 +292,7 @@ function tenantOffersPage() {
                 starts_at: offer.starts_at ? offer.starts_at.slice(0, 10) : '',
                 ends_at: offer.ends_at ? offer.ends_at.slice(0, 10) : '',
                 is_active: Boolean(offer.is_active),
+                thumbnail_url: offer.thumbnail_url || null,
             };
             this.modalOpen = true;
         },

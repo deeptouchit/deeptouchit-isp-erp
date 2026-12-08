@@ -20,6 +20,15 @@ class TenantOffer extends Model
         'sort_order' => 'integer',
     ];
 
+    protected $appends = ['thumbnail_url'];
+
+    public function getThumbnailUrlAttribute(): ?string
+    {
+        return $this->thumbnail_path
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->thumbnail_path)
+            : null;
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
