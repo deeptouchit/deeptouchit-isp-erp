@@ -221,6 +221,7 @@
             @endif
         @endforeach
 
+        @if(Route::has('tenant.offers.index'))
         <div class="mt-2 pt-2 border-t border-slate-100">
             <a href="{{ route('tenant.offers.index') }}"
                class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition {{ request()->routeIs('tenant.offers.*') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
@@ -228,6 +229,7 @@
                 <span class="sidebar-label truncate">{{ __('Special Offers') }}</span>
             </a>
         </div>
+        @endif
     </div>
 
     <!-- Sidebar User Footer -->
