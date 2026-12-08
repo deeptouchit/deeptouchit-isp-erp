@@ -22,7 +22,7 @@
     </div>
 
     {{-- Filter Toolbar --}}
-    <form method="GET" action="{{ route('tenant.offers.index') }}" class="rounded-lg bg-white border border-slate-200 p-3 shadow-sm">
+    <form method="GET" action="{{ route('tenant.settings.offers.index') }}" class="rounded-lg bg-white border border-slate-200 p-3 shadow-sm">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
             <div class="md:col-span-5">
                 <input type="text" name="search" value="{{ request('search') }}"
@@ -50,7 +50,7 @@
                 <button type="submit" class="flex-1 h-[34px] rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold px-3 whitespace-nowrap">
                     {{ __('Filter') }}
                 </button>
-                <a href="{{ route('tenant.offers.index') }}" class="flex-1 h-[34px] inline-flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 whitespace-nowrap">
+                <a href="{{ route('tenant.settings.offers.index') }}" class="flex-1 h-[34px] inline-flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 whitespace-nowrap">
                     {{ __('Reset') }}
                 </a>
             </div>
@@ -121,7 +121,7 @@
             <i class="fas fa-edit text-[11px] text-cyan-600"></i>
             <span>{{ __('Edit') }}</span>
         </button>
-        <form :action="`/offers/${activeOffer?.id}/toggle`" method="POST">
+        <form :action="`/admin/settings/offers/${activeOffer?.id}/toggle`" method="POST">
             @csrf
             @method('PATCH')
             <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2">
@@ -129,7 +129,7 @@
                 <span x-text="activeOffer?.is_active ? '{{ __('Disable') }}' : '{{ __('Enable') }}'"></span>
             </button>
         </form>
-        <form :action="`/offers/${activeOffer?.id}`" method="POST" onsubmit="return confirm('{{ __('Delete this offer?') }}')">
+        <form :action="`/admin/settings/offers/${activeOffer?.id}`" method="POST" onsubmit="return confirm('{{ __('Delete this offer?') }}')">
             @csrf
             @method('DELETE')
             <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2">
@@ -148,7 +148,7 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <form :action="form.id ? `/offers/${form.id}` : '{{ route('tenant.offers.store') }}'" method="POST" class="p-4 space-y-3 text-xs">
+            <form :action="form.id ? `/admin/settings/offers/${form.id}` : '{{ route('tenant.settings.offers.store') }}'" method="POST" class="p-4 space-y-3 text-xs">
                 @csrf
                 <template x-if="form.id">
                     <input type="hidden" name="_method" value="PUT">

@@ -661,7 +661,7 @@ return [
         'title'       => 'Settings & Admin',
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
-        'active'      => ['tenant.settings.profile*', 'tenant.settings.faqs*', 'tenant.offers.*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
+        'active'      => ['tenant.settings.profile*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
         'permissions' => ['settings.profile_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access', 'settings.backup_access'],
         'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut backup maintenance',
         'children'    => [
@@ -680,8 +680,8 @@ return [
             ],
             [
                 'title'              => 'Special Offers',
-                'route'              => 'tenant.offers.index',
-                'active'             => ['tenant.offers.*'],
+                'route'              => 'tenant.settings.offers.index',
+                'active'             => ['tenant.settings.offers.*'],
                 'keywords'           => 'special offers promotions discounts customer portal',
                 'permission'         => 'settings.profile_access',
                 'matrix_permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
