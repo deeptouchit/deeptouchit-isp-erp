@@ -137,7 +137,7 @@
         @endif
 
         {{-- Main Content --}}
-        <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3.5 sm:px-4 @hasSection('hero') -mt-6 @else pt-4 @endif">
+        <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3.5 sm:px-4 pb-4 sm:pb-16 @hasSection('hero') -mt-6 @else pt-4 @endif">
             @if(session('success'))
                 <div role="status" class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 shadow-xs">
                     <i class="fas fa-circle-check mr-1.5 text-emerald-600"></i>{{ session('success') }}
