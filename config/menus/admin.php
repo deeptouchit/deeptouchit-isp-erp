@@ -262,6 +262,16 @@ return [
         ],
     ],
 
+    // Special Offers (Customer Portal)
+    [
+        'title'    => 'Special Offers',
+        'icon'     => 'fas fa-gift',
+        'color'    => 'pink',
+        'route'    => 'tenant.offers.index',
+        'active'   => ['tenant.offers.*'],
+        'keywords' => 'special offers promotions discounts customer portal',
+    ],
+
     // 7. Reseller Accounts
     [
         'title'       => 'Reseller Accounts',
