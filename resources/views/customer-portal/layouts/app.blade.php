@@ -163,7 +163,7 @@
         <footer class="sticky bottom-0 z-30 hidden sm:block border-t border-pink-100/80 bg-white/90 backdrop-blur-md">
             <div class="mx-auto max-w-2xl px-4 py-2 text-center text-[11px] text-slate-500">
                 <span>{{ __('Powered by') }}</span>
-                <span class="font-bold text-[#c20d65]">{{ \App\Models\SystemSetting::get('app_short_name', config('app.name', 'SomitySoft')) }}</span>
+                <span class="font-bold text-[#c20d65]">{{ \Illuminate\Support\Facades\Schema::hasTable('system_settings') ? \App\Models\SystemSetting::get('app_short_name', config('app.name', 'SomitySoft')) : config('app.name', 'SomitySoft') }}</span>
             </div>
         </footer>
     </div>
