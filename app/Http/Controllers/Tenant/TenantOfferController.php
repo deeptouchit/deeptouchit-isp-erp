@@ -14,9 +14,16 @@ class TenantOfferController extends Controller
 
         if (! \Illuminate\Support\Facades\Schema::hasTable('tenant_offers')) {
             $offers = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+            $stats = ['total' => 0, 'active' => 0, 'inactive' => 0];
 
-            return view('tenant.offers.index', compact('offers'));
+            return view('tenant.offers.index', compact('offers', 'stats'));
         }
+
+        $stats = [
+            'total' => TenantOffer::where('tenant_id', $tenantId)->count(),
+            'active' => TenantOffer::where('tenant_id', $tenantId)->where('is_active', true)->count(),
+            'inactive' => TenantOffer::where('tenant_id', $tenantId)->where('is_active', false)->count(),
+        ];
 
         $query = TenantOffer::where('tenant_id', $tenantId)
             ->orderBy('sort_order')
@@ -38,9 +45,7 @@ class TenantOfferController extends Controller
             ? (int) $request->input('per_page', 15)
             : 15;
 
-        $offers = $query->paginate($perPage)->withQueryString();
-
-        return view('tenant.offers.index', compact('offers'));
+        return view('tenant.offers.index', compact('offers', 'stats'));
     }
 
     public function store(Request $request)
