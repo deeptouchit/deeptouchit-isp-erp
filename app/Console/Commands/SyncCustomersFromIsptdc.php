@@ -46,6 +46,7 @@ class SyncCustomersFromIsptdc extends Command
 
         $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : 'coverage_zone_id';
         $hasBillingCycleDate = Schema::hasColumn('tenant_customers', 'billing_cycle_date');
+        $hasMikrotikStatus = Schema::hasColumn('tenant_customers', 'mikrotik_status');
         $noteColumn = Schema::hasColumn('tenant_customers', 'notes') ? 'notes' : (Schema::hasColumn('tenant_customers', 'note') ? 'note' : null);
 
         $this->info("Target Tenant ID: {$tenantId}");
@@ -131,6 +132,7 @@ class SyncCustomersFromIsptdc extends Command
             $dryRun,
             $zoneColumn,
             $hasBillingCycleDate,
+            $hasMikrotikStatus,
             $noteColumn,
             $areaToZoneMap,
             &$existingByUsername,
@@ -172,6 +174,11 @@ class SyncCustomersFromIsptdc extends Command
                 $sourceAreaId = isset($row['area_id']) ? (int) $row['area_id'] : null;
                 $mappedZoneId = ($sourceAreaId && isset($areaToZoneMap[$sourceAreaId])) ? $areaToZoneMap[$sourceAreaId] : null;
 
+                $rawStatus = strtolower(trim((string) ($row['status'] ?? 'enabled')));
+                $mikrotikStatus = ($rawStatus === 'disabled' || $rawStatus === 'inactive') ? 'disabled' : 'enabled';
+                $isExpiredByDate = $expiryDate !== null && Carbon::parse($expiryDate)->lt(Carbon::today());
+                $resolvedStatus = $isExpiredByDate ? 'expired' : 'active';
+
                 if ($targetId !== null) {
                     $updateData = ['updated_at' => now()];
                     if ($expiryDate !== null) {
@@ -183,11 +190,9 @@ class SyncCustomersFromIsptdc extends Command
                     if ($mappedZoneId !== null) {
                         $updateData[$zoneColumn] = $mappedZoneId;
                     }
-                    $mappedStatus = $this->mapStatus((string) ($row['status'] ?? 'active'));
-                    if ($expiryDate !== null && Carbon::parse($expiryDate)->endOfDay()->isFuture() && $mappedStatus === 'active') {
-                        $updateData['status'] = 'active';
-                    } else {
-                        $updateData['status'] = $mappedStatus;
+                    $updateData['status'] = $resolvedStatus;
+                    if ($hasMikrotikStatus) {
+                        $updateData['mikrotik_status'] = $mikrotikStatus;
                     }
 
                     if (!$dryRun) {
@@ -208,10 +213,14 @@ class SyncCustomersFromIsptdc extends Command
                         'address' => !empty($row['address']) ? trim((string) $row['address']) : null,
                         'billing_type' => strtolower((string) ($row['bill_type'] ?? 'prepaid')) === 'postpaid' ? 'postpaid' : 'prepaid',
                         'expiry_date' => $expiryDate,
-                        'status' => $this->mapStatus((string) ($row['status'] ?? 'active')),
+                        'status' => $resolvedStatus,
                         'created_at' => $row['created_at'] ?? now(),
                         'updated_at' => now(),
                     ];
+
+                    if ($hasMikrotikStatus) {
+                        $insertData['mikrotik_status'] = $mikrotikStatus;
+                    }
 
                     if ($noteColumn !== null) {
                         $noteVal = !empty($row['note']) ? trim((string) $row['note']) : (!empty($row['comment']) ? trim((string) $row['comment']) : null);
