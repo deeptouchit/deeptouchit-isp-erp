@@ -52,6 +52,8 @@ class SyncCustomersFromIsptdc extends Command
         $hasBillingCycleDate = Schema::hasColumn('tenant_customers', 'billing_cycle_date');
         $hasMikrotikStatus = Schema::hasColumn('tenant_customers', 'mikrotik_status');
         $hasWalletBalance = Schema::hasColumn('tenant_customers', 'wallet_balance');
+        $hasFatherName = Schema::hasColumn('tenant_customers', 'father_name');
+        $hasNationalId = Schema::hasColumn('tenant_customers', 'national_id');
         $noteColumn = Schema::hasColumn('tenant_customers', 'notes') ? 'notes' : (Schema::hasColumn('tenant_customers', 'note') ? 'note' : (Schema::hasColumn('tenant_customers', 'remarks') ? 'remarks' : null));
 
         $this->info("Target Tenant ID: {$tenantId}");
@@ -152,6 +154,8 @@ class SyncCustomersFromIsptdc extends Command
             $hasBillingCycleDate,
             $hasMikrotikStatus,
             $hasWalletBalance,
+            $hasFatherName,
+            $hasNationalId,
             $noteColumn,
             $areaToZoneMap,
             $areaIdToName,
@@ -243,6 +247,12 @@ class SyncCustomersFromIsptdc extends Command
                 }
                 if ($hasWalletBalance) {
                     $commonData['wallet_balance'] = (float) ($row['balance'] ?? 0);
+                }
+                if ($hasFatherName && !empty($row['guardian_name'])) {
+                    $commonData['father_name'] = trim((string) $row['guardian_name']);
+                }
+                if ($hasNationalId && !empty($row['national_identity_card_no'])) {
+                    $commonData['national_id'] = trim((string) $row['national_identity_card_no']);
                 }
 
                 if ($targetId !== null) {
