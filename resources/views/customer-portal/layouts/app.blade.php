@@ -77,22 +77,19 @@
                             <i class="fas fa-comment-dots text-xs" aria-hidden="true"></i>
                         </a>
 
-                        <div class="relative" x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false">
+                        <div class="relative" id="portal-more-menu-wrap">
                             <button type="button"
-                                    @click="menuOpen = !menuOpen"
-                                    :aria-expanded="menuOpen.toString()"
+                                    id="portal-more-menu-btn"
+                                    aria-expanded="false"
+                                    aria-controls="portal-more-menu"
                                     aria-label="{{ __('More options') }}"
                                     title="{{ __('More options') }}"
                                     class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95 cursor-pointer">
                                 <i class="fas fa-ellipsis-vertical text-xs" aria-hidden="true"></i>
                             </button>
 
-                            <div x-show="menuOpen"
-                                 x-cloak
-                                 style="display: none;"
-                                 x-transition
-                                 @click.outside="menuOpen = false"
-                                 class="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-pink-100 shadow-xl py-1.5 z-50 text-xs">
+                            <div id="portal-more-menu"
+                                 class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-pink-100 shadow-xl py-1.5 z-50 text-xs">
                                 <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}"
                                    class="flex items-center justify-between px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
                                     <span class="flex items-center gap-2.5">
@@ -254,6 +251,34 @@
     </nav>
 
     @stack('scripts')
+    <script>
+        (function () {
+            const wrap = document.getElementById('portal-more-menu-wrap');
+            const btn = document.getElementById('portal-more-menu-btn');
+            const menu = document.getElementById('portal-more-menu');
+            if (!wrap || !btn || !menu) return;
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = menu.classList.toggle('hidden');
+                btn.setAttribute('aria-expanded', (!isHidden).toString());
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!wrap.contains(e.target) && !menu.classList.contains('hidden')) {
+                    menu.classList.add('hidden');
+                    btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !menu.classList.contains('hidden')) {
+                    menu.classList.add('hidden');
+                    btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        })();
+    </script>
     <script>
         document.addEventListener('submit', (event) => {
             const form = event.target;
