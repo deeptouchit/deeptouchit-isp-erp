@@ -35,12 +35,15 @@
 
     <!-- Global KPI Cards -->
     <div class="owner-kpi-grid">
-        <x-owner.kpi-card title="Pending Jobs" :value="number_format($queueHealth['pending_jobs'])" icon="fa-layer-group" theme="blue" :meta="$queueHealth['worker_status']" />
-        <x-owner.kpi-card title="Failed Jobs" :value="number_format($queueHealth['failed_jobs'])" icon="fa-triangle-exclamation" :theme="$queueHealth['failed_jobs'] > 0 ? 'rose' : 'slate'" :meta="$queueHealth['failed_jobs'] > 0 ? 'Action required' : 'All clear'" />
-        <x-owner.kpi-card title="Host Scheduler" :value="$cronStatusText" icon="fa-heart-pulse" :theme="$cronStatus === 'healthy' ? 'emerald' : 'amber'" :meta="$heartbeatCarbon ? $heartbeatCarbon->diffForHumans() : 'Never'" />
-        <x-owner.kpi-card title="Automation Runs" :value="number_format($totalRuns)" icon="fa-chart-line" theme="purple" :meta="$successRuns . ' Passed'" />
-        <x-owner.kpi-card title="Successful Runs" :value="number_format($successRuns)" icon="fa-circle-check" theme="emerald" meta="Completed executions" />
-        <x-owner.kpi-card title="Failed Runs" :value="number_format($failedRuns)" icon="fa-circle-xmark" theme="rose" meta="Requires review" />
+        @foreach($kpiCards as $card)
+            <x-owner.kpi-card
+                :title="$card['title']"
+                :value="$card['value']"
+                :icon="$card['icon']"
+                :theme="$card['theme']"
+                :meta="$card['meta']"
+            />
+        @endforeach
     </div>
 
     <!-- Hidden Dispatch Form for Row-Level Test & Run Buttons -->

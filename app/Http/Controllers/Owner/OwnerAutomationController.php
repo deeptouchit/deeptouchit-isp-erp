@@ -119,6 +119,55 @@ class OwnerAutomationController extends Controller
         $totalRuns = AutomationLog::count();
         $successRuns = AutomationLog::where('status', 'success')->count();
         $failedRuns = AutomationLog::where('status', 'failed')->count();
+        $warningRuns = AutomationLog::where('status', 'warning')->count();
+        $latestRunAt = AutomationLog::latest('created_at')->value('created_at');
+        $latestRunText = $latestRunAt ? \Carbon\Carbon::parse($latestRunAt)->diffForHumans() : 'No runs yet';
+        $successRate = $totalRuns > 0 ? round(($successRuns / $totalRuns) * 100) : 0;
+
+        $kpiCards = [
+            [
+                'title' => 'Pending Jobs',
+                'value' => number_format($queueHealth['pending_jobs']),
+                'icon' => 'fa-layer-group',
+                'theme' => $queueHealth['pending_jobs'] > 0 ? 'amber' : 'blue',
+                'meta' => $queueHealth['worker_status'],
+            ],
+            [
+                'title' => 'Failed Jobs',
+                'value' => number_format($queueHealth['failed_jobs']),
+                'icon' => 'fa-triangle-exclamation',
+                'theme' => $queueHealth['failed_jobs'] > 0 ? 'rose' : 'slate',
+                'meta' => $queueHealth['failed_jobs'] > 0 ? $queueHealth['failed_jobs'] . ' Action required' : 'All clear',
+            ],
+            [
+                'title' => 'Host Scheduler',
+                'value' => $cronStatusText,
+                'icon' => 'fa-heart-pulse',
+                'theme' => $cronStatus === 'healthy' ? 'emerald' : 'amber',
+                'meta' => $heartbeatCarbon ? $heartbeatCarbon->diffForHumans() : 'Never',
+            ],
+            [
+                'title' => 'Automation Runs',
+                'value' => number_format($totalRuns),
+                'icon' => 'fa-chart-line',
+                'theme' => 'purple',
+                'meta' => $latestRunText,
+            ],
+            [
+                'title' => 'Successful Runs',
+                'value' => number_format($successRuns),
+                'icon' => 'fa-circle-check',
+                'theme' => 'emerald',
+                'meta' => $totalRuns > 0 ? $successRate . '% pass rate' : 'No runs yet',
+            ],
+            [
+                'title' => 'Failed Runs',
+                'value' => number_format($failedRuns),
+                'icon' => 'fa-circle-xmark',
+                'theme' => $failedRuns > 0 ? 'rose' : 'slate',
+                'meta' => $failedRuns > 0 ? 'Requires review' : ($warningRuns > 0 ? $warningRuns . ' warnings' : 'All clear'),
+            ],
+        ];
 
         $frequencyOptions = [
             'every_1m' => 'Every 1m',
@@ -392,7 +441,8 @@ class OwnerAutomationController extends Controller
             'failedJobsList',
             'totalRuns',
             'successRuns',
-            'failedRuns'
+            'failedRuns',
+            'kpiCards'
         ));
     }
 
