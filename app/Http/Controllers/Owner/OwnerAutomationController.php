@@ -286,7 +286,7 @@ class OwnerAutomationController extends Controller
             'status' => $ok ? 'success' : 'failed',
             'duration_ms' => $durationMs,
             'metrics' => ['exit_code' => $exitCode],
-            'output_summary' => $ok ? $successMsg : trim(Artisan::output()) ?: "Command {$command} failed with exit code {$exitCode}.",
+            'output_summary' => $ok ? $successMsg : (trim(Artisan::output()) ?: "Command {$command} failed with exit code {$exitCode}."),
         ]);
 
         return back()->with($ok ? 'success' : 'error', $ok ? $successMsg : "Task {$taskName} failed.");
