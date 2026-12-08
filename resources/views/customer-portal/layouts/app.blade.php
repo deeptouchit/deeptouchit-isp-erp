@@ -50,7 +50,7 @@
                         @if(!empty($tenant->logo))
                             <img src="{{ str_starts_with($tenant->logo, 'http') ? $tenant->logo : \Illuminate\Support\Facades\Storage::disk('public')->url($tenant->logo) }}"
                                  alt="{{ $portalBrand }}"
-                                 class="h-11 sm:h-12 max-w-[220px] w-auto object-contain flex-shrink-0">
+                                 class="w-28 h-[42px] sm:w-32 sm:h-12 object-contain object-left flex-shrink-0">
                         @else
                             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#e11d74] via-[#d80e6e] to-[#841268] text-white flex items-center justify-center font-extrabold text-sm shadow-[0_3px_10px_rgba(216,14,110,0.22)] ring-1 ring-white/25 flex-shrink-0">
                                 <i class="fas fa-wifi text-xs"></i>
