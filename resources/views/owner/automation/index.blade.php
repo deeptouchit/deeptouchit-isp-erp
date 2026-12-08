@@ -273,28 +273,19 @@
             </div>
         </div>
 
-        <div class="space-y-3 text-xs">
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <div class="flex items-center justify-between">
-                    <span class="font-bold text-slate-700 text-[11px] flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-pink-500"></span>
-                        bKash Webhook / IPN URL
-                    </span>
-                    <button type="button" @click="copyCode('{{ route('api.webhook.bkash') }}')" class="text-[10px] text-blue-600 hover:underline">Copy URL</button>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+            @foreach($webhookEndpoints as $wh)
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-700 text-[11px] flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full {{ $wh['dot'] }}"></span>
+                            {{ $wh['label'] }}
+                        </span>
+                        <button type="button" @click="copyCode('{{ addslashes($wh['url']) }}')" class="text-[10px] font-semibold text-blue-600 hover:underline cursor-pointer">Copy URL</button>
+                    </div>
+                    <code class="text-[10.5px] text-slate-600 block font-mono break-all select-all">{{ $wh['url'] }}</code>
                 </div>
-                <code class="text-[10.5px] text-slate-600 block font-mono break-all select-all">{{ route('api.webhook.bkash') }}</code>
-            </div>
-
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <div class="flex items-center justify-between">
-                    <span class="font-bold text-slate-700 text-[11px] flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                        Nagad Webhook / Callback URL
-                    </span>
-                    <button type="button" @click="copyCode('{{ route('api.webhook.nagad') }}')" class="text-[10px] text-blue-600 hover:underline">Copy URL</button>
-                </div>
-                <code class="text-[10.5px] text-slate-600 block font-mono break-all select-all">{{ route('api.webhook.nagad') }}</code>
-            </div>
+            @endforeach
         </div>
     </div>
 

@@ -89,11 +89,31 @@ class OwnerAutomationController extends Controller
             $cronStatusText = 'Offline (' . round($diffMinutes) . 'm ago)';
         }
 
-        // Server crontab code snippet
-        $phpPath = PHP_BINARY ?: '/usr/bin/php';
+        // Server crontab & supervisor snippets (always resolve PHP CLI binary, never php-fpm)
+        $phpCliPath = '/usr/bin/php';
+        $phpBinCandidate = defined('PHP_BINDIR') ? (PHP_BINDIR . DIRECTORY_SEPARATOR . 'php') : '';
+        if ($phpBinCandidate !== '' && @is_executable($phpBinCandidate)) {
+            $phpCliPath = $phpBinCandidate;
+        } elseif (PHP_BINARY && !str_contains(strtolower(PHP_BINARY), 'fpm') && !str_contains(strtolower(PHP_BINARY), 'cgi')) {
+            $phpCliPath = PHP_BINARY;
+        }
         $basePath = base_path();
-        $cronSnippet = "* * * * * cd {$basePath} && {$phpPath} artisan schedule:run >> /dev/null 2>&1";
-        $supervisorSnippet = "php {$basePath}/artisan queue:work --sleep=3 --tries=3 --max-time=3600 --timeout=90";
+        $cronSnippet = "* * * * * cd \"{$basePath}\" && \"{$phpCliPath}\" artisan schedule:run >> /dev/null 2>&1";
+        $supervisorSnippet = "\"{$phpCliPath}\" \"{$basePath}/artisan\" queue:work database --queue=default,notifications,sms,network --sleep=3 --tries=3 --max-time=3600 --timeout=120";
+
+        $webhookEndpoints = [];
+        if (\Illuminate\Support\Facades\Route::has('api.webhook.bkash')) {
+            $webhookEndpoints[] = ['label' => 'bKash Webhook / IPN URL', 'dot' => 'bg-pink-500', 'url' => route('api.webhook.bkash')];
+        }
+        if (\Illuminate\Support\Facades\Route::has('api.webhook.nagad')) {
+            $webhookEndpoints[] = ['label' => 'Nagad Webhook / Callback URL', 'dot' => 'bg-amber-500', 'url' => route('api.webhook.nagad')];
+        }
+        if (\Illuminate\Support\Facades\Route::has('api.webhook.generic')) {
+            foreach (['sslcommerz' => ['SSLCommerz IPN URL', 'bg-blue-500'], 'aamarpay' => ['Aamarpay Webhook URL', 'bg-emerald-500'], 'shurjopay' => ['ShurjoPay Webhook URL', 'bg-indigo-500']] as $gw => [$lbl, $dot]) {
+                $webhookEndpoints[] = ['label' => $lbl, 'dot' => $dot, 'url' => route('api.webhook.generic', ['gateway' => $gw])];
+            }
+        }
+        $webhookEndpoints[] = ['label' => 'GitHub Auto-Deploy Webhook URL', 'dot' => 'bg-slate-700', 'url' => url('/api/webhook/github-deploy')];
 
         // Metrics Summary
         $totalRuns = AutomationLog::count();
@@ -367,6 +387,7 @@ class OwnerAutomationController extends Controller
             'heartbeatCarbon',
             'cronSnippet',
             'supervisorSnippet',
+            'webhookEndpoints',
             'queueHealth',
             'failedJobsList',
             'totalRuns',
