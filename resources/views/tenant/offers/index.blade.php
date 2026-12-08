@@ -4,51 +4,51 @@
 
 @section('content')
 <div class="space-y-3" x-data="tenantOffersPage()" @scroll.window="menuOpen = false" @resize.window="menuOpen = false">
-    {{-- Header Card --}}
-    <div class="rounded-lg bg-white border border-slate-200 p-[5px] sm:p-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    {{-- 1. Top Header Bar (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200/90 shadow-2xs">
         <div class="flex items-center gap-2 min-w-0">
-            <span class="w-8 h-8 rounded-md bg-cyan-50 text-cyan-700 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-gift text-sm"></i>
-            </span>
-            <h1 class="text-sm sm:text-base font-bold text-slate-800 truncate">{{ __('Special Offers') }}</h1>
+            <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shadow-2xs flex-shrink-0">
+                <i class="fas fa-gift"></i>
+            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Special Offers') }}</h1>
         </div>
-        <div class="grid grid-cols-1 sm:flex sm:items-center gap-2">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5">
             <button type="button" @click="openCreate()"
-                    class="inline-flex items-center justify-center gap-1.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold px-3 h-[34px] whitespace-nowrap transition">
-                <i class="fas fa-plus text-[11px]"></i>
-                <span>{{ __('Add Offer') }}</span>
+                    class="h-[32px] sm:h-[34px] px-2 sm:px-3.5 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-plus text-[10px]"></i>
+                <span class="truncate">{{ __('Add Offer') }}</span>
             </button>
         </div>
     </div>
 
-    {{-- KPI Strip --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <div class="rounded-lg bg-white border border-slate-200 p-2.5 shadow-sm flex items-center justify-between gap-2">
+    {{-- 2. KPI Summary Strip --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0">
-                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">{{ __('Total Offers') }}</p>
-                <p class="text-base font-bold font-mono text-slate-800">{{ $stats['total'] ?? 0 }}</p>
+                <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Total Offers') }}</span>
+                <span class="text-[13px] font-bold font-mono leading-tight block text-slate-900">{{ number_format($stats['total'] ?? 0) }}</span>
             </div>
-            <span class="w-8 h-8 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-gift text-xs"></i>
-            </span>
+            <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-cyan-50 text-cyan-600 border-cyan-100 flex items-center justify-center">
+                <i class="fas fa-gift"></i>
+            </div>
         </div>
-        <div class="rounded-lg bg-white border border-slate-200 p-2.5 shadow-sm flex items-center justify-between gap-2">
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0">
-                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">{{ __('Active') }}</p>
-                <p class="text-base font-bold font-mono text-emerald-600">{{ $stats['active'] ?? 0 }}</p>
+                <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Active') }}</span>
+                <span class="text-[13px] font-bold font-mono leading-tight block text-emerald-600">{{ number_format($stats['active'] ?? 0) }}</span>
             </div>
-            <span class="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-check-circle text-xs"></i>
-            </span>
+            <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-emerald-50 text-emerald-600 border-emerald-100 flex items-center justify-center">
+                <i class="fas fa-check-circle"></i>
+            </div>
         </div>
-        <div class="col-span-2 sm:col-span-1 rounded-lg bg-white border border-slate-200 p-2.5 shadow-sm flex items-center justify-between gap-2">
+        <div class="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0">
-                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">{{ __('Inactive') }}</p>
-                <p class="text-base font-bold font-mono text-slate-500">{{ $stats['inactive'] ?? 0 }}</p>
+                <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Inactive') }}</span>
+                <span class="text-[13px] font-bold font-mono leading-tight block text-slate-500">{{ number_format($stats['inactive'] ?? 0) }}</span>
             </div>
-            <span class="w-8 h-8 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-pause-circle text-xs"></i>
-            </span>
+            <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-slate-50 text-slate-500 border-slate-200 flex items-center justify-center">
+                <i class="fas fa-pause-circle"></i>
+            </div>
         </div>
     </div>
 
