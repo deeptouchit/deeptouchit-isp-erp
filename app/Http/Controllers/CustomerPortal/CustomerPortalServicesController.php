@@ -445,6 +445,7 @@ class CustomerPortalServicesController extends Controller
         abort_if((int) $account->tenant_id !== (int) $tenant->id, 403);
 
         $messages = \Illuminate\Support\Facades\Schema::hasTable('sms_logs')
+            && \Illuminate\Support\Facades\Schema::hasColumns('sms_logs', ['tenant_id', 'customer_id'])
             ? SmsLog::where('tenant_id', $tenant->id)
                 ->where('customer_id', $account->customer_id)
                 ->latest('id')
