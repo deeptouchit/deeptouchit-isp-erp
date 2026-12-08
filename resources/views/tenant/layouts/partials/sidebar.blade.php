@@ -220,6 +220,14 @@
                 </div>
             @endif
         @endforeach
+
+        <div class="mt-2 pt-2 border-t border-slate-100">
+            <a href="{{ route('tenant.offers.index') }}"
+               class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition {{ request()->routeIs('tenant.offers.*') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                <i class="fas fa-gift w-4 text-center text-[13px] {{ request()->routeIs('tenant.offers.*') ? 'text-cyan-600' : 'text-slate-400' }}"></i>
+                <span class="sidebar-label truncate">{{ __('Special Offers') }}</span>
+            </a>
+        </div>
     </div>
 
     <!-- Sidebar User Footer -->
