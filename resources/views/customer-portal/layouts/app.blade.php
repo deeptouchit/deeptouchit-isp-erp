@@ -160,7 +160,7 @@
             @yield('content')
         </main>
 
-        <footer class="mt-4 pb-20 sm:mt-0 sm:pb-0 sm:fixed sm:bottom-0 sm:inset-x-0 z-30 border-t border-pink-100/80 bg-white/95 backdrop-blur-md">
+        <footer class="mt-3 sm:mt-0 sm:fixed sm:bottom-0 sm:inset-x-0 z-30 border-t border-pink-100/80 bg-white/95 backdrop-blur-md">
             <div class="mx-auto max-w-2xl px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-slate-500 text-center sm:text-left">
                 <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5 gap-y-0.5 leading-snug">
                     <span>{{ $globalSettings['footer_copyright_text'] ?? ('© ' . date('Y') . ' SomitySoft SaaS. All rights reserved.') }}</span>
