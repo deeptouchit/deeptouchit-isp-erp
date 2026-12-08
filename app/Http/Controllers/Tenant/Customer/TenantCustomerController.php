@@ -104,6 +104,8 @@ class TenantCustomerController extends Controller
         $zoneFilter = $request->input('zone');
         $packageFilter = $request->input('package_id');
         $onlineFilter = $fixedDefaults['online_status'] ?? ($request->input('online_status') ?: $request->route('online_status'));
+        $mikrotikStatusFilter = $request->input('mikrotik_status');
+        $billingTypeFilter = $request->input('billing_type');
         $connectionType = $request->input('connection_type');
         $routerFilter = $request->input('router_id');
         $oltFilter = $request->input('olt_id');
@@ -188,7 +190,13 @@ class TenantCustomerController extends Controller
         }
 
         if (!$isIspCollector && $selectedResellerId) {
-            $query->where('reseller_id', $selectedResellerId);
+            if ($selectedResellerId === 'isp') {
+                $query->whereNull('reseller_id');
+            } elseif ($selectedResellerId === 'reseller') {
+                $query->whereNotNull('reseller_id');
+            } else {
+                $query->where('reseller_id', $selectedResellerId);
+            }
         }
 
         if ($statusFilter === 'active') {
@@ -247,6 +255,14 @@ class TenantCustomerController extends Controller
 
         if ($onlineFilter) {
             $query->where('online_status', $onlineFilter);
+        }
+
+        if (in_array($mikrotikStatusFilter, ['enabled', 'disabled'], true)) {
+            $query->where('mikrotik_status', $mikrotikStatusFilter);
+        }
+
+        if (in_array($billingTypeFilter, ['prepaid', 'postpaid'], true)) {
+            $query->where('billing_type', $billingTypeFilter);
         }
 
         if ($connectionType) {

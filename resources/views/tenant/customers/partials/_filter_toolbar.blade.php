@@ -1,14 +1,17 @@
     <!-- 3. Search & Multi-Filter Toolbar -->
     @php
         $activeMoreCount = collect([
-            request('reseller_id'),
+            request('package_id'),
             request('online_status'),
+            request('mikrotik_status'),
             request('connection_type'),
+            request('billing_type'),
             request('router_id'),
             request('olt_id'),
             request('pon_port'),
         ])->filter(fn ($v) => $v !== null && $v !== '')->count();
         $isMoreOpen = $activeMoreCount > 0;
+        $selectedOwner = request('reseller_id', request('scope') === 'isp' ? 'isp' : (request('scope') === 'reseller' ? 'reseller' : ''));
     @endphp
     <x-owner.filter-toolbar
         :action="url()->current()"
@@ -25,21 +28,24 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            @if(!empty($allResellers) && $allResellers->count() > 0)
+                <select name="reseller_id" aria-label="{{ __('Filter by Owner / Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                    <option value="">{{ __('All Owners (ISP + Reseller)') }}</option>
+                    <option value="isp" {{ (string) $selectedOwner === 'isp' ? 'selected' : '' }}>{{ __('ISP Own Customers') }}</option>
+                    <option value="reseller" {{ (string) $selectedOwner === 'reseller' ? 'selected' : '' }}>{{ __('All Resellers') }}</option>
+                    @foreach($allResellers as $res)
+                        <option value="{{ $res->id }}" {{ (string) $selectedOwner === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                    @endforeach
+                </select>
+            @endif
             @if($showStatusFilter ?? true)
                 <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
                     <option value="">{{ __('All Statuses') }}</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+                    <option value="due" {{ request('status') === 'due' ? 'selected' : '' }}>{{ __('Due') }}</option>
                     <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>{{ __('Expired') }}</option>
                     <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
-                </select>
-            @endif
-            @if(!empty($allPackages) && $allPackages->count() > 0)
-                <select name="package_id" aria-label="{{ __('Filter by Package') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
-                    <option value="">{{ __('All Packages') }}</option>
-                    @foreach($allPackages as $pkg)
-                        <option value="{{ $pkg->id }}" {{ (string) request('package_id') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
-                    @endforeach
+                    <option value="disconnected" {{ request('status') === 'disconnected' ? 'selected' : '' }}>{{ __('Disconnected (60+)') }}</option>
                 </select>
             @endif
             @if(!empty($distinctZones) && $distinctZones->count() > 0)
@@ -61,11 +67,11 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            @if(!empty($allResellers) && $allResellers->count() > 0)
-                <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-                    <option value="">{{ __('All Resellers') }}</option>
-                    @foreach($allResellers as $res)
-                        <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+            @if(!empty($allPackages) && $allPackages->count() > 0)
+                <select name="package_id" aria-label="{{ __('Filter by Package') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                    <option value="">{{ __('All Packages') }}</option>
+                    @foreach($allPackages as $pkg)
+                        <option value="{{ $pkg->id }}" {{ (string) request('package_id') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
                     @endforeach
                 </select>
             @endif
@@ -74,11 +80,21 @@
                 <option value="online" {{ request('online_status') === 'online' ? 'selected' : '' }}>{{ __('Online') }}</option>
                 <option value="offline" {{ request('online_status') === 'offline' ? 'selected' : '' }}>{{ __('Offline') }}</option>
             </select>
+            <select name="mikrotik_status" aria-label="{{ __('Filter by MikroTik Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="">{{ __('MikroTik: All') }}</option>
+                <option value="enabled" {{ request('mikrotik_status') === 'enabled' ? 'selected' : '' }}>{{ __('MikroTik: Enabled') }}</option>
+                <option value="disabled" {{ request('mikrotik_status') === 'disabled' ? 'selected' : '' }}>{{ __('MikroTik: Disabled') }}</option>
+            </select>
             <select name="connection_type" aria-label="{{ __('Filter by Connection Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
                 <option value="">{{ __('All Connections') }}</option>
                 <option value="pppoe" {{ request('connection_type') === 'pppoe' ? 'selected' : '' }}>PPPoE</option>
                 <option value="static_ip" {{ request('connection_type') === 'static_ip' ? 'selected' : '' }}>Static IP</option>
                 <option value="hotspot" {{ request('connection_type') === 'hotspot' ? 'selected' : '' }}>Hotspot</option>
+            </select>
+            <select name="billing_type" aria-label="{{ __('Filter by Billing Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="">{{ __('All Billing Types') }}</option>
+                <option value="prepaid" {{ request('billing_type') === 'prepaid' ? 'selected' : '' }}>{{ __('Prepaid') }}</option>
+                <option value="postpaid" {{ request('billing_type') === 'postpaid' ? 'selected' : '' }}>{{ __('Postpaid') }}</option>
             </select>
             @if(!empty($allRouters) && $allRouters->count() > 0)
                 <select name="router_id" aria-label="{{ __('Filter by Router') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
