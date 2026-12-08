@@ -89,7 +89,7 @@ class CustomerSessionStateService
             'online_status' => 'offline',
             'last_sync_at' => $syncedAt,
         ]);
-        foreach (array_chunk($onlineList, 500) as $chunk) {
+        foreach (array_chunk(array_map('strval', $onlineList), 500) as $chunk) {
             TenantCustomer::where('tenant_id', $tenant->id)
                 ->whereIn('username', $chunk)
                 ->update([
