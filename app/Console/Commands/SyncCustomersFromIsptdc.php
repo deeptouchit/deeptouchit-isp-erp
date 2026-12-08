@@ -13,10 +13,9 @@ class SyncCustomersFromIsptdc extends Command
     protected $signature = 'customers:sync-isptdc
                             {--tenant= : Target tenant ID (auto-selected if only one tenant exists)}
                             {--file=database/seeders/data/isptdc_customers_export.json : Path to exported JSON file}
-                            {--dry-run : Preview changes without modifying the database}
-                            {--create-missing-zones : Create missing zones in tenant_coverage_zones if not found}';
+                            {--dry-run : Preview changes without modifying the database}';
 
-    protected $description = 'Safely sync (update + insert) customers, billing_cycle/expiry_date, and area/zone IDs from isptdc export';
+    protected $description = 'Safely sync (update + insert) customers with full package, zone, reseller, router, OLT, billing_cycle, and status mappings from isptdc export';
 
     public function handle(): int
     {
@@ -42,75 +41,88 @@ class SyncCustomersFromIsptdc extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
-        $createMissingZones = (bool) $this->option('create-missing-zones');
 
         $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : 'coverage_zone_id';
+        $hasZoneText = Schema::hasColumn('tenant_customers', 'zone');
+        $packageColumn = Schema::hasColumn('tenant_customers', 'package_id') ? 'package_id' : 'internet_package_id';
+        $hasPackageName = Schema::hasColumn('tenant_customers', 'package_name');
         $hasBillingCycleDate = Schema::hasColumn('tenant_customers', 'billing_cycle_date');
         $hasMikrotikStatus = Schema::hasColumn('tenant_customers', 'mikrotik_status');
-        $noteColumn = Schema::hasColumn('tenant_customers', 'notes') ? 'notes' : (Schema::hasColumn('tenant_customers', 'note') ? 'note' : null);
+        $hasWalletBalance = Schema::hasColumn('tenant_customers', 'wallet_balance');
+        $noteColumn = Schema::hasColumn('tenant_customers', 'notes') ? 'notes' : (Schema::hasColumn('tenant_customers', 'note') ? 'note' : (Schema::hasColumn('tenant_customers', 'remarks') ? 'remarks' : null));
 
         $this->info("Target Tenant ID: {$tenantId}");
-        $this->info("Zone Column: {$zoneColumn} | billing_cycle_date column: " . ($hasBillingCycleDate ? 'YES' : 'NO'));
         $this->info('Mode: ' . ($dryRun ? 'DRY-RUN (no DB changes)' : 'LIVE EXECUTION'));
 
-        // Build area lookup from export
-        $sourceAreas = [];
-        foreach ($payload['areas'] ?? [] as $area) {
-            $sourceAreas[(int) $area['id']] = trim((string) $area['name']);
-        }
-
-        // Load existing tenant_coverage_zones
+        // Build area lookup (id -> zone_id & name)
         $existingZonesById = [];
         $existingZonesByName = [];
-        $zones = DB::table('tenant_coverage_zones')
-            ->where('tenant_id', $tenantId)
-            ->select('id', 'name')
-            ->get();
-
-        foreach ($zones as $z) {
-            $existingZonesById[(int) $z->id] = $z->name;
+        foreach (DB::table('tenant_coverage_zones')->where('tenant_id', $tenantId)->select('id', 'name')->get() as $z) {
+            $existingZonesById[(int) $z->id] = trim((string) $z->name);
             $existingZonesByName[mb_strtolower(trim((string) $z->name))] = (int) $z->id;
         }
 
-        // Map source area_id -> target zone_id
         $areaToZoneMap = [];
-        $unmappedAreas = [];
-        foreach ($sourceAreas as $areaId => $areaName) {
-            $normName = mb_strtolower($areaName);
-            if (isset($existingZonesByName[$normName])) {
-                $areaToZoneMap[$areaId] = $existingZonesByName[$normName];
-            } elseif (isset($existingZonesById[$areaId])) {
-                $areaToZoneMap[$areaId] = $areaId;
-            } elseif ($createMissingZones && !$dryRun) {
-                $newZoneId = DB::table('tenant_coverage_zones')->insertGetId([
-                    'tenant_id' => $tenantId,
-                    'name' => $areaName,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                $areaToZoneMap[$areaId] = $newZoneId;
-                $existingZonesByName[$normName] = $newZoneId;
-            } else {
-                $unmappedAreas[$areaId] = $areaName;
+        $areaIdToName = [];
+        foreach ($payload['areas'] ?? [] as $area) {
+            $aid = (int) $area['id'];
+            $aname = trim((string) $area['name']);
+            $normName = mb_strtolower($aname);
+            if (isset($existingZonesById[$aid])) {
+                $areaToZoneMap[$aid] = $aid;
+                $areaIdToName[$aid] = $existingZonesById[$aid];
+            } elseif (isset($existingZonesByName[$normName])) {
+                $zid = $existingZonesByName[$normName];
+                $areaToZoneMap[$aid] = $zid;
+                $areaIdToName[$aid] = $existingZonesById[$zid] ?? $aname;
             }
         }
 
-        if (!empty($unmappedAreas)) {
-            $this->warn('Unmapped areas (' . count($unmappedAreas) . '):');
-            foreach ($unmappedAreas as $aid => $aname) {
-                $this->line("  - area_id {$aid}: {$aname}");
+        // Build package lookup (isptdc package_id -> live package_id & name)
+        $livePackagesById = [];
+        $livePackagesByName = [];
+        foreach (DB::table('tenant_internet_packages')->where('tenant_id', $tenantId)->select('id', 'name')->get() as $p) {
+            $livePackagesById[(int) $p->id] = trim((string) $p->name);
+            $norm = preg_replace('/[^a-z0-9]/', '', strtolower((string) $p->name));
+            $livePackagesByName[$norm] = (int) $p->id;
+        }
+
+        $packageMap = [];
+        foreach ($payload['packages'] ?? [] as $pkg) {
+            $srcId = (int) $pkg['id'];
+            $srcName = trim((string) $pkg['name']);
+            $norm = preg_replace('/[^a-z0-9]/', '', strtolower($srcName));
+            if (isset($livePackagesByName[$norm])) {
+                $packageMap[$srcId] = $livePackagesByName[$norm];
+            } elseif (isset($livePackagesById[$srcId])) {
+                $packageMap[$srcId] = $srcId;
             }
         }
 
-        // Preload existing customers for this tenant
+        // Reseller mapping: 1 -> 1, 2 -> 2, 4 (main ISP) -> null
+        $validResellers = DB::table('tenant_resellers')->where('tenant_id', $tenantId)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $resellerMap = [];
+        foreach ($validResellers as $rid) {
+            $resellerMap[$rid] = $rid;
+        }
+
+        // Router mapping: isptdc mikrotik_id 1 -> live router_id 2 (same IP 103.59.177.136)
+        $defaultRouterId = DB::table('tenant_routers')->where('tenant_id', $tenantId)->where('ip_address', '103.59.177.136')->value('id')
+            ?? DB::table('tenant_routers')->where('tenant_id', $tenantId)->value('id');
+
+        // OLT mapping: isptdc 2->1 (VSOL-1G), 3->5 (WOCLK_1G), 4->2 (HSGQ-1G), 5->3 (DN-10G)
+        $validOlts = DB::table('tenant_olts')->where('tenant_id', $tenantId)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $oltMap = array_filter([
+            2 => 1,
+            3 => 5,
+            4 => 2,
+            5 => 3,
+        ], fn ($targetOltId) => in_array($targetOltId, $validOlts, true));
+
+        // Preload existing customers
         $existingByUsername = [];
         $existingByCustomerId = [];
-        $existingCustomers = DB::table('tenant_customers')
-            ->where('tenant_id', $tenantId)
-            ->select('id', 'username', 'customer_id')
-            ->get();
-
-        foreach ($existingCustomers as $ec) {
+        foreach (DB::table('tenant_customers')->where('tenant_id', $tenantId)->select('id', 'username', 'customer_id')->get() as $ec) {
             if (!empty($ec->username)) {
                 $existingByUsername[mb_strtolower(trim((string) $ec->username))] = (int) $ec->id;
             }
@@ -131,10 +143,20 @@ class SyncCustomersFromIsptdc extends Command
             $tenantId,
             $dryRun,
             $zoneColumn,
+            $hasZoneText,
+            $packageColumn,
+            $hasPackageName,
             $hasBillingCycleDate,
             $hasMikrotikStatus,
+            $hasWalletBalance,
             $noteColumn,
             $areaToZoneMap,
+            $areaIdToName,
+            $packageMap,
+            $livePackagesById,
+            $resellerMap,
+            $defaultRouterId,
+            $oltMap,
             &$existingByUsername,
             &$existingByCustomerId,
             &$stats
@@ -173,36 +195,61 @@ class SyncCustomersFromIsptdc extends Command
 
                 $sourceAreaId = isset($row['area_id']) ? (int) $row['area_id'] : null;
                 $mappedZoneId = ($sourceAreaId && isset($areaToZoneMap[$sourceAreaId])) ? $areaToZoneMap[$sourceAreaId] : null;
+                $mappedZoneName = ($sourceAreaId && isset($areaIdToName[$sourceAreaId])) ? $areaIdToName[$sourceAreaId] : null;
+
+                $sourcePkgId = isset($row['package_id']) ? (int) $row['package_id'] : null;
+                $mappedPkgId = ($sourcePkgId && isset($packageMap[$sourcePkgId])) ? $packageMap[$sourcePkgId] : null;
+                $mappedPkgName = ($mappedPkgId && isset($livePackagesById[$mappedPkgId])) ? $livePackagesById[$mappedPkgId] : null;
+
+                $sourceResellerId = isset($row['reseller_id']) ? (int) $row['reseller_id'] : null;
+                $mappedResellerId = ($sourceResellerId && isset($resellerMap[$sourceResellerId])) ? $resellerMap[$sourceResellerId] : null;
+
+                $sourceOltId = isset($row['olt_id']) ? (int) $row['olt_id'] : null;
+                $mappedOltId = ($sourceOltId && isset($oltMap[$sourceOltId])) ? $oltMap[$sourceOltId] : null;
 
                 $rawStatus = strtolower(trim((string) ($row['status'] ?? 'enabled')));
                 $mikrotikStatus = ($rawStatus === 'disabled' || $rawStatus === 'inactive') ? 'disabled' : 'enabled';
                 $isExpiredByDate = $expiryDate !== null && Carbon::parse($expiryDate)->lt(Carbon::today());
-                $resolvedStatus = $isExpiredByDate ? 'expired' : 'active';
+                $resolvedStatus = $isExpiredByDate ? 'expired' : ($mikrotikStatus === 'disabled' ? 'suspended' : 'active');
+
+                $commonData = [
+                    'reseller_id' => $mappedResellerId,
+                    $zoneColumn => $mappedZoneId,
+                    $packageColumn => $mappedPkgId,
+                    'monthly_bill' => (float) ($row['monthly_bill'] ?? 0),
+                    'due_amount' => (float) ($row['due_balance'] ?? 0),
+                    'router_id' => $defaultRouterId,
+                    'olt_id' => $mappedOltId,
+                    'billing_type' => strtolower((string) ($row['bill_type'] ?? 'prepaid')) === 'postpaid' ? 'postpaid' : 'prepaid',
+                    'expiry_date' => $expiryDate,
+                    'status' => $resolvedStatus,
+                    'updated_at' => now(),
+                ];
+
+                if ($hasZoneText && $mappedZoneName !== null) {
+                    $commonData['zone'] = $mappedZoneName;
+                }
+                if ($hasPackageName && $mappedPkgName !== null) {
+                    $commonData['package_name'] = $mappedPkgName;
+                }
+                if ($hasBillingCycleDate && $billingCycleDate !== null) {
+                    $commonData['billing_cycle_date'] = $billingCycleDate;
+                }
+                if ($hasMikrotikStatus) {
+                    $commonData['mikrotik_status'] = $mikrotikStatus;
+                }
+                if ($hasWalletBalance) {
+                    $commonData['wallet_balance'] = (float) ($row['balance'] ?? 0);
+                }
 
                 if ($targetId !== null) {
-                    $updateData = ['updated_at' => now()];
-                    if ($expiryDate !== null) {
-                        $updateData['expiry_date'] = $expiryDate;
-                    }
-                    if ($hasBillingCycleDate && $billingCycleDate !== null) {
-                        $updateData['billing_cycle_date'] = $billingCycleDate;
-                    }
-                    if ($mappedZoneId !== null) {
-                        $updateData[$zoneColumn] = $mappedZoneId;
-                    }
-                    $updateData['status'] = $resolvedStatus;
-                    if ($hasMikrotikStatus) {
-                        $updateData['mikrotik_status'] = $mikrotikStatus;
-                    }
-
                     if (!$dryRun) {
-                        DB::table('tenant_customers')->where('id', $targetId)->update($updateData);
+                        DB::table('tenant_customers')->where('id', $targetId)->update($commonData);
                     }
                     $stats['updated']++;
                 } else {
-                    $insertData = [
+                    $insertData = array_merge($commonData, [
                         'tenant_id' => $tenantId,
-                        $zoneColumn => $mappedZoneId,
                         'customer_id' => $customerCode !== '' ? $customerCode : ('CUST-' . Str::upper(Str::random(6))),
                         'name' => trim((string) ($row['name'] ?? 'Unknown')),
                         'username' => $username !== '' ? $username : $customerCode,
@@ -211,26 +258,14 @@ class SyncCustomersFromIsptdc extends Command
                         'phone' => trim((string) ($row['mobile'] ?? '00000000000')) ?: '00000000000',
                         'email' => !empty($row['email']) ? trim((string) $row['email']) : null,
                         'address' => !empty($row['address']) ? trim((string) $row['address']) : null,
-                        'billing_type' => strtolower((string) ($row['bill_type'] ?? 'prepaid')) === 'postpaid' ? 'postpaid' : 'prepaid',
-                        'expiry_date' => $expiryDate,
-                        'status' => $resolvedStatus,
                         'created_at' => $row['created_at'] ?? now(),
-                        'updated_at' => now(),
-                    ];
-
-                    if ($hasMikrotikStatus) {
-                        $insertData['mikrotik_status'] = $mikrotikStatus;
-                    }
+                    ]);
 
                     if ($noteColumn !== null) {
                         $noteVal = !empty($row['note']) ? trim((string) $row['note']) : (!empty($row['comment']) ? trim((string) $row['comment']) : null);
                         if ($noteVal !== null) {
                             $insertData[$noteColumn] = $noteVal;
                         }
-                    }
-
-                    if ($hasBillingCycleDate && $billingCycleDate !== null) {
-                        $insertData['billing_cycle_date'] = $billingCycleDate;
                     }
 
                     if (!$dryRun) {
@@ -261,7 +296,6 @@ class SyncCustomersFromIsptdc extends Command
                 ['Inserted (New)', $stats['inserted']],
                 ['Skipped (No username/id)', $stats['skipped']],
                 ['Invalid billing_cycle', $stats['invalid_billing_cycle']],
-                ['Unmapped Areas', count($unmappedAreas)],
             ]
         );
 
@@ -295,16 +329,5 @@ class SyncCustomersFromIsptdc extends Command
             $this->line("  {$t->id}: {$t->name}");
         }
         return null;
-    }
-
-    private function mapStatus(string $status): string
-    {
-        return match (strtolower(trim($status))) {
-            'active' => 'active',
-            'expired' => 'expired',
-            'suspended', 'inactive', 'disabled' => 'suspended',
-            'pending' => 'pending',
-            default => 'active',
-        };
     }
 }
