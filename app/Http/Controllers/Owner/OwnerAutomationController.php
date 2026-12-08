@@ -56,8 +56,12 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
         $policy['wholesale_run_time'] = (string) Setting::get('automation_wholesale_run_time', '00:10');
         $policy['session_sync_interval'] = (string) Setting::get('automation_session_sync_interval', 'every_2m');
+        $policy['session_sync_time'] = (string) Setting::get('automation_session_sync_time', '00:00');
         $policy['olt_sync_interval'] = (string) Setting::get('automation_olt_sync_interval', 'every_5m');
+        $policy['olt_sync_time'] = (string) Setting::get('automation_olt_sync_time', '00:01');
         $policy['onu_link_interval'] = (string) Setting::get('automation_onu_link_interval', 'every_10m');
+        $policy['onu_link_time'] = (string) Setting::get('automation_onu_link_time', '00:03');
+        $policy['sms_prune_frequency'] = (string) Setting::get('automation_sms_prune_frequency', 'daily');
         $policy['sms_prune_time'] = (string) Setting::get('automation_sms_prune_time', '03:30');
         $policy['backup_frequency'] = (string) Setting::get('backup_frequency', 'disabled');
         $policy['backup_time'] = (string) Setting::get('automation_backup_time', '03:00');
@@ -186,8 +190,12 @@ class OwnerAutomationController extends Controller
             'automation_wholesale_day_of_week' => ['sometimes', 'integer', 'min:0', 'max:6'],
             'automation_wholesale_run_time' => ['sometimes', 'date_format:H:i'],
             'automation_session_sync_interval' => $freqRule,
+            'automation_session_sync_time' => ['sometimes', 'date_format:H:i'],
             'automation_olt_sync_interval' => $freqRule,
+            'automation_olt_sync_time' => ['sometimes', 'date_format:H:i'],
             'automation_onu_link_interval' => $freqRule,
+            'automation_onu_link_time' => ['sometimes', 'date_format:H:i'],
+            'automation_sms_prune_frequency' => $freqRule,
             'automation_sms_prune_time' => ['sometimes', 'date_format:H:i'],
             'backup_frequency' => $freqRule,
             'automation_backup_time' => ['sometimes', 'date_format:H:i'],
@@ -288,11 +296,23 @@ class OwnerAutomationController extends Controller
                 if (isset($validated['automation_session_sync_interval'])) {
                     Setting::set('automation_session_sync_interval', (string) $validated['automation_session_sync_interval'], 'saas_policy');
                 }
+                if (isset($validated['automation_session_sync_time'])) {
+                    Setting::set('automation_session_sync_time', $validated['automation_session_sync_time'], 'saas_policy');
+                }
                 if (isset($validated['automation_olt_sync_interval'])) {
                     Setting::set('automation_olt_sync_interval', (string) $validated['automation_olt_sync_interval'], 'saas_policy');
                 }
+                if (isset($validated['automation_olt_sync_time'])) {
+                    Setting::set('automation_olt_sync_time', $validated['automation_olt_sync_time'], 'saas_policy');
+                }
                 if (isset($validated['automation_onu_link_interval'])) {
                     Setting::set('automation_onu_link_interval', (string) $validated['automation_onu_link_interval'], 'saas_policy');
+                }
+                if (isset($validated['automation_onu_link_time'])) {
+                    Setting::set('automation_onu_link_time', $validated['automation_onu_link_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_sms_prune_frequency'])) {
+                    Setting::set('automation_sms_prune_frequency', (string) $validated['automation_sms_prune_frequency'], 'saas_policy');
                 }
                 if (isset($validated['automation_sms_prune_time'])) {
                     Setting::set('automation_sms_prune_time', $validated['automation_sms_prune_time'], 'saas_policy');
@@ -426,8 +446,12 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
         $policy['wholesale_run_time'] = (string) Setting::get('automation_wholesale_run_time', '00:10');
         $policy['session_sync_interval'] = (string) Setting::get('automation_session_sync_interval', 'every_2m');
+        $policy['session_sync_time'] = (string) Setting::get('automation_session_sync_time', '00:00');
         $policy['olt_sync_interval'] = (string) Setting::get('automation_olt_sync_interval', 'every_5m');
+        $policy['olt_sync_time'] = (string) Setting::get('automation_olt_sync_time', '00:01');
         $policy['onu_link_interval'] = (string) Setting::get('automation_onu_link_interval', 'every_10m');
+        $policy['onu_link_time'] = (string) Setting::get('automation_onu_link_time', '00:03');
+        $policy['sms_prune_frequency'] = (string) Setting::get('automation_sms_prune_frequency', 'daily');
         $policy['sms_prune_time'] = (string) Setting::get('automation_sms_prune_time', '03:30');
         $policy['backup_frequency'] = (string) Setting::get('backup_frequency', 'disabled');
         $policy['backup_time'] = (string) Setting::get('automation_backup_time', '03:00');
@@ -473,8 +497,12 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_day_of_week'] = (int) Setting::get('automation_wholesale_day_of_week', '0');
         $policy['wholesale_run_time'] = (string) Setting::get('automation_wholesale_run_time', '00:10');
         $policy['session_sync_interval'] = (string) Setting::get('automation_session_sync_interval', 'every_2m');
+        $policy['session_sync_time'] = (string) Setting::get('automation_session_sync_time', '00:00');
         $policy['olt_sync_interval'] = (string) Setting::get('automation_olt_sync_interval', 'every_5m');
+        $policy['olt_sync_time'] = (string) Setting::get('automation_olt_sync_time', '00:01');
         $policy['onu_link_interval'] = (string) Setting::get('automation_onu_link_interval', 'every_10m');
+        $policy['onu_link_time'] = (string) Setting::get('automation_onu_link_time', '00:03');
+        $policy['sms_prune_frequency'] = (string) Setting::get('automation_sms_prune_frequency', 'daily');
         $policy['sms_prune_time'] = (string) Setting::get('automation_sms_prune_time', '03:30');
         $policy['backup_frequency'] = (string) Setting::get('backup_frequency', 'disabled');
         $policy['backup_time'] = (string) Setting::get('automation_backup_time', '03:00');

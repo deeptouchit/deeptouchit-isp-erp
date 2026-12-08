@@ -46,8 +46,12 @@ $applyFreq = static function ($event, string $freq, string $time = '00:05', int 
 };
 
 $sessionFreq = $safeSetting('automation_session_sync_interval', 'every_2m');
+$sessionTime = $validTime($safeSetting('automation_session_sync_time', '00:00'), '00:00');
 $oltFreq = $safeSetting('automation_olt_sync_interval', 'every_5m');
+$oltTime = $validTime($safeSetting('automation_olt_sync_time', '00:01'), '00:01');
 $onuFreq = $safeSetting('automation_onu_link_interval', 'every_10m');
+$onuTime = $validTime($safeSetting('automation_onu_link_time', '00:03'), '00:03');
+$smsPruneFreq = $safeSetting('automation_sms_prune_frequency', 'daily');
 $smsPruneTime = $validTime($safeSetting('automation_sms_prune_time', '03:30'), '03:30');
 $backupTime = $validTime($safeSetting('automation_backup_time', '03:00'), '03:00');
 $backupDow = max(0, min(6, (int) $safeSetting('automation_backup_day_of_week', '0')));
@@ -177,19 +181,19 @@ Schedule::command('isp:process-subscribers --mode=auto')
     ->onFailure(fn () => Log::error('Scheduled task failed: isp:process-subscribers --mode=auto'));
 
 // 5. Network & Subscribers: Staggered Session, OLT & ONU Sync
-$applyFreq(Schedule::command('network:sync-sessions'), $sessionFreq)
+$applyFreq(Schedule::command('network:sync-sessions'), $sessionFreq, $sessionTime)
     ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1' && $sessionFreq !== 'disabled')
     ->withoutOverlapping(10)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-sessions'));
 
-$applyFreq(Schedule::command('network:sync-olts'), $oltFreq, '00:05', 1, 0, '1')
+$applyFreq(Schedule::command('network:sync-olts'), $oltFreq, $oltTime, 1, 0, '1')
     ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1' && $oltFreq !== 'disabled')
     ->withoutOverlapping(10)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: network:sync-olts'));
 
-$applyFreq(Schedule::command('isp:auto-link-onus'), $onuFreq, '00:10', 1, 0, '3')
+$applyFreq(Schedule::command('isp:auto-link-onus'), $onuFreq, $onuTime, 1, 0, '3')
     ->when(fn () => $safeSetting('automation_network_sync_enabled', '1') === '1' && $onuFreq !== 'disabled')
     ->withoutOverlapping(10)
     ->runInBackground()
@@ -202,9 +206,8 @@ Schedule::command('mail:check-health')
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: mail:check-health'));
 
-Schedule::command('sms:prune-logs')
-    ->timezone($appTimezone)
-    ->dailyAt($smsPruneTime)
+$applyFreq(Schedule::command('sms:prune-logs'), $smsPruneFreq, $smsPruneTime)
+    ->when(fn () => $smsPruneFreq !== 'disabled')
     ->withoutOverlapping(30)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: sms:prune-logs'));

@@ -111,7 +111,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_cron_run_hour" value="{{ $policy['cron_run_hour'] }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                <input type="time" name="automation_cron_run_hour" value="{{ $policy['cron_run_hour'] }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <input type="number" name="automation_tenant_billing_day" value="{{ $policy['tenant_billing_day'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
@@ -150,7 +150,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_tenant_suspend_time" value="{{ $policy['tenant_suspend_time'] ?? '01:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                <input type="time" name="automation_tenant_suspend_time" value="{{ $policy['tenant_suspend_time'] ?? '01:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
@@ -184,7 +184,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_tenant_reminder_time" value="{{ $policy['tenant_reminder_time'] ?? '09:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                <input type="time" name="automation_tenant_reminder_time" value="{{ $policy['tenant_reminder_time'] ?? '09:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
@@ -218,7 +218,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_wholesale_run_time" value="{{ $policy['wholesale_run_time'] ?? '00:10' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                <input type="time" name="automation_wholesale_run_time" value="{{ $policy['wholesale_run_time'] ?? '00:10' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1">
@@ -256,7 +256,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_customer_billing_time" value="{{ $policy['customer_billing_time'] ?? '00:05' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                <input type="time" name="automation_customer_billing_time" value="{{ $policy['customer_billing_time'] ?? '00:05' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <input type="number" name="automation_customer_billing_day" value="{{ $policy['customer_billing_day'] ?? 1 }}" min="1" max="28" title="Day of Month (1-28)" class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
@@ -295,7 +295,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_customer_autocut_time" value="{{ $policy['customer_autocut_time'] ?? '02:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                <input type="time" name="automation_customer_autocut_time" value="{{ $policy['customer_autocut_time'] ?? '02:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
@@ -329,7 +329,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="time" name="automation_customer_sms_time" value="{{ $policy['customer_sms_time'] ?? '10:00' }}" required class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                <input type="time" name="automation_customer_sms_time" value="{{ $policy['customer_sms_time'] ?? '10:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
@@ -362,7 +362,9 @@
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">Auto</td>
+                            <td class="text-center whitespace-nowrap">
+                                <input type="time" name="automation_session_sync_time" value="{{ $policy['session_sync_time'] ?? '00:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                            </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center whitespace-nowrap">
@@ -389,7 +391,9 @@
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">Auto</td>
+                            <td class="text-center whitespace-nowrap">
+                                <input type="time" name="automation_olt_sync_time" value="{{ $policy['olt_sync_time'] ?? '00:01' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                            </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
@@ -411,7 +415,9 @@
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="text-center text-slate-400 whitespace-nowrap">Auto</td>
+                            <td class="text-center whitespace-nowrap">
+                                <input type="time" name="automation_onu_link_time" value="{{ $policy['onu_link_time'] ?? '00:03' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                            </td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                             <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
@@ -420,11 +426,11 @@
                             </td>
                         </tr>
 
-                        <!-- 11. System: DB Backup & SMS Log Prune -->
+                        <!-- 11. System: DB Backup Snapshot -->
                         <tr>
                             <td class="text-center font-mono text-slate-500">11</td>
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-500"></span>System: DB Backup &amp; SMS Log Prune</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-500"></span>System: DB Backup Snapshot</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <select name="backup_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
@@ -434,10 +440,7 @@
                                 </select>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1">
-                                    <input type="time" name="automation_backup_time" value="{{ $policy['backup_time'] ?? '03:00' }}" title="Backup Time" class="h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono">
-                                    <input type="time" name="automation_sms_prune_time" value="{{ $policy['sms_prune_time'] ?? '03:30' }}" title="SMS Prune Time" class="h-[30px] px-1.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono">
-                                </div>
+                                <input type="time" name="automation_backup_time" value="{{ $policy['backup_time'] ?? '03:00' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <select name="automation_backup_day_of_week" title="Weekly Backup Day" class="h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs">
@@ -451,6 +454,28 @@
                             <td class="text-center whitespace-nowrap">
                                 <button type="button" onclick="dispatchAutomationTask('{{ route('owner.automation.dispatch', 'heartbeat_now') }}', '', '', true)" class="h-[26px] px-2.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10.5px] font-semibold cursor-pointer">Ping</button>
                             </td>
+                        </tr>
+
+                        <!-- 12. System: SMS Log Prune -->
+                        <tr>
+                            <td class="text-center font-mono text-slate-500">12</td>
+                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400"></span>System: SMS Log Prune</span>
+                            </td>
+                            <td class="text-center whitespace-nowrap">
+                                <select name="automation_sms_prune_frequency" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                    @foreach($standardFreqOptions as $fVal => $fLbl)
+                                        <option value="{{ $fVal }}" {{ ($policy['sms_prune_frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td class="text-center whitespace-nowrap">
+                                <input type="time" name="automation_sms_prune_time" value="{{ $policy['sms_prune_time'] ?? '03:30' }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                            </td>
+                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
+                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
+                            <td class="text-center text-slate-500 whitespace-nowrap">Auto</td>
+                            <td class="text-center text-slate-400 whitespace-nowrap">—</td>
                         </tr>
                     </tbody>
                 </table>
