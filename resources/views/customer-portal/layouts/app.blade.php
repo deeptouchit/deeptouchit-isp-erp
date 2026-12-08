@@ -178,33 +178,34 @@
         </footer>
     </div>
 
-    {{-- Mobile 5-Tab Floating Bottom App Navigation --}}
-    <nav aria-label="{{ __('Customer portal navigation') }}" class="fixed bottom-2.5 inset-x-3 z-40 rounded-2xl bg-white/95 backdrop-blur-lg border border-pink-100/90 shadow-[0_8px_30px_rgba(194,13,101,0.12)] safe-bottom sm:hidden">
-        <div class="grid grid-cols-5 px-1.5 py-1.5 gap-0.5">
+    {{-- Mobile 5-Tab Bottom App Navigation --}}
+    <nav aria-label="{{ __('Customer portal navigation') }}" class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/80 safe-bottom sm:hidden shadow-[0_-4px_16px_rgba(15,23,42,0.05)]">
+        <div class="grid grid-cols-5">
             @foreach($navItems as [$label, $icon, $patterns, $routeName])
                 @php($isActive = request()->routeIs(...$patterns))
                 <a href="{{ route($routeName, ['tenant' => $tenant->slug]) }}"
-                   class="portal-focus relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[10px] leading-tight transition active:scale-95 {{ $isActive ? 'text-[#c20d65] font-bold' : 'text-slate-400 font-medium hover:text-slate-700' }}"
+                   class="portal-focus relative flex flex-col items-center justify-center gap-1 pt-2.5 pb-2 text-[11px] leading-none transition active:scale-95 {{ $isActive ? 'text-[#e10b72] font-semibold' : 'text-slate-500 font-medium hover:text-slate-800' }}"
                    @if($isActive) aria-current="page" @endif>
-                    <span class="flex items-center justify-center w-9 h-7 rounded-xl transition {{ $isActive ? 'bg-pink-50 text-[#e10b72]' : '' }}">
-                        @switch($icon)
-                            @case('home')
-                                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(225,11,114,0.12)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
-                                @break
-                            @case('internet')
-                                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.25" fill="currentColor" stroke="none"/></svg>
-                                @break
-                            @case('billing')
-                                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(225,11,114,0.12)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2-2.5-2-3 2V3Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
-                                @break
-                            @case('support')
-                                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(225,11,114,0.12)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>
-                                @break
-                            @case('account')
-                                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="{{ $isActive ? 'rgba(225,11,114,0.12)' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0"/></svg>
-                                @break
-                        @endswitch
-                    </span>
+                    @if($isActive)
+                        <span class="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-[#e10b72]" aria-hidden="true"></span>
+                    @endif
+                    @switch($icon)
+                        @case('home')
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
+                            @break
+                        @case('internet')
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.25" fill="currentColor" stroke="none"/></svg>
+                            @break
+                        @case('billing')
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2-2.5-2-3 2V3Z"/><path d="M8 8h8" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/><path d="M8 12h8" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/><path d="M8 16h5" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/></svg>
+                            @break
+                        @case('support')
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>
+                            @break
+                        @case('account')
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/></svg>
+                            @break
+                    @endswitch
                     <span class="truncate max-w-full px-0.5">{{ __($label) }}</span>
                 </a>
             @endforeach
