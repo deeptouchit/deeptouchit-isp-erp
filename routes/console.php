@@ -21,6 +21,8 @@ $validTime = static function (string $val, string $fallback): string {
 };
 
 $masterRunHour = $validTime($safeSetting('automation_cron_run_hour', '00:05'), '00:05');
+$tenantBillingFreq = $safeSetting('automation_tenant_billing_frequency', 'daily');
+$tenantBillingDay = max(1, min(28, (int) $safeSetting('automation_tenant_billing_day', '1')));
 $tenantReminderTime = $validTime($safeSetting('automation_tenant_reminder_time', '09:00'), '09:00');
 $wholesaleFreq = $safeSetting('automation_wholesale_frequency', 'monthly');
 $wholesaleDom = max(1, min(28, (int) $safeSetting('automation_wholesale_day_of_month', '1')));
@@ -108,9 +110,13 @@ Schedule::command('queue:work network --queue=network --stop-when-empty --max-ti
     ->onFailure(fn () => Log::error('Scheduled task failed: queue-worker-network'));
 
 // 2. Tenants: Master SaaS Subscription Billing & Reminders
-Schedule::command('billing:process-subscriptions --triggered-by=cron')
-    ->timezone($appTimezone)
-    ->dailyAt($masterRunHour)
+$tenantBillingEvent = Schedule::command('billing:process-subscriptions --triggered-by=cron')->timezone($appTimezone);
+if ($tenantBillingFreq === 'monthly') {
+    $tenantBillingEvent->monthlyOn($tenantBillingDay, $masterRunHour);
+} else {
+    $tenantBillingEvent->dailyAt($masterRunHour);
+}
+$tenantBillingEvent
     ->withoutOverlapping(60)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron)'));
@@ -118,6 +124,7 @@ Schedule::command('billing:process-subscriptions --triggered-by=cron')
 Schedule::command('billing:process-subscriptions --triggered-by=cron_reminder')
     ->timezone($appTimezone)
     ->dailyAt($tenantReminderTime)
+    ->when(fn () => $safeSetting('automation_tenant_reminder_enabled', '1') === '1')
     ->withoutOverlapping(30)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: billing:process-subscriptions (cron_reminder)'));

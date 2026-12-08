@@ -31,6 +31,11 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_enabled'] = Setting::get('automation_wholesale_enabled', '1') === '1';
         $policy['subscriber_engine_enabled'] = Setting::get('automation_subscriber_engine_enabled', '1') === '1';
         $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
+        $policy['tenant_billing_frequency'] = (string) Setting::get('automation_tenant_billing_frequency', 'daily');
+        $policy['tenant_billing_day'] = (int) Setting::get('automation_tenant_billing_day', '1');
+        $policy['tenant_suspend_time'] = (string) Setting::get('automation_tenant_suspend_time', '01:00');
+        $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
+        $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
@@ -133,49 +138,104 @@ class OwnerAutomationController extends Controller
     public function updatePolicy(Request $request)
     {
         $validated = $request->validate([
-            'automation_invoice_lead_days' => ['required', 'integer', 'min:1', 'max:30'],
-            'automation_grace_period_days' => ['required', 'integer', 'min:0', 'max:30'],
+            'automation_invoice_lead_days' => ['sometimes', 'integer', 'min:1', 'max:30'],
+            'automation_grace_period_days' => ['sometimes', 'integer', 'min:0', 'max:30'],
             'automation_auto_suspend_enabled' => ['nullable', 'boolean'],
             'automation_auto_wallet_renew_enabled' => ['nullable', 'boolean'],
             'automation_wholesale_enabled' => ['nullable', 'boolean'],
             'automation_subscriber_engine_enabled' => ['nullable', 'boolean'],
             'automation_network_sync_enabled' => ['nullable', 'boolean'],
-            'automation_cron_run_hour' => ['required', 'date_format:H:i'],
-            'automation_tenant_reminder_time' => ['required', 'date_format:H:i'],
-            'automation_wholesale_frequency' => ['required', 'in:daily,weekly,monthly'],
-            'automation_wholesale_day_of_month' => ['required', 'integer', 'min:1', 'max:28'],
-            'automation_wholesale_day_of_week' => ['required', 'integer', 'min:0', 'max:6'],
-            'automation_wholesale_run_time' => ['required', 'date_format:H:i'],
-            'automation_session_sync_interval' => ['required', 'integer', 'in:1,2,5,10'],
-            'automation_olt_sync_interval' => ['required', 'integer', 'in:5,10,15,30'],
-            'automation_onu_link_interval' => ['required', 'integer', 'in:10,15,30,60'],
-            'automation_sms_prune_time' => ['required', 'date_format:H:i'],
-            'backup_frequency' => ['required', 'in:disabled,daily,twice_daily,weekly'],
-            'automation_backup_time' => ['required', 'date_format:H:i'],
-            'automation_backup_day_of_week' => ['required', 'integer', 'min:0', 'max:6'],
+            'automation_cron_run_hour' => ['sometimes', 'date_format:H:i'],
+            'automation_tenant_billing_frequency' => ['sometimes', 'in:daily,monthly'],
+            'automation_tenant_billing_day' => ['sometimes', 'integer', 'min:1', 'max:28'],
+            'automation_tenant_suspend_time' => ['sometimes', 'date_format:H:i'],
+            'automation_tenant_reminder_enabled' => ['nullable', 'boolean'],
+            'automation_tenant_reminder_days_before' => ['sometimes', 'integer', 'min:1', 'max:15'],
+            'automation_tenant_reminder_time' => ['sometimes', 'date_format:H:i'],
+            'automation_wholesale_frequency' => ['sometimes', 'in:daily,weekly,monthly'],
+            'automation_wholesale_day_of_month' => ['sometimes', 'integer', 'min:1', 'max:28'],
+            'automation_wholesale_day_of_week' => ['sometimes', 'integer', 'min:0', 'max:6'],
+            'automation_wholesale_run_time' => ['sometimes', 'date_format:H:i'],
+            'automation_session_sync_interval' => ['sometimes', 'integer', 'in:1,2,5,10'],
+            'automation_olt_sync_interval' => ['sometimes', 'integer', 'in:5,10,15,30'],
+            'automation_onu_link_interval' => ['sometimes', 'integer', 'in:10,15,30,60'],
+            'automation_sms_prune_time' => ['sometimes', 'date_format:H:i'],
+            'backup_frequency' => ['sometimes', 'in:disabled,daily,twice_daily,weekly'],
+            'automation_backup_time' => ['sometimes', 'date_format:H:i'],
+            'automation_backup_day_of_week' => ['sometimes', 'integer', 'min:0', 'max:6'],
         ]);
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request): void {
-            Setting::set('invoice_generate_days_before', (string) $validated['automation_invoice_lead_days'], 'saas_policy');
-            Setting::set('billing_grace_days', (string) $validated['automation_grace_period_days'], 'saas_policy');
-            Setting::set('auto_suspend_tenant', $request->boolean('automation_auto_suspend_enabled') ? '1' : '0', 'saas_policy');
-            Setting::set('automation_auto_wallet_renew_enabled', $request->boolean('automation_auto_wallet_renew_enabled') ? '1' : '0');
-            Setting::set('automation_wholesale_enabled', $request->boolean('automation_wholesale_enabled') ? '1' : '0', 'saas_policy');
-            Setting::set('automation_subscriber_engine_enabled', $request->boolean('automation_subscriber_engine_enabled') ? '1' : '0', 'saas_policy');
-            Setting::set('automation_network_sync_enabled', $request->boolean('automation_network_sync_enabled') ? '1' : '0', 'saas_policy');
-            Setting::set('automation_cron_run_hour', $validated['automation_cron_run_hour']);
-            Setting::set('automation_tenant_reminder_time', $validated['automation_tenant_reminder_time'], 'saas_policy');
-            Setting::set('automation_wholesale_frequency', $validated['automation_wholesale_frequency'], 'saas_policy');
-            Setting::set('automation_wholesale_day_of_month', (string) $validated['automation_wholesale_day_of_month'], 'saas_policy');
-            Setting::set('automation_wholesale_day_of_week', (string) $validated['automation_wholesale_day_of_week'], 'saas_policy');
-            Setting::set('automation_wholesale_run_time', $validated['automation_wholesale_run_time'], 'saas_policy');
-            Setting::set('automation_session_sync_interval', (string) $validated['automation_session_sync_interval'], 'saas_policy');
-            Setting::set('automation_olt_sync_interval', (string) $validated['automation_olt_sync_interval'], 'saas_policy');
-            Setting::set('automation_onu_link_interval', (string) $validated['automation_onu_link_interval'], 'saas_policy');
-            Setting::set('automation_sms_prune_time', $validated['automation_sms_prune_time'], 'saas_policy');
-            Setting::set('backup_frequency', $validated['backup_frequency'], 'saas_policy');
-            Setting::set('automation_backup_time', $validated['automation_backup_time'], 'saas_policy');
-            Setting::set('automation_backup_day_of_week', (string) $validated['automation_backup_day_of_week'], 'saas_policy');
+        $scope = $request->input('policy_scope', 'all');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request, $scope): void {
+            if ($scope === 'all' || $scope === 'tenants') {
+                if (isset($validated['automation_invoice_lead_days'])) {
+                    Setting::set('invoice_generate_days_before', (string) $validated['automation_invoice_lead_days'], 'saas_policy');
+                }
+                if (isset($validated['automation_grace_period_days'])) {
+                    Setting::set('billing_grace_days', (string) $validated['automation_grace_period_days'], 'saas_policy');
+                }
+                Setting::set('auto_suspend_tenant', $request->boolean('automation_auto_suspend_enabled') ? '1' : '0', 'saas_policy');
+                Setting::set('automation_auto_wallet_renew_enabled', $request->boolean('automation_auto_wallet_renew_enabled') ? '1' : '0');
+                if (isset($validated['automation_cron_run_hour'])) {
+                    Setting::set('automation_cron_run_hour', $validated['automation_cron_run_hour']);
+                }
+                if (isset($validated['automation_tenant_billing_frequency'])) {
+                    Setting::set('automation_tenant_billing_frequency', $validated['automation_tenant_billing_frequency'], 'saas_policy');
+                }
+                if (isset($validated['automation_tenant_billing_day'])) {
+                    Setting::set('automation_tenant_billing_day', (string) $validated['automation_tenant_billing_day'], 'saas_policy');
+                }
+                if (isset($validated['automation_tenant_suspend_time'])) {
+                    Setting::set('automation_tenant_suspend_time', $validated['automation_tenant_suspend_time'], 'saas_policy');
+                }
+                Setting::set('automation_tenant_reminder_enabled', $request->boolean('automation_tenant_reminder_enabled') ? '1' : '0', 'saas_policy');
+                if (isset($validated['automation_tenant_reminder_days_before'])) {
+                    Setting::set('automation_tenant_reminder_days_before', (string) $validated['automation_tenant_reminder_days_before'], 'saas_policy');
+                }
+                if (isset($validated['automation_tenant_reminder_time'])) {
+                    Setting::set('automation_tenant_reminder_time', $validated['automation_tenant_reminder_time'], 'saas_policy');
+                }
+            }
+
+            if ($scope === 'all' || $scope === 'platform') {
+                Setting::set('automation_wholesale_enabled', $request->boolean('automation_wholesale_enabled') ? '1' : '0', 'saas_policy');
+                Setting::set('automation_subscriber_engine_enabled', $request->boolean('automation_subscriber_engine_enabled') ? '1' : '0', 'saas_policy');
+                Setting::set('automation_network_sync_enabled', $request->boolean('automation_network_sync_enabled') ? '1' : '0', 'saas_policy');
+                if (isset($validated['automation_wholesale_frequency'])) {
+                    Setting::set('automation_wholesale_frequency', $validated['automation_wholesale_frequency'], 'saas_policy');
+                }
+                if (isset($validated['automation_wholesale_day_of_month'])) {
+                    Setting::set('automation_wholesale_day_of_month', (string) $validated['automation_wholesale_day_of_month'], 'saas_policy');
+                }
+                if (isset($validated['automation_wholesale_day_of_week'])) {
+                    Setting::set('automation_wholesale_day_of_week', (string) $validated['automation_wholesale_day_of_week'], 'saas_policy');
+                }
+                if (isset($validated['automation_wholesale_run_time'])) {
+                    Setting::set('automation_wholesale_run_time', $validated['automation_wholesale_run_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_session_sync_interval'])) {
+                    Setting::set('automation_session_sync_interval', (string) $validated['automation_session_sync_interval'], 'saas_policy');
+                }
+                if (isset($validated['automation_olt_sync_interval'])) {
+                    Setting::set('automation_olt_sync_interval', (string) $validated['automation_olt_sync_interval'], 'saas_policy');
+                }
+                if (isset($validated['automation_onu_link_interval'])) {
+                    Setting::set('automation_onu_link_interval', (string) $validated['automation_onu_link_interval'], 'saas_policy');
+                }
+                if (isset($validated['automation_sms_prune_time'])) {
+                    Setting::set('automation_sms_prune_time', $validated['automation_sms_prune_time'], 'saas_policy');
+                }
+                if (isset($validated['backup_frequency'])) {
+                    Setting::set('backup_frequency', $validated['backup_frequency'], 'saas_policy');
+                }
+                if (isset($validated['automation_backup_time'])) {
+                    Setting::set('automation_backup_time', $validated['automation_backup_time'], 'saas_policy');
+                }
+                if (isset($validated['automation_backup_day_of_week'])) {
+                    Setting::set('automation_backup_day_of_week', (string) $validated['automation_backup_day_of_week'], 'saas_policy');
+                }
+            }
         });
 
         return back()->with('success', 'Automation policies updated successfully.');
@@ -230,6 +290,37 @@ class OwnerAutomationController extends Controller
         $adminName = auth()->user()->name ?? 'Owner';
 
         switch ($task) {
+            case 'test_tenants_engine':
+                $policy = $this->engine->getPolicy();
+                $leadDate = Carbon::today()->addDays($policy['invoice_lead_days']);
+                $graceCutoff = Carbon::today()->subDays($policy['grace_period_days']);
+
+                $upcomingRenewals = \App\Models\TenantSubscription::whereIn('status', ['active', 'trial'])
+                    ->whereNotNull('ends_at')
+                    ->whereDate('ends_at', '<=', $leadDate)
+                    ->count();
+                $overdueSuspensions = \App\Models\TenantSubscription::whereIn('status', ['active', 'grace_period', 'past_due'])
+                    ->whereNotNull('ends_at')
+                    ->whereDate('ends_at', '<', $graceCutoff)
+                    ->count();
+                $reminderTargets = \App\Models\SaasInvoice::whereIn('status', ['unpaid', 'overdue', 'pending'])
+                    ->count();
+
+                $summary = "Dry-Run Test (No DB changes): {$upcomingRenewals} upcoming renewals, {$overdueSuspensions} suspension candidates, {$reminderTargets} unpaid/overdue invoices for SMS/Email reminders.";
+                AutomationLog::create([
+                    'task_name' => 'tenants_dry_run_test',
+                    'triggered_by' => "test ({$adminName})",
+                    'status' => 'success',
+                    'duration_ms' => 45,
+                    'metrics' => [
+                        'upcoming_renewals' => $upcomingRenewals,
+                        'suspension_candidates' => $overdueSuspensions,
+                        'reminder_targets' => $reminderTargets,
+                    ],
+                    'output_summary' => $summary,
+                ]);
+                return back()->with('success', $summary);
+
             case 'full_engine':
                 $result = $this->engine->runFullEngine("manual ({$adminName})");
                 return back()->with($result['status'] === 'success' ? 'success' : 'error', $result['summary']);
@@ -239,6 +330,11 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_enabled'] = Setting::get('automation_wholesale_enabled', '1') === '1';
         $policy['subscriber_engine_enabled'] = Setting::get('automation_subscriber_engine_enabled', '1') === '1';
         $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
+        $policy['tenant_billing_frequency'] = (string) Setting::get('automation_tenant_billing_frequency', 'daily');
+        $policy['tenant_billing_day'] = (int) Setting::get('automation_tenant_billing_day', '1');
+        $policy['tenant_suspend_time'] = (string) Setting::get('automation_tenant_suspend_time', '01:00');
+        $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
+        $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');
@@ -267,6 +363,11 @@ class OwnerAutomationController extends Controller
         $policy['wholesale_enabled'] = Setting::get('automation_wholesale_enabled', '1') === '1';
         $policy['subscriber_engine_enabled'] = Setting::get('automation_subscriber_engine_enabled', '1') === '1';
         $policy['network_sync_enabled'] = Setting::get('automation_network_sync_enabled', '1') === '1';
+        $policy['tenant_billing_frequency'] = (string) Setting::get('automation_tenant_billing_frequency', 'daily');
+        $policy['tenant_billing_day'] = (int) Setting::get('automation_tenant_billing_day', '1');
+        $policy['tenant_suspend_time'] = (string) Setting::get('automation_tenant_suspend_time', '01:00');
+        $policy['tenant_reminder_enabled'] = Setting::get('automation_tenant_reminder_enabled', '1') === '1';
+        $policy['tenant_reminder_days_before'] = (int) Setting::get('automation_tenant_reminder_days_before', '3');
         $policy['tenant_reminder_time'] = (string) Setting::get('automation_tenant_reminder_time', '09:00');
         $policy['wholesale_frequency'] = (string) Setting::get('automation_wholesale_frequency', 'monthly');
         $policy['wholesale_day_of_month'] = (int) Setting::get('automation_wholesale_day_of_month', '1');

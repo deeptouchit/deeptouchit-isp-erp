@@ -24,6 +24,155 @@
         <x-owner.kpi-card title="Failed Runs" :value="number_format($failedRuns)" icon="fa-circle-xmark" theme="rose" meta="Requires review" />
     </div>
 
+    <!-- 0. Tenants (SaaS) Automation Control Section (Directly Below KPI Cards) -->
+    <div class="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
+        <!-- Section Header with Test & Manual Command Buttons -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-4 py-3 bg-slate-50/70 border-b border-slate-200">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center text-sm flex-shrink-0">
+                    <i class="fas fa-building"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-900">Tenants (SaaS) Automation Control</h3>
+                    <span class="text-[10.5px] text-slate-500">Monthly / daily billing generation, auto-suspension &amp; SMS reminder schedule</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <form action="{{ route('owner.automation.dispatch', 'test_tenants_engine') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-vial text-cyan-600"></i>
+                        <span>Test (Dry-Run)</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'invoices_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Generate tenant invoices?', 'Upcoming tenant subscription invoices will be generated now.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-file-invoice text-blue-600"></i>
+                        <span>Generate Bills</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'suspensions_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Enforce tenant suspensions?', 'Overdue tenant suspension policy will run now.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-lock text-rose-600"></i>
+                        <span>Suspend Overdue</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'reminders_only') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Send tenant SMS & reminders?', 'SaaS billing reminders will be dispatched now.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-200 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-comment-sms text-amber-600"></i>
+                        <span>Send SMS</span>
+                    </button>
+                </form>
+                <form action="{{ route('owner.automation.dispatch', 'full_engine') }}" method="POST" onsubmit="return confirmAutomationAction(event, this, 'Run full Tenants SaaS engine?', 'Billing, suspension and reminders will run immediately.')">
+                    @csrf
+                    <button type="submit" class="h-[32px] px-2.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fas fa-bolt"></i>
+                        <span>Run Engine</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tenants (SaaS) Schedule Form -->
+        <form action="{{ route('owner.automation.policy.update') }}" method="POST" class="p-4 space-y-3 text-xs">
+            @csrf
+            <input type="hidden" name="policy_scope" value="tenants">
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                <!-- 1. Bill Generation Schedule -->
+                <div class="p-3 rounded-lg bg-slate-50/80 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                        <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-[11px]"><i class="fas fa-file-invoice-dollar"></i></span>
+                        <span class="font-bold text-slate-800 text-xs">1. Bill Generation</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Frequency</label>
+                            <select name="automation_tenant_billing_frequency" class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold">
+                                <option value="daily" {{ ($policy['tenant_billing_frequency'] ?? 'daily') === 'daily' ? 'selected' : '' }}>Daily Check</option>
+                                <option value="monthly" {{ ($policy['tenant_billing_frequency'] ?? 'daily') === 'monthly' ? 'selected' : '' }}>Monthly Date</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Day of Month (1–28)</label>
+                            <input type="number" name="automation_tenant_billing_day" value="{{ $policy['tenant_billing_day'] ?? 1 }}" min="1" max="28" class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Run Time</label>
+                            <input type="time" name="automation_cron_run_hour" value="{{ $policy['cron_run_hour'] }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Lead Days</label>
+                            <input type="number" name="automation_invoice_lead_days" value="{{ $policy['invoice_lead_days'] }}" min="1" max="30" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                        <input type="checkbox" name="automation_auto_wallet_renew_enabled" value="1" {{ $policy['auto_wallet_renew_enabled'] ? 'checked' : '' }} class="rounded text-blue-600 focus:ring-blue-500">
+                        <span class="font-semibold text-slate-700 text-[11px]">Auto-Renew from Prepaid Wallet</span>
+                    </label>
+                </div>
+
+                <!-- 2. Service Suspension Schedule -->
+                <div class="p-3 rounded-lg bg-slate-50/80 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                        <span class="w-6 h-6 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center text-[11px]"><i class="fas fa-ban"></i></span>
+                        <span class="font-bold text-slate-800 text-xs">2. Service Auto-Suspension</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Grace Period (Days)</label>
+                            <input type="number" name="automation_grace_period_days" value="{{ $policy['grace_period_days'] }}" min="0" max="30" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Suspend Time</label>
+                            <input type="time" name="automation_tenant_suspend_time" value="{{ $policy['tenant_suspend_time'] ?? '01:00' }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                    <p class="text-[10.5px] text-slate-500 leading-snug">Automatically pauses overdue tenant services after grace period expires (billing portal remains accessible).</p>
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                        <input type="checkbox" name="automation_auto_suspend_enabled" value="1" {{ $policy['auto_suspend_enabled'] ? 'checked' : '' }} class="rounded text-rose-600 focus:ring-rose-500">
+                        <span class="font-semibold text-slate-700 text-[11px]">Enable Automated Service Suspension</span>
+                    </label>
+                </div>
+
+                <!-- 3. SMS & Reminder Schedule -->
+                <div class="p-3 rounded-lg bg-slate-50/80 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                        <span class="w-6 h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center text-[11px]"><i class="fas fa-comment-sms"></i></span>
+                        <span class="font-bold text-slate-800 text-xs">3. SMS &amp; Reminder Dispatch</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Send Time</label>
+                            <input type="time" name="automation_tenant_reminder_time" value="{{ $policy['tenant_reminder_time'] ?? '09:00' }}" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-semibold text-slate-700 block text-[11px]">Days Before Expiry</label>
+                            <input type="number" name="automation_tenant_reminder_days_before" value="{{ $policy['tenant_reminder_days_before'] ?? 3 }}" min="1" max="15" required class="w-full h-[34px] px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                    <p class="text-[10.5px] text-slate-500 leading-snug">Dispatches pre-expiry, due-today, and overdue SMS/Email reminders to tenants.</p>
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                        <input type="checkbox" name="automation_tenant_reminder_enabled" value="1" {{ ($policy['tenant_reminder_enabled'] ?? true) ? 'checked' : '' }} class="rounded text-amber-600 focus:ring-amber-500">
+                        <span class="font-semibold text-slate-700 text-[11px]">Enable Automated SMS &amp; Reminders</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <span class="text-[10.5px] text-slate-500">Timezone: <strong class="font-mono text-slate-700">{{ config('app.timezone', 'Asia/Dhaka') }}</strong></span>
+                <button type="submit" class="h-[34px] px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                    <i class="fas fa-save"></i>
+                    <span>Save Tenants (SaaS) Schedule</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- 1. Live Cron Heartbeat & Server Setup Card -->
     <div class="bg-white text-slate-800 rounded-lg p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
@@ -212,6 +361,7 @@
 
             <form action="{{ route('owner.automation.policy.update') }}" method="POST" class="space-y-4 text-xs">
                 @csrf
+                <input type="hidden" name="policy_scope" value="platform">
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <!-- Invoice Generation Lead Days -->
