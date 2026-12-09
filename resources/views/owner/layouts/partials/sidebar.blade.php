@@ -378,7 +378,7 @@
 
         @if($ownerCan('settings.manage'))
         <!-- 9. Main Menu: Platform Settings (Collapsible Sub-menu) -->
-        <div x-data="{ open: {{ request()->routeIs('owner.settings*') ? 'true' : 'false' }} }" x-show="!filterQuery || 'platform settings general branding logo company copyright date time currency footer credits trial policies helpdesk support maintenance notice'.includes(filterQuery.toLowerCase())" class="space-y-1">
+        <div x-data="{ open: {{ request()->routeIs('owner.settings*') ? 'true' : 'false' }} }" x-show="!filterQuery || 'platform settings general branding logo company copyright date time currency footer credits trial policies helpdesk support maintenance notice invoice print templates receipt voucher'.includes(filterQuery.toLowerCase())" class="space-y-1">
             <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11.5px] font-semibold shadow-2xs cursor-pointer {{ request()->routeIs('owner.settings*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
                 <div class="flex items-center gap-2"><i class="fas fa-sliders w-4 text-center text-xs {{ request()->routeIs('owner.settings*') ? 'text-blue-600' : 'text-slate-500' }}"></i><span>Platform Settings</span></div><i class="fas fa-chevron-right text-[8.5px] text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
             </button>
@@ -389,6 +389,7 @@
                 <a href="{{ route('owner.settings.saas-policy') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.saas-policy') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">SaaS Trial & Policies</a>
                 <a href="{{ route('owner.settings.support') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.support') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">Helpdesk & Support</a>
                 <a href="{{ route('owner.settings.system-notice') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.system-notice') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">Maintenance & Notice</a>
+                <a href="{{ route('owner.settings.print-templates') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.print-templates*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">Invoice & Print Templates</a>
             </div>
         </div>
         @endif

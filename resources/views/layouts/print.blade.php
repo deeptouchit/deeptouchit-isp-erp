@@ -1,6 +1,14 @@
 @php
-    $printWidth = trim($__env->yieldContent('print_width', '760px'));
-    $initialMode = strtolower(trim($__env->yieldContent('initial_mode', 'standard'))) === 'thermal' ? 'thermal' : 'standard';
+    $docType = trim($__env->yieldContent('doc_type', ''));
+    $activeTemplate = $docType !== '' ? app(\App\Services\Print\PrintTemplateService::class)->resolveDefault($docType) : null;
+    $tplTheme = $activeTemplate ? $activeTemplate->resolvedThemeConfig() : [];
+    $brandAccent = preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) ($tplTheme['accent_color'] ?? '')) ? $tplTheme['accent_color'] : '#0891b2';
+    $tplFontSize = is_numeric($tplTheme['font_size'] ?? null) ? max(10, min(16, (float) $tplTheme['font_size'])) : 12.5;
+    $tplHeaderStyle = $tplTheme['header_style'] ?? 'compact_split';
+    $tplPaperDefault = ($tplTheme['paper_size'] ?? 'a4') === 'thermal_80' ? 'thermal' : 'standard';
+
+    $printWidth = trim($__env->yieldContent('print_width', ($tplTheme['paper_size'] ?? 'a4') === 'letter' ? '790px' : '760px'));
+    $initialMode = strtolower(trim($__env->yieldContent('initial_mode', $tplPaperDefault))) === 'thermal' ? 'thermal' : 'standard';
     $hasThermal = trim($__env->yieldContent('has_thermal', '0')) === '1';
     $printBtnLabel = trim($__env->yieldContent('print_button_label', __('Print Document')));
 @endphp
@@ -15,8 +23,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400..800&display=optional" rel="stylesheet">
     <style>
         :root {
-            --brand: #0891b2;
-            --brand-dark: #0e7490;
+            --brand: {{ $brandAccent }};
+            --brand-dark: {{ $brandAccent }};
             --ink: #0f172a;
             --muted: #475569;
             --line: #cbd5e1;
@@ -44,7 +52,7 @@
             background: #f1f5f9;
             color: var(--ink);
             font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            font-size: 12.5px;
+            font-size: {{ $tplFontSize }}px;
             line-height: 1.45;
         }
 

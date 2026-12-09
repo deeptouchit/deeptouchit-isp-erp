@@ -56,6 +56,7 @@
 @extends('layouts.print')
 
 @section('title', __('Money Receipt') . ' #' . $docNo)
+@section('doc_type', 'money_receipt')
 @section('has_thermal', '1')
 @section('initial_mode', $initialMode)
 @section('print_button_label', __('Print Money Receipt'))

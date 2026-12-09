@@ -10,6 +10,7 @@
 @extends('layouts.print')
 
 @section('title', $statementTitle . ' - ' . ($tenant->company_name ?? $tenant->name))
+@section('doc_type', 'ledger_statement')
 @section('print_width', '960px')
 @section('print_button_label', __('Print Document'))
 

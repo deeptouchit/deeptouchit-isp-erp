@@ -11,6 +11,7 @@ use App\Http\Controllers\Owner\OwnerNotificationController;
 use App\Http\Controllers\Owner\OwnerPaymentController;
 use App\Http\Controllers\Owner\OwnerPaymentGatewayController;
 use App\Http\Controllers\Owner\OwnerPlanController;
+use App\Http\Controllers\Owner\OwnerPrintTemplateController;
 use App\Http\Controllers\Owner\OwnerRevenueReportController;
 use App\Http\Controllers\Owner\OwnerSecurityBackupController;
 use App\Http\Controllers\Owner\OwnerSettingController;
@@ -334,6 +335,26 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:settings.manage')->name('settings.update');
         Route::post('/settings/localization', [OwnerSettingController::class, 'updateLocalization'])
             ->middleware('owner.capability:settings.manage')->name('settings.localization.update');
+
+        // 16b. Dynamic Invoice & Print Templates (Platform Settings)
+        Route::prefix('settings/print-templates')
+            ->name('settings.print-templates')
+            ->middleware('owner.capability:settings.manage')
+            ->controller(OwnerPrintTemplateController::class)
+            ->group(function () {
+                Route::get('/', 'index');
+                Route::get('/create', 'create')->name('.create');
+                Route::post('/', 'store')->name('.store');
+                Route::post('/preview', 'preview')->name('.preview');
+                Route::post('/seed-defaults', 'seedDefaults')->name('.seed-defaults');
+                Route::get('/{printTemplate}/edit', 'edit')->name('.edit');
+                Route::put('/{printTemplate}', 'update')->name('.update');
+                Route::get('/{printTemplate}/preview', 'previewSaved')->name('.preview-saved');
+                Route::post('/{printTemplate}/toggle-status', 'toggleStatus')->name('.toggle-status');
+                Route::post('/{printTemplate}/set-default', 'setDefault')->name('.set-default');
+                Route::post('/{printTemplate}/duplicate', 'duplicate')->name('.duplicate');
+                Route::delete('/{printTemplate}', 'destroy')->name('.destroy');
+            });
 
         // 16. System Cache, Diagnostic Commands & Storage Logs
         Route::get('/cache-management', [OwnerSystemToolsController::class, 'cacheIndex'])

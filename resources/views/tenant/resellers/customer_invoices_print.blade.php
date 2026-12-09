@@ -35,6 +35,7 @@
 @extends('layouts.print')
 
 @section('title', __('Customer Invoice') . ' #' . $invoice->invoice_no)
+@section('doc_type', 'customer_invoice')
 @section('has_thermal', '1')
 @section('initial_mode', strtolower((string) request('mode', 'standard')) === 'thermal' ? 'thermal' : 'standard')
 @section('print_button_label', __('Print Invoice'))

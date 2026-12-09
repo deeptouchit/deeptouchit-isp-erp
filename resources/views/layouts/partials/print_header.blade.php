@@ -4,18 +4,22 @@
     $companyEmail = $tenant->email ?? null;
     $companyAddress = $tenant->address ?? null;
 
+    $tplShowLogo = $tplTheme['show_logo'] ?? true;
+    $tplShowAddress = $tplTheme['show_address'] ?? true;
+    $tplShowWatermark = $tplTheme['show_watermark'] ?? true;
+
     $rawLogo = $tenant->logo ?? $tenant->logo_url ?? $tenant->favicon ?? null;
     $logoUrl = null;
-    if (!empty($rawLogo)) {
+    if ($tplShowLogo && !empty($rawLogo)) {
         $logoUrl = (str_starts_with($rawLogo, 'http://') || str_starts_with($rawLogo, 'https://') || str_starts_with($rawLogo, '/'))
             ? $rawLogo
             : asset('storage/' . ltrim($rawLogo, '/'));
     }
 
     $metaLine = collect([
-        $companyAddress,
+        $tplShowAddress ? $companyAddress : null,
         $companyPhone ? (__('Phone:') . ' ' . $companyPhone) : null,
-        $companyEmail,
+        $tplShowAddress ? $companyEmail : null,
     ])->filter()->implode(' • ');
 
     $subDateLine = collect([
@@ -24,17 +28,19 @@
     ])->filter()->implode(' • ');
 @endphp
 
-@if(!empty($isVoid))
+@if(!empty($isVoid) && $tplShowWatermark)
     <div class="void-stamp">{{ __('VOID') }}</div>
 @endif
 
 <header class="header">
     <div class="brand-block">
         <div class="brand-row">
-            @if($logoUrl)
-                <img src="{{ $logoUrl }}" alt="{{ $companyName }}" class="brand-logo">
-            @else
-                <div class="brand-monogram">{{ mb_strtoupper(mb_substr(trim($companyName), 0, 2, 'UTF-8'), 'UTF-8') }}</div>
+            @if($tplShowLogo)
+                @if($logoUrl)
+                    <img src="{{ $logoUrl }}" alt="{{ $companyName }}" class="brand-logo">
+                @else
+                    <div class="brand-monogram">{{ mb_strtoupper(mb_substr(trim($companyName), 0, 2, 'UTF-8'), 'UTF-8') }}</div>
+                @endif
             @endif
             <div class="brand-text">
                 <h1 class="company-name">{{ $companyName }}</h1>
