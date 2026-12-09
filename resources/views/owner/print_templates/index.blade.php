@@ -1,6 +1,6 @@
 @extends('owner.layouts.app')
 
-@section('page-title', 'Invoice & Print Templates')
+@section('page-title')Invoice & Print Templates@endsection
 
 @section('content')
 <div class="space-y-3"

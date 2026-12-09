@@ -352,6 +352,58 @@ class PrintTemplateService
                 'is_default' => false,
                 'is_available_to_tenants' => true,
             ],
+            [
+                'name' => 'Cash Handover Voucher — Vault Slip',
+                'slug' => 'cash-handover-voucher-vault-slip',
+                'document_type' => 'cash_handover',
+                'design_mode' => 'visual',
+                'theme_config' => array_merge(PrintTemplate::DEFAULT_THEME_CONFIG, [
+                    'accent_color' => '#d97706',
+                    'footer_note' => 'Official Shift Closing & Vault Transfer Slip.',
+                ]),
+                'is_active' => true,
+                'is_default' => false,
+                'is_available_to_tenants' => true,
+            ],
+            [
+                'name' => 'Commission Payout Statement — Standard',
+                'slug' => 'commission-payout-statement-standard',
+                'document_type' => 'commission_payout',
+                'design_mode' => 'visual',
+                'theme_config' => array_merge(PrintTemplate::DEFAULT_THEME_CONFIG, [
+                    'accent_color' => '#7c3aed',
+                    'footer_note' => 'Official Staff Commission Settlement.',
+                ]),
+                'is_active' => true,
+                'is_default' => false,
+                'is_available_to_tenants' => true,
+            ],
+            [
+                'name' => 'Upstream Payment Voucher — Standard',
+                'slug' => 'upstream-payment-voucher-standard',
+                'document_type' => 'upstream_voucher',
+                'design_mode' => 'visual',
+                'theme_config' => array_merge(PrintTemplate::DEFAULT_THEME_CONFIG, [
+                    'accent_color' => '#0f766e',
+                    'footer_note' => 'Official Upstream Bandwidth Payment Voucher.',
+                ]),
+                'is_active' => true,
+                'is_default' => false,
+                'is_available_to_tenants' => true,
+            ],
+            [
+                'name' => 'Financial Ledger Statement — Corporate A4',
+                'slug' => 'financial-ledger-statement-corporate-a4',
+                'document_type' => 'ledger_statement',
+                'design_mode' => 'visual',
+                'theme_config' => array_merge(PrintTemplate::DEFAULT_THEME_CONFIG, [
+                    'accent_color' => '#0e7490',
+                    'footer_note' => 'Official Financial Statement & General Ledger.',
+                ]),
+                'is_active' => true,
+                'is_default' => false,
+                'is_available_to_tenants' => true,
+            ],
         ];
 
         $created = 0;
