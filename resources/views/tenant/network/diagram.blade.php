@@ -31,9 +31,18 @@
             ] as [$level, $label, $image, $surface])
                 <div class="min-w-0 rounded-md border p-2.5 {{ $surface }}">
                     <h2 class="text-xs font-semibold text-slate-700 uppercase">{{ __($label) }}</h2>
-                    <div class="h-28 flex items-center justify-center my-2">
-                        <img src="{{ asset($image) }}" alt="{{ __($label) }}" class="max-h-28 max-w-full object-contain" loading="lazy">
-                    </div>
+                    @if($level === 'routers')
+                        <div class="h-28 flex items-center justify-center my-2">
+                            <div class="w-28 h-28 rounded-full border-2 border-violet-300 bg-white shadow-sm flex flex-col items-center justify-center gap-1 p-2">
+                                <span class="w-full truncate text-center text-[11px] font-semibold text-violet-900" x-text="selectedRouter?.name || labels.unknown"></span>
+                                <img src="{{ asset($image) }}" alt="{{ __('Routers') }}" class="w-20 h-14 object-contain" loading="lazy">
+                            </div>
+                        </div>
+                    @else
+                        <div class="h-28 flex items-center justify-center my-2">
+                            <img src="{{ asset($image) }}" alt="{{ __($label) }}" class="max-h-28 max-w-full object-contain" loading="lazy">
+                        </div>
+                    @endif
                     <div class="space-y-1.5 max-h-64 overflow-y-auto" role="group" aria-label="{{ __($label) }}">
                         <template x-for="item in {{ match ($level) {'routers' => 'visibleRouters', 'olts' => 'visibleOlts', 'ports' => 'visiblePorts', default => 'visibleOnus'} }}" :key="item.id ?? item.name">
                             @if($level === 'onus')
