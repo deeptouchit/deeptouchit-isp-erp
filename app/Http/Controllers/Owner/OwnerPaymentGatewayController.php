@@ -228,10 +228,16 @@ class OwnerPaymentGatewayController extends Controller
     public function saveRegistryGateway(Request $request)
     {
         $data = $request->validate([
-            'gateway' => ['required', Rule::in(['bkash', 'nagad', 'rocket', 'sslcommerz', 'aamarpay', 'shurjopay', 'stripe', 'bank', 'bank_qr', 'mfs_manual'])],
-            'name' => ['nullable', 'string', 'max:100'],
+            'gateway' => ['nullable', 'string', 'max:40'],
+            'slug' => ['nullable', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:100'],
+            'category' => ['nullable', 'string', 'max:60'],
             'mode' => ['nullable', Rule::in(['sandbox', 'test', 'live', 'manual'])],
             'fee' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'merchant_no' => ['nullable', 'string', 'max:80'],
+            'instructions' => ['nullable', 'string', 'max:500'],
+            'is_active' => ['nullable', 'boolean'],
+            'logo' => ['nullable', 'image', 'max:2048'],
             'api_url' => ['nullable', 'url:http,https', 'max:1000'],
             'callback_url' => ['nullable', 'url:http,https', 'max:1000'],
             'success_url' => ['nullable', 'url:http,https', 'max:1000'],
@@ -239,18 +245,29 @@ class OwnerPaymentGatewayController extends Controller
             'cancel_url' => ['nullable', 'url:http,https', 'max:1000'],
             'webhook_url' => ['nullable', 'url:http,https', 'max:1000'],
         ]);
-        $key = $data['gateway'];
+        $rawSlug = $data['slug'] ?: ($data['gateway'] ?: \Illuminate\Support\Str::slug($data['name'], '_'));
+        $key = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '_', $rawSlug));
         $prefix = $key === 'sslcommerz' ? 'ssl' : ($key === 'bank_qr' ? 'bank' : $key);
+        $isActive = $request->boolean('is_active', true);
+
         $credentialKeys = ['app_key', 'app_secret', 'username', 'password', 'merchant_id', 'public_key', 'private_key', 'store_id', 'store_password', 'signature_key', 'prefix', 'publishable_key', 'secret_key', 'webhook_secret', 'account_name', 'account_number', 'instructions'];
         $credentialRules = array_fill_keys($credentialKeys, ['nullable', 'string', 'max:10000']);
         $credentials = array_filter($request->validate($credentialRules), fn ($value) => filled($value));
+        if (! empty($data['merchant_no'])) {
+            $credentials['merchant_number'] = $data['merchant_no'];
+        }
+
         $gateway = PaymentGateway::firstOrNew(['slug' => $key]);
+        if ($request->hasFile('logo')) {
+            $gateway->logo_path = $request->file('logo')->store('payment-gateways', 'public');
+        }
         $gateway->fill([
             'name' => ($data['name'] ?? null) ?: ($gateway->name ?: ucfirst($key)),
+            'category' => $data['category'] ?? ($gateway->category ?: 'MFS (Mobile Banking)'),
             'mode' => $data['mode'] ?? ($gateway->mode ?: 'sandbox'),
             'fee_type' => 'percentage',
             'fee_value' => $data['fee'] ?? ($gateway->fee_value ?? 0),
-            'is_active' => true,
+            'is_active' => $isActive,
             'credentials' => array_merge($gateway->credentials ?? [], $credentials),
             'api_url' => $data['api_url'] ?? $gateway->api_url,
             'callback_url' => $data['callback_url'] ?? $gateway->callback_url,
@@ -260,13 +277,13 @@ class OwnerPaymentGatewayController extends Controller
             'webhook_url' => $data['webhook_url'] ?? $gateway->webhook_url,
         ]);
         $gateway->save();
-        Setting::set($prefix . '_status', '1', 'payment_gateways', null);
+        Setting::set($prefix . '_status', $isActive ? '1' : '0', 'payment_gateways', null);
         if (! in_array($key, ['bank', 'mfs_manual'], true)) {
             Setting::set($prefix . '_mode', $data['mode'] ?? 'sandbox', 'payment_gateways', null);
             Setting::set($prefix . '_fee_percent', (string) ($data['fee'] ?? 0), 'payment_gateways', null);
         }
 
-        return back()->with('success', ucfirst($key) . ' payment gateway configured successfully.');
+        return back()->with('success', $gateway->name . ' payment gateway saved successfully.');
     }
 
     public function toggleRegistryGateway(string $gateway)
