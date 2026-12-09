@@ -258,12 +258,7 @@ class OwnerBillingController extends Controller
             'billing_cycle' => ['nullable', 'in:monthly,yearly'],
             'amount' => ['required', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
-            'payment_method' => ['nullable', 'string', 'max:50'],
-            'trx_id' => ['nullable', 'string', 'max:100'],
             'due_date' => ['nullable', 'date'],
-            'status' => ['required', 'in:paid,unpaid'],
-            'paid_at' => ['nullable', 'date'],
-            'auto_extend_tenant' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -275,15 +270,12 @@ class OwnerBillingController extends Controller
         $netAmount = max(0, (float) $validated['amount']);
         $subtotal = $netAmount + $discount;
 
-        // Generate Unique Invoice Number
+        // Generate Unique Invoice Number (Always starts as unpaid/pending)
         $invoiceNo = SaasInvoice::generateInvoiceNo();
-        $isPaid = $validated['status'] === 'paid';
-        $paidAt = $isPaid ? (!empty($validated['paid_at']) ? Carbon::parse($validated['paid_at']) : now()) : null;
-        $autoTrxId = $isPaid ? (!empty($validated['trx_id']) ? $validated['trx_id'] : ('TXN-' . now()->format('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6)))) : null;
         $periodStart = now()->toDateString();
         $periodEnd = $billingCycle === 'yearly' ? now()->addYear()->toDateString() : now()->addMonth()->toDateString();
 
-        $invoice = DB::transaction(function () use ($tenant, $planId, $invoiceNo, $validated, $isPaid, $paidAt, $autoTrxId, $plan, $billingCycle, $discount, $netAmount, $subtotal, $periodStart, $periodEnd) {
+        $invoice = DB::transaction(function () use ($tenant, $planId, $invoiceNo, $validated, $plan, $billingCycle, $discount, $netAmount, $subtotal, $periodStart, $periodEnd) {
             $invoice = SaasInvoice::create([
                 'tenant_id' => $tenant->id,
                 'saas_plan_id' => $planId,
@@ -292,13 +284,13 @@ class OwnerBillingController extends Controller
                 'amount' => $netAmount,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
-                'paid_amount' => $isPaid ? $netAmount : 0,
-                'due_amount' => $isPaid ? 0 : $netAmount,
-                'status' => $validated['status'],
-                'payment_method' => $validated['payment_method'] ?? 'Manual',
-                'trx_id' => $autoTrxId,
+                'paid_amount' => 0,
+                'due_amount' => $netAmount,
+                'status' => 'unpaid',
+                'payment_method' => null,
+                'trx_id' => null,
                 'due_date' => $validated['due_date'] ?? now()->addDays(7)->format('Y-m-d'),
-                'paid_at' => $paidAt,
+                'paid_at' => null,
                 'period_start' => $periodStart,
                 'period_end' => $periodEnd,
                 'notes' => $validated['notes'] ?? null,
@@ -313,22 +305,6 @@ class OwnerBillingController extends Controller
 
             return $invoice;
         });
-
-        // If requested, extend tenant's validity by billing cycle
-        if ($isPaid && $request->filled('auto_extend_tenant')) {
-            $activeSub = $tenant->activeSubscription;
-            if ($activeSub) {
-                app(RenewalService::class)->renewSubscription($activeSub);
-            } else {
-                $currentExpiry = $tenant->subscription_expires_at ? Carbon::parse($tenant->subscription_expires_at) : now();
-                $baseDate = $currentExpiry->isPast() ? now() : $currentExpiry;
-                $nextExpiry = $billingCycle === 'yearly' ? $baseDate->copy()->addYear() : $baseDate->copy()->addMonth();
-                $tenant->update([
-                    'subscription_expires_at' => $nextExpiry->format('Y-m-d'),
-                    'status' => 'active',
-                ]);
-            }
-        }
 
         $message = "Invoice #{$invoice->invoice_no} created successfully.";
         $idempotency->complete($request, $idempotencyScope, ['invoice_id' => $invoice->id, 'message' => $message], 302);

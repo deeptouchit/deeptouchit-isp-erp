@@ -24,8 +24,6 @@
         base_amount: 0,
         discount: 0,
         amount: '',
-        status: 'unpaid',
-        payment_method: 'online',
         due_date: '{{ date('Y-m-d', strtotime('+7 days')) }}'
     },
     selectedTenantInfo: null,
@@ -486,40 +484,14 @@
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Payment Method</label>
-                            <select name="payment_method" x-model="createForm.payment_method" class="w-full h-[34px] px-2.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
-                                <option value="online">Online Gateway</option>
-                                <option value="bkash">bKash</option>
-                                <option value="nagad">Nagad</option>
-                                <option value="bank">Bank Transfer</option>
-                                <option value="cash">Cash / Manual</option>
-                            </select>
-                        </div>
-
-                        <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Payment Due Date</label>
                             <input type="date" name="due_date" x-model="createForm.due_date" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Initial Status</label>
-                            <select name="status" x-model="createForm.status" required class="w-full h-[34px] px-2.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:bg-white focus:border-blue-500 focus:outline-hidden">
-                                <option value="unpaid">Unpaid (Pending)</option>
-                                <option value="paid">Paid (Settled)</option>
-                            </select>
                         </div>
 
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Notes (Optional)</label>
                             <input type="text" name="notes" placeholder="e.g. Monthly subscription renewal" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
                         </div>
-                    </div>
-
-                    <div class="p-2.5 rounded-md bg-blue-50/70 border border-blue-100 flex items-center gap-2">
-                        <input type="checkbox" name="auto_extend_tenant" value="1" checked id="auto_extend_check" class="rounded text-blue-600 focus:ring-blue-500">
-                        <label for="auto_extend_check" class="text-slate-700 font-medium text-[11px] cursor-pointer">
-                            If marked as Paid, automatically extend tenant's subscription by <strong x-text="createForm.billing_cycle === 'yearly' ? '+1 Year' : '+1 Month'"></strong>
-                        </label>
                     </div>
                 </div>
 
