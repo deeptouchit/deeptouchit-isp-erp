@@ -568,7 +568,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" 
-                            @click="window.print()" 
+                            @click="if(viewModal.invoice?.id) window.open(`{{ url('/admin/finance/invoices') }}/${viewModal.invoice.id}/print`, '_blank', 'noopener')"
                             class="px-2.5 py-1 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-medium shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
                         <i class="fas fa-print text-[10px]"></i>
                         <span>{{ __('Print Invoice') }}</span>
@@ -697,7 +697,7 @@
                 </button>
 
                 <button type="button"
-                        @click="window.print()"
+                        @click="if(viewModal.invoice?.id) window.open(`{{ url('/admin/finance/invoices') }}/${viewModal.invoice.id}/print`, '_blank', 'noopener')"
                         class="h-[36px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                     <i class="fas fa-print text-[11px]"></i>
                     <span>{{ __('Print Bill') }}</span>

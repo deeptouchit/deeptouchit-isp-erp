@@ -360,6 +360,35 @@ class TenantWholesaleBillingController extends Controller
     }
 
     /**
+     * Print Wholesale / Reseller Invoice in a new tab.
+     */
+    public function printInvoice(int $id): View
+    {
+        $tenant = $this->getTenant();
+        $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->when($this->isResellerActor(), fn ($q) => $q->where('reseller_id', (int) Auth::user()?->reseller_id))
+            ->with(['reseller', 'creator'])
+            ->findOrFail($id);
+
+        $reseller = $invoice->reseller;
+        $items = $invoice->item_details ?? [];
+        if (empty($items)) {
+            $items = [[
+                'item' => $invoice->type_label,
+                'description' => __('Wholesale charge for :month', [
+                    'month' => $invoice->billing_month ? Carbon::parse($invoice->billing_month)->translatedFormat('F Y') : __('Current Period'),
+                ]),
+                'qty' => 1,
+                'unit' => __('Month'),
+                'rate' => (float) ($invoice->subtotal ?: $invoice->amount),
+                'total' => (float) ($invoice->subtotal ?: $invoice->amount),
+            ]];
+        }
+
+        return view('tenant.resellers.portal_invoices_print_single', compact('tenant', 'reseller', 'invoice', 'items'));
+    }
+
+    /**
      * Record Payment against Wholesale Invoice
      */
     public function recordPayment(Request $request, int $id): JsonResponse|RedirectResponse

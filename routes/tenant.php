@@ -289,6 +289,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/ledger', 'index')->middleware('permission:resellers.ledger_access,resellers.ledger')->name('ledger');
             Route::get('/ledger/export', 'exportCsv')->middleware('permission:resellers.ledger_export,resellers.ledger_access,resellers.ledger')->name('ledger.export');
             Route::get('/ledger/print', 'printReport')->middleware('permission:resellers.ledger_export,resellers.ledger_access,resellers.ledger')->name('ledger.print');
+            Route::get('/ledger/{id}/voucher', 'printVoucher')->whereNumber('id')->middleware('permission:resellers.ledger_access,resellers.ledger')->name('ledger.voucher');
             Route::get('/ledger/{id}', 'show')->whereNumber('id')->middleware('permission:resellers.ledger_access,resellers.ledger')->name('ledger.show');
         });
 
@@ -388,6 +389,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
         Route::get('/logs', [TenantStaffController::class, 'activityLogs'])->middleware('permission:staff.logs_access,staff.logs')->name('logs');
         Route::get('/commissions', [TenantStaffController::class, 'commissions'])->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions');
+        Route::get('/commissions/{id}/print', [TenantStaffController::class, 'printCommissionStatement'])->whereNumber('id')->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions.print');
 
         Route::middleware('permission:staff.attendance_access,staff.attendance')->group(function () {
             Route::controller(TenantStaffController::class)->group(function () {
@@ -622,6 +624,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::get('/cash-handover', 'index')->name('cash-handover');
                 Route::get('/cash-handover/collector-cash', 'getCollectorPendingCash')->name('cash-handover.collector-cash');
                 Route::get('/cash-handover/{id}', 'show')->whereNumber('id')->name('cash-handover.show');
+                Route::get('/cash-handover/{id}/print', 'printVoucher')->whereNumber('id')->name('cash-handover.print');
             });
         });
         Route::post('/cash-handover', [TenantCashHandoverController::class, 'store'])->middleware('permission:billing.cash_handover_create,billing.cash_handover')->name('cash-handover.store');
@@ -635,6 +638,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:billing.wholesale_access,billing.wholesale')->group(function () {
             Route::get('/wholesale-billing', [TenantWholesaleBillingController::class, 'index'])->name('wholesale-billing');
             Route::get('/wholesale-billing/{id}', [TenantWholesaleBillingController::class, 'show'])->whereNumber('id')->name('wholesale-billing.show');
+            Route::get('/wholesale-billing/{id}/print', [TenantWholesaleBillingController::class, 'printInvoice'])->whereNumber('id')->name('wholesale-billing.print');
         });
         Route::get('/wholesale-billing/export', [TenantWholesaleBillingController::class, 'exportCsv'])->middleware('permission:billing.export,billing.wholesale_access,billing.wholesale')->name('wholesale-billing.export');
         Route::middleware('permission:billing.wholesale_create,billing.wholesale')->group(function () {

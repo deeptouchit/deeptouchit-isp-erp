@@ -502,6 +502,85 @@ class TenantCashHandoverController extends Controller
     }
 
     /**
+     * Print Cash Handover Voucher in a new tab.
+     */
+    public function printVoucher(int $id): View
+    {
+        $tenant = $this->getTenant();
+        $user = Auth::user();
+        $query = $this->handovers($tenant)->with(['collector', 'verifier']);
+
+        if (! $this->canVerify() && $user) {
+            $query->where('collector_id', $user->id);
+        }
+
+        $handover = $query->findOrFail($id);
+        $rawStatus = strtolower((string) ($handover->status ?? 'pending'));
+        $isVoid = in_array($rawStatus, ['rejected', 'cancelled', 'void'], true);
+        $statusLabel = $handover->status_badge['label'] ?? strtoupper($rawStatus);
+        $statusClass = $isVoid ? 'void' : (in_array($rawStatus, ['approved', 'verified'], true) ? '' : 'warn');
+
+        return view('tenant.finance.document_voucher_print', [
+            'tenant' => $tenant,
+            'doc' => [
+                'title' => __('Cash Handover Voucher') . ' #' . $handover->voucher_no,
+                'print_label' => __('Print Handover Voucher'),
+                'subtitle' => __('Official Shift Closing & Vault Transfer Slip'),
+                'doc_title' => __('Cash Handover Voucher'),
+                'doc_no' => $handover->voucher_no,
+                'doc_sub' => __('Shift:') . ' ' . ($handover->shift_label ?: __('Regular Shift')),
+                'doc_date' => $handover->handover_date ?? $handover->created_at,
+                'status_label' => $statusLabel,
+                'status_class' => $statusClass,
+                'is_void' => $isVoid,
+                'left_title' => __('Collector / Shift'),
+                'left_rows' => [
+                    ['label' => __('Collector'), 'value' => $handover->collector?->name ?? __('Staff Collector')],
+                    ['label' => __('Phone'), 'value' => $handover->collector?->phone ?? '—', 'mono' => true],
+                    ['label' => __('Handover Date'), 'value' => $handover->handover_date ? $handover->handover_date->translatedFormat('d M Y') : '—', 'mono' => true],
+                    ['label' => __('Receipts Count'), 'value' => (string) ((int) $handover->total_receipts_count), 'mono' => true],
+                ],
+                'right_title' => __('Verification & Vault'),
+                'right_rows' => [
+                    ['label' => __('Verified By'), 'value' => $handover->verifier?->name ?? __('Pending Verification')],
+                    ['label' => __('Verified At'), 'value' => $handover->verified_at ? $handover->verified_at->translatedFormat('d M Y, h:i A') : '—', 'mono' => true],
+                    ['label' => __('Discrepancy'), 'value' => $handover->discrepancy_badge['label'] ?? __('Matched')],
+                ],
+                'columns' => [
+                    ['label' => '#', 'align' => 'ctr'],
+                    ['label' => __('Settlement Component'), 'align' => ''],
+                    ['label' => __('Amount'), 'align' => 'num'],
+                ],
+                'items' => [
+                    [
+                        ['value' => '1', 'align' => 'ctr'],
+                        ['value' => __('System Recorded Cash Collection')],
+                        ['value' => (float) $handover->system_collected_amount, 'currency' => true, 'align' => 'num'],
+                    ],
+                    [
+                        ['value' => '2', 'align' => 'ctr'],
+                        ['value' => __('Physical Cash Handed Over to Vault')],
+                        ['value' => (float) $handover->handed_over_amount, 'currency' => true, 'align' => 'num', 'style' => 'font-weight:700;color:#047857;'],
+                    ],
+                    [
+                        ['value' => '3', 'align' => 'ctr'],
+                        ['value' => __('Digital / Gateway Collections (Non-Cash)')],
+                        ['value' => (float) $handover->digital_collected_amount, 'currency' => true, 'align' => 'num'],
+                    ],
+                ],
+                'summary_rows' => array_values(array_filter([
+                    ['label' => __('System Cash'), 'value' => (float) $handover->system_collected_amount, 'currency' => true],
+                    ['label' => __('Handed Over'), 'value' => (float) $handover->handed_over_amount, 'currency' => true, 'total' => true],
+                    ((float) $handover->shortage_amount > 0) ? ['label' => __('Shortage'), 'value' => (float) $handover->shortage_amount, 'currency' => true, 'style' => 'color:#b91c1c;font-weight:700;'] : null,
+                    ((float) $handover->excess_amount > 0) ? ['label' => __('Excess'), 'value' => (float) $handover->excess_amount, 'currency' => true, 'style' => 'color:#047857;font-weight:700;'] : null,
+                ])),
+                'notes' => $handover->manager_remarks ?: ($handover->notes ?: __('Daily collection closing handover')),
+                'signatures' => [__('Collector Signature'), __('Cashier / Vault Receiver'), __('Manager Approval')],
+            ],
+        ]);
+    }
+
+    /**
      * Verify and Approve Handover Voucher (Transfers to Vault & locks payments)
      */
     public function approve(Request $request, int $id): JsonResponse|RedirectResponse

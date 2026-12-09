@@ -1093,7 +1093,9 @@ function paymentManager() {
         },
 
         printReceipt() {
-            window.print();
+            const id = this.receiptModal.data?.id;
+            if (!id) return;
+            window.open(`{{ url('/admin/finance/payments') }}/${id}`, '_blank', 'noopener');
         },
 
         openSmsModal(payment) {

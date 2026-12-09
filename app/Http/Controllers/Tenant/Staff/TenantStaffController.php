@@ -1183,6 +1183,111 @@ class TenantStaffController extends Controller
     }
 
     /**
+     * Print Staff Commission Payout Statement in a new tab.
+     */
+    public function printCommissionStatement(Request $request, int $id): View
+    {
+        $authUser = Auth::user();
+        $tenant = $this->getTenant();
+        $selectedMonth = $request->input('month', Carbon::now()->format('Y-m'));
+        $commissionRate = (float) $request->input('rate', 2.5);
+        if ($commissionRate < 0 || $commissionRate > 100) {
+            $commissionRate = 2.5;
+        }
+
+        $empQuery = User::where('tenant_id', $tenant->id);
+        if ($authUser->isResellerUser()) {
+            $empQuery->where('reseller_id', (int) $authUser->reseller_id);
+        }
+        $emp = $empQuery->findOrFail($id);
+
+        $periodLabel = __('All Time');
+        $paymentQuery = \App\Models\TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->where('collected_by', $emp->id)
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'rejected', 'REJECTED']);
+
+        if (preg_match('/^\d{4}-(?:0[1-9]|1[0-2])$/', (string) $selectedMonth)) {
+            $start = Carbon::createFromFormat('!Y-m', $selectedMonth)->startOfMonth();
+            $end = $start->copy()->endOfMonth();
+            $periodLabel = $start->translatedFormat('F Y');
+            $paymentQuery->where(function ($q) use ($start, $end) {
+                $q->whereBetween('paid_at', [$start, $end])
+                  ->orWhere(function ($sub) use ($start, $end) {
+                      $sub->whereNull('paid_at')->whereBetween('created_at', [$start, $end]);
+                  });
+            });
+        }
+
+        $collectedAmount = (float) $paymentQuery->sum('amount');
+        $receiptsCount = (int) $paymentQuery->count();
+        $targetAmount = (float) \App\Models\TenantCustomer::where('tenant_id', $tenant->id)
+            ->where('assigned_collector_id', $emp->id)
+            ->whereIn('status', ['active', 'due'])
+            ->sum('monthly_bill');
+        $achievePct = $targetAmount > 0 ? round(($collectedAmount / $targetAmount) * 100, 1) : ($collectedAmount > 0 ? 100.0 : 0.0);
+        $earnedComm = round(($collectedAmount * $commissionRate) / 100, 2);
+
+        return view('tenant.finance.document_voucher_print', [
+            'tenant' => $tenant,
+            'doc' => [
+                'title' => __('Commission Payout Statement') . ' - ' . $emp->name,
+                'print_label' => __('Print Payout Statement'),
+                'subtitle' => __('Staff Collection & Commission Statement'),
+                'doc_title' => __('Commission Payout Statement'),
+                'doc_no' => 'COM-' . str_replace('-', '', (string) $selectedMonth) . '-' . str_pad((string) $emp->id, 3, '0', STR_PAD_LEFT),
+                'doc_sub' => __('Period:') . ' ' . $periodLabel,
+                'doc_date' => now(),
+                'status_label' => $achievePct >= 100 ? __('TARGET ACHIEVED') : __('IN PROGRESS'),
+                'status_class' => $achievePct >= 100 ? '' : 'warn',
+                'left_title' => __('Staff / Collector'),
+                'left_rows' => [
+                    ['label' => __('Name'), 'value' => $emp->name],
+                    ['label' => __('Role'), 'value' => ucwords(str_replace('_', ' ', (string) $emp->role))],
+                    ['label' => __('Phone'), 'value' => $emp->phone ?? '—', 'mono' => true],
+                ],
+                'right_title' => __('Performance Metrics'),
+                'right_rows' => [
+                    ['label' => __('Period'), 'value' => $periodLabel],
+                    ['label' => __('Total Receipts'), 'value' => number_format($receiptsCount), 'mono' => true],
+                    ['label' => __('Achievement'), 'value' => $achievePct . '%', 'mono' => true],
+                ],
+                'columns' => [
+                    ['label' => '#', 'align' => 'ctr'],
+                    ['label' => __('Component'), 'align' => ''],
+                    ['label' => __('Rate / Count'), 'align' => 'ctr'],
+                    ['label' => __('Amount'), 'align' => 'num'],
+                ],
+                'items' => [
+                    [
+                        ['value' => '1', 'align' => 'ctr'],
+                        ['value' => __('Assigned Portfolio Monthly Target')],
+                        ['value' => '—', 'align' => 'ctr'],
+                        ['value' => $targetAmount, 'currency' => true, 'align' => 'num'],
+                    ],
+                    [
+                        ['value' => '2', 'align' => 'ctr'],
+                        ['value' => __('Verified Bill Collection (:count receipts)', ['count' => $receiptsCount])],
+                        ['value' => $achievePct . '%', 'align' => 'ctr'],
+                        ['value' => $collectedAmount, 'currency' => true, 'align' => 'num'],
+                    ],
+                    [
+                        ['value' => '3', 'align' => 'ctr'],
+                        ['value' => __('Earned Staff Commission')],
+                        ['value' => $commissionRate . '%', 'align' => 'ctr'],
+                        ['value' => $earnedComm, 'currency' => true, 'align' => 'num', 'style' => 'font-weight:700;color:#047857;'],
+                    ],
+                ],
+                'summary_rows' => [
+                    ['label' => __('Total Collected'), 'value' => $collectedAmount, 'currency' => true],
+                    ['label' => __('Commission Rate'), 'value' => $commissionRate . '%'],
+                    ['label' => __('Net Commission Payable'), 'value' => $earnedComm, 'currency' => true, 'total' => true],
+                ],
+                'signatures' => [__('Staff / Collector'), __('Accounts / HR'), __('Approved By')],
+            ],
+        ]);
+    }
+
+    /**
      * Store a newly onboarded employee/staff user.
      */
     public function store(Request $request): JsonResponse|RedirectResponse

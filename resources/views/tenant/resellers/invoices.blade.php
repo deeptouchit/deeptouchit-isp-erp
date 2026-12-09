@@ -520,7 +520,7 @@
                         <span>{{ __('Collect Payment') }}</span>
                     </button>
                     <button type="button" 
-                            @click="window.print()" 
+                            @click="if(receiptItem?.id) window.open(`{{ url('/admin/finance/wholesale-billing') }}/${receiptItem.id}/print`, '_blank', 'noopener')"
                             class="bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                         <i class="fas fa-print text-[10px]"></i>
                         <span>{{ __('Print Receipt') }}</span>

@@ -1372,7 +1372,9 @@
             },
 
             printInvoiceArea() {
-                window.print();
+                const id = this.previewData?.id;
+                if (!id) return;
+                window.open(`{{ url('/admin/finance/wholesale-billing') }}/${id}/print`, '_blank', 'noopener');
             },
 
             formatNumber(num) {

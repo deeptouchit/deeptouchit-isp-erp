@@ -1176,7 +1176,9 @@ function cashHandoverManager() {
         },
 
         printVoucher() {
-            window.print();
+            const id = this.voucherModal.data?.id;
+            if (!id) return;
+            window.open(`{{ url('/admin/finance/cash-handover') }}/${id}/print`, '_blank', 'noopener');
         },
 
         openApproveModal(handover) {

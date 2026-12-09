@@ -405,4 +405,76 @@ class ResellerLedgerController extends Controller
             'method'
         ));
     }
+
+    /**
+     * Print a single Reseller Wallet Transaction Voucher in a new tab.
+     */
+    public function printVoucher(int $id): View
+    {
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            $trx = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+                ->where('reseller_id', $reseller->id)
+                ->with(['reseller', 'creator'])
+                ->findOrFail($id);
+        } else {
+            $user = Auth::user();
+            $tenant = $user?->tenant ?? Tenant::find($user?->tenant_id ?? session('tenant_id'));
+            abort_unless($tenant, 403);
+            $trx = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+                ->with(['reseller', 'creator'])
+                ->findOrFail($id);
+            $reseller = $trx->reseller;
+        }
+
+        $isCredit = strtoupper((string) $trx->type) === 'CREDIT';
+
+        return view('tenant.finance.document_voucher_print', [
+            'tenant' => $tenant,
+            'doc' => [
+                'title' => __('Transaction Voucher') . ' #' . ($trx->trx_id ?: $trx->id),
+                'print_label' => __('Print Transaction Voucher'),
+                'subtitle' => __('Reseller Wallet Ledger Voucher'),
+                'doc_title' => __('Transaction Voucher'),
+                'doc_no' => $trx->trx_id ?: ('TRX-' . $trx->id),
+                'doc_sub' => $trx->reference_no ? (__('Ref:') . ' ' . $trx->reference_no) : null,
+                'doc_date' => $trx->created_at,
+                'status_label' => $isCredit ? __('CREDIT (+)') : __('DEBIT (-)'),
+                'status_class' => $isCredit ? '' : 'warn',
+                'left_title' => __('Partner Details'),
+                'left_rows' => [
+                    ['label' => __('Partner'), 'value' => $reseller?->name ?? '—'],
+                    ['label' => __('Partner Code'), 'value' => $reseller?->code ?? '—', 'mono' => true],
+                    ['label' => __('Mobile'), 'value' => $reseller?->mobile ?? '—', 'mono' => true],
+                ],
+                'right_title' => __('Transaction Info'),
+                'right_rows' => [
+                    ['label' => __('Method'), 'value' => strtoupper((string) ($trx->payment_method ?: 'WALLET'))],
+                    ['label' => __('Processed By'), 'value' => $trx->creator?->name ?? __('System')],
+                    ['label' => __('Reference'), 'value' => $trx->reference_no ?: '—', 'mono' => true],
+                ],
+                'columns' => [
+                    ['label' => '#', 'align' => 'ctr'],
+                    ['label' => __('Description'), 'align' => ''],
+                    ['label' => __('Before'), 'align' => 'num'],
+                    ['label' => __('Amount'), 'align' => 'num'],
+                    ['label' => __('After'), 'align' => 'num'],
+                ],
+                'items' => [[
+                    ['value' => '1', 'align' => 'ctr'],
+                    ['value' => $trx->description ?: __('Reseller Wallet Adjustment')],
+                    ['value' => (float) ($trx->balance_before ?? 0), 'currency' => true, 'align' => 'num'],
+                    ['value' => (float) $trx->amount, 'currency' => true, 'align' => 'num', 'style' => 'font-weight:700;color:' . ($isCredit ? '#047857' : '#b91c1c') . ';'],
+                    ['value' => (float) ($trx->balance_after ?? 0), 'currency' => true, 'align' => 'num'],
+                ]],
+                'summary_rows' => [
+                    ['label' => __('Balance Before'), 'value' => (float) ($trx->balance_before ?? 0), 'currency' => true],
+                    ['label' => $isCredit ? __('Credited Amount') : __('Debited Amount'), 'value' => (float) $trx->amount, 'currency' => true, 'total' => true],
+                    ['label' => __('Balance After'), 'value' => (float) ($trx->balance_after ?? 0), 'currency' => true],
+                ],
+                'notes' => $trx->description,
+                'signatures' => [__('Prepared By'), __('Partner / Authorized')],
+            ],
+        ]);
+    }
 }

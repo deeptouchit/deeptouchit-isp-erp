@@ -6,8 +6,7 @@
     <title>{{ __('Financial Statement') }} - {{ $tenant->company_name ?? $tenant->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400..800&family=JetBrains+Mono:wght@400;600;700&display=optional" rel="stylesheet">
     
     <style>
         * {
@@ -17,31 +16,35 @@
         }
 
         body {
-            font-family: "Baloo Da 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #1e293b;
-            background: #f8fafc;
-            line-height: 1.4;
-            font-size: 12px;
+            font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #0f172a;
+            background: #f1f5f9;
+            line-height: 1.45;
+            font-size: 12.5px;
+            padding: 18px 12px 36px;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
 
         .font-mono {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
         }
 
         /* Top Action Bar (Hidden in Print) */
         .top-action-bar {
-            background: #0f172a;
-            color: #ffffff;
-            padding: 10px 24px;
+            max-width: 960px;
+            margin: 0 auto 14px;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            gap: 8px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
         }
 
         .btn {
@@ -67,12 +70,12 @@
         }
 
         .btn-secondary {
-            background: #334155;
-            color: #f1f5f9;
-            border-color: #475569;
+            background: #ffffff;
+            color: #0f172a;
+            border-color: #cbd5e1;
         }
         .btn-secondary:hover {
-            background: #475569;
+            background: #f8fafc;
         }
 
         /* Printable Paper Container */
@@ -299,19 +302,18 @@
     {{-- Top Action Bar (Screen Only) --}}
     <div class="top-action-bar no-print">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <i class="fas fa-file-invoice text-cyan-400"></i>
+            <button type="button" onclick="window.history.length > 1 ? window.history.back() : window.close()" class="btn btn-secondary">
+                &larr; {{ __('Back') }}
+            </button>
             <span style="font-weight: 700; font-size: 13px;">{{ __('Official Financial Statement & General Ledger') }}</span>
-            <span style="color: #94a3b8; font-size: 11px;">({{ $periodLabel }})</span>
+            <span style="color: #64748b; font-size: 11px;">({{ $periodLabel }})</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
             <a href="{{ route('tenant.finance.ledger.export', request()->query()) }}" class="btn btn-secondary">
-                <i class="fas fa-file-csv"></i> {{ __('Export CSV') }}
+                {{ __('Export CSV') }}
             </a>
             <button type="button" onclick="window.print()" class="btn btn-primary">
-                <i class="fas fa-print"></i> {{ __('Print Document') }}
-            </button>
-            <button type="button" onclick="window.close()" class="btn btn-secondary" title="{{ __('Close Tab') }}">
-                <i class="fas fa-times"></i> {{ __('Close') }}
+                {{ __('Print Document') }}
             </button>
         </div>
     </div>

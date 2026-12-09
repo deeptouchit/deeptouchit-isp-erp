@@ -442,35 +442,11 @@ function staffCommissionManager() {
         },
 
         printSlip() {
-            const printContent = document.getElementById('printableCommissionSlip').innerHTML;
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(`
-                <html>
-                <head>
-                    <title>${this.i18n.printTitlePrefix} - ${this.slipModal.data?.name || ''}</title>
-                    <style>
-                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; color: #1e293b; }
-                        .text-center { text-align: center; }
-                        .font-bold { font-weight: bold; }
-                        .font-mono { font-family: monospace; }
-                        .flex { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
-                    </style>
-                </head>
-                <body>
-                    <h2 class="text-center" style="margin-bottom: 4px;">${this.i18n.companyName}</h2>
-                    <p class="text-center" style="font-size: 12px; color: #64748b; margin-top: 0;">${this.i18n.printSubtitle}</p>
-                    <div style="max-width: 420px; margin: 20px auto;">
-                        ${printContent}
-                    </div>
-                </body>
-                </html>
-            `);
-            printWindow.document.close();
-            printWindow.focus();
-            setTimeout(() => {
-                printWindow.print();
-                printWindow.close();
-            }, 300);
+            const id = this.slipModal.data?.id;
+            if (!id) return;
+            const month = encodeURIComponent(@json($selectedMonth ?? now()->format('Y-m')));
+            const rate = encodeURIComponent(@json($commissionRate ?? 2.5));
+            window.open(`{{ url('/admin/staff/commissions') }}/${id}/print?month=${month}&rate=${rate}`, '_blank', 'noopener');
         }
     };
 }

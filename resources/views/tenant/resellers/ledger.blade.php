@@ -669,36 +669,9 @@ function resellerLedgerManager() {
         },
 
         printVoucher() {
-            const printContent = document.getElementById('printableVoucher').innerHTML;
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(`
-                <html>
-                <head>
-                    <title>${this.i18n.voucherPrintTitle.replace(':trxId', this.voucherModal.data?.trx_id || '')}</title>
-                    <style>
-                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; color: #1e293b; }
-                        .text-center { text-align: center; }
-                        .font-bold { font-weight: bold; }
-                        .font-mono { font-family: monospace; }
-                        .border { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
-                        .flex { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
-                    </style>
-                </head>
-                <body>
-                    <h2 class="text-center" style="margin-bottom: 4px;">${this.companyName}</h2>
-                    <p class="text-center" style="font-size: 12px; color: #64748b; margin-top: 0;">${this.i18n.voucherPrintSubtitle}</p>
-                    <div style="max-width: 400px; margin: 20px auto;">
-                        ${printContent}
-                    </div>
-                </body>
-                </html>
-            `);
-            printWindow.document.close();
-            printWindow.focus();
-            setTimeout(() => {
-                printWindow.print();
-                printWindow.close();
-            }, 300);
+            const id = this.voucherModal.data?.id;
+            if (!id) return;
+            window.open(`{{ url('/admin/resellers/ledger') }}/${id}/voucher`, '_blank', 'noopener');
         },
 
         formatCurrency(val) {
