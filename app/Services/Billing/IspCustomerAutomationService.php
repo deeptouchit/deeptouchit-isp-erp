@@ -639,9 +639,10 @@ class IspCustomerAutomationService
         }
 
         $settings = TenantAutomationSetting::where('tenant_id', $tenant->id)->first();
+        $autoCutEnabled = $settings ? (bool) $settings->auto_cut_enabled : true;
         $autoCutAction = $settings?->auto_cut_action ?: 'radius_pool';
         $expiredGroup = $this->radiusService->getExpiredGroupName($tenant->id, $settings);
-        if ($autoCutAction !== 'disable_secret') {
+        if ($autoCutEnabled && $autoCutAction !== 'disable_secret') {
             $this->radiusService->syncExpiredProfileGroup($tenant->id, $settings);
         }
 
@@ -660,8 +661,8 @@ class IspCustomerAutomationService
                 $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended']);
                 $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
                     || (!$isExpiredOrSuspended && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
-                $shouldUseReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutAction === 'disable_secret');
-                $shouldUseExpireProfile = $isExpiredOrSuspended && !$shouldUseReject;
+                $shouldUseReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutEnabled && $autoCutAction === 'disable_secret');
+                $shouldUseExpireProfile = $isExpiredOrSuspended && $autoCutEnabled && !$shouldUseReject;
 
                 $radcheck = DB::table('radcheck')
                     ->where('tenant_id', $tenant->id)

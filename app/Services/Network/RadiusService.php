@@ -368,9 +368,10 @@ class RadiusService
         $settings = $isExpiredOrSuspended
             ? TenantAutomationSetting::where('tenant_id', $tenantId)->first()
             : null;
+        $autoCutEnabled = $settings ? (bool) $settings->auto_cut_enabled : true;
         $autoCutAction = $settings?->auto_cut_action ?: 'radius_pool';
-        $useReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutAction === 'disable_secret');
-        $useExpireProfile = $isExpiredOrSuspended && !$useReject;
+        $useReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutEnabled && $autoCutAction === 'disable_secret');
+        $useExpireProfile = $isExpiredOrSuspended && $autoCutEnabled && !$useReject;
 
         try {
             DB::transaction(function () use ($customer, $username, $tenantId, $useReject, $useExpireProfile, $settings) {
