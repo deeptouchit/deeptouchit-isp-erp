@@ -179,8 +179,42 @@ class OwnerBillingController extends Controller
             ->orderByDesc('balance')
             ->get();
 
-        $tenants = Tenant::orderBy('name')->get();
+        $tenants = Tenant::with(['plan', 'activeSubscription.plan'])->orderBy('name')->get();
         $plans = SaasPlan::where('is_active', true)->orderBy('sort_order')->get();
+
+        $tenantBillingMeta = $tenants->mapWithKeys(function ($t) {
+            $sub = $t->activeSubscription;
+            $plan = $sub?->plan ?? $t->plan;
+            $cycle = strtolower((string) ($sub?->billing_cycle ?? 'monthly')) === 'yearly' ? 'yearly' : 'monthly';
+            $monthlyPrice = (float) ($plan?->monthly_price ?? 0);
+            $yearlyPrice = (float) ($plan?->yearly_price ?? ($monthlyPrice * 12));
+
+            return [
+                $t->id => [
+                    'id' => $t->id,
+                    'name' => $t->name,
+                    'plan_id' => $plan?->id,
+                    'plan_name' => $plan?->name ?? 'Standard',
+                    'billing_cycle' => $cycle,
+                    'monthly_price' => $monthlyPrice,
+                    'yearly_price' => $yearlyPrice,
+                    'custom_price' => $sub?->price ? (float) $sub->price : null,
+                    'expires_at' => $t->subscription_expires_at ? Carbon::parse($t->subscription_expires_at)->format('d M Y') : 'N/A',
+                    'status' => ucfirst((string) ($t->status ?? 'active')),
+                ],
+            ];
+        });
+
+        $planBillingMeta = $plans->mapWithKeys(function ($p) {
+            return [
+                $p->id => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'monthly_price' => (float) $p->monthly_price,
+                    'yearly_price' => (float) ($p->yearly_price ?? ($p->monthly_price * 12)),
+                ],
+            ];
+        });
 
         return view('owner.billing.index', compact(
             'activeTab',
@@ -190,6 +224,8 @@ class OwnerBillingController extends Controller
             'wallets',
             'tenants',
             'plans',
+            'tenantBillingMeta',
+            'planBillingMeta',
             'totalRevenue',
             'thisMonthRevenue',
             'pendingRevenue',
@@ -219,54 +255,65 @@ class OwnerBillingController extends Controller
         $validated = $request->validate([
             'tenant_id' => ['required', 'exists:tenants,id'],
             'saas_plan_id' => ['nullable', 'exists:saas_plans,id'],
+            'billing_cycle' => ['nullable', 'in:monthly,yearly'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'string', 'max:50'],
             'trx_id' => ['nullable', 'string', 'max:100'],
             'due_date' => ['nullable', 'date'],
             'status' => ['required', 'in:paid,unpaid'],
             'paid_at' => ['nullable', 'date'],
             'auto_extend_tenant' => ['nullable', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $tenant = Tenant::findOrFail($validated['tenant_id']);
-        $planId = $validated['saas_plan_id'] ?: $tenant->saas_plan_id;
+        $tenant = Tenant::with(['plan', 'activeSubscription.plan'])->findOrFail($validated['tenant_id']);
+        $planId = $validated['saas_plan_id'] ?: ($tenant->activeSubscription?->saas_plan_id ?: $tenant->saas_plan_id);
         $plan = SaasPlan::find($planId);
+        $billingCycle = $validated['billing_cycle'] ?: (strtolower((string) ($tenant->activeSubscription?->billing_cycle ?? 'monthly')) === 'yearly' ? 'yearly' : 'monthly');
+        $discount = (float) ($validated['discount'] ?? 0);
+        $netAmount = max(0, (float) $validated['amount']);
+        $subtotal = $netAmount + $discount;
 
         // Generate Unique Invoice Number
         $invoiceNo = SaasInvoice::generateInvoiceNo();
         $isPaid = $validated['status'] === 'paid';
         $paidAt = $isPaid ? (!empty($validated['paid_at']) ? Carbon::parse($validated['paid_at']) : now()) : null;
+        $periodStart = now()->toDateString();
+        $periodEnd = $billingCycle === 'yearly' ? now()->addYear()->toDateString() : now()->addMonth()->toDateString();
 
-        $invoice = DB::transaction(function () use ($tenant, $planId, $invoiceNo, $validated, $isPaid, $paidAt, $plan) {
+        $invoice = DB::transaction(function () use ($tenant, $planId, $invoiceNo, $validated, $isPaid, $paidAt, $plan, $billingCycle, $discount, $netAmount, $subtotal, $periodStart, $periodEnd) {
             $invoice = SaasInvoice::create([
                 'tenant_id' => $tenant->id,
                 'saas_plan_id' => $planId,
                 'tenant_subscription_id' => $tenant->activeSubscription?->id,
                 'invoice_no' => $invoiceNo,
-                'amount' => $validated['amount'],
-                'subtotal' => $validated['amount'],
-                'paid_amount' => $isPaid ? $validated['amount'] : 0,
-                'due_amount' => $isPaid ? 0 : $validated['amount'],
+                'amount' => $netAmount,
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'paid_amount' => $isPaid ? $netAmount : 0,
+                'due_amount' => $isPaid ? 0 : $netAmount,
                 'status' => $validated['status'],
                 'payment_method' => $validated['payment_method'] ?? 'Manual',
                 'trx_id' => $validated['trx_id'] ?? null,
                 'due_date' => $validated['due_date'] ?? now()->addDays(7)->format('Y-m-d'),
                 'paid_at' => $paidAt,
-                'period_start' => now()->toDateString(),
-                'period_end' => now()->addMonth()->toDateString(),
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'notes' => $validated['notes'] ?? null,
             ]);
 
             $invoice->items()->create([
-                'description' => ($plan?->name ?? 'Standard Plan') . ' Subscription',
+                'description' => ($plan?->name ?? 'Standard Plan') . ' Subscription (' . ucfirst($billingCycle) . ')',
                 'quantity' => 1,
-                'unit_price' => $validated['amount'],
-                'total_price' => $validated['amount'],
+                'unit_price' => $subtotal,
+                'total_price' => $netAmount,
             ]);
 
             return $invoice;
         });
 
-        // If requested, extend tenant's validity by 1 month
+        // If requested, extend tenant's validity by billing cycle
         if ($isPaid && $request->filled('auto_extend_tenant')) {
             $activeSub = $tenant->activeSubscription;
             if ($activeSub) {
@@ -274,8 +321,9 @@ class OwnerBillingController extends Controller
             } else {
                 $currentExpiry = $tenant->subscription_expires_at ? Carbon::parse($tenant->subscription_expires_at) : now();
                 $baseDate = $currentExpiry->isPast() ? now() : $currentExpiry;
+                $nextExpiry = $billingCycle === 'yearly' ? $baseDate->copy()->addYear() : $baseDate->copy()->addMonth();
                 $tenant->update([
-                    'subscription_expires_at' => $baseDate->copy()->addMonth()->format('Y-m-d'),
+                    'subscription_expires_at' => $nextExpiry->format('Y-m-d'),
                     'status' => 'active',
                 ]);
             }

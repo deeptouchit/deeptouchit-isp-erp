@@ -15,6 +15,54 @@
     editModalOpen: false,
     activeMenuInvoice: null,
     menuPos: { top: '0px', right: '0px' },
+    tenantBillingMeta: @js($tenantBillingMeta ?? []),
+    planBillingMeta: @js($planBillingMeta ?? []),
+    createForm: {
+        tenant_id: '',
+        saas_plan_id: '',
+        billing_cycle: 'monthly',
+        base_amount: 0,
+        discount: 0,
+        amount: '',
+        status: 'unpaid',
+        payment_method: 'online',
+        trx_id: '',
+        due_date: '{{ date('Y-m-d', strtotime('+7 days')) }}'
+    },
+    selectedTenantInfo: null,
+    onCreateTenantChange() {
+        const tid = this.createForm.tenant_id;
+        const meta = this.tenantBillingMeta[tid] || null;
+        this.selectedTenantInfo = meta;
+        if (!meta) {
+            this.createForm.saas_plan_id = '';
+            this.createForm.billing_cycle = 'monthly';
+            this.createForm.base_amount = 0;
+            this.createForm.amount = '';
+            return;
+        }
+        this.createForm.saas_plan_id = meta.plan_id ? String(meta.plan_id) : '';
+        this.createForm.billing_cycle = meta.billing_cycle || 'monthly';
+        this.recalculateCreateAmount(true);
+    },
+    recalculateCreateAmount(useCustom = false) {
+        const plan = this.planBillingMeta[this.createForm.saas_plan_id] || null;
+        let base = 0;
+        if (useCustom && this.selectedTenantInfo && this.selectedTenantInfo.custom_price && String(this.selectedTenantInfo.plan_id || '') === String(this.createForm.saas_plan_id || '') && this.selectedTenantInfo.billing_cycle === this.createForm.billing_cycle) {
+            base = Number(this.selectedTenantInfo.custom_price || 0);
+        } else if (plan) {
+            base = this.createForm.billing_cycle === 'yearly'
+                ? Number(plan.yearly_price || (plan.monthly_price * 12))
+                : Number(plan.monthly_price || 0);
+        } else if (this.selectedTenantInfo) {
+            base = this.createForm.billing_cycle === 'yearly'
+                ? Number(this.selectedTenantInfo.yearly_price || 0)
+                : Number(this.selectedTenantInfo.monthly_price || 0);
+        }
+        this.createForm.base_amount = base;
+        const disc = Math.max(0, Number(this.createForm.discount || 0));
+        this.createForm.amount = Math.max(0, base - disc).toFixed(2);
+    },
     editInvoice: {
         id: null,
         invoice_no: '',
@@ -358,7 +406,7 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
          x-cloak>
         
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden text-xs"
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden text-xs"
              @click.outside="createModalOpen = false">
             
             <form action="{{ route('owner.billing.store') }}" method="POST">
@@ -371,46 +419,76 @@
                         </div>
                         <div>
                             <h3 class="font-bold text-slate-900 text-xs">Generate Subscription Invoice</h3>
-                            <p class="text-[11px] text-slate-500">Create an invoice for an ISP organization</p>
+                            <p class="text-[11px] text-slate-500">Auto-populates plan, cycle & billing amount from ISP organization</p>
                         </div>
                     </div>
-                    <button type="button" @click="createModalOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+                    <button type="button" @click="createModalOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
 
-                <div class="p-5 space-y-3.5">
+                <div class="p-5 space-y-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Select ISP Organization *</label>
-                        <select name="tenant_id" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:ring-1 focus:ring-blue-500">
+                        <select name="tenant_id" x-model="createForm.tenant_id" @change="onCreateTenantChange()" required class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:bg-white focus:border-blue-500 focus:outline-hidden">
                             <option value="">Choose tenant...</option>
                             @foreach($tenants as $t)
                                 <option value="{{ $t->id }}">
-                                    {{ $t->name }} (Plan: {{ $t->plan->name ?? 'Standard' }})
+                                    {{ $t->name }} (Plan: {{ $t->activeSubscription?->plan?->name ?? $t->plan?->name ?? 'Standard' }})
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
+                    <template x-if="selectedTenantInfo">
+                        <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 text-[11px]">
+                            <div>
+                                <span class="text-slate-400 block text-[9.5px] uppercase font-bold">Active Plan</span>
+                                <span class="font-bold text-slate-800" x-text="selectedTenantInfo.plan_name"></span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block text-[9.5px] uppercase font-bold">Current Expiry</span>
+                                <span class="font-mono font-semibold text-slate-700" x-text="selectedTenantInfo.expires_at"></span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-slate-400 block text-[9.5px] uppercase font-bold">Org Status</span>
+                                <span class="font-bold text-emerald-700" x-text="selectedTenantInfo.status"></span>
+                            </div>
+                        </div>
+                    </template>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">SaaS Plan</label>
-                            <select name="saas_plan_id" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                            <select name="saas_plan_id" x-model="createForm.saas_plan_id" @change="recalculateCreateAmount(false)" class="w-full h-[34px] px-2.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
                                 <option value="">Tenant's Active Plan</option>
                                 @foreach($plans as $p)
-                                    <option value="{{ $p->id }}">{{ $p->name }} (@currency($p->monthly_price))</option>
+                                    <option value="{{ $p->id }}">{{ $p->name }} (@currency($p->monthly_price)/mo)</option>
                                 @endforeach
                             </select>
                         </div>
 
                         <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Billing Cycle</label>
+                            <select name="billing_cycle" x-model="createForm.billing_cycle" @change="recalculateCreateAmount(false)" class="w-full h-[34px] px-2.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                                <option value="monthly">Monthly (+1 Month)</option>
+                                <option value="yearly">Yearly (+1 Year)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Discount ({{ $currencySymbol ?? '৳' }})</label>
+                            <input type="number" step="0.01" min="0" name="discount" x-model="createForm.discount" @input="recalculateCreateAmount(false)" placeholder="0.00" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        </div>
+
+                        <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Billing Amount ({{ $currencySymbol ?? '৳' }}) *</label>
-                            <input type="number" step="0.01" name="amount" required placeholder="e.g. 600" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono font-bold focus:ring-1 focus:ring-blue-500">
+                            <input type="number" step="0.01" min="0" name="amount" x-model="createForm.amount" required placeholder="Auto-calculated" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-900 text-xs font-mono font-bold focus:bg-white focus:border-blue-500 focus:outline-hidden">
                         </div>
 
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Payment Method</label>
-                            <select name="payment_method" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                            <select name="payment_method" x-model="createForm.payment_method" class="w-full h-[34px] px-2.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
                                 <option value="online">Online Gateway</option>
                                 <option value="bkash">bKash</option>
                                 <option value="nagad">Nagad</option>
@@ -421,12 +499,12 @@
 
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Payment Due Date</label>
-                            <input type="date" name="due_date" value="{{ date('Y-m-d', strtotime('+7 days')) }}" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500">
+                            <input type="date" name="due_date" x-model="createForm.due_date" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
                         </div>
 
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Initial Status</label>
-                            <select name="status" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:ring-1 focus:ring-blue-500">
+                            <select name="status" x-model="createForm.status" required class="w-full h-[34px] px-2.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:bg-white focus:border-blue-500 focus:outline-hidden">
                                 <option value="unpaid">Unpaid (Pending)</option>
                                 <option value="paid">Paid (Settled)</option>
                             </select>
@@ -434,17 +512,16 @@
 
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Transaction ID (Trx ID)</label>
-                            <input type="text" name="trx_id" placeholder="e.g. TRX99824X" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono focus:ring-1 focus:ring-blue-500">
+                            <input type="text" name="trx_id" x-model="createForm.trx_id" placeholder="e.g. TRX99824X" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
                         </div>
                     </div>
 
-                    <div class="p-2.5 rounded-lg bg-blue-50/70 border border-blue-100 flex items-center gap-2">
+                    <div class="p-2.5 rounded-md bg-blue-50/70 border border-blue-100 flex items-center gap-2">
                         <input type="checkbox" name="auto_extend_tenant" value="1" checked id="auto_extend_check" class="rounded text-blue-600 focus:ring-blue-500">
                         <label for="auto_extend_check" class="text-slate-700 font-medium text-[11px] cursor-pointer">
-                            If marked as Paid, automatically extend tenant's subscription by +1 Month
+                            If marked as Paid, automatically extend tenant's subscription by <strong x-text="createForm.billing_cycle === 'yearly' ? '+1 Year' : '+1 Month'"></strong>
                         </label>
                     </div>
-
                 </div>
 
                 <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
