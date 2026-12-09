@@ -221,27 +221,24 @@
                         <div>
                             <label class="block text-[10.5px] font-bold text-slate-600 uppercase tracking-wider mb-2">{{ __('Select Gateway') }}</label>
                             <div class="grid grid-cols-2 gap-2">
-
-                                <!-- bKash -->
-                                <label class="p-3 rounded-xl border cursor-pointer transition flex flex-col items-center gap-1.5 text-center"
-                                       :class="selectedGateway === 'bkash' ? 'border-pink-500 bg-pink-50/50 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
-                                    <input type="radio" name="gateway" value="bkash" x-model="selectedGateway" class="hidden">
-                                    <div class="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center font-bold text-xs">
-                                        bK
+                                @forelse($activeGateways as $gw)
+                                    <label class="p-3 rounded-lg border cursor-pointer transition flex flex-col items-center gap-1.5 text-center"
+                                           :class="selectedGateway === '{{ $gw->slug }}' ? 'border-cyan-500 bg-cyan-50/50 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
+                                        <input type="radio" name="gateway" value="{{ $gw->slug }}" x-model="selectedGateway" class="hidden">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden font-bold text-xs text-slate-700">
+                                            @if(!empty($gw->logo_path))
+                                                <img src="{{ asset('storage/' . ltrim($gw->logo_path, '/')) }}" alt="{{ $gw->name }}" class="w-6 h-6 object-contain">
+                                            @else
+                                                {{ strtoupper(substr($gw->name, 0, 2)) }}
+                                            @endif
+                                        </div>
+                                        <span class="font-bold text-slate-800 text-[11px]">{{ $gw->name }}</span>
+                                    </label>
+                                @empty
+                                    <div class="col-span-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs text-center">
+                                        {{ __('No active payment gateways available.') }}
                                     </div>
-                                    <span class="font-bold text-slate-800 text-[11px]">{{ __('bKash Checkout') }}</span>
-                                </label>
-
-                                <!-- Nagad -->
-                                <label class="p-3 rounded-xl border cursor-pointer transition flex flex-col items-center gap-1.5 text-center"
-                                       :class="selectedGateway === 'nagad' ? 'border-orange-500 bg-orange-50/50 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
-                                    <input type="radio" name="gateway" value="nagad" x-model="selectedGateway" class="hidden">
-                                    <div class="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center font-bold text-xs">
-                                        NG
-                                    </div>
-                                    <span class="font-bold text-slate-800 text-[11px]">{{ __('Nagad Payment') }}</span>
-                                </label>
-
+                                @endforelse
                             </div>
                         </div>
 
