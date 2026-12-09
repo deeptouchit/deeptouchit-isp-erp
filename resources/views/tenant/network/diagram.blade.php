@@ -82,7 +82,7 @@
                     <div class="sr-only">{{ __('ONUs / Customers') }}</div>
                     <div x-ref="onuScroll" @scroll="recalculateLines()" class="max-h-[360px] overflow-y-auto pr-1.5 space-y-2 diagram-onu-scroll">
                         <template x-for="(item, index) in visibleOnus" :key="item.id">
-                            <button type="button" :data-node-id="`onu-${item.id}`" :data-parent-id="`pon-${selectedPort?.name}`" @click="openOnu(item)" class="network-node reference-onu">
+                            <button type="button" :data-node-id="`onu-${item.id}`" :data-parent-id="`pon-${selectedPort?.name}`" @click="openOnu(item)" :class="onuToneClass(item.status)" class="network-node reference-onu">
                                 <span class="reference-onu-index" x-text="String(index + 1).padStart(2, '0')"></span>
                                 <img src="{{ asset('images/network-onu.png') }}" alt="{{ __('ONU') }}">
                                 <span class="truncate px-1.5 text-[10px] font-semibold text-slate-800 uppercase" x-text="item.customer_name || labels.unmapped"></span>
@@ -116,6 +116,12 @@
     .reference-onu img { width: 48px; height: 28px; object-fit: contain; transform: scale(1.3); justify-self: center; }
     .reference-onu-index, .reference-rx { background: #009b63; color: #fff; height: 100%; min-height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 11px; font-weight: 600; }
     .reference-rx { justify-content: flex-end; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; padding: 0 10px; }
+    .reference-onu.onu-offline { border-color: #dc2626; }
+    .reference-onu.onu-offline .reference-onu-index, .reference-onu.onu-offline .reference-rx { background: #dc2626; }
+    .reference-onu.onu-warning { border-color: #f59e0b; }
+    .reference-onu.onu-warning .reference-onu-index, .reference-onu.onu-warning .reference-rx { background: #f59e0b; }
+    .reference-onu.onu-unknown { border-color: #64748b; }
+    .reference-onu.onu-unknown .reference-onu-index, .reference-onu.onu-unknown .reference-rx { background: #64748b; }
     .diagram-onu-scroll::-webkit-scrollbar { width: 6px; }
     .diagram-onu-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
     .diagram-onu-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
@@ -141,8 +147,9 @@ function networkDiagram(data) {
         destroy() { clearInterval(this.timer); this.resizeObserver?.disconnect(); if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler); },
         statusLabel(status) { return this.labels[status] || status || this.labels.unknown; },
         statusTone(status) { return ['online'].includes(status) ? 'text-emerald-700' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'text-rose-700' : ['unregistered', 'warning'].includes(status) ? 'text-amber-700' : 'text-slate-500'; },
-        statusDot(status) { return ['online'].includes(status) ? 'status-dot-online' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'status-dot-offline' : ['unregistered', 'warning'].includes(status) ? 'status-dot-warning' : 'status-dot-unknown'; },
-        lineColor(status) { return ['online'].includes(status) ? '#16a34a' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? '#dc2626' : ['unregistered', 'warning'].includes(status) ? '#f59e0b' : '#94a3b8'; },
+        statusDot(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? 'status-dot-online' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'status-dot-offline' : ['unregistered', 'warning'].includes(s) ? 'status-dot-warning' : 'status-dot-unknown'; },
+        onuToneClass(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'onu-offline' : ['unregistered', 'warning'].includes(s) ? 'onu-warning' : 'onu-unknown'; },
+        lineColor(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '#16a34a' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? '#dc2626' : ['unregistered', 'warning'].includes(s) ? '#f59e0b' : '#94a3b8'; },
         matches(item) { const q = this.query.trim().toLowerCase(); return !q || Object.values(item || {}).some(v => typeof v === 'string' && v.toLowerCase().includes(q)); },
         isProblem(item) { return ['offline', 'los', 'unregistered', 'error', 'disconnected'].includes(item.status); },
         get visibleRouters() { return this.routers.filter(r => (!this.problems || this.isProblem(r) || r.olts.some(o => this.isProblem(o) || o.ports.some(p => p.onus.some(u => this.isProblem(u))))) && (this.matches(r) || r.olts.some(o => this.matches(o) || o.ports.some(p => this.matches(p) || p.onus.some(u => this.matches(u)))))); },
