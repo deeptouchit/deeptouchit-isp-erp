@@ -30,7 +30,7 @@
             <div class="relative z-10 grid grid-cols-[140px_170px_200px_minmax(380px,1fr)] gap-8 items-start py-3 px-3">
                 <div class="diagram-tree-column self-center flex flex-col justify-center gap-2">
                     <template x-for="(item, index) in visibleRouters" :key="item.id ?? item.name">
-                        <button type="button" :data-node-id="`router-${item.id ?? 'unassigned'}`" @click="choose('routers', item)" :aria-pressed="selectedRouter === item" :class="selectedRouter === item ? 'ring-2 ring-cyan-500' : ''" class="network-node reference-router">
+                        <button type="button" :data-node-id="`router-${item.id ?? 'unassigned'}`" @click="choose('routers', item)" :aria-pressed="selectedRouter === item" :class="[selectedRouter === item ? 'ring-2 ring-cyan-500' : '', nodeToneClass(item.status)]" class="network-node reference-router">
                             <div class="reference-header">
                                 <span x-text="String(index + 1).padStart(2, '0')"></span>
                                 <span class="truncate" x-text="item.name || labels.unknown"></span>
@@ -47,7 +47,7 @@
                     <div class="sr-only">{{ __('OLTs') }}</div>
                     <div class="space-y-1.5">
                         <template x-for="(item, index) in visibleOlts" :key="item.id">
-                            <button type="button" :data-node-id="`olt-${item.id}`" :data-parent-id="`router-${selectedRouter?.id ?? 'unassigned'}`" @click="choose('olts', item)" :aria-pressed="selectedOlt === item" :class="selectedOlt === item ? 'ring-2 ring-cyan-500' : ''" class="network-node reference-olt">
+                            <button type="button" :data-node-id="`olt-${item.id}`" :data-parent-id="`router-${selectedRouter?.id ?? 'unassigned'}`" @click="choose('olts', item)" :aria-pressed="selectedOlt === item" :class="[selectedOlt === item ? 'ring-2 ring-cyan-500' : '', nodeToneClass(item.status)]" class="network-node reference-olt">
                                 <div class="reference-header">
                                     <span x-text="String(index + 1).padStart(2, '0')"></span>
                                     <span class="truncate" x-text="item.name || labels.unknown"></span>
@@ -65,7 +65,7 @@
                     <div class="sr-only">{{ __('PON Ports') }}</div>
                     <div class="space-y-1.5">
                         <template x-for="item in visiblePorts" :key="item.name">
-                            <button type="button" :data-node-id="`pon-${item.name}`" :data-parent-id="`olt-${selectedOlt?.id}`" @click="choose('ports', item)" :aria-pressed="selectedPort === item" :class="selectedPort === item ? 'ring-2 ring-cyan-500' : ''" class="network-node reference-pon">
+                            <button type="button" :data-node-id="`pon-${item.name}`" :data-parent-id="`olt-${selectedOlt?.id}`" @click="choose('ports', item)" :aria-pressed="selectedPort === item" :class="[selectedPort === item ? 'ring-2 ring-cyan-500' : '', portToneClass(item)]" class="network-node reference-pon">
                                 <div class="reference-pon-icon">
                                     <img src="{{ asset('images/network-pon.png') }}" alt="{{ __('PON') }}">
                                 </div>
@@ -82,7 +82,7 @@
                     <div class="sr-only">{{ __('ONUs / Customers') }}</div>
                     <div x-ref="onuScroll" @scroll="recalculateLines()" class="max-h-[360px] overflow-y-auto pr-1.5 space-y-2 diagram-onu-scroll">
                         <template x-for="(item, index) in visibleOnus" :key="item.id">
-                            <button type="button" :data-node-id="`onu-${item.id}`" :data-parent-id="`pon-${selectedPort?.name}`" @click="openOnu(item)" :class="onuToneClass(item.status)" class="network-node reference-onu">
+                            <button type="button" :data-node-id="`onu-${item.id}`" :data-parent-id="`pon-${selectedPort?.name}`" @click="openOnu(item)" :class="nodeToneClass(item.status)" class="network-node reference-onu">
                                 <span class="reference-onu-index" x-text="String(index + 1).padStart(2, '0')"></span>
                                 <img src="{{ asset('images/network-onu.png') }}" alt="{{ __('ONU') }}">
                                 <span class="truncate px-1.5 text-[10px] font-semibold text-slate-800 uppercase" x-text="item.customer_name || labels.unmapped"></span>
@@ -116,12 +116,15 @@
     .reference-onu img { width: 48px; height: 28px; object-fit: contain; transform: scale(1.3); justify-self: center; }
     .reference-onu-index, .reference-rx { background: #009b63; color: #fff; height: 100%; min-height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 11px; font-weight: 600; }
     .reference-rx { justify-content: flex-end; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; padding: 0 10px; }
-    .reference-onu.onu-offline { border-color: #dc2626; }
-    .reference-onu.onu-offline .reference-onu-index, .reference-onu.onu-offline .reference-rx { background: #dc2626; }
-    .reference-onu.onu-warning { border-color: #f59e0b; }
-    .reference-onu.onu-warning .reference-onu-index, .reference-onu.onu-warning .reference-rx { background: #f59e0b; }
-    .reference-onu.onu-unknown { border-color: #64748b; }
-    .reference-onu.onu-unknown .reference-onu-index, .reference-onu.onu-unknown .reference-rx { background: #64748b; }
+    .network-node.node-offline { border-color: #dc2626; }
+    .network-node.node-offline .reference-header, .network-node.node-offline .reference-pon-bar, .network-node.node-offline .reference-onu-index, .network-node.node-offline .reference-rx { background: #dc2626; }
+    .network-node.node-offline .reference-dot-cell { border-right-color: #fca5a5; }
+    .network-node.node-warning { border-color: #f59e0b; }
+    .network-node.node-warning .reference-header, .network-node.node-warning .reference-pon-bar, .network-node.node-warning .reference-onu-index, .network-node.node-warning .reference-rx { background: #f59e0b; }
+    .network-node.node-warning .reference-dot-cell { border-right-color: #fcd34d; }
+    .network-node.node-unknown { border-color: #64748b; }
+    .network-node.node-unknown .reference-header, .network-node.node-unknown .reference-pon-bar, .network-node.node-unknown .reference-onu-index, .network-node.node-unknown .reference-rx { background: #64748b; }
+    .network-node.node-unknown .reference-dot-cell { border-right-color: #cbd5e1; }
     .diagram-onu-scroll::-webkit-scrollbar { width: 6px; }
     .diagram-onu-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
     .diagram-onu-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
@@ -148,7 +151,8 @@ function networkDiagram(data) {
         statusLabel(status) { return this.labels[status] || status || this.labels.unknown; },
         statusTone(status) { return ['online'].includes(status) ? 'text-emerald-700' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'text-rose-700' : ['unregistered', 'warning'].includes(status) ? 'text-amber-700' : 'text-slate-500'; },
         statusDot(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? 'status-dot-online' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'status-dot-offline' : ['unregistered', 'warning'].includes(s) ? 'status-dot-warning' : 'status-dot-unknown'; },
-        onuToneClass(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'onu-offline' : ['unregistered', 'warning'].includes(s) ? 'onu-warning' : 'onu-unknown'; },
+        nodeToneClass(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'node-offline' : ['unregistered', 'warning'].includes(s) ? 'node-warning' : 'node-unknown'; },
+        portToneClass(port) { if (!port) return ''; if (port.total > 0 && port.online === 0) return 'node-offline'; if (port.total === 0) return 'node-unknown'; return ''; },
         lineColor(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '#16a34a' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? '#dc2626' : ['unregistered', 'warning'].includes(s) ? '#f59e0b' : '#94a3b8'; },
         matches(item) { const q = this.query.trim().toLowerCase(); return !q || Object.values(item || {}).some(v => typeof v === 'string' && v.toLowerCase().includes(q)); },
         isProblem(item) { return ['offline', 'los', 'unregistered', 'error', 'disconnected'].includes(item.status); },
