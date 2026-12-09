@@ -1303,12 +1303,17 @@ class TenantCollectorDashboardController extends Controller
         $payment = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->when($isResellerUser, fn ($q) => $q->where('reseller_id', (int) $authUser->reseller_id))
             ->when($authUser && $authUser->isCollector(), fn ($q) => $q->where('collected_by', $authUser->id))
-            ->with(['customer.package', 'customer.coverageZone', 'collector'])
+            ->with(['customer.package', 'customer.coverageZone', 'reseller', 'invoice', 'collector'])
             ->findOrFail($paymentId);
 
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
 
-        return view('tenant.collector.thermal_receipt', compact('tenant', 'payment', 'currencySymbol'));
+        return view('tenant.finance.money_receipt', [
+            'tenant' => $tenant,
+            'payment' => $payment,
+            'currencySymbol' => $currencySymbol,
+            'defaultMode' => 'thermal',
+        ]);
     }
 
     private function resellerCollectorCustomers(User $collector): Builder

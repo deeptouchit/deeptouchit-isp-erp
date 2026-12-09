@@ -736,10 +736,15 @@ class TenantCustomerPaymentController extends Controller
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $payment = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->with(['customer.package', 'collector'])
+            ->with(['customer.package', 'customer.coverageZone', 'reseller', 'invoice', 'collector'])
             ->findOrFail($id);
 
-        return view('tenant.customers.receipt', compact('tenant', 'payment', 'currencySymbol'));
+        return view('tenant.finance.money_receipt', [
+            'tenant' => $tenant,
+            'payment' => $payment,
+            'currencySymbol' => $currencySymbol,
+            'defaultMode' => 'standard',
+        ]);
     }
 
     /**

@@ -472,12 +472,13 @@ class TenantCustomerPaymentReceiptController extends Controller
         }
 
         $reseller = $isResellerUser ? $user->reseller : null;
-        return view('tenant.resellers.collections_receipt', [
+        return view('tenant.finance.money_receipt', [
             'authUser' => $user,
             'reseller' => $reseller,
             'tenant' => $tenant,
-            'payment' => $payment,
+            'payment' => $payment->loadMissing(['customer.package', 'customer.coverageZone', 'reseller', 'invoice', 'collector']),
             'currencySymbol' => $currencySymbol,
+            'defaultMode' => 'standard',
         ]);
     }
 

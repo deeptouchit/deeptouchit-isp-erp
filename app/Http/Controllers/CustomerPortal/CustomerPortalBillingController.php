@@ -77,10 +77,17 @@ class CustomerPortalBillingController extends Controller
     {
         abort_unless((int) $invoice->tenant_id === (int) $tenant->id, 404);
         abort_unless((int) $invoice->customer_id === (int) Auth::guard('customer')->user()->customer_id, 404);
-        $invoice->load(['customer', 'payments']);
-        $response = response()->view('customer-portal.billing.receipt', compact('tenant', 'invoice'));
+        $invoice->load(['customer.package', 'customer.coverageZone', 'reseller', 'payments.collector']);
+        $payment = $invoice->payments->first();
+        $response = response()->view('tenant.finance.money_receipt', [
+            'tenant' => $tenant,
+            'invoice' => $invoice,
+            'payment' => $payment,
+            'defaultMode' => 'standard',
+        ]);
         if ($request->boolean('download')) {
-            $response->header('Content-Disposition', 'attachment; filename="invoice-' . $invoice->invoice_no . '.html"');
+            $docNo = $payment?->invoice_no ?: $invoice->invoice_no;
+            $response->header('Content-Disposition', 'attachment; filename="receipt-' . $docNo . '.html"');
         }
         return $response->header('Cache-Control', 'no-store, private');
     }
