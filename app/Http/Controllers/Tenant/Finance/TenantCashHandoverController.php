@@ -523,11 +523,11 @@ class TenantCashHandoverController extends Controller
         return view('tenant.finance.document_voucher_print', [
             'tenant' => $tenant,
             'doc' => [
-                'title' => __('Cash Handover Voucher') . ' #' . $handover->voucher_no,
+                'title' => __('Cash Handover Voucher') . ' #' . $handover->handover_no,
                 'print_label' => __('Print Handover Voucher'),
                 'subtitle' => __('Official Shift Closing & Vault Transfer Slip'),
                 'doc_title' => __('Cash Handover Voucher'),
-                'doc_no' => $handover->voucher_no,
+                'doc_no' => $handover->handover_no,
                 'doc_sub' => __('Shift:') . ' ' . ($handover->shift_label ?: __('Regular Shift')),
                 'doc_date' => $handover->handover_date ?? $handover->created_at,
                 'status_label' => $statusLabel,

@@ -488,12 +488,19 @@
          style="display: none;">
 
         <div class="py-1">
-            <!-- View & Print Invoice -->
+            <!-- View Invoice Details -->
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; openViewModal(item.id)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+                <i class="fas fa-eye text-cyan-600 w-3.5 text-center text-[11px]"></i>
+                <span>{{ __('View Bill Details') }}</span>
+            </button>
+            <!-- Print Invoice (New Tab) -->
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; window.open(`{{ url('/admin/finance/invoices') }}/${item.id}/print`, '_blank', 'noopener')"
+                    class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-print text-cyan-600 w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('View & Print Bill') }}</span>
+                <span>{{ __('Print Invoice') }}</span>
             </button>
 
             @if($canCollectPayment)

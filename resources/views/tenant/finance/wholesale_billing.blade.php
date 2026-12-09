@@ -339,8 +339,12 @@
         {{-- Group 1: Diagnostics & View --}}
         <div class="py-1">
             <button type="button" @click="viewInvoice(activeMenu.id); activeMenu = null;" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
+                <i class="fas fa-eye w-3.5 text-cyan-600 text-[11px]"></i>
+                <span>{{ __('View Invoice Details') }}</span>
+            </button>
+            <button type="button" @click="const item = activeMenu; activeMenu = null; window.open(`{{ url('/admin/finance/wholesale-billing') }}/${item.id}/print`, '_blank', 'noopener');" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-print w-3.5 text-cyan-600 text-[11px]"></i>
-                <span>{{ __('View & Print Invoice') }}</span>
+                <span>{{ __('Print Invoice') }}</span>
             </button>
             <button type="button" @click="copyInvoiceNo(activeMenu.invoice_no); activeMenu = null;" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-copy w-3.5 text-slate-500 text-[11px]"></i>
@@ -1372,7 +1376,7 @@
             },
 
             printInvoiceArea() {
-                const id = this.previewData?.id;
+                const id = this.viewData?.id;
                 if (!id) return;
                 window.open(`{{ url('/admin/finance/wholesale-billing') }}/${id}/print`, '_blank', 'noopener');
             },

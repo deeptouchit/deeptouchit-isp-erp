@@ -370,8 +370,14 @@
             <button type="button" 
                     @click="const item = activeMenu; activeMenu = null; openVoucherModal(item.id)" 
                     class="w-full text-left px-3 py-1.5 hover:bg-amber-50/80 hover:text-amber-800 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+                <i class="fas fa-eye w-4 text-center text-amber-600 text-[11px]"></i>
+                <span class="font-medium">{{ __('View Voucher Details') }}</span>
+            </button>
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; window.open(`{{ route($handoverRoute) }}/${item.id}/print`, '_blank', 'noopener')"
+                    class="w-full text-left px-3 py-1.5 hover:bg-amber-50/80 hover:text-amber-800 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-print w-4 text-center text-amber-600 text-[11px]"></i>
-                <span class="font-medium">{{ __('View & Print Voucher') }}</span>
+                <span class="font-medium">{{ __('Print Voucher') }}</span>
             </button>
         </div>
 
@@ -1176,9 +1182,9 @@ function cashHandoverManager() {
         },
 
         printVoucher() {
-            const id = this.voucherModal.data?.id;
+            const id = this.voucherModal.handover?.id;
             if (!id) return;
-            window.open(`{{ url('/admin/finance/cash-handover') }}/${id}/print`, '_blank', 'noopener');
+            window.open(`{{ route($handoverRoute) }}/${id}/print`, '_blank', 'noopener');
         },
 
         openApproveModal(handover) {

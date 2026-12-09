@@ -380,7 +380,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     /**
      * Fetch Single Money Receipt Details for View/POS Print Modal
      */
-    public function show(Request $request, int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse|View
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
