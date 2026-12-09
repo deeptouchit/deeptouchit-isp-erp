@@ -85,7 +85,7 @@
                             <button type="button" :data-node-id="`onu-${item.id}`" :data-parent-id="`pon-${selectedPort?.name}`" @click="openOnu(item)" :class="nodeToneClass(item.status)" class="network-node reference-onu">
                                 <span class="reference-onu-index" x-text="String(index + 1).padStart(2, '0')"></span>
                                 <img src="{{ asset('images/network-onu.png') }}" alt="{{ __('ONU') }}">
-                                <span class="truncate px-1.5 text-[10px] font-semibold text-slate-800 uppercase" x-text="item.customer_name || labels.unmapped"></span>
+                                <span class="truncate px-1.5 text-[10px] font-semibold text-slate-800 uppercase" :title="onuTitle(item)" x-text="onuTitle(item)"></span>
                                 <span class="reference-rx" x-text="item.rx_power_dbm == null ? labels.notAvailable : `${item.rx_power_dbm} dBm`"></span>
                             </button>
                         </template>
@@ -152,6 +152,7 @@ function networkDiagram(data) {
         statusTone(status) { return ['online'].includes(status) ? 'text-emerald-700' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'text-rose-700' : ['unregistered', 'warning'].includes(status) ? 'text-amber-700' : 'text-slate-500'; },
         statusDot(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? 'status-dot-online' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'status-dot-offline' : ['unregistered', 'warning'].includes(s) ? 'status-dot-warning' : 'status-dot-unknown'; },
         nodeToneClass(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'node-offline' : ['unregistered', 'warning'].includes(s) ? 'node-warning' : 'node-unknown'; },
+        onuTitle(item) { if (!item?.customer_name) return this.labels.unmapped; return item.customer_area ? `${item.customer_name} (${item.customer_area})` : item.customer_name; },
         portToneClass(port) { if (!port) return ''; if (port.total > 0 && port.online === 0) return 'node-offline'; if (port.total === 0) return 'node-unknown'; return ''; },
         lineColor(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '#16a34a' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? '#dc2626' : ['unregistered', 'warning'].includes(s) ? '#f59e0b' : '#94a3b8'; },
         matches(item) { const q = this.query.trim().toLowerCase(); return !q || Object.values(item || {}).some(v => typeof v === 'string' && v.toLowerCase().includes(q)); },
