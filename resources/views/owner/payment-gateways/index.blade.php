@@ -141,12 +141,10 @@
                                 @csrf
                                 <button type="button"
                                     onclick="confirmGatewayToggle('{{ $gateway['key'] }}', @js($gateway['name']), {{ $gateway['is_active'] ? 'true' : 'false' }})"
-                                    role="switch"
-                                    aria-checked="{{ $gateway['is_active'] ? 'true' : 'false' }}"
-                                    aria-label="{{ $gateway['is_active'] ? 'Deactivate' : 'Activate' }} {{ $gateway['name'] }}"
-                                    title="{{ $gateway['is_active'] ? 'Active — Click to Deactivate' : 'Inactive — Click to Activate' }}"
-                                    class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-1 {{ $gateway['is_active'] ? 'bg-emerald-500' : 'bg-slate-300' }}">
-                                    <span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out {{ $gateway['is_active'] ? 'translate-x-4' : 'translate-x-0' }}"></span>
+                                    title="{{ $gateway['is_active'] ? 'Click to Deactivate' : 'Click to Activate' }}"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border transition cursor-pointer {{ $gateway['is_active'] ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $gateway['is_active'] ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                                    <span>{{ $gateway['is_active'] ? 'Active' : 'Inactive' }}</span>
                                 </button>
                             </form>
                         </td>
