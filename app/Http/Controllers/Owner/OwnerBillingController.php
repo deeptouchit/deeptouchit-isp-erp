@@ -233,10 +233,7 @@ class OwnerBillingController extends Controller
         $plan = SaasPlan::find($planId);
 
         // Generate Unique Invoice Number
-        $invoicePrefix = Setting::get('invoice_prefix', 'INV-');
-        do {
-            $invoiceNo = $invoicePrefix . date('Ym') . '-' . strtoupper(Str::random(6));
-        } while (SaasInvoice::where('invoice_no', $invoiceNo)->exists());
+        $invoiceNo = SaasInvoice::generateInvoiceNo();
         $isPaid = $validated['status'] === 'paid';
         $paidAt = $isPaid ? (!empty($validated['paid_at']) ? Carbon::parse($validated['paid_at']) : now()) : null;
 

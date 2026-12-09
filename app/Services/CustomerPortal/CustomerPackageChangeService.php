@@ -125,7 +125,7 @@ class CustomerPackageChangeService
                     'customer_id' => $lockedCustomer->id,
                     'reseller_id' => $lockedCustomer->reseller_id,
                     'invoice_id' => null,
-                    'invoice_no' => 'PKG-' . date('ymd') . '-' . strtoupper(Str::random(6)),
+                    'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
                     'amount' => $paidAmount,
                     'payment_method' => $gateway ?: 'bkash',
                     'transaction_id' => $txId ?: ('PKG-' . strtoupper(Str::random(8))),

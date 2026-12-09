@@ -1476,7 +1476,7 @@ class TenantCustomerController extends Controller
         TenantCustomerPayment::create([
             'tenant_id' => $tenant->id,
             'customer_id' => $customer->id,
-            'invoice_no' => 'INV-' . date('Ym') . '-' . str_pad($customer->id, 4, '0', STR_PAD_LEFT) . '-' . rand(100, 999),
+            'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
             'billing_month' => Carbon::now()->format('F-Y'),
             'amount' => $amountPaid,
             'payment_method' => $request->input('payment_method', 'cash'),

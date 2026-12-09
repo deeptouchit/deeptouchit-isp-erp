@@ -26,8 +26,7 @@ class InvoiceService
             $discount = 0.00;
             $totalAmount = $subtotal + $tax - $discount;
 
-            $prefix = Setting::get('invoice_prefix', 'INV-');
-            $invoiceNo = $prefix . date('Y') . '-' . strtoupper(Str::random(4)) . rand(100, 999);
+            $invoiceNo = SaasInvoice::generateInvoiceNo();
             $due = $dueDate ?: ($subscription->next_billing_date ? Carbon::parse($subscription->next_billing_date) : now());
 
             $invoice = SaasInvoice::create([

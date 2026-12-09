@@ -116,10 +116,24 @@ class TenantResellerInvoice extends Model
      */
     public static function generateInvoiceNo(int $tenantId): string
     {
-        $prefix = 'RINV-' . date('Ym') . '-';
-        $count = self::where('tenant_id', $tenantId)
-            ->where('invoice_no', 'like', "{$prefix}%")
-            ->count();
-        return $prefix . str_pad($count + 1, 3, '0', STR_PAD_LEFT);
+        $monthPrefix = date('Ym');
+
+        return \App\Services\Billing\BillingSequenceService::nextNumber(
+            scopeType: 'tenant_reseller_invoice',
+            scopeId: $tenantId,
+            prefix: 'RINV-',
+            period: $monthPrefix,
+            startAt: 1,
+            padLength: 3,
+            maxExistingFinder: fn (string $fullPrefix): int => \App\Services\Billing\BillingSequenceService::maxSuffixForTable(
+                'tenant_reseller_invoices',
+                'invoice_no',
+                $fullPrefix,
+                $tenantId
+            ),
+            existsChecker: fn (string $candidate): bool => self::where('tenant_id', $tenantId)
+                ->where('invoice_no', $candidate)
+                ->exists(),
+        );
     }
 }

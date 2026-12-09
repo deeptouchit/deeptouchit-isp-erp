@@ -57,23 +57,24 @@ class TenantCustomerPayment extends Model
     public static function generateInvoiceNo(int $tenantId): string
     {
         $monthPrefix = Carbon::now()->format('Ym');
-        $prefix = "REC-{$monthPrefix}-";
 
-        $lastPayment = self::where('tenant_id', $tenantId)
-            ->where('invoice_no', 'LIKE', "{$prefix}%")
-            ->orderByDesc('id')
-            ->first();
-
-        $nextSeq = 1001;
-        if ($lastPayment && preg_match('/' . preg_quote($prefix, '/') . '(\d+)/i', $lastPayment->invoice_no, $matches)) {
-            $nextSeq = ((int) $matches[1]) + 1;
-        }
-
-        while (self::where('tenant_id', $tenantId)->where('invoice_no', "{$prefix}{$nextSeq}")->exists()) {
-            $nextSeq++;
-        }
-
-        return "{$prefix}{$nextSeq}";
+        return \App\Services\Billing\BillingSequenceService::nextNumber(
+            scopeType: 'tenant_customer_payment',
+            scopeId: $tenantId,
+            prefix: 'REC-',
+            period: $monthPrefix,
+            startAt: 1001,
+            padLength: 0,
+            maxExistingFinder: fn (string $fullPrefix): int => \App\Services\Billing\BillingSequenceService::maxSuffixForTable(
+                'tenant_customer_payments',
+                'invoice_no',
+                $fullPrefix,
+                $tenantId
+            ),
+            existsChecker: fn (string $candidate): bool => self::where('tenant_id', $tenantId)
+                ->where('invoice_no', $candidate)
+                ->exists(),
+        );
     }
 
     /**

@@ -218,8 +218,7 @@ class OwnerTenantController extends Controller
 
             // 2. Auto-generate Onboarding Subscription Invoice
             $invoiceAmount = $isTrial ? 0.00 : ($plan ? (($plan->monthly_price * $durationMonths) + ($plan->otc_charge ?? 0)) : 0);
-            $invoicePrefix = Setting::get('invoice_prefix', 'INV-');
-            $invoiceNo = $invoicePrefix . date('Ym') . '-' . strtoupper(Str::random(4)) . rand(10, 99);
+            $invoiceNo = SaasInvoice::generateInvoiceNo();
 
             $invoice = SaasInvoice::create([
                 'tenant_id' => $tenant->id,

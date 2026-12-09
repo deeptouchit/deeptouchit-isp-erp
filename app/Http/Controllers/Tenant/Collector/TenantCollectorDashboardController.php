@@ -1487,7 +1487,7 @@ class TenantCollectorDashboardController extends Controller
                 throw ValidationException::withMessages(['amount' => __('The reseller wallet has insufficient available balance.')]);
             }
 
-            $receipt = 'REC-C-' . now()->format('Ym') . '-' . strtoupper(Str::random(12));
+            $receipt = TenantCustomerPayment::generateInvoiceNo($collector->tenant_id);
             $payment = $this->resellerCollectorPayments($collector)->create([
                 'tenant_id' => $collector->tenant_id, 'reseller_id' => $reseller->id,
                 'customer_id' => $customer->id, 'invoice_id' => $invoices->count() === 1 ? $invoices->first()->id : null,

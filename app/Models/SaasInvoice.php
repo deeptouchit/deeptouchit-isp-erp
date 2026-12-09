@@ -78,4 +78,28 @@ class SaasInvoice extends Model
     {
         return $this->status !== 'paid' && $this->due_date && $this->due_date->isPast();
     }
+
+    /**
+     * Generate Unique Serialized SaaS Invoice Number (e.g. INV-202612-1001)
+     */
+    public static function generateInvoiceNo(?string $prefix = null): string
+    {
+        $resolvedPrefix = $prefix ?: (string) Setting::get('invoice_prefix', 'INV-');
+        $monthPrefix = Carbon::now()->format('Ym');
+
+        return \App\Services\Billing\BillingSequenceService::nextNumber(
+            scopeType: 'saas_invoice',
+            scopeId: 0,
+            prefix: $resolvedPrefix,
+            period: $monthPrefix,
+            startAt: 1001,
+            padLength: 0,
+            maxExistingFinder: fn (string $fullPrefix): int => \App\Services\Billing\BillingSequenceService::maxSuffixForTable(
+                'saas_invoices',
+                'invoice_no',
+                $fullPrefix
+            ),
+            existsChecker: fn (string $candidate): bool => self::where('invoice_no', $candidate)->exists(),
+        );
+    }
 }

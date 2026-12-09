@@ -265,7 +265,7 @@ class TenantGatewayTransactionController extends Controller
                     TenantCustomerPayment::create([
                         'tenant_id' => $tenant->id,
                         'customer_id' => $customer->id,
-                        'invoice_no' => $trx->reference_id ?: TenantCustomerInvoice::generateInvoiceNo($tenant->id),
+                        'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
                         'billing_month' => now()->format('F-Y'),
                         'amount' => $amount,
                         'discount' => 0.00,
