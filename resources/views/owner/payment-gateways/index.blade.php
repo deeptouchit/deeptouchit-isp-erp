@@ -136,8 +136,28 @@
                         <td class="text-right font-mono">{{ number_format($gateway['fee'], 2) }}%</td>
                         <td class="text-center"><span class="px-2 py-0.5 rounded-full bg-slate-50 text-slate-600 border border-slate-200 text-[10px]">{{ !empty($gateway['api_url'] ?? null) || !empty($gateway['webhook_url'] ?? null) ? 'Configured' : 'Setup needed' }}</span></td>
                         <td class="text-center text-[10px]">{{ ($gateway['last_test_status'] ?? null) ?: 'Not tested' }}</td>
-                        <td class="text-center">@if($gateway['is_active'])<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Active</span>@else<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-semibold">Inactive</span>@endif</td>
-                        <td class="text-center"><details class="relative inline-block"><summary class="list-none cursor-pointer w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fas fa-ellipsis-v text-[11px]"></i></summary><div class="absolute right-0 z-30 mt-1 w-40 p-1.5 bg-white border border-slate-200 rounded-xl shadow-xl text-left"><button type="button" @click="showGatewayDetails={{ Js::from($gateway) }}; $el.closest('details').open=false" class="w-full px-2 py-1.5 text-left text-[10px] hover:bg-slate-50"><i class="fas fa-circle-info w-4 text-blue-600"></i>View Details</button><button type="button" @click="showGatewayCreate=true; editGateway={{ Js::from($gateway) }}; $el.closest('details').open=false" class="w-full px-2 py-1.5 text-left text-[10px] hover:bg-slate-50"><i class="fas fa-pen w-4 text-cyan-600"></i>Edit Gateway</button><form method="POST" action="{{ route('owner.payment-gateways.registry.toggle', $gateway['key']) }}">@csrf<button class="w-full px-2 py-1.5 text-left text-[10px] text-amber-700 hover:bg-amber-50"><i class="fas fa-toggle-on w-4"></i>{{ $gateway['is_active'] ? 'Deactivate' : 'Activate' }}</button></form><form method="POST" action="{{ route('owner.payment-gateways.registry.delete', $gateway['key']) }}" onsubmit="return confirm('Disable this payment gateway?')">@csrf @method('DELETE')<button class="w-full px-2 py-1.5 text-left text-[10px] text-rose-700 hover:bg-rose-50"><i class="fas fa-trash w-4"></i>Delete</button></form></div></details></td>
+                        <td class="text-center">
+                            <form id="gateway-toggle-form-{{ $gateway['key'] }}" method="POST" action="{{ route('owner.payment-gateways.registry.toggle', $gateway['key']) }}" class="inline-flex items-center justify-center">
+                                @csrf
+                                <button type="button"
+                                    onclick="confirmGatewayToggle('{{ $gateway['key'] }}', @js($gateway['name']), {{ $gateway['is_active'] ? 'true' : 'false' }})"
+                                    role="switch"
+                                    aria-checked="{{ $gateway['is_active'] ? 'true' : 'false' }}"
+                                    aria-label="{{ $gateway['is_active'] ? 'Deactivate' : 'Activate' }} {{ $gateway['name'] }}"
+                                    title="{{ $gateway['is_active'] ? 'Active — Click to Deactivate' : 'Inactive — Click to Activate' }}"
+                                    class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-1 {{ $gateway['is_active'] ? 'bg-emerald-500' : 'bg-slate-300' }}">
+                                    <span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out {{ $gateway['is_active'] ? 'translate-x-4' : 'translate-x-0' }}"></span>
+                                </button>
+                            </form>
+                        </td>
+                        <td class="text-center">
+                            <button type="button"
+                                onclick="openGatewayActionDrawer(this, {{ Js::from($gateway) }}, '{{ route('owner.payment-gateways.registry.delete', $gateway['key']) }}')"
+                                class="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition"
+                                aria-label="Actions for {{ $gateway['name'] }}">
+                                <i class="fas fa-ellipsis-v text-[11px]"></i>
+                            </button>
+                        </td>
                     </tr>
                 @endforeach
             </x-slot:body>
@@ -1088,44 +1108,158 @@ if (isset($response['GatewayPageURL'])) {
         </div>
     </div>
     <div x-show="showGatewayDetails" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" @click.self="showGatewayDetails=null"><div class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden"><div class="px-4 py-3 bg-slate-50 border-b flex justify-between"><h3 class="text-sm font-bold">Gateway Details</h3><button type="button" @click="showGatewayDetails=null">&times;</button></div><div class="p-4 grid grid-cols-2 gap-2 text-xs"><div class="p-2 bg-slate-50 rounded-lg">Gateway<br><b x-text="showGatewayDetails?.name"></b></div><div class="p-2 bg-slate-50 rounded-lg">Category<br><b x-text="showGatewayDetails?.category || '—'"></b></div><div class="p-2 bg-slate-50 rounded-lg">Mode<br><b x-text="showGatewayDetails?.mode"></b></div><div class="p-2 bg-slate-50 rounded-lg">Fee<br><b x-text="(showGatewayDetails?.fee || 0) + '%' "></b></div><div class="p-2 bg-slate-50 rounded-lg">Credentials<br><b x-text="showGatewayDetails?.api_url || showGatewayDetails?.webhook_url ? 'Configured' : 'Setup needed'"></b></div><div class="p-2 bg-slate-50 rounded-lg">Last Test<br><b x-text="showGatewayDetails?.last_test_status || 'Not tested'"></b></div><div class="p-2 bg-slate-50 rounded-lg col-span-2">Webhook URL<br><b class="break-all" x-text="showGatewayDetails?.webhook_url || 'Not configured'"></b></div><div class="p-2 bg-slate-50 rounded-lg">Status<br><b x-text="showGatewayDetails?.is_active ? 'Active' : 'Inactive'"></b></div></div></div></div>
+    <div id="gatewayActionDrawer" class="hidden fixed z-50 w-44 p-1.5 bg-white border border-slate-200 rounded-lg shadow-xl text-left">
+        <button type="button" id="gatewayDrawerViewBtn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[11px] font-medium text-slate-700 hover:bg-slate-50">
+            <i class="fas fa-circle-info w-3.5 text-center text-blue-600"></i>
+            <span>View Details</span>
+        </button>
+        <button type="button" id="gatewayDrawerEditBtn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[11px] font-medium text-slate-700 hover:bg-slate-50">
+            <i class="fas fa-pen w-3.5 text-center text-cyan-600"></i>
+            <span>Edit Gateway</span>
+        </button>
+        <div class="my-1 border-t border-slate-100"></div>
+        <button type="button" id="gatewayDrawerDeleteBtn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[11px] font-medium text-rose-600 hover:bg-rose-50">
+            <i class="fas fa-trash w-3.5 text-center"></i>
+            <span>Delete</span>
+        </button>
+    </div>
+    <form id="gatewayGlobalDeleteForm" method="POST" class="hidden">
+        @csrf
+        @method('DELETE')
+    </form>
 </div>
 @endsection
-@push('styles')
-<style>
-    .saas-table details > div { width: 176px !important; min-width: 176px; padding: 6px !important; }
-    .saas-table details > div button { display:flex; align-items:center; gap:8px; width:100%; min-height:30px; padding:6px 8px; border-radius:6px; text-align:left; font-size:10px; line-height:1.25; }
-    .saas-table details > div button i { width:14px; flex:0 0 14px; text-align:center; }
-</style>
-@endpush
 @push('scripts')
 <script>
 (function () {
-    function closeGatewayMenus(except) {
-        document.querySelectorAll('.saas-table details[open]').forEach(function (details) {
-            if (details !== except) details.removeAttribute('open');
+    const drawer = document.getElementById('gatewayActionDrawer');
+    const viewBtn = document.getElementById('gatewayDrawerViewBtn');
+    const editBtn = document.getElementById('gatewayDrawerEditBtn');
+    const deleteBtn = document.getElementById('gatewayDrawerDeleteBtn');
+    const deleteForm = document.getElementById('gatewayGlobalDeleteForm');
+    let activeGateway = null;
+    let activeDeleteUrl = '';
+
+    window.closeGatewayActionDrawer = function () {
+        if (drawer) drawer.classList.add('hidden');
+        activeGateway = null;
+        activeDeleteUrl = '';
+    };
+
+    window.openGatewayActionDrawer = function (trigger, gateway, deleteUrl) {
+        if (!drawer) return;
+        activeGateway = gateway;
+        activeDeleteUrl = deleteUrl;
+        drawer.classList.remove('hidden');
+
+        const rect = trigger.getBoundingClientRect();
+        const drawerHeight = drawer.offsetHeight || 120;
+        const drawerWidth = drawer.offsetWidth || 176;
+        const spaceBelow = window.innerHeight - rect.bottom;
+
+        drawer.style.top = spaceBelow >= drawerHeight + 8
+            ? (rect.bottom + 4) + 'px'
+            : Math.max(8, rect.top - drawerHeight - 4) + 'px';
+        drawer.style.left = Math.max(8, Math.min(rect.right - drawerWidth, window.innerWidth - drawerWidth - 8)) + 'px';
+    };
+
+    if (viewBtn) {
+        viewBtn.addEventListener('click', function () {
+            if (!activeGateway) return;
+            const root = document.querySelector('[x-data]');
+            if (root && root.__x) {
+                root.__x.$data.showGatewayDetails = activeGateway;
+            } else if (window.Alpine) {
+                Alpine.$data(root).showGatewayDetails = activeGateway;
+            }
+            window.closeGatewayActionDrawer();
         });
     }
+
+    if (editBtn) {
+        editBtn.addEventListener('click', function () {
+            if (!activeGateway) return;
+            const root = document.querySelector('[x-data]');
+            if (root && root.__x) {
+                root.__x.$data.editGateway = activeGateway;
+                root.__x.$data.showGatewayCreate = true;
+            } else if (window.Alpine) {
+                const data = Alpine.$data(root);
+                data.editGateway = activeGateway;
+                data.showGatewayCreate = true;
+            }
+            window.closeGatewayActionDrawer();
+        });
+    }
+
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function () {
+            if (!activeGateway || !activeDeleteUrl) return;
+            const gwName = activeGateway.name || 'this gateway';
+            const targetUrl = activeDeleteUrl;
+            window.closeGatewayActionDrawer();
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Disable / Delete Gateway?',
+                    text: `Are you sure you want to remove "${gwName}"?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#e11d48',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Yes, Delete',
+                    cancelButtonText: 'Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed && deleteForm) {
+                        deleteForm.action = targetUrl;
+                        deleteForm.submit();
+                    }
+                });
+            } else if (confirm(`Are you sure you want to remove "${gwName}"?`)) {
+                deleteForm.action = targetUrl;
+                deleteForm.submit();
+            }
+        });
+    }
+
+    window.confirmGatewayToggle = function (key, name, isActive) {
+        const form = document.getElementById('gateway-toggle-form-' + key);
+        if (!form) return;
+        const actionLabel = isActive ? 'Deactivate' : 'Activate';
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: `${actionLabel} ${name}?`,
+                text: isActive
+                    ? 'This payment gateway will be hidden from checkout.'
+                    : 'This payment gateway will become active for checkout.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: isActive ? '#d97706' : '#059669',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: `Yes, ${actionLabel}`,
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        } else {
+            form.submit();
+        }
+    };
+
     document.addEventListener('click', function (event) {
-        const summary = event.target.closest('.saas-table details > summary');
-        if (!summary) return;
-        event.preventDefault();
-        const details = summary.parentElement;
-        closeGatewayMenus(details);
-        details.setAttribute('open', '');
-        const menu = details.querySelector(':scope > div');
-        if (!menu) return;
-        const rect = summary.getBoundingClientRect();
-        const height = Math.min(210, menu.scrollHeight || 170);
-        const top = rect.bottom + 2;
-        menu.style.position = 'fixed';
-        menu.style.right = Math.max(10, window.innerWidth - rect.right) + 'px';
-        menu.style.left = 'auto';
-        menu.style.top = top + height <= window.innerHeight - 10 ? top + 'px' : 'auto';
-        menu.style.bottom = top + height <= window.innerHeight - 10 ? 'auto' : Math.max(10, window.innerHeight - rect.top + 2) + 'px';
-        menu.style.zIndex = '60';
+        if (!drawer || drawer.classList.contains('hidden')) return;
+        if (!event.target.closest('#gatewayActionDrawer') && !event.target.closest('[onclick*="openGatewayActionDrawer"]')) {
+            window.closeGatewayActionDrawer();
+        }
     });
-    window.addEventListener('scroll', function () { closeGatewayMenus(null); }, { passive: true });
-    window.addEventListener('resize', function () { closeGatewayMenus(null); });
+    window.addEventListener('scroll', window.closeGatewayActionDrawer, { passive: true });
+    window.addEventListener('resize', window.closeGatewayActionDrawer);
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') window.closeGatewayActionDrawer();
+    });
 })();
 </script>
 @endpush
