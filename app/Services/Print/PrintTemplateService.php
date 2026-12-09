@@ -91,8 +91,8 @@ class PrintTemplateService
         }
 
         $logoHtml = $logoUrl
-            ? '<img src="' . e($logoUrl) . '" alt="' . e($companyName) . '" style="max-width:120px;max-height:36px;object-fit:contain;">'
-            : '<div style="width:34px;height:34px;border-radius:6px;background:#0891b2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;">' . e(mb_strtoupper(mb_substr($companyName, 0, 2, 'UTF-8'), 'UTF-8')) . '</div>';
+            ? '<img src="' . e($logoUrl) . '" alt="' . e($companyName) . '" style="max-width:88px;max-height:36px;width:auto;height:auto;object-fit:contain;flex-shrink:0;">'
+            : '<div style="width:34px;height:34px;border-radius:6px;background:#0891b2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;">' . e(mb_strtoupper(mb_substr($companyName, 0, 2, 'UTF-8'), 'UTF-8')) . '</div>';
 
         $docNo = match ($documentType) {
             'money_receipt' => 'REC-202612-1521',
@@ -114,9 +114,9 @@ class PrintTemplateService
             'company_email' => $companyEmail,
             'doc_title' => strtoupper($docTitle),
             'doc_no' => $docNo,
-            'doc_sub' => 'Billing Month: ' . now()->format('F Y'),
+            'doc_sub' => $documentType === 'ledger_statement' ? ('Period: ' . now()->format('F Y')) : ('Month: ' . now()->format('F Y')),
             'doc_date' => now()->format('d M Y, h:i A'),
-            'status_badge' => '<span class="pt-status">PAID</span>',
+            'status_badge' => '<span class="pt-status">' . ($documentType === 'ledger_statement' ? 'OFFICIAL' : 'PAID') . '</span>',
             'customer_name' => 'Salina Akter',
             'customer_id' => '26000943',
             'username' => 'salina943',
@@ -210,11 +210,11 @@ class PrintTemplateService
             . '.pt-preset-compact .pt-box{padding:5px 8px;}.pt-preset-compact .pt-row{padding:1px 0;font-size:11px;}.pt-preset-compact .pt-table th,.pt-preset-compact .pt-table td{padding:4px 6px;}'
             . '.pt-header{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1.5px solid var(--pt-ink);padding-bottom:10px;margin-bottom:12px;}'
             . '.pt-header.centered{flex-direction:column;text-align:center;}'
-            . '.pt-brand-row{display:flex;align-items:center;gap:10px;}'
+            . '.pt-brand-row{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}'
             . '.pt-header.centered .pt-brand-row{flex-direction:column;}'
-            . '.pt-company{margin:0;font-size:15px;font-weight:800;text-transform:uppercase;line-height:1.2;}'
-            . '.pt-meta{font-size:10.5px;color:var(--pt-muted);margin-top:2px;}'
-            . '.pt-doc-meta{text-align:right;flex-shrink:0;}'
+            . '.pt-company{margin:0;font-size:14.5px;font-weight:800;text-transform:uppercase;line-height:1.2;}'
+            . '.pt-meta{font-size:10.5px;color:var(--pt-muted);margin-top:2px;line-height:1.35;}'
+            . '.pt-doc-meta{text-align:right;flex-shrink:0;max-width:240px;}'
             . '.pt-header.centered .pt-doc-meta{text-align:center;}'
             . '.pt-doc-title{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:4px;background:var(--pt-soft);border:1px solid var(--pt-line);text-transform:uppercase;}'
             . '.pt-status{display:inline-block;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}'
@@ -326,7 +326,8 @@ class PrintTemplateService
             <div class="pt-doc-meta">
                 <div><span class="pt-doc-title">{{doc_title}}</span> {{status_badge}}</div>
                 <p class="pt-doc-no">#{{doc_no}}</p>
-                <div class="pt-meta mono">{{doc_sub}} &bull; {{doc_date}}</div>
+                <div class="pt-meta mono">{{doc_sub}}</div>
+                <div class="pt-meta mono">{{doc_date}}</div>
             </div>
         </header>';
 
