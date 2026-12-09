@@ -38,7 +38,31 @@ class OwnerMailSettingController extends Controller
             'failed' => OwnerMailTestLog::where('success', false)->count(),
             'last' => OwnerMailTestLog::latest('tested_at')->first(),
         ];
-        return view('owner.mail-settings.index', compact('settings', 'mailTestLogs', 'mailHealth'));
+        return view('owner.mail-settings.index', compact('settings', 'mailHealth'));
+    }
+
+    public function testHistory(Request $request)
+    {
+        $allowedPerPage = [15, 20, 30, 50, 100];
+        $requestedPerPage = (int) $request->input('per_page', 15);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
+        $search = trim((string) $request->input('search', ''));
+
+        $mailTestLogs = OwnerMailTestLog::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub->where('recipient', 'like', "%{$search}%")->orWhere('host', 'like', "%{$search}%")))
+            ->when($request->filled('test_status'), fn ($q) => $q->where('success', $request->test_status === 'passed'))
+            ->latest('tested_at')
+            ->paginate($perPage, ['*'], 'mail_tests_page')
+            ->withQueryString();
+
+        $mailHealth = [
+            'total' => OwnerMailTestLog::count(),
+            'passed' => OwnerMailTestLog::where('success', true)->count(),
+            'failed' => OwnerMailTestLog::where('success', false)->count(),
+            'last' => OwnerMailTestLog::latest('tested_at')->first(),
+        ];
+
+        return view('owner.mail-settings.test_history', compact('mailTestLogs', 'mailHealth'));
     }
 
     public function exportTestLogs()

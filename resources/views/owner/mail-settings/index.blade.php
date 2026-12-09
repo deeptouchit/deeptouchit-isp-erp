@@ -24,18 +24,14 @@
             </span>
             <h1 class="text-sm font-bold text-slate-800 whitespace-nowrap truncate">{{ __('Mail & SMTP Settings') }}</h1>
         </div>
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <button type="button" @click="showTestModal = true" class="h-[34px] px-2.5 sm:px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
                 <i class="fas fa-paper-plane text-[11px]"></i>
                 <span>{{ __('Test Email') }}</span>
             </button>
-            <a href="{{ route('owner.mail-settings.test-history.export') }}" class="h-[34px] px-2.5 sm:px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
-                <i class="fas fa-file-csv text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
-            </a>
             <button type="button" @click="showSmtpModal = true" class="h-[34px] px-2.5 sm:px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
-                <i class="fas fa-sliders text-[11px]"></i>
-                <span>{{ __('Configure SMTP') }}</span>
+                <i class="fas fa-plus text-[11px]"></i>
+                <span>{{ __('Add / Configure SMTP') }}</span>
             </button>
         </div>
     </div>
@@ -118,77 +114,6 @@
                 </tr>
             </x-slot:body>
         </x-owner.table-shell>
-    </section>
-
-    <!-- Filter Toolbar for Test History -->
-    <x-owner.filter-toolbar action="{{ route('owner.mail-settings.index') }}" reset-url="{{ route('owner.mail-settings.index') }}" form-id="owner-mail-test-filter" :show-more-button="false" :search-value="request('search', '')">
-        <x-slot:primary>
-            <select name="test_status" aria-label="Test status" class="h-[34px] w-full md:w-40 px-2.5 py-0 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                <option value="">All Test Results</option>
-                <option value="passed" {{ request('test_status') === 'passed' ? 'selected' : '' }}>Passed</option>
-                <option value="failed" {{ request('test_status') === 'failed' ? 'selected' : '' }}>Failed</option>
-            </select>
-        </x-slot:primary>
-    </x-owner.filter-toolbar>
-
-    <!-- SMTP Test History Table -->
-    <section class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
-        <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-            <h2 class="text-xs font-bold text-slate-800">{{ __('SMTP Diagnostic & Test History') }}</h2>
-            @if($mailHealth['total'] > 0)
-                <form id="clear-mail-logs-form" method="POST" action="{{ route('owner.mail-settings.test-history.clear') }}">
-                    @csrf
-                    @method('DELETE')
-                    <button type="button" onclick="confirmClearMailLogs()" class="text-[11px] font-semibold text-rose-600 hover:underline">
-                        <i class="fas fa-trash-can mr-1"></i>{{ __('Clear History') }}
-                    </button>
-                </form>
-            @endif
-        </div>
-        <x-owner.table-shell
-            :has-rows="$mailTestLogs->isNotEmpty()"
-            empty-title="No SMTP test logs found"
-            empty-message="Run a live test email to verify SMTP delivery and latency."
-            empty-icon="fa-envelope-circle-check"
-        >
-            <x-slot:head>
-                <tr>
-                    <th class="text-center w-10 no-sort">#</th>
-                    <th class="text-center">Recipient</th>
-                    <th class="text-center">Host</th>
-                    <th class="text-center">Port</th>
-                    <th class="text-center">Encryption</th>
-                    <th class="text-center">Latency</th>
-                    <th class="text-center no-sort">Status</th>
-                    <th class="text-center">Tested At</th>
-                </tr>
-            </x-slot:head>
-            <x-slot:body>
-                @foreach($mailTestLogs as $log)
-                    <tr class="whitespace-nowrap">
-                        <td class="text-center font-mono text-xs text-slate-400">{{ ($mailTestLogs->currentPage() - 1) * $mailTestLogs->perPage() + $loop->iteration }}</td>
-                        <td class="text-left font-mono text-xs font-semibold text-slate-800">{{ $log->recipient }}</td>
-                        <td class="text-left font-mono text-xs">{{ $log->host }}</td>
-                        <td class="text-center font-mono text-xs">{{ $log->port }}</td>
-                        <td class="text-center uppercase text-xs">{{ $log->encryption }}</td>
-                        <td class="text-right font-mono text-xs">{{ $log->latency_ms ? $log->latency_ms . ' ms' : '—' }}</td>
-                        <td class="text-center">
-                            @if($log->success)
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Passed</span>
-                            @else
-                                <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">Failed</span>
-                            @endif
-                        </td>
-                        <td class="text-center font-mono text-xs text-slate-500">{{ $log->tested_at ? \Carbon\Carbon::parse($log->tested_at)->format('d M Y, h:i A') : '—' }}</td>
-                    </tr>
-                @endforeach
-            </x-slot:body>
-        </x-owner.table-shell>
-        @if($mailTestLogs->hasPages())
-            <div class="px-4 py-2.5 border-t border-slate-100">
-                {{ $mailTestLogs->links() }}
-            </div>
-        @endif
     </section>
 
     <!-- Configure SMTP Modal -->
