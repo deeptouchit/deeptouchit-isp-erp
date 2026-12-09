@@ -116,9 +116,14 @@
                             <td class="text-left">
                                 <input type="text" name="configs[{{ $config->id }}][mail_username]" value="{{ $config->mail_username }}" required class="w-44 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
                             </td>
-                            <td class="text-center">
-                                <input type="password" name="configs[{{ $config->id }}][mail_password]" value="{{ $config->mail_password ? '••••••••••••' : '' }}" placeholder="••••••••" class="w-32 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
-                            </td>
+                        <td class="text-center">
+                            <div class="relative w-36 mx-auto" x-data="{ showPwd: false }">
+                                <input :type="showPwd ? 'text' : 'password'" name="configs[{{ $config->id }}][mail_password]" value="{{ $config->mail_password ? '••••••••••••' : '' }}" placeholder="••••••••" class="w-full h-[30px] pl-2 pr-7 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                                <button type="button" @click="showPwd = !showPwd" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-[11px]" aria-label="Toggle password visibility">
+                                    <i class="fas" :class="showPwd ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                </button>
+                            </div>
+                        </td>
                             <td class="text-center">
                                 <select name="configs[{{ $config->id }}][mail_encryption]" class="w-24 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs uppercase">
                                     <option value="ssl" {{ $config->mail_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
