@@ -91,12 +91,16 @@ class TenantBillingArchitectureTest extends TestCase
         $initResult = $bkashService->initiatePayment($invoice, 600, route('tenant.billing.payment.callback'));
         $this->assertTrue($initResult['success']);
         $this->assertNotNull($initResult['transaction_reference']);
+        $this->assertSame('unpaid', $invoice->fresh()->status);
+        $this->assertSame(1, SaasInvoice::where('tenant_id', $tenant->id)->count());
 
         // Settle payment
         $verifyResult = $bkashService->verifyPayment($initResult['transaction_reference'], 'BKXTEST9999');
         $this->assertTrue($verifyResult['success']);
 
         $freshInvoice = $invoice->fresh();
+        $this->assertSame($invoice->id, $freshInvoice->id);
+        $this->assertSame(1, SaasInvoice::where('tenant_id', $tenant->id)->count());
         $this->assertEquals('paid', $freshInvoice->status);
         $this->assertEquals(0, $freshInvoice->due_amount);
         $this->assertEquals(0, $freshInvoice->calculated_due);
