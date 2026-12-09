@@ -139,7 +139,7 @@
             @csrf
 
             {{-- Card 1: Auto-Cut & Subscriber Line Suspension Rules --}}
-            <div class="bg-white p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-4">
+            <div x-data="{ cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action) }}' }" class="bg-white p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2.5">
                         <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center text-xs flex-shrink-0">
@@ -174,7 +174,7 @@
                     {{-- Action Method --}}
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Cut Action Method') }} *</label>
-                        <select name="auto_cut_action" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
+                        <select name="auto_cut_action" x-model="cutAction" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
                             <option value="disable_secret" {{ old('auto_cut_action', $settings->auto_cut_action) === 'disable_secret' ? 'selected' : '' }}>{{ __('Disable MikroTik PPP Secret') }}</option>
                             <option value="radius_pool" {{ old('auto_cut_action', $settings->auto_cut_action) === 'radius_pool' ? 'selected' : '' }}>{{ __('Move to Expired IP Pool') }}</option>
                             <option value="change_profile" {{ old('auto_cut_action', $settings->auto_cut_action) === 'change_profile' ? 'selected' : '' }}>{{ __('Switch to Blocked Profile') }}</option>
@@ -187,6 +187,30 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Auto-Cut Run Time') }} *</label>
                         <input type="time" name="auto_cut_time" value="{{ old('auto_cut_time', $settings->auto_cut_time) }}" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <span class="text-[10px] text-slate-400 mt-1 block">{{ __('Nightly batch execution time (e.g. 02:00 AM).') }}</span>
+                    </div>
+                </div>
+
+                {{-- RADIUS Expire Profile (Walled Garden / Redirect) --}}
+                <div x-show="cutAction !== 'disable_secret'" x-cloak class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-3 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('RADIUS Expire Profile') }}</label>
+                        <input type="text" name="expire_profile_name" value="{{ old('expire_profile_name', $settings->expire_profile_name) }}" placeholder="expired" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <span class="text-[10px] text-slate-400 mt-1 block">{{ __('Group:') }} <code class="text-slate-600">{{ $settings->getExpireGroupName() }}</code></span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Expire Rate Limit') }}</label>
+                        <input type="text" name="expire_rate_limit" value="{{ old('expire_rate_limit', $settings->expire_rate_limit ?? '64k/64k') }}" placeholder="64k/64k" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <span class="text-[10px] text-slate-400 mt-1 block">{{ __('Mikrotik-Rate-Limit for expired sessions.') }}</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Expired IP Pool') }}</label>
+                        <input type="text" name="expire_ip_pool" value="{{ old('expire_ip_pool', $settings->expire_ip_pool) }}" placeholder="expired_pool" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <span class="text-[10px] text-slate-400 mt-1 block">{{ __('Framed-Pool name configured on MikroTik.') }}</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Firewall Address List') }}</label>
+                        <input type="text" name="expire_address_list" value="{{ old('expire_address_list', $settings->expire_address_list ?? 'expired_users') }}" placeholder="expired_users" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <span class="text-[10px] text-slate-400 mt-1 block">{{ __('Mikrotik-Address-List for payment portal redirect.') }}</span>
                     </div>
                 </div>
 

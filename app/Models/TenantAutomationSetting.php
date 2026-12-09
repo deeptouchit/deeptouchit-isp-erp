@@ -29,4 +29,22 @@ class TenantAutomationSetting extends Model
     {
         return $this->belongsTo(Tenant::class);
     }
+
+    /**
+     * Resolve the sanitized FreeRADIUS group name used for expired/suspended subscribers.
+     */
+    public function getExpireGroupName(): string
+    {
+        $custom = trim((string) $this->expire_profile_name);
+        if ($custom !== '') {
+            $clean = preg_replace('/[^a-zA-Z0-9_-]/', '_', strtolower($custom));
+            if ($clean !== '') {
+                return str_starts_with($clean, "t{$this->tenant_id}_")
+                    ? $clean
+                    : "t{$this->tenant_id}_{$clean}";
+            }
+        }
+
+        return "t{$this->tenant_id}_expired";
+    }
 }

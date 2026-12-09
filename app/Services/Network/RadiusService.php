@@ -3,6 +3,7 @@
 namespace App\Services\Network;
 
 use App\Models\Tenant;
+use App\Models\TenantAutomationSetting;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantNas;
 use App\Models\TenantRouter;
@@ -257,6 +258,98 @@ class RadiusService
     }
 
     /**
+     * Resolve the FreeRADIUS group name for expired/suspended subscribers.
+     */
+    public function getExpiredGroupName(int $tenantId, ?TenantAutomationSetting $settings = null): string
+    {
+        $settings ??= TenantAutomationSetting::where('tenant_id', $tenantId)->first();
+        if ($settings) {
+            return $settings->getExpireGroupName();
+        }
+
+        return "t{$tenantId}_expired";
+    }
+
+    /**
+     * Synchronize a tenant's Expire Profile (Walled Garden / Rate-Limit / IP Pool) into FreeRADIUS radgroupreply & radgroupcheck.
+     */
+    public function syncExpiredProfileGroup(int $tenantId, ?TenantAutomationSetting $settings = null): bool
+    {
+        try {
+            $settings ??= TenantAutomationSetting::where('tenant_id', $tenantId)->first();
+            $groupName = $this->getExpiredGroupName($tenantId, $settings);
+            $rateLimit = trim((string) ($settings?->expire_rate_limit ?: '64k/64k'));
+            $ipPool = trim((string) ($settings?->expire_ip_pool ?? ''));
+            $addressList = trim((string) ($settings?->expire_address_list ?: 'expired_users'));
+
+            DB::transaction(function () use ($tenantId, $groupName, $rateLimit, $ipPool, $addressList) {
+                DB::table('radgroupreply')
+                    ->where('tenant_id', $tenantId)
+                    ->where('groupname', $groupName)
+                    ->delete();
+
+                DB::table('radgroupcheck')
+                    ->where('tenant_id', $tenantId)
+                    ->where('groupname', $groupName)
+                    ->delete();
+
+                $replies = [
+                    [
+                        'groupname' => $groupName,
+                        'attribute' => 'Mikrotik-Rate-Limit',
+                        'op' => ':=',
+                        'value' => $rateLimit !== '' ? $rateLimit : '64k/64k',
+                        'tenant_id' => $tenantId,
+                    ],
+                    [
+                        'groupname' => $groupName,
+                        'attribute' => 'Port-Limit',
+                        'op' => ':=',
+                        'value' => '1',
+                        'tenant_id' => $tenantId,
+                    ],
+                ];
+
+                if ($ipPool !== '') {
+                    $replies[] = [
+                        'groupname' => $groupName,
+                        'attribute' => 'Framed-Pool',
+                        'op' => ':=',
+                        'value' => $ipPool,
+                        'tenant_id' => $tenantId,
+                    ];
+                }
+
+                if ($addressList !== '') {
+                    $replies[] = [
+                        'groupname' => $groupName,
+                        'attribute' => 'Mikrotik-Address-List',
+                        'op' => ':=',
+                        'value' => $addressList,
+                        'tenant_id' => $tenantId,
+                    ];
+                }
+
+                DB::table('radgroupreply')->insert($replies);
+
+                DB::table('radgroupcheck')->insert([
+                    'groupname' => $groupName,
+                    'attribute' => 'Simultaneous-Use',
+                    'op' => ':=',
+                    'value' => '1',
+                    'tenant_id' => $tenantId,
+                ]);
+            });
+
+            Log::info("FreeRADIUS: Expire profile group '{$groupName}' synchronized for tenant #{$tenantId}.");
+            return true;
+        } catch (Exception $e) {
+            Log::error("FreeRADIUS: Failed to sync expire profile group for tenant #{$tenantId}: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Synchronize a customer subscriber's credentials, group, and static attributes to FreeRADIUS.
      */
     public function syncCustomerSubscriber(\App\Models\TenantCustomer $customer): array
@@ -268,18 +361,26 @@ class RadiusService
 
         $tenantId = (int) $customer->tenant_id;
         $effectiveStatus = $customer->effective_status;
-        $isDisabled = in_array($effectiveStatus, ['disabled', 'suspended', 'expired'])
+        $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
             || strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled';
+        $isExpiredOrSuspended = !$isHardDisabled && in_array($effectiveStatus, ['expired', 'suspended']);
+
+        $settings = $isExpiredOrSuspended
+            ? TenantAutomationSetting::where('tenant_id', $tenantId)->first()
+            : null;
+        $autoCutAction = $settings?->auto_cut_action ?: 'radius_pool';
+        $useReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutAction === 'disable_secret');
+        $useExpireProfile = $isExpiredOrSuspended && !$useReject;
 
         try {
-            DB::transaction(function () use ($customer, $username, $tenantId, $isDisabled) {
+            DB::transaction(function () use ($customer, $username, $tenantId, $useReject, $useExpireProfile, $settings) {
                 // 1. Clean previous check and reply entries
                 DB::table('radcheck')->where('tenant_id', $tenantId)->where('username', $username)->delete();
                 DB::table('radreply')->where('tenant_id', $tenantId)->where('username', $username)->delete();
                 DB::table('radusergroup')->where('tenant_id', $tenantId)->where('username', $username)->delete();
 
                 // 2. Authentication Check Entry (Cleartext-Password or Reject)
-                if ($isDisabled) {
+                if ($useReject) {
                     DB::table('radcheck')->insert([
                         'username' => $username,
                         'attribute' => 'Auth-Type',
@@ -312,8 +413,18 @@ class RadiusService
                     }
                 }
 
-                // 3. User Group Affiliation (Package Profile)
-                if ($customer->package) {
+                // 3. User Group Affiliation (Expire Profile or Package Profile)
+                if ($useExpireProfile) {
+                    $this->syncExpiredProfileGroup($tenantId, $settings);
+                    $expiredGroup = $this->getExpiredGroupName($tenantId, $settings);
+
+                    DB::table('radusergroup')->insert([
+                        'username' => $username,
+                        'groupname' => $expiredGroup,
+                        'priority' => 1,
+                        'tenant_id' => $tenantId,
+                    ]);
+                } elseif ($customer->package) {
                     $this->syncPackageGroup($customer->package);
                     $groupName = self::getGroupName($customer->package);
 
@@ -325,8 +436,8 @@ class RadiusService
                     ]);
                 }
 
-                // 4. Subscriber Reply Attributes (Static IP Address if configured)
-                if (!empty($customer->ip_address)) {
+                // 4. Subscriber Reply Attributes (Static IP Address only when active, so Expire Profile Framed-Pool applies)
+                if (!$useReject && !$useExpireProfile && !empty($customer->ip_address)) {
                     DB::table('radreply')->insert([
                         'username' => $username,
                         'attribute' => 'Framed-IP-Address',
@@ -337,13 +448,57 @@ class RadiusService
                 }
             });
 
-            Log::info("FreeRADIUS: Subscriber '{$username}' (Tenant #{$tenantId}) synchronized. Status: {$effectiveStatus}");
+            Log::info("FreeRADIUS: Subscriber '{$username}' (Tenant #{$tenantId}) synchronized. Status: {$effectiveStatus}, Mode: " . ($useReject ? 'reject' : ($useExpireProfile ? 'expire_profile' : 'active')));
             return ['success' => true, 'message' => "FreeRADIUS subscriber '{$username}' synced."];
 
         } catch (Exception $e) {
             Log::error("FreeRADIUS: Failed to sync subscriber '{$username}': " . $e->getMessage());
             return ['success' => false, 'message' => "FreeRADIUS sync failed: " . $e->getMessage()];
         }
+    }
+
+    /**
+     * Disconnect an active subscriber session via RADIUS CoA (port 3799) with MikroTik API fallback.
+     */
+    public function disconnectSubscriberWithFallback(\App\Models\TenantCustomer $customer, ?MikrotikApiService $mikrotikApi = null): array
+    {
+        $username = $customer->username ?: $customer->pppoe_username;
+        if (empty($username)) {
+            return ['success' => false, 'method' => 'none', 'message' => 'Subscriber has no username configured.'];
+        }
+
+        $tenantId = (int) $customer->tenant_id;
+        $activeSession = DB::table('radacct')
+            ->where('tenant_id', $tenantId)
+            ->where('username', $username)
+            ->whereNull('acctstoptime')
+            ->orderByDesc('acctstarttime')
+            ->first();
+
+        $nasIp = $activeSession?->nasipaddress ?: $customer->router?->ip_address;
+        if (!empty($nasIp)) {
+            $nas = DB::table('nas')
+                ->where('tenant_id', $tenantId)
+                ->where('nasname', $nasIp)
+                ->first();
+            $nasSecret = $nas?->secret ?: ($customer->router?->decrypted_radius_secret ?: 'radiussecret');
+            $coaRes = $this->disconnectUser($username, $nasIp, $nasSecret, 3799);
+            if (!empty($coaRes['success'])) {
+                return ['success' => true, 'method' => 'coa', 'message' => $coaRes['message']];
+            }
+        }
+
+        if ($customer->router && $customer->router->is_active) {
+            $api = $mikrotikApi ?? app(MikrotikApiService::class);
+            $apiRes = $api->terminateActiveSession($customer->router, $username);
+            if (!empty($apiRes['success'])) {
+                return ['success' => true, 'method' => 'mikrotik_api', 'message' => $apiRes['message'] ?? 'Session terminated via MikroTik API.'];
+            }
+
+            return ['success' => false, 'method' => 'mikrotik_api', 'message' => $apiRes['message'] ?? 'Failed to terminate session.'];
+        }
+
+        return ['success' => false, 'method' => 'coa', 'message' => 'RADIUS CoA failed and no active MikroTik router fallback available.'];
     }
 
     /**

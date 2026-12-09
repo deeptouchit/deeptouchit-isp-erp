@@ -68,7 +68,9 @@ class TenantAutomationController extends Controller
                 'auto_cut_enabled' => true,
                 'grace_period_days' => 0,
                 'min_due_threshold' => 50.00,
-                'auto_cut_action' => 'disable_secret',
+                'auto_cut_action' => 'radius_pool',
+                'expire_rate_limit' => '64k/64k',
+                'expire_address_list' => 'expired_users',
                 'auto_cut_time' => '02:00',
                 'auto_send_cut_sms' => true,
                 'auto_reconnect_enabled' => true,
@@ -161,6 +163,10 @@ class TenantAutomationController extends Controller
             'grace_period_days' => 'required|integer|min:0|max:30',
             'min_due_threshold' => 'required|numeric|min:0',
             'auto_cut_action' => 'required|in:disable_secret,radius_pool,change_profile',
+            'expire_profile_name' => 'nullable|string|max:64',
+            'expire_rate_limit' => 'nullable|string|max:64',
+            'expire_ip_pool' => 'nullable|string|max:64',
+            'expire_address_list' => 'nullable|string|max:64',
             'auto_cut_time' => 'required|string',
             'reminder_1_days_before' => 'required|integer|min:1|max:15',
             'reminder_2_days_before' => 'nullable|integer|min:0|max:15',
@@ -181,6 +187,10 @@ class TenantAutomationController extends Controller
             'grace_period_days' => $request->grace_period_days,
             'min_due_threshold' => $request->min_due_threshold,
             'auto_cut_action' => $request->auto_cut_action,
+            'expire_profile_name' => $request->expire_profile_name ? trim($request->expire_profile_name) : null,
+            'expire_rate_limit' => $request->expire_rate_limit ? trim($request->expire_rate_limit) : '64k/64k',
+            'expire_ip_pool' => $request->expire_ip_pool ? trim($request->expire_ip_pool) : null,
+            'expire_address_list' => $request->expire_address_list ? trim($request->expire_address_list) : null,
             'auto_cut_time' => $request->auto_cut_time,
             'auto_send_cut_sms' => $request->boolean('auto_send_cut_sms'),
             'auto_reconnect_enabled' => $request->boolean('auto_reconnect_enabled'),
@@ -196,6 +206,10 @@ class TenantAutomationController extends Controller
             'auto_backup_email_enabled' => $request->boolean('auto_backup_email_enabled'),
             'backup_destination_email' => $request->backup_destination_email,
         ]);
+
+        if ($request->auto_cut_action !== 'disable_secret') {
+            app(\App\Services\Network\RadiusService::class)->syncExpiredProfileGroup($tenant->id, $settings->fresh());
+        }
 
         TenantActivityLog::create([
             'tenant_id' => $tenant->id,
@@ -353,6 +367,10 @@ class TenantAutomationController extends Controller
         $tenant = $this->getTenant();
         $count = AutomationLog::where('tenant_id', $tenant->id)->count();
         AutomationLog::where('tenant_id', $tenant->id)->delete();
+
+        if ($request->auto_cut_action !== 'disable_secret') {
+            app(\App\Services\Network\RadiusService::class)->syncExpiredProfileGroup($tenant->id, $settings->fresh());
+        }
 
         TenantActivityLog::create([
             'tenant_id' => $tenant->id,

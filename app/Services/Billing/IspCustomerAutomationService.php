@@ -234,12 +234,16 @@ class IspCustomerAutomationService
         $disconnectedCount = 0;
         $errors = [];
 
-        $expiredSubscribers = TenantCustomer::where('tenant_id', $tenant->id)
+        $expiredQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->whereIn('status', ['active', 'due'])
             ->whereNotNull('expiry_date')
-            ->whereDate('expiry_date', '<=', $cutDateThreshold->toDateString())
-            ->where('due_amount', '>', $minThreshold)
-            ->get();
+            ->whereDate('expiry_date', '<=', $cutDateThreshold->toDateString());
+
+        if ($minThreshold > 0) {
+            $expiredQuery->where('due_amount', '>', $minThreshold);
+        }
+
+        $expiredSubscribers = $expiredQuery->get();
 
         foreach ($expiredSubscribers as $customer) {
             try {
@@ -255,30 +259,11 @@ class IspCustomerAutomationService
                     Log::warning("IspAutomation: RADIUS sync warning for {$customer->username}: " . $rError->getMessage());
                 }
 
-                // 2. FreeRADIUS AAA Disconnect: Terminate active live session via CoA Disconnect-Request (UDP Port 3799)
+                // 2. Terminate active live session via CoA Disconnect-Request (Port 3799) with MikroTik API fallback
                 try {
-                    $activeSession = DB::table('radacct')
-                        ->where('tenant_id', $tenant->id)
-                        ->where('username', $customer->username)
-                        ->whereNull('acctstoptime')
-                        ->first();
-
-                    if ($activeSession && !empty($activeSession->nasipaddress)) {
-                        $nas = DB::table('nas')
-                            ->where('tenant_id', $tenant->id)
-                            ->where('nasname', $activeSession->nasipaddress)
-                            ->first();
-                        $nasSecret = $nas?->secret ?: ($customer->router?->decrypted_radius_secret ?: 'radiussecret');
-                        $res = $this->radiusService->disconnectUser($customer->username, $activeSession->nasipaddress, $nasSecret, 3799);
-                        if (!empty($res['success'])) {
-                            $disconnectedCount++;
-                        }
-                    } elseif ($customer->router && !empty($customer->router->ip_address)) {
-                        $nasSecret = $customer->router->decrypted_radius_secret ?: 'radiussecret';
-                        $res = $this->radiusService->disconnectUser($customer->username, $customer->router->ip_address, $nasSecret, 3799);
-                        if (!empty($res['success'])) {
-                            $disconnectedCount++;
-                        }
+                    $res = $this->radiusService->disconnectSubscriberWithFallback($customer, $this->mikrotikService);
+                    if (!empty($res['success'])) {
+                        $disconnectedCount++;
                     }
                 } catch (\Throwable $coaErr) {
                     Log::warning("IspAutomation: CoA Disconnect warning for {$customer->username}: " . $coaErr->getMessage());
@@ -548,9 +533,10 @@ class IspCustomerAutomationService
                     }
                 }
 
-                // 4. Auto Re-activate in FreeRADIUS
+                // 4. Auto Re-activate in FreeRADIUS & reset session from Expire Profile if connected
                 try {
                     $this->radiusService->syncCustomerSubscriber($lockedCustomer);
+                    $this->radiusService->disconnectSubscriberWithFallback($lockedCustomer, $this->mikrotikService);
                 } catch (\Throwable $e) {
                     Log::warning("IspAutomation: Failed to sync RADIUS for {$lockedCustomer->username}: " . $e->getMessage());
                 }
@@ -652,6 +638,13 @@ class IspCustomerAutomationService
             $errors[] = "NAS sync error: " . $nasErr->getMessage();
         }
 
+        $settings = TenantAutomationSetting::where('tenant_id', $tenant->id)->first();
+        $autoCutAction = $settings?->auto_cut_action ?: 'radius_pool';
+        $expiredGroup = $this->radiusService->getExpiredGroupName($tenant->id, $settings);
+        if ($autoCutAction !== 'disable_secret') {
+            $this->radiusService->syncExpiredProfileGroup($tenant->id, $settings);
+        }
+
         // 2. Audit all subscribers
         $subscribers = TenantCustomer::where('tenant_id', $tenant->id)
             ->whereNotNull('username')
@@ -664,20 +657,30 @@ class IspCustomerAutomationService
             try {
                 $username = $customer->username;
                 $effectiveStatus = $customer->effective_status;
-                $shouldBeDisabled = in_array($effectiveStatus, ['disabled', 'suspended', 'expired']);
+                $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
+                    || strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled';
+                $isExpiredOrSuspended = !$isHardDisabled && in_array($effectiveStatus, ['expired', 'suspended']);
+                $shouldUseReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutAction === 'disable_secret');
+                $shouldUseExpireProfile = $isExpiredOrSuspended && !$shouldUseReject;
 
                 $radcheck = DB::table('radcheck')
                     ->where('tenant_id', $tenant->id)
                     ->where('username', $username)
                     ->first();
+                $radgroup = DB::table('radusergroup')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('username', $username)
+                    ->value('groupname');
 
                 $needsRepair = false;
 
                 if (!$radcheck) {
                     $needsRepair = true;
-                } elseif ($shouldBeDisabled && ($radcheck->attribute !== 'Auth-Type' || $radcheck->value !== 'Reject')) {
+                } elseif ($shouldUseReject && ($radcheck->attribute !== 'Auth-Type' || $radcheck->value !== 'Reject')) {
                     $needsRepair = true;
-                } elseif (!$shouldBeDisabled && $radcheck->attribute === 'Auth-Type' && $radcheck->value === 'Reject') {
+                } elseif ($shouldUseExpireProfile && ($radcheck->attribute === 'Auth-Type' || $radgroup !== $expiredGroup)) {
+                    $needsRepair = true;
+                } elseif (!$shouldUseReject && !$shouldUseExpireProfile && ($radcheck->attribute === 'Auth-Type' || $radgroup === $expiredGroup)) {
                     $needsRepair = true;
                 }
 
