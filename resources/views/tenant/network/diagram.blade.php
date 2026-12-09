@@ -27,7 +27,7 @@
         </div>
         <div x-ref="diagramSurface" class="relative w-full min-w-[1020px] min-h-[380px] origin-top-left" :style="`transform: translate(${panX}px, ${panY}px) scale(${zoom});`">
             <svg x-ref="connectionSvg" x-html="lineMarkup()" class="absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></svg>
-            <div class="relative z-10 grid grid-cols-[185px_255px_225px_minmax(360px,1fr)] gap-10 items-start py-3 px-3">
+            <div class="relative z-10 grid grid-cols-[140px_170px_200px_minmax(380px,1fr)] gap-8 items-start py-3 px-3">
                 <div class="diagram-tree-column self-center flex flex-col justify-center gap-2">
                     <template x-for="(item, index) in visibleRouters" :key="item.id ?? item.name">
                         <button type="button" :data-node-id="`router-${item.id ?? 'unassigned'}`" @click="choose('routers', item)" :aria-pressed="selectedRouter === item" :class="selectedRouter === item ? 'ring-2 ring-cyan-500' : ''" class="network-node reference-router">
@@ -36,8 +36,8 @@
                                 <span class="truncate" x-text="item.name || labels.unknown"></span>
                             </div>
                             <div class="reference-body">
-                                <span class="status-dot" :class="statusDot(item.status)"></span>
-                                <img src="{{ asset('images/mikrotik-hex-router.png') }}" alt="{{ __('MikroTik Router') }}">
+                                <div class="reference-dot-cell"><span class="status-dot" :class="statusDot(item.status)"></span></div>
+                                <div class="reference-img-cell"><img src="{{ asset('images/mikrotik-hex-router.png') }}" alt="{{ __('MikroTik Router') }}"></div>
                             </div>
                         </button>
                     </template>
@@ -53,8 +53,8 @@
                                     <span class="truncate" x-text="item.name || labels.unknown"></span>
                                 </div>
                                 <div class="reference-body">
-                                    <span class="status-dot" :class="statusDot(item.status)"></span>
-                                    <img src="{{ asset('images/network-olt.png') }}" alt="{{ __('OLT') }}">
+                                    <div class="reference-dot-cell"><span class="status-dot" :class="statusDot(item.status)"></span></div>
+                                    <div class="reference-img-cell"><img src="{{ asset('images/network-olt.png') }}" alt="{{ __('OLT') }}"></div>
                                 </div>
                             </button>
                         </template>
@@ -101,17 +101,19 @@
 @push('styles')
 <style>
     .diagram-tree-column { min-width: 0; }
-    .reference-router, .reference-olt, .reference-pon, .reference-onu { border: 1px solid #94a3b8; background: #fff; display: block; width: 100%; text-align: left; padding: 0; }
-    .reference-header { background: #009b63; color: #fff; min-height: 22px; padding: 2px 8px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
-    .reference-body { min-height: 50px; padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .reference-router .reference-body img { width: 108px; height: 42px; object-fit: contain; }
-    .reference-olt .reference-body img { width: 170px; height: 40px; object-fit: contain; }
-    .reference-pon { min-height: 44px; display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: stretch; }
-    .reference-pon-icon { display: flex; align-items: center; justify-content: center; padding: 3px; background: #fff; }
-    .reference-pon-icon img { width: 38px; height: 34px; object-fit: contain; }
-    .reference-pon-bar { background: #009b63; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; font-size: 12px; }
-    .reference-onu { min-height: 36px; display: grid; grid-template-columns: 36px 56px minmax(0, 1fr) 86px; align-items: center; }
-    .reference-onu img { width: 48px; height: 28px; object-fit: contain; justify-self: center; }
+    .reference-router, .reference-olt, .reference-pon, .reference-onu { border: 1px solid #009b63; background: #fff; display: block; width: 100%; text-align: left; padding: 0; }
+    .reference-header { background: #009b63; color: #fff; min-height: 20px; padding: 1px 6px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
+    .reference-body { height: 34px; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: stretch; }
+    .reference-dot-cell { display: flex; align-items: center; justify-content: center; border-right: 1px solid #86efac; }
+    .reference-img-cell { overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 1px 3px; }
+    .reference-router .reference-img-cell img { width: 100%; height: 32px; object-fit: contain; transform: scale(1.35); }
+    .reference-olt .reference-img-cell img { width: 100%; height: 32px; object-fit: cover; object-position: center; }
+    .reference-pon { min-height: 40px; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: stretch; }
+    .reference-pon-icon { display: flex; align-items: center; justify-content: center; padding: 2px; background: #fff; overflow: hidden; }
+    .reference-pon-icon img { width: 34px; height: 32px; object-fit: contain; transform: scale(1.25); }
+    .reference-pon-bar { background: #009b63; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 6px; font-size: 11px; }
+    .reference-onu { min-height: 36px; display: grid; grid-template-columns: 34px 56px minmax(0, 1fr) 86px; align-items: center; }
+    .reference-onu img { width: 48px; height: 28px; object-fit: contain; transform: scale(1.3); justify-self: center; }
     .reference-onu-index, .reference-rx { background: #009b63; color: #fff; height: 100%; min-height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 11px; font-weight: 600; }
     .reference-rx { justify-content: flex-end; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; padding: 0 10px; }
     .diagram-onu-scroll::-webkit-scrollbar { width: 6px; }
