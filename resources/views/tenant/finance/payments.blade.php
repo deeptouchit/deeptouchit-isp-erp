@@ -400,15 +400,16 @@
                             <!-- 0. Row Index -->
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $payments->firstItem() + $index }}</td>
 
-                            <!-- 1. Receipt / MR No (Click to open Print / Detail Modal) -->
+                            <!-- 1. Receipt / MR No (Click to open Unified Money Receipt in New Tab) -->
                             <td class="font-mono text-cyan-800 font-bold whitespace-nowrap">
-                                <button type="button" 
-                                        @click="openReceiptModal({{ $p->id }})" 
-                                        class="hover:underline hover:text-cyan-600 cursor-pointer flex items-center gap-1.5"
-                                        title="{{ __('Click to view & print Money Receipt') }}">
+                                <a href="{{ route('tenant.finance.payments.show', $p->id) }}"
+                                   target="_blank"
+                                   rel="noopener"
+                                   class="hover:underline hover:text-cyan-600 cursor-pointer flex items-center gap-1.5"
+                                   title="{{ __('Open & print unified Money Receipt') }}">
                                     <i class="fas fa-file-invoice text-[10px] text-cyan-600"></i>
                                     <span>{{ $p->invoice_no }}</span>
-                                </button>
+                                </a>
                             </td>
 
                             <!-- 2. Subscriber Name (Strict Single Data per Cell) -->
@@ -533,11 +534,17 @@
 
         <!-- Group 1: Money Receipt & Print -->
         <div class="py-1">
-            <button type="button" 
-                    @click="const item = activeMenu; activeMenu = null; openReceiptModal(item.id)" 
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; window.open(`{{ url('/admin/finance/payments') }}/${item.id}`, '_blank', 'noopener')"
+                    class="w-full text-left px-3 py-1.5 hover:bg-cyan-50/80 hover:text-cyan-800 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+                <i class="fas fa-print w-4 text-center text-cyan-600 text-[11px]"></i>
+                <span class="font-medium">{{ __('Print Money Receipt') }}</span>
+            </button>
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; openReceiptModal(item.id)"
                     class="w-full text-left px-3 py-1.5 hover:bg-amber-50/80 hover:text-amber-800 text-slate-700 flex items-center gap-2 transition cursor-pointer">
-                <i class="fas fa-print w-4 text-center text-amber-600 text-[11px]"></i>
-                <span class="font-medium">{{ __('View & Print Receipt') }}</span>
+                <i class="fas fa-eye w-4 text-center text-amber-600 text-[11px]"></i>
+                <span class="font-medium">{{ __('Quick View Voucher') }}</span>
             </button>
 
             <button type="button" 
@@ -1093,7 +1100,7 @@ function paymentManager() {
         },
 
         printReceipt() {
-            const id = this.receiptModal.data?.id;
+            const id = this.receiptModal.payment?.id;
             if (!id) return;
             window.open(`{{ url('/admin/finance/payments') }}/${id}`, '_blank', 'noopener');
         },
