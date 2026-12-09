@@ -238,6 +238,8 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:mail.manage')->name('mail-settings.update');
         Route::post('/mail-settings/configs', [OwnerMailSettingController::class, 'storeConfig'])
             ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.store');
+        Route::put('/mail-settings/configs', [OwnerMailSettingController::class, 'bulkUpdateConfigs'])
+            ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.bulk-update');
         Route::put('/mail-settings/configs/{mailConfig}', [OwnerMailSettingController::class, 'updateConfig'])
             ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.update');
         Route::post('/mail-settings/configs/{mailConfig}/activate', [OwnerMailSettingController::class, 'activateConfig'])

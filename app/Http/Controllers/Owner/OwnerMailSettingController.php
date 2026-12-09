@@ -97,6 +97,45 @@ class OwnerMailSettingController extends Controller
         return back()->with('success', 'Mail configuration added successfully.');
     }
 
+    public function bulkUpdateConfigs(Request $request)
+    {
+        $data = $request->validate([
+            'configs' => ['required', 'array'],
+            'configs.*.mail_mailer' => ['required', 'string', 'max:32'],
+            'configs.*.mail_host' => ['required', 'string', 'max:191'],
+            'configs.*.mail_port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'configs.*.mail_username' => ['required', 'string', 'max:191'],
+            'configs.*.mail_password' => ['nullable', 'string', 'max:500'],
+            'configs.*.mail_encryption' => ['required', 'string', 'max:16'],
+            'configs.*.mail_from_address' => ['required', 'email', 'max:191'],
+        ]);
+
+        foreach ($data['configs'] as $id => $row) {
+            $mailConfig = OwnerMailConfig::find($id);
+            if (! $mailConfig) {
+                continue;
+            }
+            $payload = [
+                'mail_mailer' => strtolower(trim($row['mail_mailer'])),
+                'mail_host' => trim($row['mail_host']),
+                'mail_port' => (int) $row['mail_port'],
+                'mail_username' => trim($row['mail_username']),
+                'mail_encryption' => strtolower(trim($row['mail_encryption'])),
+                'mail_from_address' => trim($row['mail_from_address']),
+            ];
+            $pwd = (string) ($row['mail_password'] ?? '');
+            if ($pwd !== '' && $pwd !== '••••••••••••') {
+                $payload['mail_password'] = $pwd;
+            }
+            $mailConfig->update($payload);
+            if ($mailConfig->is_active) {
+                $this->syncActiveConfigToSettings($mailConfig->fresh());
+            }
+        }
+
+        return back()->with('success', 'All mail configurations saved successfully.');
+    }
+
     public function updateConfig(Request $request, OwnerMailConfig $mailConfig)
     {
         $data = $request->validate([
