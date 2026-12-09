@@ -70,24 +70,24 @@
         </div>
     </div>
 
-    <!-- Global KPI Cards -->
+    <!-- Global KPI Cards (6-column responsive strip) -->
     <div class="owner-kpi-grid">
-        <x-owner.kpi-card title="Total Templates" :value="$totalCount" icon="fa-file-invoice" theme="blue" />
-        <x-owner.kpi-card title="Active Templates" :value="$activeCount" icon="fa-circle-check" theme="emerald" />
-        <x-owner.kpi-card title="Default Assigned" :value="$defaultCount" icon="fa-star" theme="amber" />
-        <x-owner.kpi-card title="Visual Mode" :value="$visualCount" icon="fa-palette" theme="cyan" />
-        <x-owner.kpi-card title="Custom HTML" :value="$customCount" icon="fa-code" theme="purple" />
-        <x-owner.kpi-card title="Document Types" :value="count($documentTypes)" icon="fa-layer-group" theme="slate" />
+        <x-owner.kpi-card :title="__('Total Templates')" :value="$totalCount" icon="fa-file-invoice" theme="blue" />
+        <x-owner.kpi-card :title="__('Active Templates')" :value="$activeCount" icon="fa-circle-check" theme="emerald" />
+        <x-owner.kpi-card :title="__('Default Assigned')" :value="$defaultCount" icon="fa-star" theme="amber" />
+        <x-owner.kpi-card :title="__('Visual Mode')" :value="$visualCount" icon="fa-palette" theme="cyan" />
+        <x-owner.kpi-card :title="__('Custom HTML')" :value="$customCount" icon="fa-code" theme="purple" />
+        <x-owner.kpi-card :title="__('Document Types')" :value="count($documentTypes)" icon="fa-layer-group" theme="slate" />
     </div>
 
-    <!-- Shared Filter Toolbar -->
+    <!-- Shared Filter Toolbar (Mobile Filter Toolbar Rule: Search + [More Filters] [Filter] [Reset]) -->
     <x-owner.filter-toolbar
         action="{{ route('owner.settings.print-templates') }}"
         reset-url="{{ route('owner.settings.print-templates') }}"
         form-id="owner-print-templates-filter"
         :show-more-button="true"
         :show-more-open="!empty($designMode)"
-        :active-more-count="!empty($designMode) ? 1 : 0"
+        :active-more-count="(!empty($designMode) ? 1 : 0) + (!empty($documentType) ? 1 : 0) + (!empty($status) ? 1 : 0)"
         :search-value="request('search', '')"
     >
         <x-slot:primary>
@@ -98,113 +98,125 @@
                            name="search"
                            x-model="searchQuery"
                            value="{{ request('search', '') }}"
-                           placeholder="Search template name or slug..."
-                           class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-                    <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="Clear search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"><i class="fas fa-times text-[10px]"></i></button>
+                           aria-label="{{ __('Search templates') }}"
+                           placeholder="{{ __('Search template name or slug...') }}"
+                           class="w-full h-[34px] pl-8 pr-7 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="{{ __('Clear search') }}" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fas fa-times text-[10px]"></i></button>
                 </div>
             </div>
 
-            <select name="document_type" aria-label="Document type" class="w-full md:w-48 flex-shrink-0 h-[34px] px-2.5 py-0 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700">
-                <option value="">All Document Types</option>
+            <select name="document_type"
+                    aria-label="{{ __('Document type') }}"
+                    :class="showMoreFilters ? 'block' : 'hidden md:block'"
+                    class="w-full md:w-48 flex-shrink-0 h-[34px] px-2.5 py-0 text-xs rounded-md border border-slate-200 bg-slate-50 text-slate-700">
+                <option value="">{{ __('All Document Types') }}</option>
                 @foreach($documentTypes as $key => $label)
-                    <option value="{{ $key }}" {{ $documentType === $key ? 'selected' : '' }}>{{ $label }}</option>
+                    <option value="{{ $key }}" {{ $documentType === $key ? 'selected' : '' }}>{{ __($label) }}</option>
                 @endforeach
             </select>
 
-            <select name="status" aria-label="Template status" class="w-full md:w-32 flex-shrink-0 h-[34px] px-2.5 py-0 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700">
-                <option value="">All Status</option>
-                <option value="active" {{ $status === 'active' ? 'selected' : '' }}>Active</option>
-                <option value="inactive" {{ $status === 'inactive' ? 'selected' : '' }}>Inactive</option>
+            <select name="status"
+                    aria-label="{{ __('Template status') }}"
+                    :class="showMoreFilters ? 'block' : 'hidden md:block'"
+                    class="w-full md:w-32 flex-shrink-0 h-[34px] px-2.5 py-0 text-xs rounded-md border border-slate-200 bg-slate-50 text-slate-700">
+                <option value="">{{ __('All Status') }}</option>
+                <option value="active" {{ $status === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                <option value="inactive" {{ $status === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
             </select>
 
-            <select name="per_page" aria-label="Items per page" class="w-full md:w-28 flex-shrink-0 h-[34px] px-2.5 py-0 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700">
+            <select name="per_page"
+                    aria-label="{{ __('Items per page') }}"
+                    :class="showMoreFilters ? 'block' : 'hidden md:block'"
+                    class="w-full md:w-28 flex-shrink-0 h-[34px] px-2.5 py-0 text-xs rounded-md border border-slate-200 bg-slate-50 text-slate-700">
                 @foreach([15, 20, 30, 50, 100] as $size)
-                    <option value="{{ $size }}" {{ $perPage === $size ? 'selected' : '' }}>{{ $size }} / page</option>
+                    <option value="{{ $size }}" {{ $perPage === $size ? 'selected' : '' }}>{{ $size }} / {{ __('page') }}</option>
                 @endforeach
             </select>
         </x-slot:primary>
 
         <x-slot:secondary>
-            <select name="design_mode" aria-label="Design mode" class="w-full md:w-44 h-[34px] px-2.5 py-0 text-xs rounded-sm border border-slate-200 bg-slate-50 text-slate-700">
-                <option value="">All Design Modes</option>
+            <select name="design_mode" aria-label="{{ __('Design mode') }}" class="w-full md:w-44 h-[34px] px-2.5 py-0 text-xs rounded-md border border-slate-200 bg-slate-50 text-slate-700">
+                <option value="">{{ __('All Design Modes') }}</option>
                 @foreach($designModes as $key => $label)
-                    <option value="{{ $key }}" {{ $designMode === $key ? 'selected' : '' }}>{{ $label }}</option>
+                    <option value="{{ $key }}" {{ $designMode === $key ? 'selected' : '' }}>{{ __($label) }}</option>
                 @endforeach
             </select>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
-    <!-- Templates Table -->
+    <!-- Standard Master Table Shell -->
     <x-owner.table-shell
         :has-rows="$templates->isNotEmpty()"
-        empty-title="No print templates found"
-        empty-message="Create a custom template or seed starter templates to customize invoices and receipts."
+        :empty-title="__('No print templates found')"
+        :empty-message="__('Create a custom template or seed starter templates to customize invoices and receipts.')"
         empty-icon="fa-file-invoice"
     >
         <x-slot:head>
             <tr class="bg-slate-100/90 text-slate-700 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200 select-none">
-                <th class="text-center w-12">#</th>
-                <th class="text-center">Template Name</th>
-                <th class="text-center">Document Type</th>
-                <th class="text-center">Design Mode</th>
-                <th class="text-center">Paper Size</th>
-                <th class="text-center">Default</th>
-                <th class="text-center no-sort">Status</th>
-                <th class="text-center no-sort w-16">Action</th>
+                <th class="text-center w-12 whitespace-nowrap">#</th>
+                <th class="text-center whitespace-nowrap">{{ __('Template Name') }}</th>
+                <th class="text-center whitespace-nowrap">{{ __('Document Type') }}</th>
+                <th class="text-center whitespace-nowrap">{{ __('Design Mode') }}</th>
+                <th class="text-center whitespace-nowrap">{{ __('Paper Size') }}</th>
+                <th class="text-center whitespace-nowrap">{{ __('Default') }}</th>
+                <th class="text-center no-sort whitespace-nowrap">{{ __('Status') }}</th>
+                <th class="text-center no-sort w-16 whitespace-nowrap">{{ __('Action') }}</th>
             </tr>
         </x-slot:head>
 
-        @foreach($templates as $index => $tpl)
-            @php
-                $theme = $tpl->resolvedThemeConfig();
-                $paperLabel = match ($theme['paper_size'] ?? 'a4') {
-                    'thermal_80' => '80mm Thermal',
-                    'letter' => 'Letter',
-                    default => 'A4 Standard',
-                };
-            @endphp
-            <tr class="hover:bg-slate-50/80 transition">
-                <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $templates->firstItem() + $index }}</td>
-                <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                    <a href="{{ route('owner.settings.print-templates.edit', $tpl) }}" class="hover:text-cyan-700 hover:underline">
-                        {{ $tpl->name }}
-                    </a>
-                </td>
-                <td class="text-center whitespace-nowrap">
-                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-semibold">
-                        {{ $tpl->document_type_label }}
-                    </span>
-                </td>
-                <td class="text-center whitespace-nowrap">
-                    <span class="px-2 py-0.5 rounded text-[10.5px] font-semibold {{ $tpl->design_mode === 'custom_html' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-cyan-50 text-cyan-700 border border-cyan-200' }}">
-                        {{ $tpl->design_mode_label }}
-                    </span>
-                </td>
-                <td class="text-center font-mono text-xs text-slate-600 whitespace-nowrap">{{ $paperLabel }}</td>
-                <td class="text-center whitespace-nowrap">
-                    @if($tpl->is_default)
-                        <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">DEFAULT</span>
-                    @else
-                        <span class="text-slate-400 text-xs">—</span>
-                    @endif
-                </td>
-                <td class="text-center whitespace-nowrap">
-                    <button type="button"
-                            @click="toggleTemplateStatus({{ $tpl->id }})"
-                            class="w-20 h-6 rounded-sm text-[10.5px] font-bold uppercase border transition cursor-pointer {{ $tpl->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200' }}">
-                        {{ $tpl->is_active ? 'Active' : 'Inactive' }}
-                    </button>
-                </td>
-                <td class="text-center whitespace-nowrap">
-                    <button type="button"
-                            @click="toggleMenu({ id: {{ $tpl->id }}, name: @js($tpl->name), is_default: {{ $tpl->is_default ? 'true' : 'false' }}, edit_url: '{{ route('owner.settings.print-templates.edit', $tpl) }}', preview_url: '{{ route('owner.settings.print-templates.preview-saved', $tpl) }}', default_url: '{{ route('owner.settings.print-templates.set-default', $tpl) }}', duplicate_url: '{{ route('owner.settings.print-templates.duplicate', $tpl) }}', delete_url: '{{ route('owner.settings.print-templates.destroy', $tpl) }}' }, $event)"
-                            class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition cursor-pointer"
-                            aria-label="Template actions">
-                        <i class="fas fa-ellipsis-v text-xs"></i>
-                    </button>
-                </td>
-            </tr>
-        @endforeach
+        <x-slot:body>
+            @foreach($templates as $index => $tpl)
+                @php
+                    $theme = $tpl->resolvedThemeConfig();
+                    $paperLabel = match ($theme['paper_size'] ?? 'a4') {
+                        'thermal_80' => __('80mm Thermal'),
+                        'letter' => __('Letter'),
+                        default => __('A4 Standard'),
+                    };
+                @endphp
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $templates->firstItem() + $index }}</td>
+                    <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
+                        <a href="{{ route('owner.settings.print-templates.edit', $tpl) }}" class="hover:text-cyan-700 hover:underline">
+                            {{ $tpl->name }}
+                        </a>
+                    </td>
+                    <td class="text-center whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-semibold">
+                            {{ __($tpl->document_type_label) }}
+                        </span>
+                    </td>
+                    <td class="text-center whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-md text-[10.5px] font-semibold {{ $tpl->design_mode === 'custom_html' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-cyan-50 text-cyan-700 border border-cyan-200' }}">
+                            {{ __($tpl->design_mode_label) }}
+                        </span>
+                    </td>
+                    <td class="text-center font-mono text-xs text-slate-600 whitespace-nowrap">{{ $paperLabel }}</td>
+                    <td class="text-center whitespace-nowrap">
+                        @if($tpl->is_default)
+                            <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">{{ __('DEFAULT') }}</span>
+                        @else
+                            <span class="text-slate-400 text-xs">—</span>
+                        @endif
+                    </td>
+                    <td class="text-center whitespace-nowrap">
+                        <button type="button"
+                                @click="toggleTemplateStatus({{ $tpl->id }})"
+                                class="w-20 h-[26px] rounded-md text-[10.5px] font-bold uppercase border transition cursor-pointer inline-flex items-center justify-center {{ $tpl->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200' }}">
+                            {{ $tpl->is_active ? __('Active') : __('Inactive') }}
+                        </button>
+                    </td>
+                    <td class="text-center whitespace-nowrap">
+                        <button type="button"
+                                @click="toggleMenu({ id: {{ $tpl->id }}, name: @js($tpl->name), is_default: {{ $tpl->is_default ? 'true' : 'false' }}, edit_url: '{{ route('owner.settings.print-templates.edit', $tpl) }}', preview_url: '{{ route('owner.settings.print-templates.preview-saved', $tpl) }}', default_url: '{{ route('owner.settings.print-templates.set-default', $tpl) }}', duplicate_url: '{{ route('owner.settings.print-templates.duplicate', $tpl) }}', delete_url: '{{ route('owner.settings.print-templates.destroy', $tpl) }}' }, $event)"
+                                class="w-7 h-7 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center transition cursor-pointer"
+                                aria-label="{{ __('Template actions') }}">
+                            <i class="fas fa-ellipsis-v text-[10px]"></i>
+                        </button>
+                    </td>
+                </tr>
+            @endforeach
+        </x-slot:body>
 
         @if($templates->hasPages())
             <x-slot:pagination>
@@ -213,7 +225,7 @@
         @endif
     </x-owner.table-shell>
 
-    <!-- Global Floating 3-Dot Action Menu -->
+    <!-- Global Floating 3-Dot Action Menu (Outside Table & Overflow Wrapper) -->
     <div x-show="activeMenu !== null"
          x-cloak
          @click.outside="activeMenu = null"
@@ -250,7 +262,7 @@
         </div>
         <div class="py-1">
             <form :action="activeMenu?.delete_url" method="POST"
-                  @submit.prevent="if (typeof Swal !== 'undefined') { Swal.fire({ title: '{{ __('Delete Template?') }}', text: activeMenu?.name || '', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: '{{ __('Delete') }}' }).then(r => { if (r.isConfirmed) $el.submit(); }); } else if (confirm('Delete this print template?')) { $el.submit(); }">
+                  @submit.prevent="if (typeof Swal !== 'undefined') { Swal.fire({ title: '{{ __('Delete Template?') }}', text: activeMenu?.name || '', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: '{{ __('Delete') }}' }).then(r => { if (r.isConfirmed) $el.submit(); }); } else if (confirm('{{ __('Delete this print template?') }}')) { $el.submit(); }">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">

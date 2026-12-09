@@ -5,8 +5,8 @@
     'emptyIcon' => 'fa-inbox',
 ])
 
-<div class="owner-table-shell bg-white rounded-lg border border-slate-200/90 shadow-2xs overflow-hidden">
-    <div class="overflow-x-auto">
+<div class="owner-table-shell bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div class="overflow-x-auto m-[3px]">
         <table class="saas-table">
             @isset($head)
                 <thead>
