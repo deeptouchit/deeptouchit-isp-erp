@@ -91,7 +91,7 @@ class PrintTemplateService
         }
 
         $logoHtml = $logoUrl
-            ? '<img src="' . e($logoUrl) . '" alt="' . e($companyName) . '" style="max-width:88px;max-height:36px;width:auto;height:auto;object-fit:contain;flex-shrink:0;">'
+            ? '<img src="' . e($logoUrl) . '" alt="' . e($companyName) . '" style="max-width:76px;max-height:34px;width:auto;height:auto;object-fit:contain;flex-shrink:0;">'
             : '<div style="width:34px;height:34px;border-radius:6px;background:#0891b2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;">' . e(mb_strtoupper(mb_substr($companyName, 0, 2, 'UTF-8'), 'UTF-8')) . '</div>';
 
         $docNo = match ($documentType) {
@@ -208,13 +208,13 @@ class PrintTemplateService
             . '.pt-preset-boxed .pt-sheet,.pt-preset-boxed{border-top:4px solid var(--pt-brand);}'
             . '.pt-preset-boxed .pt-header{background:var(--pt-soft);padding:10px 12px;border-radius:6px;border:1px solid var(--pt-line);}'
             . '.pt-preset-compact .pt-box{padding:5px 8px;}.pt-preset-compact .pt-row{padding:1px 0;font-size:11px;}.pt-preset-compact .pt-table th,.pt-preset-compact .pt-table td{padding:4px 6px;}'
-            . '.pt-header{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1.5px solid var(--pt-ink);padding-bottom:10px;margin-bottom:12px;}'
+            . '.pt-header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1.5px solid var(--pt-ink);padding-bottom:9px;margin-bottom:11px;}'
             . '.pt-header.centered{flex-direction:column;text-align:center;}'
-            . '.pt-brand-row{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}'
+            . '.pt-brand-row{display:flex;align-items:center;gap:9px;flex:1;min-width:0;}'
             . '.pt-header.centered .pt-brand-row{flex-direction:column;}'
-            . '.pt-company{margin:0;font-size:14.5px;font-weight:800;text-transform:uppercase;line-height:1.2;}'
-            . '.pt-meta{font-size:10.5px;color:var(--pt-muted);margin-top:2px;line-height:1.35;}'
-            . '.pt-doc-meta{text-align:right;flex-shrink:0;max-width:240px;}'
+            . '.pt-company{margin:0;font-size:13.5px;font-weight:800;text-transform:uppercase;line-height:1.2;}'
+            . '.pt-meta{font-size:10px;color:var(--pt-muted);margin-top:1.5px;line-height:1.3;}'
+            . '.pt-doc-meta{text-align:right;flex-shrink:0;}'
             . '.pt-header.centered .pt-doc-meta{text-align:center;}'
             . '.pt-doc-title{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:4px;background:var(--pt-soft);border:1px solid var(--pt-line);text-transform:uppercase;}'
             . '.pt-status{display:inline-block;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}'
@@ -300,19 +300,20 @@ class PrintTemplateService
             : '{{footer_note}}';
 
         $logoBlock = $showLogo ? '{{company_logo}}' : '';
-        $metaParts = [];
-        if ($showAddress) {
-            $metaParts[] = '{{company_address}}';
-        }
+        $contactParts = [];
         if ($showPhone) {
-            $metaParts[] = 'Phone: {{company_phone}}';
+            $contactParts[] = 'Phone: {{company_phone}}';
         }
         if ($showAddress) {
-            $metaParts[] = '{{company_email}}';
+            $contactParts[] = '{{company_email}}';
         }
-        $addressLine = count($metaParts) > 0
-            ? '<div class="pt-meta">' . implode(' &bull; ', $metaParts) . '</div>'
-            : '';
+        $addressLine = '';
+        if ($showAddress) {
+            $addressLine .= '<div class="pt-meta">{{company_address}}</div>';
+        }
+        if (count($contactParts) > 0) {
+            $addressLine .= '<div class="pt-meta">' . implode(' &bull; ', $contactParts) . '</div>';
+        }
 
         $headerHtml = '
         <header class="pt-header' . ($headerCentered ? ' centered' : '') . '">
