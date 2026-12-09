@@ -286,12 +286,19 @@ class OwnerPrintTemplateController extends Controller
 
     private function studioView(PrintTemplate $template, bool $isEdit): View
     {
+        $themeConfig = $template->resolvedThemeConfig();
+        $initialBlocks = is_array($themeConfig['blocks'] ?? null) && count($themeConfig['blocks']) > 0
+            ? $themeConfig['blocks']
+            : $this->templateService->defaultBlocks();
+
         return view('owner.print_templates.studio', [
             'template' => $template,
             'isEdit' => $isEdit,
             'documentTypes' => PrintTemplate::DOCUMENT_TYPES,
             'designModes' => PrintTemplate::DESIGN_MODES,
-            'themeConfig' => $template->resolvedThemeConfig(),
+            'themeConfig' => $themeConfig,
+            'blockCatalog' => $this->templateService->blockCatalog(),
+            'initialBlocks' => $initialBlocks,
             'tokens' => $this->templateService->availableTokens(),
         ]);
     }
@@ -340,6 +347,39 @@ class OwnerPrintTemplateController extends Controller
         $fontSize = (float) $request->input('font_size', 12.5);
         $fontSize = (string) max(10, min(16, $fontSize));
 
+        $rawBlocks = $request->input('blocks');
+        if (! is_array($rawBlocks)) {
+            $decoded = json_decode((string) $request->input('blocks_json', ''), true);
+            $rawBlocks = is_array($decoded) ? $decoded : null;
+        }
+
+        $catalog = $this->templateService->blockCatalog();
+        $blocks = [];
+        if (is_array($rawBlocks)) {
+            foreach ($rawBlocks as $idx => $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $type = (string) ($item['type'] ?? '');
+                if (! array_key_exists($type, $catalog)) {
+                    continue;
+                }
+                $blocks[] = [
+                    'id' => Str::limit(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($item['id'] ?? ('blk_' . $idx))) ?: ('blk_' . $idx), 40, ''),
+                    'type' => $type,
+                    'label' => $catalog[$type]['label'],
+                    'width' => ($item['width'] ?? 'full') === 'half' ? 'half' : 'full',
+                    'align' => in_array($item['align'] ?? 'left', ['left', 'center', 'right'], true) ? $item['align'] : 'left',
+                    'visible' => ! array_key_exists('visible', $item) || (bool) $item['visible'],
+                    'text' => Str::limit(trim((string) ($item['text'] ?? '')), 300, ''),
+                ];
+            }
+        }
+
+        if (empty($blocks)) {
+            $blocks = $this->templateService->defaultBlocks();
+        }
+
         return [
             'accent_color' => $accent,
             'header_style' => $headerStyle,
@@ -351,6 +391,7 @@ class OwnerPrintTemplateController extends Controller
             'show_signature' => $request->boolean('show_signature'),
             'show_watermark' => $request->boolean('show_watermark'),
             'footer_note' => Str::limit(trim((string) $request->input('footer_note', 'Thank you for choosing our service!')), 240, ''),
+            'blocks' => $blocks,
         ];
     }
 

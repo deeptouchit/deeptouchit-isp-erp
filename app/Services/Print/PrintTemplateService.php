@@ -204,6 +204,9 @@ class PrintTemplateService
             . '.pt-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--pt-line);background:#fff;color:var(--pt-ink);font-size:12px;font-weight:700;cursor:pointer;}'
             . '.pt-btn-primary{background:var(--pt-brand);border-color:var(--pt-brand);color:#fff;}'
             . '.pt-sheet{max-width:' . $sheetWidth . ';margin:0 auto;background:#fff;border:1px solid var(--pt-line);border-radius:8px;padding:18px 20px;box-shadow:0 6px 20px rgba(15,23,42,.06);position:relative;overflow:hidden;}'
+            . '.pt-canvas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;}'
+            . '.pt-block-full{grid-column:1 / -1;width:100%;}'
+            . '.pt-block-half{grid-column:span 1;width:100%;}'
             . '.pt-header{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1.5px solid var(--pt-ink);padding-bottom:10px;margin-bottom:12px;}'
             . '.pt-header.centered{flex-direction:column;text-align:center;}'
             . '.pt-brand-row{display:flex;align-items:center;gap:10px;}'
@@ -231,7 +234,7 @@ class PrintTemplateService
             . '.pt-footer{border-top:1px dashed var(--pt-line);padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;color:var(--pt-muted);}'
             . '.pt-sig{border-top:1px solid var(--pt-ink);padding-top:3px;min-width:130px;text-align:center;font-size:10.5px;font-weight:700;color:var(--pt-ink);}'
             . '@media print{body{background:#fff;padding:0;}.no-print{display:none!important;}.pt-sheet{max-width:100%;border:none;border-radius:0;box-shadow:none;padding:0;}}'
-            . ($isThermal ? '.pt-sheet{padding:10px 8px;font-size:' . ($paperSize === 'thermal_58' ? '10px' : '11px') . ';}.pt-header{flex-direction:column;text-align:center;gap:6px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #0f172a;}.pt-brand-row{flex-direction:column;gap:4px;}.pt-doc-meta{text-align:center;}.pt-grid{grid-template-columns:1fr;gap:6px;margin-bottom:8px;}.pt-box{padding:6px 8px;}.pt-summary{flex-direction:column;align-items:stretch;gap:8px;}.pt-summary-box{width:100%;margin-left:0;}.pt-footer{flex-direction:column;align-items:center;text-align:center;gap:6px;}.pt-sig{display:none;}.pt-table th,.pt-table td{padding:4px 5px;font-size:10.5px;}' : '')
+            . ($isThermal ? '.pt-canvas-grid{grid-template-columns:1fr;gap:6px;}.pt-block-half{grid-column:1 / -1;}.pt-sheet{padding:10px 8px;font-size:' . ($paperSize === 'thermal_58' ? '10px' : '11px') . ';}.pt-header{flex-direction:column;text-align:center;gap:6px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #0f172a;}.pt-brand-row{flex-direction:column;gap:4px;}.pt-doc-meta{text-align:center;}.pt-grid{grid-template-columns:1fr;gap:6px;margin-bottom:8px;}.pt-box{padding:6px 8px;}.pt-summary{flex-direction:column;align-items:stretch;gap:8px;}.pt-summary-box{width:100%;margin-left:0;}.pt-footer{flex-direction:column;align-items:center;text-align:center;gap:6px;}.pt-sig{display:none;}.pt-table th,.pt-table td{padding:4px 5px;font-size:10.5px;}' : '')
             . $customCss
             . '</style></head><body>'
             . $toolbar
@@ -240,11 +243,52 @@ class PrintTemplateService
     }
 
     /**
-     * Build Visual Designer HTML from theme configuration toggles.
+     * Catalog of draggable blocks available in the Owner Studio.
+     */
+    public function blockCatalog(): array
+    {
+        return [
+            'company_header' => ['label' => 'Company Logo & Header', 'icon' => 'fa-building', 'default_width' => 'half', 'default_align' => 'left'],
+            'doc_meta' => ['label' => 'Document Badge & No', 'icon' => 'fa-hashtag', 'default_width' => 'half', 'default_align' => 'right'],
+            'subscriber_info' => ['label' => 'Subscriber / Party Info', 'icon' => 'fa-user', 'default_width' => 'half', 'default_align' => 'left'],
+            'billing_info' => ['label' => 'Billing & Payment Info', 'icon' => 'fa-credit-card', 'default_width' => 'half', 'default_align' => 'left'],
+            'items_table' => ['label' => 'Line Items Table', 'icon' => 'fa-table', 'default_width' => 'full', 'default_align' => 'left'],
+            'notes_verify' => ['label' => 'Notes & Verify Code', 'icon' => 'fa-shield-halved', 'default_width' => 'half', 'default_align' => 'left'],
+            'summary_totals' => ['label' => 'Summary Totals Box', 'icon' => 'fa-calculator', 'default_width' => 'half', 'default_align' => 'right'],
+            'footer_signature' => ['label' => 'Footer & Signature', 'icon' => 'fa-signature', 'default_width' => 'full', 'default_align' => 'left'],
+            'custom_text' => ['label' => 'Custom Text / Notice', 'icon' => 'fa-align-left', 'default_width' => 'full', 'default_align' => 'center'],
+            'divider' => ['label' => 'Divider Line', 'icon' => 'fa-minus', 'default_width' => 'full', 'default_align' => 'left'],
+        ];
+    }
+
+    /**
+     * Default ordered block layout for Visual Drag & Drop Builder.
+     */
+    public function defaultBlocks(): array
+    {
+        return [
+            ['id' => 'blk_header', 'type' => 'company_header', 'label' => 'Company Logo & Header', 'width' => 'half', 'align' => 'left', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_doc', 'type' => 'doc_meta', 'label' => 'Document Badge & No', 'width' => 'half', 'align' => 'right', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_div1', 'type' => 'divider', 'label' => 'Divider Line', 'width' => 'full', 'align' => 'left', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_sub', 'type' => 'subscriber_info', 'label' => 'Subscriber / Party Info', 'width' => 'half', 'align' => 'left', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_bill', 'type' => 'billing_info', 'label' => 'Billing & Payment Info', 'width' => 'half', 'align' => 'left', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_items', 'type' => 'items_table', 'label' => 'Line Items Table', 'width' => 'full', 'align' => 'left', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_notes', 'type' => 'notes_verify', 'label' => 'Notes & Verify Code', 'width' => 'half', 'align' => 'left', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_totals', 'type' => 'summary_totals', 'label' => 'Summary Totals Box', 'width' => 'half', 'align' => 'right', 'visible' => true, 'text' => ''],
+            ['id' => 'blk_footer', 'type' => 'footer_signature', 'label' => 'Footer & Signature', 'width' => 'full', 'align' => 'left', 'visible' => true, 'text' => ''],
+        ];
+    }
+
+    /**
+     * Build Visual Designer HTML from theme configuration and ordered blocks.
      */
     private function buildVisualHtml(array $theme): string
     {
-        $headerClass = ($theme['header_style'] ?? 'compact_split') === 'centered' ? 'pt-header centered' : 'pt-header';
+        $blocks = is_array($theme['blocks'] ?? null) && count($theme['blocks']) > 0
+            ? $theme['blocks']
+            : $this->defaultBlocks();
+
+        $headerCentered = ($theme['header_style'] ?? 'compact_split') === 'centered';
         $logoBlock = ! empty($theme['show_logo']) ? '{{company_logo}}' : '';
         $addressBlock = ! empty($theme['show_address'])
             ? '<div class="pt-meta">{{company_address}} &bull; Phone: {{company_phone}} &bull; {{company_email}}</div>'
@@ -253,57 +297,36 @@ class PrintTemplateService
         $sigBlock = ! empty($theme['show_signature']) ? '<div class="pt-sig">Authorized Signature</div>' : '';
         $footerText = trim((string) ($theme['footer_note'] ?? '')) !== '' ? e((string) $theme['footer_note']) : '{{footer_note}}';
 
-        return '
-        <header class="' . $headerClass . '">
-            <div class="pt-brand-row">
-                ' . $logoBlock . '
-                <div>
-                    <h1 class="pt-company">{{company_name}}</h1>
-                    ' . $addressBlock . '
-                </div>
-            </div>
-            <div class="pt-doc-meta">
-                <div><span class="pt-doc-title">{{doc_title}}</span> {{status_badge}}</div>
-                <p class="pt-doc-no">#{{doc_no}}</p>
-                <div class="pt-meta mono">{{doc_sub}} &bull; {{doc_date}}</div>
-            </div>
-        </header>
-        <section class="pt-grid">
-            <div class="pt-box">
-                <div class="pt-box-title">Subscriber / Party</div>
-                <div class="pt-row"><span>Name</span><strong>{{customer_name}}</strong></div>
-                <div class="pt-row"><span>Customer ID</span><strong class="mono">{{customer_id}}</strong></div>
-                <div class="pt-row"><span>Username</span><strong class="mono">{{username}}</strong></div>
-                <div class="pt-row"><span>Phone</span><strong class="mono">{{phone}}</strong></div>
-                <div class="pt-row"><span>Zone</span><strong>{{zone}}</strong></div>
-            </div>
-            <div class="pt-box">
-                <div class="pt-box-title">Billing & Payment</div>
-                <div class="pt-row"><span>Package</span><strong>{{package_name}}</strong></div>
-                <div class="pt-row"><span>Month</span><strong>{{billing_month}}</strong></div>
-                <div class="pt-row"><span>Method</span><strong>{{method}}</strong></div>
-                <div class="pt-row"><span>TrxID</span><strong class="mono">{{trx_id}}</strong></div>
-                <div class="pt-row"><span>Collected By</span><strong>{{collected_by}}</strong></div>
-            </div>
-        </section>
-        {{items_table}}
-        <section class="pt-summary">
-            <div>
-                <div class="muted">{{notes}}</div>
-                ' . $verifyBlock . '
-            </div>
-            <div class="pt-summary-box">
-                <div class="pt-summary-line"><span>Subtotal</span><span class="mono">{{subtotal}}</span></div>
-                <div class="pt-summary-line"><span>Discount</span><span class="mono">{{discount}}</span></div>
-                <div class="pt-summary-line total"><span>Total Payable</span><span class="mono">{{total_payable}}</span></div>
-                <div class="pt-summary-line"><span>Paid Amount</span><strong class="mono">{{paid_amount}}</strong></div>
-                <div class="pt-summary-line"><span>Due Amount</span><strong class="mono">{{due_amount}}</strong></div>
-            </div>
-        </section>
-        <footer class="pt-footer">
-            <div><strong>' . $footerText . '</strong></div>
-            ' . $sigBlock . '
-        </footer>';
+        $rendered = [];
+        foreach ($blocks as $block) {
+            if (! is_array($block) || empty($block['visible'])) {
+                continue;
+            }
+            $type = (string) ($block['type'] ?? '');
+            $width = ($block['width'] ?? 'full') === 'half' ? 'half' : 'full';
+            $align = in_array($block['align'] ?? 'left', ['left', 'center', 'right'], true) ? $block['align'] : 'left';
+            $justify = $align === 'right' ? 'flex-end' : ($align === 'center' ? 'center' : 'flex-start');
+
+            $inner = match ($type) {
+                'company_header' => '<div class="pt-brand-row" style="justify-content:' . $justify . ';' . ($headerCentered || $align === 'center' ? 'flex-direction:column;text-align:center;' : '') . '">' . $logoBlock . '<div><h1 class="pt-company">{{company_name}}</h1>' . $addressBlock . '</div></div>',
+                'doc_meta' => '<div class="pt-doc-meta" style="text-align:' . $align . ';"><div><span class="pt-doc-title">{{doc_title}}</span> {{status_badge}}</div><p class="pt-doc-no">#{{doc_no}}</p><div class="pt-meta mono">{{doc_sub}} &bull; {{doc_date}}</div></div>',
+                'subscriber_info' => '<div class="pt-box" style="text-align:' . $align . ';"><div class="pt-box-title">Subscriber / Party</div><div class="pt-row"><span>Name</span><strong>{{customer_name}}</strong></div><div class="pt-row"><span>Customer ID</span><strong class="mono">{{customer_id}}</strong></div><div class="pt-row"><span>Username</span><strong class="mono">{{username}}</strong></div><div class="pt-row"><span>Phone</span><strong class="mono">{{phone}}</strong></div><div class="pt-row"><span>Zone</span><strong>{{zone}}</strong></div></div>',
+                'billing_info' => '<div class="pt-box" style="text-align:' . $align . ';"><div class="pt-box-title">Billing & Payment</div><div class="pt-row"><span>Package</span><strong>{{package_name}}</strong></div><div class="pt-row"><span>Month</span><strong>{{billing_month}}</strong></div><div class="pt-row"><span>Method</span><strong>{{method}}</strong></div><div class="pt-row"><span>TrxID</span><strong class="mono">{{trx_id}}</strong></div><div class="pt-row"><span>Collected By</span><strong>{{collected_by}}</strong></div></div>',
+                'items_table' => '{{items_table}}',
+                'notes_verify' => '<div style="text-align:' . $align . ';"><div class="muted">{{notes}}</div>' . $verifyBlock . '</div>',
+                'summary_totals' => '<div class="pt-summary-box" style="' . ($align === 'right' ? 'margin-left:auto;' : ($align === 'center' ? 'margin:0 auto;' : 'margin-right:auto;margin-left:0;')) . '"><div class="pt-summary-line"><span>Subtotal</span><span class="mono">{{subtotal}}</span></div><div class="pt-summary-line"><span>Discount</span><span class="mono">{{discount}}</span></div><div class="pt-summary-line total"><span>Total Payable</span><span class="mono">{{total_payable}}</span></div><div class="pt-summary-line"><span>Paid Amount</span><strong class="mono">{{paid_amount}}</strong></div><div class="pt-summary-line"><span>Due Amount</span><strong class="mono">{{due_amount}}</strong></div></div>',
+                'footer_signature' => '<footer class="pt-footer" style="text-align:' . $align . ';"><div><strong>' . $footerText . '</strong></div>' . $sigBlock . '</footer>',
+                'custom_text' => '<div style="text-align:' . $align . ';padding:4px 2px;font-size:11.5px;color:var(--pt-ink);font-weight:600;">' . nl2br(e((string) ($block['text'] ?? 'Custom Notice'))) . '</div>',
+                'divider' => '<hr style="border:none;border-top:1.5px solid var(--pt-line);margin:2px 0;">',
+                default => '',
+            };
+
+            if ($inner !== '') {
+                $rendered[] = '<div class="pt-block pt-block-' . $width . '" style="text-align:' . $align . ';">' . $inner . '</div>';
+            }
+        }
+
+        return '<div class="pt-canvas-grid">' . implode('', $rendered) . '</div>';
     }
 
     /**
