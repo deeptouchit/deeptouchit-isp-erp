@@ -22,45 +22,44 @@
     </div>
     <p x-show="failed" x-cloak role="alert" class="text-xs text-rose-700">{{ __('Failed to refresh network data.') }}</p>
     <section class="bg-white border border-slate-200 rounded-md p-2 sm:p-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 items-stretch">
-            @foreach([
-                ['routers', 'Routers', 'images/mikrotik-hex-router.png', 'border-violet-200 bg-violet-50/50'],
-                ['olts', 'OLTs', 'images/network-olt.png', 'border-sky-200 bg-sky-50/50'],
-                ['ports', 'PON Ports', 'images/network-pon.png', 'border-emerald-200 bg-emerald-50/50'],
-                ['onus', 'ONUs', 'images/network-onu.png', 'border-fuchsia-200 bg-fuchsia-50/50'],
-            ] as [$level, $label, $image, $surface])
-                <div class="min-w-0 rounded-md border p-2.5 {{ $surface }}">
-                    <h2 class="text-xs font-semibold text-slate-700 uppercase">{{ __($label) }}</h2>
-                    @if($level === 'routers')
-                        <div class="h-28 flex items-center justify-center my-2">
-                            <div class="w-28 h-28 rounded-full border-2 border-violet-300 bg-white shadow-sm flex flex-col items-center justify-center gap-1 p-2">
-                                <span class="w-full truncate text-center text-[11px] font-semibold text-violet-900" x-text="selectedRouter?.name || labels.unknown"></span>
-                                <img src="{{ asset($image) }}" alt="{{ __('Routers') }}" class="w-20 h-14 object-contain" loading="lazy">
-                            </div>
-                        </div>
-                    @else
-                        <div class="h-28 flex items-center justify-center my-2">
-                            <img src="{{ asset($image) }}" alt="{{ __($label) }}" class="max-h-28 max-w-full object-contain" loading="lazy">
-                        </div>
-                    @endif
-                    <div class="space-y-1.5 max-h-64 overflow-y-auto" role="group" aria-label="{{ __($label) }}">
-                        <template x-for="item in {{ match ($level) {'routers' => 'visibleRouters', 'olts' => 'visibleOlts', 'ports' => 'visiblePorts', default => 'visibleOnus'} }}" :key="item.id ?? item.name">
-                            @if($level === 'onus')
-                                <div class="rounded-md border border-slate-200 bg-white px-2 py-2 text-xs flex items-center justify-between gap-2">
-                                    <span class="truncate font-semibold" x-text="item.onu_id || labels.notAvailable"></span>
-                                    <span class="shrink-0" x-text="statusLabel(item.status)"></span>
-                                </div>
-                            @else
-                                <button type="button" @click="choose('{{ $level }}', item)" :aria-pressed="{{ match ($level) {'routers' => 'selectedRouter === item', 'olts' => 'selectedOlt === item', default => 'selectedPort === item'} }}" :class="{{ match ($level) {'routers' => 'selectedRouter === item', 'olts' => 'selectedOlt === item', default => 'selectedPort === item'} }} ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-white'" class="w-full text-left rounded-md border px-2 py-2 text-xs flex items-center justify-between gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600">
-                                    <span class="truncate font-semibold" x-text="item.name || labels.unknown"></span>
-                                    <span class="shrink-0" x-text="item.onus ? `${item.online}/${item.total}` : statusLabel(item.status)"></span>
-                                </button>
-                            @endif
-                        </template>
-                        <p x-show="!{{ match ($level) {'routers' => 'visibleRouters.length', 'olts' => 'visibleOlts.length', 'ports' => 'visiblePorts.length', default => 'visibleOnus.length'} }}" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
-                    </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 items-stretch">
+            <div class="network-tree-column relative min-w-0 rounded-md border border-violet-200 bg-violet-50/50 p-2.5">
+                <h2 class="text-xs font-semibold text-slate-700 uppercase">{{ __('MikroTik Router') }}</h2>
+                <template x-for="item in visibleRouters" :key="item.id ?? item.name">
+                    <button type="button" @click="choose('routers', item)" :aria-pressed="selectedRouter === item" :class="selectedRouter === item ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-white'" class="mt-2 w-full rounded-md border p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600">
+                        <div class="flex justify-center"><div class="w-24 h-24 rounded-full border-2 border-violet-300 bg-white shadow-sm flex flex-col items-center justify-center gap-1 p-2"><span class="w-full truncate text-center text-[10px] font-semibold text-violet-900" x-text="item.name || labels.unknown"></span><img src="{{ asset('images/mikrotik-hex-router.png') }}" alt="{{ __('MikroTik Router') }}" class="w-16 h-11 object-contain"></div></div>
+                        <div class="mt-2 space-y-0.5 text-[10px]"><div class="flex justify-between gap-2"><span>{{ __('Serial') }}</span><span class="font-mono truncate" x-text="item.serial_number || labels.notAvailable"></span></div><div class="flex justify-between gap-2"><span>{{ __('Status') }}</span><span :class="statusTone(item.status)" x-text="statusLabel(item.status)"></span></div></div>
+                    </button>
+                </template>
+                <p x-show="!visibleRouters.length" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
+            </div>
+            <div class="network-tree-column relative min-w-0 rounded-md border border-sky-200 bg-sky-50/50 p-2.5">
+                <h2 class="text-xs font-semibold text-slate-700 uppercase">{{ __('OLTs') }}</h2>
+                <div class="mt-2 space-y-1.5 max-h-80 overflow-y-auto">
+                    <template x-for="item in visibleOlts" :key="item.id">
+                        <button type="button" @click="choose('olts', item)" :aria-pressed="selectedOlt === item" :class="selectedOlt === item ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-white'" class="w-full rounded-md border p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600"><div class="flex items-center gap-2"><img src="{{ asset('images/network-olt.png') }}" alt="{{ __('OLT') }}" class="w-16 h-10 object-contain shrink-0"><span class="min-w-0 truncate font-semibold text-xs" x-text="item.name || labels.unknown"></span></div><div class="mt-1 flex justify-between gap-2 text-[10px]"><span class="font-mono truncate" x-text="item.serial_number || labels.notAvailable"></span><span :class="statusTone(item.status)" x-text="statusLabel(item.status)"></span></div></button>
+                    </template>
+                    <p x-show="!visibleOlts.length" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
                 </div>
-            @endforeach
+            </div>
+            <div class="network-tree-column relative min-w-0 rounded-md border border-emerald-200 bg-emerald-50/50 p-2.5">
+                <h2 class="text-xs font-semibold text-slate-700 uppercase">{{ __('PON Ports') }}</h2>
+                <div class="mt-2 space-y-1.5 max-h-80 overflow-y-auto">
+                    <template x-for="item in visiblePorts" :key="item.name">
+                        <button type="button" @click="choose('ports', item)" :aria-pressed="selectedPort === item" :class="selectedPort === item ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-white'" class="w-full rounded-md border p-2 text-left flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600"><img src="{{ asset('images/network-pon.png') }}" alt="{{ __('PON') }}" class="w-10 h-10 object-contain shrink-0"><span class="min-w-0 truncate font-semibold text-xs" x-text="item.name"></span><span class="ml-auto text-[10px]" x-text="`${item.online}/${item.total}`"></span></button>
+                    </template>
+                    <p x-show="!visiblePorts.length" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
+                </div>
+            </div>
+            <div class="network-tree-column relative min-w-0 rounded-md border border-fuchsia-200 bg-fuchsia-50/50 p-2.5">
+                <h2 class="text-xs font-semibold text-slate-700 uppercase">{{ __('ONUs / Customers') }}</h2>
+                <div class="mt-2 space-y-1.5 max-h-80 overflow-y-auto">
+                    <template x-for="(item, index) in visibleOnus" :key="item.id">
+                        <div class="rounded-md border border-slate-200 bg-white p-2 text-xs grid grid-cols-[24px_34px_minmax(0,1fr)_auto] items-center gap-1.5"><span class="text-slate-500" x-text="String(index + 1).padStart(2, '0')"></span><img src="{{ asset('images/network-onu.png') }}" alt="{{ __('ONU') }}" class="w-8 h-7 object-contain"><span class="truncate font-semibold" x-text="item.customer_name || item.onu_id || labels.notAvailable"></span><span class="font-mono text-[10px]" x-text="item.rx_power_dbm == null ? labels.notAvailable : `${item.rx_power_dbm} dBm`"></span></div>
+                    </template>
+                    <p x-show="!visibleOnus.length" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
+                </div>
+            </div>
         </div>
     </section>
     <section class="bg-white rounded-md border border-slate-200">
@@ -76,6 +75,14 @@
 </div>
 @endsection
 
+@push('styles')
+<style>
+    @media (min-width: 768px) {
+        .network-tree-column:not(:first-child)::before { content: ''; position: absolute; top: 50%; left: -9px; width: 8px; border-top: 2px solid #94a3b8; }
+    }
+</style>
+@endpush
+
 @push('scripts')
 <script>
 function networkDiagram(data) {
@@ -86,6 +93,7 @@ function networkDiagram(data) {
         init() { this.selectFirst(); this.timer = setInterval(() => { if (!document.hidden) this.reload(); }, 60000); },
         destroy() { clearInterval(this.timer); },
         statusLabel(status) { return this.labels[status] || status || this.labels.unknown; },
+        statusTone(status) { return ['online'].includes(status) ? 'text-emerald-700' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'text-rose-700' : ['unregistered', 'warning'].includes(status) ? 'text-amber-700' : 'text-slate-500'; },
         matches(item) { const q = this.query.trim().toLowerCase(); return !q || Object.values(item || {}).some(v => typeof v === 'string' && v.toLowerCase().includes(q)); },
         isProblem(item) { return ['offline', 'los', 'unregistered', 'error', 'disconnected'].includes(item.status); },
         get visibleRouters() { return this.routers.filter(r => (!this.problems || this.isProblem(r) || r.olts.some(o => this.isProblem(o) || o.ports.some(p => p.onus.some(u => this.isProblem(u))))) && (this.matches(r) || r.olts.some(o => this.matches(o) || o.ports.some(p => this.matches(p) || p.onus.some(u => this.matches(u)))))); },

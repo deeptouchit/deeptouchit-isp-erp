@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Network;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class NetworkDiagramController extends Controller
 {
@@ -13,10 +14,18 @@ class NetworkDiagramController extends Controller
         $tenantId = $request->user()?->tenant?->id;
         abort_unless($tenantId, 404);
 
+        $routerColumns = ['id', 'name', 'status', 'last_ping_at'];
+        if (Schema::hasColumn('tenant_routers', 'serial_number')) {
+            $routerColumns[] = 'serial_number';
+        }
         $routers = DB::table('tenant_routers')->where('tenant_id', $tenantId)
-            ->orderBy('name')->get(['id', 'name', 'status', 'last_ping_at']);
+            ->orderBy('name')->get($routerColumns);
+        $oltColumns = ['id', 'router_id', 'name', 'status', 'last_sync_at'];
+        if (Schema::hasColumn('tenant_olts', 'serial_number')) {
+            $oltColumns[] = 'serial_number';
+        }
         $olts = DB::table('tenant_olts')->where('tenant_id', $tenantId)
-            ->orderBy('name')->get(['id', 'router_id', 'name', 'status', 'last_sync_at']);
+            ->orderBy('name')->get($oltColumns);
         $onus = DB::table('tenant_onus as o')->where('o.tenant_id', $tenantId)
             ->whereIn('o.olt_id', $olts->pluck('id'))
             ->leftJoin('tenant_customers as c', function ($join) use ($tenantId) {
