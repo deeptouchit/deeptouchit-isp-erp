@@ -107,16 +107,33 @@ class TenantAutomationController extends Controller
 
         $logs = $logsQuery->paginate($perPage)->withQueryString();
 
-        // 3. Compute 6 KPI Stats
+        // 3. Compute 6 KPI Stats (accurate live queries matching TenantCustomer::effective_status)
+        $todayDate = Carbon::now($tenant->timezone ?: config('app.timezone'))->toDateString();
+
         $overdueCustomers = TenantCustomer::where('tenant_id', $tenantId)
-            ->where('status', 'due')
+            ->whereNotIn('status', ['disabled', 'disconnected', 'archived'])
+            ->where(function ($q) {
+                $q->where('status', 'due')
+                  ->orWhere('due_amount', '>', 0);
+            })
             ->count();
+
         $suspendedCount = TenantCustomer::where('tenant_id', $tenantId)
-            ->where('status', 'disconnected')
+            ->where(function ($q) use ($todayDate) {
+                $q->whereIn('status', ['expired', 'suspended', 'disabled', 'disconnected'])
+                  ->orWhere(function ($sub) use ($todayDate) {
+                      $sub->whereNotNull('expiry_date')
+                          ->whereDate('expiry_date', '<', $todayDate)
+                          ->whereNotIn('status', ['archived']);
+                  });
+            })
             ->count();
+
         $totalLogsCount = AutomationLog::where('tenant_id', $tenantId)->count();
         $successLogsCount = AutomationLog::where('tenant_id', $tenantId)->where('status', 'success')->count();
-        $healthRate = $totalLogsCount > 0 ? round(($successLogsCount / $totalLogsCount) * 100, 1) : 100.0;
+        $cronHealthText = $totalLogsCount > 0
+            ? __(':rate% OK', ['rate' => round(($successLogsCount / $totalLogsCount) * 100, 1)])
+            : __('No runs yet');
 
         $stats = [
             'autocut_status' => $settings->auto_cut_enabled
@@ -124,13 +141,13 @@ class TenantAutomationController extends Controller
                     ? __('Active (:days Days Grace)', ['days' => $settings->grace_period_days])
                     : __('Active (On Expiry)'))
                 : __('Disabled'),
-            'overdue_at_risk' => $overdueCustomers ?: 0,
-            'currently_suspended' => $suspendedCount ?: 0,
+            'overdue_at_risk' => $overdueCustomers,
+            'currently_suspended' => $suspendedCount,
             'auto_billing' => $settings->auto_billing_enabled
                 ? __('Daily @ :time', ['time' => $settings->billing_generation_time ?: '00:05'])
                 : __('Disabled'),
             'auto_reconnect' => $settings->auto_reconnect_enabled ? __('Instant') : __('Manual'),
-            'cron_health' => __(':rate% OK', ['rate' => $healthRate]),
+            'cron_health' => $cronHealthText,
         ];
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
