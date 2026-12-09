@@ -2,7 +2,11 @@
 
 namespace App\Services\Billing;
 
+use App\Mail\SaasInvoiceMail;
 use App\Models\SaasInvoice;
+use App\Services\Sms\SmsTrackerService;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use App\Models\FinancialLedgerEntry;
 use App\Models\PaymentTransaction;
 use App\Models\SubscriptionInvoiceItem;
@@ -66,7 +70,7 @@ class InvoiceService
      */
     public function recordPayment(SaasInvoice $invoice, float $amount, string $paymentMethod, string $trxId, ?array $gatewayResponse = null, ?string $notes = null): SaasInvoice
     {
-        return DB::transaction(function () use ($invoice, $amount, $paymentMethod, $trxId, $gatewayResponse, $notes) {
+        $invoice = DB::transaction(function () use ($invoice, $amount, $paymentMethod, $trxId, $gatewayResponse, $notes) {
             $lockedInvoice = SaasInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
             if (in_array($lockedInvoice->status, ['paid', 'cancelled'], true)) {
                 if ($lockedInvoice->trx_id !== $trxId) {
@@ -133,5 +137,48 @@ class InvoiceService
 
             return $lockedInvoice;
         });
+
+        // Dispatch payment confirmation SMS & Email with logging (non-blocking)
+        if ($invoice->isPaid()) {
+            $invoice->loadMissing(['tenant', 'plan', 'subscription']);
+            $tenant = $invoice->tenant;
+
+            if ($tenant && !empty($tenant->phone)) {
+                try {
+                    $expiry = $tenant->subscription_expires_at ?: ($invoice->period_end?->format('Y-m-d') ?? '');
+                    $smsMessage = "Dear {$tenant->name}, payment of BDT " . number_format((float) $amount, 2) . " for Invoice #{$invoice->invoice_no} ({$paymentMethod}, TrxID: {$trxId}) is confirmed. Subscription active" . ($expiry ? " until {$expiry}" : '') . '.';
+                    app(SmsTrackerService::class)->recordSms(
+                        $tenant->id,
+                        $tenant->phone,
+                        $smsMessage,
+                        'saas_payment_confirmation',
+                        $paymentMethod,
+                        'sent'
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('SaaS payment confirmation SMS log failed.', [
+                        'invoice_id' => $invoice->id,
+                        'tenant_id' => $tenant->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($tenant && !empty($tenant->email)) {
+                try {
+                    Mail::to($tenant->email)->send(new SaasInvoiceMail($invoice));
+                    Log::info("SaaS payment confirmation email sent for Invoice #{$invoice->invoice_no} to {$tenant->email}.");
+                } catch (\Throwable $e) {
+                    Log::warning('SaaS payment confirmation email failed.', [
+                        'invoice_id' => $invoice->id,
+                        'tenant_id' => $tenant->id,
+                        'email' => $tenant->email,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        return $invoice;
     }
 }
