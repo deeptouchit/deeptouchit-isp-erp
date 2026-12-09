@@ -1001,17 +1001,103 @@ if (isset($response['GatewayPageURL'])) {
 
     @endif
 
-    <div x-show="showGatewayCreate" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" @click.self="showGatewayCreate=false; editGateway=null">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
-            <div class="px-4 py-3 bg-slate-50 border-b flex items-center justify-between"><h3 class="text-sm font-bold text-slate-800" x-text="editGateway ? 'Edit Payment Gateway' : 'Add Payment Gateway'"></h3><button type="button" @click="showGatewayCreate=false; editGateway=null" class="w-6 h-6 rounded-md hover:bg-slate-200">&times;</button></div>
-            <form method="POST" action="{{ route('owner.payment-gateways.registry.store') }}" class="p-4 space-y-3">@csrf
-                <select name="gateway" required class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><option value="">Select gateway</option>@foreach($gatewayRegistry as $gateway)<option value="{{ $gateway['key'] }}">{{ $gateway['name'] }}</option>@endforeach</select>
-                <select name="mode" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><option value="sandbox">Sandbox</option><option value="live">Live</option><option value="test">Test</option><option value="manual">Manual</option></select>
-                <input name="name" x-model="gatewayForm.name" placeholder="Gateway name" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><input name="app_key" placeholder="App Key / Store ID" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><input name="app_secret" type="password" placeholder="App Secret / Password" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><input name="username" placeholder="Username / Merchant ID" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><input name="password" type="password" placeholder="Password" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><input name="public_key" placeholder="Public Key" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><input name="private_key" placeholder="Private Key" class="h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"></div>
-                <input name="api_url" x-model="gatewayForm.api_url" placeholder="API URL" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs"><input name="webhook_url" x-model="gatewayForm.webhook_url" placeholder="Webhook / IPN URL" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                <input type="number" name="fee" x-model="gatewayForm.fee" step="0.01" min="0" max="100" placeholder="Transaction fee (%)" class="w-full h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                <div class="flex justify-end gap-2"><button type="button" @click="showGatewayCreate=false" class="px-3 py-1.5 rounded-lg border text-xs">Cancel</button><button class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">Save Gateway</button></div>
+    <div x-show="showGatewayCreate" x-cloak class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showGatewayCreate=false; editGateway=null">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden my-6">
+            <div class="px-4 py-3 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center text-xs">
+                        <i class="fas fa-credit-card"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-900" x-text="editGateway ? 'Edit Payment Gateway' : 'Add Payment Gateway'"></h3>
+                        <p class="text-[10.5px] text-slate-500">Configure gateway credentials, environment &amp; fee</p>
+                    </div>
+                </div>
+                <button type="button" @click="showGatewayCreate=false; editGateway=null" class="w-7 h-7 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer transition">&times;</button>
+            </div>
+
+            <form method="POST" action="{{ route('owner.payment-gateways.registry.store') }}" class="p-4 space-y-3.5 text-xs">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway *</label>
+                        <select name="gateway" x-model="gatewayForm.key" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                            <option value="">Select gateway...</option>
+                            @foreach($gatewayRegistry as $gateway)
+                                <option value="{{ $gateway['key'] }}">{{ $gateway['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Environment Mode *</label>
+                        <select name="mode" x-model="gatewayForm.mode" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                            <option value="sandbox">Sandbox</option>
+                            <option value="live">Live (Production)</option>
+                            <option value="test">Test</option>
+                            <option value="manual">Manual</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Display Name</label>
+                        <input name="name" x-model="gatewayForm.name" placeholder="e.g. bKash Checkout" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Transaction Fee (%)</label>
+                        <input type="number" name="fee" x-model="gatewayForm.fee" step="0.01" min="0" max="100" placeholder="0.00" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-3">
+                    <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-2">API Credentials</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">App Key / Store ID</label>
+                            <input name="app_key" placeholder="App Key / Store ID" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">App Secret / Password</label>
+                            <input name="app_secret" type="password" placeholder="••••••••" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Username / Merchant ID</label>
+                            <input name="username" placeholder="Username / Merchant ID" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Password</label>
+                            <input name="password" type="password" placeholder="••••••••" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Public Key</label>
+                            <input name="public_key" placeholder="Optional Public Key" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Private Key</label>
+                            <input name="private_key" placeholder="Optional Private Key" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                    <div>
+                        <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">API Base URL</label>
+                        <input name="api_url" x-model="gatewayForm.api_url" placeholder="https://..." class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Webhook / IPN URL</label>
+                        <input name="webhook_url" x-model="gatewayForm.webhook_url" placeholder="https://..." class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" @click="showGatewayCreate=false; editGateway=null" class="h-[34px] px-3.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition">Cancel</button>
+                    <button type="submit" class="h-[34px] px-4 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs cursor-pointer transition inline-flex items-center gap-1.5">
+                        <i class="fas fa-check text-[11px]"></i>
+                        <span>Save Gateway</span>
+                    </button>
+                </div>
             </form>
         </div>
     </div>
