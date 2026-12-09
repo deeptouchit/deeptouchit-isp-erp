@@ -37,7 +37,7 @@
         <p x-show="busy" x-cloak role="status" class="mb-2 text-xs text-cyan-700">{{ __('Loading...') }}</p>
         <p x-show="failed" x-cloak role="alert" class="mb-2 text-xs text-rose-700">{{ __('Failed to refresh network data.') }}</p>
 
-        <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[78px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.15fr)] gap-2 lg:gap-3 items-start">
+        <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[72px_184px_210px_minmax(0,1fr)] 2xl:grid-cols-[72px_184px_210px_minmax(0,1fr)_220px] gap-2 lg:gap-3 items-start">
             <section class="hidden lg:flex items-center justify-center self-center" aria-label="{{ __('Internet') }}">
                 <div x-ref="internetNode" class="w-[70px] h-[70px] rounded-full border-[5px] border-violet-200 bg-violet-600 shadow-lg shadow-violet-200/70 text-white flex flex-col items-center justify-center text-[10px] font-semibold">
                     <i class="fas fa-globe text-lg"></i><span>{{ __('Internet') }}</span>
@@ -61,7 +61,7 @@
             </section>
 
             <section class="min-w-0" aria-label="{{ __('OLTs') }}">
-                <h2 class="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">{{ __('OLTs') }} <span class="normal-case tracking-normal text-slate-700" x-text="selectedRouter?.name || ''"></span></h2>
+                <h2 class="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">{{ __('OLTs') }} <span class="normal-case tracking-normal text-slate-700" x-text="selectedRouter ? labels.onDevice + ' ' + selectedRouter.name : ''"></span></h2>
                 <div class="topology-list space-y-2 pr-4">
                     <template x-for="olt in visibleOlts" :key="olt.id">
                         <button type="button" @click="choose('olts', olt)" :aria-pressed="selectedOlt === olt" :data-diagram-olt="olt.id" class="topology-card relative w-full min-w-0 rounded-lg border bg-white p-2.5 text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500" :class="toneBorder(olt.status)">
@@ -77,20 +77,21 @@
             </section>
 
             <section class="min-w-0" aria-label="{{ __('PON Ports') }}">
-                <h2 class="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">{{ __('PON Ports') }} <span class="normal-case tracking-normal text-slate-700" x-text="selectedOlt?.name || ''"></span></h2>
-                <div class="topology-list space-y-2 pr-1">
+                <h2 class="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">{{ __('PON Ports') }} <span class="normal-case tracking-normal text-slate-700" x-text="selectedOlt ? labels.onDevice + ' ' + selectedOlt.name : ''"></span></h2>
+                <div class="mb-2 flex items-center gap-2 text-[10px] text-slate-500"><span>{{ __('Router') }}</span><span class="min-w-0 flex-1 truncate rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-700" x-text="selectedRouter?.name || labels.unknown"></span></div>
+                <div class="topology-list grid grid-cols-2 sm:grid-cols-3 content-start gap-2 rounded-lg border border-emerald-500 bg-emerald-50/40 p-2 lg:min-h-[360px]">
                     <template x-for="port in visiblePorts" :key="port.name">
-                        <button type="button" @click="choose('ports', port)" :aria-pressed="selectedPort === port" data-diagram-port class="topology-card topology-port relative w-full min-w-0 rounded-lg border border-slate-200 bg-white p-2.5 text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <button type="button" @click="choose('ports', port)" :aria-pressed="selectedPort === port" data-diagram-port class="topology-card topology-port relative w-full min-w-0 rounded-lg border border-slate-200 bg-white p-2 text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                             <span class="flex items-center justify-between gap-2"><span class="truncate text-xs font-bold text-slate-800" x-text="port.name"></span><span class="shrink-0 text-[10px] font-semibold text-slate-500" x-text="labels.unknown" :title="labels.portHealthUnavailable"></span></span>
                             <span class="mt-1 flex items-end justify-between"><span class="font-mono text-sm font-bold text-slate-800" x-text="port.online + '/' + port.total"></span><span class="text-[10px]" :class="portOffline(port) ? 'text-rose-600' : 'text-slate-500'" x-text="portOffline(port) ? format(labels.portOfflineShort, {count: portOffline(port)}) : labels.onlineShare"></span></span>
                             <span class="mt-1 block h-1.5 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full rounded-full bg-emerald-500" :style="{width: port.total ? Math.round(port.online / port.total * 100) + '%' : '0%'}"></span></span>
                         </button>
                     </template>
-                    <p x-show="!visiblePorts.length" x-cloak class="rounded-md border border-dashed border-slate-300 bg-white p-3 text-xs text-slate-500" x-text="selectedOlt ? labels.noPorts : labels.selectOlt"></p>
+                    <p x-show="!visiblePorts.length" x-cloak class="col-span-full rounded-md border border-dashed border-slate-300 bg-white p-3 text-xs text-slate-500" x-text="selectedOlt ? labels.noPorts : labels.selectOlt"></p>
                 </div>
             </section>
 
-            <aside class="min-w-0 md:col-span-2 lg:col-span-1 rounded-md border border-slate-200 bg-white/80 p-2" aria-label="{{ __('Needs Attention') }}">
+            <aside class="min-w-0 md:col-span-2 lg:col-start-2 lg:col-span-3 2xl:col-start-auto 2xl:col-span-1 rounded-md border border-slate-200 bg-white/80 p-2" aria-label="{{ __('Needs Attention') }}">
                 <div class="mb-2 flex items-center justify-between gap-2 border-b border-slate-200 pb-2"><div><h2 class="text-xs font-bold text-slate-800"><i class="fas fa-triangle-exclamation mr-1 text-rose-500"></i>{{ __('Needs Attention') }}</h2><p class="text-[10px] text-slate-500">{{ __('Select an item to inspect') }}</p></div><span class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700" x-text="attentionItems.length"></span></div>
                 <div class="topology-list space-y-1.5">
                     <template x-for="(issue, index) in attentionItems" :key="issue.type + '-' + index">
@@ -132,7 +133,7 @@ function networkDiagram(data) {
             routerDisconnected: @js(__('Router is not connected')), oltDisconnected: @js(__('OLT is not connected')),
             portOffline: @js(__(':count of :total ONUs offline')), selectRouter: @js(__('Select a router')),
             selectOlt: @js(__('Select an OLT')), noOlts: @js(__('No OLTs found')), noPorts: @js(__('No PON ports found')),
-            onlineShare: @js(__('Online share')), portOfflineShort: @js(__(':count offline')),
+            onlineShare: @js(__('Online share')), portOfflineShort: @js(__(':count offline')), onDevice: @js(__('on')),
             portHealthUnavailable: @js(__('Port health requires device telemetry')), lastSync: @js(__('Last sync')),
         },
         init() { this.selectFirst(); this.timer = setInterval(() => { if (!document.hidden) this.reload(); }, 60000); },
