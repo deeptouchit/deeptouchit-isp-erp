@@ -26,7 +26,6 @@
         amount: '',
         status: 'unpaid',
         payment_method: 'online',
-        trx_id: '',
         due_date: '{{ date('Y-m-d', strtotime('+7 days')) }}'
     },
     selectedTenantInfo: null,
@@ -511,8 +510,8 @@
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Transaction ID (Trx ID)</label>
-                            <input type="text" name="trx_id" x-model="createForm.trx_id" placeholder="e.g. TRX99824X" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Notes (Optional)</label>
+                            <input type="text" name="notes" placeholder="e.g. Monthly subscription renewal" class="w-full h-[34px] px-3 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
                         </div>
                     </div>
 

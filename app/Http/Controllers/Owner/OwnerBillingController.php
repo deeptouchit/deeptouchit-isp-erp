@@ -279,10 +279,11 @@ class OwnerBillingController extends Controller
         $invoiceNo = SaasInvoice::generateInvoiceNo();
         $isPaid = $validated['status'] === 'paid';
         $paidAt = $isPaid ? (!empty($validated['paid_at']) ? Carbon::parse($validated['paid_at']) : now()) : null;
+        $autoTrxId = $isPaid ? (!empty($validated['trx_id']) ? $validated['trx_id'] : ('TXN-' . now()->format('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6)))) : null;
         $periodStart = now()->toDateString();
         $periodEnd = $billingCycle === 'yearly' ? now()->addYear()->toDateString() : now()->addMonth()->toDateString();
 
-        $invoice = DB::transaction(function () use ($tenant, $planId, $invoiceNo, $validated, $isPaid, $paidAt, $plan, $billingCycle, $discount, $netAmount, $subtotal, $periodStart, $periodEnd) {
+        $invoice = DB::transaction(function () use ($tenant, $planId, $invoiceNo, $validated, $isPaid, $paidAt, $autoTrxId, $plan, $billingCycle, $discount, $netAmount, $subtotal, $periodStart, $periodEnd) {
             $invoice = SaasInvoice::create([
                 'tenant_id' => $tenant->id,
                 'saas_plan_id' => $planId,
@@ -295,7 +296,7 @@ class OwnerBillingController extends Controller
                 'due_amount' => $isPaid ? 0 : $netAmount,
                 'status' => $validated['status'],
                 'payment_method' => $validated['payment_method'] ?? 'Manual',
-                'trx_id' => $validated['trx_id'] ?? null,
+                'trx_id' => $autoTrxId,
                 'due_date' => $validated['due_date'] ?? now()->addDays(7)->format('Y-m-d'),
                 'paid_at' => $paidAt,
                 'period_start' => $periodStart,
