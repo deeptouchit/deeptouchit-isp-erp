@@ -218,11 +218,11 @@
         }
 
         .doc-badges {
-            display: inline-flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 6px;
-            margin-bottom: 3px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 3px;
+            margin-bottom: 4px;
         }
 
         .doc-title {

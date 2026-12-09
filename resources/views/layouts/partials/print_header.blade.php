@@ -16,8 +16,7 @@
             : asset('storage/' . ltrim($rawLogo, '/'));
     }
 
-    $metaLine = collect([
-        $tplShowAddress ? $companyAddress : null,
+    $contactLine = collect([
         $companyPhone ? (__('Phone:') . ' ' . $companyPhone) : null,
         $tplShowAddress ? $companyEmail : null,
     ])->filter()->implode(' • ');
@@ -47,8 +46,11 @@
                 @if(!empty($subtitle))
                     <div class="company-sub">{{ $subtitle }}</div>
                 @endif
-                @if($metaLine !== '')
-                    <div class="company-meta">{{ $metaLine }}</div>
+                @if($tplShowAddress && $companyAddress)
+                    <div class="company-meta">{{ $companyAddress }}</div>
+                @endif
+                @if($contactLine !== '')
+                    <div class="company-meta">{{ $contactLine }}</div>
                 @endif
             </div>
         </div>

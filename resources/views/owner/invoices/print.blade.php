@@ -20,9 +20,29 @@
     };
     $statusClass = $isVoid ? 'void' : ($rawStatus === 'paid' ? '' : 'warn');
 
-    $cycleLabel = ucfirst((string) ($invoice->subscription?->billing_cycle ?? 'Monthly'));
-    $periodStart = $invoice->period_start ? $invoice->period_start->translatedFormat('d M Y') : now()->translatedFormat('d M Y');
-    $periodEnd = $invoice->period_end ? $invoice->period_end->translatedFormat('d M Y') : now()->addMonth()->translatedFormat('d M Y');
+    $startObj = $invoice->period_start
+        ?? $invoice->subscription?->current_period_start
+        ?? $invoice->subscription?->starts_at
+        ?? $invoice->created_at
+        ?? now();
+
+    $rawCycle = strtolower((string) ($invoice->subscription?->billing_cycle ?? ''));
+    if ($rawCycle === '' && $invoice->items->isNotEmpty()) {
+        $firstDesc = strtolower((string) $invoice->items->first()->description);
+        $rawCycle = str_contains($firstDesc, 'year') ? 'yearly' : 'monthly';
+    }
+    $isYearly = $rawCycle === 'yearly';
+
+    $endObj = $invoice->period_end
+        ?? $invoice->subscription?->current_period_end
+        ?? $invoice->tenant?->subscription_expires_at
+        ?? ($isYearly ? \Carbon\Carbon::parse($startObj)->copy()->addYear() : \Carbon\Carbon::parse($startObj)->copy()->addMonth());
+
+    $periodStart = \Carbon\Carbon::parse($startObj)->translatedFormat('d M Y');
+    $periodEnd = \Carbon\Carbon::parse($endObj)->translatedFormat('d M Y');
+    $cycleLabel = ($isYearly || \Carbon\Carbon::parse($startObj)->diffInDays(\Carbon\Carbon::parse($endObj)) >= 300)
+        ? __('Yearly')
+        : __('Monthly');
     $verifyCode = strtoupper(substr(sha1(($invoice->tenant_id ?? 0) . '|' . $invoice->invoice_no . '|' . number_format((float) $invoice->amount, 2, '.', '')), 0, 10));
 @endphp
 
@@ -39,7 +59,7 @@
         'docTitle' => __('Subscription Invoice'),
         'docNo' => $invoice->invoice_no,
         'docSub' => __('Cycle:') . ' ' . $cycleLabel,
-        'docDate' => $invoice->created_at ?? now(),
+        'docDate' => now(),
         'statusLabel' => $statusLabel,
         'statusClass' => $statusClass,
     ])
@@ -122,7 +142,7 @@
                 <div style="margin-top: 3px;"><strong>{{ __('Note:') }}</strong> {{ $invoice->notes }}</div>
             @endif
             <div class="mono" style="margin-top: 4px;">{{ __('Verify Code:') }} {{ $verifyCode }}</div>
-            <div class="mono" style="margin-top: 2px;">{{ __('Generated at') }}: {{ now()->format('d M Y, h:i A') }}</div>
+            <div class="mono" style="margin-top: 2px;">{{ __('Issued:') }} {{ ($invoice->created_at ?? now())->translatedFormat('d M Y, h:i A') }} &bull; {{ __('Printed:') }} {{ now()->translatedFormat('d M Y, h:i A') }}</div>
         </div>
 
         <div class="summary-box">
