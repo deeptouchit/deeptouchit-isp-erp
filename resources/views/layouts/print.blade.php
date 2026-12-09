@@ -135,11 +135,16 @@
         .header {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
-            gap: 16px;
-            border-bottom: 2px solid var(--ink);
-            padding-bottom: 14px;
-            margin-bottom: 16px;
+            align-items: center;
+            gap: 14px;
+            border-bottom: 1.5px solid var(--ink);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        .brand-block {
+            min-width: 0;
+            flex: 1;
         }
 
         .brand-row {
@@ -149,40 +154,54 @@
         }
 
         .brand-logo {
-            width: 42px;
-            height: 42px;
-            border-radius: 8px;
+            max-width: 120px;
+            max-height: 36px;
+            width: auto;
+            height: auto;
+            border-radius: 5px;
             object-fit: contain;
-            border: 1px solid var(--line);
-            background: #fff;
+            flex-shrink: 0;
         }
 
         .brand-monogram {
-            width: 42px;
-            height: 42px;
-            border-radius: 8px;
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
             background: var(--brand);
             color: #fff;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 800;
-            font-size: 16px;
+            font-size: 13px;
             flex-shrink: 0;
+        }
+
+        .brand-text {
+            min-width: 0;
         }
 
         .company-name {
             margin: 0;
-            font-size: 17px;
+            font-size: 15px;
             font-weight: 800;
+            line-height: 1.2;
             letter-spacing: -0.2px;
             text-transform: uppercase;
         }
 
+        .company-sub {
+            margin-top: 1px;
+            color: var(--brand-dark);
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+
         .company-meta {
-            margin-top: 3px;
+            margin-top: 2px;
             color: var(--muted);
-            font-size: 11px;
+            font-size: 10.5px;
+            line-height: 1.3;
         }
 
         .doc-meta {
@@ -190,41 +209,48 @@
             flex-shrink: 0;
         }
 
+        .doc-badges {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-bottom: 3px;
+        }
+
         .doc-title {
             display: inline-block;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 800;
-            letter-spacing: 0.7px;
+            letter-spacing: 0.6px;
             text-transform: uppercase;
-            padding: 3px 9px;
-            border-radius: 5px;
+            padding: 2px 7px;
+            border-radius: 4px;
             background: var(--soft);
             border: 1px solid var(--line);
-            margin-bottom: 6px;
         }
 
         .doc-no {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 800;
+            line-height: 1.2;
             margin: 0;
         }
 
         .doc-sub {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 11px;
+            font-size: 10.5px;
             color: var(--muted);
             margin-top: 2px;
         }
 
         .status-pill {
             display: inline-block;
-            margin-top: 5px;
-            padding: 2px 8px;
+            padding: 2px 7px;
             border-radius: 999px;
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 800;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
             background: var(--ok-bg);
             color: var(--ok-ink);
             border: 1px solid var(--ok-bd);

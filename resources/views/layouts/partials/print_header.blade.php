@@ -3,7 +3,25 @@
     $companyPhone = $tenant->billing_phone ?? $tenant->phone ?? null;
     $companyEmail = $tenant->email ?? null;
     $companyAddress = $tenant->address ?? null;
-    $logoUrl = $tenant->logo_url ?? null;
+
+    $rawLogo = $tenant->logo ?? $tenant->logo_url ?? $tenant->favicon ?? null;
+    $logoUrl = null;
+    if (!empty($rawLogo)) {
+        $logoUrl = (str_starts_with($rawLogo, 'http://') || str_starts_with($rawLogo, 'https://') || str_starts_with($rawLogo, '/'))
+            ? $rawLogo
+            : asset('storage/' . ltrim($rawLogo, '/'));
+    }
+
+    $metaLine = collect([
+        $companyAddress,
+        $companyPhone ? (__('Phone:') . ' ' . $companyPhone) : null,
+        $companyEmail,
+    ])->filter()->implode(' • ');
+
+    $subDateLine = collect([
+        $docSub ?? null,
+        !empty($docDate) ? ($docDate instanceof \Carbon\CarbonInterface ? $docDate->translatedFormat('d M Y, h:i A') : $docDate) : null,
+    ])->filter()->implode(' • ');
 @endphp
 
 @if(!empty($isVoid))
@@ -11,41 +29,37 @@
 @endif
 
 <header class="header">
-    <div>
+    <div class="brand-block">
         <div class="brand-row">
             @if($logoUrl)
                 <img src="{{ $logoUrl }}" alt="{{ $companyName }}" class="brand-logo">
             @else
-                <div class="brand-monogram">{{ strtoupper(substr($companyName, 0, 2)) }}</div>
+                <div class="brand-monogram">{{ mb_strtoupper(mb_substr(trim($companyName), 0, 2, 'UTF-8'), 'UTF-8') }}</div>
             @endif
-            <div>
+            <div class="brand-text">
                 <h1 class="company-name">{{ $companyName }}</h1>
-                <div class="company-meta">
-                    {{ $subtitle ?? __('Broadband Internet & Network Services') }}
-                </div>
+                @if(!empty($subtitle))
+                    <div class="company-sub">{{ $subtitle }}</div>
+                @endif
+                @if($metaLine !== '')
+                    <div class="company-meta">{{ $metaLine }}</div>
+                @endif
             </div>
-        </div>
-        <div class="company-meta">
-            @if($companyAddress)<span>{{ $companyAddress }}</span><br>@endif
-            @if($companyPhone)<span>{{ __('Phone:') }} {{ $companyPhone }}</span>@endif
-            @if($companyPhone && $companyEmail) &bull; @endif
-            @if($companyEmail)<span>{{ $companyEmail }}</span>@endif
         </div>
     </div>
 
     <div class="doc-meta">
-        <span class="doc-title">{{ $docTitle ?? __('Official Document') }}</span>
+        <div class="doc-badges">
+            <span class="doc-title">{{ $docTitle ?? __('Official Document') }}</span>
+            @if(!empty($statusLabel))
+                <span class="status-pill {{ $statusClass ?? '' }}">{{ $statusLabel }}</span>
+            @endif
+        </div>
         @if(!empty($docNo))
             <p class="doc-no">#{{ $docNo }}</p>
         @endif
-        @if(!empty($docSub))
-            <div class="doc-sub">{{ $docSub }}</div>
-        @endif
-        @if(!empty($docDate))
-            <div class="doc-sub">{{ $docDate instanceof \Carbon\CarbonInterface ? $docDate->translatedFormat('d M Y, h:i A') : $docDate }}</div>
-        @endif
-        @if(!empty($statusLabel))
-            <span class="status-pill {{ $statusClass ?? '' }}">{{ $statusLabel }}</span>
+        @if($subDateLine !== '')
+            <div class="doc-sub">{{ $subDateLine }}</div>
         @endif
     </div>
 </header>
