@@ -21,10 +21,9 @@
         $tplShowAddress ? $companyEmail : null,
     ])->filter()->implode(' • ');
 
-    $subDateLine = collect([
-        $docSub ?? null,
-        !empty($docDate) ? ($docDate instanceof \Carbon\CarbonInterface ? $docDate->translatedFormat('d M Y, h:i A') : $docDate) : null,
-    ])->filter()->implode(' • ');
+    $formattedDocDate = !empty($docDate)
+        ? ($docDate instanceof \Carbon\CarbonInterface ? $docDate->translatedFormat('d M Y, h:i A') : $docDate)
+        : null;
 @endphp
 
 @if(!empty($isVoid) && $tplShowWatermark)
@@ -66,8 +65,11 @@
         @if(!empty($docNo))
             <p class="doc-no">#{{ $docNo }}</p>
         @endif
-        @if($subDateLine !== '')
-            <div class="doc-sub">{{ $subDateLine }}</div>
+        @if(!empty($docSub))
+            <div class="doc-sub">{{ $docSub }}</div>
+        @endif
+        @if($formattedDocDate)
+            <div class="doc-sub">{{ $formattedDocDate }}</div>
         @endif
     </div>
 </header>
