@@ -112,15 +112,6 @@
     <!-- Page-specific billing actions; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
             <span class="sr-only">Billing & Invoices</span>
-            <!-- Run Billing Engine -->
-            <form action="{{ route('owner.billing.run-engine') }}" method="POST" onsubmit="return confirm('Run automated billing engine now? This generates upcoming invoices and enforces grace periods.');">
-                @csrf
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 border border-purple-200 font-bold text-xs shadow-2xs transition flex items-center gap-1.5">
-                    <i class="fas fa-bolt text-[11px]"></i>
-                    <span>Run Billing Engine</span>
-                </button>
-            </form>
-
             <!-- Generate Invoice -->
             <button type="button" 
                     @click="createModalOpen = true"

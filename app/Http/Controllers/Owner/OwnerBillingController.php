@@ -312,42 +312,6 @@ class OwnerBillingController extends Controller
     }
 
     /**
-     * Run the automated billing lifecycle engine on-demand.
-     */
-    public function runEngine(Request $request)
-    {
-        $invService = app(InvoiceService::class);
-        $renewalService = app(RenewalService::class);
-        $suspensionService = app(SuspensionService::class);
-        $reminderService = app(BillingReminderService::class);
-
-        // 1. Generate Invoices
-        $lock = Cache::lock('owner:billing-engine', 300);
-        if (! $lock->get()) {
-            return back()->with('error', 'Billing engine is already running. Please try again after it finishes.');
-        }
-
-        try {
-            $invoicesCreated = $invService->processUpcomingInvoices();
-
-        // 2. Process Auto Renewals
-        $renewalsProcessed = $renewalService->processDueAutoRenewals();
-
-        // 3. Enforce Grace Period and Suspensions
-        $suspendedCount = $suspensionService->enforceGracePeriodsAndSuspensions();
-
-        // 4. Send Reminders
-        $remindersCount = $reminderService->dispatchAllReminders();
-
-            $message = "Billing Engine executed successfully! Generated {$invoicesCreated} invoices, processed {$renewalsProcessed} renewals, evaluated {$suspendedCount} suspensions, and queued {$remindersCount} reminders.";
-
-            return back()->with('success', $message);
-        } finally {
-            $lock->release();
-        }
-    }
-
-    /**
      * Manually renew a tenant subscription.
      */
     public function renewSubscription(Request $request, TenantSubscription $subscription)

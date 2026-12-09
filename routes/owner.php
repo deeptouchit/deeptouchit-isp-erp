@@ -143,8 +143,6 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::delete('/billing/invoices/{invoice}', [OwnerBillingController::class, 'destroy'])
             ->middleware('owner.capability:billing.manage')
             ->name('billing.destroy');
-        Route::post('/billing/run-engine', [OwnerBillingController::class, 'runEngine'])
-            ->middleware(['owner.capability:billing.run-engine', 'throttle:2,1'])->name('billing.run-engine');
 
         // 5. Dedicated Tenant Subscriptions
         Route::get('/subscriptions', [OwnerSubscriptionController::class, 'index'])
