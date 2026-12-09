@@ -29,7 +29,7 @@
             </div>
         </div>
         <div x-ref="diagramSurface" class="relative min-w-[980px] min-h-[360px] origin-top-left" :style="`transform: translate(${panX}px, ${panY}px) scale(${zoom}); width: 100%;`">
-            <svg x-ref="connectionSvg" class="absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"><template x-for="line in lines" :key="line.key"><path :d="line.path" :stroke="line.color" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></template></svg>
+            <svg x-ref="connectionSvg" x-html="lineMarkup()" class="absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></svg>
             <div class="relative z-10 grid grid-cols-[180px_250px_220px_minmax(300px,1fr)] gap-8 items-start">
                 <div class="diagram-tree-column">
                     <h2 class="diagram-column-title">{{ __('MikroTik Router') }}</h2>
@@ -98,6 +98,7 @@ function networkDiagram(data) {
         selectFirst() { this.choose('routers', this.visibleRouters[0] || null); },
         choose(level, item) { if (level === 'routers') { this.selectedRouter = item; this.selectedOlt = item ? (item.olts || [])[0] || null : null; this.selectedPort = this.selectedOlt ? (this.selectedOlt.ports || [])[0] || null : null; } else if (level === 'olts') { this.selectedOlt = item; this.selectedPort = item ? (item.ports || [])[0] || null : null; } else { this.selectedPort = item; } this.$nextTick(() => this.recalculateLines()); },
         node(kind, id) { return Array.from(this.$refs.diagramSurface?.querySelectorAll('[data-node-id]') || []).find(el => el.dataset.nodeId === `${kind}-${id}`); },
+        lineMarkup() { return this.lines.map(line => `<path d="${line.path}" stroke="${line.color}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>`).join(''); },
         recalculateLines() { const surface = this.$refs.diagramSurface; if (!surface) return; const base = surface.getBoundingClientRect(); const lines = []; const add = (parentKind, parentId, children, childKind) => { const parent = this.node(parentKind, parentId); if (!parent) return; const p = parent.getBoundingClientRect(); const x1 = p.right - base.left; const y1 = p.top - base.top + p.height / 2; children.forEach(child => { const childId = childKind === 'onu' ? child.id : childKind === 'pon' ? child.name : child.id; const el = this.node(childKind, childId); if (!el) return; const c = el.getBoundingClientRect(); const x2 = c.left - base.left; const y2 = c.top - base.top + c.height / 2; const mid = x1 + Math.max(12, (x2 - x1) / 2); lines.push({key: `${parentKind}-${parentId}-${childKind}-${childId}`, path: `M ${x1} ${y1} H ${mid} V ${y2} H ${x2}`, color: this.lineColor(child.status)}); }); }; if (this.selectedRouter) add('router', this.selectedRouter.id ?? 'unassigned', this.visibleOlts, 'olt'); if (this.selectedOlt) add('olt', this.selectedOlt.id, this.visiblePorts, 'pon'); if (this.selectedPort) add('pon', this.selectedPort.name, this.visibleOnus, 'onu'); this.lines = lines; },
         openOnu(item) { if (item?.id) window.location.href = this.detailUrlTemplate.replace('__ONU_ID__', item.id); },
         zoomIn() { this.zoom = Math.min(1.8, +(this.zoom + 0.1).toFixed(2)); this.$nextTick(() => this.recalculateLines()); },
