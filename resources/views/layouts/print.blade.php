@@ -386,9 +386,14 @@
             max-width: 310px;
             padding: 12px 10px;
             border-radius: 4px;
-            font-family: "Courier New", Courier, monospace;
+            font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             font-size: 11.5px;
-            line-height: 1.3;
+            line-height: 1.35;
+        }
+
+        body.mode-thermal .mono {
+            font-family: inherit;
+            font-variant-numeric: tabular-nums;
         }
 
         body.mode-thermal .header {
