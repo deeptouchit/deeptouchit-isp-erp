@@ -204,9 +204,10 @@ class PrintTemplateService
             . '.pt-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--pt-line);background:#fff;color:var(--pt-ink);font-size:12px;font-weight:700;cursor:pointer;}'
             . '.pt-btn-primary{background:var(--pt-brand);border-color:var(--pt-brand);color:#fff;}'
             . '.pt-sheet{max-width:' . $sheetWidth . ';margin:0 auto;background:#fff;border:1px solid var(--pt-line);border-radius:8px;padding:18px 20px;box-shadow:0 6px 20px rgba(15,23,42,.06);position:relative;overflow:hidden;}'
-            . '.pt-canvas-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px 10px;align-items:center;}'
-            . '.pt-field-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11.5px;}'
-            . '.pt-field-lbl{color:var(--pt-muted);font-weight:600;}'
+            . '.pt-preset-minimal .pt-box{background:transparent;border:none;border-bottom:1px solid #e2e8f0;border-radius:0;padding:4px 0;}'
+            . '.pt-preset-boxed .pt-sheet,.pt-preset-boxed{border-top:4px solid var(--pt-brand);}'
+            . '.pt-preset-boxed .pt-header{background:var(--pt-soft);padding:10px 12px;border-radius:6px;border:1px solid var(--pt-line);}'
+            . '.pt-preset-compact .pt-box{padding:5px 8px;}.pt-preset-compact .pt-row{padding:1px 0;font-size:11px;}.pt-preset-compact .pt-table th,.pt-preset-compact .pt-table td{padding:4px 6px;}'
             . '.pt-header{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1.5px solid var(--pt-ink);padding-bottom:10px;margin-bottom:12px;}'
             . '.pt-header.centered{flex-direction:column;text-align:center;}'
             . '.pt-brand-row{display:flex;align-items:center;gap:10px;}'
@@ -243,203 +244,160 @@ class PrintTemplateService
     }
 
     /**
-     * Catalog of individual draggable elements/fields available in the Owner Studio.
+     * Pro theme presets for production-grade Visual Designer.
+     */
+    public function presetCatalog(): array
+    {
+        return [
+            'corporate' => ['label' => 'Corporate Split', 'desc' => 'Balanced header, 2-col info cards & lined table'],
+            'minimal' => ['label' => 'Modern Minimal', 'desc' => 'Airy borderless layout with clean typography'],
+            'boxed' => ['label' => 'Formal Bordered', 'desc' => 'Framed corporate sheet with tinted header'],
+            'compact' => ['label' => 'Compact Receipt', 'desc' => 'High-density layout for counter & POS'],
+        ];
+    }
+
+    /**
+     * Catalog of sections for clean ordering.
+     */
+    public function defaultSectionOrder(): array
+    {
+        return ['parties', 'items', 'summary', 'footer'];
+    }
+
+    /**
+     * Keep blockCatalog for backward-compatible controller references.
      */
     public function blockCatalog(): array
     {
-        return [
-            // Company
-            'company_logo' => ['group' => 'Company', 'label' => 'Company Logo', 'icon' => 'fa-image', 'default_width' => '25', 'default_align' => 'left', 'show_label' => false],
-            'company_name' => ['group' => 'Company', 'label' => 'Company Name', 'icon' => 'fa-building', 'default_width' => '50', 'default_align' => 'left', 'show_label' => false, 'bold' => true],
-            'company_address' => ['group' => 'Company', 'label' => 'Company Address', 'icon' => 'fa-location-dot', 'default_width' => '50', 'default_align' => 'left', 'show_label' => false],
-            'company_phone' => ['group' => 'Company', 'label' => 'Company Phone', 'icon' => 'fa-phone', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'company_email' => ['group' => 'Company', 'label' => 'Company Email', 'icon' => 'fa-envelope', 'default_width' => '50', 'default_align' => 'left', 'show_label' => false],
-
-            // Document
-            'doc_title' => ['group' => 'Document', 'label' => 'Document Title', 'icon' => 'fa-heading', 'default_width' => '50', 'default_align' => 'right', 'show_label' => false, 'bold' => true],
-            'doc_no' => ['group' => 'Document', 'label' => 'Invoice / Receipt No', 'icon' => 'fa-hashtag', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true, 'bold' => true],
-            'status_badge' => ['group' => 'Document', 'label' => 'Status Badge', 'icon' => 'fa-circle-check', 'default_width' => '25', 'default_align' => 'right', 'show_label' => false],
-            'doc_date' => ['group' => 'Document', 'label' => 'Document Date', 'icon' => 'fa-calendar', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true],
-            'doc_sub' => ['group' => 'Document', 'label' => 'Reference / Month', 'icon' => 'fa-bookmark', 'default_width' => '50', 'default_align' => 'right', 'show_label' => false],
-
-            // Customer
-            'customer_name' => ['group' => 'Customer', 'label' => 'Customer Name', 'icon' => 'fa-user', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true, 'bold' => true],
-            'customer_id' => ['group' => 'Customer', 'label' => 'Customer ID', 'icon' => 'fa-id-card', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'username' => ['group' => 'Customer', 'label' => 'PPPoE Username', 'icon' => 'fa-at', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'phone' => ['group' => 'Customer', 'label' => 'Customer Phone', 'icon' => 'fa-mobile-screen', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'address' => ['group' => 'Customer', 'label' => 'Customer Address', 'icon' => 'fa-map-pin', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'zone' => ['group' => 'Customer', 'label' => 'Area / Zone', 'icon' => 'fa-map', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-
-            // Billing
-            'package_name' => ['group' => 'Billing', 'label' => 'Package Name', 'icon' => 'fa-wifi', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true, 'bold' => true],
-            'billing_month' => ['group' => 'Billing', 'label' => 'Billing Month', 'icon' => 'fa-calendar-days', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'method' => ['group' => 'Billing', 'label' => 'Payment Method', 'icon' => 'fa-credit-card', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'trx_id' => ['group' => 'Billing', 'label' => 'Transaction ID', 'icon' => 'fa-receipt', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'collected_by' => ['group' => 'Billing', 'label' => 'Collected By', 'icon' => 'fa-user-tie', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-
-            // Items & Totals
-            'items_table' => ['group' => 'Totals', 'label' => 'Items Table', 'icon' => 'fa-table', 'default_width' => '100', 'default_align' => 'left', 'show_label' => false],
-            'subtotal' => ['group' => 'Totals', 'label' => 'Subtotal', 'icon' => 'fa-equals', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true],
-            'vat_tax' => ['group' => 'Totals', 'label' => 'VAT / Tax', 'icon' => 'fa-percent', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true],
-            'discount' => ['group' => 'Totals', 'label' => 'Discount', 'icon' => 'fa-tag', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true],
-            'total_payable' => ['group' => 'Totals', 'label' => 'Total Payable', 'icon' => 'fa-money-bill-wave', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true, 'bold' => true, 'boxed' => true],
-            'paid_amount' => ['group' => 'Totals', 'label' => 'Paid Amount', 'icon' => 'fa-check-double', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true, 'bold' => true],
-            'due_amount' => ['group' => 'Totals', 'label' => 'Due Amount', 'icon' => 'fa-scale-balanced', 'default_width' => '50', 'default_align' => 'right', 'show_label' => true, 'bold' => true],
-
-            // Footer & Extras
-            'notes' => ['group' => 'Extras', 'label' => 'Notes / Remarks', 'icon' => 'fa-note-sticky', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'verify_code' => ['group' => 'Extras', 'label' => 'Verify Code', 'icon' => 'fa-shield-halved', 'default_width' => '50', 'default_align' => 'left', 'show_label' => true],
-            'footer_note' => ['group' => 'Extras', 'label' => 'Footer Note', 'icon' => 'fa-comment-dots', 'default_width' => '50', 'default_align' => 'left', 'show_label' => false],
-            'signature' => ['group' => 'Extras', 'label' => 'Authorized Signature', 'icon' => 'fa-signature', 'default_width' => '50', 'default_align' => 'right', 'show_label' => false],
-            'custom_text' => ['group' => 'Extras', 'label' => 'Custom Text', 'icon' => 'fa-align-left', 'default_width' => '100', 'default_align' => 'center', 'show_label' => false],
-            'divider' => ['group' => 'Extras', 'label' => 'Divider Line', 'icon' => 'fa-minus', 'default_width' => '100', 'default_align' => 'left', 'show_label' => false],
-
-            // Legacy grouped block compatibility
-            'company_header' => ['group' => 'Company', 'label' => 'Company Header (Grouped)', 'icon' => 'fa-building', 'default_width' => '50', 'default_align' => 'left', 'show_label' => false],
-            'doc_meta' => ['group' => 'Document', 'label' => 'Document Meta (Grouped)', 'icon' => 'fa-hashtag', 'default_width' => '50', 'default_align' => 'right', 'show_label' => false],
-            'subscriber_info' => ['group' => 'Customer', 'label' => 'Customer Box (Grouped)', 'icon' => 'fa-user', 'default_width' => '50', 'default_align' => 'left', 'show_label' => false],
-            'billing_info' => ['group' => 'Billing', 'label' => 'Billing Box (Grouped)', 'icon' => 'fa-credit-card', 'default_width' => '50', 'default_align' => 'left', 'show_label' => false],
-            'summary_totals' => ['group' => 'Totals', 'label' => 'Totals Box (Grouped)', 'icon' => 'fa-calculator', 'default_width' => '50', 'default_align' => 'right', 'show_label' => false],
-            'footer_signature' => ['group' => 'Extras', 'label' => 'Footer & Sig (Grouped)', 'icon' => 'fa-signature', 'default_width' => '100', 'default_align' => 'left', 'show_label' => false],
-        ];
+        return [];
     }
 
-    /**
-     * Default per-field ordered layout for Visual Drag & Drop Builder.
-     */
     public function defaultBlocks(): array
     {
-        return [
-            ['id' => 'f_logo', 'type' => 'company_logo', 'label' => 'Logo', 'width' => '25', 'align' => 'left', 'visible' => true, 'show_label' => false, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_cname', 'type' => 'company_name', 'label' => 'Company', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => false, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_dtitle', 'type' => 'doc_title', 'label' => 'Document', 'width' => '25', 'align' => 'right', 'visible' => true, 'show_label' => false, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_caddr', 'type' => 'company_address', 'label' => 'Address', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => false, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_docno', 'type' => 'doc_no', 'label' => 'No', 'width' => '25', 'align' => 'right', 'visible' => true, 'show_label' => false, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_status', 'type' => 'status_badge', 'label' => 'Status', 'width' => '25', 'align' => 'right', 'visible' => true, 'show_label' => false, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_div1', 'type' => 'divider', 'label' => 'Divider', 'width' => '100', 'align' => 'left', 'visible' => true, 'show_label' => false, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_cust', 'type' => 'customer_name', 'label' => 'Customer', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_pkg', 'type' => 'package_name', 'label' => 'Package', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_cid', 'type' => 'customer_id', 'label' => 'Customer ID', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_month', 'type' => 'billing_month', 'label' => 'Month', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_user', 'type' => 'username', 'label' => 'Username', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_method', 'type' => 'method', 'label' => 'Method', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_phone', 'type' => 'phone', 'label' => 'Phone', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_trx', 'type' => 'trx_id', 'label' => 'TrxID', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_items', 'type' => 'items_table', 'label' => 'Items Table', 'width' => '100', 'align' => 'left', 'visible' => true, 'show_label' => false, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_notes', 'type' => 'notes', 'label' => 'Note', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_total', 'type' => 'total_payable', 'label' => 'Total Payable', 'width' => '50', 'align' => 'right', 'visible' => true, 'show_label' => true, 'bold' => true, 'boxed' => true, 'text' => ''],
-            ['id' => 'f_vcode', 'type' => 'verify_code', 'label' => 'Verify Code', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => true, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_paid', 'type' => 'paid_amount', 'label' => 'Paid', 'width' => '25', 'align' => 'right', 'visible' => true, 'show_label' => true, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_due', 'type' => 'due_amount', 'label' => 'Due', 'width' => '25', 'align' => 'right', 'visible' => true, 'show_label' => true, 'bold' => true, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_div2', 'type' => 'divider', 'label' => 'Divider', 'width' => '100', 'align' => 'left', 'visible' => true, 'show_label' => false, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_fnote', 'type' => 'footer_note', 'label' => 'Footer Note', 'width' => '50', 'align' => 'left', 'visible' => true, 'show_label' => false, 'bold' => false, 'boxed' => false, 'text' => ''],
-            ['id' => 'f_sig', 'type' => 'signature', 'label' => 'Signature', 'width' => '50', 'align' => 'right', 'visible' => true, 'show_label' => false, 'bold' => true, 'boxed' => false, 'text' => ''],
-        ];
+        return [];
     }
 
     /**
-     * Build Visual Designer HTML from theme configuration and per-field blocks.
+     * Build Visual Designer HTML from Pro Preset + structured toggles.
      */
     private function buildVisualHtml(array $theme): string
     {
-        $blocks = is_array($theme['blocks'] ?? null) && count($theme['blocks']) > 0
-            ? $theme['blocks']
-            : $this->defaultBlocks();
+        $preset = in_array($theme['preset'] ?? 'corporate', ['corporate', 'minimal', 'boxed', 'compact'], true)
+            ? $theme['preset']
+            : 'corporate';
 
-        $logoBlock = ! empty($theme['show_logo']) ? '{{company_logo}}' : '';
-        $addressBlock = ! empty($theme['show_address'])
-            ? '<div class="pt-meta">{{company_address}} &bull; Phone: {{company_phone}} &bull; {{company_email}}</div>'
-            : '<div class="pt-meta">Phone: {{company_phone}}</div>';
-        $verifyBlock = ! empty($theme['show_verify_code']) ? '<div class="mono muted">Verify Code: {{verify_code}}</div>' : '';
-        $sigBlock = ! empty($theme['show_signature']) ? '<div class="pt-sig">Authorized Signature</div>' : '';
-        $footerText = trim((string) ($theme['footer_note'] ?? '')) !== '' ? e((string) $theme['footer_note']) : '{{footer_note}}';
+        $headerCentered = ($theme['header_style'] ?? 'compact_split') === 'centered';
+        $showLogo = $theme['show_logo'] ?? true;
+        $showAddress = $theme['show_address'] ?? true;
+        $showPhone = $theme['show_phone'] ?? true;
+        $showZone = $theme['show_zone'] ?? true;
+        $showTrxId = $theme['show_trx_id'] ?? true;
+        $showCollector = $theme['show_collector'] ?? true;
+        $showVerify = $theme['show_verify_code'] ?? true;
+        $showSig = $theme['show_signature'] ?? true;
+        $footerText = trim((string) ($theme['footer_note'] ?? '')) !== ''
+            ? e((string) $theme['footer_note'])
+            : '{{footer_note}}';
 
-        $rendered = [];
-        foreach ($blocks as $block) {
-            if (! is_array($block) || empty($block['visible'])) {
-                continue;
+        $logoBlock = $showLogo ? '{{company_logo}}' : '';
+        $metaParts = [];
+        if ($showAddress) {
+            $metaParts[] = '{{company_address}}';
+        }
+        if ($showPhone) {
+            $metaParts[] = 'Phone: {{company_phone}}';
+        }
+        if ($showAddress) {
+            $metaParts[] = '{{company_email}}';
+        }
+        $addressLine = count($metaParts) > 0
+            ? '<div class="pt-meta">' . implode(' &bull; ', $metaParts) . '</div>'
+            : '';
+
+        $headerHtml = '
+        <header class="pt-header' . ($headerCentered ? ' centered' : '') . '">
+            <div class="pt-brand-row">
+                ' . $logoBlock . '
+                <div>
+                    <h1 class="pt-company">{{company_name}}</h1>
+                    ' . $addressLine . '
+                </div>
+            </div>
+            <div class="pt-doc-meta">
+                <div><span class="pt-doc-title">{{doc_title}}</span> {{status_badge}}</div>
+                <p class="pt-doc-no">#{{doc_no}}</p>
+                <div class="pt-meta mono">{{doc_sub}} &bull; {{doc_date}}</div>
+            </div>
+        </header>';
+
+        $partiesHtml = '
+        <section class="pt-grid">
+            <div class="pt-box">
+                <div class="pt-box-title">Subscriber / Party</div>
+                <div class="pt-row"><span>Name</span><strong>{{customer_name}}</strong></div>
+                <div class="pt-row"><span>Customer ID</span><strong class="mono">{{customer_id}}</strong></div>
+                <div class="pt-row"><span>Username</span><strong class="mono">{{username}}</strong></div>
+                ' . ($showPhone ? '<div class="pt-row"><span>Phone</span><strong class="mono">{{phone}}</strong></div>' : '') . '
+                ' . ($showZone ? '<div class="pt-row"><span>Area / Zone</span><strong>{{zone}}</strong></div>' : '') . '
+            </div>
+            <div class="pt-box">
+                <div class="pt-box-title">Billing & Payment</div>
+                <div class="pt-row"><span>Package</span><strong>{{package_name}}</strong></div>
+                <div class="pt-row"><span>Billing Month</span><strong>{{billing_month}}</strong></div>
+                <div class="pt-row"><span>Method</span><strong>{{method}}</strong></div>
+                ' . ($showTrxId ? '<div class="pt-row"><span>TrxID</span><strong class="mono">{{trx_id}}</strong></div>' : '') . '
+                ' . ($showCollector ? '<div class="pt-row"><span>Collected By</span><strong>{{collected_by}}</strong></div>' : '') . '
+            </div>
+        </section>';
+
+        $itemsHtml = '{{items_table}}';
+
+        $verifyLine = $showVerify ? '<div class="mono muted" style="margin-top:4px;">Verify Code: {{verify_code}}</div>' : '';
+        $summaryHtml = '
+        <section class="pt-summary">
+            <div>
+                <div class="muted">{{notes}}</div>
+                ' . $verifyLine . '
+            </div>
+            <div class="pt-summary-box">
+                <div class="pt-summary-line"><span>Subtotal</span><span class="mono">{{subtotal}}</span></div>
+                <div class="pt-summary-line"><span>Discount</span><span class="mono">{{discount}}</span></div>
+                <div class="pt-summary-line total"><span>Total Payable</span><span class="mono">{{total_payable}}</span></div>
+                <div class="pt-summary-line"><span>Paid Amount</span><strong class="mono" style="color:#047857;">{{paid_amount}}</strong></div>
+                <div class="pt-summary-line"><span>Due Amount</span><strong class="mono" style="color:#b91c1c;">{{due_amount}}</strong></div>
+            </div>
+        </section>';
+
+        $sigHtml = $showSig ? '<div class="pt-sig">Authorized Signature</div>' : '';
+        $footerHtml = '
+        <footer class="pt-footer">
+            <div><strong>' . $footerText . '</strong></div>
+            ' . $sigHtml . '
+        </footer>';
+
+        $sections = [
+            'parties' => $partiesHtml,
+            'items' => $itemsHtml,
+            'summary' => $summaryHtml,
+            'footer' => $footerHtml,
+        ];
+
+        $order = is_array($theme['section_order'] ?? null) ? $theme['section_order'] : $this->defaultSectionOrder();
+        $orderedBody = '';
+        $seen = [];
+        foreach ($order as $sec) {
+            if (isset($sections[$sec]) && ! isset($seen[$sec])) {
+                $orderedBody .= $sections[$sec];
+                $seen[$sec] = true;
             }
-            $type = (string) ($block['type'] ?? '');
-            $widthRaw = (string) ($block['width'] ?? '100');
-            $span = match ($widthRaw) {
-                '25' => 3,
-                '33' => 4,
-                '50', 'half' => 6,
-                default => 12,
-            };
-            $align = in_array($block['align'] ?? 'left', ['left', 'center', 'right'], true) ? $block['align'] : 'left';
-            $justify = $align === 'right' ? 'flex-end' : ($align === 'center' ? 'center' : 'flex-start');
-            $showLabel = ! empty($block['show_label']);
-            $isBold = ! empty($block['bold']);
-            $isBoxed = ! empty($block['boxed']);
-            $customLabel = trim((string) ($block['label'] ?? ''));
-
-            $fieldTokens = [
-                'company_name' => '<span style="font-size:15px;font-weight:800;text-transform:uppercase;">{{company_name}}</span>',
-                'company_address' => '<span class="muted">{{company_address}}</span>',
-                'company_phone' => '<span class="mono muted">{{company_phone}}</span>',
-                'company_email' => '<span class="muted">{{company_email}}</span>',
-                'doc_title' => '<span class="pt-doc-title">{{doc_title}}</span>',
-                'doc_no' => '<span class="mono" style="font-weight:800;font-size:13px;">#{{doc_no}}</span>',
-                'doc_date' => '<span class="mono muted">{{doc_date}}</span>',
-                'doc_sub' => '<span class="mono muted">{{doc_sub}}</span>',
-                'customer_name' => '{{customer_name}}',
-                'customer_id' => '<span class="mono">{{customer_id}}</span>',
-                'username' => '<span class="mono">{{username}}</span>',
-                'phone' => '<span class="mono">{{phone}}</span>',
-                'address' => '{{address}}',
-                'zone' => '{{zone}}',
-                'package_name' => '{{package_name}}',
-                'billing_month' => '{{billing_month}}',
-                'method' => '{{method}}',
-                'trx_id' => '<span class="mono">{{trx_id}}</span>',
-                'collected_by' => '{{collected_by}}',
-                'subtotal' => '<span class="mono">{{subtotal}}</span>',
-                'vat_tax' => '<span class="mono">{{vat_tax}}</span>',
-                'discount' => '<span class="mono">{{discount}}</span>',
-                'total_payable' => '<span class="mono" style="color:var(--pt-brand);font-size:13px;">{{total_payable}}</span>',
-                'paid_amount' => '<span class="mono" style="color:#047857;">{{paid_amount}}</span>',
-                'due_amount' => '<span class="mono" style="color:#b91c1c;">{{due_amount}}</span>',
-                'notes' => '<span class="muted">{{notes}}</span>',
-                'verify_code' => '<span class="mono muted">{{verify_code}}</span>',
-            ];
-
-            if (array_key_exists($type, $fieldTokens)) {
-                $valHtml = $fieldTokens[$type];
-                if ($isBold) {
-                    $valHtml = '<strong>' . $valHtml . '</strong>';
-                }
-                $inner = $showLabel && $customLabel !== ''
-                    ? '<div class="pt-field-line" style="justify-content:' . $justify . ';"><span class="pt-field-lbl">' . e($customLabel) . ':</span> <span>' . $valHtml . '</span></div>'
-                    : '<div style="text-align:' . $align . ';">' . $valHtml . '</div>';
-            } else {
-                $inner = match ($type) {
-                    'company_logo' => '<div style="display:flex;justify-content:' . $justify . ';">' . ($logoBlock ?: '<span class="muted">—</span>') . '</div>',
-                    'status_badge' => '<div style="display:flex;justify-content:' . $justify . ';">{{status_badge}}</div>',
-                    'items_table' => '{{items_table}}',
-                    'footer_note' => '<div class="muted" style="text-align:' . $align . ';"><strong>' . $footerText . '</strong></div>',
-                    'signature' => '<div style="display:flex;justify-content:' . $justify . ';padding-top:12px;">' . ($sigBlock ?: '') . '</div>',
-                    'custom_text' => '<div style="text-align:' . $align . ';font-size:11.5px;' . ($isBold ? 'font-weight:700;' : '') . '">' . nl2br(e((string) ($block['text'] ?? 'Custom Notice'))) . '</div>',
-                    'divider' => '<hr style="border:none;border-top:1.5px solid var(--pt-line);margin:4px 0;">',
-                    // Legacy grouped compatibility
-                    'company_header' => '<div class="pt-brand-row" style="justify-content:' . $justify . ';">' . $logoBlock . '<div><h1 class="pt-company">{{company_name}}</h1>' . $addressBlock . '</div></div>',
-                    'doc_meta' => '<div class="pt-doc-meta" style="text-align:' . $align . ';"><div><span class="pt-doc-title">{{doc_title}}</span> {{status_badge}}</div><p class="pt-doc-no">#{{doc_no}}</p><div class="pt-meta mono">{{doc_sub}} &bull; {{doc_date}}</div></div>',
-                    'subscriber_info' => '<div class="pt-box" style="text-align:' . $align . ';"><div class="pt-box-title">Subscriber / Party</div><div class="pt-row"><span>Name</span><strong>{{customer_name}}</strong></div><div class="pt-row"><span>Customer ID</span><strong class="mono">{{customer_id}}</strong></div><div class="pt-row"><span>Username</span><strong class="mono">{{username}}</strong></div><div class="pt-row"><span>Phone</span><strong class="mono">{{phone}}</strong></div></div>',
-                    'billing_info' => '<div class="pt-box" style="text-align:' . $align . ';"><div class="pt-box-title">Billing & Payment</div><div class="pt-row"><span>Package</span><strong>{{package_name}}</strong></div><div class="pt-row"><span>Month</span><strong>{{billing_month}}</strong></div><div class="pt-row"><span>Method</span><strong>{{method}}</strong></div><div class="pt-row"><span>TrxID</span><strong class="mono">{{trx_id}}</strong></div></div>',
-                    'notes_verify' => '<div style="text-align:' . $align . ';"><div class="muted">{{notes}}</div>' . $verifyBlock . '</div>',
-                    'summary_totals' => '<div class="pt-summary-box" style="' . ($align === 'right' ? 'margin-left:auto;' : ($align === 'center' ? 'margin:0 auto;' : '')) . '"><div class="pt-summary-line"><span>Subtotal</span><span class="mono">{{subtotal}}</span></div><div class="pt-summary-line total"><span>Total Payable</span><span class="mono">{{total_payable}}</span></div><div class="pt-summary-line"><span>Paid</span><strong class="mono">{{paid_amount}}</strong></div><div class="pt-summary-line"><span>Due</span><strong class="mono">{{due_amount}}</strong></div></div>',
-                    'footer_signature' => '<footer class="pt-footer" style="text-align:' . $align . ';"><div><strong>' . $footerText . '</strong></div>' . $sigBlock . '</footer>',
-                    default => '',
-                };
-            }
-
-            if ($inner !== '') {
-                $boxStyle = $isBoxed ? 'border:1px solid var(--pt-line);border-radius:5px;padding:5px 8px;background:var(--pt-soft);' : '';
-                $rendered[] = '<div class="pt-cell pt-span-' . $span . '" style="grid-column:span ' . $span . ';text-align:' . $align . ';' . $boxStyle . '">' . $inner . '</div>';
+        }
+        foreach ($sections as $key => $html) {
+            if (! isset($seen[$key])) {
+                $orderedBody .= $html;
             }
         }
 
-        return '<div class="pt-canvas-grid">' . implode('', $rendered) . '</div>';
+        return '<div class="pt-preset-' . $preset . '">' . $headerHtml . $orderedBody . '</div>';
     }
 
     /**

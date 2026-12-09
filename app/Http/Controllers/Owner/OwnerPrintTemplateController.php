@@ -287,9 +287,9 @@ class OwnerPrintTemplateController extends Controller
     private function studioView(PrintTemplate $template, bool $isEdit): View
     {
         $themeConfig = $template->resolvedThemeConfig();
-        $initialBlocks = is_array($themeConfig['blocks'] ?? null) && count($themeConfig['blocks']) > 0
-            ? $themeConfig['blocks']
-            : $this->templateService->defaultBlocks();
+        $sectionOrder = is_array($themeConfig['section_order'] ?? null) && count($themeConfig['section_order']) > 0
+            ? $themeConfig['section_order']
+            : $this->templateService->defaultSectionOrder();
 
         return view('owner.print_templates.studio', [
             'template' => $template,
@@ -297,8 +297,8 @@ class OwnerPrintTemplateController extends Controller
             'documentTypes' => PrintTemplate::DOCUMENT_TYPES,
             'designModes' => PrintTemplate::DESIGN_MODES,
             'themeConfig' => $themeConfig,
-            'blockCatalog' => $this->templateService->blockCatalog(),
-            'initialBlocks' => $initialBlocks,
+            'presetCatalog' => $this->templateService->presetCatalog(),
+            'sectionOrder' => $sectionOrder,
             'tokens' => $this->templateService->availableTokens(),
         ]);
     }
@@ -347,63 +347,47 @@ class OwnerPrintTemplateController extends Controller
         $fontSize = (float) $request->input('font_size', 12.5);
         $fontSize = (string) max(10, min(16, $fontSize));
 
-        $rawBlocks = $request->input('blocks');
-        if (! is_array($rawBlocks)) {
-            $decoded = json_decode((string) $request->input('blocks_json', ''), true);
-            $rawBlocks = is_array($decoded) ? $decoded : null;
+        $preset = in_array($request->input('preset'), ['corporate', 'minimal', 'boxed', 'compact'], true)
+            ? (string) $request->input('preset')
+            : 'corporate';
+
+        $rawOrder = $request->input('section_order');
+        if (! is_array($rawOrder)) {
+            $decoded = json_decode((string) $request->input('section_order_json', ''), true);
+            $rawOrder = is_array($decoded) ? $decoded : null;
         }
-
-        $catalog = $this->templateService->blockCatalog();
-        $blocks = [];
-        if (is_array($rawBlocks)) {
-            foreach ($rawBlocks as $idx => $item) {
-                if (! is_array($item)) {
-                    continue;
+        $allowedSections = ['parties', 'items', 'summary', 'footer'];
+        $sectionOrder = [];
+        if (is_array($rawOrder)) {
+            foreach ($rawOrder as $sec) {
+                if (in_array($sec, $allowedSections, true) && ! in_array($sec, $sectionOrder, true)) {
+                    $sectionOrder[] = $sec;
                 }
-                $type = (string) ($item['type'] ?? '');
-                if (! array_key_exists($type, $catalog)) {
-                    continue;
-                }
-                $width = (string) ($item['width'] ?? '100');
-                if ($width === 'full') {
-                    $width = '100';
-                } elseif ($width === 'half') {
-                    $width = '50';
-                } elseif (! in_array($width, ['100', '50', '33', '25'], true)) {
-                    $width = '100';
-                }
-
-                $blocks[] = [
-                    'id' => Str::limit(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($item['id'] ?? ('blk_' . $idx))) ?: ('blk_' . $idx), 40, ''),
-                    'type' => $type,
-                    'label' => Str::limit(trim((string) ($item['label'] ?? $catalog[$type]['label'])), 60, ''),
-                    'width' => $width,
-                    'align' => in_array($item['align'] ?? 'left', ['left', 'center', 'right'], true) ? $item['align'] : 'left',
-                    'visible' => ! array_key_exists('visible', $item) || (bool) $item['visible'],
-                    'show_label' => (bool) ($item['show_label'] ?? false),
-                    'bold' => (bool) ($item['bold'] ?? false),
-                    'boxed' => (bool) ($item['boxed'] ?? false),
-                    'text' => Str::limit(trim((string) ($item['text'] ?? '')), 300, ''),
-                ];
+            }
+        }
+        foreach ($allowedSections as $sec) {
+            if (! in_array($sec, $sectionOrder, true)) {
+                $sectionOrder[] = $sec;
             }
         }
 
-        if (empty($blocks)) {
-            $blocks = $this->templateService->defaultBlocks();
-        }
-
         return [
+            'preset' => $preset,
             'accent_color' => $accent,
             'header_style' => $headerStyle,
             'paper_size' => $paperSize,
             'font_size' => $fontSize,
             'show_logo' => $request->boolean('show_logo'),
             'show_address' => $request->boolean('show_address'),
+            'show_phone' => $request->boolean('show_phone', true),
+            'show_zone' => $request->boolean('show_zone', true),
+            'show_trx_id' => $request->boolean('show_trx_id', true),
+            'show_collector' => $request->boolean('show_collector', true),
             'show_verify_code' => $request->boolean('show_verify_code'),
             'show_signature' => $request->boolean('show_signature'),
             'show_watermark' => $request->boolean('show_watermark'),
             'footer_note' => Str::limit(trim((string) $request->input('footer_note', 'Thank you for choosing our service!')), 240, ''),
-            'blocks' => $blocks,
+            'section_order' => $sectionOrder,
         ];
     }
 
