@@ -79,12 +79,21 @@ class CustomerPortalBillingController extends Controller
         abort_unless((int) $invoice->customer_id === (int) Auth::guard('customer')->user()->customer_id, 404);
         $invoice->load(['customer.package', 'customer.coverageZone', 'reseller', 'payments.collector']);
         $payment = $invoice->payments->first();
-        $response = response()->view('tenant.finance.money_receipt', [
-            'tenant' => $tenant,
-            'invoice' => $invoice,
-            'payment' => $payment,
-            'defaultMode' => 'standard',
-        ]);
+        if (! $payment) {
+            $response = response()->view('tenant.resellers.customer_invoices_print', [
+                'tenant' => $tenant,
+                'reseller' => $invoice->reseller,
+                'invoice' => $invoice,
+                'currencySymbol' => $tenant->currency_symbol ?? '৳',
+            ]);
+        } else {
+            $response = response()->view('tenant.finance.money_receipt', [
+                'tenant' => $tenant,
+                'invoice' => $invoice,
+                'payment' => $payment,
+                'defaultMode' => 'standard',
+            ]);
+        }
         if ($request->boolean('download')) {
             $docNo = $payment?->invoice_no ?: $invoice->invoice_no;
             $response->header('Content-Disposition', 'attachment; filename="receipt-' . $docNo . '.html"');

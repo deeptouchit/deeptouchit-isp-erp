@@ -1213,7 +1213,7 @@ class TenantCustomerInvoiceController extends Controller
         $reseller = $isResellerUser ? $user->reseller : null;
 
         $query = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-            ->with(['customer.package', 'package', 'creator']);
+            ->with(['customer.package', 'customer.coverageZone', 'reseller', 'package', 'creator', 'payments']);
         $this->applyActorInvoiceScope($query, $user, (int) $tenant->id);
 
         $invoice = $query->findOrFail($id);

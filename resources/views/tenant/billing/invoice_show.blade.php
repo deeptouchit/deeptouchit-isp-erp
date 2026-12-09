@@ -68,13 +68,12 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
-            <a href="{{ route('tenant.finance.invoices.print', $invoice->id) }}"
-               target="_blank"
-               rel="noopener"
-               class="h-[34px] px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200/80 transition inline-flex items-center gap-1.5 cursor-pointer">
+            <button type="button"
+                    @click="printReceipt()"
+                    class="h-[34px] px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200/80 transition inline-flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-print text-[11px] text-slate-500"></i>
                 <span>{{ __('Print Invoice') }}</span>
-            </a>
+            </button>
             <a href="{{ route('tenant.billing.invoices') }}"
                class="h-[34px] px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-xs">
                 <i class="fas fa-receipt text-[11px]"></i>

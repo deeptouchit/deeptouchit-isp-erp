@@ -332,15 +332,16 @@
                                 {{ $invoices->firstItem() + $loop->index }}
                             </td>
 
-                            <!-- 2. Invoice # (Clickable) -->
+                            <!-- 2. Invoice # (Clickable -> Unified Print Invoice in New Tab) -->
                             <td class="text-left font-mono text-cyan-800 font-bold whitespace-nowrap">
-                                <button type="button" 
-                                        @click="openViewModal({{ $inv->id }})" 
-                                        class="hover:underline hover:text-cyan-600 cursor-pointer inline-flex items-center gap-1"
-                                        title="{{ __('Click to view & print invoice') }}">
+                                <a href="{{ route('tenant.finance.invoices.print', $inv->id) }}"
+                                   target="_blank"
+                                   rel="noopener"
+                                   class="hover:underline hover:text-cyan-600 cursor-pointer inline-flex items-center gap-1"
+                                   title="{{ __('Open & print customer bill invoice') }}">
                                     <i class="fas fa-file-invoice text-[10px] text-cyan-600"></i>
                                     <span>{{ $inv->invoice_no }}</span>
-                                </button>
+                                </a>
                             </td>
 
                             <!-- 3. Cust ID -->
