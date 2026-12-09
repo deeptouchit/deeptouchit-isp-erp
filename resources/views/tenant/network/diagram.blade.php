@@ -21,19 +21,33 @@
         <span class="text-xs text-slate-500" x-text="updated"></span>
     </div>
     <p x-show="failed" x-cloak role="alert" class="text-xs text-rose-700">{{ __('Failed to refresh network data.') }}</p>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-start">
-        @foreach(['routers' => 'Routers', 'olts' => 'OLTs', 'ports' => 'PON Ports'] as $level => $label)
-            <section class="bg-white border border-slate-200 rounded-md p-2 space-y-1.5">
-                <h2 class="font-semibold text-xs text-slate-700 uppercase border-b border-slate-100 pb-2">{{ __($label) }}</h2>
-                <template x-for="item in {{ $level === 'routers' ? 'visibleRouters' : ($level === 'olts' ? 'visibleOlts' : 'visiblePorts') }}" :key="item.id ?? item.name">
-                    <button type="button" @click="choose('{{ $level }}', item)" :aria-pressed="{{ $level === 'routers' ? 'selectedRouter === item' : ($level === 'olts' ? 'selectedOlt === item' : 'selectedPort === item') }}" :class="{{ $level === 'routers' ? 'selectedRouter === item' : ($level === 'olts' ? 'selectedOlt === item' : 'selectedPort === item') }} ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-slate-50'" class="w-full text-left rounded-md border px-2 py-2 text-xs flex items-center justify-between gap-2">
+    <section class="bg-white border border-slate-200 rounded-md p-3 space-y-3">
+        <h2 class="font-semibold text-xs text-slate-700 uppercase">{{ __('Routers') }}</h2>
+        <div class="flex flex-col sm:flex-row items-center gap-3 border-t border-slate-100 pt-3">
+            <div class="w-full sm:w-48 shrink-0 flex justify-center items-center rounded-md bg-slate-50 p-3">
+                <img src="{{ asset('images/mikrotik-hex-router.png') }}" alt="{{ __('MikroTik router') }}" class="w-36 h-36 object-contain" loading="lazy">
+            </div>
+            <div class="w-full min-w-0 space-y-1.5">
+                <template x-for="item in visibleRouters" :key="item.id">
+                    <button type="button" @click="choose('routers', item)" :aria-pressed="selectedRouter === item" :class="selectedRouter === item ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-slate-50'" class="w-full text-left rounded-md border px-2 py-2 text-xs flex items-center justify-between gap-2">
+                        <span class="truncate font-semibold" x-text="item.name || labels.unknown"></span><span class="shrink-0" x-text="statusLabel(item.status)"></span>
+                    </button>
+                </template>
+                <p x-show="!visibleRouters.length" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
+            </div>
+        </div>
+        @foreach(['olts' => 'OLTs', 'ports' => 'PON Ports'] as $level => $label)
+            <div class="border-t border-slate-100 pt-3 space-y-1.5">
+                <h3 class="font-semibold text-xs text-slate-700 uppercase">{{ __($label) }}</h3>
+                <template x-for="item in {{ $level === 'olts' ? 'visibleOlts' : 'visiblePorts' }}" :key="item.id ?? item.name">
+                    <button type="button" @click="choose('{{ $level }}', item)" :aria-pressed="{{ $level === 'olts' ? 'selectedOlt === item' : 'selectedPort === item' }}" :class="{{ $level === 'olts' ? 'selectedOlt === item' : 'selectedPort === item' }} ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-slate-50'" class="w-full text-left rounded-md border px-2 py-2 text-xs flex items-center justify-between gap-2">
                         <span class="truncate font-semibold" x-text="item.name || labels.unknown"></span><span class="shrink-0" x-text="item.onus ? `${item.online}/${item.total}` : statusLabel(item.status)"></span>
                     </button>
                 </template>
-                <p x-show="!({{ $level === 'routers' ? 'visibleRouters.length' : ($level === 'olts' ? 'visibleOlts.length' : 'visiblePorts.length') }})" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
-            </section>
+                <p x-show="!({{ $level === 'olts' ? 'visibleOlts.length' : 'visiblePorts.length' }})" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
+            </div>
         @endforeach
-    </div>
+    </section>
     <section class="bg-white rounded-md border border-slate-200">
         <h2 class="p-2 text-xs font-semibold">{{ __('ONUs') }} <span x-text="selectedPort?.name || ''"></span></h2>
         <div class="overflow-x-auto m-[3px]">
