@@ -187,6 +187,37 @@ class OwnerFinanceSecurityTest extends TestCase
             ->assertDontSee('CROSS-TRX-PENDING');
     }
 
+    public function test_reversing_manual_settlement_removes_it_from_successful_payments(): void
+    {
+        $owner = User::factory()->create([
+            'role' => 'owner',
+            'status' => 'active',
+            'owner_capabilities' => ['billing.manage'],
+        ]);
+        $tenant = Tenant::create([
+            'name' => 'Manual Settlement ISP',
+            'company_name' => 'Manual Settlement ISP',
+            'slug' => 'manual-settlement-isp',
+            'status' => 'active',
+        ]);
+        $invoice = SaasInvoice::create([
+            'tenant_id' => $tenant->id,
+            'invoice_no' => 'MANUAL-REVERSAL-001',
+            'amount' => 500,
+            'paid_amount' => 0,
+            'due_amount' => 500,
+            'status' => 'unpaid',
+        ]);
+
+        $this->actingAs($owner)->post(route('owner.billing.toggle-status', $invoice))->assertRedirect();
+        $payment = PaymentTransaction::where('saas_invoice_id', $invoice->id)->firstOrFail();
+        $this->assertSame(PaymentTransaction::STATUS_SUCCESSFUL, $payment->status);
+
+        $this->post(route('owner.billing.toggle-status', $invoice))->assertRedirect();
+        $this->assertSame('unpaid', $invoice->fresh()->status);
+        $this->assertSame(PaymentTransaction::STATUS_REVERSED, $payment->fresh()->status);
+    }
+
     public function test_owner_can_toggle_tenant_sms_service_and_audit_it(): void
     {
         $owner = \App\Models\User::factory()->create(['role' => 'owner', 'status' => 'active']);

@@ -246,10 +246,49 @@ class TenantBillingArchitectureTest extends TestCase
             'initiated_at' => now(),
         ]);
 
+        foreach ([PaymentTransaction::STATUS_PENDING, PaymentTransaction::STATUS_FAILED, PaymentTransaction::STATUS_SUCCESSFUL] as $paymentStatus) {
+            PaymentTransaction::create([
+                'tenant_id' => $tenant->id,
+                'payment_method' => 'bkash',
+                'gateway' => 'bkash',
+                'transaction_reference' => 'TRX-'.$paymentStatus,
+                'amount' => 500,
+                'currency' => 'BDT',
+                'status' => $paymentStatus,
+                'initiated_at' => now(),
+            ]);
+        }
+
+        $unpaidInvoice = SaasInvoice::create([
+            'tenant_id' => $tenant->id,
+            'invoice_no' => 'UNPAID-MANUAL-001',
+            'amount' => 500,
+            'paid_amount' => 0,
+            'due_amount' => 500,
+            'status' => 'unpaid',
+        ]);
+        PaymentTransaction::create([
+            'tenant_id' => $tenant->id,
+            'saas_invoice_id' => $unpaidInvoice->id,
+            'payment_method' => 'manual',
+            'gateway' => 'owner_manual',
+            'transaction_reference' => 'TRX-REVERSED-MANUAL',
+            'amount' => 500,
+            'currency' => 'BDT',
+            'status' => PaymentTransaction::STATUS_SUCCESSFUL,
+            'initiated_at' => now(),
+        ]);
+
         $response = $this->actingAs($user)->get(route('tenant.billing.payments'));
 
         $response->assertOk()
-            ->assertDontSee('TRX-WALLET-10');
+            ->assertDontSee('TRX-WALLET-10')
+            ->assertDontSee('TRX-pending')
+            ->assertDontSee('TRX-failed')
+            ->assertDontSee('TRX-REVERSED-MANUAL')
+            ->assertSee('TRX-successful')
+            ->assertViewHas('totalPaidAmount', 500.0)
+            ->assertViewHas('totalTransactionsCount', 1);
     }
 
     public function test_real_database_backup_generation(): void

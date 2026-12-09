@@ -14,6 +14,7 @@ class PaymentTransaction extends Model
     public const STATUS_PENDING = 'pending';
     public const STATUS_SUCCESSFUL = 'successful';
     public const STATUS_FAILED = 'failed';
+    public const STATUS_REVERSED = 'reversed';
 
     protected $guarded = ['id'];
 
@@ -31,6 +32,15 @@ class PaymentTransaction extends Model
     public function scopeSuccessful(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_SUCCESSFUL);
+    }
+
+    public function scopeConfirmedSettlements(Builder $query): Builder
+    {
+        return $query->successful()->where(function (Builder $query): void {
+            $query->where('gateway', '!=', 'owner_manual')
+                ->orWhereNull('gateway')
+                ->orWhereHas('invoice', fn (Builder $invoice) => $invoice->where('status', 'paid'));
+        });
     }
 
     public function tenant()

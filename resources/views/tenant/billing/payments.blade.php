@@ -115,8 +115,8 @@
 
     {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System) --}}
     @php
-        $isMoreOpen = (!empty($dateFrom) || !empty($dateTo) || !empty($status));
-        $activeMoreCount = (!empty($dateFrom) ? 1 : 0) + (!empty($dateTo) ? 1 : 0) + (!empty($status) ? 1 : 0);
+        $isMoreOpen = (!empty($dateFrom) || !empty($dateTo));
+        $activeMoreCount = (!empty($dateFrom) ? 1 : 0) + (!empty($dateTo) ? 1 : 0);
     @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.billing.payments')"
@@ -166,16 +166,6 @@
         </x-slot:primary>
 
         <x-slot:secondary>
-            {{-- Status Filter --}}
-            <div class="w-full sm:w-auto">
-                <select name="status" aria-label="{{ __('Status') }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-medium cursor-pointer transition">
-                    <option value="">{{ __('All Statuses') }}</option>
-                    <option value="success" {{ ($status ?? '') === 'success' ? 'selected' : '' }}>{{ __('Successful') }}</option>
-                    <option value="pending" {{ ($status ?? '') === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                    <option value="failed" {{ ($status ?? '') === 'failed' ? 'selected' : '' }}>{{ __('Failed') }}</option>
-                </select>
-            </div>
-
             {{-- Date From --}}
             <div class="w-full sm:w-auto">
                 <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ $dateFrom ?? '' }}" class="h-[34px] w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
@@ -206,21 +196,18 @@
                 </thead>
                 <tbody>
                     @forelse($payments as $index => $pay)
-                        @php
-                            $trxId = $pay->transaction_id ?: $pay->gateway_transaction_id ?: ('TRX-' . $pay->id);
-                        @endphp
                         <tr>
                             <td class="text-center font-mono text-slate-400 text-xs w-10">
                                 {{ $payments->firstItem() + $index }}
                             </td>
 
                             <td class="text-center font-mono text-slate-500 text-[11px] whitespace-nowrap">
-                                {{ $pay->created_at ? $pay->created_at->format('d M Y - h:i A') : '--' }}
+                                {{ $pay->completed_at ? $pay->completed_at->format('d M Y - h:i A') : '--' }}
                             </td>
 
                             <td class="text-left font-mono font-semibold text-slate-900 text-xs whitespace-nowrap">
                                 <span class="cursor-pointer hover:text-cyan-700 hover:underline" @click="viewPaymentDetails({{ json_encode($pay) }})">
-                                    {{ $trxId }}
+                                    {{ $pay->transaction_reference }}
                                 </span>
                             </td>
 
@@ -258,22 +245,10 @@
                             </td>
 
                             <td class="text-center whitespace-nowrap">
-                                @if($pay->status === 'success' || $pay->status === 'completed' || !$pay->status)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700">
-                                        <i class="fas fa-check text-[8px]"></i>
-                                        <span>{{ __('Success') }}</span>
-                                    </span>
-                                @elseif($pay->status === 'pending')
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border border-amber-200 bg-amber-50 text-amber-700">
-                                        <i class="fas fa-clock text-[8px]"></i>
-                                        <span>{{ __('Pending') }}</span>
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border border-rose-200 bg-rose-50 text-rose-700">
-                                        <i class="fas fa-xmark text-[8px]"></i>
-                                        <span>{{ __(ucwords(str_replace('_', ' ', $pay->status))) }}</span>
-                                    </span>
-                                @endif
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700">
+                                    <i class="fas fa-check text-[8px]"></i>
+                                    <span>{{ __('Success') }}</span>
+                                </span>
                             </td>
 
                             <td class="text-center whitespace-nowrap">
@@ -342,7 +317,7 @@
                 <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] uppercase font-bold text-slate-500">{{ __('Transaction ID') }}</span>
-                        <span class="font-mono text-xs text-slate-900 font-bold" x-text="selectedPayment?.transaction_id || selectedPayment?.gateway_transaction_id || ('TRX-' + selectedPayment?.id)"></span>
+                        <span class="font-mono text-xs text-slate-900 font-bold" x-text="selectedPayment?.transaction_reference"></span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] uppercase font-bold text-slate-500">{{ __('Payment Gateway') }}</span>
@@ -368,7 +343,7 @@
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500">{{ __('Paid Timestamp') }}:</span>
-                        <span class="font-mono text-slate-700" x-text="selectedPayment?.created_at || '--'"></span>
+                        <span class="font-mono text-slate-700" x-text="selectedPayment?.completed_at || '--'"></span>
                     </div>
                     <template x-if="selectedPayment?.invoice">
                         <div class="flex items-center justify-between pt-1 border-t border-slate-200/60">
@@ -417,7 +392,7 @@ function paymentsManager() {
 
         statusLabel(status) {
             const normalized = String(status || '').toLowerCase();
-            if (!normalized || normalized === 'success' || normalized === 'completed' || normalized === 'paid') {
+            if (normalized === 'successful') {
                 return this.i18n.completed;
             }
             if (normalized === 'pending') {

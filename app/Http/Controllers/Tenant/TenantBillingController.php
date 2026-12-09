@@ -187,7 +187,6 @@ class TenantBillingController extends Controller
 
         $search = $request->input('search');
         $gateway = $request->input('gateway');
-        $status = $request->input('status');
         $dateFrom = $request->input('date_from');
         $dateTo = $request->input('date_to');
         $perPage = (int) $request->input('per_page', 15);
@@ -197,6 +196,7 @@ class TenantBillingController extends Controller
 
         $query = $tenant->payments()
             ->withoutWalletCheckouts()
+            ->confirmedSettlements()
             ->with('invoice');
 
         if ($search) {
@@ -213,10 +213,6 @@ class TenantBillingController extends Controller
             $query->where('payment_method', $gateway);
         }
 
-        if ($status) {
-            $query->where('status', $status);
-        }
-
         if ($dateFrom) {
             $query->whereDate('created_at', '>=', $dateFrom);
         }
@@ -228,7 +224,7 @@ class TenantBillingController extends Controller
         $payments = $query->latest('id')->paginate($perPage)->withQueryString();
 
         // 6 KPI Financial Summary Metrics
-        $baseQuery = $tenant->payments()->withoutWalletCheckouts();
+        $baseQuery = $tenant->payments()->withoutWalletCheckouts()->confirmedSettlements();
         $totalTransactionsCount = (clone $baseQuery)->count();
         $totalPaidAmount = (float) (clone $baseQuery)->sum('amount');
         $bkashCount = (clone $baseQuery)->where('payment_method', 'bkash')->count();
@@ -247,7 +243,6 @@ class TenantBillingController extends Controller
             'manualCount',
             'search',
             'gateway',
-            'status',
             'perPage',
             'dateFrom',
             'dateTo'

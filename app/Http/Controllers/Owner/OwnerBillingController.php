@@ -406,6 +406,12 @@ class OwnerBillingController extends Controller
                     ->get();
 
                 if ($settlementEntries->isNotEmpty()) {
+                    PaymentTransaction::query()
+                        ->whereIn('id', $settlementEntries->pluck('payment_transaction_id')->filter())
+                        ->where('gateway', 'owner_manual')
+                        ->where('status', PaymentTransaction::STATUS_SUCCESSFUL)
+                        ->update(['status' => PaymentTransaction::STATUS_REVERSED]);
+
                     FinancialLedgerEntry::create([
                         'tenant_id' => $invoice->tenant_id,
                         'saas_invoice_id' => $invoice->id,
