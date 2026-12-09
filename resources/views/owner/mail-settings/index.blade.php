@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="space-y-3" x-data="{
-    showSmtpModal: false,
+    showAddModal: false,
     showTestModal: false,
     showPassword: false,
     saving: false,
@@ -27,9 +27,9 @@
                 <i class="fas fa-paper-plane text-[11px]"></i>
                 <span>{{ __('Test Email') }}</span>
             </button>
-            <button type="button" @click="showSmtpModal = true" class="h-[34px] px-2.5 sm:px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+            <button type="button" @click="showAddModal = true" class="h-[34px] px-2.5 sm:px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
                 <i class="fas fa-plus text-[11px]"></i>
-                <span>{{ __('Configure SMTP') }}</span>
+                <span>{{ __('Add Mail Config') }}</span>
             </button>
         </div>
     </div>
@@ -59,17 +59,32 @@
 
     <!-- Global KPI Cards -->
     <div class="owner-kpi-grid">
-        <x-owner.kpi-card title="SMTP Server" :value="($settings['mail_host'] ?? 'Not set') . ':' . ($settings['mail_port'] ?? '—')" icon="fa-server" theme="blue" />
-        <x-owner.kpi-card title="Encryption" :value="strtoupper($settings['mail_encryption'] ?? '—')" icon="fa-lock" theme="cyan" />
-        <x-owner.kpi-card title="Billing Mailbox" :value="$settings['billing_email'] ?? $settings['mail_username'] ?? 'Not set'" icon="fa-inbox" theme="purple" />
-        <x-owner.kpi-card title="Sender Display" :value="$settings['mail_from_name'] ?? '—'" icon="fa-signature" theme="slate" />
-        <x-owner.kpi-card title="Health Checks" :value="$mailHealth['total']" icon="fa-heart-pulse" theme="emerald" />
+        <x-owner.kpi-card title="Total Configs" :value="$mailConfigs->count()" icon="fa-server" theme="blue" />
+        <x-owner.kpi-card title="Active Host" :value="optional($mailConfigs->firstWhere('is_active', true))->mail_host ?? ($settings['mail_host'] ?? 'Not set')" icon="fa-circle-check" theme="emerald" />
+        <x-owner.kpi-card title="Encryption" :value="strtoupper(optional($mailConfigs->firstWhere('is_active', true))->mail_encryption ?? ($settings['mail_encryption'] ?? '—'))" icon="fa-lock" theme="cyan" />
+        <x-owner.kpi-card title="From Address" :value="optional($mailConfigs->firstWhere('is_active', true))->mail_from_address ?? ($settings['mail_from_address'] ?? 'Not set')" icon="fa-inbox" theme="purple" />
+        <x-owner.kpi-card title="Health Checks" :value="$mailHealth['total']" icon="fa-heart-pulse" theme="slate" />
         <x-owner.kpi-card title="Passed / Failed" :value="$mailHealth['passed'] . ' / ' . $mailHealth['failed']" icon="fa-chart-simple" theme="amber" />
     </div>
 
-    <!-- Dynamic Mail Configuration Table -->
+    <!-- Hidden Update Forms (one per config row) -->
+    @foreach($mailConfigs as $config)
+        <form id="mail-config-form-{{ $config->id }}" method="POST" action="{{ route('owner.mail-settings.configs.update', $config) }}" class="hidden">
+            @csrf
+            @method('PUT')
+        </form>
+        <form id="mail-activate-form-{{ $config->id }}" method="POST" action="{{ route('owner.mail-settings.configs.activate', $config) }}" class="hidden">
+            @csrf
+        </form>
+    @endforeach
+    <form id="mailGlobalDeleteForm" method="POST" class="hidden">
+        @csrf
+        @method('DELETE')
+    </form>
+
+    <!-- Dynamic Inline-Editable Mail Configuration Table -->
     <section class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
-        <x-owner.table-shell :has-rows="!empty($settings['mail_host']) || !empty($settings['mail_username'])" empty-title="No SMTP configuration found" empty-message="Click Configure SMTP to add your mail server settings." empty-icon="fa-envelope">
+        <x-owner.table-shell :has-rows="$mailConfigs->isNotEmpty()" empty-title="No mail configurations found" empty-message="Click Add Mail Config to add your first SMTP server." empty-icon="fa-envelope">
             <x-slot:head>
                 <tr>
                     <th class="text-center w-10 no-sort">#</th>
@@ -84,91 +99,126 @@
                 </tr>
             </x-slot:head>
             <x-slot:body>
-                <tr class="whitespace-nowrap">
-                    <td class="text-center font-mono text-xs text-slate-400">1</td>
-                    <td class="text-center font-mono text-xs uppercase">{{ $settings['mail_mailer'] ?? 'smtp' }}</td>
-                    <td class="text-left font-mono text-xs font-semibold text-slate-800">{{ $settings['mail_host'] ?? '—' }}</td>
-                    <td class="text-center font-mono text-xs">{{ $settings['mail_port'] ?? '—' }}</td>
-                    <td class="text-left font-mono text-xs">{{ $settings['mail_username'] ?? '—' }}</td>
-                    <td class="text-center font-mono text-xs text-slate-500">{{ !empty($settings['mail_password']) ? '••••••••••••' : '—' }}</td>
-                    <td class="text-center font-mono text-xs uppercase">{{ $settings['mail_encryption'] ?? '—' }}</td>
-                    <td class="text-left font-mono text-xs">{{ $settings['mail_from_address'] ?? '—' }}</td>
-                    <td class="text-center">
-                        <button type="button"
-                            onclick="openMailActionDrawer(this)"
-                            class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition"
-                            aria-label="Mail configuration actions">
-                            <i class="fas fa-ellipsis-v text-[11px]"></i>
-                        </button>
-                    </td>
-                </tr>
+                @foreach($mailConfigs as $config)
+                    <tr class="whitespace-nowrap">
+                        <td class="text-center font-mono text-xs text-slate-400">{{ $loop->iteration }}</td>
+                        <td class="text-center">
+                            <input type="text" form="mail-config-form-{{ $config->id }}" name="mail_mailer" value="{{ $config->mail_mailer }}" required class="w-20 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono text-center uppercase">
+                        </td>
+                        <td class="text-left">
+                            <input type="text" form="mail-config-form-{{ $config->id }}" name="mail_host" value="{{ $config->mail_host }}" required class="w-44 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                        </td>
+                        <td class="text-center">
+                            <input type="number" form="mail-config-form-{{ $config->id }}" name="mail_port" value="{{ $config->mail_port }}" required class="w-20 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono text-center">
+                        </td>
+                        <td class="text-left">
+                            <input type="text" form="mail-config-form-{{ $config->id }}" name="mail_username" value="{{ $config->mail_username }}" required class="w-44 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                        </td>
+                        <td class="text-center">
+                            <input type="password" form="mail-config-form-{{ $config->id }}" name="mail_password" value="{{ $config->mail_password ? '••••••••••••' : '' }}" placeholder="••••••••" class="w-32 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                        </td>
+                        <td class="text-center">
+                            <select form="mail-config-form-{{ $config->id }}" name="mail_encryption" class="w-24 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs uppercase">
+                                <option value="ssl" {{ $config->mail_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
+                                <option value="tls" {{ $config->mail_encryption === 'tls' ? 'selected' : '' }}>TLS</option>
+                                <option value="none" {{ $config->mail_encryption === 'none' ? 'selected' : '' }}>NONE</option>
+                            </select>
+                        </td>
+                        <td class="text-left">
+                            <input type="email" form="mail-config-form-{{ $config->id }}" name="mail_from_address" value="{{ $config->mail_from_address }}" required class="w-44 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                        </td>
+                        <td class="text-center">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="submit" form="mail-config-form-{{ $config->id }}" title="Save Changes" class="h-[28px] px-2 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-semibold inline-flex items-center gap-1 transition">
+                                    <i class="fas fa-save"></i>
+                                    <span>Save</span>
+                                </button>
+                                <button type="button"
+                                    onclick="confirmMailActivate({{ $config->id }}, @js($config->mail_host), {{ $config->is_active ? 'true' : 'false' }})"
+                                    class="h-[28px] px-2 rounded-md text-[10px] font-semibold border transition {{ $config->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200' }}">
+                                    {{ $config->is_active ? 'Active' : 'Activate' }}
+                                </button>
+                                <button type="button"
+                                    onclick="openMailActionDrawer(this, {{ $config->id }}, @js($config->mail_host), '{{ route('owner.mail-settings.configs.delete', $config) }}')"
+                                    class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition"
+                                    aria-label="More actions">
+                                    <i class="fas fa-ellipsis-v text-[11px]"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
             </x-slot:body>
         </x-owner.table-shell>
     </section>
 
-    <!-- Configure SMTP Modal -->
-    <div x-show="showSmtpModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
-        <div @click.outside="showSmtpModal = false" class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
+    <!-- Add Mail Config Modal -->
+    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div @click.outside="showAddModal = false" class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
             <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center">
-                        <i class="fas fa-sliders text-xs"></i>
+                        <i class="fas fa-plus text-xs"></i>
                     </span>
-                    <h2 class="text-sm font-bold text-slate-800">{{ __('Configure Domain SMTP') }}</h2>
+                    <h2 class="text-sm font-bold text-slate-800">{{ __('Add Mail Configuration') }}</h2>
                 </div>
-                <button @click="showSmtpModal = false" type="button" class="w-7 h-7 rounded-md hover:bg-slate-200/70 text-slate-500 flex items-center justify-center">
+                <button @click="showAddModal = false" type="button" class="w-7 h-7 rounded-md hover:bg-slate-200/70 text-slate-500 flex items-center justify-center">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
-            <form action="{{ route('owner.mail-settings.update') }}" method="POST" class="p-4 space-y-3 overflow-y-auto" @submit="saving = true">
+            <form action="{{ route('owner.mail-settings.configs.store') }}" method="POST" class="p-4 space-y-3 overflow-y-auto" @submit="saving = true">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="sm:col-span-2">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_MAILER <span class="text-rose-500">*</span></label>
+                        <input type="text" name="mail_mailer" value="smtp" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                    </div>
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_HOST <span class="text-rose-500">*</span></label>
-                        <input type="text" name="mail_host" value="{{ $settings['mail_host'] ?? '' }}" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="mail.somitysoft.com">
+                        <input type="text" name="mail_host" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="mail.somitysoft.com">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_PORT <span class="text-rose-500">*</span></label>
-                        <input type="number" name="mail_port" value="{{ $settings['mail_port'] ?? '465' }}" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="465">
+                        <input type="number" name="mail_port" value="465" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_ENCRYPTION <span class="text-rose-500">*</span></label>
                         <select name="mail_encryption" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs">
-                            <option value="ssl" {{ ($settings['mail_encryption'] ?? 'ssl') === 'ssl' ? 'selected' : '' }}>SSL</option>
-                            <option value="tls" {{ ($settings['mail_encryption'] ?? '') === 'tls' ? 'selected' : '' }}>TLS</option>
-                            <option value="none" {{ ($settings['mail_encryption'] ?? '') === 'none' ? 'selected' : '' }}>None</option>
+                            <option value="ssl">SSL</option>
+                            <option value="tls">TLS</option>
+                            <option value="none">None</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_USERNAME <span class="text-rose-500">*</span></label>
-                        <input type="text" name="mail_username" value="{{ $settings['mail_username'] ?? '' }}" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="billing@somitysoft.com">
+                        <input type="text" name="mail_username" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="billing@somitysoft.com">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_PASSWORD</label>
                         <div class="relative">
-                            <input :type="showPassword ? 'text' : 'password'" name="mail_password" value="{{ $settings['mail_password'] ?? '' }}" class="w-full h-[34px] pl-2.5 pr-8 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="••••••••••••">
+                            <input :type="showPassword ? 'text' : 'password'" name="mail_password" class="w-full h-[34px] pl-2.5 pr-8 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="••••••••">
                             <button type="button" @click="showPassword = !showPassword" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
                                 <i class="fas" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
                             </button>
                         </div>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_FROM_ADDRESS <span class="text-rose-500">*</span></label>
-                        <input type="email" name="mail_from_address" value="{{ $settings['mail_from_address'] ?? '' }}" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="noreply@somitysoft.com">
+                        <input type="email" name="mail_from_address" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="noreply@somitysoft.com">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_FROM_NAME <span class="text-rose-500">*</span></label>
-                        <input type="text" name="mail_from_name" value="{{ $settings['mail_from_name'] ?? 'SomitySoft Billing' }}" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Billing Mailbox</label>
-                        <input type="email" name="billing_email" value="{{ $settings['billing_email'] ?? '' }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="billing@somitysoft.com">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_FROM_NAME</label>
+                        <input type="text" name="mail_from_name" value="SomitySoft Billing" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs">
                     </div>
                 </div>
+                <label class="flex items-center gap-2 text-xs text-slate-700 pt-1 cursor-pointer">
+                    <input type="checkbox" name="is_active" value="1" class="rounded text-cyan-600 focus:ring-cyan-500">
+                    <span class="font-medium">Set as active mail configuration</span>
+                </label>
                 <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                    <button type="button" @click="showSmtpModal = false" class="h-[34px] px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Cancel</button>
+                    <button type="button" @click="showAddModal = false" class="h-[34px] px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Cancel</button>
                     <button type="submit" :disabled="saving" class="h-[34px] px-4 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold">
-                        <span x-show="!saving">Save SMTP Settings</span>
+                        <span x-show="!saving">Add Mail Config</span>
                         <span x-show="saving" x-cloak>Saving...</span>
                     </button>
                 </div>
@@ -209,13 +259,14 @@
 
     <!-- Global Floating 3-Dot Action Drawer -->
     <div id="mailActionDrawer" class="hidden fixed z-50 w-44 p-1.5 bg-white border border-slate-200 rounded-lg shadow-xl text-left">
-        <button type="button" id="mailDrawerEditBtn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-            <i class="fas fa-pen w-3.5 text-center text-cyan-600"></i>
-            <span>Edit / Configure</span>
-        </button>
         <button type="button" id="mailDrawerTestBtn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[11px] font-medium text-slate-700 hover:bg-slate-50">
             <i class="fas fa-paper-plane w-3.5 text-center text-emerald-600"></i>
             <span>Send Test Email</span>
+        </button>
+        <div class="my-1 border-t border-slate-100"></div>
+        <button type="button" id="mailDrawerDeleteBtn" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[11px] font-medium text-rose-600 hover:bg-rose-50">
+            <i class="fas fa-trash w-3.5 text-center"></i>
+            <span>Delete Config</span>
         </button>
     </div>
 </div>
@@ -225,15 +276,22 @@
 <script>
 (function () {
     const drawer = document.getElementById('mailActionDrawer');
-    const editBtn = document.getElementById('mailDrawerEditBtn');
     const testBtn = document.getElementById('mailDrawerTestBtn');
+    const deleteBtn = document.getElementById('mailDrawerDeleteBtn');
+    const deleteForm = document.getElementById('mailGlobalDeleteForm');
+    let activeHost = '';
+    let activeDeleteUrl = '';
 
     window.closeMailActionDrawer = function () {
         if (drawer) drawer.classList.add('hidden');
+        activeHost = '';
+        activeDeleteUrl = '';
     };
 
-    window.openMailActionDrawer = function (trigger) {
+    window.openMailActionDrawer = function (trigger, id, host, deleteUrl) {
         if (!drawer) return;
+        activeHost = host;
+        activeDeleteUrl = deleteUrl;
         drawer.classList.remove('hidden');
 
         const rect = trigger.getBoundingClientRect();
@@ -247,14 +305,6 @@
         drawer.style.left = Math.max(8, Math.min(rect.right - drawerWidth, window.innerWidth - drawerWidth - 8)) + 'px';
     };
 
-    if (editBtn) {
-        editBtn.addEventListener('click', function () {
-            const root = document.querySelector('[x-data]');
-            if (root && window.Alpine) Alpine.$data(root).showSmtpModal = true;
-            window.closeMailActionDrawer();
-        });
-    }
-
     if (testBtn) {
         testBtn.addEventListener('click', function () {
             const root = document.querySelector('[x-data]');
@@ -262,6 +312,58 @@
             window.closeMailActionDrawer();
         });
     }
+
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function () {
+            if (!activeDeleteUrl) return;
+            const host = activeHost || 'this mail config';
+            const url = activeDeleteUrl;
+            window.closeMailActionDrawer();
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Delete Mail Config?',
+                    text: `Are you sure you want to delete "${host}"?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#e11d48',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Yes, Delete',
+                    cancelButtonText: 'Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed && deleteForm) {
+                        deleteForm.action = url;
+                        deleteForm.submit();
+                    }
+                });
+            } else if (confirm(`Delete "${host}"?`)) {
+                deleteForm.action = url;
+                deleteForm.submit();
+            }
+        });
+    }
+
+    window.confirmMailActivate = function (id, host, isActive) {
+        if (isActive) return;
+        const form = document.getElementById('mail-activate-form-' + id);
+        if (!form) return;
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: `Activate ${host}?`,
+                text: 'This mail configuration will become the active SMTP server.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#059669',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Yes, Activate',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) form.submit();
+            });
+        } else {
+            form.submit();
+        }
+    };
 
     document.addEventListener('click', function (event) {
         if (!drawer || drawer.classList.contains('hidden')) return;

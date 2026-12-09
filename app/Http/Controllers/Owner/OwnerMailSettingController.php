@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Mail\SystemTestMail;
 use App\Models\Setting;
+use App\Models\OwnerMailConfig;
 use App\Models\OwnerMailTestLog;
 use App\Models\OwnerMailConfigAudit;
 use Illuminate\Http\Request;
@@ -38,7 +39,128 @@ class OwnerMailSettingController extends Controller
             'failed' => OwnerMailTestLog::where('success', false)->count(),
             'last' => OwnerMailTestLog::latest('tested_at')->first(),
         ];
-        return view('owner.mail-settings.index', compact('settings', 'mailHealth'));
+        $mailConfigs = OwnerMailConfig::query()->orderByDesc('is_active')->orderBy('id')->get();
+        if ($mailConfigs->isEmpty() && ! empty($settings['mail_host'])) {
+            $rawSmtp = Setting::getGroup('smtp');
+            OwnerMailConfig::create([
+                'mail_mailer' => $rawSmtp['mail_mailer'] ?? 'smtp',
+                'mail_host' => $rawSmtp['mail_host'] ?? '',
+                'mail_port' => (int) ($rawSmtp['mail_port'] ?? 465),
+                'mail_username' => $rawSmtp['mail_username'] ?? '',
+                'mail_password' => $rawSmtp['mail_password'] ?? null,
+                'mail_encryption' => $rawSmtp['mail_encryption'] ?? 'ssl',
+                'mail_from_address' => $rawSmtp['mail_from_address'] ?? '',
+                'mail_from_name' => $rawSmtp['mail_from_name'] ?? 'SomitySoft Billing',
+                'is_active' => true,
+            ]);
+            $mailConfigs = OwnerMailConfig::query()->orderByDesc('is_active')->orderBy('id')->get();
+        }
+
+        return view('owner.mail-settings.index', compact('settings', 'mailHealth', 'mailConfigs'));
+    }
+
+    public function storeConfig(Request $request)
+    {
+        $data = $request->validate([
+            'mail_mailer' => ['required', 'string', 'max:32'],
+            'mail_host' => ['required', 'string', 'max:191'],
+            'mail_port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'mail_username' => ['required', 'string', 'max:191'],
+            'mail_password' => ['nullable', 'string', 'max:500'],
+            'mail_encryption' => ['required', 'string', 'max:16'],
+            'mail_from_address' => ['required', 'email', 'max:191'],
+            'mail_from_name' => ['nullable', 'string', 'max:191'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $isActive = $request->boolean('is_active') || OwnerMailConfig::count() === 0;
+        if ($isActive) {
+            OwnerMailConfig::query()->update(['is_active' => false]);
+        }
+
+        $config = OwnerMailConfig::create([
+            'mail_mailer' => strtolower(trim($data['mail_mailer'])),
+            'mail_host' => trim($data['mail_host']),
+            'mail_port' => (int) $data['mail_port'],
+            'mail_username' => trim($data['mail_username']),
+            'mail_password' => $data['mail_password'] ?: null,
+            'mail_encryption' => strtolower(trim($data['mail_encryption'])),
+            'mail_from_address' => trim($data['mail_from_address']),
+            'mail_from_name' => $data['mail_from_name'] ?: 'SomitySoft Billing',
+            'is_active' => $isActive,
+        ]);
+
+        if ($config->is_active) {
+            $this->syncActiveConfigToSettings($config);
+        }
+
+        return back()->with('success', 'Mail configuration added successfully.');
+    }
+
+    public function updateConfig(Request $request, OwnerMailConfig $mailConfig)
+    {
+        $data = $request->validate([
+            'mail_mailer' => ['required', 'string', 'max:32'],
+            'mail_host' => ['required', 'string', 'max:191'],
+            'mail_port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'mail_username' => ['required', 'string', 'max:191'],
+            'mail_password' => ['nullable', 'string', 'max:500'],
+            'mail_encryption' => ['required', 'string', 'max:16'],
+            'mail_from_address' => ['required', 'email', 'max:191'],
+        ]);
+
+        $payload = [
+            'mail_mailer' => strtolower(trim($data['mail_mailer'])),
+            'mail_host' => trim($data['mail_host']),
+            'mail_port' => (int) $data['mail_port'],
+            'mail_username' => trim($data['mail_username']),
+            'mail_encryption' => strtolower(trim($data['mail_encryption'])),
+            'mail_from_address' => trim($data['mail_from_address']),
+        ];
+
+        $pwd = (string) ($data['mail_password'] ?? '');
+        if ($pwd !== '' && $pwd !== '••••••••••••') {
+            $payload['mail_password'] = $pwd;
+        }
+
+        $mailConfig->update($payload);
+
+        if ($mailConfig->is_active) {
+            $this->syncActiveConfigToSettings($mailConfig->fresh());
+        }
+
+        return back()->with('success', 'Mail configuration updated successfully.');
+    }
+
+    public function activateConfig(OwnerMailConfig $mailConfig)
+    {
+        OwnerMailConfig::query()->update(['is_active' => false]);
+        $mailConfig->update(['is_active' => true]);
+        $this->syncActiveConfigToSettings($mailConfig->fresh());
+
+        return back()->with('success', "Mail configuration ({$mailConfig->mail_host}) activated.");
+    }
+
+    public function destroyConfig(OwnerMailConfig $mailConfig)
+    {
+        $mailConfig->delete();
+        return back()->with('success', 'Mail configuration deleted.');
+    }
+
+    private function syncActiveConfigToSettings(OwnerMailConfig $config): void
+    {
+        Setting::set('mail_mailer', $config->mail_mailer, 'smtp', null);
+        Setting::set('mail_host', $config->mail_host, 'smtp', null);
+        Setting::set('mail_port', (string) $config->mail_port, 'smtp', null);
+        Setting::set('mail_username', $config->mail_username, 'smtp', null);
+        if ($config->mail_password) {
+            Setting::set('mail_password', $config->mail_password, 'smtp', null);
+        }
+        Setting::set('mail_encryption', $config->mail_encryption, 'smtp', null);
+        Setting::set('mail_from_address', $config->mail_from_address, 'smtp', null);
+        if ($config->mail_from_name) {
+            Setting::set('mail_from_name', $config->mail_from_name, 'smtp', null);
+        }
     }
 
     public function testHistory(Request $request)

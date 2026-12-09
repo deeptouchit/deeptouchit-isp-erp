@@ -236,6 +236,14 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:mail.view')->name('mail-settings.index');
         Route::post('/mail-settings', [OwnerMailSettingController::class, 'update'])
             ->middleware('owner.capability:mail.manage')->name('mail-settings.update');
+        Route::post('/mail-settings/configs', [OwnerMailSettingController::class, 'storeConfig'])
+            ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.store');
+        Route::put('/mail-settings/configs/{mailConfig}', [OwnerMailSettingController::class, 'updateConfig'])
+            ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.update');
+        Route::post('/mail-settings/configs/{mailConfig}/activate', [OwnerMailSettingController::class, 'activateConfig'])
+            ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.activate');
+        Route::delete('/mail-settings/configs/{mailConfig}', [OwnerMailSettingController::class, 'destroyConfig'])
+            ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.delete');
         Route::post('/mail-settings/test', [OwnerMailSettingController::class, 'test'])
             ->middleware(['owner.capability:mail.test', 'throttle:5,1'])->name('mail-settings.test');
         Route::get('/mail-test-logs', [OwnerMailSettingController::class, 'testHistory'])
