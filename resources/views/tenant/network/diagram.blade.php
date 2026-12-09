@@ -69,7 +69,7 @@
                                 <span class="w-9 h-9 shrink-0 rounded-full border-4 flex items-center justify-center text-[10px] font-bold" :class="toneIcon(olt.status)" x-text="oltOnlineShare(olt) === null ? '—' : oltOnlineShare(olt) + '%' "></span>
                                 <span class="min-w-0 flex-1"><span class="block truncate text-xs font-bold text-slate-800" x-text="olt.name"></span><span class="block truncate text-[10px] text-slate-500" x-text="format(labels.oltSummary, {online: oltOnus(olt).filter(onu => isOnline(onu.status)).length, offline: oltOnus(olt).filter(onu => isProblem(onu)).length, customers: oltCustomers(olt)})"></span></span>
                             </span>
-                            <span class="mt-1.5 ml-11 flex items-center gap-1 text-[10px] font-semibold" :class="toneText(olt.status)"><span class="w-1.5 h-1.5 rounded-full bg-current"></span><span x-text="statusLabel(olt.status)"></span></span>
+                            <span class="mt-1.5 ml-11 flex items-center gap-1 text-[10px] font-semibold" :class="toneText(olt.status)"><span class="w-1.5 h-1.5 rounded-full bg-current"></span><span x-text="statusLabel(olt.status)"></span><span x-show="olt.last_sync_at" class="ml-auto truncate font-normal text-slate-500" :title="olt.last_sync_at" x-text="labels.lastSync + ': ' + olt.last_sync_at"></span></span>
                         </button>
                     </template>
                     <p x-show="!visibleOlts.length" x-cloak class="rounded-md border border-dashed border-slate-300 bg-white p-3 text-xs text-slate-500" x-text="selectedRouter ? labels.noOlts : labels.selectRouter"></p>
@@ -80,10 +80,10 @@
                 <h2 class="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">{{ __('PON Ports') }} <span class="normal-case tracking-normal text-slate-700" x-text="selectedOlt?.name || ''"></span></h2>
                 <div class="topology-list space-y-2 pr-1">
                     <template x-for="port in visiblePorts" :key="port.name">
-                        <button type="button" @click="choose('ports', port)" :aria-pressed="selectedPort === port" data-diagram-port class="topology-card topology-port relative w-full min-w-0 rounded-lg border bg-white p-2.5 text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500" :class="portOffline(port) ? 'border-rose-300' : 'border-slate-200'">
-                            <span class="flex items-center justify-between gap-2"><span class="truncate text-xs font-bold text-slate-800" x-text="port.name"></span><span class="shrink-0 text-[10px] font-semibold" :class="portOffline(port) ? 'text-rose-600' : 'text-emerald-600'" x-text="port.total ? (portOffline(port) ? labels.offline : labels.online) : labels.unknown"></span></span>
-                            <span class="mt-1 flex items-end justify-between"><span class="font-mono text-sm font-bold text-slate-800" x-text="port.online + '/' + port.total"></span><span class="text-[10px] text-slate-500" x-text="labels.onlineShare"></span></span>
-                            <span class="mt-1 block h-1.5 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full rounded-full" :class="portOffline(port) ? 'bg-amber-500' : 'bg-emerald-500'" :style="{width: port.total ? Math.round(port.online / port.total * 100) + '%' : '0%'}"></span></span>
+                        <button type="button" @click="choose('ports', port)" :aria-pressed="selectedPort === port" data-diagram-port class="topology-card topology-port relative w-full min-w-0 rounded-lg border border-slate-200 bg-white p-2.5 text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                            <span class="flex items-center justify-between gap-2"><span class="truncate text-xs font-bold text-slate-800" x-text="port.name"></span><span class="shrink-0 text-[10px] font-semibold text-slate-500" x-text="labels.unknown" :title="labels.portHealthUnavailable"></span></span>
+                            <span class="mt-1 flex items-end justify-between"><span class="font-mono text-sm font-bold text-slate-800" x-text="port.online + '/' + port.total"></span><span class="text-[10px]" :class="portOffline(port) ? 'text-rose-600' : 'text-slate-500'" x-text="portOffline(port) ? format(labels.portOfflineShort, {count: portOffline(port)}) : labels.onlineShare"></span></span>
+                            <span class="mt-1 block h-1.5 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full rounded-full bg-emerald-500" :style="{width: port.total ? Math.round(port.online / port.total * 100) + '%' : '0%'}"></span></span>
                         </button>
                     </template>
                     <p x-show="!visiblePorts.length" x-cloak class="rounded-md border border-dashed border-slate-300 bg-white p-3 text-xs text-slate-500" x-text="selectedOlt ? labels.noPorts : labels.selectOlt"></p>
@@ -99,6 +99,12 @@
                     <p x-show="!attentionItems.length" x-cloak class="rounded-md bg-emerald-50 p-3 text-xs text-emerald-700">{{ __('No network issues detected') }}</p>
                 </div>
             </aside>
+        </div>
+        <div class="relative z-10 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200 pt-2 text-[10px] text-slate-600">
+            <span><span class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"></span>{{ __('Online') }}</span>
+            <span><span class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-rose-500"></span>{{ __('Offline') }}</span>
+            <span><span class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-slate-400"></span>{{ __('Not checked') }}</span>
+            <span class="ml-auto">{{ __('Port health requires device telemetry') }}</span>
         </div>
     </div>
     <section class="bg-white rounded-md border border-slate-200">
@@ -126,7 +132,8 @@ function networkDiagram(data) {
             routerDisconnected: @js(__('Router is not connected')), oltDisconnected: @js(__('OLT is not connected')),
             portOffline: @js(__(':count of :total ONUs offline')), selectRouter: @js(__('Select a router')),
             selectOlt: @js(__('Select an OLT')), noOlts: @js(__('No OLTs found')), noPorts: @js(__('No PON ports found')),
-            onlineShare: @js(__('Online share')),
+            onlineShare: @js(__('Online share')), portOfflineShort: @js(__(':count offline')),
+            portHealthUnavailable: @js(__('Port health requires device telemetry')), lastSync: @js(__('Last sync')),
         },
         init() { this.selectFirst(); this.timer = setInterval(() => { if (!document.hidden) this.reload(); }, 60000); },
         destroy() { clearInterval(this.timer); if (this.connectionFrame) cancelAnimationFrame(this.connectionFrame); },
