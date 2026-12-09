@@ -23,7 +23,7 @@ class NetworkDiagramController extends Controller
                 $join->on('c.id', '=', 'o.customer_id')->where('c.tenant_id', '=', $tenantId);
             })->orderBy('o.onu_id')->get([
                 'o.id', 'o.olt_id', 'o.pon_port', 'o.onu_id', 'o.status', 'o.mac_address',
-                'o.rx_power_dbm', 'o.distance_m', 'o.pppoe_username', 'o.last_sync_at',
+                'o.rx_power_dbm', 'o.distance_m', 'o.pppoe_username', 'o.last_seen_at as last_sync_at',
                 'c.id as bound_customer_id', 'c.name as customer_name', 'c.customer_id as customer_code',
             ]);
 

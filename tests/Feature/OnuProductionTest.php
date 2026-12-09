@@ -45,7 +45,7 @@ class OnuProductionTest extends TestCase
     public function test_network_diagram_uses_only_current_tenant_topology(): void
     {
         $customer = $this->customer(['name' => 'Bound diagram customer']);
-        $this->onu->update(['customer_id' => $customer->id]);
+        $this->onu->update(['customer_id' => $customer->id, 'last_seen_at' => '2026-12-09 12:00:00']);
         $other = Tenant::create(['name' => 'Other diagram', 'company_name' => 'Other', 'slug' => 'other-diagram', 'status' => 'active']);
         TenantOlt::create(['tenant_id' => $other->id, 'name' => 'Foreign diagram OLT', 'brand' => 'Test', 'ip_address' => '192.0.2.11']);
 
@@ -53,6 +53,7 @@ class OnuProductionTest extends TestCase
             ->assertJsonPath('metrics.olts', 1)->assertJsonPath('metrics.customers', 1)
             ->assertJsonPath('routers.0.olts.0.ports.0.name', '0/1')
             ->assertJsonPath('routers.0.olts.0.ports.0.onus.0.customer_name', 'Bound diagram customer')
+            ->assertJsonPath('routers.0.olts.0.ports.0.onus.0.last_sync_at', '2026-12-09 12:00:00')
             ->assertDontSee('Foreign diagram OLT')->assertDontSee('device-test');
         $this->get(route('tenant.network.diagram'))->assertOk();
     }
