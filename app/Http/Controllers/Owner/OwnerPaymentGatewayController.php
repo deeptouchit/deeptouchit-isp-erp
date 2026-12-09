@@ -87,10 +87,11 @@ class OwnerPaymentGatewayController extends Controller
             return [
                 'key' => $gateway->slug,
                 'name' => $gateway->name,
+                'logo_url' => $gateway->logo_path ? asset('storage/' . ltrim($gateway->logo_path, '/')) : null,
                 'mode' => $gateway->mode,
                 'fee' => (float) $gateway->fee_value,
                 'is_active' => ($settings[$statusKey] ?? ($gateway->is_active ? '1' : '0')) === '1',
-                'category' => $gateway->category,
+                'category' => $gateway->category ?: 'MFS / Online',
                 'last_test_status' => $gateway->last_test_status,
                 'last_tested_at' => $gateway->last_tested_at,
                 'api_url' => $gateway->api_url,

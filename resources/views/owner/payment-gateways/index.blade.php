@@ -96,12 +96,42 @@
             empty-icon="fa-credit-card"
         >
             <x-slot:head>
-                <tr><th class="text-left">Gateway</th><th class="text-center">Environment</th><th class="text-right">Fee</th><th class="text-center">Credentials</th><th class="text-center">Last Test</th><th class="text-center no-sort">Status</th><th class="text-center no-sort">Action</th></tr>
+                <tr>
+                    <th class="text-center w-10 no-sort">#</th>
+                    <th class="text-center no-sort">Logo</th>
+                    <th class="text-center">Gateway</th>
+                    <th class="text-center">Category</th>
+                    <th class="text-center">Environment</th>
+                    <th class="text-center">Fee</th>
+                    <th class="text-center">Credentials</th>
+                    <th class="text-center">Last Test</th>
+                    <th class="text-center no-sort">Status</th>
+                    <th class="text-center no-sort">Action</th>
+                </tr>
             </x-slot:head>
             <x-slot:body>
                 @foreach($gatewayRegistry as $gateway)
-                    <tr>
+                    <tr class="whitespace-nowrap">
+                        <td class="text-center font-mono text-xs text-slate-500">{{ $loop->iteration }}</td>
+                        <td class="text-center">
+                            <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 inline-flex items-center justify-center overflow-hidden">
+                                @if(!empty($gateway['logo_url']))
+                                    <img src="{{ $gateway['logo_url'] }}" alt="{{ $gateway['name'] }}" class="w-6 h-6 object-contain">
+                                @elseif($gateway['key'] === 'bkash')
+                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#e2136e]" fill="currentColor" aria-hidden="true"><path d="M3 4l9 5-3 7L3 4zm9 5l9-2-6 9-3-7zm-3 7l6 0-4 5-2-5z"/></svg>
+                                @elseif($gateway['key'] === 'nagad')
+                                    <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="#f97316" stroke-width="3"/><path d="M11 4c2 2 4 4 2 7-1-2-3-2-2-7z" fill="#ef4444"/></svg>
+                                @elseif($gateway['key'] === 'rocket')
+                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#8b21aa]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+                                @elseif($gateway['key'] === 'card')
+                                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                                @else
+                                    <i class="fas fa-credit-card text-slate-500 text-xs"></i>
+                                @endif
+                            </span>
+                        </td>
                         <td class="text-left font-semibold">{{ $gateway['name'] }}</td>
+                        <td class="text-center text-xs text-slate-600">{{ $gateway['category'] ?? 'Online' }}</td>
                         <td class="text-center uppercase">{{ $gateway['mode'] }}</td>
                         <td class="text-right font-mono">{{ number_format($gateway['fee'], 2) }}%</td>
                         <td class="text-center"><span class="px-2 py-0.5 rounded-full bg-slate-50 text-slate-600 border border-slate-200 text-[10px]">{{ !empty($gateway['api_url'] ?? null) || !empty($gateway['webhook_url'] ?? null) ? 'Configured' : 'Setup needed' }}</span></td>
