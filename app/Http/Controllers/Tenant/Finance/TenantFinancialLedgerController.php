@@ -613,11 +613,12 @@ class TenantFinancialLedgerController extends Controller
             $wholesaleCollections = 0.0;
         }
 
+        $resellerCommissionExpense = $this->resellerCommissionExpenseAmount($tenantId, $startStr, $endStr);
         $grossRevenue = $customerCollections + $wholesaleCollections + $directIncomes;
-        $totalOutflow = $operatingExpenses + $upstreamDisbursements;
+        $totalOutflow = $operatingExpenses + $upstreamDisbursements + $resellerCommissionExpense;
         $netProfit = $grossRevenue - $totalOutflow;
         $profitMargin = $grossRevenue > 0 ? round(($netProfit / $grossRevenue) * 100, 1) : 0;
-        $grossMargin = $grossRevenue > 0 ? round((($grossRevenue - $upstreamDisbursements) / $grossRevenue) * 100, 1) : 0;
+        $grossMargin = $grossRevenue > 0 ? round((($grossRevenue - ($upstreamDisbursements + $resellerCommissionExpense)) / $grossRevenue) * 100, 1) : 0;
 
         // Cash vs Bank Inflow/Outflow
         $cashCustIn = (float) $this->accountQuery(TenantCustomerPayment::class, $tenantId)
@@ -725,6 +726,11 @@ class TenantFinancialLedgerController extends Controller
 
         $cogsGroups = $wholesaleCost > 0 ? [__('Wholesale Payments') => $wholesaleCost] : [];
         $totalCogs = $wholesaleCost;
+        $resellerCommissionExpense = $this->resellerCommissionExpenseAmount($tenantId, $startStr, $endStr);
+        if ($resellerCommissionExpense > 0) {
+            $cogsGroups[__('Reseller Partner Commission')] = $resellerCommissionExpense;
+            $totalCogs += $resellerCommissionExpense;
+        }
         foreach ($upstreamPayments as $up) {
             $cName = $up->provider->name ?? __('Upstream Bandwidth');
             $cogsGroups[$cName] = ($cogsGroups[$cName] ?? 0) + (float) $up->amount;
@@ -767,6 +773,26 @@ class TenantFinancialLedgerController extends Controller
             'net_profit' => $netOperatingProfit,
             'profit_margin' => $netProfitMargin,
         ];
+    }
+
+    /**
+     * Sum reseller commissions on customer payments for ISP Admin P&L and KPIs.
+     */
+    protected function resellerCommissionExpenseAmount(int $tenantId, string $startStr, string $endStr): float
+    {
+        if ($this->resellerAccountPortal() || ! \Illuminate\Support\Facades\Schema::hasColumn('tenant_customer_payments', 'reseller_commission')) {
+            return 0.0;
+        }
+
+        return (float) $this->accountQuery(TenantCustomerPayment::class, $tenantId)
+            ->where(function ($q) use ($startStr, $endStr) {
+                $q->whereBetween('paid_at', [$startStr, $endStr])
+                  ->orWhere(function ($sub) use ($startStr, $endStr) {
+                      $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
+                  });
+            })
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
+            ->sum('reseller_commission');
     }
 
     /**

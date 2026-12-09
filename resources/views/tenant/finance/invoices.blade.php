@@ -131,6 +131,29 @@
             </div>
         </div>
 
+        @if($statusFilter === 'paid' && !$isResellerUser)
+        <!-- Metric 4: Reseller Commission -->
+        <div class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 shadow-2xs flex items-center justify-between">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium text-slate-500 uppercase tracking-wider block truncate">{{ __('Reseller Comm.') }}</span>
+                <span class="text-[13px] font-bold text-amber-600 font-mono leading-tight block truncate">@currency($totalResellerCommission ?? 0)</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center text-[10px] border border-amber-100 flex-shrink-0">
+                <i class="fas fa-handshake"></i>
+            </div>
+        </div>
+
+        <!-- Metric 5: ISP Net Income -->
+        <div class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 shadow-2xs flex items-center justify-between">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium text-slate-500 uppercase tracking-wider block truncate">{{ __('ISP Net') }}</span>
+                <span class="text-[13px] font-bold text-cyan-700 font-mono leading-tight block truncate">@currency($totalIspNetAmount ?? ($totalPaidAmount - ($totalResellerCommission ?? 0)))</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-700 flex items-center justify-center text-[10px] border border-cyan-100 flex-shrink-0">
+                <i class="fas fa-sack-dollar"></i>
+            </div>
+        </div>
+        @else
         <!-- Metric 4: Outstanding Due -->
         <div class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 shadow-2xs flex items-center justify-between">
             <div class="min-w-0">
@@ -152,6 +175,7 @@
                 <i class="fas fa-triangle-exclamation"></i>
             </div>
         </div>
+        @endif
 
         <!-- Metric 6: Collection Efficiency -->
         <div class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 shadow-2xs flex items-center justify-between">
@@ -262,6 +286,8 @@
                         <th class="text-center font-semibold">{{ __('Bill (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
                         <th class="text-center font-semibold">{{ __('Paid (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
                         @if(!$isDueOnly)
+                            <th class="text-center font-semibold">{{ __('Commission (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
+                            <th class="text-center font-semibold">{{ __('ISP Net (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
                             <th class="text-center font-semibold">{{ __('Collector') }}</th>
                         @endif
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
@@ -273,7 +299,7 @@
                 </thead>
                 <tbody>
                     <tr x-show="searchQuery && totalMatchingRows === 0" x-cloak class="no-record-row">
-                        <td colspan="{{ $isDueOnly ? 12 : 14 }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
+                        <td colspan="{{ $isDueOnly ? 12 : 16 }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
                             <i class="fas fa-spinner fa-spin text-cyan-600 mr-1.5" x-show="isSearching"></i>
                             <i class="fas fa-search text-slate-400 mr-1.5" x-show="!isSearching"></i>
                             <span class="text-xs font-medium">{{ __('No matching invoices found on this page. Searching entire database...') }}</span>
@@ -374,6 +400,16 @@
                             </td>
 
                             @if(!$isDueOnly)
+                            <!-- 10b. Reseller Commission -->
+                            <td class="text-right font-mono font-semibold {{ ($inv->reseller_commission ?? 0) > 0 ? 'text-amber-700' : 'text-slate-400' }} whitespace-nowrap text-xs">
+                                @currency($inv->reseller_commission ?? 0)
+                            </td>
+
+                            <!-- 10c. ISP Net -->
+                            <td class="text-right font-mono font-semibold text-cyan-700 whitespace-nowrap text-xs">
+                                @currency($inv->reseller_id ? ($inv->isp_net_amount ?? max(0, (float) $inv->paid_amount - (float) ($inv->reseller_commission ?? 0))) : $inv->paid_amount)
+                            </td>
+
                             <!-- 11. Collector (Visible for Paid and All Invoices) -->
                             <td class="text-center whitespace-nowrap text-xs">
                                 @php
@@ -420,7 +456,7 @@
                         </tr>
                     @empty
                         <tr class="no-record-row">
-                            <td colspan="{{ $isDueOnly ? 12 : 14 }}" class="text-center py-10 text-slate-400">
+                            <td colspan="{{ $isDueOnly ? 12 : 16 }}" class="text-center py-10 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2">
                                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center text-base border border-amber-100 shadow-2xs">
                                         <i class="fas fa-file-invoice"></i>

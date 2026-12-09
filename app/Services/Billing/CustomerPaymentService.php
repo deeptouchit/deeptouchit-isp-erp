@@ -159,6 +159,8 @@ class CustomerPaymentService
             $coverage = round($amount + $discount, 2);
             abort_if($coverage > $currentDue, 422, __('Payment and discount cannot exceed the invoice due amount.'));
 
+            $commissionSplit = self::computeCommissionSplit($tenant, $customer, $amount);
+
             $invoice->paid_amount = round((float) $invoice->paid_amount + $amount, 2);
             $invoice->discount = round((float) $invoice->discount + $discount, 2);
             $invoice->total_payable = max(
@@ -166,6 +168,10 @@ class CustomerPaymentService
                 round((float) $invoice->total_payable - $discount, 2)
             );
             $invoice->due_amount = max(0, round($currentDue - $coverage, 2));
+            if (Schema::hasColumn('tenant_customer_invoices', 'reseller_commission')) {
+                $invoice->reseller_commission = round((float) ($invoice->reseller_commission ?? 0) + $commissionSplit['reseller_commission'], 2);
+                $invoice->isp_net_amount = round((float) ($invoice->isp_net_amount ?? 0) + $commissionSplit['isp_net_amount'], 2);
+            }
             $invoice->paid_at = $invoice->due_amount <= 0 ? $paidAt : null;
             $invoice->payment_method = $method;
             $invoice->status = $invoice->due_amount <= 0 ? 'paid' : 'partially_paid';
@@ -223,6 +229,11 @@ class CustomerPaymentService
                     . ($extraNote !== '' ? ' '.$extraNote : ''),
                 'paid_at' => $paidAt,
             ];
+            if (Schema::hasColumn('tenant_customer_payments', 'reseller_commission')) {
+                $paymentData['commission_rate'] = $commissionSplit['commission_rate'];
+                $paymentData['reseller_commission'] = $commissionSplit['reseller_commission'];
+                $paymentData['isp_net_amount'] = $commissionSplit['isp_net_amount'];
+            }
             if ($requestKey !== '' && Schema::hasColumn('tenant_customer_payments', 'request_key')) {
                 $paymentData['request_key'] = $requestKey;
             }
@@ -397,6 +408,8 @@ class CustomerPaymentService
             $receiptNo = TenantCustomerPayment::generateInvoiceNo($tenant->id);
             $rawNote = trim((string) ($input['notes'] ?? ''));
 
+            $commissionSplit = self::computeCommissionSplit($tenant, $customer, $amount);
+
             $paymentData = [
                 'tenant_id' => $tenant->id,
                 'reseller_id' => $customer->reseller_id,
@@ -417,6 +430,16 @@ class CustomerPaymentService
                     : __('Bill payment for :month', ['month' => $billingMonth])),
                 'sms_sent' => false,
             ];
+            if (Schema::hasColumn('tenant_customer_payments', 'reseller_commission')) {
+                $paymentData['commission_rate'] = $commissionSplit['commission_rate'];
+                $paymentData['reseller_commission'] = $commissionSplit['reseller_commission'];
+                $paymentData['isp_net_amount'] = $commissionSplit['isp_net_amount'];
+            }
+            if (Schema::hasColumn('tenant_customer_payments', 'reseller_commission')) {
+                $paymentData['commission_rate'] = $commissionSplit['commission_rate'];
+                $paymentData['reseller_commission'] = $commissionSplit['reseller_commission'];
+                $paymentData['isp_net_amount'] = $commissionSplit['isp_net_amount'];
+            }
             if ($requestKey !== '' && Schema::hasColumn('tenant_customer_payments', 'request_key')) {
                 $paymentData['request_key'] = $requestKey;
             }
@@ -433,6 +456,9 @@ class CustomerPaymentService
 
                 $customer->due_amount = $remainingDue;
 
+                $cyclePaid = min($amount, $payableAfterDiscount);
+                $cycleSplit = self::computeCommissionSplit($tenant, $customer, $cyclePaid);
+
                 $cycleInvoice = TenantCustomerInvoice::create([
                     'tenant_id' => $tenant->id,
                     'customer_id' => $customer->id,
@@ -444,7 +470,9 @@ class CustomerPaymentService
                     'discount' => $discount,
                     'vat_tax' => 0.00,
                     'total_payable' => $payableAfterDiscount,
-                    'paid_amount' => min($amount, $payableAfterDiscount),
+                    'paid_amount' => $cyclePaid,
+                    'reseller_commission' => $cycleSplit['reseller_commission'],
+                    'isp_net_amount' => $cycleSplit['isp_net_amount'],
                     'due_amount' => $remainingDue,
                     'status' => $remainingDue > 0 ? 'partially_paid' : 'paid',
                     'issue_date' => $paidAt->copy()->startOfDay(),
@@ -673,6 +701,41 @@ class CustomerPaymentService
         } elseif (Schema::hasColumn('tenant_customers', 'balance')) {
             $customer->balance = round((float) ($customer->balance ?? 0) + $overpayment, 2);
         }
+    }
+
+    /**
+     * Compute reseller commission split for a payment amount.
+     *
+     * @return array{commission_rate: float, reseller_commission: float, isp_net_amount: float}
+     */
+    public static function computeCommissionSplit(Tenant $tenant, ?TenantCustomer $customer, float $amount): array
+    {
+        $amount = round(max(0.0, $amount), 2);
+        if (! $customer || empty($customer->reseller_id) || $amount <= 0) {
+            return [
+                'commission_rate' => 0.0,
+                'reseller_commission' => 0.0,
+                'isp_net_amount' => $amount,
+            ];
+        }
+
+        $reseller = TenantReseller::where('tenant_id', $tenant->id)->find($customer->reseller_id);
+        if (! $reseller) {
+            return [
+                'commission_rate' => 0.0,
+                'reseller_commission' => 0.0,
+                'isp_net_amount' => $amount,
+            ];
+        }
+
+        $vatPolicy = $reseller->vatPolicyFor($tenant, $customer);
+        $breakdown = $reseller->calculateCommissionBreakdown($amount, $vatPolicy['excluded'], $vatPolicy['vat_rate']);
+
+        return [
+            'commission_rate' => (float) ($breakdown['commission_rate'] ?? 0.0),
+            'reseller_commission' => (float) ($breakdown['commission_amount'] ?? 0.0),
+            'isp_net_amount' => (float) ($breakdown['reseller_cost'] ?? $amount),
+        ];
     }
 
     /**

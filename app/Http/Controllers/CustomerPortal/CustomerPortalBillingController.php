@@ -229,6 +229,7 @@ class CustomerPortalBillingController extends Controller
             $payAmount = min((float) $lockedIntent->amount, (float) $lockedInvoice->due_amount);
             if ($payAmount > 0) {
                 $customer = $account->customer()->lockForUpdate()->first();
+                $commissionSplit = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit($tenant, $customer, $payAmount);
 
                 $payment = TenantCustomerPayment::create([
                     'tenant_id' => $tenant->id,
@@ -237,6 +238,9 @@ class CustomerPortalBillingController extends Controller
                     'invoice_id' => $lockedInvoice->id,
                     'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
                     'amount' => $payAmount,
+                    'commission_rate' => $commissionSplit['commission_rate'],
+                    'reseller_commission' => $commissionSplit['reseller_commission'],
+                    'isp_net_amount' => $commissionSplit['isp_net_amount'],
                     'payment_method' => $lockedIntent->gateway,
                     'transaction_id' => $txId,
                     'status' => 'completed',
@@ -248,6 +252,8 @@ class CustomerPortalBillingController extends Controller
 
                 $lockedInvoice->update([
                     'paid_amount' => $newPaid,
+                    'reseller_commission' => round((float) ($lockedInvoice->reseller_commission ?? 0) + $commissionSplit['reseller_commission'], 2),
+                    'isp_net_amount' => round((float) ($lockedInvoice->isp_net_amount ?? 0) + $commissionSplit['isp_net_amount'], 2),
                     'due_amount' => $newDue,
                     'status' => $newDue <= 0 ? 'paid' : 'partially_paid',
                     'paid_at' => $newDue <= 0 ? now() : $lockedInvoice->paid_at,

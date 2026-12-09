@@ -120,6 +120,8 @@ class CustomerPackageChangeService
             $lockedCustomer->update($updates);
 
             if ($paidAmount > 0) {
+                $commissionSplit = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit($tenant, $lockedCustomer, $paidAmount);
+
                 $payment = TenantCustomerPayment::create([
                     'tenant_id' => $tenant->id,
                     'customer_id' => $lockedCustomer->id,
@@ -127,6 +129,9 @@ class CustomerPackageChangeService
                     'invoice_id' => null,
                     'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
                     'amount' => $paidAmount,
+                    'commission_rate' => $commissionSplit['commission_rate'],
+                    'reseller_commission' => $commissionSplit['reseller_commission'],
+                    'isp_net_amount' => $commissionSplit['isp_net_amount'],
                     'payment_method' => $gateway ?: 'bkash',
                     'transaction_id' => $txId ?: ('PKG-' . strtoupper(Str::random(8))),
                     'status' => 'completed',

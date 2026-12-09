@@ -1487,12 +1487,16 @@ class TenantCollectorDashboardController extends Controller
                 throw ValidationException::withMessages(['amount' => __('The reseller wallet has insufficient available balance.')]);
             }
 
+            $commissionSplit = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit($collector->tenant, $customer, $amount);
             $receipt = TenantCustomerPayment::generateInvoiceNo($collector->tenant_id);
             $payment = $this->resellerCollectorPayments($collector)->create([
                 'tenant_id' => $collector->tenant_id, 'reseller_id' => $reseller->id,
                 'customer_id' => $customer->id, 'invoice_id' => $invoices->count() === 1 ? $invoices->first()->id : null,
                 'invoice_no' => $receipt, 'billing_month' => now()->format('Y-m'),
                 'request_key' => $key, 'amount' => $amount, 'discount' => 0,
+                'commission_rate' => $commissionSplit['commission_rate'],
+                'reseller_commission' => $commissionSplit['reseller_commission'],
+                'isp_net_amount' => $commissionSplit['isp_net_amount'],
                 'payment_method' => 'cash', 'collected_by' => $collector->id, 'status' => 'paid', 'paid_at' => now(),
             ]);
 
