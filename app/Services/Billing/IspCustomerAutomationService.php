@@ -657,9 +657,9 @@ class IspCustomerAutomationService
             try {
                 $username = $customer->username;
                 $effectiveStatus = $customer->effective_status;
+                $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended']);
                 $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
-                    || strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled';
-                $isExpiredOrSuspended = !$isHardDisabled && in_array($effectiveStatus, ['expired', 'suspended']);
+                    || (!$isExpiredOrSuspended && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
                 $shouldUseReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutAction === 'disable_secret');
                 $shouldUseExpireProfile = $isExpiredOrSuspended && !$shouldUseReject;
 

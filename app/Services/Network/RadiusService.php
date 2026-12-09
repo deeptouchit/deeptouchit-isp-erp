@@ -361,9 +361,9 @@ class RadiusService
 
         $tenantId = (int) $customer->tenant_id;
         $effectiveStatus = $customer->effective_status;
+        $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended']);
         $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
-            || strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled';
-        $isExpiredOrSuspended = !$isHardDisabled && in_array($effectiveStatus, ['expired', 'suspended']);
+            || (!$isExpiredOrSuspended && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
 
         $settings = $isExpiredOrSuspended
             ? TenantAutomationSetting::where('tenant_id', $tenantId)->first()
@@ -389,7 +389,7 @@ class RadiusService
                         'tenant_id' => $tenantId,
                     ]);
                 } else {
-                    $password = $customer->password;
+                    $password = $customer->password ?: $customer->pppoe_password;
                     if (empty($password)) {
                         throw new Exception("Subscriber '{$username}' has no password configured.");
                     }
