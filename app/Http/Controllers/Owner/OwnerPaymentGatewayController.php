@@ -300,12 +300,21 @@ class OwnerPaymentGatewayController extends Controller
 
     public function deleteRegistryGateway(string $gateway)
     {
+        $record = PaymentGateway::where('slug', $gateway)->first();
         $allowed = ['bkash', 'nagad', 'rocket', 'sslcommerz', 'aamarpay', 'shurjopay', 'stripe', 'bank', 'bank_qr', 'mfs_manual'];
-        abort_unless(in_array($gateway, $allowed, true), 404);
+        abort_unless($record || in_array($gateway, $allowed, true), 404);
+
+        if ($record) {
+            if ($record->logo_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($record->logo_path);
+            }
+            $record->delete();
+        }
+
         $prefix = $gateway === 'sslcommerz' ? 'ssl' : ($gateway === 'bank_qr' ? 'bank' : $gateway);
         Setting::set($prefix . '_status', '0', 'payment_gateways', null);
 
-        return back()->with('success', ucfirst($gateway) . ' gateway disabled successfully.');
+        return back()->with('success', ucfirst($gateway) . ' gateway deleted successfully.');
     }
 
     public function test(Request $request)
