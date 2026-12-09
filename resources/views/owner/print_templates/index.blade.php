@@ -24,7 +24,7 @@
      x-data="{
         menuItems: @js($menuItems),
         activeMenu: null,
-        menuPos: { top: 'auto', bottom: 'auto', right: 'auto', left: 'auto' },
+        menuPos: { top: '0px', left: '0px' },
         toggleMenu(id, event) {
             if (this.activeMenu && this.activeMenu.id === id) {
                 this.activeMenu = null;
@@ -33,13 +33,14 @@
             const item = this.menuItems[id] || null;
             if (!item) return;
             const rect = event.currentTarget.getBoundingClientRect();
-            const top = Math.round(rect.bottom) + 4;
-            const above = top + 200 > window.innerHeight;
+            const menuWidth = 192;
+            const menuHeight = 205;
+            const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+            const openUp = (rect.bottom + menuHeight + 8) > window.innerHeight;
+            const top = openUp ? Math.max(8, rect.top - menuHeight - 4) : (rect.bottom + 4);
             this.menuPos = {
-                top: above ? 'auto' : (top + 'px'),
-                bottom: above ? (Math.max(10, window.innerHeight - Math.round(rect.top) + 4) + 'px') : 'auto',
-                right: (Math.max(10, window.innerWidth - rect.right) + 'px'),
-                left: 'auto'
+                top: Math.round(top) + 'px',
+                left: Math.round(left) + 'px'
             };
             this.activeMenu = item;
         },
@@ -229,7 +230,7 @@
                     </td>
                     <td class="text-center whitespace-nowrap">
                         <button type="button"
-                                @click="toggleMenu({{ $tpl->id }}, $event)"
+                                @click.stop="toggleMenu({{ $tpl->id }}, $event)"
                                 class="w-7 h-7 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center transition cursor-pointer"
                                 aria-label="{{ __('Template actions') }}">
                             <i class="fas fa-ellipsis-v text-[10px]"></i>
@@ -246,52 +247,54 @@
         @endif
     </x-owner.table-shell>
 
-    <!-- Global Floating 3-Dot Action Menu (Outside Table & Overflow Wrapper) -->
-    <div x-show="activeMenu !== null"
-         x-cloak
-         @click.outside="activeMenu = null"
-         :style="`top: ${menuPos.top}; bottom: ${menuPos.bottom}; right: ${menuPos.right}; left: ${menuPos.left};`"
-         class="fixed z-50 w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-left text-xs divide-y divide-slate-100"
-         style="display: none;">
-        <div class="py-1">
-            <a :href="activeMenu?.preview_url" target="_blank" rel="noopener" @click="activeMenu = null"
-               class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
-                <i class="fas fa-eye text-cyan-600 w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('Live Preview') }}</span>
-            </a>
-            <a :href="activeMenu?.edit_url" @click="activeMenu = null"
-               class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
-                <i class="fas fa-pen-to-square text-blue-600 w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('Edit in Studio') }}</span>
-            </a>
+    <!-- Global Floating 3-Dot Action Menu (Teleported to body, outside table/overflow) -->
+    <template x-teleport="body">
+        <div x-show="activeMenu !== null"
+             x-cloak
+             @click.outside="activeMenu = null"
+             :style="`top: ${menuPos.top}; left: ${menuPos.left};`"
+             class="fixed z-50 w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-left text-xs divide-y divide-slate-100"
+             style="display: none;">
+            <div class="py-1">
+                <a :href="activeMenu?.preview_url" target="_blank" rel="noopener" @click="activeMenu = null"
+                   class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
+                    <i class="fas fa-eye text-cyan-600 w-3.5 text-center text-[11px]"></i>
+                    <span>{{ __('Live Preview') }}</span>
+                </a>
+                <a :href="activeMenu?.edit_url" @click="activeMenu = null"
+                   class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
+                    <i class="fas fa-pen-to-square text-blue-600 w-3.5 text-center text-[11px]"></i>
+                    <span>{{ __('Edit in Studio') }}</span>
+                </a>
+            </div>
+            <div class="py-1">
+                <form :action="activeMenu?.default_url" method="POST" x-show="activeMenu && !activeMenu.is_default">
+                    @csrf
+                    <button type="submit" class="w-full px-3 py-1.5 hover:bg-amber-50 text-amber-700 flex items-center gap-2 transition text-left cursor-pointer">
+                        <i class="fas fa-star text-amber-500 w-3.5 text-center text-[11px]"></i>
+                        <span>{{ __('Set as Default') }}</span>
+                    </button>
+                </form>
+                <form :action="activeMenu?.duplicate_url" method="POST">
+                    @csrf
+                    <button type="submit" class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+                        <i class="fas fa-copy text-slate-500 w-3.5 text-center text-[11px]"></i>
+                        <span>{{ __('Duplicate') }}</span>
+                    </button>
+                </form>
+            </div>
+            <div class="py-1">
+                <form :action="activeMenu?.delete_url" method="POST"
+                      @submit.prevent="if (typeof Swal !== 'undefined') { Swal.fire({ title: '{{ __('Delete Template?') }}', text: activeMenu?.name || '', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: '{{ __('Delete') }}' }).then(r => { if (r.isConfirmed) $el.submit(); }); } else if (confirm('{{ __('Delete this print template?') }}')) { $el.submit(); }">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
+                        <i class="fas fa-trash-can text-rose-500 w-3.5 text-center text-[11px]"></i>
+                        <span>{{ __('Delete') }}</span>
+                    </button>
+                </form>
+            </div>
         </div>
-        <div class="py-1">
-            <form :action="activeMenu?.default_url" method="POST" x-show="activeMenu && !activeMenu.is_default">
-                @csrf
-                <button type="submit" class="w-full px-3 py-1.5 hover:bg-amber-50 text-amber-700 flex items-center gap-2 transition text-left cursor-pointer">
-                    <i class="fas fa-star text-amber-500 w-3.5 text-center text-[11px]"></i>
-                    <span>{{ __('Set as Default') }}</span>
-                </button>
-            </form>
-            <form :action="activeMenu?.duplicate_url" method="POST">
-                @csrf
-                <button type="submit" class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
-                    <i class="fas fa-copy text-slate-500 w-3.5 text-center text-[11px]"></i>
-                    <span>{{ __('Duplicate') }}</span>
-                </button>
-            </form>
-        </div>
-        <div class="py-1">
-            <form :action="activeMenu?.delete_url" method="POST"
-                  @submit.prevent="if (typeof Swal !== 'undefined') { Swal.fire({ title: '{{ __('Delete Template?') }}', text: activeMenu?.name || '', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: '{{ __('Delete') }}' }).then(r => { if (r.isConfirmed) $el.submit(); }); } else if (confirm('{{ __('Delete this print template?') }}')) { $el.submit(); }">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
-                    <i class="fas fa-trash-can text-rose-500 w-3.5 text-center text-[11px]"></i>
-                    <span>{{ __('Delete') }}</span>
-                </button>
-            </form>
-        </div>
-    </div>
+    </template>
 </div>
 @endsection
