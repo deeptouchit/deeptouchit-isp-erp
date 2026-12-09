@@ -228,6 +228,12 @@ class TenantAutomationController extends Controller
             app(\App\Services\Network\RadiusService::class)->syncExpiredProfileGroup($tenant->id, $settings->fresh());
         }
 
+        try {
+            app(\App\Services\Billing\IspCustomerAutomationService::class)->auditFreeRadiusIntegrity($tenant);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Automation settings FreeRADIUS audit warning: ' . $e->getMessage());
+        }
+
         TenantActivityLog::create([
             'tenant_id' => $tenant->id,
             'actor_type' => 'tenant',
@@ -387,6 +393,12 @@ class TenantAutomationController extends Controller
 
         if ($request->auto_cut_action !== 'disable_secret') {
             app(\App\Services\Network\RadiusService::class)->syncExpiredProfileGroup($tenant->id, $settings->fresh());
+        }
+
+        try {
+            app(\App\Services\Billing\IspCustomerAutomationService::class)->auditFreeRadiusIntegrity($tenant);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Automation settings FreeRADIUS audit warning: ' . $e->getMessage());
         }
 
         TenantActivityLog::create([
