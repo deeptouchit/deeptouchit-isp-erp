@@ -256,12 +256,13 @@
              class="fixed z-50 w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-left text-xs divide-y divide-slate-100"
              style="display: none;">
             <div class="py-1">
-                <a :href="activeMenu?.preview_url" target="_blank" rel="noopener" @click="activeMenu = null"
+                <a :href="activeMenu?.preview_url" target="_blank" rel="noopener"
+                   @click="setTimeout(() => activeMenu = null, 150)"
                    class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
                     <i class="fas fa-eye text-cyan-600 w-3.5 text-center text-[11px]"></i>
                     <span>{{ __('Live Preview') }}</span>
                 </a>
-                <a :href="activeMenu?.edit_url" @click="activeMenu = null"
+                <a :href="activeMenu?.edit_url"
                    class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
                     <i class="fas fa-pen-to-square text-blue-600 w-3.5 text-center text-[11px]"></i>
                     <span>{{ __('Edit in Studio') }}</span>
