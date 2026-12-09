@@ -80,11 +80,11 @@
 function networkDiagram(data) {
     return {
         routers: data.routers, metrics: data.metrics, query: '', problems: false, busy: false, failed: false, updated: '', timer: null,
-        selectedRouter: null, selectedOlt: null, selectedPort: null, lines: [], zoom: 1, panX: 0, panY: 0, dragging: false, dragStart: null, resizeObserver: null,
+        selectedRouter: null, selectedOlt: null, selectedPort: null, lines: [], zoom: 1, panX: 0, panY: 0, dragging: false, dragStart: null, resizeObserver: null, resizeHandler: null,
         detailUrlTemplate: @js(route('tenant.network.onu.show', ['onu' => '__ONU_ID__'])),
         labels: {online: @js(__('Online')), offline: @js(__('Offline')), los: @js(__('LOS')), unknown: @js(__('Not checked')), notAvailable: @js(__('N/A')), unmapped: @js(__('Unmapped ONU'))},
-        init() { this.selectFirst(); this.timer = setInterval(() => { if (!document.hidden) this.reload(); }, 60000); this.$nextTick(() => { this.resizeObserver = new ResizeObserver(() => this.recalculateLines()); this.resizeObserver.observe(this.$refs.diagramSurface); window.addEventListener('resize', this.recalculateLines); }); },
-        destroy() { clearInterval(this.timer); this.resizeObserver?.disconnect(); window.removeEventListener('resize', this.recalculateLines); },
+        init() { this.selectFirst(); this.timer = setInterval(() => { if (!document.hidden) this.reload(); }, 60000); this.$nextTick(() => { this.resizeObserver = new ResizeObserver(() => this.recalculateLines()); this.resizeObserver.observe(this.$refs.diagramSurface); this.resizeHandler = () => this.recalculateLines(); window.addEventListener('resize', this.resizeHandler); }); },
+        destroy() { clearInterval(this.timer); this.resizeObserver?.disconnect(); if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler); },
         statusLabel(status) { return this.labels[status] || status || this.labels.unknown; },
         statusTone(status) { return ['online'].includes(status) ? 'text-emerald-700' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'text-rose-700' : ['unregistered', 'warning'].includes(status) ? 'text-amber-700' : 'text-slate-500'; },
         statusDot(status) { return ['online'].includes(status) ? 'status-dot-online' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'status-dot-offline' : ['unregistered', 'warning'].includes(status) ? 'status-dot-warning' : 'status-dot-unknown'; },
