@@ -25,11 +25,18 @@
         : ($invoice->customer?->zone ?: ($invoice->customer?->coverageZone?->name ?? __('Default Zone')));
 
     $packageName = $invoice->mikrotik_package_name ?: ($invoice->package?->name ?? ($invoice->package_name ?? __('Broadband Internet')));
+    $latestPayment = $invoice->relationLoaded('payments') ? $invoice->payments->first() : null;
+    $methodLabel = $latestPayment?->payment_method_name
+        ?? strtoupper((string) ($latestPayment?->payment_method ?? $invoice->payment_method ?? 'CASH'));
+    $trxId = $latestPayment?->transaction_id ?: ($invoice->transaction_id ?? null);
+    $verifyCode = strtoupper(substr(sha1(($tenant->id ?? 0) . '|' . $invoice->invoice_no . '|' . number_format((float) $invoice->total_payable, 2, '.', '')), 0, 10));
 @endphp
 
 @extends('layouts.print')
 
 @section('title', __('Customer Invoice') . ' #' . $invoice->invoice_no)
+@section('has_thermal', '1')
+@section('initial_mode', strtolower((string) request('mode', 'standard')) === 'thermal' ? 'thermal' : 'standard')
 @section('print_button_label', __('Print Invoice'))
 
 @section('content')
@@ -64,7 +71,10 @@
             <div class="info-row"><span>{{ __('Package') }}</span><strong>{{ $packageName }}</strong></div>
             <div class="info-row"><span>{{ __('Area / Zone') }}</span><strong>{{ $zoneName }}</strong></div>
             <div class="info-row"><span>{{ __('Due Date') }}</span><strong class="mono">{{ $invoice->due_date ? \Carbon\Carbon::parse($invoice->due_date)->translatedFormat('d M Y') : '—' }}</strong></div>
-            <div class="info-row"><span>{{ __('Method') }}</span><strong>{{ strtoupper($invoice->payment_method ?? 'CASH') }}</strong></div>
+            <div class="info-row"><span>{{ __('Method') }}</span><strong>{{ $methodLabel }}</strong></div>
+            @if($trxId)
+                <div class="info-row"><span>{{ __('TrxID') }}</span><strong class="mono">{{ $trxId }}</strong></div>
+            @endif
             @if($reseller)
                 <div class="info-row"><span>{{ __('Partner') }}</span><strong>{{ $reseller->name }}</strong></div>
             @endif
@@ -98,7 +108,8 @@
             @if($invoice->notes)
                 <div><strong>{{ __('Note:') }}</strong> {{ $invoice->notes }}</div>
             @endif
-            <div class="mono" style="margin-top: 4px;">{{ __('Generated at') }}: {{ now()->format('d M Y, h:i A') }}</div>
+            <div class="mono" style="margin-top: 4px;">{{ __('Verify Code:') }} {{ $verifyCode }}</div>
+            <div class="mono" style="margin-top: 2px;">{{ __('Generated at') }}: {{ now()->format('d M Y, h:i A') }}</div>
         </div>
 
         <div class="summary-box">
