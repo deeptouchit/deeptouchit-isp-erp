@@ -25,9 +25,9 @@
         <div class="flex justify-end gap-1 mb-1" @pointerdown.stop>
             <button type="button" class="diagram-tool" @click="zoomOut()" aria-label="{{ __('Zoom out') }}">−</button><span class="min-w-10 text-center text-[10px]" x-text="`${Math.round(zoom * 100)}%`"></span><button type="button" class="diagram-tool" @click="zoomIn()" aria-label="{{ __('Zoom in') }}">+</button><button type="button" class="diagram-tool" @click="resetView()">{{ __('Reset') }}</button><button type="button" class="diagram-tool" @click="toggleFullscreen()">{{ __('Fullscreen') }}</button>
         </div>
-        <div x-ref="diagramSurface" class="relative min-w-[820px] min-h-[330px] origin-top-left" :style="`transform: translate(${panX}px, ${panY}px) scale(${zoom}); width: 820px;`">
+        <div x-ref="diagramSurface" class="relative w-full min-w-[1020px] min-h-[380px] origin-top-left" :style="`transform: translate(${panX}px, ${panY}px) scale(${zoom});`">
             <svg x-ref="connectionSvg" x-html="lineMarkup()" class="absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></svg>
-            <div class="relative z-10 grid grid-cols-[112px_145px_145px_305px] gap-6 items-start py-3 px-2">
+            <div class="relative z-10 grid grid-cols-[185px_255px_225px_minmax(360px,1fr)] gap-10 items-start py-3 px-3">
                 <div class="diagram-tree-column self-center flex flex-col justify-center gap-2">
                     <template x-for="(item, index) in visibleRouters" :key="item.id ?? item.name">
                         <button type="button" :data-node-id="`router-${item.id ?? 'unassigned'}`" @click="choose('routers', item)" :aria-pressed="selectedRouter === item" :class="selectedRouter === item ? 'ring-2 ring-cyan-500' : ''" class="network-node reference-router">
@@ -80,7 +80,7 @@
                 </div>
                 <div class="diagram-tree-column">
                     <div class="sr-only">{{ __('ONUs / Customers') }}</div>
-                    <div x-ref="onuScroll" @scroll="recalculateLines()" class="max-h-[300px] overflow-y-auto pr-1.5 space-y-1.5 diagram-onu-scroll">
+                    <div x-ref="onuScroll" @scroll="recalculateLines()" class="max-h-[360px] overflow-y-auto pr-1.5 space-y-2 diagram-onu-scroll">
                         <template x-for="(item, index) in visibleOnus" :key="item.id">
                             <button type="button" :data-node-id="`onu-${item.id}`" :data-parent-id="`pon-${selectedPort?.name}`" @click="openOnu(item)" class="network-node reference-onu">
                                 <span class="reference-onu-index" x-text="String(index + 1).padStart(2, '0')"></span>
@@ -102,24 +102,24 @@
 <style>
     .diagram-tree-column { min-width: 0; }
     .reference-router, .reference-olt, .reference-pon, .reference-onu { border: 1px solid #94a3b8; background: #fff; display: block; width: 100%; text-align: left; padding: 0; }
-    .reference-header { background: #009b63; color: #fff; min-height: 18px; padding: 1px 5px; display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; }
-    .reference-body { min-height: 36px; padding: 3px 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .reference-router .reference-body img { width: 68px; height: 30px; object-fit: contain; }
-    .reference-olt .reference-body img { width: 98px; height: 28px; object-fit: contain; }
-    .reference-pon { min-height: 34px; display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: stretch; }
-    .reference-pon-icon { display: flex; align-items: center; justify-content: center; padding: 2px; background: #fff; }
-    .reference-pon-icon img { width: 30px; height: 26px; object-fit: contain; }
-    .reference-pon-bar { background: #009b63; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; gap: 6px; }
-    .reference-onu { min-height: 30px; display: grid; grid-template-columns: 28px 46px minmax(0, 1fr) 72px; align-items: center; }
-    .reference-onu img { width: 42px; height: 24px; object-fit: contain; justify-self: center; }
-    .reference-onu-index, .reference-rx { background: #009b63; color: #fff; height: 100%; min-height: 30px; display: flex; align-items: center; justify-content: center; padding: 0 5px; font-size: 10px; font-weight: 600; }
-    .reference-rx { justify-content: flex-end; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; padding: 0 6px; }
-    .diagram-onu-scroll::-webkit-scrollbar { width: 5px; }
+    .reference-header { background: #009b63; color: #fff; min-height: 22px; padding: 2px 8px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
+    .reference-body { min-height: 50px; padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .reference-router .reference-body img { width: 108px; height: 42px; object-fit: contain; }
+    .reference-olt .reference-body img { width: 170px; height: 40px; object-fit: contain; }
+    .reference-pon { min-height: 44px; display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: stretch; }
+    .reference-pon-icon { display: flex; align-items: center; justify-content: center; padding: 3px; background: #fff; }
+    .reference-pon-icon img { width: 38px; height: 34px; object-fit: contain; }
+    .reference-pon-bar { background: #009b63; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; font-size: 12px; }
+    .reference-onu { min-height: 36px; display: grid; grid-template-columns: 36px 56px minmax(0, 1fr) 86px; align-items: center; }
+    .reference-onu img { width: 48px; height: 28px; object-fit: contain; justify-self: center; }
+    .reference-onu-index, .reference-rx { background: #009b63; color: #fff; height: 100%; min-height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 11px; font-weight: 600; }
+    .reference-rx { justify-content: flex-end; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; padding: 0 10px; }
+    .diagram-onu-scroll::-webkit-scrollbar { width: 6px; }
     .diagram-onu-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
     .diagram-onu-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
     .diagram-tool { border: 1px solid #cbd5e1; background: #fff; padding: 2px 6px; font-size: 10px; color: #334155; }
     .diagram-tool:hover { background: #f1f5f9; }
-    .status-dot { width: 14px; height: 14px; border-radius: 9999px; display: inline-block; flex: 0 0 auto; }
+    .status-dot { width: 18px; height: 18px; border-radius: 9999px; display: inline-block; flex: 0 0 auto; }
     .status-dot-online { background: #00a65a; }
     .status-dot-offline { background: #e11d48; }
     .status-dot-warning { background: #f59e0b; }
