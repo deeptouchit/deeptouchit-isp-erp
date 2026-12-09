@@ -46,15 +46,19 @@ class OnuProductionTest extends TestCase
     {
         $customer = $this->customer(['name' => 'Bound diagram customer']);
         $this->onu->update(['customer_id' => $customer->id, 'last_seen_at' => '2026-12-09 12:00:00']);
+        TenantOnu::create(['tenant_id' => $this->tenant->id, 'olt_id' => $this->olt->id, 'pon_port' => '0/1', 'onu_id' => 2, 'name' => 'Offline diagram ONU', 'status' => 'offline']);
         $other = Tenant::create(['name' => 'Other diagram', 'company_name' => 'Other', 'slug' => 'other-diagram', 'status' => 'active']);
-        TenantOlt::create(['tenant_id' => $other->id, 'name' => 'Foreign diagram OLT', 'brand' => 'Test', 'ip_address' => '192.0.2.11']);
+        $otherOlt = TenantOlt::create(['tenant_id' => $other->id, 'name' => 'Foreign diagram OLT', 'brand' => 'Test', 'ip_address' => '192.0.2.11']);
+        TenantOnu::create(['tenant_id' => $other->id, 'olt_id' => $otherOlt->id, 'pon_port' => '0/1', 'onu_id' => 3, 'name' => 'Foreign diagram ONU', 'status' => 'offline']);
 
         $this->getJson(route('tenant.network.diagram'))->assertOk()
             ->assertJsonPath('metrics.olts', 1)->assertJsonPath('metrics.customers', 1)
+            ->assertJsonPath('metrics.online', 1)->assertJsonPath('metrics.offline', 1)
             ->assertJsonPath('routers.0.olts.0.ports.0.name', '0/1')
+            ->assertJsonPath('routers.0.olts.0.ports.0.total', 2)
             ->assertJsonPath('routers.0.olts.0.ports.0.onus.0.customer_name', 'Bound diagram customer')
             ->assertJsonPath('routers.0.olts.0.ports.0.onus.0.last_sync_at', '2026-12-09 12:00:00')
-            ->assertDontSee('Foreign diagram OLT')->assertDontSee('device-test');
+            ->assertDontSee('Foreign diagram OLT')->assertDontSee('Foreign diagram ONU')->assertDontSee('device-test');
         $this->get(route('tenant.network.diagram'))->assertOk();
     }
 
