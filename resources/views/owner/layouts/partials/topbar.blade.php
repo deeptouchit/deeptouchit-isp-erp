@@ -44,14 +44,6 @@
                 <span>SMS Balance: <span class="font-bold font-mono">{{ $smsBalanceInfo['formatted'] ?? '—' }}</span></span>
             </a>
 
-            <form action="{{ route('owner.billing.run-engine') }}" method="POST" class="inline" onsubmit="return confirm('Execute automated billing engine now?');">
-                @csrf
-                <button type="submit" class="px-2 py-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-700 text-[10.5px] font-semibold border border-slate-200 transition flex items-center gap-1">
-                    <i class="fas fa-bolt text-amber-500 text-[9px]"></i>
-                    <span>Run Billing</span>
-                </button>
-            </form>
-
             <a href="{{ route('owner.tenants.create') }}" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-semibold shadow-2xs transition flex items-center gap-1">
                 <i class="fas fa-plus text-[9px]"></i>
                 <span>New Tenant</span>
