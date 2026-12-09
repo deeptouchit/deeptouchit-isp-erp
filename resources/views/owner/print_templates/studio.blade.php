@@ -46,7 +46,7 @@
     <!-- Split-Screen Studio -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-        <!-- Left: Drag & Drop Builder & Settings Form -->
+        <!-- Left: Per-Field Drag & Drop Builder -->
         <form id="printTemplateForm"
               method="POST"
               action="{{ $isEdit ? route('owner.settings.print-templates.update', $template) : route('owner.settings.print-templates.store') }}"
@@ -68,7 +68,7 @@
             @endif
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div class="sm:col-span-1">
+                <div>
                     <label class="block text-[10.5px] font-bold text-slate-700 mb-1">{{ __('Template Name') }} *</label>
                     <input type="text" name="name" x-model="form.name" required
                            placeholder="e.g. Corporate Blue Invoice"
@@ -129,7 +129,7 @@
                     </div>
                 </div>
 
-                <!-- Visual Drag & Drop Builder -->
+                <!-- Visual Per-Field Drag & Drop Builder -->
                 <div x-show="form.design_mode === 'visual'" class="space-y-2.5 pt-1">
                     <div class="flex flex-wrap gap-3 text-[11px]">
                         <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -154,42 +154,52 @@
                         </label>
                     </div>
 
-                    <!-- Draggable Element Palette -->
+                    <!-- Categorized Draggable Element Palette -->
                     <div class="p-2 rounded-md bg-slate-50 border border-slate-200 space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-600">
-                                <i class="fas fa-grip text-cyan-600 mr-1"></i>{{ __('Drag or Click Elements to Add') }}
-                            </span>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap gap-1">
+                                <template x-for="tab in ['Company', 'Document', 'Customer', 'Billing', 'Totals', 'Extras']" :key="tab">
+                                    <button type="button"
+                                            @click="paletteTab = tab"
+                                            :class="paletteTab === tab ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'"
+                                            class="px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition"
+                                            x-text="tab"></button>
+                                </template>
+                            </div>
                             <button type="button" @click="resetDefaultBlocks()"
                                     class="text-[10.5px] font-semibold text-cyan-700 hover:underline cursor-pointer">
-                                {{ __('Reset Layout') }}
+                                {{ __('Reset Default') }}
                             </button>
                         </div>
-                        <div class="flex flex-wrap gap-1.5">
+
+                        <div class="flex flex-wrap gap-1">
                             @foreach($blockCatalog as $typeKey => $meta)
-                                <button type="button"
-                                        draggable="true"
-                                        @dragstart="startCatalogDrag('{{ $typeKey }}')"
-                                        @click="addBlock('{{ $typeKey }}')"
-                                        class="px-2 py-1 rounded-md bg-white hover:bg-cyan-50 border border-slate-200 hover:border-cyan-300 text-[10.5px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-grab active:cursor-grabbing transition shadow-2xs">
-                                    <i class="fas {{ $meta['icon'] }} text-cyan-600 text-[10px]"></i>
-                                    <span>{{ __($meta['label']) }}</span>
-                                    <i class="fas fa-plus text-[9px] text-slate-400"></i>
-                                </button>
+                                @if(!str_contains($meta['label'], '(Grouped)'))
+                                    <button type="button"
+                                            x-show="paletteTab === '{{ $meta['group'] }}'"
+                                            draggable="true"
+                                            @dragstart="startCatalogDrag('{{ $typeKey }}')"
+                                            @click="addBlock('{{ $typeKey }}')"
+                                            class="px-2 py-1 rounded-md bg-white hover:bg-cyan-50 border border-slate-200 hover:border-cyan-300 text-[10.5px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-grab active:cursor-grabbing transition shadow-2xs">
+                                        <i class="fas {{ $meta['icon'] }} text-cyan-600 text-[10px]"></i>
+                                        <span>{{ __($meta['label']) }}</span>
+                                        <i class="fas fa-plus text-[9px] text-slate-400"></i>
+                                    </button>
+                                @endif
                             @endforeach
                         </div>
                     </div>
 
-                    <!-- Drag & Drop 2-Column Canvas -->
-                    <div class="p-2 rounded-md bg-slate-100/80 border border-dashed border-slate-300 space-y-1.5"
+                    <!-- 12-Column Drag & Drop Per-Field Canvas -->
+                    <div class="p-2 rounded-md bg-slate-100/80 border border-dashed border-slate-300 space-y-1.5 max-h-[470px] overflow-y-auto"
                          @dragover.prevent
                          @drop.prevent="dropAtEnd()">
                         <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 px-0.5">
-                            <span>{{ __('Drag & Drop Canvas (Arrange Order, Width & Alignment)') }}</span>
-                            <span class="font-mono" x-text="form.blocks.length + ' blocks'"></span>
+                            <span>{{ __('Drag & Drop Fields (Position, Width %, Alignment)') }}</span>
+                            <span class="font-mono" x-text="form.blocks.length + ' fields'"></span>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-1.5">
+                        <div class="grid grid-cols-12 gap-1.5">
                             <template x-for="(block, idx) in form.blocks" :key="block.id">
                                 <div draggable="true"
                                      @dragstart="startCanvasDrag(idx)"
@@ -198,68 +208,84 @@
                                      @drop.prevent.stop="dropOnBlock(idx)"
                                      @dragend="resetDragState()"
                                      :class="[
-                                         block.width === 'half' ? 'col-span-2 sm:col-span-1' : 'col-span-2',
-                                         dragOverIndex === idx ? 'ring-2 ring-cyan-500 bg-cyan-50/40' : 'bg-white',
+                                         spanClass(block.width),
+                                         dragOverIndex === idx ? 'ring-2 ring-cyan-500 bg-cyan-50/50' : 'bg-white',
                                          !block.visible ? 'opacity-50' : ''
                                      ]"
-                                     class="rounded-md border border-slate-200 p-2 space-y-1.5 shadow-2xs transition cursor-grab active:cursor-grabbing">
+                                     class="rounded-md border border-slate-200 p-1.5 space-y-1 shadow-2xs transition cursor-grab active:cursor-grabbing">
 
                                     <div class="flex items-center justify-between gap-1">
-                                        <div class="flex items-center gap-1.5 min-w-0">
-                                            <i class="fas fa-grip-vertical text-slate-400 text-[10px] flex-shrink-0"></i>
-                                            <span class="text-[11px] font-bold text-slate-800 truncate" x-text="block.label"></span>
+                                        <div class="flex items-center gap-1 min-w-0">
+                                            <i class="fas fa-grip-vertical text-slate-400 text-[9px] flex-shrink-0"></i>
+                                            <span class="text-[10.5px] font-bold text-slate-800 truncate" x-text="block.label || block.type"></span>
                                         </div>
 
                                         <div class="flex items-center gap-0.5 flex-shrink-0">
                                             <button type="button" @click="moveBlock(idx, -1)" :disabled="idx === 0"
-                                                    class="w-5 h-5 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 text-[10px] cursor-pointer" title="Move Up">
+                                                    class="w-4 h-4 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 text-[9px] cursor-pointer" title="Up">
                                                 <i class="fas fa-arrow-up"></i>
                                             </button>
                                             <button type="button" @click="moveBlock(idx, 1)" :disabled="idx === form.blocks.length - 1"
-                                                    class="w-5 h-5 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 text-[10px] cursor-pointer" title="Move Down">
+                                                    class="w-4 h-4 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 text-[9px] cursor-pointer" title="Down">
                                                 <i class="fas fa-arrow-down"></i>
                                             </button>
                                             <button type="button" @click="block.visible = !block.visible; schedulePreview()"
-                                                    class="w-5 h-5 rounded hover:bg-slate-100 text-[10px] cursor-pointer"
-                                                    :class="block.visible ? 'text-emerald-600' : 'text-slate-400'" title="Toggle Visibility">
+                                                    class="w-4 h-4 rounded hover:bg-slate-100 text-[9px] cursor-pointer"
+                                                    :class="block.visible ? 'text-emerald-600' : 'text-slate-400'" title="Show/Hide">
                                                 <i class="fas" :class="block.visible ? 'fa-eye' : 'fa-eye-slash'"></i>
                                             </button>
                                             <button type="button" @click="removeBlock(idx)"
-                                                    class="w-5 h-5 rounded hover:bg-rose-50 text-rose-500 text-[10px] cursor-pointer" title="Remove">
+                                                    class="w-4 h-4 rounded hover:bg-rose-50 text-rose-500 text-[9px] cursor-pointer" title="Remove">
                                                 <i class="fas fa-times"></i>
                                             </button>
                                         </div>
                                     </div>
 
-                                    <!-- Width & Alignment Controls -->
-                                    <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-100">
-                                        <div class="inline-flex rounded border border-slate-200 overflow-hidden text-[9.5px] font-bold">
-                                            <button type="button" @click="block.width = 'full'; schedulePreview()"
-                                                    :class="block.width === 'full' ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
-                                                    class="px-1.5 py-0.5 cursor-pointer">100%</button>
-                                            <button type="button" @click="block.width = 'half'; schedulePreview()"
-                                                    :class="block.width === 'half' ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
-                                                    class="px-1.5 py-0.5 cursor-pointer">50%</button>
+                                    <!-- Width + Alignment + Style Row -->
+                                    <div class="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-100">
+                                        <div class="inline-flex rounded border border-slate-200 overflow-hidden text-[9px] font-bold">
+                                            <template x-for="w in ['100', '50', '33', '25']" :key="w">
+                                                <button type="button" @click="block.width = w; schedulePreview()"
+                                                        :class="String(block.width) === w ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                                                        class="px-1 py-0.5 cursor-pointer" x-text="w + '%'"></button>
+                                            </template>
                                         </div>
 
-                                        <div class="inline-flex rounded border border-slate-200 overflow-hidden text-[9.5px] font-bold">
+                                        <div class="inline-flex rounded border border-slate-200 overflow-hidden text-[9px] font-bold">
                                             <button type="button" @click="block.align = 'left'; schedulePreview()"
                                                     :class="block.align === 'left' ? 'bg-cyan-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
-                                                    class="px-1.5 py-0.5 cursor-pointer" title="Align Left"><i class="fas fa-align-left"></i></button>
+                                                    class="px-1 py-0.5 cursor-pointer" title="Left"><i class="fas fa-align-left"></i></button>
                                             <button type="button" @click="block.align = 'center'; schedulePreview()"
                                                     :class="block.align === 'center' ? 'bg-cyan-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
-                                                    class="px-1.5 py-0.5 cursor-pointer" title="Align Center"><i class="fas fa-align-center"></i></button>
+                                                    class="px-1 py-0.5 cursor-pointer" title="Center"><i class="fas fa-align-center"></i></button>
                                             <button type="button" @click="block.align = 'right'; schedulePreview()"
                                                     :class="block.align === 'right' ? 'bg-cyan-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
-                                                    class="px-1.5 py-0.5 cursor-pointer" title="Align Right"><i class="fas fa-align-right"></i></button>
+                                                    class="px-1 py-0.5 cursor-pointer" title="Right"><i class="fas fa-align-right"></i></button>
+                                        </div>
+
+                                        <div class="inline-flex rounded border border-slate-200 overflow-hidden text-[9px] font-bold">
+                                            <button type="button" @click="block.show_label = !block.show_label; schedulePreview()"
+                                                    :class="block.show_label ? 'bg-indigo-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                                                    class="px-1 py-0.5 cursor-pointer" title="Show/Hide Field Label">Lbl</button>
+                                            <button type="button" @click="block.bold = !block.bold; schedulePreview()"
+                                                    :class="block.bold ? 'bg-indigo-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                                                    class="px-1 py-0.5 cursor-pointer" title="Bold">B</button>
+                                            <button type="button" @click="block.boxed = !block.boxed; schedulePreview()"
+                                                    :class="block.boxed ? 'bg-indigo-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                                                    class="px-1 py-0.5 cursor-pointer" title="Box Border">Box</button>
                                         </div>
                                     </div>
 
-                                    <!-- Custom Text Input -->
+                                    <!-- Editable Custom Label or Custom Text -->
+                                    <template x-if="block.show_label && block.type !== 'custom_text' && block.type !== 'divider'">
+                                        <input type="text" x-model="block.label" @input="schedulePreview()"
+                                               placeholder="{{ __('Field label...') }}"
+                                               class="w-full h-[24px] px-1.5 rounded border border-slate-200 bg-slate-50 text-[10px] focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                    </template>
                                     <template x-if="block.type === 'custom_text'">
                                         <input type="text" x-model="block.text" @input="schedulePreview()"
                                                placeholder="{{ __('Enter custom notice or text...') }}"
-                                               class="w-full h-[28px] px-2 rounded border border-slate-200 bg-slate-50 text-[11px] focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                               class="w-full h-[26px] px-1.5 rounded border border-slate-200 bg-slate-50 text-[10.5px] focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                                     </template>
                                 </div>
                             </template>
@@ -357,6 +383,7 @@ function printTemplateStudio() {
     const defaultBlocks = @json(app(\App\Services\Print\PrintTemplateService::class)->defaultBlocks());
 
     return {
+        paletteTab: 'Customer',
         previewLoading: false,
         debounceTimer: null,
         dragSourceIndex: null,
@@ -386,15 +413,25 @@ function printTemplateStudio() {
         init() {
             this.refreshPreview();
         },
+        spanClass(width) {
+            const w = String(width || '100');
+            if (w === '25') return 'col-span-12 sm:col-span-3';
+            if (w === '33') return 'col-span-12 sm:col-span-4';
+            if (w === '50' || w === 'half') return 'col-span-12 sm:col-span-6';
+            return 'col-span-12';
+        },
         makeBlock(type) {
-            const meta = catalog[type] || { label: type, default_width: 'full', default_align: 'left' };
+            const meta = catalog[type] || { label: type, default_width: '50', default_align: 'left', show_label: true };
             return {
-                id: 'blk_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                id: 'f_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                 type: type,
                 label: meta.label,
-                width: meta.default_width || 'full',
+                width: String(meta.default_width || '50'),
                 align: meta.default_align || 'left',
                 visible: true,
+                show_label: !!meta.show_label,
+                bold: !!meta.bold,
+                boxed: !!meta.boxed,
                 text: type === 'custom_text' ? 'Thank you for choosing our service!' : ''
             };
         },
@@ -450,7 +487,7 @@ function printTemplateStudio() {
         },
         schedulePreview() {
             clearTimeout(this.debounceTimer);
-            this.debounceTimer = setTimeout(() => this.refreshPreview(), 280);
+            this.debounceTimer = setTimeout(() => this.refreshPreview(), 250);
         },
         insertToken(token) {
             const el = this.$refs.htmlEditor;

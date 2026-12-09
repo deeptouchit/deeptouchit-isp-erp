@@ -364,13 +364,25 @@ class OwnerPrintTemplateController extends Controller
                 if (! array_key_exists($type, $catalog)) {
                     continue;
                 }
+                $width = (string) ($item['width'] ?? '100');
+                if ($width === 'full') {
+                    $width = '100';
+                } elseif ($width === 'half') {
+                    $width = '50';
+                } elseif (! in_array($width, ['100', '50', '33', '25'], true)) {
+                    $width = '100';
+                }
+
                 $blocks[] = [
                     'id' => Str::limit(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($item['id'] ?? ('blk_' . $idx))) ?: ('blk_' . $idx), 40, ''),
                     'type' => $type,
-                    'label' => $catalog[$type]['label'],
-                    'width' => ($item['width'] ?? 'full') === 'half' ? 'half' : 'full',
+                    'label' => Str::limit(trim((string) ($item['label'] ?? $catalog[$type]['label'])), 60, ''),
+                    'width' => $width,
                     'align' => in_array($item['align'] ?? 'left', ['left', 'center', 'right'], true) ? $item['align'] : 'left',
                     'visible' => ! array_key_exists('visible', $item) || (bool) $item['visible'],
+                    'show_label' => (bool) ($item['show_label'] ?? false),
+                    'bold' => (bool) ($item['bold'] ?? false),
+                    'boxed' => (bool) ($item['boxed'] ?? false),
                     'text' => Str::limit(trim((string) ($item['text'] ?? '')), 300, ''),
                 ];
             }
