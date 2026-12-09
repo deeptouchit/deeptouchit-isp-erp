@@ -187,7 +187,7 @@ class OwnerSmsGatewayController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'provider' => ['required', Rule::in(SmsService::supportedProviders())],
+            'provider' => ['required', 'string', 'max:64'],
             'sender_id' => ['nullable', 'string', 'max:100'],
             'custom_url' => ['nullable', 'string', 'max:1000', function (string $attribute, mixed $value, \Closure $fail): void {
                 $candidate = preg_replace('/\{(?:number|phone|message|msg|text|api_key|token|sender_id|senderid)\}/', 'placeholder', (string) $value);
@@ -214,7 +214,7 @@ class OwnerSmsGatewayController extends Controller
 
         return [
             'name' => $data['name'],
-            'provider' => $data['provider'],
+            'provider' => strtolower(trim($data['provider'])),
             'sender_id' => $data['sender_id'] ?? null,
             'custom_url' => $data['custom_url'] ?? null,
             'sms_api_url' => $data['sms_api_url'] ?? ($gateway?->sms_api_url),

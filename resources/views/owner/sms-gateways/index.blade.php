@@ -48,7 +48,7 @@
             </div>
             <select name="provider" aria-label="SMS provider" class="h-[34px] w-full md:w-36 px-2.5 py-0 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                 <option value="">All Providers</option>
-                @foreach(\App\Services\SmsService::supportedProviders() as $provider)
+                @foreach($allGateways->pluck('provider')->merge(\App\Services\SmsService::supportedProviders())->filter()->unique() as $provider)
                     <option value="{{ $provider }}" {{ request('provider') === $provider ? 'selected' : '' }}>{{ strtoupper($provider) }}</option>
                 @endforeach
             </select>
@@ -158,11 +158,12 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Provider <span class="text-rose-500">*</span></label>
-                        <select name="provider" x-model="form.provider" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs">
+                        <input type="text" name="provider" x-model="form.provider" list="sms-provider-suggestions" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="e.g. bulksmsbd, greenweb, custom_api">
+                        <datalist id="sms-provider-suggestions">
                             @foreach(\App\Services\SmsService::supportedProviders() as $provider)
                                 <option value="{{ $provider }}">{{ strtoupper($provider) }}</option>
                             @endforeach
-                        </select>
+                        </datalist>
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Sender ID / Masking</label>
