@@ -142,7 +142,7 @@
                                 <button type="button"
                                     onclick="confirmGatewayToggle('{{ $gateway['key'] }}', @js($gateway['name']), {{ $gateway['is_active'] ? 'true' : 'false' }})"
                                     title="{{ $gateway['is_active'] ? 'Click to Deactivate' : 'Click to Activate' }}"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border transition cursor-pointer {{ $gateway['is_active'] ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200' }}">
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer {{ $gateway['is_active'] ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200' }}">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $gateway['is_active'] ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
                                     <span>{{ $gateway['is_active'] ? 'Active' : 'Inactive' }}</span>
                                 </button>
