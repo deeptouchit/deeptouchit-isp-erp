@@ -333,7 +333,7 @@ class OwnerPrintTemplateController extends Controller
             ? (string) $request->input('header_style')
             : 'compact_split';
 
-        $paperSize = in_array($request->input('paper_size'), ['a4', 'letter', 'thermal_80'], true)
+        $paperSize = in_array($request->input('paper_size'), ['a4', 'letter', 'thermal_80', 'thermal_58'], true)
             ? (string) $request->input('paper_size')
             : 'a4';
 

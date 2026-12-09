@@ -163,7 +163,13 @@ class PrintTemplateService
         $accent = preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) ($theme['accent_color'] ?? '')) ? $theme['accent_color'] : '#0891b2';
         $fontSize = is_numeric($theme['font_size'] ?? null) ? max(10, min(16, (float) $theme['font_size'])) : 12.5;
         $paperSize = (string) ($theme['paper_size'] ?? 'a4');
-        $sheetWidth = $paperSize === 'thermal_80' ? '310px' : ($paperSize === 'letter' ? '790px' : '760px');
+        $isThermal = in_array($paperSize, ['thermal_80', 'thermal_58'], true);
+        $sheetWidth = match ($paperSize) {
+            'thermal_58' => '220px',
+            'thermal_80' => '310px',
+            'letter' => '790px',
+            default => '760px',
+        };
 
         $rawHtmlTokens = ['company_logo', 'status_badge', 'items_table'];
 
@@ -225,6 +231,7 @@ class PrintTemplateService
             . '.pt-footer{border-top:1px dashed var(--pt-line);padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;color:var(--pt-muted);}'
             . '.pt-sig{border-top:1px solid var(--pt-ink);padding-top:3px;min-width:130px;text-align:center;font-size:10.5px;font-weight:700;color:var(--pt-ink);}'
             . '@media print{body{background:#fff;padding:0;}.no-print{display:none!important;}.pt-sheet{max-width:100%;border:none;border-radius:0;box-shadow:none;padding:0;}}'
+            . ($isThermal ? '.pt-sheet{padding:10px 8px;font-size:' . ($paperSize === 'thermal_58' ? '10px' : '11px') . ';}.pt-header{flex-direction:column;text-align:center;gap:6px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #0f172a;}.pt-brand-row{flex-direction:column;gap:4px;}.pt-doc-meta{text-align:center;}.pt-grid{grid-template-columns:1fr;gap:6px;margin-bottom:8px;}.pt-box{padding:6px 8px;}.pt-summary{flex-direction:column;align-items:stretch;gap:8px;}.pt-summary-box{width:100%;margin-left:0;}.pt-footer{flex-direction:column;align-items:center;text-align:center;gap:6px;}.pt-sig{display:none;}.pt-table th,.pt-table td{padding:4px 5px;font-size:10.5px;}' : '')
             . $customCss
             . '</style></head><body>'
             . $toolbar

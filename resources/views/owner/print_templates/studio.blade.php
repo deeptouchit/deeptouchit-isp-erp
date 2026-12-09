@@ -1,6 +1,6 @@
 @extends('owner.layouts.app')
 
-@section('page-title', $isEdit ? ('Edit Template: ' . $template->name) : 'Create Invoice & Print Template')
+@section('page-title', $isEdit ? ('Edit Template: ' . $template->name) : 'Create Print Template')
 
 @section('content')
 <div class="space-y-3"
@@ -120,6 +120,7 @@
                             <option value="a4">A4 Standard</option>
                             <option value="letter">Letter</option>
                             <option value="thermal_80">80mm Thermal</option>
+                            <option value="thermal_58">58mm Thermal</option>
                         </select>
                     </div>
                     <div>
@@ -215,7 +216,17 @@
                     <i class="fas fa-desktop text-cyan-600"></i>
                     <span>{{ __('Real-Time Print Preview') }}</span>
                 </div>
-                <span class="text-[10.5px] font-mono text-slate-500" x-text="form.paper_size.toUpperCase()"></span>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" @click="form.paper_size = 'a4'; refreshPreview()"
+                            :class="form.paper_size === 'a4' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'"
+                            class="px-2 py-0.5 rounded text-[10.5px] font-semibold border cursor-pointer transition">A4</button>
+                    <button type="button" @click="form.paper_size = 'thermal_80'; refreshPreview()"
+                            :class="form.paper_size === 'thermal_80' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'"
+                            class="px-2 py-0.5 rounded text-[10.5px] font-semibold border cursor-pointer transition">80mm POS</button>
+                    <button type="button" @click="form.paper_size = 'thermal_58'; refreshPreview()"
+                            :class="form.paper_size === 'thermal_58' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'"
+                            class="px-2 py-0.5 rounded text-[10.5px] font-semibold border cursor-pointer transition">58mm POS</button>
+                </div>
             </div>
             <div class="bg-slate-100 p-2">
                 <iframe x-ref="previewFrame"

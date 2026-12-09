@@ -3,15 +3,35 @@
 @section('page-title', 'Invoice and Print Templates')
 
 @section('content')
+@php
+    $menuItems = $templates->mapWithKeys(function ($tpl) {
+        return [
+            $tpl->id => [
+                'id' => $tpl->id,
+                'name' => $tpl->name,
+                'is_default' => (bool) $tpl->is_default,
+                'edit_url' => route('owner.settings.print-templates.edit', $tpl),
+                'preview_url' => route('owner.settings.print-templates.preview-saved', $tpl),
+                'default_url' => route('owner.settings.print-templates.set-default', $tpl),
+                'duplicate_url' => route('owner.settings.print-templates.duplicate', $tpl),
+                'delete_url' => route('owner.settings.print-templates.destroy', $tpl),
+            ],
+        ];
+    });
+@endphp
+
 <div class="space-y-3"
      x-data="{
+        menuItems: @js($menuItems),
         activeMenu: null,
         menuPos: { top: 'auto', bottom: 'auto', right: 'auto', left: 'auto' },
-        toggleMenu(item, event) {
-            if (this.activeMenu && this.activeMenu.id === item.id) {
+        toggleMenu(id, event) {
+            if (this.activeMenu && this.activeMenu.id === id) {
                 this.activeMenu = null;
                 return;
             }
+            const item = this.menuItems[id] || null;
+            if (!item) return;
             const rect = event.currentTarget.getBoundingClientRect();
             const top = Math.round(rect.bottom) + 4;
             const above = top + 200 > window.innerHeight;
@@ -169,6 +189,7 @@
                 @php
                     $theme = $tpl->resolvedThemeConfig();
                     $paperLabel = match ($theme['paper_size'] ?? 'a4') {
+                        'thermal_58' => __('58mm Thermal'),
                         'thermal_80' => __('80mm Thermal'),
                         'letter' => __('Letter'),
                         default => __('A4 Standard'),
@@ -208,7 +229,7 @@
                     </td>
                     <td class="text-center whitespace-nowrap">
                         <button type="button"
-                                @click="toggleMenu({ id: {{ $tpl->id }}, name: @js($tpl->name), is_default: {{ $tpl->is_default ? 'true' : 'false' }}, edit_url: '{{ route('owner.settings.print-templates.edit', $tpl) }}', preview_url: '{{ route('owner.settings.print-templates.preview-saved', $tpl) }}', default_url: '{{ route('owner.settings.print-templates.set-default', $tpl) }}', duplicate_url: '{{ route('owner.settings.print-templates.duplicate', $tpl) }}', delete_url: '{{ route('owner.settings.print-templates.destroy', $tpl) }}' }, $event)"
+                                @click="toggleMenu({{ $tpl->id }}, $event)"
                                 class="w-7 h-7 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center transition cursor-pointer"
                                 aria-label="{{ __('Template actions') }}">
                             <i class="fas fa-ellipsis-v text-[10px]"></i>
