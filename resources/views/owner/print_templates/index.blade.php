@@ -45,20 +45,29 @@
      @resize.window="activeMenu = null"
      @keydown.escape.window="activeMenu = null">
 
-    <!-- Action Bar -->
-    <div class="flex justify-end items-center gap-2 flex-wrap">
-        <form action="{{ route('owner.settings.print-templates.seed-defaults') }}" method="POST">
-            @csrf
-            <button type="submit" class="h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border border-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-wand-magic-sparkles text-slate-500 text-[11px]"></i>
-                <span>{{ __('Seed Starter Templates') }}</span>
-            </button>
-        </form>
+    <!-- Compact Page Header Card (Mobile Header Card Rule) -->
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs p-[5px] sm:p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-700 border border-cyan-200 flex items-center justify-center flex-shrink-0 text-xs">
+                <i class="fas fa-file-invoice"></i>
+            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 truncate whitespace-nowrap">{{ __('Print Templates') }}</h1>
+        </div>
 
-        <a href="{{ route('owner.settings.print-templates.create') }}" class="h-[34px] px-3.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold transition shadow-xs inline-flex items-center gap-1.5">
-            <i class="fas fa-plus text-[11px]"></i>
-            <span>{{ __('Create Template') }}</span>
-        </a>
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <form action="{{ route('owner.settings.print-templates.seed-defaults') }}" method="POST" class="w-full sm:w-auto">
+                @csrf
+                <button type="submit" class="w-full sm:w-auto h-[34px] px-2.5 sm:px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border border-slate-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-wand-magic-sparkles text-slate-500 text-[11px]"></i>
+                    <span>{{ __('Seed Starters') }}</span>
+                </button>
+            </form>
+
+            <a href="{{ route('owner.settings.print-templates.create') }}" class="w-full sm:w-auto h-[34px] px-2.5 sm:px-3.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold transition shadow-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-plus text-[11px]"></i>
+                <span>{{ __('Create Template') }}</span>
+            </a>
+        </div>
     </div>
 
     <!-- Global KPI Cards -->
@@ -198,9 +207,9 @@
         @endforeach
 
         @if($templates->hasPages())
-            <x-slot:footer>
+            <x-slot:pagination>
                 {{ $templates->links() }}
-            </x-slot:footer>
+            </x-slot:pagination>
         @endif
     </x-owner.table-shell>
 
@@ -240,7 +249,8 @@
             </form>
         </div>
         <div class="py-1">
-            <form :action="activeMenu?.delete_url" method="POST" onsubmit="return confirm('Delete this print template?');">
+            <form :action="activeMenu?.delete_url" method="POST"
+                  @submit.prevent="if (typeof Swal !== 'undefined') { Swal.fire({ title: '{{ __('Delete Template?') }}', text: activeMenu?.name || '', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: '{{ __('Delete') }}' }).then(r => { if (r.isConfirmed) $el.submit(); }); } else if (confirm('Delete this print template?')) { $el.submit(); }">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
