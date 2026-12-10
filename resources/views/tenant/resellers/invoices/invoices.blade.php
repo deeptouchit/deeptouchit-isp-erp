@@ -58,24 +58,6 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Wholesale Invoices') }}</h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a href="{{ route('tenant.resellers.subscriptions') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-key text-slate-400 text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Panel Licenses') }}</span>
-            </a>
-            <a href="{{ route('tenant.resellers.bandwidth') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-network-wired text-cyan-600 text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Bandwidth') }}</span>
-            </a>
-            <button type="button" 
-                    @click="openBulkBillModal()" 
-                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-wand-magic-sparkles text-[10px]"></i>
-                <span class="truncate">{{ __('Generate Invoices') }}</span>
-            </button>
-        </div>
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards - AGENTS.md Rule 2.B) -->
@@ -382,7 +364,13 @@
                     @click="openReceiptModal(activeMenu); activeMenu = null;" 
                     class="w-full text-left px-3.5 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-receipt w-3.5 text-cyan-600"></i>
-                <span>{{ __('View Receipt / Invoice') }}</span>
+                <span>{{ __('View Invoice') }}</span>
+            </button>
+            <button type="button" 
+                    @click="openEditModal(activeMenu); activeMenu = null;" 
+                    class="w-full text-left px-3.5 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer">
+                <i class="fas fa-pen-to-square w-3.5 text-slate-500"></i>
+                <span>{{ __('Edit Invoice') }}</span>
             </button>
             <button type="button" 
                     x-show="activeMenu?.payment_status !== 'PAID'"
@@ -701,6 +689,57 @@
         </div>
     </div>
 
+    <!-- 9. MODAL 4: Edit Invoice -->
+    <div x-show="modals.edit"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[2px]"
+         style="display: none;">
+        <div @click.outside="modals.edit = false"
+             class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs">
+                        <i class="fas fa-pen-to-square"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-800">{{ __('Edit Invoice') }}</h3>
+                        <p class="text-[10px] text-slate-500 font-mono" x-text="editForm.invoice_no + ' • ' + editForm.reseller_name"></p>
+                    </div>
+                </div>
+                <button type="button" @click="modals.edit = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center text-xs cursor-pointer">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Software & Hosting Charge') }}</label>
+                    <input type="number" step="0.01" min="0" x-model.number="editForm.software_hosting_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('SMS Charge') }}</label>
+                        <input type="number" step="0.01" min="0" x-model.number="editForm.sms_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Service Charge') }}</label>
+                        <input type="number" step="0.01" min="0" x-model.number="editForm.service_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Notes') }}</label>
+                    <textarea rows="2" x-model="editForm.notes" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs"></textarea>
+                </div>
+            </div>
+            <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button type="button" @click="modals.edit = false" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-medium cursor-pointer">{{ __('Cancel') }}</button>
+                <button type="button" @click="submitEdit()" :disabled="saving" class="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                    <i class="fas fa-check text-[10px]"></i>
+                    <span>{{ __('Save Changes') }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -717,7 +756,17 @@
             modals: {
                 receipt: false,
                 payment: false,
-                bulkBill: false
+                bulkBill: false,
+                edit: false
+            },
+            editForm: {
+                id: null,
+                invoice_no: '',
+                reseller_name: '',
+                software_hosting_charge: 0,
+                sms_charge: 0,
+                service_charge: 0,
+                notes: ''
             },
             receiptItem: null,
             paymentItem: null,
@@ -862,6 +911,49 @@
                     }
                 } catch (e) {
                     this.showToast(this.i18n.errorProcessingPayment, 'error');
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            openEditModal(item) {
+                this.editForm = {
+                    id: item.id,
+                    invoice_no: item.invoice_no,
+                    reseller_name: item.reseller?.name || '',
+                    software_hosting_charge: parseFloat(item.software_hosting_charge ?? item.amount ?? 0),
+                    sms_charge: parseFloat(item.sms_charge ?? 0),
+                    service_charge: parseFloat(item.service_charge ?? 0),
+                    notes: item.notes || ''
+                };
+                this.modals.edit = true;
+            },
+
+            async submitEdit() {
+                if (this.saving || !this.editForm.id) return;
+                this.saving = true;
+                try {
+                    const res = await fetch(`/admin/resellers/invoices/${this.editForm.id}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                        },
+                        body: JSON.stringify({
+                            software_hosting_charge: this.editForm.software_hosting_charge,
+                            sms_charge: this.editForm.sms_charge,
+                            service_charge: this.editForm.service_charge,
+                            notes: this.editForm.notes
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Update failed');
+                    this.modals.edit = false;
+                    this.showToast(data.message || 'Invoice updated.', 'success');
+                    setTimeout(() => window.location.reload(), 600);
+                } catch (e) {
+                    this.showToast(e.message || 'Failed to update invoice.', 'error');
                 } finally {
                     this.saving = false;
                 }
