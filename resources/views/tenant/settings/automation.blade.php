@@ -162,167 +162,92 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {{-- 1. Auto Billing --}}
+                        @foreach($automationTasks as $index => $task)
                         <tr>
-                            <td class="text-center font-mono text-slate-500">1</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ __('Auto Billing (Monthly)') }}</td>
+                            <td class="text-center font-mono text-slate-500">{{ $index + 1 }}</td>
+                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $task['name'] }}</td>
                             <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                                    <input type="checkbox" name="auto_billing_enabled" value="1" {{ old('auto_billing_enabled', $settings->auto_billing_enabled) ? 'checked' : '' }} class="sr-only peer">
-                                    <div class="w-8 h-4.5 bg-slate-200 peer-checked:bg-cyan-600 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" min="1" max="28" name="billing_generation_day" value="{{ old('billing_generation_day', $settings->billing_generation_day ?: 1) }}" class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="billing_generation_time" value="{{ old('billing_generation_time', $settings->billing_generation_time ?: '00:05') }}" required class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono">
-                            </td>
-                            <td class="text-left whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" name="auto_send_bill_sms" value="1" {{ old('auto_send_bill_sms', $settings->auto_send_bill_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
-                                    <span class="text-[11px] text-slate-700">{{ __('Send Bill SMS') }}</span>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" @click="runAutomationJob('billing')" class="h-[28px] px-2.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-md text-[11px] font-semibold border border-cyan-200 transition cursor-pointer">{{ __('Run Now') }}</button>
-                            </td>
-                        </tr>
-
-                        {{-- 2. Auto-Cut --}}
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">2</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ __('Auto-Cut (Suspension)') }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                                    <input type="checkbox" name="auto_cut_enabled" value="1" {{ old('auto_cut_enabled', $settings->auto_cut_enabled) ? 'checked' : '' }} class="sr-only peer">
-                                    <div class="w-8 h-4.5 bg-slate-200 peer-checked:bg-rose-600 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" min="0" max="30" name="grace_period_days" value="{{ old('grace_period_days', $settings->grace_period_days) }}" required title="{{ __('Grace Days') }}" class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="auto_cut_time" value="{{ old('auto_cut_time', $settings->auto_cut_time) }}" required class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono">
-                            </td>
-                            <td class="text-left whitespace-nowrap">
-                                <div class="inline-flex items-center gap-2">
-                                    <select name="auto_cut_action" x-model="cutAction" class="h-[30px] bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
-                                        <option value="change_profile" {{ old('auto_cut_action', $settings->auto_cut_action) === 'change_profile' ? 'selected' : '' }}>{{ __('Expire Profile') }}</option>
-                                        <option value="disable_secret" {{ old('auto_cut_action', $settings->auto_cut_action) === 'disable_secret' ? 'selected' : '' }}>{{ __('Disable Secret') }}</option>
-                                        <option value="radius_pool" {{ old('auto_cut_action', $settings->auto_cut_action) === 'radius_pool' ? 'selected' : '' }}>{{ __('RADIUS Pool') }}</option>
+                                @if(!empty($task['is_backup']))
+                                    <select name="backup_frequency" class="h-[30px] bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
+                                        <option value="daily" {{ old('backup_frequency', $settings->backup_frequency ?: 'daily') === 'daily' ? 'selected' : '' }}>{{ __('Daily') }}</option>
+                                        <option value="weekly" {{ old('backup_frequency', $settings->backup_frequency) === 'weekly' ? 'selected' : '' }}>{{ __('Weekly') }}</option>
                                     </select>
-                                    <input type="number" step="0.01" min="0" name="min_due_threshold" value="{{ old('min_due_threshold', $settings->min_due_threshold) }}" required title="{{ __('Min Due') }}" class="h-[30px] w-20 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-right">
-                                    <label class="inline-flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" name="auto_send_cut_sms" value="1" {{ old('auto_send_cut_sms', $settings->auto_send_cut_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
-                                        <span class="text-[11px] text-slate-700">{{ __('SMS') }}</span>
+                                @else
+                                    @php
+                                        $peerBg = match($task['toggle_color'] ?? 'cyan') {
+                                            'rose' => 'peer-checked:bg-rose-600',
+                                            'emerald' => 'peer-checked:bg-emerald-600',
+                                            'amber' => 'peer-checked:bg-amber-500',
+                                            default => 'peer-checked:bg-cyan-600',
+                                        };
+                                    @endphp
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                        <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" {{ old($task['toggle_name'], $task['enabled']) ? 'checked' : '' }} class="sr-only peer">
+                                        <div class="w-8 h-4.5 bg-slate-200 {{ $peerBg }} rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
                                     </label>
-                                    <input type="hidden" name="expire_profile_name" value="{{ old('expire_profile_name', $settings->expire_profile_name) }}">
-                                    <input type="hidden" name="expire_rate_limit" value="{{ old('expire_rate_limit', $settings->expire_rate_limit ?? '64k/64k') }}">
-                                    <input type="hidden" name="expire_ip_pool" value="{{ old('expire_ip_pool', $settings->expire_ip_pool) }}">
-                                    <input type="hidden" name="expire_address_list" value="{{ old('expire_address_list', $settings->expire_address_list ?? 'expired_users') }}">
-                                </div>
+                                @endif
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <button type="button" @click="runAutomationJob('autocut')" class="h-[28px] px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-md text-[11px] font-semibold border border-rose-200 transition cursor-pointer">{{ __('Run Now') }}</button>
-                            </td>
-                        </tr>
-
-                        {{-- 3. Auto Reconnect --}}
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">3</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ __('Auto Reconnect') }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                                    <input type="checkbox" name="auto_reconnect_enabled" value="1" {{ old('auto_reconnect_enabled', $settings->auto_reconnect_enabled) ? 'checked' : '' }} class="sr-only peer">
-                                    <div class="w-8 h-4.5 bg-slate-200 peer-checked:bg-emerald-600 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
-                                </label>
-                            </td>
-                            <td class="text-center text-slate-400 font-mono">—</td>
-                            <td class="text-center text-slate-500 text-[11px]">{{ __('Instant') }}</td>
-                            <td class="text-left whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" name="auto_send_restore_sms" value="1" {{ old('auto_send_restore_sms', $settings->auto_send_restore_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
-                                    <span class="text-[11px] text-slate-700">{{ __('Send Restore SMS') }}</span>
-                                </label>
-                            </td>
-                            <td class="text-center text-slate-400">—</td>
-                        </tr>
-
-                        {{-- 4. Expiry SMS Reminders --}}
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">4</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ __('Expiry SMS Reminders') }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                                    <input type="checkbox" name="expiry_reminders_enabled" value="1" {{ old('expiry_reminders_enabled', $settings->expiry_reminders_enabled) ? 'checked' : '' }} class="sr-only peer">
-                                    <div class="w-8 h-4.5 bg-slate-200 peer-checked:bg-amber-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
-                                </label>
+                                @if(!empty($task['day_name']))
+                                    <input type="number" min="{{ $task['day_min'] }}" max="{{ $task['day_max'] }}" name="{{ $task['day_name'] }}" value="{{ old($task['day_name'], $task['day_value']) }}" required class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center">
+                                    @foreach($task['hidden_fields'] ?? [] as $hName => $hVal)
+                                        <input type="hidden" name="{{ $hName }}" value="{{ $hVal }}">
+                                    @endforeach
+                                @else
+                                    <span class="text-slate-400 font-mono">—</span>
+                                @endif
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <input type="number" min="1" max="10" name="reminder_1_days_before" value="{{ old('reminder_1_days_before', $settings->reminder_1_days_before ?: 2) }}" required class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center">
-                                <input type="hidden" name="reminder_2_days_before" value="{{ $settings->reminder_2_days_before ?: 0 }}">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="reminder_dispatch_time" value="{{ old('reminder_dispatch_time', $settings->reminder_dispatch_time ?: '09:00') }}" required class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono">
-                            </td>
-                            <td class="text-left text-[11px] text-slate-500 whitespace-nowrap">{{ __('Days before due date') }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" @click="runAutomationJob('reminders')" class="h-[28px] px-2.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-md text-[11px] font-semibold border border-amber-200 transition cursor-pointer">{{ __('Run Now') }}</button>
-                            </td>
-                        </tr>
-
-                        {{-- 5. Reseller Panel Invoices --}}
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">5</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ __('Reseller Panel Invoices') }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                                    <input type="checkbox" name="reseller_invoices_enabled" value="1" {{ old('reseller_invoices_enabled', $settings->reseller_invoices_enabled ?? true) ? 'checked' : '' }} class="sr-only peer">
-                                    <div class="w-8 h-4.5 bg-slate-200 peer-checked:bg-cyan-600 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
-                                </label>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" min="1" max="28" name="reseller_invoice_day" value="{{ old('reseller_invoice_day', $settings->reseller_invoice_day ?? 1) }}" required class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="reseller_invoice_time" value="{{ old('reseller_invoice_time', $settings->reseller_invoice_time ?? '00:15') }}" required class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono">
-                            </td>
-                            <td class="text-left text-[11px] text-slate-500 whitespace-nowrap">{{ __('Active resellers (> 0)') }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" @click="runAutomationJob('reseller_invoices')" class="h-[28px] px-2.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-md text-[11px] font-semibold border border-cyan-200 transition cursor-pointer">{{ __('Run Now') }}</button>
-                            </td>
-                        </tr>
-
-                        {{-- 6. Database Backup --}}
-                        <tr>
-                            <td class="text-center font-mono text-slate-500">6</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ __('Database Backup') }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                <select name="backup_frequency" class="h-[30px] bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
-                                    <option value="daily" {{ old('backup_frequency', $settings->backup_frequency ?: 'daily') === 'daily' ? 'selected' : '' }}>{{ __('Daily') }}</option>
-                                    <option value="weekly" {{ old('backup_frequency', $settings->backup_frequency) === 'weekly' ? 'selected' : '' }}>{{ __('Weekly') }}</option>
-                                </select>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="number" min="7" max="365" name="backup_retention_days" value="{{ old('backup_retention_days', $settings->backup_retention_days ?: 30) }}" required title="{{ __('Retention Days') }}" class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center">
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="time" name="backup_time" value="{{ old('backup_time', $settings->backup_time ?: '03:00') }}" required class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono">
+                                @if(!empty($task['time_name']))
+                                    <input type="time" name="{{ $task['time_name'] }}" value="{{ old($task['time_name'], $task['time_value']) }}" required class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono">
+                                @else
+                                    <span class="text-slate-500 text-[11px]">{{ $task['time_label'] ?? '—' }}</span>
+                                @endif
                             </td>
                             <td class="text-left whitespace-nowrap">
-                                <div class="inline-flex items-center gap-2">
-                                    <label class="inline-flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" name="auto_backup_email_enabled" value="1" {{ old('auto_backup_email_enabled', $settings->auto_backup_email_enabled) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
-                                        <span class="text-[11px] text-slate-700">{{ __('Email') }}</span>
+                                @if(!empty($task['is_autocut']))
+                                    <div class="inline-flex items-center gap-2">
+                                        <select name="auto_cut_action" x-model="cutAction" class="h-[30px] bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
+                                            <option value="change_profile" {{ old('auto_cut_action', $settings->auto_cut_action) === 'change_profile' ? 'selected' : '' }}>{{ __('Expire Profile') }}</option>
+                                            <option value="disable_secret" {{ old('auto_cut_action', $settings->auto_cut_action) === 'disable_secret' ? 'selected' : '' }}>{{ __('Disable Secret') }}</option>
+                                            <option value="radius_pool" {{ old('auto_cut_action', $settings->auto_cut_action) === 'radius_pool' ? 'selected' : '' }}>{{ __('RADIUS Pool') }}</option>
+                                        </select>
+                                        <input type="number" step="0.01" min="0" name="min_due_threshold" value="{{ old('min_due_threshold', $settings->min_due_threshold) }}" required title="{{ __('Min Due') }}" class="h-[30px] w-20 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-right">
+                                        <label class="inline-flex items-center gap-1 cursor-pointer">
+                                            <input type="checkbox" name="auto_send_cut_sms" value="1" {{ old('auto_send_cut_sms', $settings->auto_send_cut_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
+                                            <span class="text-[11px] text-slate-700">{{ __('SMS') }}</span>
+                                        </label>
+                                        <input type="hidden" name="expire_profile_name" value="{{ old('expire_profile_name', $settings->expire_profile_name) }}">
+                                        <input type="hidden" name="expire_rate_limit" value="{{ old('expire_rate_limit', $settings->expire_rate_limit ?? '64k/64k') }}">
+                                        <input type="hidden" name="expire_ip_pool" value="{{ old('expire_ip_pool', $settings->expire_ip_pool) }}">
+                                        <input type="hidden" name="expire_address_list" value="{{ old('expire_address_list', $settings->expire_address_list ?? 'expired_users') }}">
+                                    </div>
+                                @elseif(!empty($task['is_backup']))
+                                    <div class="inline-flex items-center gap-2">
+                                        <label class="inline-flex items-center gap-1 cursor-pointer">
+                                            <input type="checkbox" name="auto_backup_email_enabled" value="1" {{ old('auto_backup_email_enabled', $settings->auto_backup_email_enabled) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
+                                            <span class="text-[11px] text-slate-700">{{ __('Email') }}</span>
+                                        </label>
+                                        <input type="email" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}" placeholder="admin@example.com" class="h-[30px] w-40 bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
+                                    </div>
+                                @elseif(!empty($task['option_checkbox']))
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input type="checkbox" name="{{ $task['option_checkbox']['name'] }}" value="1" {{ old($task['option_checkbox']['name'], $task['option_checkbox']['checked']) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
+                                        <span class="text-[11px] text-slate-700">{{ $task['option_checkbox']['label'] }}</span>
                                     </label>
-                                    <input type="email" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}" placeholder="admin@example.com" class="h-[30px] w-40 bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
-                                </div>
+                                @else
+                                    <span class="text-[11px] text-slate-500">{{ $task['option_text'] ?? '—' }}</span>
+                                @endif
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                <button type="button" @click="runAutomationJob('backup')" class="h-[28px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-[11px] font-semibold border border-slate-200 transition cursor-pointer">{{ __('Run Now') }}</button>
+                                @if(!empty($task['run_task']))
+                                    <button type="button" @click="runAutomationJob('{{ $task['run_task'] }}')" class="h-[28px] px-2.5 {{ $task['run_class'] }} rounded-md text-[11px] font-semibold border transition cursor-pointer">{{ __('Run Now') }}</button>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                @endif
                             </td>
                         </tr>
+                        @endforeach
                     </tbody>
                 </table>
             </div>
