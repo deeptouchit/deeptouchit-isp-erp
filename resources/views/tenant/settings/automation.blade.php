@@ -174,7 +174,20 @@
                                 </td>
                                 <td class="text-center whitespace-nowrap">
                                     <select @if(!empty($task['frequency_name'])) name="{{ $task['frequency_name'] }}" @endif class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
-                                        @foreach(['daily' => __('Daily'), 'weekly' => __('Weekly'), 'monthly' => __('Monthly'), 'instant' => __('Instant')] as $fVal => $fLbl)
+                                        @foreach([
+                                            'every_1m' => __('Every 1m'),
+                                            'every_2m' => __('Every 2m'),
+                                            'every_5m' => __('Every 5m'),
+                                            'every_10m' => __('Every 10m'),
+                                            'every_15m' => __('Every 15m'),
+                                            'every_30m' => __('Every 30m'),
+                                            'hourly' => __('Hourly'),
+                                            'daily' => __('Daily'),
+                                            'twice_daily' => __('Twice Daily'),
+                                            'weekly' => __('Weekly'),
+                                            'monthly' => __('Monthly'),
+                                            'disabled' => __('Disabled'),
+                                        ] as $fVal => $fLbl)
                                             <option value="{{ $fVal }}" {{ strtolower($task['frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
                                         @endforeach
                                     </select>
