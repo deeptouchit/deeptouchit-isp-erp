@@ -13,14 +13,21 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Automation Execution Logs') }}</h1>
         </div>
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a href="{{ route('tenant.settings.automation.export') }}" class="h-[32px] sm:h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <a href="{{ route('tenant.settings.automation.export') }}"
+               class="h-[32px] sm:h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-file-csv text-slate-500 text-xs"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
-            <form action="{{ route('tenant.settings.automation.logs.clear') }}" method="POST" onsubmit="return confirm('{{ __('Clear all automation logs?') }}')">
+
+            {{-- FIX: safe confirm via data-confirm --}}
+            <form action="{{ route('tenant.settings.automation.logs.clear') }}"
+                  method="POST"
+                  data-confirm="{{ __('Clear all automation logs?') }}"
+                  onsubmit="return confirm(this.dataset.confirm)">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="w-full h-[32px] sm:h-[34px] px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-rose-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <button type="submit"
+                        class="w-full h-[32px] sm:h-[34px] px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-rose-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     <i class="fas fa-trash-alt text-rose-600 text-xs"></i>
                     <span>{{ __('Clear Logs') }}</span>
                 </button>
@@ -29,15 +36,20 @@
     </div>
 
     {{-- Filter Toolbar --}}
-    <x-owner.filter-toolbar action="{{ route('tenant.settings.automation.logs') }}" reset-url="{{ route('tenant.settings.automation.logs') }}" form-id="tenant-automation-logs-filter" :show-more-button="false" :search-value="request('search', '')">
+    <x-owner.filter-toolbar
+        action="{{ route('tenant.settings.automation.logs') }}"
+        reset-url="{{ route('tenant.settings.automation.logs') }}"
+        form-id="tenant-automation-logs-filter"
+        :show-more-button="false"
+        :search-value="request('search', '')">
         <select name="status" class="h-[34px] bg-white border border-slate-200 rounded-md text-xs px-2.5 text-slate-700">
             <option value="">{{ __('All Status') }}</option>
             <option value="success" {{ request('status') === 'success' ? 'selected' : '' }}>{{ __('Success') }}</option>
-            <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }}>{{ __('Failed') }}</option>
+            <option value="failed"  {{ request('status') === 'failed'  ? 'selected' : '' }}>{{ __('Failed') }}</option>
         </select>
         <select name="trigger" class="h-[34px] bg-white border border-slate-200 rounded-md text-xs px-2.5 text-slate-700">
             <option value="">{{ __('All Triggers') }}</option>
-            <option value="cron" {{ request('trigger') === 'cron' ? 'selected' : '' }}>{{ __('Cron') }}</option>
+            <option value="cron"         {{ request('trigger') === 'cron'         ? 'selected' : '' }}>{{ __('Cron') }}</option>
             <option value="manual_admin" {{ request('trigger') === 'manual_admin' ? 'selected' : '' }}>{{ __('Manual Admin') }}</option>
         </select>
     </x-owner.filter-toolbar>
@@ -77,10 +89,16 @@
                             <td class="text-left text-slate-600 whitespace-nowrap max-w-md truncate" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
                             <td class="text-center whitespace-nowrap">
-                                <form action="{{ route('tenant.settings.automation.logs.delete', $log->id) }}" method="POST" onsubmit="return confirm('{{ __('Delete this log?') }}')">
+                                {{-- FIX: safe confirm via data-confirm --}}
+                                <form action="{{ route('tenant.settings.automation.logs.delete', $log->id) }}"
+                                      method="POST"
+                                      data-confirm="{{ __('Delete this log?') }}"
+                                      onsubmit="return confirm(this.dataset.confirm)">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="w-7 h-7 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 inline-flex items-center justify-center cursor-pointer" title="{{ __('Delete') }}">
+                                    <button type="submit"
+                                            class="w-7 h-7 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 inline-flex items-center justify-center cursor-pointer"
+                                            title="{{ __('Delete') }}">
                                         <i class="fas fa-trash-alt text-[10px]"></i>
                                     </button>
                                 </form>
