@@ -52,8 +52,7 @@ class EnsureTenantUser
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json(['success' => false, 'message' => $expiredMsg], 403);
                 }
-                Auth::logout();
-                return redirect()->route('tenant.login')->withErrors(['email' => $expiredMsg]);
+                return redirect()->route('tenant.resellers.invoices')->with('error', $expiredMsg);
             }
         }
         $tenant = $user->tenant;
