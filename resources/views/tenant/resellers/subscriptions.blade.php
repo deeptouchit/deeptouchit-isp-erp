@@ -227,6 +227,7 @@
                                 'contact_person' => $res->contact_person,
                                 'mobile' => $res->mobile,
                                 'monthly_panel_charge' => (float)$res->monthly_panel_charge,
+                                'service_charge' => (float)($res->service_charge ?? 0),
                                 'panel_expiry_date' => $res->panel_expiry_date ? substr((string)$res->panel_expiry_date, 0, 10) : null,
                                 'panel_billing_status' => $res->panel_billing_status,
                                 'wallet_balance' => (float)$res->wallet_balance,
@@ -638,11 +639,21 @@
             <div class="p-4 space-y-3.5 text-xs">
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                        {{ __('Monthly Panel Fee') }} ({{ $currencySymbol ?? '৳' }}) <span class="text-rose-500">*</span>
+                        {{ __('Software & Hosting Charge') }} ({{ $currencySymbol ?? '৳' }}) <span class="text-rose-500">*</span>
                     </label>
                     <input type="number" 
                            step="0.01" min="0" 
                            x-model="editSettingsForm.monthly_panel_charge" 
+                           class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+                        {{ __('Service Charge') }} ({{ $currencySymbol ?? '৳' }})
+                    </label>
+                    <input type="number" 
+                           step="0.01" min="0" 
+                           x-model="editSettingsForm.service_charge" 
                            class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
                 </div>
 
@@ -876,6 +887,7 @@ function panelLicensesManager() {
             reseller_id: null,
             resellerName: '',
             monthly_panel_charge: 0,
+            service_charge: 0,
             panel_expiry_date: '',
             panel_billing_status: 'ACTIVE'
         },
@@ -1061,6 +1073,7 @@ function panelLicensesManager() {
             this.editSettingsForm.reseller_id = item.id;
             this.editSettingsForm.resellerName = `${item.name} (${item.code})`;
             this.editSettingsForm.monthly_panel_charge = item.monthly_panel_charge || 0;
+            this.editSettingsForm.service_charge = item.service_charge || 0;
             this.editSettingsForm.panel_expiry_date = item.panel_expiry_date ? String(item.panel_expiry_date).substring(0, 10) : '';
             this.editSettingsForm.panel_billing_status = item.panel_billing_status || 'ACTIVE';
             this.modals.editSettings = true;
