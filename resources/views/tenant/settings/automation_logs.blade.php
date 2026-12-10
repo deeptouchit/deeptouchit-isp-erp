@@ -23,7 +23,7 @@
             <form action="{{ route('tenant.settings.automation.logs.clear') }}"
                   method="POST"
                   data-confirm="{{ __('Clear all automation logs?') }}"
-                  onsubmit="return confirm(this.dataset.confirm)">
+                  onsubmit="return confirmLogDelete(event, this, this.dataset.confirm)">
                 @csrf
                 @method('DELETE')
                 <button type="submit"
@@ -95,7 +95,7 @@
                                 <form action="{{ route('tenant.settings.automation.logs.delete', $log->id) }}"
                                       method="POST"
                                       data-confirm="{{ __('Delete this log?') }}"
-                                      onsubmit="return confirm(this.dataset.confirm)">
+                                      onsubmit="return confirmLogDelete(event, this, this.dataset.confirm)">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit"
