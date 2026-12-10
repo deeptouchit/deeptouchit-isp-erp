@@ -482,15 +482,55 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">
-                            <tr>
-                                <td class="p-2 text-slate-800">
-                                    <span class="font-semibold block" x-text="receiptItem?.type_label"></span>
-                                    <span class="text-[11px] text-slate-500 font-normal" x-text="receiptItem?.notes"></span>
-                                </td>
-                                <td class="p-2 text-right font-mono font-bold text-slate-900" x-text="formatCurrency(receiptItem?.amount)"></td>
-                            </tr>
+                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE'">
+                                <tr>
+                                    <td class="p-2 text-slate-800">
+                                        <span class="font-semibold block">{{ __('Software & Hosting Charge') }}</span>
+                                        <span class="text-[11px] text-slate-500 font-normal" x-text="receiptItem?.billing_month_label || ''"></span>
+                                    </td>
+                                    <td class="p-2 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(receiptItem?.software_hosting_charge ?? receiptItem?.amount)"></td>
+                                </tr>
+                            </template>
+                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE'">
+                                <tr>
+                                    <td class="p-2 text-slate-800">
+                                        <span class="font-semibold block">{{ __('SMS Charge') }}</span>
+                                        <span class="text-[11px] text-slate-500 font-normal" x-show="(receiptItem?.billed_users_count || 0) > 0" x-text="(receiptItem?.billed_users_count || 0) + ' {{ __('active users') }}'"></span>
+                                    </td>
+                                    <td class="p-2 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(receiptItem?.sms_charge || 0)"></td>
+                                </tr>
+                            </template>
+                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE'">
+                                <tr>
+                                    <td class="p-2 text-slate-800">
+                                        <span class="font-semibold block">{{ __('Service Charge') }}</span>
+                                    </td>
+                                    <td class="p-2 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(receiptItem?.service_charge || 0)"></td>
+                                </tr>
+                            </template>
+                            <template x-if="receiptItem?.type !== 'PANEL_SOFTWARE_FEE'">
+                                <tr>
+                                    <td class="p-2 text-slate-800">
+                                        <span class="font-semibold block" x-text="receiptItem?.type_label"></span>
+                                        <span class="text-[11px] text-slate-500 font-normal" x-text="receiptItem?.notes"></span>
+                                    </td>
+                                    <td class="p-2 text-right font-mono font-bold text-slate-900" x-text="formatCurrency(receiptItem?.subtotal ?? receiptItem?.amount)"></td>
+                                </tr>
+                            </template>
                         </tbody>
                         <tfoot class="bg-slate-50 border-t border-slate-200 text-xs">
+                            <tr x-show="Number(receiptItem?.discount || 0) > 0 || Number(receiptItem?.vat_tax || 0) > 0">
+                                <td class="p-2 font-medium text-slate-600 text-right">{{ __('Subtotal') }}:</td>
+                                <td class="p-2 text-right font-mono font-semibold text-slate-700" x-text="formatCurrency(receiptItem?.subtotal ?? receiptItem?.amount)"></td>
+                            </tr>
+                            <tr x-show="Number(receiptItem?.discount || 0) > 0">
+                                <td class="p-2 font-medium text-slate-600 text-right">{{ __('Discount') }} (-):</td>
+                                <td class="p-2 text-right font-mono font-semibold text-slate-700" x-text="formatCurrency(receiptItem?.discount || 0)"></td>
+                            </tr>
+                            <tr x-show="Number(receiptItem?.vat_tax || 0) > 0">
+                                <td class="p-2 font-medium text-slate-600 text-right">{{ __('VAT / Tax') }} (+):</td>
+                                <td class="p-2 text-right font-mono font-semibold text-slate-700" x-text="formatCurrency(receiptItem?.vat_tax || 0)"></td>
+                            </tr>
                             <tr>
                                 <td class="p-2 font-semibold text-slate-700 text-right">{{ __('Total Invoiced') }}:</td>
                                 <td class="p-2 text-right font-mono font-bold text-slate-900" x-text="formatCurrency(receiptItem?.amount)"></td>
@@ -505,6 +545,10 @@
                             </tr>
                         </tfoot>
                     </table>
+                </div>
+                <div x-show="receiptItem?.notes || receiptItem?.due_date" class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/80">
+                    <span x-show="receiptItem?.notes" x-text="'{{ __('Notes') }}: ' + receiptItem?.notes"></span>
+                    <span x-show="receiptItem?.due_date" class="font-mono" x-text="'{{ __('Due Date') }}: ' + String(receiptItem?.due_date || '').slice(0, 10)"></span>
                 </div>
             </div>
 
