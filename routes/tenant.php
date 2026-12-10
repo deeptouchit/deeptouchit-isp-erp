@@ -262,6 +262,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // 3. Invoices & Receipts (Subscription & Bandwidth Invoices)
         Route::controller(ResellerInvoiceController::class)->group(function () {
             Route::get('/renew', 'renewPage')->name('renew');
+            Route::post('/renew/online-initiate', 'initiateOnlineRenewal')->name('renew.online.initiate');
+            Route::get('/renew/bkash/callback', 'handleBkashRenewalCallback')->name('renew.bkash.callback');
             Route::get('/invoices', 'index')->middleware('permission:resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices');
             Route::get('/invoices/export', 'exportCsv')->middleware('permission:resellers.billing_export,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.export');
             Route::get('/invoices/print-report', 'printReport')->middleware('permission:resellers.billing_export,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.print-report');

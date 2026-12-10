@@ -79,6 +79,155 @@ class ResellerInvoiceController extends Controller
     }
 
     /**
+     * Initiate Online Payment Gateway Checkout for Expired Reseller Renewal.
+     */
+    public function initiateOnlineRenewal(Request $request): JsonResponse
+    {
+        if (!$this->isResellerPortal()) {
+            return response()->json(['success' => false, 'message' => __('Unauthorized.')], 403);
+        }
+
+        [$authUser, $reseller, $tenant] = $this->getResellerData();
+
+        $validated = $request->validate([
+            'gateway' => 'required|string|max:50',
+            'invoice_id' => 'nullable|integer',
+        ]);
+
+        $invoiceQuery = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->where('reseller_id', $reseller->id)
+            ->whereIn('payment_status', ['UNPAID', 'PARTIAL', 'PARTIALLY_PAID', 'DUE', 'OVERDUE', 'PENDING'])
+            ->where('due_amount', '>', 0);
+
+        if (!empty($validated['invoice_id'])) {
+            $invoiceQuery->where('id', (int) $validated['invoice_id']);
+        }
+
+        $invoice = $invoiceQuery->orderByDesc('id')->first();
+        if (!$invoice) {
+            return response()->json(['success' => false, 'message' => __('No due invoice found to pay.')], 422);
+        }
+
+        $gatewaySlug = strtolower(trim($validated['gateway']));
+        $dueAmount = round((float) $invoice->due_amount, 2);
+
+        if ($gatewaySlug === 'bkash') {
+            $callbackUrl = route('tenant.resellers.renew.bkash.callback');
+            $result = \App\Services\Payment\BkashPaymentService::forTenant($tenant->id)
+                ->createResellerCheckoutSession(
+                    $dueAmount,
+                    (string) $invoice->invoice_no,
+                    $callbackUrl,
+                    $tenant->id
+                );
+
+            if ($result['success'] ?? false) {
+                $paymentId = $result['payment_id'];
+                \App\Models\PaymentTransaction::create([
+                    'tenant_id' => $tenant->id,
+                    'payment_method' => 'reseller_invoice',
+                    'gateway' => 'bkash',
+                    'transaction_reference' => 'reseller-renew-bkash:' . $paymentId,
+                    'amount' => $dueAmount,
+                    'currency' => 'BDT',
+                    'status' => 'pending',
+                    'initiated_at' => now(),
+                    'gateway_response' => [
+                        'reseller_id' => $reseller->id,
+                        'invoice_id' => $invoice->id,
+                        'payment_id' => $paymentId,
+                        'merchant_invoice' => $result['merchant_invoice'] ?? $invoice->invoice_no,
+                        'created_by' => $authUser->id,
+                    ],
+                ]);
+
+                return response()->json([
+                    'success' => true,
+                    'redirect_url' => $result['redirect_url'],
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?? __('Failed to initialize bKash gateway session. Please verify API credentials in Admin Settings.'),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => __(':gateway online checkout is not configured yet. Please select bKash or use Wallet payment.', ['gateway' => strtoupper($gatewaySlug)]),
+        ], 422);
+    }
+
+    /**
+     * Handle bKash Callback for Expired Reseller Renewal.
+     */
+    public function handleBkashRenewalCallback(Request $request): RedirectResponse
+    {
+        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        $paymentId = trim($request->string('paymentID')->toString());
+
+        if ($paymentId === '' || strlen($paymentId) > 200) {
+            return redirect()->route('tenant.resellers.renew')->with('error', __('Invalid bKash payment reference.'));
+        }
+
+        $session = \App\Models\PaymentTransaction::where('tenant_id', $tenant->id)
+            ->where('transaction_reference', 'reseller-renew-bkash:' . $paymentId)
+            ->where('payment_method', 'reseller_invoice')
+            ->where('gateway', 'bkash')
+            ->first();
+
+        if (!$session || (int) ($session->gateway_response['reseller_id'] ?? 0) !== (int) $reseller->id) {
+            return redirect()->route('tenant.resellers.renew')->with('error', __('Payment session not found.'));
+        }
+
+        if ($session->status !== 'successful' && in_array($request->input('status'), ['cancel', 'failure'], true)) {
+            return redirect()->route('tenant.resellers.renew')->with('error', __('The checkout was cancelled or failed. Please try again.'));
+        }
+
+        $exec = \App\Services\Payment\BkashPaymentService::forTenant($tenant->id)->executePayment($paymentId);
+        if (!($exec['success'] ?? false)) {
+            return redirect()->route('tenant.resellers.renew')->with('error', $exec['message'] ?? __('bKash payment verification failed.'));
+        }
+
+        DB::transaction(function () use ($tenant, $reseller, $session, $exec) {
+            $session->update([
+                'status' => 'successful',
+                'completed_at' => now(),
+                'gateway_response' => array_merge($session->gateway_response ?? [], ['execute' => $exec]),
+            ]);
+
+            $invoiceId = (int) ($session->gateway_response['invoice_id'] ?? 0);
+            $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where('reseller_id', $reseller->id)
+                ->lockForUpdate()
+                ->find($invoiceId);
+
+            if ($invoice && (float) $invoice->due_amount > 0) {
+                $paidNow = (float) $invoice->due_amount;
+                $invoice->update([
+                    'paid_amount' => (float) $invoice->paid_amount + $paidNow,
+                    'due_amount' => 0.00,
+                    'payment_status' => 'PAID',
+                    'paid_at' => now(),
+                ]);
+            }
+
+            $baseDate = ($reseller->panel_expiry_date && $reseller->panel_expiry_date->isFuture())
+                ? $reseller->panel_expiry_date->copy()
+                : now();
+
+            $reseller->update([
+                'panel_billing_status' => 'ACTIVE',
+                'panel_expiry_date' => $baseDate->addMonth()->toDateString(),
+                'status' => 'active',
+            ]);
+        });
+
+        return redirect()->route('tenant.dashboard')->with('success', __('Payment successful! Your reseller panel has been reactivated.'));
+    }
+
+    /**
      * Display Subscription Invoices & Receipts.
      */
     public function index(Request $request): View

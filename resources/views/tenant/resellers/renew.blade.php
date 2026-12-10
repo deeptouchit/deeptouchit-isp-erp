@@ -194,13 +194,46 @@
             }
         }
 
-        function payOnlineNow() {
+        async function payOnlineNow() {
             if (!selectedGateway) return;
+
             Swal.fire({
-                icon: 'info',
-                title: selectedGateway.name,
-                text: '{{ __('Online gateway checkout is being prepared. Please contact admin or use Wallet payment if available.') }}'
+                title: `{{ __('Connecting to') }} ${selectedGateway.name}...`,
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
             });
+
+            try {
+                const res = await fetch("{{ route('tenant.resellers.renew.online.initiate') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        gateway: selectedGateway.slug,
+                        invoice_id: {{ $unpaidInvoices->first()?->id ?? 'null' }}
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success && data.redirect_url) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: selectedGateway.name,
+                        text: data.message || '{{ __('Unable to start online checkout.') }}'
+                    });
+                }
+            } catch (err) {
+                Swal.fire({
+                    icon: 'error',
+                    title: '{{ __('Error') }}',
+                    text: '{{ __('Network error occurred. Please try again.') }}'
+                });
+            }
         }
 
         async function payWithWallet(invoiceId, invoiceNo) {
