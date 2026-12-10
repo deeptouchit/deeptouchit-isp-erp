@@ -331,6 +331,32 @@
                     </div>
                 </div>
 
+                {{-- Reseller Panel Subscription Invoices (Auto-Scheduled) --}}
+                <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-[11px] flex-shrink-0">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                            </div>
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">{{ __('Reseller Panel Invoices') }}</h4>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            {{ __('Auto-Scheduled') }}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <span class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Schedule') }}</span>
+                            <span class="font-mono font-semibold text-slate-700">{{ __('Monthly (1st at 00:15)') }}</span>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Scope') }}</span>
+                            <span class="font-semibold text-slate-700">{{ __('Active Resellers (> 0)') }}</span>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Automatic Backup --}}
                 <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-3">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
