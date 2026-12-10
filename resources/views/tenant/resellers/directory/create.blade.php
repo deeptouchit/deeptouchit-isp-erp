@@ -22,7 +22,7 @@
     </div>
 
     {{-- Form Card --}}
-    <form action="{{ route('tenant.resellers.store') }}" method="POST" class="bg-white rounded-lg border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-5">
+    <form action="{{ route('tenant.resellers.store') }}" method="POST" novalidate class="bg-white rounded-lg border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-5">
         @csrf
 
         @if($errors->any())
@@ -36,7 +36,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Name') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="name" value="{{ old('name') }}" required class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+                <input type="text" name="name" value="{{ old('name') }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Code') }}</label>
@@ -53,7 +53,7 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Mobile') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="mobile" value="{{ old('mobile') }}" required class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                <input type="text" name="mobile" value="{{ old('mobile') }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Email') }}</label>
@@ -124,7 +124,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Portal Password') }} <span class="text-rose-500">*</span></label>
-                    <input type="password" name="portal_password" minlength="12" required placeholder="{{ __('Minimum 12 characters') }}" class="w-full sm:max-w-sm h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs focus:border-cyan-500 outline-hidden">
+                    <input type="password" name="portal_password" placeholder="{{ __('Minimum 12 characters') }}" class="w-full sm:max-w-sm h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs focus:border-cyan-500 outline-hidden">
                 </div>
             </div>
         </div>
