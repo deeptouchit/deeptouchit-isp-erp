@@ -23,7 +23,7 @@ class TenantReseller extends Model
         'support_hotline',
         'email',
         'address',
-        'nid_card_path',
+        'nid_number',
         'logo_path',
         'profile_photo_path',
         'billing_type',

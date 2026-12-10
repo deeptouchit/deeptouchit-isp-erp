@@ -117,18 +117,28 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('ID Card (NID / Passport)') }}</label>
-                <input type="file" name="nid_card" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('nid_card') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
-                @error('nid_card') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('ID Card (NID / Passport)') }} <span class="text-rose-500">*</span></label>
+                <input type="text" name="nid_number" value="{{ old('nid_number', $reseller->nid_number) }}" placeholder="{{ __('Enter NID or Passport number') }}" class="w-full h-[36px] px-3 rounded-lg border @error('nid_number') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                @error('nid_number') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
-            <div>
+            <div x-data="{ preview: '{{ $reseller->logo_path ? asset('storage/' . $reseller->logo_path) : '' }}' }">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Logo') }}</label>
-                <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                <div class="flex items-center gap-2.5">
+                    <template x-if="preview">
+                        <img :src="preview" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
+                    </template>
+                    <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                </div>
                 @error('logo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
-            <div>
+            <div x-data="{ preview: '{{ $reseller->profile_photo_path ? asset('storage/' . $reseller->profile_photo_path) : '' }}' }">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Profile Photo') }}</label>
-                <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                <div class="flex items-center gap-2.5">
+                    <template x-if="preview">
+                        <img :src="preview" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0">
+                    </template>
+                    <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                </div>
                 @error('profile_photo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
         </div>
