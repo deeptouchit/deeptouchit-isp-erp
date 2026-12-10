@@ -16,6 +16,8 @@ class NetworkMapController extends Controller
         $tenant = Auth::user()?->tenant;
         if (!$tenant) abort(404, __('ISP Tenant record not found.'));
 
+        $mapCenter = $this->resolveMapCenter($tenant);
+
         $selectedRouterId = $request->input('router_id');
         $selectedOltId    = $request->input('olt_id');
         $selectedStatus   = $request->input('status');
@@ -214,6 +216,7 @@ class NetworkMapController extends Controller
                 'success'  => true,
                 'topology' => $topology,
                 'map_nodes' => $mapNodes,
+                'map_center' => $mapCenter,
                 'metrics'  => [
                     'total_routers' => $totalRouters, 'online_routers' => $onlineRouters,
                     'total_olts' => $totalOlts, 'online_olts' => $onlineOlts,
@@ -225,11 +228,86 @@ class NetworkMapController extends Controller
         }
 
         return view('tenant.network.map', compact(
-            'tenant', 'routers', 'allRouters', 'olts', 'allOlts', 'onus', 'topology', 'mapNodes',
+            'tenant', 'routers', 'allRouters', 'olts', 'allOlts', 'onus', 'topology', 'mapNodes', 'mapCenter',
             'totalRouters', 'onlineRouters', 'totalOlts', 'onlineOlts', 'totalPonPorts',
             'totalOnus', 'onlineOnus', 'offlineOnus', 'losOnus', 'avgRxPower',
             'activeMoreCount', 'isMoreOpen'
         ));
+    }
+
+    protected function resolveMapCenter($tenant): array
+    {
+        if (!empty($tenant->map_center_lat) && !empty($tenant->map_center_lng)) {
+            return [
+                'lat'    => (float) $tenant->map_center_lat,
+                'lng'    => (float) $tenant->map_center_lng,
+                'zoom'   => (int) ($tenant->map_default_zoom ?: 13),
+                'source' => 'tenant',
+            ];
+        }
+
+        if (class_exists(\App\Models\TenantArea::class)) {
+            try {
+                $areas = \App\Models\TenantArea::where('tenant_id', $tenant->id)
+                    ->whereNotNull('latitude')
+                    ->whereNotNull('longitude')
+                    ->where('latitude', '!=', 0)
+                    ->where('longitude', '!=', 0)
+                    ->get(['latitude', 'longitude']);
+
+                if ($areas->count() > 0) {
+                    return [
+                        'lat'    => (float) $areas->avg('latitude'),
+                        'lng'    => (float) $areas->avg('longitude'),
+                        'zoom'   => 12,
+                        'source' => 'area_centroid',
+                    ];
+                }
+            } catch (\Throwable $e) {
+                // silently continue
+            }
+        }
+
+        $routerCoords = TenantRouter::where('tenant_id', $tenant->id)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->get(['latitude', 'longitude']);
+
+        if ($routerCoords->count() > 0) {
+            return [
+                'lat'    => (float) $routerCoords->avg('latitude'),
+                'lng'    => (float) $routerCoords->avg('longitude'),
+                'zoom'   => 12,
+                'source' => 'router_centroid',
+            ];
+        }
+
+        return [
+            'lat'    => 23.8103,
+            'lng'    => 90.4125,
+            'zoom'   => 11,
+            'source' => 'default',
+        ];
+    }
+
+    public function updateMapCenter(Request $request)
+    {
+        $validated = $request->validate([
+            'latitude'  => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'zoom'      => 'nullable|integer|between:3,20',
+        ]);
+
+        $tenant = Auth::user()?->tenant;
+        if (!$tenant) return response()->json(['success' => false, 'message' => 'Tenant not found'], 404);
+
+        $tenant->update([
+            'map_center_lat'   => $validated['latitude'],
+            'map_center_lng'   => $validated['longitude'],
+            'map_default_zoom' => $validated['zoom'] ?? 13,
+        ]);
+
+        return response()->json(['success' => true]);
     }
 
     /**

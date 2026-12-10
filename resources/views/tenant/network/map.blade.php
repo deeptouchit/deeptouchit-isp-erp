@@ -62,6 +62,44 @@
     .nm-legend-item:hover { background:rgba(99,102,241,.06); }
     .nm-legend-item.off { opacity:.35; text-decoration:line-through; }
     .nm-dot { width:9px; height:9px; border-radius:50%; display:inline-block; flex-shrink:0; }
+/* Unlocated marker — ধূসর ড্যাশড */
+.nm-pin-unlocated {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #ffffff;
+    border: 2px dashed #94a3b8;
+    color: #64748b;
+    font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(15,23,42,.15);
+    cursor: pointer;
+}
+.nm-pin-unlocated:hover { border-color: #f59e0b; color: #f59e0b; }
+
+/* Crosshair when setting center */
+.nm-set-center #nmMap { cursor: crosshair !important; }
+
+/* Unlocated warning banner */
+.nm-unlocated-banner {
+    background: linear-gradient(110deg, #fffbeb, #fef3c7);
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-size: 11px;
+    display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 2px 8px rgba(245,158,11,.15);
+}
+.nm-unlocated-banner i { color: #f59e0b; }
+
+/* Drawer-এ unlocated badge */
+.nm-badge-unlocated {
+    background: #f1f5f9; color: #64748b;
+    border: 1px dashed #cbd5e1;
+    padding: 1px 6px; border-radius: 4px;
+    font-size: 9px; font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
 </style>
 @endpush
 
@@ -239,7 +277,20 @@
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-200 text-slate-700 font-medium"
                       x-text="mapNodeCount + ' ' + '{{ __('nodes') }}'"></span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <div x-show="unlocatedCount > 0" x-cloak class="nm-unlocated-banner">
+                    <i class="fas fa-map-pin text-[11px]"></i>
+                    <span x-text="unlocatedCount + ' ' + '{{ __('nodes need coordinates') }}'"></span>
+                    <button type="button" @click="toggleUnlocatedFilter()"
+                            class="ml-1 underline font-bold hover:no-underline"
+                            x-text="showOnlyUnlocated ? '{{ __('Show All') }}' : '{{ __('Filter') }}'"></button>
+                </div>
+                <button type="button" @click="toggleSetCenter()"
+                        :class="setCenterMode ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'"
+                        class="h-[28px] px-2.5 rounded-lg text-[11px] font-semibold transition flex items-center gap-1.5">
+                    <i class="fas fa-map-pin text-[10px]"></i>
+                    <span x-text="setCenterMode ? '{{ __('Click Map to Set') }}' : '{{ __('Set Default Center') }}'"></span>
+                </button>
                 <button type="button" @click="toggleGpsPlacement()"
                         :class="gpsMode ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'"
                         class="h-[28px] px-2.5 rounded-lg text-[11px] font-semibold transition flex items-center gap-1.5">
@@ -724,6 +775,9 @@ function networkMapManager() {
         gpsType: 'router',
         gpsTarget: null,
         mapInitialized: false,
+        setCenterMode: false,
+        showOnlyUnlocated: false,
+        tenantCenter: @js($mapCenter ?? ['lat' => 23.8103, 'lng' => 90.4125, 'zoom' => 13, 'source' => 'default']),
 
         toast: { show: false, message: '', type: 'success', timer: null },
         showToast(message, type = 'success') {
@@ -760,10 +814,10 @@ function networkMapManager() {
             const canvas = this.$refs.mapCanvas;
             if (!canvas) return;
 
-            // Default center: Dhaka
+            // Dynamic tenant center
             this.map = L.map(canvas, {
-                center: [23.8103, 90.4125],
-                zoom: 12,
+                center: [this.tenantCenter.lat, this.tenantCenter.lng],
+                zoom: this.tenantCenter.zoom,
                 zoomControl: true,
             });
 
@@ -805,7 +859,13 @@ function networkMapManager() {
             this.fitToNodes();
 
             // Map click for GPS placement
-            this.map.on('click', (e) => this.handleMapClick(e));
+            this.map.on('click', (e) => {
+                if (this.setCenterMode) {
+                    this.handleSetCenterClick(e);
+                } else {
+                    this.handleMapClick(e);
+                }
+            });
 
             // Invalidate on resize
             setTimeout(() => this.map.invalidateSize(), 200);
@@ -819,6 +879,7 @@ function networkMapManager() {
             this.layerGroups.onu.clearLayers();
 
             this.mapNodesData.forEach(node => {
+                if (this.showOnlyUnlocated && node.has_real_coords) return;
                 const marker = L.marker([node.lat, node.lng], {
                     icon: this.getIcon(node),
                     draggable: true,
@@ -833,6 +894,15 @@ function networkMapManager() {
         },
 
         getIcon(node) {
+            if (!node.has_real_coords) {
+                return L.divIcon({
+                    className: 'nm-pin',
+                    html: `<div class="nm-pin-unlocated" title="No coordinates set"><i class="fas fa-question"></i></div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15],
+                    popupAnchor: [0, -16],
+                });
+            }
             const statusColors = {
                 online: '#16a34a',
                 offline: '#dc2626',
@@ -944,6 +1014,8 @@ function networkMapManager() {
                 .then(data => {
                     if (data.success) {
                         node.lat = lat; node.lng = lng;
+                        node.has_real_coords = true;
+                        this.renderNodes();
                         this.showToast(this.i18n.coordinatesSaved, 'success');
                     } else {
                         this.showToast(this.i18n.coordsSaveFailed, 'error');
@@ -994,10 +1066,78 @@ function networkMapManager() {
         },
 
         fitToNodes() {
-            if (!this.mapInitialized || !this.mapNodesData.length) return;
-            const bounds = L.latLngBounds(this.mapNodesData.map(n => [n.lat, n.lng]));
+            if (!this.mapInitialized) return;
+            const realNodes = this.mapNodesData.filter(n => n.has_real_coords === true);
+            if (realNodes.length === 0) {
+                this.map.setView([this.tenantCenter.lat, this.tenantCenter.lng], this.tenantCenter.zoom);
+                return;
+            }
+            const bounds = L.latLngBounds(realNodes.map(n => [n.lat, n.lng]));
             if (bounds.isValid()) {
                 this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+            }
+        },
+
+        get unlocatedCount() {
+            return this.mapNodesData.filter(n => !n.has_real_coords).length;
+        },
+
+        toggleSetCenter() {
+            if (this.setCenterMode) {
+                this.setCenterMode = false;
+                this.$refs.mapShell?.classList.remove('nm-set-center');
+                return;
+            }
+            this.gpsMode = false;
+            this.gpsTarget = null;
+            this.setCenterMode = true;
+            this.$refs.mapShell?.classList.add('nm-set-center');
+            this.showToast('{{ __("Click anywhere on the map to set as your default center") }}', 'info');
+        },
+
+        handleSetCenterClick(e) {
+            const { lat, lng } = e.latlng;
+            const zoom = this.map.getZoom();
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            fetch('{{ route('tenant.network.map.update-center') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': token,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ latitude: lat, longitude: lng, zoom: zoom }),
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        this.tenantCenter = { lat, lng, zoom, source: 'tenant' };
+                        this.setCenterMode = false;
+                        this.$refs.mapShell?.classList.remove('nm-set-center');
+                        this.showToast('{{ __("Default center saved!") }}', 'success');
+                    } else {
+                        this.showToast('{{ __("Failed to save center") }}', 'error');
+                    }
+                })
+                .catch(() => this.showToast('{{ __("Failed to save center") }}', 'error'));
+        },
+
+        toggleUnlocatedFilter() {
+            this.showOnlyUnlocated = !this.showOnlyUnlocated;
+            if (this.mapInitialized) {
+                if (this.showOnlyUnlocated) {
+                    const unlocated = this.mapNodesData.filter(n => !n.has_real_coords);
+                    if (unlocated.length > 0) {
+                        const bounds = L.latLngBounds(unlocated.map(n => [n.lat, n.lng]));
+                        if (bounds.isValid()) {
+                            this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+                        }
+                    }
+                } else {
+                    this.fitToNodes();
+                }
+                this.renderNodes();
             }
         },
 
@@ -1042,6 +1182,7 @@ function networkMapManager() {
         },
 
         handleMapClick(e) {
+            if (this.setCenterMode) return;
             if (!this.gpsMode || !this.gpsTarget) return;
             const { lat, lng } = e.latlng;
             const node = this.gpsTarget;

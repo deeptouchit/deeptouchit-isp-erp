@@ -22,6 +22,9 @@ class Tenant extends Model
         'reseller_vat_exclusion_enabled' => 'boolean',
         'reseller_vat_rate' => 'float',
         'reseller_vat_threshold' => 'float',
+        'map_center_lat' => 'float',
+        'map_center_lng' => 'float',
+        'map_default_zoom' => 'integer',
     ];
 
     public function plan()
