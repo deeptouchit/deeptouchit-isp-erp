@@ -122,3 +122,29 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+function confirmLogDelete(event, form, title) {
+    event.preventDefault();
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: title,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: '{{ __("Yes, delete") }}',
+            cancelButtonText: '{{ __("Cancel") }}'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                form.submit();
+            }
+        });
+    } else if (confirm(title)) {
+        form.submit();
+    }
+    return false;
+}
+</script>
+@endpush

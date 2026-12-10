@@ -581,10 +581,6 @@ class TenantAutomationController extends Controller
         $count = AutomationLog::where('tenant_id', $tenant->id)->count();
         AutomationLog::where('tenant_id', $tenant->id)->delete();
 
-        if ($request->auto_cut_action !== 'disable_secret') {
-            app(\App\Services\Network\RadiusService::class)->syncExpiredProfileGroup($tenant->id, $settings->fresh());
-        }
-
         try {
             app(\App\Services\Billing\IspCustomerAutomationService::class)->auditFreeRadiusIntegrity($tenant);
         } catch (\Throwable $e) {
