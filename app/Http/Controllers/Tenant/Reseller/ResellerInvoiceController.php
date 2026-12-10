@@ -35,6 +35,50 @@ class ResellerInvoiceController extends Controller
     }
 
     /**
+     * Dedicated Renewal / Expired Gate Page for Resellers.
+     */
+    public function renewPage(Request $request)
+    {
+        if (!$this->isResellerPortal()) {
+            return redirect()->route('tenant.dashboard');
+        }
+
+        [$authUser, $reseller, $tenant] = $this->getResellerData();
+
+        $isPanelExpired = strtoupper((string) $reseller->panel_billing_status) === 'EXPIRED'
+            || ($reseller->panel_expiry_date && $reseller->panel_expiry_date->endOfDay()->isPast()
+                && strtoupper((string) $reseller->panel_billing_status) !== 'GRACE_PERIOD');
+
+        $unpaidInvoices = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->where('reseller_id', $reseller->id)
+            ->whereIn('payment_status', ['UNPAID', 'PARTIAL', 'PARTIALLY_PAID', 'DUE', 'OVERDUE', 'PENDING'])
+            ->where('due_amount', '>', 0)
+            ->orderByDesc('id')
+            ->get();
+
+        if (!$isPanelExpired && $unpaidInvoices->isEmpty()) {
+            return redirect()->route('tenant.dashboard');
+        }
+
+        $totalDue = (float) $unpaidInvoices->sum('due_amount');
+
+        $activeGateways = [];
+        if (class_exists(\App\Models\TenantPaymentGateway::class)) {
+            $activeGateways = \App\Models\TenantPaymentGateway::where('tenant_id', $tenant->id)
+                ->where('is_active', true)
+                ->get(['id', 'name', 'slug', 'provider']);
+        }
+
+        return view('tenant.resellers.renew', compact(
+            'reseller',
+            'tenant',
+            'unpaidInvoices',
+            'totalDue',
+            'activeGateways'
+        ));
+    }
+
+    /**
      * Display Subscription Invoices & Receipts.
      */
     public function index(Request $request): View

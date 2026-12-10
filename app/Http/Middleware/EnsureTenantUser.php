@@ -47,12 +47,12 @@ class EnsureTenantUser
                 || ($reseller->panel_expiry_date && $reseller->panel_expiry_date->endOfDay()->isPast()
                     && strtoupper((string) $reseller->panel_billing_status) !== 'GRACE_PERIOD');
 
-            if ($isPanelExpired && !$request->routeIs('tenant.logout', 'tenant.resellers.invoices*', 'tenant.resellers.recharge*')) {
+            if ($isPanelExpired && !$request->routeIs('tenant.logout', 'tenant.resellers.renew*', 'tenant.resellers.invoices.pay-wallet', 'tenant.resellers.recharge*')) {
                 $expiredMsg = "আপনার রিসেলার প্যানেলের ({$reseller->name}) মেয়াদ শেষ হয়ে গেছে (Expired)। পুনরায় চালু করতে ইনভয়েস পরিশোধ করুন অথবা অ্যাডমিনের সাথে যোগাযোগ করুন।";
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json(['success' => false, 'message' => $expiredMsg], 403);
                 }
-                return redirect()->route('tenant.resellers.invoices')->with('error', $expiredMsg);
+                return redirect()->route('tenant.resellers.renew')->with('error', $expiredMsg);
             }
         }
         $tenant = $user->tenant;
