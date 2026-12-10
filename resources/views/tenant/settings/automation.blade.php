@@ -136,7 +136,7 @@
 
     {{-- TAB 1: AUTOMATION RULES FORM --}}
     <div x-show="activeTab === 'rules'" x-cloak class="space-y-3">
-        <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoBillingActive: {{ $settings->auto_billing_enabled ? 'true' : 'false' }}, autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, autoReconnectActive: {{ $settings->auto_reconnect_enabled ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
+        <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoBillingActive: {{ $settings->auto_billing_enabled ? 'true' : 'false' }}, autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, autoReconnectActive: {{ $settings->auto_reconnect_enabled ? 'true' : 'false' }}, resellerInvoicesActive: {{ ($settings->reseller_invoices_enabled ?? true) ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
             @csrf
             <div class="px-3 py-2.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70">
                 <div class="flex items-center gap-2">
@@ -204,7 +204,7 @@
                                 <td class="text-center whitespace-nowrap" x-data="{ active: {{ !empty($task['enabled']) ? 'true' : 'false' }} }">
                                     <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" :checked="active" class="hidden">
                                     <button type="button"
-                                            @click="active = !active; @if($task['key'] === 'billing') autoBillingActive = active; @elseif($task['key'] === 'autocut') autoCutActive = active; @elseif($task['key'] === 'reconnect') autoReconnectActive = active; @endif"
+                                            @click="active = !active; @if($task['key'] === 'billing') autoBillingActive = active; @elseif($task['key'] === 'autocut') autoCutActive = active; @elseif($task['key'] === 'reconnect') autoReconnectActive = active; @elseif($task['key'] === 'reseller_invoices') resellerInvoicesActive = active; @endif"
                                             :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'"
                                             class="inline-flex items-center justify-center gap-1.5 w-20 h-[28px] px-2 rounded-md text-[10.5px] font-semibold border transition cursor-pointer">
                                         <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
@@ -278,8 +278,8 @@
                     </div>
                 </div>
 
-                {{-- Notification & SMS Options (Visible only when Monthly Billing or Auto Reconnect is Active) --}}
-                <div x-show="autoBillingActive || autoReconnectActive" x-cloak class="mt-3 px-3 py-2.5 bg-white border border-slate-200/80 rounded-md flex flex-wrap items-center gap-5">
+                {{-- Notification & SMS Options (Visible only when respective tasks are Active) --}}
+                <div x-show="autoBillingActive || autoReconnectActive || resellerInvoicesActive" x-cloak class="mt-3 px-3 py-2.5 bg-white border border-slate-200/80 rounded-md flex flex-wrap items-center gap-5">
                     <label x-show="autoBillingActive" x-cloak class="inline-flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="auto_send_bill_sms" value="1" {{ old('auto_send_bill_sms', $settings->auto_send_bill_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
                         <span class="text-xs text-slate-700 font-medium">{{ __('Send Bill SMS when invoice is generated') }}</span>
@@ -287,6 +287,10 @@
                     <label x-show="autoReconnectActive" x-cloak class="inline-flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="auto_send_restore_sms" value="1" {{ old('auto_send_restore_sms', $settings->auto_send_restore_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-emerald-600">
                         <span class="text-xs text-slate-700 font-medium">{{ __('Send Restore SMS when line is reconnected') }}</span>
+                    </label>
+                    <label x-show="resellerInvoicesActive" x-cloak class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="reseller_invoice_sms_enabled" value="1" checked class="rounded border-slate-300 text-purple-600">
+                        <span class="text-xs text-slate-700 font-medium">{{ __('Send Reseller Invoice SMS alert') }}</span>
                     </label>
                 </div>
 

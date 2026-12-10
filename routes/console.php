@@ -56,6 +56,18 @@ Schedule::call(function () {
                 'status'         => 'unpaid',
                 'notes'          => 'Automated monthly panel license charge for ' . $billingMonth,
             ]);
+
+            if (!empty($reseller->mobile)) {
+                try {
+                    \App\Services\Sms\SmsService::send(
+                        $reseller->mobile,
+                        "Dear {$reseller->name}, your monthly reseller panel invoice of BDT " . number_format($amount, 2) . " for {$billingMonth} has been generated. Please pay before due date.",
+                        tenantId: $setting->tenant_id
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('Reseller invoice SMS failed: ' . $e->getMessage());
+                }
+            }
         }
     }
 })->everyMinute()->name('resellers:generate-panel-invoices')->withoutOverlapping();
