@@ -187,9 +187,9 @@ return [
         'title'       => 'Reseller Partners',
         'icon'        => 'fas fa-handshake',
         'color'       => 'cyan',
-        'active'      => ['tenant.resellers.index*', 'tenant.resellers.show*', 'tenant.resellers.import*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*'],
-        'permissions' => ['resellers.access', 'resellers.import_access', 'resellers.subscriptions_access'],
-        'keywords'    => 'reseller partners directory sub-isps franchise add packages margins subscriptions licenses import excel',
+        'active'      => ['tenant.resellers.index*', 'tenant.resellers.show*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*'],
+        'permissions' => ['resellers.access', 'resellers.subscriptions_access'],
+        'keywords'    => 'reseller partners directory sub-isps franchise add packages margins subscriptions licenses',
         'children'    => [
             [
                 'title'              => 'Partner Directory',
@@ -198,14 +198,6 @@ return [
                 'permission'         => 'resellers.access',
                 'matrix_permissions' => ['resellers.access', 'resellers.view', 'resellers.create', 'resellers.edit', 'resellers.delete', 'resellers.export', 'resellers.portal'],
                 'keywords'           => 'reseller directory list profiles sub-isps franchise add retail',
-            ],
-            [
-                'title'              => 'Import Resellers (Excel)',
-                'route'              => 'tenant.resellers.import',
-                'active'             => ['tenant.resellers.import*'],
-                'permission'         => 'resellers.import_access',
-                'keywords'           => 'import excel csv bulk upload resellers partner sub-isps',
-                'matrix_permissions' => ['resellers.import_access', 'resellers.import'],
             ],
             [
                 'title'              => 'Panel Licenses',

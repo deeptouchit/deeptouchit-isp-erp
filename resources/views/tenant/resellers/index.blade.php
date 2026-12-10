@@ -57,14 +57,6 @@
                 <span class="truncate">{{ __('Wallets') }}</span>
             </a>
 
-            {{-- Import Resellers (Excel / CSV) --}}
-            <a href="{{ route('tenant.resellers.import') }}" 
-               class="h-[32px] sm:h-[34px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-emerald-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap"
-               title="{{ __('Bulk Import Resellers from Excel / CSV') }}">
-                <i class="fas fa-file-excel text-emerald-600 text-[10px]"></i>
-                <span class="truncate">{{ __('Import') }}</span>
-            </a>
-
             @if(auth()->user()->hasPermission('resellers.edit'))
             <button type="button"
                     @click="openVatSettingsModal()"

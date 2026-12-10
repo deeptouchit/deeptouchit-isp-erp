@@ -339,9 +339,6 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // 1. Reseller Directory & Onboarding (All Resellers List, Contact Details & Profiles)
         Route::controller(ResellerDirectoryController::class)->group(function () {
             Route::get('/', 'index')->middleware('permission:resellers.access,resellers.view')->name('index');
-            Route::get('/import', 'importView')->middleware('permission:resellers.import_access,resellers.import,resellers.create')->name('import');
-            Route::post('/import', 'importProcess')->middleware('permission:resellers.import_access,resellers.import,resellers.create')->name('import.process');
-            Route::get('/import-template', 'downloadSampleTemplate')->middleware('permission:resellers.import_access,resellers.import,resellers.create')->name('import-template');
             Route::post('/', 'store')->middleware('permission:resellers.create')->name('store');
             Route::get('/{reseller}', 'show')->whereNumber('reseller')->middleware('permission:resellers.access,resellers.view')->name('show');
             Route::put('/{reseller}', 'update')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('update');
