@@ -278,9 +278,19 @@
                     </div>
                 </div>
 
+                {{-- Notification & SMS Options --}}
+                <div class="mt-3 px-3 py-2.5 bg-white border border-slate-200/80 rounded-md flex flex-wrap items-center gap-5">
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="auto_send_bill_sms" value="1" {{ old('auto_send_bill_sms', $settings->auto_send_bill_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
+                        <span class="text-xs text-slate-700 font-medium">{{ __('Send Bill SMS when invoice is generated') }}</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="auto_send_restore_sms" value="1" {{ old('auto_send_restore_sms', $settings->auto_send_restore_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-emerald-600">
+                        <span class="text-xs text-slate-700 font-medium">{{ __('Send Restore SMS when line is reconnected') }}</span>
+                    </label>
+                </div>
+
                 {{-- Remaining preserved hidden fields --}}
-                <input type="hidden" name="auto_send_bill_sms" value="{{ old('auto_send_bill_sms', $settings->auto_send_bill_sms) ? 1 : 0 }}">
-                <input type="hidden" name="auto_send_restore_sms" value="{{ old('auto_send_restore_sms', $settings->auto_send_restore_sms) ? 1 : 0 }}">
                 <input type="hidden" name="reminder_2_days_before" value="{{ $settings->reminder_2_days_before ?: 0 }}">
                 <input type="hidden" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}">
             </div>
