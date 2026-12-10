@@ -21,129 +21,155 @@
         </div>
     </div>
 
-    {{-- Form Card --}}
-    <form action="{{ route('tenant.resellers.update', $reseller->id) }}" method="POST" enctype="multipart/form-data" novalidate class="bg-white rounded-lg border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-5">
+    {{-- Form --}}
+    <form action="{{ route('tenant.resellers.update', $reseller->id) }}" method="POST" enctype="multipart/form-data" novalidate class="space-y-3">
         @csrf
         @method('PUT')
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Name') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="name" value="{{ old('name', $reseller->name) }}" class="w-full h-[36px] px-3 rounded-lg border @error('name') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
-                @error('name') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+        {{-- Section 1: Basic Information & Identity --}}
+        <div class="bg-white rounded-lg border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center gap-2">
+                <i class="fas fa-id-card text-cyan-600 text-xs"></i>
+                <h2 class="text-xs font-bold uppercase tracking-wide text-slate-700">{{ __('Basic Information & Identity') }}</h2>
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Code') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="code" value="{{ old('code', $reseller->code) }}" class="w-full h-[36px] px-3 rounded-lg border @error('code') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
-                @error('code') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Prefix') }}</label>
-                <input type="text" name="prefix" value="{{ old('prefix', $reseller->prefix) }}" class="w-full h-[36px] px-3 rounded-lg border @error('prefix') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
-                @error('prefix') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Contact Person') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="contact_person" value="{{ old('contact_person', $reseller->contact_person) }}" class="w-full h-[36px] px-3 rounded-lg border @error('contact_person') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
-                @error('contact_person') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Mobile') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="mobile" value="{{ old('mobile', $reseller->mobile) }}" class="w-full h-[36px] px-3 rounded-lg border @error('mobile') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
-                @error('mobile') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Email') }} <span class="text-rose-500">*</span></label>
-                <input type="email" name="email" value="{{ old('email', $reseller->email) }}" class="w-full h-[36px] px-3 rounded-lg border @error('email') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
-                @error('email') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Billing Type') }} <span class="text-rose-500">*</span></label>
-                <select name="billing_type" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
-                    <option value="PREPAID_WALLET" {{ old('billing_type', $reseller->billing_type) === 'PREPAID_WALLET' ? 'selected' : '' }}>{{ __('Prepaid Wallet') }}</option>
-                    <option value="POSTPAID_COMMISSION" {{ old('billing_type', $reseller->billing_type) === 'POSTPAID_COMMISSION' ? 'selected' : '' }}>{{ __('Postpaid Commission') }}</option>
-                    <option value="WHOLESALE_BANDWIDTH" {{ old('billing_type', $reseller->billing_type) === 'WHOLESALE_BANDWIDTH' ? 'selected' : '' }}>{{ __('Wholesale Bandwidth') }}</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Commission (%)') }}</label>
-                <input type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ old('commission_rate', $reseller->commission_rate) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Credit Limit') }}</label>
-                <input type="number" step="0.01" min="0" name="credit_limit" value="{{ old('credit_limit', $reseller->credit_limit) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Software & Hosting Charge') }}</label>
-                <input type="number" step="0.01" min="0" name="monthly_panel_charge" value="{{ old('monthly_panel_charge', $reseller->monthly_panel_charge) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('SMS Charge') }}</label>
-                <input type="number" step="0.01" min="0" name="sms_charge" value="{{ old('sms_charge', $reseller->sms_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Service Charge') }}</label>
-                <input type="number" step="0.01" min="0" name="service_charge" value="{{ old('service_charge', $reseller->service_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Panel Expiry Date') }}</label>
-                <input type="date" name="panel_expiry_date" value="{{ old('panel_expiry_date', $reseller->panel_expiry_date ? $reseller->panel_expiry_date->format('Y-m-d') : '') }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Panel Billing Status') }}</label>
-                <select name="panel_billing_status" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
-                    <option value="ACTIVE" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'ACTIVE' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="GRACE_PERIOD" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'GRACE_PERIOD' ? 'selected' : '' }}>{{ __('Grace Period') }}</option>
-                    <option value="EXPIRED" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'EXPIRED' ? 'selected' : '' }}>{{ __('Expired') }}</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Status') }}</label>
-                <select name="status" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
-                    <option value="active" {{ old('status', $reseller->status) === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="suspended" {{ old('status', $reseller->status) === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
-                    <option value="inactive" {{ old('status', $reseller->status) === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
-                </select>
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-3">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Address') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="address" value="{{ old('address', $reseller->address) }}" class="w-full h-[36px] px-3 rounded-lg border @error('address') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
-                @error('address') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('ID Card (NID / Passport)') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="nid_number" value="{{ old('nid_number', $reseller->nid_number) }}" placeholder="{{ __('Enter NID or Passport number') }}" class="w-full h-[36px] px-3 rounded-lg border @error('nid_number') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
-                @error('nid_number') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div x-data="{ preview: '{{ $reseller->logo_path ? asset('storage/' . $reseller->logo_path) : '' }}' }">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Logo') }}</label>
-                <div class="flex items-center gap-2.5">
-                    <template x-if="preview">
-                        <img :src="preview" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
-                    </template>
-                    <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+            <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Name') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="name" value="{{ old('name', $reseller->name) }}" class="w-full h-[36px] px-3 rounded-lg border @error('name') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                    @error('name') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
-                @error('logo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div x-data="{ preview: '{{ $reseller->profile_photo_path ? asset('storage/' . $reseller->profile_photo_path) : '' }}' }">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Profile Photo') }}</label>
-                <div class="flex items-center gap-2.5">
-                    <template x-if="preview">
-                        <img :src="preview" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0">
-                    </template>
-                    <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Code') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="code" value="{{ old('code', $reseller->code) }}" class="w-full h-[36px] px-3 rounded-lg border @error('code') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                    @error('code') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
-                @error('profile_photo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Prefix') }}</label>
+                    <input type="text" name="prefix" value="{{ old('prefix', $reseller->prefix) }}" class="w-full h-[36px] px-3 rounded-lg border @error('prefix') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                    @error('prefix') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Contact Person') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="contact_person" value="{{ old('contact_person', $reseller->contact_person) }}" class="w-full h-[36px] px-3 rounded-lg border @error('contact_person') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                    @error('contact_person') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Mobile') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="mobile" value="{{ old('mobile', $reseller->mobile) }}" class="w-full h-[36px] px-3 rounded-lg border @error('mobile') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                    @error('mobile') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Email') }} <span class="text-rose-500">*</span></label>
+                    <input type="email" name="email" value="{{ old('email', $reseller->email) }}" class="w-full h-[36px] px-3 rounded-lg border @error('email') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                    @error('email') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('ID Card (NID / Passport)') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="nid_number" value="{{ old('nid_number', $reseller->nid_number) }}" placeholder="{{ __('Enter NID or Passport number') }}" class="w-full h-[36px] px-3 rounded-lg border @error('nid_number') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                    @error('nid_number') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Address') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" name="address" value="{{ old('address', $reseller->address) }}" class="w-full h-[36px] px-3 rounded-lg border @error('address') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                    @error('address') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
             </div>
         </div>
 
-        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+        {{-- Section 2: Billing & Subscription Charges --}}
+        <div class="bg-white rounded-lg border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center gap-2">
+                <i class="fas fa-file-invoice-dollar text-cyan-600 text-xs"></i>
+                <h2 class="text-xs font-bold uppercase tracking-wide text-slate-700">{{ __('Billing & Subscription Charges') }}</h2>
+            </div>
+            <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Billing Type') }} <span class="text-rose-500">*</span></label>
+                    <select name="billing_type" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
+                        <option value="PREPAID_WALLET" {{ old('billing_type', $reseller->billing_type) === 'PREPAID_WALLET' ? 'selected' : '' }}>{{ __('Prepaid Wallet') }}</option>
+                        <option value="POSTPAID_MONTHLY" {{ old('billing_type', $reseller->billing_type) === 'POSTPAID_MONTHLY' ? 'selected' : '' }}>{{ __('Postpaid Monthly') }}</option>
+                        <option value="BANDWIDTH_WHOLESALE" {{ old('billing_type', $reseller->billing_type) === 'BANDWIDTH_WHOLESALE' ? 'selected' : '' }}>{{ __('Bandwidth Wholesale') }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Commission (%)') }}</label>
+                    <input type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ old('commission_rate', $reseller->commission_rate) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Credit Limit') }}</label>
+                    <input type="number" step="0.01" min="0" name="credit_limit" value="{{ old('credit_limit', $reseller->credit_limit) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Software & Hosting Charge') }}</label>
+                    <input type="number" step="0.01" min="0" name="monthly_panel_charge" value="{{ old('monthly_panel_charge', $reseller->monthly_panel_charge) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('SMS Charge') }}</label>
+                    <input type="number" step="0.01" min="0" name="sms_charge" value="{{ old('sms_charge', $reseller->sms_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Service Charge') }}</label>
+                    <input type="number" step="0.01" min="0" name="service_charge" value="{{ old('service_charge', $reseller->service_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Panel Expiry Date') }}</label>
+                    <input type="date" name="panel_expiry_date" value="{{ old('panel_expiry_date', $reseller->panel_expiry_date ? $reseller->panel_expiry_date->format('Y-m-d') : '') }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Panel Billing Status') }}</label>
+                    <select name="panel_billing_status" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
+                        <option value="ACTIVE" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'ACTIVE' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                        <option value="GRACE_PERIOD" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'GRACE_PERIOD' ? 'selected' : '' }}>{{ __('Grace Period') }}</option>
+                        <option value="EXPIRED" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'EXPIRED' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Status') }} <span class="text-rose-500">*</span></label>
+                    <select name="status" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
+                        <option value="active" {{ old('status', $reseller->status) === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                        <option value="suspended" {{ old('status', $reseller->status) === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
+                        <option value="inactive" {{ old('status', $reseller->status) === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        {{-- Section 3: Branding & Media --}}
+        <div class="bg-white rounded-lg border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center gap-2">
+                <i class="fas fa-image text-cyan-600 text-xs"></i>
+                <h2 class="text-xs font-bold uppercase tracking-wide text-slate-700">{{ __('Branding & Media') }}</h2>
+            </div>
+            <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div x-data="{ preview: '{{ $reseller->logo_path ? asset('storage/' . $reseller->logo_path) : '' }}' }">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Logo') }}</label>
+                    <div class="flex items-center gap-2.5">
+                        <template x-if="preview">
+                            <img :src="preview" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
+                        </template>
+                        <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                    </div>
+                    @error('logo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div x-data="{ preview: '{{ $reseller->profile_photo_path ? asset('storage/' . $reseller->profile_photo_path) : '' }}' }">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Profile Photo') }}</label>
+                    <div class="flex items-center gap-2.5">
+                        <template x-if="preview">
+                            <img :src="preview" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0">
+                        </template>
+                        <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                    </div>
+                    @error('profile_photo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- Actions --}}
+        <div class="bg-white rounded-lg border border-slate-200/80 shadow-2xs px-4 py-3 flex items-center justify-end gap-2">
             <a href="{{ route('tenant.resellers.index') }}" class="h-[36px] px-4 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center">{{ __('Cancel') }}</a>
             <button type="submit" class="h-[36px] px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-save text-[11px]"></i>
