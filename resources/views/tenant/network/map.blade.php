@@ -129,51 +129,6 @@
                 <i class="fas fa-network-wired"></i>
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Network Topology') }}</h1>
-
-            {{-- Tab Switcher --}}
-            <div class="ml-2 flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg">
-                <button @click="switchTab('map')"
-                        :class="activeTab === 'map' ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
-                        class="px-2.5 py-1 text-[11px] font-semibold rounded-md transition flex items-center gap-1">
-                    <i class="fas fa-map-marked-alt text-[10px]"></i>
-                    <span>{{ __('Map') }}</span>
-                </button>
-                <button @click="switchTab('tree')"
-                        :class="activeTab === 'tree' ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
-                        class="px-2.5 py-1 text-[11px] font-semibold rounded-md transition flex items-center gap-1">
-                    <i class="fas fa-sitemap text-[10px]"></i>
-                    <span>{{ __('Tree') }}</span>
-                </button>
-                <button @click="switchTab('inventory')"
-                        :class="activeTab === 'inventory' ? 'bg-white text-cyan-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
-                        class="px-2.5 py-1 text-[11px] font-semibold rounded-md transition flex items-center gap-1">
-                    <i class="fas fa-table-list text-[10px]"></i>
-                    <span>{{ __('Inventory') }}</span>
-                </button>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 shrink-0">
-            <button type="button" @click="refreshData()"
-                    class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shadow-2xs">
-                <i class="fas fa-arrows-rotate text-[11px]" :class="{'fa-spin text-cyan-600': isRefreshing}"></i>
-                <span class="truncate">{{ __('Refresh') }}</span>
-            </button>
-            <a href="{{ route('tenant.network.mikrotik') }}"
-               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                <i class="fas fa-server text-blue-600 text-[10px]"></i>
-                <span class="truncate">{{ __('Routers') }}</span>
-            </a>
-            <a href="{{ route('tenant.network.olt') }}"
-               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                <i class="fas fa-ethernet text-purple-600 text-[10px]"></i>
-                <span class="truncate">{{ __('OLTs') }}</span>
-            </a>
-            <a href="{{ route('tenant.network.onu') }}"
-               class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-users text-white text-[10px]"></i>
-                <span class="truncate">{{ __('ONUs') }}</span>
-            </a>
         </div>
     </div>
 
