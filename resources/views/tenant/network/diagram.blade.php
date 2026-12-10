@@ -85,7 +85,10 @@
                             <button type="button" :data-node-id="`onu-${item.id}`" :data-parent-id="`pon-${selectedPort?.name}`" @click="openOnu(item)" :class="nodeToneClass(item.status)" class="network-node reference-onu">
                                 <span class="reference-onu-index" x-text="String(index + 1).padStart(2, '0')"></span>
                                 <img src="{{ asset('images/network-onu.png') }}" alt="{{ __('ONU') }}">
-                                <span class="truncate px-1.5 text-[10px] font-semibold text-slate-800 uppercase" :title="onuTitle(item)" x-text="onuTitle(item)"></span>
+                                <span class="reference-onu-cell font-mono text-slate-600" :title="item.customer_code || labels.notAvailable" x-text="item.customer_code || labels.notAvailable"></span>
+                                <span class="reference-onu-cell font-semibold text-slate-800 uppercase" :title="item.customer_name || labels.unmapped" x-text="item.customer_name || labels.unmapped"></span>
+                                <span class="reference-onu-cell text-slate-600" :title="item.customer_area || labels.notAvailable" x-text="item.customer_area || labels.notAvailable"></span>
+                                <span class="reference-onu-cell font-mono text-slate-700 text-center" :title="item.distance_m != null ? `${item.distance_m} m` : labels.notAvailable" x-text="item.distance_m != null ? `${item.distance_m} m` : labels.notAvailable"></span>
                                 <span class="reference-rx" x-text="item.rx_power_dbm == null ? labels.notAvailable : `${item.rx_power_dbm} dBm`"></span>
                             </button>
                         </template>
@@ -122,7 +125,7 @@
                     </div>
                     <div class="rounded-md border border-slate-200 p-2.5 bg-slate-50/50">
                         <div class="text-[10px] uppercase text-slate-400 font-semibold">{{ __('RX Power') }}</div>
-                        <div class="mt-0.5 font-mono font-semibold text-slate-800" x-text="onuDetail?.rx_power !== null && onuDetail?.rx_power !== undefined ? `${onuDetail.rx_power} dBm` : labels.notAvailable"></div>
+                        <div class="mt-0.5 font-mono font-semibold text-slate-800" x-text="(onuDetail?.rx_power_dbm ?? onuDetail?.rx_power) != null ? `${onuDetail?.rx_power_dbm ?? onuDetail?.rx_power} dBm` : labels.notAvailable"></div>
                     </div>
                     <div class="rounded-md border border-slate-200 p-2.5 bg-slate-50/50">
                         <div class="text-[10px] uppercase text-slate-400 font-semibold">{{ __('Customer') }}</div>
@@ -146,7 +149,7 @@
                     </div>
                     <div class="rounded-md border border-slate-200 p-2.5 bg-slate-50/50">
                         <div class="text-[10px] uppercase text-slate-400 font-semibold">{{ __('Distance') }}</div>
-                        <div class="mt-0.5 font-mono text-slate-800" x-text="onuDetail?.distance !== null && onuDetail?.distance !== undefined ? `${onuDetail.distance} m` : labels.notAvailable"></div>
+                        <div class="mt-0.5 font-mono text-slate-800" x-text="(onuDetail?.distance_m ?? onuDetail?.distance) != null ? `${onuDetail?.distance_m ?? onuDetail?.distance} m` : labels.notAvailable"></div>
                     </div>
                 </div>
             </div>
@@ -172,8 +175,9 @@
     .reference-pon-icon { display: flex; align-items: center; justify-content: center; padding: 2px; background: #fff; overflow: hidden; }
     .reference-pon-icon img { width: 34px; height: 32px; object-fit: contain; transform: scale(1.25); }
     .reference-pon-bar { background: #009b63; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 6px; font-size: 11px; }
-    .reference-onu { min-height: 36px; display: grid; grid-template-columns: 34px 56px minmax(0, 1fr) 86px; align-items: center; }
-    .reference-onu img { width: 48px; height: 28px; object-fit: contain; transform: scale(1.3); justify-self: center; }
+    .reference-onu { min-height: 36px; display: grid; grid-template-columns: 34px 52px 68px minmax(110px, 1.2fr) minmax(85px, 1fr) 62px 82px; align-items: center; }
+    .reference-onu img { width: 44px; height: 26px; object-fit: contain; transform: scale(1.25); justify-self: center; }
+    .reference-onu-cell { border-left: 1px solid #e2e8f0; height: 100%; min-height: 36px; display: flex; align-items: center; padding: 0 6px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .reference-onu-index, .reference-rx { background: #009b63; color: #fff; height: 100%; min-height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 8px; font-size: 11px; font-weight: 600; }
     .reference-rx { justify-content: flex-end; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; padding: 0 10px; }
     .network-node.node-offline { border-color: #dc2626; }
