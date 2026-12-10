@@ -147,33 +147,35 @@
             <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div x-data="{ preview: '{{ $reseller->logo_path ? asset('storage/' . $reseller->logo_path) : '' }}' }">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Logo') }}</label>
-                    <div class="flex items-center gap-2.5">
-                        <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="flex-1 min-w-0 h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
-                        <div class="w-16 h-16 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden">
-                            <template x-if="preview">
-                                <img :src="preview" class="w-full h-full object-cover">
-                            </template>
-                            <template x-if="!preview">
-                                <i class="fas fa-image text-slate-300 text-xl"></i>
-                            </template>
-                        </div>
-                    </div>
+                    <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
                     @error('logo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    <div class="mt-2 w-full h-36 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden p-2">
+                        <template x-if="preview">
+                            <img :src="preview" class="max-h-full max-w-full object-contain rounded">
+                        </template>
+                        <template x-if="!preview">
+                            <div class="text-center text-slate-400">
+                                <i class="fas fa-image text-2xl mb-1 block"></i>
+                                <span class="text-[11px]">{{ __('Logo Preview') }}</span>
+                            </div>
+                        </template>
+                    </div>
                 </div>
                 <div x-data="{ preview: '{{ $reseller->profile_photo_path ? asset('storage/' . $reseller->profile_photo_path) : '' }}' }">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Profile Photo') }}</label>
-                    <div class="flex items-center gap-2.5">
-                        <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="flex-1 min-w-0 h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
-                        <div class="w-16 h-16 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden">
-                            <template x-if="preview">
-                                <img :src="preview" class="w-full h-full object-cover">
-                            </template>
-                            <template x-if="!preview">
-                                <i class="fas fa-user text-slate-300 text-xl"></i>
-                            </template>
-                        </div>
-                    </div>
+                    <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
                     @error('profile_photo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    <div class="mt-2 w-full h-36 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden p-2">
+                        <template x-if="preview">
+                            <img :src="preview" class="max-h-full max-w-full object-contain rounded">
+                        </template>
+                        <template x-if="!preview">
+                            <div class="text-center text-slate-400">
+                                <i class="fas fa-user text-2xl mb-1 block"></i>
+                                <span class="text-[11px]">{{ __('Photo Preview') }}</span>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
         </div>
