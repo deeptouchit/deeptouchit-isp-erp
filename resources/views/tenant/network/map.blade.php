@@ -334,12 +334,18 @@
 
             {{-- Top-Right: Basemap Switcher --}}
             <div class="nm-overlay flex gap-1" style="top:12px; right:12px;">
+                <button type="button" @click="setBasemap('hybrid')"
+                        :class="basemap === 'hybrid' ? 'active' : ''"
+                        class="nm-basemap-btn">{{ __('🛰️ Hybrid') }}</button>
                 <button type="button" @click="setBasemap('street')"
-                        :class="basemap === 'street' ? 'active' : ''" class="nm-basemap-btn">{{ __('Street') }}</button>
+                        :class="basemap === 'street' ? 'active' : ''"
+                        class="nm-basemap-btn">{{ __('Street') }}</button>
                 <button type="button" @click="setBasemap('satellite')"
-                        :class="basemap === 'satellite' ? 'active' : ''" class="nm-basemap-btn">{{ __('Satellite') }}</button>
+                        :class="basemap === 'satellite' ? 'active' : ''"
+                        class="nm-basemap-btn">{{ __('Satellite') }}</button>
                 <button type="button" @click="setBasemap('dark')"
-                        :class="basemap === 'dark' ? 'active' : ''" class="nm-basemap-btn">{{ __('Dark') }}</button>
+                        :class="basemap === 'dark' ? 'active' : ''"
+                        class="nm-basemap-btn">{{ __('Dark') }}</button>
             </div>
 
             {{-- Bottom-Left: Legend --}}
@@ -822,21 +828,35 @@ function networkMapManager() {
             });
 
             // Base layers
+            const GOOGLE_LAYERS = {
+                hybrid:    'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+                street:    'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+                satellite: 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+            };
+
             this.baseLayers = {
-                street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap',
-                    maxZoom: 19,
+                hybrid: L.tileLayer(GOOGLE_LAYERS.hybrid, {
+                    attribution: '&copy; Google Maps',
+                    maxZoom: 20,
+                    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
                 }),
-                satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                    attribution: '&copy; Esri',
-                    maxZoom: 19,
+                street: L.tileLayer(GOOGLE_LAYERS.street, {
+                    attribution: '&copy; Google Maps',
+                    maxZoom: 20,
+                    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+                }),
+                satellite: L.tileLayer(GOOGLE_LAYERS.satellite, {
+                    attribution: '&copy; Google Maps',
+                    maxZoom: 20,
+                    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
                 }),
                 dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                     attribution: '&copy; CartoDB',
                     maxZoom: 19,
                 }),
             };
-            this.baseLayers.street.addTo(this.map);
+            this.baseLayers.hybrid.addTo(this.map);
+            this.basemap = 'hybrid';
 
             // Layer groups per type
             this.layerGroups.router = L.layerGroup().addTo(this.map);
@@ -971,6 +991,15 @@ function networkMapManager() {
         },
 
         showNodePopup(node) {
+            const geo = node.geo;
+            const areaHtml = geo && geo.display && geo.display !== 'Unknown area'
+                ? `<tr><td>Area</td><td style="font-size:10px;line-height:1.3;">
+                     ${this.escapeHtml(geo.village || geo.thana || '')}
+                     ${geo.thana && geo.thana !== (geo.village || '') ? '<br>🏛️ ' + this.escapeHtml(geo.thana) : ''}
+                     ${geo.district ? '<br>🗺️ ' + this.escapeHtml(geo.district) : ''}
+                   </td></tr>`
+                : '';
+
             const rx = node.rx !== null && node.rx !== undefined ? `${node.rx} dBm` : '—';
             const dist = node.distance ? `${node.distance}m` : '—';
             const html = `
@@ -981,6 +1010,7 @@ function networkMapManager() {
                         <tr><td>Type</td><td>${node.type.toUpperCase()}</td></tr>
                         <tr><td>Status</td><td style="color:${node.status==='online'?'#16a34a':'#dc2626'};font-weight:700;">${node.status.toUpperCase()}</td></tr>
                         ${node.subtitle ? `<tr><td>Info</td><td>${this.escapeHtml(node.subtitle)}</td></tr>` : ''}
+                        ${areaHtml}
                         ${node.type === 'onu' ? `
                             <tr><td>Rx Power</td><td>${rx}</td></tr>
                             <tr><td>Distance</td><td>${dist}</td></tr>
@@ -998,9 +1028,29 @@ function networkMapManager() {
             return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         },
 
-        onMarkerDragEnd(node, e) {
+        async onMarkerDragEnd(node, e) {
             const { lat, lng } = e.target.getLatLng();
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            this.showToast('🔍 ' + '{{ __("Detecting area...") }}', 'info');
+            const geo = await this.reverseGeocode(lat, lng);
+
+            const areaLine = `📍 ${geo.village || geo.thana || '?'}\n🏛️ ${geo.thana || geo.district || '?'}\n🗺️ ${geo.district || geo.division || '?'}`;
+            const coordsLine = `Lat: ${lat.toFixed(5)}\nLng: ${lng.toFixed(5)}`;
+
+            const ok = confirm(
+                `${node.name}\n\n` +
+                `${areaLine}\n\n` +
+                `${coordsLine}\n\n` +
+                '{{ __("Save this location?") }}'
+            );
+
+            if (!ok) {
+                this.renderNodes();
+                this.showToast('{{ __("Cancelled") }}', 'info');
+                return;
+            }
+
             fetch('{{ route('tenant.network.map.update-coordinates') }}', {
                 method: 'POST',
                 headers: {
@@ -1013,10 +1063,12 @@ function networkMapManager() {
                 .then(r => r.json())
                 .then(data => {
                     if (data.success) {
-                        node.lat = lat; node.lng = lng;
+                        node.lat = lat;
+                        node.lng = lng;
                         node.has_real_coords = true;
+                        node.geo = geo;
                         this.renderNodes();
-                        this.showToast(this.i18n.coordinatesSaved, 'success');
+                        this.showToast(`✅ ${node.name} → ${geo.display}`, 'success');
                     } else {
                         this.showToast(this.i18n.coordsSaveFailed, 'error');
                     }
@@ -1181,12 +1233,59 @@ function networkMapManager() {
             }
         },
 
-        handleMapClick(e) {
+        async reverseGeocode(lat, lng) {
+            try {
+                const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1&accept-language=bn,en`;
+                const res = await fetch(url, {
+                    headers: { 'Accept': 'application/json' },
+                });
+                if (!res.ok) throw new Error('geocode failed');
+                const data = await res.json();
+                const a = data.address || {};
+
+                const village  = a.village || a.hamlet || a.suburb || a.neighbourhood || '';
+                const union    = a.city_district || a.municipality || a.county || '';
+                const thana    = a.town || a.city || a.state_district || '';
+                const district = a.state_district || a.state || '';
+                const division = a.region || '';
+
+                const parts = [village, union, thana, district, division].filter(Boolean);
+                const shortArea = parts.slice(0, 3).join(', ');
+
+                return {
+                    village, union, thana, district, division,
+                    display: shortArea || 'Unknown area',
+                    full: data.display_name || '',
+                };
+            } catch (e) {
+                return { display: 'Unknown area', village: '', union: '', thana: '', district: '', division: '' };
+            }
+        },
+
+        async handleMapClick(e) {
             if (this.setCenterMode) return;
             if (!this.gpsMode || !this.gpsTarget) return;
+
             const { lat, lng } = e.latlng;
             const node = this.gpsTarget;
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            this.showToast('🔍 ' + '{{ __("Detecting area...") }}', 'info');
+            const geo = await this.reverseGeocode(lat, lng);
+
+            const areaLine = `📍 ${geo.village || geo.thana || '?'}\n🏛️ ${geo.thana || geo.district || '?'}\n🗺️ ${geo.district || geo.division || '?'}`;
+            const coordsLine = `Lat: ${lat.toFixed(5)}\nLng: ${lng.toFixed(5)}`;
+
+            const ok = confirm(
+                `Place "${node.name}" here?\n\n` +
+                `${areaLine}\n\n` +
+                `${coordsLine}`
+            );
+
+            if (!ok) {
+                this.showToast('{{ __("Cancelled") }}', 'info');
+                return;
+            }
 
             fetch('{{ route('tenant.network.map.update-coordinates') }}', {
                 method: 'POST',
@@ -1200,9 +1299,12 @@ function networkMapManager() {
                 .then(r => r.json())
                 .then(data => {
                     if (data.success) {
-                        node.lat = lat; node.lng = lng;
+                        node.lat = lat;
+                        node.lng = lng;
+                        node.has_real_coords = true;
+                        node.geo = geo;
                         this.renderNodes();
-                        this.showToast(`${node.name} → ${this.i18n.coordinatesSaved}`, 'success');
+                        this.showToast(`✅ ${node.name} → ${geo.display}`, 'success');
                         this.gpsMode = false;
                         this.gpsTarget = null;
                     } else {
