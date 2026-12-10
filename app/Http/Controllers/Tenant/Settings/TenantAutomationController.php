@@ -605,7 +605,7 @@ class TenantAutomationController extends Controller
             ]);
         }
 
-        return redirect()->route('tenant.settings.automation', ['tab' => 'logs'])->with('success', __('All :count automation logs cleared successfully.', ['count' => $count]));
+        return redirect()->route('tenant.settings.automation.logs')->with('success', __('All :count automation logs cleared successfully.', ['count' => $count]));
     }
 
     /**
@@ -625,6 +625,6 @@ class TenantAutomationController extends Controller
             ]);
         }
 
-        return redirect()->route('tenant.settings.automation', ['tab' => 'logs'])->with('success', __("Log for ':task' deleted successfully.", ['task' => $taskName]));
+        return redirect()->route('tenant.settings.automation.logs')->with('success', __("Log for ':task' deleted successfully.", ['task' => $taskName]));
     }
 }
