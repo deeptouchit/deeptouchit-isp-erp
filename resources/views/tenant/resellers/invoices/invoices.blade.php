@@ -360,18 +360,23 @@
 
         <!-- Group 1: View & Collect -->
         <div class="py-1">
+            @if(auth()->user()?->canAny(['resellers.billing_view', 'resellers.billing', 'resellers.billing_access']))
             <button type="button" 
                     @click="openReceiptModal(activeMenu); activeMenu = null;" 
                     class="w-full text-left px-3.5 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-receipt w-3.5 text-cyan-600"></i>
                 <span>{{ __('View Invoice') }}</span>
             </button>
+            @endif
+            @if(auth()->user()?->canAny(['resellers.billing_edit', 'resellers.billing_manage']))
             <button type="button" 
                     @click="openEditModal(activeMenu); activeMenu = null;" 
                     class="w-full text-left px-3.5 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-pen-to-square w-3.5 text-slate-500"></i>
                 <span>{{ __('Edit Invoice') }}</span>
             </button>
+            @endif
+            @if(auth()->user()?->canAny(['resellers.billing_collect', 'resellers.billing_manage']))
             <button type="button" 
                     x-show="activeMenu?.payment_status !== 'PAID'"
                     @click="openPaymentModal(activeMenu); activeMenu = null;" 
@@ -379,9 +384,19 @@
                 <i class="fas fa-hand-holding-dollar w-3.5 text-emerald-600"></i>
                 <span>{{ __('Collect Payment') }}</span>
             </button>
+            @endif
+            @if(auth()->user()?->canAny(['resellers.billing_pay']))
+            <a href="{{ route('tenant.resellers.renew') }}"
+               x-show="activeMenu?.payment_status !== 'PAID'"
+               class="w-full text-left px-3.5 py-1.5 hover:bg-cyan-50 text-cyan-700 font-semibold flex items-center gap-2 transition cursor-pointer">
+                <i class="fas fa-credit-card w-3.5 text-cyan-600"></i>
+                <span>{{ __('Pay Invoice') }}</span>
+            </a>
+            @endif
         </div>
 
         <!-- Group 2: Management -->
+        @if(auth()->user()?->canAny(['resellers.billing_delete', 'resellers.billing_manage']))
         <div class="py-1">
             <button type="button" 
                     @click="deleteInvoice(activeMenu.id, activeMenu.invoice_no); activeMenu = null;" 
@@ -390,6 +405,7 @@
                 <span>{{ __('Delete Invoice') }}</span>
             </button>
         </div>
+        @endif
     </div>
 
     <!-- 6. MODAL 1: View / Print Invoice Receipt (Soft Natural Header - AGENTS.md Rule 3) -->
