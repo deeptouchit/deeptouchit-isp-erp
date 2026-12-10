@@ -453,16 +453,32 @@ class ResellerInvoiceController extends Controller
         $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->findOrFail($id);
 
         $validated = $request->validate([
-            'software_hosting_charge' => 'required|numeric|min:0',
-            'sms_charge' => 'required|numeric|min:0',
-            'service_charge' => 'required|numeric|min:0',
+            'software_hosting_charge' => 'nullable|numeric|min:0',
+            'sms_charge' => 'nullable|numeric|min:0',
+            'service_charge' => 'nullable|numeric|min:0',
+            'subtotal' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|min:0',
+            'vat_tax' => 'nullable|numeric|min:0',
+            'due_date' => 'nullable|date',
             'notes' => 'nullable|string|max:500',
         ]);
 
-        $sw = round((float) $validated['software_hosting_charge'], 2);
-        $sms = round((float) $validated['sms_charge'], 2);
-        $svc = round((float) $validated['service_charge'], 2);
-        $total = round($sw + $sms + $svc, 2);
+        $discount = round((float) ($validated['discount'] ?? $invoice->discount ?? 0), 2);
+        $vatTax = round((float) ($validated['vat_tax'] ?? $invoice->vat_tax ?? 0), 2);
+
+        if ($invoice->type === 'PANEL_SOFTWARE_FEE') {
+            $sw = round((float) ($validated['software_hosting_charge'] ?? $invoice->software_hosting_charge ?? 0), 2);
+            $sms = round((float) ($validated['sms_charge'] ?? $invoice->sms_charge ?? 0), 2);
+            $svc = round((float) ($validated['service_charge'] ?? $invoice->service_charge ?? 0), 2);
+            $subtotal = round($sw + $sms + $svc, 2);
+        } else {
+            $sw = (float) ($invoice->software_hosting_charge ?? 0);
+            $sms = (float) ($invoice->sms_charge ?? 0);
+            $svc = (float) ($invoice->service_charge ?? 0);
+            $subtotal = round((float) ($validated['subtotal'] ?? $invoice->subtotal ?? $invoice->amount ?? 0), 2);
+        }
+
+        $total = max(0, round($subtotal - $discount + $vatTax, 2));
         $paid = round((float) $invoice->paid_amount, 2);
         $due = max(0, round($total - $paid, 2));
         $status = $due <= 0 ? 'PAID' : ($paid > 0 ? 'PARTIAL' : 'UNPAID');
@@ -471,8 +487,12 @@ class ResellerInvoiceController extends Controller
             'software_hosting_charge' => $sw,
             'sms_charge' => $sms,
             'service_charge' => $svc,
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'vat_tax' => $vatTax,
             'amount' => $total,
             'due_amount' => $due,
+            'due_date' => $validated['due_date'] ?? $invoice->due_date,
             'payment_status' => $status,
             'notes' => $validated['notes'] ?? $invoice->notes,
         ]);

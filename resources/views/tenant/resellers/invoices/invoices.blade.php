@@ -727,23 +727,51 @@
                 </button>
             </div>
             <div class="p-4 space-y-3 text-xs">
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Software & Hosting Charge') }}</label>
-                    <input type="number" step="0.01" min="0" x-model.number="editForm.software_hosting_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
+                <template x-if="editForm.type === 'PANEL_SOFTWARE_FEE'">
+                    <div class="space-y-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Software & Hosting Charge') }}</label>
+                            <input type="number" step="0.01" min="0" x-model.number="editForm.software_hosting_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('SMS Charge') }}</label>
+                                <input type="number" step="0.01" min="0" x-model.number="editForm.sms_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Service Charge') }}</label>
+                                <input type="number" step="0.01" min="0" x-model.number="editForm.service_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                            </div>
+                        </div>
+                    </div>
+                </template>
+                <template x-if="editForm.type !== 'PANEL_SOFTWARE_FEE'">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('SMS Charge') }}</label>
-                        <input type="number" step="0.01" min="0" x-model.number="editForm.sms_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Subtotal / Base Amount') }}</label>
+                        <input type="number" step="0.01" min="0" x-model.number="editForm.subtotal" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                    </div>
+                </template>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Discount') }}</label>
+                        <input type="number" step="0.01" min="0" x-model.number="editForm.discount" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Service Charge') }}</label>
-                        <input type="number" step="0.01" min="0" x-model.number="editForm.service_charge" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('VAT / Tax') }}</label>
+                        <input type="number" step="0.01" min="0" x-model.number="editForm.vat_tax" class="w-full h-[34px] px-2.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Due Date') }}</label>
+                        <input type="date" x-model="editForm.due_date" class="w-full h-[34px] px-2 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs">
                     </div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Notes') }}</label>
                     <textarea rows="2" x-model="editForm.notes" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none text-xs"></textarea>
+                </div>
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                    <span class="text-[11px] font-semibold text-slate-600">{{ __('Total Payable') }}</span>
+                    <span class="text-xs font-bold font-mono text-slate-900" x-text="formatMoney(Math.max(0, (editForm.type === 'PANEL_SOFTWARE_FEE' ? ((Number(editForm.software_hosting_charge)||0) + (Number(editForm.sms_charge)||0) + (Number(editForm.service_charge)||0)) : (Number(editForm.subtotal)||0)) - (Number(editForm.discount)||0) + (Number(editForm.vat_tax)||0)))"></span>
                 </div>
             </div>
             <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
@@ -777,11 +805,16 @@
             },
             editForm: {
                 id: null,
+                type: 'PANEL_SOFTWARE_FEE',
                 invoice_no: '',
                 reseller_name: '',
                 software_hosting_charge: 0,
                 sms_charge: 0,
                 service_charge: 0,
+                subtotal: 0,
+                discount: 0,
+                vat_tax: 0,
+                due_date: '',
                 notes: ''
             },
             receiptItem: null,
@@ -935,11 +968,16 @@
             openEditModal(item) {
                 this.editForm = {
                     id: item.id,
+                    type: item.type || 'PANEL_SOFTWARE_FEE',
                     invoice_no: item.invoice_no,
                     reseller_name: item.reseller?.name || '',
                     software_hosting_charge: parseFloat(item.software_hosting_charge ?? item.amount ?? 0),
                     sms_charge: parseFloat(item.sms_charge ?? 0),
                     service_charge: parseFloat(item.service_charge ?? 0),
+                    subtotal: parseFloat(item.subtotal ?? item.amount ?? 0),
+                    discount: parseFloat(item.discount ?? 0),
+                    vat_tax: parseFloat(item.vat_tax ?? 0),
+                    due_date: item.due_date ? String(item.due_date).slice(0, 10) : '',
                     notes: item.notes || ''
                 };
                 this.modals.edit = true;
@@ -960,6 +998,10 @@
                             software_hosting_charge: this.editForm.software_hosting_charge,
                             sms_charge: this.editForm.sms_charge,
                             service_charge: this.editForm.service_charge,
+                            subtotal: this.editForm.subtotal,
+                            discount: this.editForm.discount,
+                            vat_tax: this.editForm.vat_tax,
+                            due_date: this.editForm.due_date || null,
                             notes: this.editForm.notes
                         })
                     });
