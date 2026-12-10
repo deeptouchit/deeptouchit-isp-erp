@@ -41,23 +41,6 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Panel Licenses') }}</h1>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 shrink-0">
-            {{-- Generate Monthly Bills Button --}}
-            <button type="button" 
-                    @click="openBulkBillModal()" 
-                    class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2 sm:px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-wand-magic-sparkles text-cyan-600 text-[10px]"></i>
-                <span class="truncate">{{ __('Generate Invoices') }}</span>
-            </button>
-
-            {{-- Renew / Extend License Button --}}
-            <button type="button" 
-                    @click="openRenewModal()" 
-                    class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs py-0 px-2 sm:px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-arrows-rotate text-[10px]"></i>
-                <span class="truncate">{{ __('Renew License') }}</span>
-            </button>
-        </div>
     </div>
 
     {{-- 2. KPI Summary Strip (Strict AGENTS.md Rule 2.B: Strictly 6 Cards) --}}
@@ -387,6 +370,12 @@
 
         {{-- Group 1: Subscription Actions --}}
         <div class="py-0.5">
+            <button type="button" 
+                    @click="openBulkBillModal(); activeMenu = null;" 
+                    class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer text-[11px]">
+                <i class="fas fa-wand-magic-sparkles w-3.5 text-cyan-600 text-[10px]"></i>
+                <span>{{ __('Generate Invoices') }}</span>
+            </button>
             <button type="button" 
                     @click="openRenewModal(activeMenu); activeMenu = null;" 
                     class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer text-[11px]">
