@@ -200,7 +200,10 @@
                         <th class="text-center font-semibold">{{ __('Reseller Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Prefix') }}</th>
                         <th class="text-center font-semibold">{{ __('Billing Model') }}</th>
-                        <th class="text-center font-semibold">{{ __('Monthly Panel Fee') }}</th>
+                        <th class="text-center font-semibold">{{ __('Software & Hosting') }}</th>
+                        <th class="text-center font-semibold">{{ __('SMS Charge') }}</th>
+                        <th class="text-center font-semibold">{{ __('Service Charge') }}</th>
+                        <th class="text-center font-semibold">{{ __('Total Monthly') }}</th>
                         <th class="text-center font-semibold">{{ __('Expiry Date') }}</th>
                         <th class="text-center font-semibold">{{ __('Days Remaining') }}</th>
                         <th class="text-center font-semibold">{{ __('Wallet Balance') }}</th>
@@ -293,9 +296,24 @@
                                 </span>
                             </td>
 
-                            {{-- 7. Monthly Panel Fee --}}
+                            {{-- 7. Software & Hosting --}}
+                            @php
+                                $resUsersCount = (int) ($res->customers_count ?? \App\Models\TenantCustomer::where('tenant_id', $res->tenant_id)->where('reseller_id', $res->id)->count());
+                                $resSmsCharge = round($resUsersCount * 4 * 0.60, 2);
+                                $resServiceCharge = (float) ($res->service_charge ?? 0);
+                                $resTotalMonthly = round((float) $res->monthly_panel_charge + $resSmsCharge + $resServiceCharge, 2);
+                            @endphp
                             <td class="text-right font-mono font-bold text-slate-800 whitespace-nowrap">
                                 @currency($res->monthly_panel_charge)
+                            </td>
+                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
+                                @currency($resSmsCharge)
+                            </td>
+                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
+                                @currency($resServiceCharge)
+                            </td>
+                            <td class="text-right font-mono font-bold text-cyan-700 whitespace-nowrap">
+                                @currency($resTotalMonthly)
                             </td>
 
                             {{-- 8. Expiry Date --}}
@@ -722,26 +740,6 @@
                            x-model="bulkBillForm.billing_month" 
                            class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
                 </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('SMS Charge / User') }}
-                        </label>
-                        <input type="number" step="0.01" min="0"
-                               x-model="bulkBillForm.sms_rate_per_user"
-                               class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
-                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('4 SMS × 0.60 = 2.40') }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Service Charge') }}
-                        </label>
-                        <input type="number" step="0.01" min="0"
-                               x-model="bulkBillForm.service_charge"
-                               class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
-                    </div>
-                </div>
             </div>
 
             {{-- Modal Footer --}}
@@ -882,9 +880,7 @@ function panelLicensesManager() {
             panel_billing_status: 'ACTIVE'
         },
         bulkBillForm: {
-            billing_month: '{{ date('Y-m') }}',
-            sms_rate_per_user: 2.40,
-            service_charge: 0
+            billing_month: '{{ date('Y-m') }}'
         },
         i18n: {
             setExpiredBlock: @js(__('Set to Expired / Block')),

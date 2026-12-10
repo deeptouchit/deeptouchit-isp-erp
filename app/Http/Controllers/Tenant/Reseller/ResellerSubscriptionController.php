@@ -358,6 +358,7 @@ class ResellerSubscriptionController extends Controller
         $validated = $request->validate([
             'reseller_id' => 'required|exists:tenant_resellers,id',
             'monthly_panel_charge' => 'required|numeric|min:0',
+            'service_charge' => 'nullable|numeric|min:0',
             'panel_expiry_date' => 'nullable|date',
             'panel_billing_status' => 'nullable|in:ACTIVE,EXPIRED,GRACE_PERIOD',
         ]);
@@ -365,6 +366,7 @@ class ResellerSubscriptionController extends Controller
         $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($validated['reseller_id']);
         $reseller->update([
             'monthly_panel_charge' => $validated['monthly_panel_charge'],
+            'service_charge' => $validated['service_charge'] ?? ($reseller->service_charge ?? 0),
             'panel_expiry_date' => $validated['panel_expiry_date'] ?? $reseller->panel_expiry_date,
             'panel_billing_status' => $validated['panel_billing_status'] ?? $reseller->panel_billing_status,
         ]);
