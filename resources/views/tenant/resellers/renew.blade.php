@@ -51,7 +51,10 @@
                                 <tr class="bg-slate-50/60 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                                     <th class="px-4 py-2.5 whitespace-nowrap">{{ __('Invoice #') }}</th>
                                     <th class="px-4 py-2.5 whitespace-nowrap text-center">{{ __('Month') }}</th>
-                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('Due Amount') }}</th>
+                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('Software & Hosting') }}</th>
+                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('SMS Charge') }}</th>
+                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('Service Charge') }}</th>
+                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('Total Due') }}</th>
                                     <th class="px-4 py-2.5 whitespace-nowrap text-center">{{ __('Status') }}</th>
                                 </tr>
                             </thead>
@@ -61,6 +64,11 @@
                                         $monthLabel = $inv->billing_month
                                             ? \Carbon\Carbon::parse($inv->billing_month)->format('M Y')
                                             : __('Subscription');
+                                        $swCharge = (float) ($inv->software_hosting_charge ?? 0) > 0
+                                            ? (float) $inv->software_hosting_charge
+                                            : (float) $inv->amount;
+                                        $smsCharge = (float) ($inv->sms_charge ?? 0);
+                                        $svcCharge = (float) ($inv->service_charge ?? 0);
                                     @endphp
                                     <tr class="hover:bg-slate-50/70 transition">
                                         <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">
@@ -70,6 +78,15 @@
                                             <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
                                                 {{ $monthLabel }}
                                             </span>
+                                        </td>
+                                        <td class="px-4 py-3 text-right font-mono text-slate-700 whitespace-nowrap">
+                                            @currency($swCharge)
+                                        </td>
+                                        <td class="px-4 py-3 text-right font-mono text-slate-700 whitespace-nowrap">
+                                            @currency($smsCharge)
+                                        </td>
+                                        <td class="px-4 py-3 text-right font-mono text-slate-700 whitespace-nowrap">
+                                            @currency($svcCharge)
                                         </td>
                                         <td class="px-4 py-3 text-right font-mono font-bold text-rose-600 whitespace-nowrap">
                                             @currency((float) $inv->due_amount)

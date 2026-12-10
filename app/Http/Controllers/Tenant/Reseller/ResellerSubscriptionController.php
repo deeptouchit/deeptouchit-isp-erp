@@ -272,7 +272,13 @@ class ResellerSubscriptionController extends Controller
                     continue;
                 }
 
-                $charge = (float) $reseller->monthly_panel_charge;
+                $softwareHostingCharge = (float) $reseller->monthly_panel_charge;
+                $userCount = \App\Models\TenantCustomer::where('tenant_id', $tenant->id)
+                    ->where('reseller_id', $reseller->id)
+                    ->count();
+                $smsCharge = round($userCount * 4 * 0.60, 2);
+                $serviceCharge = (float) ($reseller->service_charge ?? 0);
+                $charge = round($softwareHostingCharge + $smsCharge + $serviceCharge, 2);
                 $invoiceNo = TenantResellerInvoice::generateInvoiceNo($tenant->id);
 
                 $canDeduct = false;
@@ -288,6 +294,10 @@ class ResellerSubscriptionController extends Controller
                     'billing_month' => $monthDate->toDateString(),
                     'type' => 'PANEL_SOFTWARE_FEE',
                     'amount' => $charge,
+                    'software_hosting_charge' => $softwareHostingCharge,
+                    'sms_charge' => $smsCharge,
+                    'service_charge' => $serviceCharge,
+                    'billed_users_count' => $userCount,
                     'paid_amount' => $canDeduct ? $charge : 0.00,
                     'due_amount' => $canDeduct ? 0.00 : $charge,
                     'payment_status' => $canDeduct ? 'PAID' : 'UNPAID',
