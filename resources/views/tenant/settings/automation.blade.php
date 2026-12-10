@@ -22,6 +22,10 @@
                 <i class="fas fa-scissors text-rose-600 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Run Auto-Cut') }}</span>
             </button>
+            <button type="button" @click="runAutomationJob('reseller_invoices')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-cyan-200 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-file-invoice-dollar text-cyan-600 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Reseller Invoices') }}</span>
+            </button>
             <a href="{{ route('tenant.settings.automation.print') }}" target="_blank" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Print Policy') }}</span>

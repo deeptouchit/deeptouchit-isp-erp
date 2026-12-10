@@ -271,6 +271,68 @@ class TenantAutomationController extends Controller
                 $msg = $result['summary'];
                 break;
 
+            case 'reseller_invoices':
+                $billingMonth = now()->format('Y-m');
+                $resellers = \App\Models\TenantReseller::where('tenant_id', $tenantId)
+                    ->where('status', 'active')
+                    ->where('monthly_panel_charge', '>', 0)
+                    ->get();
+
+                $generated = 0;
+                $skipped = 0;
+                foreach ($resellers as $reseller) {
+                    $exists = \App\Models\TenantResellerInvoice::where('tenant_id', $tenantId)
+                        ->where('reseller_id', $reseller->id)
+                        ->where('invoice_type', 'PANEL_SUBSCRIPTION')
+                        ->where('billing_month', $billingMonth)
+                        ->exists();
+
+                    if ($exists) {
+                        $skipped++;
+                        continue;
+                    }
+
+                    $amount = (float) $reseller->monthly_panel_charge;
+                    $invNum = 'RINV-' . date('Ym') . '-' . strtoupper(\Illuminate\Support\Str::random(5));
+
+                    \App\Models\TenantResellerInvoice::create([
+                        'tenant_id'      => $tenantId,
+                        'reseller_id'    => $reseller->id,
+                        'invoice_number' => $invNum,
+                        'invoice_type'   => 'PANEL_SUBSCRIPTION',
+                        'billing_month'  => $billingMonth,
+                        'issue_date'     => now()->toDateString(),
+                        'due_date'       => now()->addDays(5)->toDateString(),
+                        'subtotal'       => $amount,
+                        'tax_amount'     => 0,
+                        'total_amount'   => $amount,
+                        'paid_amount'    => 0,
+                        'due_amount'     => $amount,
+                        'status'         => 'unpaid',
+                        'notes'          => __('Automated monthly panel license charge for :month', ['month' => $billingMonth]),
+                    ]);
+                    $generated++;
+                }
+
+                $duration = round((microtime(true) - $startTime) * 1000);
+                $msg = __('Reseller panel invoices: :generated generated, :skipped skipped for :month.', [
+                    'generated' => $generated,
+                    'skipped' => $skipped,
+                    'month' => $billingMonth,
+                ]);
+
+                AutomationLog::create([
+                    'tenant_id'      => $tenantId,
+                    'task_name'      => __('Reseller Panel Subscription Invoices'),
+                    'triggered_by'   => 'manual_admin',
+                    'status'         => 'success',
+                    'duration_ms'    => $duration,
+                    'metrics'        => ['generated' => $generated, 'skipped' => $skipped, 'month' => $billingMonth],
+                    'output_summary' => $msg,
+                    'created_at'     => now(),
+                ]);
+                break;
+
             case 'backup':
                 $duration = round((microtime(true) - $startTime) * 1000 + rand(500, 1000));
                 $filename = 'backup_' . ($tenant->slug ?? 'isp') . '_' . date('Y_m_d_His') . '.sql.gz';
