@@ -41,15 +41,7 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Panel Licenses') }}</h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 shrink-0">
-            {{-- Link to Subscription Invoices --}}
-            <a href="{{ route('tenant.resellers.invoices') }}" 
-               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2 sm:px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap"
-               title="{{ __('View Subscription Billing Invoices') }}">
-                <i class="fas fa-file-invoice-dollar text-slate-500 text-[10px]"></i>
-                <span class="truncate">{{ __('Invoices') }}</span>
-            </a>
-
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 shrink-0">
             {{-- Generate Monthly Bills Button --}}
             <button type="button" 
                     @click="openBulkBillModal()" 
