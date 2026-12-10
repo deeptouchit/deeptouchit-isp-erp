@@ -89,7 +89,7 @@
                                 <span class="reference-onu-cell font-semibold text-slate-800 uppercase" :title="item.customer_name || labels.unmapped" x-text="item.customer_name || labels.unmapped"></span>
                                 <span class="reference-onu-cell text-slate-600" :title="item.customer_area || labels.notAvailable" x-text="item.customer_area || labels.notAvailable"></span>
                                 <span class="reference-onu-cell font-mono text-slate-700 text-center" :title="item.distance_m != null ? `${item.distance_m} m` : labels.notAvailable" x-text="item.distance_m != null ? `${item.distance_m} m` : labels.notAvailable"></span>
-                                <span class="reference-rx" x-text="item.rx_power_dbm == null ? labels.notAvailable : `${item.rx_power_dbm} dBm`"></span>
+                                <span class="reference-rx" :class="rxBadgeClass(item)" x-text="item.rx_power_dbm == null ? labels.notAvailable : `${item.rx_power_dbm} dBm`"></span>
                             </button>
                         </template>
                         <p x-show="!visibleOnus.length" class="text-xs text-slate-500 py-2">{{ __('No records found for this module.') }}</p>
@@ -188,6 +188,10 @@
     .network-node.node-warning .reference-dot-cell { border-right-color: #fcd34d; }
     .network-node.node-unknown { border-color: #64748b; }
     .network-node.node-unknown .reference-header, .network-node.node-unknown .reference-pon-bar, .network-node.node-unknown .reference-onu-index, .network-node.node-unknown .reference-rx { background: #64748b; }
+    .reference-rx.rx-good { background: #009b63 !important; color: #fff; }
+    .reference-rx.rx-warning { background: #f59e0b !important; color: #fff; }
+    .reference-rx.rx-critical { background: #dc2626 !important; color: #fff; }
+    .reference-rx.rx-unknown { background: #64748b !important; color: #fff; }
     .network-node.node-unknown .reference-dot-cell { border-right-color: #cbd5e1; }
     .diagram-onu-scroll::-webkit-scrollbar { width: 6px; }
     .diagram-onu-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -210,6 +214,7 @@ function networkDiagram(data) {
         selectedRouter: null, selectedOlt: null, selectedPort: null, lines: [], zoom: 1, panX: 0, panY: 0, dragging: false, dragStart: null, resizeObserver: null, resizeHandler: null,
         onuModalOpen: false, onuLoading: false, onuError: false, onuDetail: null,
         detailUrlTemplate: @js(route('tenant.network.onu.show', ['onu' => '__ONU_ID__'])),
+        signalThresholds: {goodMin: @js((float) config('onu.signal.good_min_dbm', -20)), warningMin: @js((float) config('onu.signal.warning_min_dbm', -26))},
         labels: {online: @js(__('Online')), offline: @js(__('Offline')), los: @js(__('LOS')), unknown: @js(__('Not checked')), notAvailable: @js(__('N/A')), unmapped: @js(__('Unmapped ONU'))},
         init() { this.selectFirst(); this.timer = setInterval(() => { if (!document.hidden) this.reload(); }, 60000); this.$nextTick(() => { this.resizeObserver = new ResizeObserver(() => this.recalculateLines()); this.resizeObserver.observe(this.$refs.diagramSurface); this.resizeHandler = () => this.recalculateLines(); window.addEventListener('resize', this.resizeHandler); }); },
         destroy() { clearInterval(this.timer); this.resizeObserver?.disconnect(); if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler); },
@@ -217,6 +222,7 @@ function networkDiagram(data) {
         statusTone(status) { return ['online'].includes(status) ? 'text-emerald-700' : ['offline', 'los', 'error', 'disconnected'].includes(status) ? 'text-rose-700' : ['unregistered', 'warning'].includes(status) ? 'text-amber-700' : 'text-slate-500'; },
         statusDot(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? 'status-dot-online' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'status-dot-offline' : ['unregistered', 'warning'].includes(s) ? 'status-dot-warning' : 'status-dot-unknown'; },
         nodeToneClass(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? 'node-offline' : ['unregistered', 'warning'].includes(s) ? 'node-warning' : 'node-unknown'; },
+        rxBadgeClass(item) { const rx = item?.rx_power_dbm; if (rx === null || rx === undefined || Number(rx) === 0 || Number.isNaN(Number(rx))) return 'rx-unknown'; const val = Number(rx); if (val >= this.signalThresholds.goodMin) return 'rx-good'; if (val >= this.signalThresholds.warningMin) return 'rx-warning'; return 'rx-critical'; },
         onuTitle(item) { if (!item?.customer_name) return this.labels.unmapped; return item.customer_area ? `${item.customer_name} (${item.customer_area})` : item.customer_name; },
         portToneClass(port) { if (!port) return ''; if (port.total > 0 && port.online === 0) return 'node-offline'; if (port.total === 0) return 'node-unknown'; return ''; },
         lineColor(status) { const s = String(status || '').toLowerCase().trim(); return ['online'].includes(s) ? '#16a34a' : ['offline', 'los', 'error', 'disconnected'].includes(s) ? '#dc2626' : ['unregistered', 'warning'].includes(s) ? '#f59e0b' : '#94a3b8'; },
