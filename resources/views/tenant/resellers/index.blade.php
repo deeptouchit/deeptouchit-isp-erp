@@ -42,21 +42,6 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 shrink-0">
-            {{-- Wholesale Bandwidth Link --}}
-            <a href="{{ route('tenant.resellers.bandwidth') }}" 
-               class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap"
-               title="{{ __('Manage Dedicated & Wholesale Bandwidth Allocation') }}">
-                <i class="fas fa-network-wired text-cyan-600 text-[10px]"></i>
-                <span class="truncate">{{ __('Bandwidth') }}</span>
-            </a>
-
-            {{-- Wallets Link --}}
-            <a href="{{ route('tenant.resellers.wallets') }}" 
-               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                <i class="fas fa-wallet text-slate-500 text-[10px]"></i>
-                <span class="truncate">{{ __('Wallets') }}</span>
-            </a>
-
             @if(auth()->user()->hasPermission('resellers.edit'))
             <button type="button"
                     @click="openVatSettingsModal()"
