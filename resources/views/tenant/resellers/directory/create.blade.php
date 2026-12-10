@@ -148,12 +148,12 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Logo') }} <span class="text-rose-500">*</span></label>
                     <div class="flex items-center gap-2.5">
                         <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null" class="flex-1 min-w-0 h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
-                        <div class="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden">
+                        <div class="w-16 h-16 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden">
                             <template x-if="preview">
                                 <img :src="preview" class="w-full h-full object-cover">
                             </template>
                             <template x-if="!preview">
-                                <i class="fas fa-image text-slate-300 text-sm"></i>
+                                <i class="fas fa-image text-slate-300 text-xl"></i>
                             </template>
                         </div>
                     </div>
@@ -163,12 +163,12 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Profile Photo') }} <span class="text-rose-500">*</span></label>
                     <div class="flex items-center gap-2.5">
                         <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null" class="flex-1 min-w-0 h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
-                        <div class="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden">
+                        <div class="w-16 h-16 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden">
                             <template x-if="preview">
                                 <img :src="preview" class="w-full h-full object-cover">
                             </template>
                             <template x-if="!preview">
-                                <i class="fas fa-user text-slate-300 text-sm"></i>
+                                <i class="fas fa-user text-slate-300 text-xl"></i>
                             </template>
                         </div>
                     </div>
