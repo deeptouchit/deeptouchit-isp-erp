@@ -18,6 +18,10 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('System Automation') }}</h1>
         </div>
         <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <button type="button" @click="$dispatch('open-automation-manual')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-cyan-200 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-book-open text-cyan-600 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('User Manual') }}</span>
+            </button>
             <button type="button" @click="runAutomationJob('autocut')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-rose-200 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-scissors text-rose-600 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Run Auto-Cut') }}</span>
@@ -517,6 +521,56 @@
         </div>
     </template>
 
+</div>
+{{-- Automation User Manual Modal --}}
+<div x-data="{ open: false }"
+     @open-automation-manual.window="open = true"
+     @keydown.escape.window="open = false"
+     x-show="open"
+     x-cloak
+     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
+    <div @click.outside="open = false" class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-book-open text-cyan-600 text-sm"></i>
+                <h3 class="text-sm font-bold text-slate-800">অটোমেশন ইউজার ম্যানুয়াল (Live Server Guide)</h3>
+            </div>
+            <button type="button" @click="open = false" class="w-7 h-7 rounded-md hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-4 text-xs text-slate-700 leading-relaxed">
+            <div class="p-3 rounded-lg bg-cyan-50/70 border border-cyan-200/80 space-y-1">
+                <div class="font-bold text-cyan-900">১. লাইভ সার্ভারে অটোমেশন চালু রাখার নিয়ম (Cron Job)</div>
+                <p>সার্ভারের Cron-এ প্রতি ১ মিনিটে নিচের কমান্ডটি সেট থাকতে হবে, তাহলে সব অটোমেশন নির্ধারিত সময়ে নিজে থেকেই চলবে:</p>
+                <code class="block bg-white border border-cyan-200 rounded px-2.5 py-1.5 font-mono text-[11px] text-slate-800">* * * * * cd /path-to-project && php artisan schedule:run >> /dev/null 2>&1</code>
+            </div>
+            <div class="space-y-1.5">
+                <div class="font-bold text-slate-800">২. টেবিলের কলামগুলোর কাজ</div>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><strong>FREQUENCY:</strong> টাস্কটি কত ঘন ঘন চলবে (যেমন: <code>Daily</code>, <code>Monthly</code>, <code>Every 5m</code>)।</li>
+                    <li><strong>RUN / SUSPEND TIME:</strong> প্রতিদিন বা নির্ধারিত দিনে ঠিক কোন সময়ে কাজটি শুরু হবে।</li>
+                    <li><strong>DAY OF MONTH:</strong> শুধু <code>Monthly</code> টাস্কের জন্য মাসের কত তারিখে (১–২৮) চলবে।</li>
+                    <li><strong>DAYS BEFORE:</strong> মেয়াদ শেষ হওয়ার কত দিন আগে বিল/SMS যাবে, অথবা Auto Disconnect-এ কত দিন Grace Period থাকবে।</li>
+                    <li><strong>STATUS:</strong> <code>Active</code> থাকলে অটো চলবে, <code>Inactive</code> থাকলে বন্ধ থাকবে।</li>
+                    <li><strong>ACTION (৩-ডট):</strong> ক্লিক করলে টাস্কটি তাৎক্ষণিক (<code>Run Now</code>) চালানো যাবে।</li>
+                </ul>
+            </div>
+            <div class="space-y-1.5">
+                <div class="font-bold text-slate-800">৩. প্রতিটি টাস্কের কাজ</div>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><strong>Customers: Monthly Billing:</strong> গ্রাহকের মেয়াদ শেষের <code>DAYS BEFORE</code> দিন আগে অটো বিল তৈরি ও SMS পাঠায়।</li>
+                    <li><strong>Customers: Auto Disconnect:</strong> বকেয়া থাকলে ও গ্রেস দিন পার হলে লাইন কাটে; <code>Active</code> করলে নিচে Expire Pool সেটিংস দেখা যায়।</li>
+                    <li><strong>Customers: Auto Reconnect:</strong> বিল পরিশোধের সাথে সাথে লাইন পুনরায় চালু করে ও SMS পাঠায়।</li>
+                    <li><strong>Resellers: Monthly Billing:</strong> রিসেলারদের মাসিক প্যানেল ইনভয়েস তৈরি ও SMS অ্যালার্ট পাঠায়।</li>
+                    <li><strong>System: Database Backup:</strong> নির্ধারিত সময়ে ডাটাবেস ব্যাকআপ নেয় এবং <code>DAYS BEFORE</code> (Retention) অনুযায়ী সংরক্ষণ করে।</li>
+                </ul>
+            </div>
+        </div>
+        <div class="px-4 py-2.5 border-t border-slate-200 bg-slate-50/70 flex justify-end">
+            <button type="button" @click="open = false" class="h-[32px] px-4 bg-slate-800 hover:bg-slate-900 text-white rounded-md text-xs font-semibold cursor-pointer">বন্ধ করুন</button>
+        </div>
+    </div>
 </div>
 @endsection
 
