@@ -116,14 +116,15 @@
                 <input type="text" name="address" value="{{ old('address') }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
             </div>
 
-            <div class="sm:col-span-2 lg:col-span-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3" x-data="{ createPortal: {{ old('create_portal_user') ? 'true' : 'false' }} }">
-                <label class="inline-flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" name="create_portal_user" value="1" x-model="createPortal" class="w-4 h-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
-                    <span class="text-xs font-semibold text-slate-800">{{ __('Create Portal Login Account') }}</span>
-                </label>
-                <div x-show="createPortal" x-cloak>
+            <div class="sm:col-span-2 lg:col-span-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+                <input type="hidden" name="create_portal_user" value="1">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-user-shield text-cyan-600 text-xs"></i>
+                    <span class="text-xs font-semibold text-slate-800">{{ __('Create Portal Login Account') }} <span class="text-rose-500">*</span></span>
+                </div>
+                <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Portal Password') }} <span class="text-rose-500">*</span></label>
-                    <input type="password" name="portal_password" minlength="12" :required="createPortal" placeholder="{{ __('Minimum 12 characters') }}" class="w-full sm:max-w-sm h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs focus:border-cyan-500 outline-hidden">
+                    <input type="password" name="portal_password" minlength="12" required placeholder="{{ __('Minimum 12 characters') }}" class="w-full sm:max-w-sm h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs focus:border-cyan-500 outline-hidden">
                 </div>
             </div>
         </div>
