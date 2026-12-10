@@ -243,6 +243,7 @@ class ResellerSubscriptionController extends Controller
         }
 
         $validated = $request->validate([
+            'reseller_id' => 'nullable|integer',
             'billing_month' => 'required|date_format:Y-m',
             'auto_deduct_wallet' => 'nullable|boolean',
             'sms_rate_per_user' => 'nullable|numeric|min:0',
@@ -255,6 +256,7 @@ class ResellerSubscriptionController extends Controller
         $resellers = TenantReseller::where('tenant_id', $tenant->id)
             ->where('status', 'active')
             ->where('monthly_panel_charge', '>', 0)
+            ->when(!empty($validated['reseller_id']), fn ($q) => $q->where('id', $validated['reseller_id']))
             ->get();
 
         $generatedCount = 0;

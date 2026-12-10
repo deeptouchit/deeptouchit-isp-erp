@@ -371,7 +371,7 @@
         {{-- Group 1: Subscription Actions --}}
         <div class="py-0.5">
             <button type="button" 
-                    @click="openBulkBillModal(); activeMenu = null;" 
+                    @click="openBulkBillModal(activeMenu); activeMenu = null;" 
                     class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer text-[11px]">
                 <i class="fas fa-wand-magic-sparkles w-3.5 text-cyan-600 text-[10px]"></i>
                 <span>{{ __('Generate Invoices') }}</span>
@@ -1069,7 +1069,8 @@ function panelLicensesManager() {
             }
         },
 
-        openBulkBillModal() {
+        openBulkBillModal(item = null) {
+            this.bulkBillForm.reseller_id = item?.id || null;
             this.bulkBillForm.billing_month = '{{ date('Y-m') }}';
             this.modals.bulkBill = true;
         },
