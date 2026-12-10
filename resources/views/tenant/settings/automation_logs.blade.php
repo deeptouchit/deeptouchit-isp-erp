@@ -42,6 +42,7 @@
         form-id="tenant-automation-logs-filter"
         :show-more-button="false"
         :search-value="request('search', '')">
+        <x-slot:primary>
         <select name="status" class="h-[34px] bg-white border border-slate-200 rounded-md text-xs px-2.5 text-slate-700">
             <option value="">{{ __('All Status') }}</option>
             <option value="success" {{ request('status') === 'success' ? 'selected' : '' }}>{{ __('Success') }}</option>
@@ -52,6 +53,7 @@
             <option value="cron"         {{ request('trigger') === 'cron'         ? 'selected' : '' }}>{{ __('Cron') }}</option>
             <option value="manual_admin" {{ request('trigger') === 'manual_admin' ? 'selected' : '' }}>{{ __('Manual Admin') }}</option>
         </select>
+        </x-slot:primary>
     </x-owner.filter-toolbar>
 
     {{-- Logs Table --}}
