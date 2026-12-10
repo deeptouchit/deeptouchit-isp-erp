@@ -145,18 +145,14 @@ class ResellerDirectoryController extends Controller
     public function create(): View
     {
         $tenant = $this->getTenant();
-        $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
-        $areas = TenantArea::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
-        return view('tenant.resellers.create', compact('tenant', 'routers', 'areas'));
+        return view('tenant.resellers.create', compact('tenant'));
     }
 
     public function edit(int $id): View
     {
         $tenant = $this->getTenant();
         $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($id);
-        $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
-        $areas = TenantArea::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
-        return view('tenant.resellers.edit', compact('tenant', 'reseller', 'routers', 'areas'));
+        return view('tenant.resellers.edit', compact('tenant', 'reseller'));
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
