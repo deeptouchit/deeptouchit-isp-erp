@@ -144,13 +144,15 @@ class ResellerDirectoryController extends Controller
      */
     public function create(): View
     {
-        $tenant = $this->getTenant();
+        $tenant = Auth::user()?->tenant;
+        abort_unless($tenant, 404, __('Tenant record not found.'));
         return view('tenant.resellers.create', compact('tenant'));
     }
 
     public function edit(int $id): View
     {
-        $tenant = $this->getTenant();
+        $tenant = Auth::user()?->tenant;
+        abort_unless($tenant, 404, __('Tenant record not found.'));
         $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($id);
         return view('tenant.resellers.edit', compact('tenant', 'reseller'));
     }
