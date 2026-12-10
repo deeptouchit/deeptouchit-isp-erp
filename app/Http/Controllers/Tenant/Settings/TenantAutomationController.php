@@ -247,6 +247,49 @@ class TenantAutomationController extends Controller
     }
 
     /**
+     * Dedicated Automation Execution Logs Page
+     */
+    public function logs(Request $request): View
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant->id;
+
+        $search = $request->input('search');
+        $status = $request->input('status');
+        $trigger = $request->input('trigger');
+        $perPage = (int) $request->input('per_page', 15);
+        if (!in_array($perPage, [10, 15, 25, 50, 100])) {
+            $perPage = 15;
+        }
+
+        $logsQuery = AutomationLog::where('tenant_id', $tenantId)->latest('id');
+
+        if ($search) {
+            $logsQuery->where(function ($q) use ($search) {
+                $q->where('task_name', 'like', "%{$search}%")
+                  ->orWhere('output_summary', 'like', "%{$search}%");
+            });
+        }
+        if ($status) {
+            $logsQuery->where('status', $status);
+        }
+        if ($trigger) {
+            $logsQuery->where('triggered_by', $trigger);
+        }
+
+        $logs = $logsQuery->paginate($perPage)->withQueryString();
+
+        return view('tenant.settings.automation_logs', compact(
+            'tenant',
+            'logs',
+            'search',
+            'status',
+            'trigger',
+            'perPage'
+        ));
+    }
+
+    /**
      * Update Automation & Auto-Cut Configuration
      */
     public function update(Request $request)

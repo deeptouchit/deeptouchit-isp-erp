@@ -887,6 +887,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:settings.automation')->group(function () {
             Route::controller(TenantAutomationController::class)->group(function () {
                 Route::get('/automation', 'index')->name('automation');
+                Route::get('/automation/logs', 'logs')->name('automation.logs');
                 Route::get('/automation/export', 'exportCsv')->name('automation.export');
                 Route::get('/automation/print', 'printPolicy')->name('automation.print');
             });

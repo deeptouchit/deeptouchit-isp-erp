@@ -698,10 +698,18 @@ return [
             [
                 'title'              => 'Automation Rules',
                 'route'              => 'tenant.settings.automation',
-                'active'             => ['tenant.settings.automation*'],
+                'active'             => ['tenant.settings.automation', 'tenant.settings.automation.print'],
                 'permission'         => 'settings.automation_access',
                 'matrix_permissions' => ['settings.automation_access', 'settings.automation', 'settings.automation_manage', 'settings.automation_run'],
                 'keywords'           => 'automation auto-cut rules auto suspend non-paid users grace days setting cron billing',
+            ],
+            [
+                'title'              => 'Automation Logs',
+                'route'              => 'tenant.settings.automation.logs',
+                'active'             => ['tenant.settings.automation.logs*'],
+                'permission'         => 'settings.automation_access',
+                'matrix_permissions' => ['settings.automation_access', 'settings.automation', 'settings.automation_manage'],
+                'keywords'           => 'automation execution logs cron history',
             ],
             [
                 'title'              => 'Backup & Restore',
