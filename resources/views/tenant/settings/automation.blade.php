@@ -153,103 +153,93 @@
                     <thead>
                         <tr>
                             <th class="text-center w-10 no-sort">#</th>
-                            <th class="text-center">{{ __('Task') }}</th>
-                            <th class="text-center no-sort">{{ __('Status') }}</th>
-                            <th class="text-center no-sort">{{ __('Day / Days') }}</th>
-                            <th class="text-center no-sort">{{ __('Run Time') }}</th>
-                            <th class="text-center no-sort">{{ __('Options') }}</th>
-                            <th class="text-center no-sort">{{ __('Action') }}</th>
+                            <th class="text-center">{{ __('AUTOMATION TASK') }}</th>
+                            <th class="text-center no-sort">{{ __('FREQUENCY') }}</th>
+                            <th class="text-center no-sort">{{ __('RUN / SUSPEND TIME') }}</th>
+                            <th class="text-center no-sort">{{ __('DAY OF MONTH') }}</th>
+                            <th class="text-center no-sort">{{ __('DAYS BEFORE') }}</th>
+                            <th class="text-center no-sort">{{ __('STATUS') }}</th>
+                            <th class="text-center no-sort">{{ __('ACTION') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($automationTasks as $index => $task)
-                        <tr>
+                        <tr x-data="{ active: {{ $task['enabled'] ? 'true' : 'false' }} }">
                             <td class="text-center font-mono text-slate-500">{{ $index + 1 }}</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $task['name'] }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['is_backup']))
-                                    <select name="backup_frequency" class="h-[30px] bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
-                                        <option value="daily" {{ old('backup_frequency', $settings->backup_frequency ?: 'daily') === 'daily' ? 'selected' : '' }}>{{ __('Daily') }}</option>
-                                        <option value="weekly" {{ old('backup_frequency', $settings->backup_frequency) === 'weekly' ? 'selected' : '' }}>{{ __('Weekly') }}</option>
-                                    </select>
-                                @else
-                                    @php
-                                        $peerBg = match($task['toggle_color'] ?? 'cyan') {
-                                            'rose' => 'peer-checked:bg-rose-600',
-                                            'emerald' => 'peer-checked:bg-emerald-600',
-                                            'amber' => 'peer-checked:bg-amber-500',
-                                            default => 'peer-checked:bg-cyan-600',
-                                        };
-                                    @endphp
-                                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                                        <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" {{ old($task['toggle_name'], $task['enabled']) ? 'checked' : '' }} class="sr-only peer">
-                                        <div class="w-8 h-4.5 bg-slate-200 {{ $peerBg }} rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
-                                    </label>
-                                @endif
+                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
+                                <span class="inline-flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full {{ $task['dot_color'] }} flex-shrink-0"></span>
+                                    <span>{{ $task['name'] }}</span>
+                                </span>
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['day_name']))
-                                    <input type="number" min="{{ $task['day_min'] }}" max="{{ $task['day_max'] }}" name="{{ $task['day_name'] }}" value="{{ old($task['day_name'], $task['day_value']) }}" required class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center">
-                                    @foreach($task['hidden_fields'] ?? [] as $hName => $hVal)
-                                        <input type="hidden" name="{{ $hName }}" value="{{ $hVal }}">
-                                    @endforeach
+                                @if(!empty($task['frequency_name']))
+                                    <select name="{{ $task['frequency_name'] }}" class="h-[30px] w-28 bg-white border border-slate-200 rounded-md text-xs px-2 text-slate-700">
+                                        <option value="daily" {{ strtolower($task['frequency']) === 'daily' ? 'selected' : '' }}>{{ __('Daily') }}</option>
+                                        <option value="weekly" {{ strtolower($task['frequency']) === 'weekly' ? 'selected' : '' }}>{{ __('Weekly') }}</option>
+                                    </select>
                                 @else
-                                    <span class="text-slate-400 font-mono">—</span>
+                                    <select disabled class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 text-slate-700">
+                                        <option selected>{{ __($task['frequency']) }}</option>
+                                    </select>
                                 @endif
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 @if(!empty($task['time_name']))
-                                    <input type="time" name="{{ $task['time_name'] }}" value="{{ old($task['time_name'], $task['time_value']) }}" required class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono">
+                                    <input type="time" name="{{ $task['time_name'] }}" value="{{ old($task['time_name'], $task['time_value']) }}" required class="h-[30px] w-28 bg-white border border-slate-200 rounded-md text-xs px-2 font-mono text-slate-700">
                                 @else
-                                    <span class="text-slate-500 text-[11px]">{{ $task['time_label'] ?? '—' }}</span>
-                                @endif
-                            </td>
-                            <td class="text-left whitespace-nowrap">
-                                @if(!empty($task['is_autocut']))
-                                    <div class="inline-flex items-center gap-2">
-                                        <select name="auto_cut_action" x-model="cutAction" class="h-[30px] bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
-                                            <option value="change_profile" {{ old('auto_cut_action', $settings->auto_cut_action) === 'change_profile' ? 'selected' : '' }}>{{ __('Expire Profile') }}</option>
-                                            <option value="disable_secret" {{ old('auto_cut_action', $settings->auto_cut_action) === 'disable_secret' ? 'selected' : '' }}>{{ __('Disable Secret') }}</option>
-                                            <option value="radius_pool" {{ old('auto_cut_action', $settings->auto_cut_action) === 'radius_pool' ? 'selected' : '' }}>{{ __('RADIUS Pool') }}</option>
-                                        </select>
-                                        <input type="number" step="0.01" min="0" name="min_due_threshold" value="{{ old('min_due_threshold', $settings->min_due_threshold) }}" required title="{{ __('Min Due') }}" class="h-[30px] w-20 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-right">
-                                        <label class="inline-flex items-center gap-1 cursor-pointer">
-                                            <input type="checkbox" name="auto_send_cut_sms" value="1" {{ old('auto_send_cut_sms', $settings->auto_send_cut_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
-                                            <span class="text-[11px] text-slate-700">{{ __('SMS') }}</span>
-                                        </label>
-                                        <input type="hidden" name="expire_profile_name" value="{{ old('expire_profile_name', $settings->expire_profile_name) }}">
-                                        <input type="hidden" name="expire_rate_limit" value="{{ old('expire_rate_limit', $settings->expire_rate_limit ?? '64k/64k') }}">
-                                        <input type="hidden" name="expire_ip_pool" value="{{ old('expire_ip_pool', $settings->expire_ip_pool) }}">
-                                        <input type="hidden" name="expire_address_list" value="{{ old('expire_address_list', $settings->expire_address_list ?? 'expired_users') }}">
-                                    </div>
-                                @elseif(!empty($task['is_backup']))
-                                    <div class="inline-flex items-center gap-2">
-                                        <label class="inline-flex items-center gap-1 cursor-pointer">
-                                            <input type="checkbox" name="auto_backup_email_enabled" value="1" {{ old('auto_backup_email_enabled', $settings->auto_backup_email_enabled) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
-                                            <span class="text-[11px] text-slate-700">{{ __('Email') }}</span>
-                                        </label>
-                                        <input type="email" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}" placeholder="admin@example.com" class="h-[30px] w-40 bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2">
-                                    </div>
-                                @elseif(!empty($task['option_checkbox']))
-                                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                        <input type="checkbox" name="{{ $task['option_checkbox']['name'] }}" value="1" {{ old($task['option_checkbox']['name'], $task['option_checkbox']['checked']) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
-                                        <span class="text-[11px] text-slate-700">{{ $task['option_checkbox']['label'] }}</span>
-                                    </label>
-                                @else
-                                    <span class="text-[11px] text-slate-500">{{ $task['option_text'] ?? '—' }}</span>
+                                    <input type="text" value="{{ __('Instant') }}" readonly class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 text-center text-slate-500">
                                 @endif
                             </td>
                             <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['run_task']))
-                                    <button type="button" @click="runAutomationJob('{{ $task['run_task'] }}')" class="h-[28px] px-2.5 {{ $task['run_class'] }} rounded-md text-[11px] font-semibold border transition cursor-pointer">{{ __('Run Now') }}</button>
+                                @if(!empty($task['day_of_month_name']))
+                                    <input type="number" min="1" max="28" name="{{ $task['day_of_month_name'] }}" value="{{ old($task['day_of_month_name'], $task['day_of_month_value']) }}" required class="h-[30px] w-16 bg-white border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-700">
                                 @else
-                                    <span class="text-slate-400">—</span>
+                                    <input type="number" value="{{ $task['day_of_month_value'] }}" readonly class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-400">
+                                @endif
+                            </td>
+                            <td class="text-center whitespace-nowrap">
+                                @if(!empty($task['days_before_name']))
+                                    <input type="number" min="0" max="365" name="{{ $task['days_before_name'] }}" value="{{ old($task['days_before_name'], $task['days_before_value']) }}" required class="h-[30px] w-16 bg-white border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-700">
+                                @else
+                                    <input type="number" value="{{ $task['days_before_value'] }}" readonly class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-400">
+                                @endif
+                            </td>
+                            <td class="text-center whitespace-nowrap">
+                                <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" x-model="active" class="hidden">
+                                <button type="button" @click="active = !active"
+                                        :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'"
+                                        class="h-[28px] px-3 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
+                                    <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                                    <span x-text="active ? '{{ __('Active') }}' : '{{ __('Inactive') }}'"></span>
+                                </button>
+                            </td>
+                            <td class="text-center whitespace-nowrap">
+                                @if(!empty($task['run_task']))
+                                    <button type="button" @click="runAutomationJob('{{ $task['run_task'] }}')" title="{{ __('Run Now') }}"
+                                            class="w-7 h-7 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center cursor-pointer transition">
+                                        <i class="fas fa-ellipsis-v text-[11px]"></i>
+                                    </button>
+                                @else
+                                    <span class="text-slate-300">—</span>
                                 @endif
                             </td>
                         </tr>
                         @endforeach
                     </tbody>
                 </table>
+                {{-- Preserved hidden fields for controller validation --}}
+                <input type="hidden" name="auto_cut_action" value="{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}">
+                <input type="hidden" name="min_due_threshold" value="{{ old('min_due_threshold', $settings->min_due_threshold ?? 0) }}">
+                <input type="hidden" name="auto_send_bill_sms" value="{{ old('auto_send_bill_sms', $settings->auto_send_bill_sms) ? 1 : 0 }}">
+                <input type="hidden" name="auto_send_cut_sms" value="{{ old('auto_send_cut_sms', $settings->auto_send_cut_sms) ? 1 : 0 }}">
+                <input type="hidden" name="auto_send_restore_sms" value="{{ old('auto_send_restore_sms', $settings->auto_send_restore_sms) ? 1 : 0 }}">
+                <input type="hidden" name="reminder_2_days_before" value="{{ $settings->reminder_2_days_before ?: 0 }}">
+                <input type="hidden" name="expire_profile_name" value="{{ old('expire_profile_name', $settings->expire_profile_name) }}">
+                <input type="hidden" name="expire_rate_limit" value="{{ old('expire_rate_limit', $settings->expire_rate_limit ?? '64k/64k') }}">
+                <input type="hidden" name="expire_ip_pool" value="{{ old('expire_ip_pool', $settings->expire_ip_pool) }}">
+                <input type="hidden" name="expire_address_list" value="{{ old('expire_address_list', $settings->expire_address_list ?? 'expired_users') }}">
+                <input type="hidden" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}">
             </div>
         </form>
     </div>
