@@ -22,7 +22,7 @@
     </div>
 
     {{-- Form Card --}}
-    <form action="{{ route('tenant.resellers.store') }}" method="POST" novalidate class="bg-white rounded-lg border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-5">
+    <form action="{{ route('tenant.resellers.store') }}" method="POST" enctype="multipart/form-data" novalidate class="bg-white rounded-lg border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-5">
         @csrf
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -110,8 +110,25 @@
             </div>
 
             <div class="sm:col-span-2 lg:col-span-3">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Address') }}</label>
-                <input type="text" name="address" value="{{ old('address') }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Address') }} <span class="text-rose-500">*</span></label>
+                <input type="text" name="address" value="{{ old('address') }}" class="w-full h-[36px] px-3 rounded-lg border @error('address') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                @error('address') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('ID Card (NID / Passport)') }} <span class="text-rose-500">*</span></label>
+                <input type="file" name="nid_card" accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('nid_card') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                @error('nid_card') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Logo') }} <span class="text-rose-500">*</span></label>
+                <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('logo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                @error('logo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Profile Photo') }} <span class="text-rose-500">*</span></label>
+                <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" class="w-full h-[36px] px-2.5 py-1.5 rounded-lg border @error('profile_photo') border-rose-400 @else border-slate-200 @enderror text-xs bg-white">
+                @error('profile_photo') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div class="sm:col-span-2 lg:col-span-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
