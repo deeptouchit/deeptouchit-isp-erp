@@ -6,43 +6,59 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 
-// Monthly auto-generation of reseller panel subscription invoices
+// Dynamic monthly auto-generation of reseller panel subscription invoices per tenant settings
 Schedule::call(function () {
-    $billingMonth = now()->format('Y-m');
-    $resellers = \App\Models\TenantReseller::where('status', 'active')
-        ->where('monthly_panel_charge', '>', 0)
+    $now = now();
+    $currentDay = (int) $now->day;
+    $currentTime = $now->format('H:i');
+    $billingMonth = $now->format('Y-m');
+
+    $settingsList = \App\Models\TenantAutomationSetting::where('reseller_invoices_enabled', true)
+        ->where('reseller_invoice_day', $currentDay)
         ->get();
 
-    foreach ($resellers as $reseller) {
-        $exists = \App\Models\TenantResellerInvoice::where('tenant_id', $reseller->tenant_id)
-            ->where('reseller_id', $reseller->id)
-            ->where('invoice_type', 'PANEL_SUBSCRIPTION')
-            ->where('billing_month', $billingMonth)
-            ->exists();
-
-        if ($exists) {
+    foreach ($settingsList as $setting) {
+        $targetTime = substr((string) ($setting->reseller_invoice_time ?: '00:15'), 0, 5);
+        if ($currentTime !== $targetTime) {
             continue;
         }
 
-        $amount = (float) $reseller->monthly_panel_charge;
-        \App\Models\TenantResellerInvoice::create([
-            'tenant_id'      => $reseller->tenant_id,
-            'reseller_id'    => $reseller->id,
-            'invoice_number' => 'RINV-' . date('Ym') . '-' . strtoupper(\Illuminate\Support\Str::random(5)),
-            'invoice_type'   => 'PANEL_SUBSCRIPTION',
-            'billing_month'  => $billingMonth,
-            'issue_date'     => now()->toDateString(),
-            'due_date'       => now()->addDays(5)->toDateString(),
-            'subtotal'       => $amount,
-            'tax_amount'     => 0,
-            'total_amount'   => $amount,
-            'paid_amount'    => 0,
-            'due_amount'     => $amount,
-            'status'         => 'unpaid',
-            'notes'          => 'Automated monthly panel license charge for ' . $billingMonth,
-        ]);
+        $resellers = \App\Models\TenantReseller::where('tenant_id', $setting->tenant_id)
+            ->where('status', 'active')
+            ->where('monthly_panel_charge', '>', 0)
+            ->get();
+
+        foreach ($resellers as $reseller) {
+            $exists = \App\Models\TenantResellerInvoice::where('tenant_id', $setting->tenant_id)
+                ->where('reseller_id', $reseller->id)
+                ->where('invoice_type', 'PANEL_SUBSCRIPTION')
+                ->where('billing_month', $billingMonth)
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            $amount = (float) $reseller->monthly_panel_charge;
+            \App\Models\TenantResellerInvoice::create([
+                'tenant_id'      => $setting->tenant_id,
+                'reseller_id'    => $reseller->id,
+                'invoice_number' => 'RINV-' . date('Ym') . '-' . strtoupper(\Illuminate\Support\Str::random(5)),
+                'invoice_type'   => 'PANEL_SUBSCRIPTION',
+                'billing_month'  => $billingMonth,
+                'issue_date'     => $now->toDateString(),
+                'due_date'       => $now->copy()->addDays(5)->toDateString(),
+                'subtotal'       => $amount,
+                'tax_amount'     => 0,
+                'total_amount'   => $amount,
+                'paid_amount'    => 0,
+                'due_amount'     => $amount,
+                'status'         => 'unpaid',
+                'notes'          => 'Automated monthly panel license charge for ' . $billingMonth,
+            ]);
+        }
     }
-})->monthlyOn(1, '00:15')->name('resellers:generate-panel-invoices')->withoutOverlapping();
+})->everyMinute()->name('resellers:generate-panel-invoices')->withoutOverlapping();
 
 $appTimezone = config('app.timezone', 'Asia/Dhaka');
 

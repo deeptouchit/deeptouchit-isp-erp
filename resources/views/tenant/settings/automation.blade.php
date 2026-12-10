@@ -331,8 +331,8 @@
                     </div>
                 </div>
 
-                {{-- Reseller Panel Subscription Invoices (Auto-Scheduled) --}}
-                <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-2.5">
+                {{-- Reseller Panel Subscription Invoices (Dynamic Schedule) --}}
+                <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-3">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                         <div class="flex items-center gap-2">
                             <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-[11px] flex-shrink-0">
@@ -340,19 +340,20 @@
                             </div>
                             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">{{ __('Reseller Panel Invoices') }}</h4>
                         </div>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            {{ __('Auto-Scheduled') }}
-                        </span>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" name="reseller_invoices_enabled" value="1" {{ old('reseller_invoices_enabled', $settings->reseller_invoices_enabled ?? true) ? 'checked' : '' }} class="sr-only peer">
+                            <div class="w-8 h-4.5 bg-slate-200 peer-checked:bg-cyan-600 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-3.5"></div>
+                            <span class="text-xs font-semibold text-slate-700">{{ __('Enabled') }}</span>
+                        </label>
                     </div>
-                    <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <span class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Schedule') }}</span>
-                            <span class="font-mono font-semibold text-slate-700">{{ __('Monthly (1st at 00:15)') }}</span>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('Day of Month') }} (1-28) *</label>
+                            <input type="number" min="1" max="28" name="reseller_invoice_day" value="{{ old('reseller_invoice_day', $settings->reseller_invoice_day ?? 1) }}" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-md text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-mono font-bold text-slate-800 transition">
                         </div>
                         <div>
-                            <span class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Scope') }}</span>
-                            <span class="font-semibold text-slate-700">{{ __('Active Resellers (> 0)') }}</span>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('Run Time') }} *</label>
+                            <input type="time" name="reseller_invoice_time" value="{{ old('reseller_invoice_time', $settings->reseller_invoice_time ?? '00:15') }}" required class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-md text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-mono transition">
                         </div>
                     </div>
                 </div>
