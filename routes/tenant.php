@@ -343,8 +343,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // 1. Reseller Directory & Onboarding (All Resellers List, Contact Details & Profiles)
         Route::controller(ResellerDirectoryController::class)->group(function () {
             Route::get('/', 'index')->middleware('permission:resellers.access,resellers.view')->name('index');
+            Route::get('/create', 'create')->middleware('permission:resellers.create')->name('create');
             Route::post('/', 'store')->middleware('permission:resellers.create')->name('store');
             Route::get('/{reseller}', 'show')->whereNumber('reseller')->middleware('permission:resellers.access,resellers.view')->name('show');
+            Route::get('/{reseller}/edit', 'edit')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('edit');
             Route::put('/{reseller}', 'update')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('update');
             Route::delete('/{reseller}', 'destroy')->whereNumber('reseller')->middleware('permission:resellers.delete')->name('destroy');
             Route::post('/{reseller}/toggle-status', 'toggleStatus')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('toggle-status');

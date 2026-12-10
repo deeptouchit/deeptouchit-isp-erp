@@ -53,12 +53,11 @@
             @endif
 
             {{-- Add New Reseller Button --}}
-            <button type="button" 
-                    @click="openCreateModal()" 
-                    class="h-[32px] sm:h-[34px] font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer text-white {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
+            <a href="{{ route('tenant.resellers.create') }}" 
+               class="h-[32px] sm:h-[34px] font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer text-white {{ $isQuotaReached ? 'bg-slate-700 hover:bg-slate-800' : 'bg-cyan-600 hover:bg-cyan-700' }}">
                 <i class="fas fa-plus text-[10px]"></i>
                 <span class="truncate">{{ __('Onboard Reseller') }}</span>
-            </button>
+            </a>
         </div>
     </div>
 
@@ -1150,7 +1149,7 @@ function resellerDirectoryManager() {
             if (!this.activeMenuRes) return;
             const res = this.activeMenuRes;
             this.activeMenuRes = null;
-            this.openEditModal(res);
+            window.location.href = `/admin/resellers/${res.id}/edit`;
         },
 
         async resetPortalLoginFromMenu() {

@@ -29,6 +29,7 @@ class TenantReseller extends Model
         'commission_rate',
         'exclude_vat_from_commission',
         'monthly_panel_charge',
+        'sms_charge',
         'service_charge',
         'panel_expiry_date',
         'panel_billing_status',
@@ -42,6 +43,7 @@ class TenantReseller extends Model
         'commission_rate' => 'decimal:2',
         'exclude_vat_from_commission' => 'boolean',
         'monthly_panel_charge' => 'decimal:2',
+        'sms_charge' => 'decimal:2',
         'service_charge' => 'decimal:2',
         'panel_expiry_date' => 'date',
     ];

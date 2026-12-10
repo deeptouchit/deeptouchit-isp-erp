@@ -142,6 +142,23 @@ class ResellerDirectoryController extends Controller
     /**
      * Store a newly created Reseller in storage.
      */
+    public function create(): View
+    {
+        $tenant = $this->getTenant();
+        $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
+        $areas = TenantArea::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
+        return view('tenant.resellers.create', compact('tenant', 'routers', 'areas'));
+    }
+
+    public function edit(int $id): View
+    {
+        $tenant = $this->getTenant();
+        $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($id);
+        $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
+        $areas = TenantArea::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name']);
+        return view('tenant.resellers.edit', compact('tenant', 'reseller', 'routers', 'areas'));
+    }
+
     public function store(Request $request): JsonResponse|RedirectResponse
     {
         $tenant = Auth::user()?->tenant;
@@ -169,6 +186,8 @@ class ResellerDirectoryController extends Controller
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'exclude_vat_from_commission' => 'nullable|boolean',
             'monthly_panel_charge' => 'nullable|numeric|min:0',
+            'sms_charge' => 'nullable|numeric|min:0',
+            'service_charge' => 'nullable|numeric|min:0',
             'panel_expiry_date' => 'nullable|date',
             'status' => 'required|in:active,inactive,suspended',
             'notes' => 'nullable|string',
@@ -230,6 +249,8 @@ class ResellerDirectoryController extends Controller
                 'commission_rate' => $validated['commission_rate'] ?? 0.00,
                 'exclude_vat_from_commission' => $request->has('exclude_vat_from_commission') ? $request->boolean('exclude_vat_from_commission') : true,
                 'monthly_panel_charge' => $validated['monthly_panel_charge'] ?? 0.00,
+                'sms_charge' => $validated['sms_charge'] ?? 0.00,
+                'service_charge' => $validated['service_charge'] ?? 0.00,
                 'panel_expiry_date' => $validated['panel_expiry_date'] ?? null,
                 'panel_billing_status' => 'ACTIVE',
                 'status' => $validated['status'],
@@ -401,6 +422,8 @@ class ResellerDirectoryController extends Controller
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'exclude_vat_from_commission' => 'nullable|boolean',
             'monthly_panel_charge' => 'nullable|numeric|min:0',
+            'sms_charge' => 'nullable|numeric|min:0',
+            'service_charge' => 'nullable|numeric|min:0',
             'panel_expiry_date' => 'nullable|date',
             'panel_billing_status' => 'nullable|in:ACTIVE,EXPIRED,GRACE_PERIOD',
             'status' => 'required|in:active,inactive,suspended',

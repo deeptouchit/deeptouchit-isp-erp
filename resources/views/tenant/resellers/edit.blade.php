@@ -1,0 +1,130 @@
+@extends('tenant.layouts.app')
+
+@section('title', __('Edit Reseller') . ' - ' . $reseller->name)
+
+@section('content')
+<div class="space-y-3">
+    {{-- Header --}}
+    <div class="bg-white rounded-lg border border-slate-200/80 shadow-2xs p-[5px] sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-200/80 text-cyan-600 flex items-center justify-center shrink-0">
+                <i class="fas fa-user-pen text-xs"></i>
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">{{ __('Edit Reseller') }}: {{ $reseller->name }}</h1>
+        </div>
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 shrink-0">
+            <a href="{{ route('tenant.resellers.index') }}"
+               class="h-[34px] px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+                <i class="fas fa-arrow-left text-[10px]"></i>
+                <span>{{ __('Back to Resellers') }}</span>
+            </a>
+        </div>
+    </div>
+
+    {{-- Form Card --}}
+    <form action="{{ route('tenant.resellers.update', $reseller->id) }}" method="POST" class="bg-white rounded-lg border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-5">
+        @csrf
+        @method('PUT')
+
+        @if($errors->any())
+            <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs space-y-1">
+                @foreach($errors->all() as $err)
+                    <div>• {{ $err }}</div>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Name') }} <span class="text-rose-500">*</span></label>
+                <input type="text" name="name" value="{{ old('name', $reseller->name) }}" required class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Code') }}</label>
+                <input type="text" name="code" value="{{ old('code', $reseller->code) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Prefix') }}</label>
+                <input type="text" name="prefix" value="{{ old('prefix', $reseller->prefix) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Contact Person') }}</label>
+                <input type="text" name="contact_person" value="{{ old('contact_person', $reseller->contact_person) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Mobile') }} <span class="text-rose-500">*</span></label>
+                <input type="text" name="mobile" value="{{ old('mobile', $reseller->mobile) }}" required class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Email') }}</label>
+                <input type="email" name="email" value="{{ old('email', $reseller->email) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Billing Type') }} <span class="text-rose-500">*</span></label>
+                <select name="billing_type" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
+                    <option value="PREPAID_WALLET" {{ old('billing_type', $reseller->billing_type) === 'PREPAID_WALLET' ? 'selected' : '' }}>{{ __('Prepaid Wallet') }}</option>
+                    <option value="POSTPAID_COMMISSION" {{ old('billing_type', $reseller->billing_type) === 'POSTPAID_COMMISSION' ? 'selected' : '' }}>{{ __('Postpaid Commission') }}</option>
+                    <option value="WHOLESALE_BANDWIDTH" {{ old('billing_type', $reseller->billing_type) === 'WHOLESALE_BANDWIDTH' ? 'selected' : '' }}>{{ __('Wholesale Bandwidth') }}</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Commission (%)') }}</label>
+                <input type="number" step="0.01" min="0" max="100" name="commission_rate" value="{{ old('commission_rate', $reseller->commission_rate) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Credit Limit') }}</label>
+                <input type="number" step="0.01" min="0" name="credit_limit" value="{{ old('credit_limit', $reseller->credit_limit) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Software & Hosting Charge') }}</label>
+                <input type="number" step="0.01" min="0" name="monthly_panel_charge" value="{{ old('monthly_panel_charge', $reseller->monthly_panel_charge) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('SMS Charge') }}</label>
+                <input type="number" step="0.01" min="0" name="sms_charge" value="{{ old('sms_charge', $reseller->sms_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Service Charge') }}</label>
+                <input type="number" step="0.01" min="0" name="service_charge" value="{{ old('service_charge', $reseller->service_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Panel Expiry Date') }}</label>
+                <input type="date" name="panel_expiry_date" value="{{ old('panel_expiry_date', $reseller->panel_expiry_date ? $reseller->panel_expiry_date->format('Y-m-d') : '') }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Panel Billing Status') }}</label>
+                <select name="panel_billing_status" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
+                    <option value="ACTIVE" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'ACTIVE' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                    <option value="GRACE_PERIOD" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'GRACE_PERIOD' ? 'selected' : '' }}>{{ __('Grace Period') }}</option>
+                    <option value="EXPIRED" {{ old('panel_billing_status', $reseller->panel_billing_status) === 'EXPIRED' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Status') }}</label>
+                <select name="status" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden bg-white">
+                    <option value="active" {{ old('status', $reseller->status) === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                    <option value="suspended" {{ old('status', $reseller->status) === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
+                    <option value="inactive" {{ old('status', $reseller->status) === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
+                </select>
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Address') }}</label>
+                <input type="text" name="address" value="{{ old('address', $reseller->address) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+            </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+            <a href="{{ route('tenant.resellers.index') }}" class="h-[36px] px-4 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center">{{ __('Cancel') }}</a>
+            <button type="submit" class="h-[36px] px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                <i class="fas fa-save text-[11px]"></i>
+                <span>{{ __('Update Reseller') }}</span>
+            </button>
+        </div>
+    </form>
+</div>
+@endsection
