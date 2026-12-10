@@ -26,39 +26,37 @@
         @csrf
         @method('PUT')
 
-        @if($errors->any())
-            <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs space-y-1">
-                @foreach($errors->all() as $err)
-                    <div>• {{ $err }}</div>
-                @endforeach
-            </div>
-        @endif
-
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Reseller Name') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="name" value="{{ old('name', $reseller->name) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+                <input type="text" name="name" value="{{ old('name', $reseller->name) }}" class="w-full h-[36px] px-3 rounded-lg border @error('name') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                @error('name') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Code') }}</label>
-                <input type="text" name="code" value="{{ old('code', $reseller->code) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Code') }} <span class="text-rose-500">*</span></label>
+                <input type="text" name="code" value="{{ old('code', $reseller->code) }}" class="w-full h-[36px] px-3 rounded-lg border @error('code') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                @error('code') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Prefix') }}</label>
-                <input type="text" name="prefix" value="{{ old('prefix', $reseller->prefix) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                <input type="text" name="prefix" value="{{ old('prefix', $reseller->prefix) }}" class="w-full h-[36px] px-3 rounded-lg border @error('prefix') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                @error('prefix') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Contact Person') }}</label>
-                <input type="text" name="contact_person" value="{{ old('contact_person', $reseller->contact_person) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Contact Person') }} <span class="text-rose-500">*</span></label>
+                <input type="text" name="contact_person" value="{{ old('contact_person', $reseller->contact_person) }}" class="w-full h-[36px] px-3 rounded-lg border @error('contact_person') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                @error('contact_person') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Mobile') }} <span class="text-rose-500">*</span></label>
-                <input type="text" name="mobile" value="{{ old('mobile', $reseller->mobile) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                <input type="text" name="mobile" value="{{ old('mobile', $reseller->mobile) }}" class="w-full h-[36px] px-3 rounded-lg border @error('mobile') border-rose-400 @else border-slate-200 @enderror text-xs font-mono focus:border-cyan-500 outline-hidden">
+                @error('mobile') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Email') }}</label>
-                <input type="email" name="email" value="{{ old('email', $reseller->email) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs focus:border-cyan-500 outline-hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Email') }} <span class="text-rose-500">*</span></label>
+                <input type="email" name="email" value="{{ old('email', $reseller->email) }}" class="w-full h-[36px] px-3 rounded-lg border @error('email') border-rose-400 @else border-slate-200 @enderror text-xs focus:border-cyan-500 outline-hidden">
+                @error('email') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div>
