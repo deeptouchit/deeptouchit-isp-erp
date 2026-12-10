@@ -63,10 +63,10 @@ class ResellerInvoiceController extends Controller
         $totalDue = (float) $unpaidInvoices->sum('due_amount');
 
         $activeGateways = [];
-        if (class_exists(\App\Models\TenantPaymentGateway::class)) {
-            $activeGateways = \App\Models\TenantPaymentGateway::where('tenant_id', $tenant->id)
-                ->where('is_active', true)
-                ->get(['id', 'name', 'slug', 'provider']);
+        if (class_exists(\App\Models\PaymentGateway::class)) {
+            $activeGateways = \App\Models\PaymentGateway::where('is_active', true)
+                ->orderBy('sort_order', 'asc')
+                ->get(['id', 'name', 'slug']);
         }
 
         return view('tenant.resellers.renew', compact(
