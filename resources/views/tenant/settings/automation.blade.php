@@ -17,7 +17,7 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('System Automation') }}</h1>
         </div>
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <button type="button" @click="$dispatch('open-automation-manual')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-cyan-200 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-book-open text-cyan-600 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('User Manual') }}</span>
