@@ -1,4 +1,8 @@
 @extends('tenant.layouts.app')
+
+@section('title', __('System Automation'))
+
+@section('content')
 </script>
         <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoBillingActive: {{ $settings->auto_billing_enabled ? 'true' : 'false' }}, autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, autoReconnectActive: {{ $settings->auto_reconnect_enabled ? 'true' : 'false' }}, resellerInvoicesActive: {{ ($settings->reseller_invoices_enabled ?? true) ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
             @csrf
