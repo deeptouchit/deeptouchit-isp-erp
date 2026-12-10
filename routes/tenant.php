@@ -243,6 +243,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/vlans/{vlan}/sync', 'syncMikrotik')->middleware('permission:network.vlans_configure,network.configure')->name('vlans.sync');
         });
         Route::get('/map', [NetworkMapController::class, 'index'])->middleware('permission:network.map_access,network.map')->name('map');
+        Route::post('/map/coordinates', [NetworkMapController::class, 'updateCoordinates'])->middleware('permission:network.map_access,network.map')->name('map.update-coordinates');
         Route::get('/diagram', [NetworkDiagramController::class, 'index'])->middleware('permission:network.map_access,network.map')->name('diagram');
     });
 
