@@ -142,16 +142,6 @@
     <div x-show="activeTab === 'rules'" x-cloak class="space-y-3">
         <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoBillingActive: {{ $settings->auto_billing_enabled ? 'true' : 'false' }}, autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, autoReconnectActive: {{ $settings->auto_reconnect_enabled ? 'true' : 'false' }}, resellerInvoicesActive: {{ ($settings->reseller_invoices_enabled ?? true) ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
             @csrf
-            <div class="px-3 py-2.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70">
-                <div class="flex items-center gap-2">
-                    <i class="fas fa-sliders text-cyan-600 text-xs"></i>
-                    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">{{ __('Automation Rules & Schedules') }}</h3>
-                </div>
-                <button type="submit" class="h-[32px] px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-save text-[11px]"></i>
-                    <span>{{ __('Save Changes') }}</span>
-                </button>
-            </div>
             <div class="m-[3px] overflow-x-auto">
                 <table class="saas-table w-full text-xs">
                     <thead>
