@@ -109,46 +109,45 @@
                 </div>
                 @if(count($activeGateways) > 0)
                     <p class="text-xs text-slate-600 mb-3">{{ __('Select an active online payment gateway and click Pay Now:') }}</p>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="gateway-grid">
-                        @foreach($activeGateways as $gw)
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="gateway-grid">
+                        @foreach($activeGateways as $idx => $gw)
                             @php
                                 $slug = strtolower((string) $gw->slug);
                                 $brandMap = [
-                                    'bkash'  => ['bg' => 'bg-pink-50 border-pink-200 text-pink-600', 'icon' => 'fas fa-mobile-screen-button', 'label' => 'bKash'],
-                                    'nagad'  => ['bg' => 'bg-orange-50 border-orange-200 text-orange-600', 'icon' => 'fas fa-wallet', 'label' => 'Nagad'],
-                                    'rocket' => ['bg' => 'bg-purple-50 border-purple-200 text-purple-600', 'icon' => 'fas fa-rocket', 'label' => 'Rocket'],
-                                    'card'   => ['bg' => 'bg-blue-50 border-blue-200 text-blue-600', 'icon' => 'fas fa-credit-card', 'label' => 'Card'],
-                                    'bank'   => ['bg' => 'bg-emerald-50 border-emerald-200 text-emerald-600', 'icon' => 'fas fa-building-columns', 'label' => 'Bank/QR'],
+                                    'bkash'  => ['bg' => 'bg-pink-50 border-pink-200 text-pink-600', 'icon' => 'fas fa-mobile-screen-button'],
+                                    'nagad'  => ['bg' => 'bg-orange-50 border-orange-200 text-orange-600', 'icon' => 'fas fa-wallet'],
+                                    'rocket' => ['bg' => 'bg-purple-50 border-purple-200 text-purple-600', 'icon' => 'fas fa-rocket'],
+                                    'card'   => ['bg' => 'bg-blue-50 border-blue-200 text-blue-600', 'icon' => 'fas fa-credit-card'],
+                                    'bank'   => ['bg' => 'bg-emerald-50 border-emerald-200 text-emerald-600', 'icon' => 'fas fa-building-columns'],
                                 ];
-                                $brand = $brandMap[$slug] ?? ['bg' => 'bg-cyan-50 border-cyan-200 text-cyan-600', 'icon' => 'fas fa-globe', 'label' => $gw->name];
+                                $brand = $brandMap[$slug] ?? ['bg' => 'bg-cyan-50 border-cyan-200 text-cyan-600', 'icon' => 'fas fa-globe'];
+                                $logoUrl = $gw->logo_url ?? (!empty($gw->logo_path) ? asset('storage/' . ltrim($gw->logo_path, '/')) : null);
                             @endphp
                             <button type="button"
                                     data-gateway-slug="{{ $gw->slug }}"
                                     data-gateway-name="{{ $gw->name }}"
                                     onclick="selectGateway(this)"
-                                    class="gateway-card relative p-3 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center gap-2.5 transition cursor-pointer">
-                                <span class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 {{ $brand['bg'] }}">
-                                    <i class="{{ $brand['icon'] }} text-sm"></i>
+                                    class="gateway-card relative p-4 rounded-xl border text-center flex flex-col items-center justify-center gap-2 transition cursor-pointer {{ $idx === 0 ? 'border-cyan-500 ring-2 ring-cyan-500/20 bg-cyan-50/30' : 'border-slate-200 bg-white hover:bg-slate-50' }}">
+                                <span class="w-11 h-11 rounded-xl border border-slate-200 bg-white flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+                                    @if($logoUrl)
+                                        <img src="{{ $logoUrl }}" alt="{{ $gw->name }}" class="w-full h-full object-contain">
+                                    @else
+                                        <i class="{{ $brand['icon'] }} text-base {{ str_replace(['bg-', 'border-'], '', $brand['bg']) }}"></i>
+                                    @endif
                                 </span>
-                                <span class="min-w-0 flex-1">
-                                    <span class="block text-xs font-bold text-slate-800 truncate">{{ $gw->name }}</span>
-                                    <span class="block text-[10px] text-slate-400 uppercase">{{ $brand['label'] }}</span>
-                                </span>
-                                <span class="gateway-check hidden w-4 h-4 rounded-full bg-cyan-600 text-white text-[9px] items-center justify-center shrink-0">
-                                    <i class="fas fa-check"></i>
-                                </span>
+                                <span class="block text-xs font-bold text-slate-800">{{ $gw->name }}</span>
                             </button>
                         @endforeach
                     </div>
 
-                    <div class="mt-4 flex justify-end">
+                    @php $firstGw = $activeGateways->first(); @endphp
+                    <div class="mt-4">
                         <button type="button"
                                 id="pay-now-btn"
-                                disabled
                                 onclick="payOnlineNow()"
-                                class="h-[36px] px-5 rounded-md bg-slate-200 text-slate-400 text-xs font-semibold inline-flex items-center gap-2 transition cursor-not-allowed">
+                                class="w-full h-[40px] px-5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm">
                             <i class="fas fa-lock text-[11px]"></i>
-                            <span>{{ __('Pay Now') }}</span>
+                            <span id="pay-now-label">{{ __('Pay Now') }} ({{ $firstGw?->name }})</span>
                         </button>
                     </div>
                 @else
@@ -173,31 +172,25 @@
     </div>
 
     <script>
-        let selectedGateway = null;
+        let selectedGateway = @json($activeGateways->first() ? ['slug' => $activeGateways->first()->slug, 'name' => $activeGateways->first()->name] : null);
 
         function selectGateway(el) {
             document.querySelectorAll('.gateway-card').forEach(card => {
-                card.classList.remove('border-cyan-600', 'ring-2', 'ring-cyan-500/20', 'bg-cyan-50/40');
+                card.classList.remove('border-cyan-500', 'ring-2', 'ring-cyan-500/20', 'bg-cyan-50/30');
                 card.classList.add('border-slate-200', 'bg-white');
-                const chk = card.querySelector('.gateway-check');
-                if (chk) { chk.classList.add('hidden'); chk.classList.remove('flex'); }
             });
 
             el.classList.remove('border-slate-200', 'bg-white');
-            el.classList.add('border-cyan-600', 'ring-2', 'ring-cyan-500/20', 'bg-cyan-50/40');
-            const chk = el.querySelector('.gateway-check');
-            if (chk) { chk.classList.remove('hidden'); chk.classList.add('flex'); }
+            el.classList.add('border-cyan-500', 'ring-2', 'ring-cyan-500/20', 'bg-cyan-50/30');
 
             selectedGateway = {
                 slug: el.dataset.gatewaySlug,
                 name: el.dataset.gatewayName
             };
 
-            const btn = document.getElementById('pay-now-btn');
-            if (btn) {
-                btn.disabled = false;
-                btn.classList.remove('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
-                btn.classList.add('bg-cyan-600', 'hover:bg-cyan-700', 'text-white', 'cursor-pointer');
+            const lbl = document.getElementById('pay-now-label');
+            if (lbl) {
+                lbl.textContent = `{{ __('Pay Now') }} (${selectedGateway.name})`;
             }
         }
 

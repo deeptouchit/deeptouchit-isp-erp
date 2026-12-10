@@ -66,7 +66,7 @@ class ResellerInvoiceController extends Controller
         if (class_exists(\App\Models\PaymentGateway::class)) {
             $activeGateways = \App\Models\PaymentGateway::where('is_active', true)
                 ->orderBy('sort_order', 'asc')
-                ->get(['id', 'name', 'slug']);
+                ->get();
         }
 
         return view('tenant.resellers.renew', compact(
