@@ -245,6 +245,8 @@ class ResellerSubscriptionController extends Controller
         $validated = $request->validate([
             'billing_month' => 'required|date_format:Y-m',
             'auto_deduct_wallet' => 'nullable|boolean',
+            'sms_rate_per_user' => 'nullable|numeric|min:0',
+            'service_charge' => 'nullable|numeric|min:0',
         ]);
 
         $monthDate = Carbon::createFromFormat('Y-m', $validated['billing_month'])->startOfMonth();
@@ -276,8 +278,11 @@ class ResellerSubscriptionController extends Controller
                 $userCount = \App\Models\TenantCustomer::where('tenant_id', $tenant->id)
                     ->where('reseller_id', $reseller->id)
                     ->count();
-                $smsCharge = round($userCount * 4 * 0.60, 2);
-                $serviceCharge = (float) ($reseller->service_charge ?? 0);
+                $smsRatePerUser = isset($validated['sms_rate_per_user']) ? (float) $validated['sms_rate_per_user'] : 2.40;
+                $smsCharge = round($userCount * $smsRatePerUser, 2);
+                $serviceCharge = isset($validated['service_charge'])
+                    ? (float) $validated['service_charge']
+                    : (float) ($reseller->service_charge ?? 0);
                 $charge = round($softwareHostingCharge + $smsCharge + $serviceCharge, 2);
                 $invoiceNo = TenantResellerInvoice::generateInvoiceNo($tenant->id);
 

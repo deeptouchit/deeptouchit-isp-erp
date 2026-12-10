@@ -271,6 +271,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/invoices/{id}/pay', 'recordPayment')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.pay');
             Route::post('/invoices/{id}/pay-wallet', 'payWithWallet')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.pay-wallet');
             Route::get('/invoices/{id}/print', 'printInvoice')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.print');
+            Route::put('/invoices/{id}', 'update')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing')->name('invoices.update');
             Route::delete('/invoices/{id}', 'destroy')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing')->name('invoices.destroy');
         });
 

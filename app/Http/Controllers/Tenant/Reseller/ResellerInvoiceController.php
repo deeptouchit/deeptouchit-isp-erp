@@ -436,6 +436,58 @@ class ResellerInvoiceController extends Controller
     /**
      * Delete an invoice.
      */
+    /**
+     * Update Wholesale / Reseller Invoice (Admin CRUD).
+     */
+    public function update(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        if ($this->isResellerPortal()) {
+            abort(403, __('Unauthorized.'));
+        }
+
+        $tenant = Auth::user()?->tenant;
+        if (!$tenant) {
+            abort(403, __('Unauthorized.'));
+        }
+
+        $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $validated = $request->validate([
+            'software_hosting_charge' => 'required|numeric|min:0',
+            'sms_charge' => 'required|numeric|min:0',
+            'service_charge' => 'required|numeric|min:0',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $sw = round((float) $validated['software_hosting_charge'], 2);
+        $sms = round((float) $validated['sms_charge'], 2);
+        $svc = round((float) $validated['service_charge'], 2);
+        $total = round($sw + $sms + $svc, 2);
+        $paid = round((float) $invoice->paid_amount, 2);
+        $due = max(0, round($total - $paid, 2));
+        $status = $due <= 0 ? 'PAID' : ($paid > 0 ? 'PARTIAL' : 'UNPAID');
+
+        $invoice->update([
+            'software_hosting_charge' => $sw,
+            'sms_charge' => $sms,
+            'service_charge' => $svc,
+            'amount' => $total,
+            'due_amount' => $due,
+            'payment_status' => $status,
+            'notes' => $validated['notes'] ?? $invoice->notes,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => __('Invoice updated successfully.'),
+                'invoice' => $invoice->fresh(),
+            ]);
+        }
+
+        return redirect()->route('tenant.resellers.invoices')->with('success', __('Invoice updated successfully.'));
+    }
+
     public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $tenant = Auth::user()?->tenant;

@@ -722,6 +722,26 @@
                            x-model="bulkBillForm.billing_month" 
                            class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
                 </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+                            {{ __('SMS Charge / User') }}
+                        </label>
+                        <input type="number" step="0.01" min="0"
+                               x-model="bulkBillForm.sms_rate_per_user"
+                               class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
+                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('4 SMS × 0.60 = 2.40') }}</p>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+                            {{ __('Service Charge') }}
+                        </label>
+                        <input type="number" step="0.01" min="0"
+                               x-model="bulkBillForm.service_charge"
+                               class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
+                    </div>
+                </div>
             </div>
 
             {{-- Modal Footer --}}
@@ -862,7 +882,9 @@ function panelLicensesManager() {
             panel_billing_status: 'ACTIVE'
         },
         bulkBillForm: {
-            billing_month: '{{ date('Y-m') }}'
+            billing_month: '{{ date('Y-m') }}',
+            sms_rate_per_user: 2.40,
+            service_charge: 0
         },
         i18n: {
             setExpiredBlock: @js(__('Set to Expired / Block')),
