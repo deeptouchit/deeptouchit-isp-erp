@@ -482,7 +482,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">
-                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE'">
+                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE' || Number(receiptItem?.software_hosting_charge || 0) > 0 || Number(receiptItem?.sms_charge || 0) > 0 || Number(receiptItem?.service_charge || 0) > 0">
                                 <tr>
                                     <td class="p-2 text-slate-800">
                                         <span class="font-semibold block">{{ __('Software & Hosting Charge') }}</span>
@@ -491,7 +491,7 @@
                                     <td class="p-2 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(receiptItem?.software_hosting_charge ?? receiptItem?.amount)"></td>
                                 </tr>
                             </template>
-                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE'">
+                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE' || Number(receiptItem?.software_hosting_charge || 0) > 0 || Number(receiptItem?.sms_charge || 0) > 0 || Number(receiptItem?.service_charge || 0) > 0">
                                 <tr>
                                     <td class="p-2 text-slate-800">
                                         <span class="font-semibold block">{{ __('SMS Charge') }}</span>
@@ -500,7 +500,7 @@
                                     <td class="p-2 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(receiptItem?.sms_charge || 0)"></td>
                                 </tr>
                             </template>
-                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE'">
+                            <template x-if="receiptItem?.type === 'PANEL_SOFTWARE_FEE' || Number(receiptItem?.software_hosting_charge || 0) > 0 || Number(receiptItem?.sms_charge || 0) > 0 || Number(receiptItem?.service_charge || 0) > 0">
                                 <tr>
                                     <td class="p-2 text-slate-800">
                                         <span class="font-semibold block">{{ __('Service Charge') }}</span>
@@ -508,7 +508,7 @@
                                     <td class="p-2 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(receiptItem?.service_charge || 0)"></td>
                                 </tr>
                             </template>
-                            <template x-if="receiptItem?.type !== 'PANEL_SOFTWARE_FEE'">
+                            <template x-if="!(receiptItem?.type === 'PANEL_SOFTWARE_FEE' || Number(receiptItem?.software_hosting_charge || 0) > 0 || Number(receiptItem?.sms_charge || 0) > 0 || Number(receiptItem?.service_charge || 0) > 0)">
                                 <tr>
                                     <td class="p-2 text-slate-800">
                                         <span class="font-semibold block" x-text="receiptItem?.type_label"></span>
