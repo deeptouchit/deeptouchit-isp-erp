@@ -187,8 +187,8 @@ return [
         'title'       => 'Reseller Partners',
         'icon'        => 'fas fa-handshake',
         'color'       => 'cyan',
-        'active'      => ['tenant.resellers.index*', 'tenant.resellers.create*', 'tenant.resellers.edit*', 'tenant.resellers.show*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*', 'tenant.resellers.wallets*', 'tenant.resellers.recharge*', 'tenant.resellers.ledger*'],
-        'permissions' => ['resellers.access', 'resellers.subscriptions_access', 'resellers.wallet_access', 'resellers.recharge_access', 'resellers.ledger_access'],
+        'active'      => ['tenant.resellers.index*', 'tenant.resellers.create*', 'tenant.resellers.edit*', 'tenant.resellers.show*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*', 'tenant.resellers.wallets*', 'tenant.resellers.recharge*', 'tenant.resellers.ledger*', 'tenant.resellers.bandwidth*', 'tenant.resellers.bandwidth-plans*', 'tenant.resellers.invoices*', 'tenant.resellers.capacity*'],
+        'permissions' => ['resellers.access', 'resellers.subscriptions_access', 'resellers.wallet_access', 'resellers.recharge_access', 'resellers.ledger_access', 'resellers.bandwidth_plans_access', 'resellers.bandwidth_access', 'resellers.billing_access', 'resellers.capacity_access'],
         'keywords'    => 'reseller partners directory sub-isps franchise add packages margins subscriptions licenses',
         'children'    => [
             [
@@ -216,34 +216,6 @@ return [
                 'matrix_permissions' => ['resellers.wallet_access', 'resellers.wallet'],
             ],
             [
-                'title'              => 'Recharge History',
-                'route'              => 'tenant.resellers.recharge',
-                'active'             => ['tenant.resellers.recharge*'],
-                'permission'         => 'resellers.recharge_access',
-                'matrix_permissions' => ['resellers.recharge_access', 'resellers.recharge', 'resellers.recharge_create', 'resellers.recharge_online', 'resellers.recharge_print', 'resellers.recharge_export', 'resellers.recharge_approve'],
-                'keywords'           => 'recharge history online offline bank cash deposit gateway bkash nagad approval',
-            ],
-            [
-                'title'              => 'Adjustment Ledger',
-                'route'              => 'tenant.resellers.ledger',
-                'active'             => ['tenant.resellers.ledger*'],
-                'permission'         => 'resellers.ledger_access',
-                'matrix_permissions' => ['resellers.ledger_access', 'resellers.ledger', 'resellers.ledger_export'],
-                'keywords'           => 'ledger audit logs transactions voucher recharge adjustment credit debit reseller',
-            ],
-        ],
-    ],
-
-    // 6. Wholesale Bandwidth
-    [
-        'title'       => 'Wholesale Bandwidth',
-        'icon'        => 'fas fa-network-wired',
-        'color'       => 'cyan',
-        'active'      => ['tenant.resellers.bandwidth*', 'tenant.resellers.bandwidth-plans*', 'tenant.resellers.invoices*', 'tenant.resellers.capacity*'],
-        'permissions' => ['resellers.bandwidth_plans_access', 'resellers.bandwidth_access', 'resellers.billing_access', 'resellers.capacity_access'],
-        'keywords'    => 'wholesale bandwidth allocation rate plans tariff pricing capacity gateway mrtg traffic router core invoices bills payments collection',
-        'children'    => [
-            [
                 'title'              => 'Bandwidth Rate Plans',
                 'route'              => 'tenant.resellers.bandwidth-plans',
                 'active'             => ['tenant.resellers.bandwidth-plans*'],
@@ -260,6 +232,14 @@ return [
                 'keywords'           => 'bandwidth allocation mbps wholesale mrtg traffic usage profiles cir mir',
             ],
             [
+                'title'              => 'Gateway Capacity',
+                'route'              => 'tenant.resellers.capacity',
+                'active'             => ['tenant.resellers.capacity*'],
+                'permission'         => 'resellers.capacity_access',
+                'keywords'           => 'gateway capacity router distribution load wholesale bandwidth throughput',
+                'matrix_permissions' => ['resellers.capacity_access', 'resellers.capacity'],
+            ],
+            [
                 'title'              => 'Invoices & Payments',
                 'route'              => 'tenant.resellers.invoices',
                 'active'             => ['tenant.resellers.invoices*'],
@@ -268,12 +248,20 @@ return [
                 'keywords'           => 'wholesale invoices billing receipts money receipts bills payments dues collection',
             ],
             [
-                'title'              => 'Gateway Capacity',
-                'route'              => 'tenant.resellers.capacity',
-                'active'             => ['tenant.resellers.capacity*'],
-                'permission'         => 'resellers.capacity_access',
-                'keywords'           => 'gateway capacity router distribution load wholesale bandwidth throughput',
-                'matrix_permissions' => ['resellers.capacity_access', 'resellers.capacity'],
+                'title'              => 'Recharge History',
+                'route'              => 'tenant.resellers.recharge',
+                'active'             => ['tenant.resellers.recharge*'],
+                'permission'         => 'resellers.recharge_access',
+                'matrix_permissions' => ['resellers.recharge_access', 'resellers.recharge', 'resellers.recharge_create', 'resellers.recharge_online', 'resellers.recharge_print', 'resellers.recharge_export', 'resellers.recharge_approve'],
+                'keywords'           => 'recharge history online offline bank cash deposit gateway bkash nagad approval',
+            ],
+            [
+                'title'              => 'Adjustment Ledger',
+                'route'              => 'tenant.resellers.ledger',
+                'active'             => ['tenant.resellers.ledger*'],
+                'permission'         => 'resellers.ledger_access',
+                'matrix_permissions' => ['resellers.ledger_access', 'resellers.ledger', 'resellers.ledger_export'],
+                'keywords'           => 'ledger audit logs transactions voucher recharge adjustment credit debit reseller',
             ],
         ],
     ],
