@@ -9,10 +9,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4 text-slate-800 antialiased">
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-2.5 sm:p-4 text-slate-800 antialiased">
     <div class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         {{-- Header --}}
-        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="px-4 py-3 sm:px-6 sm:py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
                     <i class="fas fa-lock text-base"></i>
@@ -28,7 +28,7 @@
             </span>
         </div>
 
-        <div class="p-6 space-y-5">
+        <div class="p-3.5 sm:p-5 space-y-4">
             @if(session('error'))
                 <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
                     {{ session('error') }}
@@ -132,8 +132,8 @@
                     </h2>
                 </div>
                 @if(count($activeGateways) > 0)
-                    <p class="text-xs text-slate-600 mb-3">{{ __('Select an active online payment gateway and click Pay Now:') }}</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="gateway-grid">
+                    <p class="text-xs text-slate-600 mb-2.5">{{ __('Select an active online payment gateway and click Pay Now:') }}</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="gateway-grid">
                         @foreach($activeGateways as $idx => $gw)
                             @php
                                 $slug = strtolower((string) $gw->slug);
@@ -151,15 +151,15 @@
                                     data-gateway-slug="{{ $gw->slug }}"
                                     data-gateway-name="{{ $gw->name }}"
                                     onclick="selectGateway(this)"
-                                    class="gateway-card relative p-4 rounded-xl border text-center flex flex-col items-center justify-center gap-2 transition cursor-pointer {{ $idx === 0 ? 'border-cyan-500 ring-2 ring-cyan-500/20 bg-cyan-50/30' : 'border-slate-200 bg-white hover:bg-slate-50' }}">
-                                <span class="w-11 h-11 rounded-xl border border-slate-200 bg-white flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+                                    class="gateway-card relative p-2.5 rounded-lg border text-center flex flex-col items-center justify-center gap-1.5 transition cursor-pointer {{ $idx === 0 ? 'border-cyan-500 ring-2 ring-cyan-500/20 bg-cyan-50/30' : 'border-slate-200 bg-white hover:bg-slate-50' }}">
+                                <span class="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0 overflow-hidden p-1">
                                     @if($logoUrl)
                                         <img src="{{ $logoUrl }}" alt="{{ $gw->name }}" class="w-full h-full object-contain">
                                     @else
-                                        <i class="{{ $brand['icon'] }} text-base {{ str_replace(['bg-', 'border-'], '', $brand['bg']) }}"></i>
+                                        <i class="{{ $brand['icon'] }} text-sm {{ str_replace(['bg-', 'border-'], '', $brand['bg']) }}"></i>
                                     @endif
                                 </span>
-                                <span class="block text-xs font-bold text-slate-800">{{ $gw->name }}</span>
+                                <span class="block text-[11px] font-bold text-slate-800 leading-tight line-clamp-1">{{ $gw->name }}</span>
                             </button>
                         @endforeach
                     </div>
