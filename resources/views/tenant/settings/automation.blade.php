@@ -3,7 +3,82 @@
 @section('title', __('System Automation'))
 
 @section('content')
-</script>
+<div class="space-y-3" x-data="automationManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+
+    {{-- 1. TOP HEADER BAR --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
+                <i class="fas fa-robot"></i>
+            </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('System Automation') }}</h1>
+        </div>
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <button type="button" @click="$dispatch('open-automation-manual')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-cyan-200 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-book-open text-cyan-600 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('User Manual') }}</span>
+            </button>
+            <button type="button" @click="runAutomationJob('autocut')" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-rose-200 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-scissors text-rose-600 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Run Auto-Cut') }}</span>
+            </button>
+            <a href="{{ route('tenant.settings.automation.print') }}" target="_blank" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Print Policy') }}</span>
+            </a>
+            <button type="submit" form="automationForm" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-save text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Save Rules') }}</span>
+            </button>
+        </div>
+    </div>
+
+    {{-- 2. KPI STRIP --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Auto-Cut Status') }}</span>
+                <span class="text-[12px] font-bold text-slate-800 leading-tight block truncate">{{ $stats['autocut_status'] }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0"><i class="fas fa-scissors"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Due Customers') }}</span>
+                <span class="text-[12px] font-bold font-mono text-amber-600 leading-tight block">{{ number_format($stats['overdue_at_risk']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-amber-200 bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0"><i class="fas fa-user-clock"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Suspended') }}</span>
+                <span class="text-[12px] font-bold font-mono text-rose-600 leading-tight block">{{ number_format($stats['currently_suspended']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0"><i class="fas fa-ban"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Auto Billing') }}</span>
+                <span class="text-[12px] font-bold text-cyan-700 leading-tight block truncate">{{ $stats['auto_billing'] }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-cyan-200 bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0"><i class="fas fa-file-invoice-dollar"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Auto Reconnect') }}</span>
+                <span class="text-[12px] font-bold text-emerald-700 leading-tight block truncate">{{ $stats['auto_reconnect'] }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0"><i class="fas fa-plug-circle-check"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Cron Health') }}</span>
+                <span class="text-[12px] font-bold text-slate-700 leading-tight block truncate">{{ $stats['cron_health'] }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0"><i class="fas fa-heartbeat"></i></div>
+        </div>
+    </div>
+
         <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoBillingActive: {{ $settings->auto_billing_enabled ? 'true' : 'false' }}, autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, autoReconnectActive: {{ $settings->auto_reconnect_enabled ? 'true' : 'false' }}, resellerInvoicesActive: {{ ($settings->reseller_invoices_enabled ?? true) ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
             @csrf
             <div class="m-[3px] overflow-x-auto">
