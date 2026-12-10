@@ -79,7 +79,7 @@ class ResellerBandwidthPlanController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.bandwidth_plans', compact(
+        return view('tenant.resellers.bandwidth.bandwidth_plans', compact(
             'tenant',
             'plans',
             'totalPlansCount',

@@ -112,7 +112,7 @@ class ResellerWalletController extends Controller
         $activeMoreCount = 0;
         $isMoreOpen = false;
 
-        return view('tenant.resellers.wallets', compact(
+        return view('tenant.resellers.wallets.wallets', compact(
             'tenant',
             'currencySymbol',
             'resellers',

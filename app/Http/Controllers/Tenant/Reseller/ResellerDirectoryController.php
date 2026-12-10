@@ -113,7 +113,7 @@ class ResellerDirectoryController extends Controller
         // Next default code for quick add modal
         $nextCode = TenantReseller::generateNextCode($tenant->id);
 
-        return view('tenant.resellers.index', compact(
+        return view('tenant.resellers.directory.index', compact(
             'tenant',
             'plan',
             'resellers',
@@ -146,7 +146,7 @@ class ResellerDirectoryController extends Controller
     {
         $tenant = Auth::user()?->tenant;
         abort_unless($tenant, 404, __('Tenant record not found.'));
-        return view('tenant.resellers.create', compact('tenant'));
+        return view('tenant.resellers.directory.create', compact('tenant'));
     }
 
     public function edit(int $id): View
@@ -154,7 +154,7 @@ class ResellerDirectoryController extends Controller
         $tenant = Auth::user()?->tenant;
         abort_unless($tenant, 404, __('Tenant record not found.'));
         $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($id);
-        return view('tenant.resellers.edit', compact('tenant', 'reseller'));
+        return view('tenant.resellers.directory.edit', compact('tenant', 'reseller'));
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
@@ -377,7 +377,7 @@ class ResellerDirectoryController extends Controller
         $bandwidth = $reseller->bandwidthAllocation;
         $totalBandwidthMbps = $bandwidth ? (float) ($bandwidth->total_bandwidth_mbps ?? 0) : 0;
 
-        return view('tenant.resellers.show', compact(
+        return view('tenant.resellers.directory.show', compact(
             'tenant',
             'reseller',
             'totalCustomers',
@@ -610,7 +610,7 @@ class ResellerDirectoryController extends Controller
 
     public function showPortalSetup(Request $request, int $user): View
     {
-        return view('tenant.resellers.portal-setup');
+        return view('tenant.resellers.portal.portal-setup');
     }
 
     public function completePortalSetup(Request $request, int $user): RedirectResponse
@@ -796,7 +796,7 @@ class ResellerDirectoryController extends Controller
         $commissionRate = $stats['commission_rate'];
         $currencySymbol = $tenant->currency_symbol ?? 'à§³';
 
-        return view('tenant.resellers.margins', compact(
+        return view('tenant.resellers.invoices.margins', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -897,7 +897,7 @@ class ResellerDirectoryController extends Controller
         $totalSubscribers = (int) $subscriberCounts->sum('active_subscribers');
         $totalProfit = (float) $subscriberCounts->sum('estimated_margin');
 
-        return view('tenant.resellers.margins_print', compact(
+        return view('tenant.resellers.invoices.margins_print', compact(
             'authUser',
             'reseller',
             'tenant',

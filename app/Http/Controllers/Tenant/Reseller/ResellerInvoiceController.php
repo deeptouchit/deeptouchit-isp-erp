@@ -69,7 +69,7 @@ class ResellerInvoiceController extends Controller
                 ->get();
         }
 
-        return view('tenant.resellers.renew', compact(
+        return view('tenant.resellers.subscriptions.renew', compact(
             'reseller',
             'tenant',
             'unpaidInvoices',
@@ -310,7 +310,7 @@ class ResellerInvoiceController extends Controller
             ->whereBetween('billing_month', [$startOfMonth, $endOfMonth])
             ->sum('amount');
 
-        return view('tenant.resellers.invoices', compact(
+        return view('tenant.resellers.invoices.invoices', compact(
             'tenant',
             'currencySymbol',
             'invoices',
@@ -581,7 +581,7 @@ class ResellerInvoiceController extends Controller
 
         $currencySymbol = '৳';
 
-        return view('tenant.resellers.portal_invoices', compact(
+        return view('tenant.resellers.portal.portal_invoices', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -779,7 +779,7 @@ class ResellerInvoiceController extends Controller
         $totalDue = $invoices->sum('due_amount');
         $currencySymbol = '৳';
 
-        return view('tenant.resellers.portal_invoices_print_statement', compact(
+        return view('tenant.resellers.portal.portal_invoices_print_statement', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -817,7 +817,7 @@ class ResellerInvoiceController extends Controller
 
         $currencySymbol = '৳';
 
-        return view('tenant.resellers.portal_invoices_print_single', compact(
+        return view('tenant.resellers.portal.portal_invoices_print_single', compact(
             'authUser',
             'reseller',
             'tenant',

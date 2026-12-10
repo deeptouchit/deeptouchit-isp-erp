@@ -166,7 +166,7 @@ class ResellerBandwidthController extends Controller
         $bandwidthPlans = TenantBandwidthPlan::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.bandwidth', compact(
+        return view('tenant.resellers.bandwidth.bandwidth', compact(
             'tenant',
             'resellers',
             'allResellers',
@@ -260,7 +260,7 @@ class ResellerBandwidthController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.capacity', compact(
+        return view('tenant.resellers.bandwidth.capacity', compact(
             'tenant',
             'routers',
             'routerMetrics',
@@ -764,7 +764,7 @@ class ResellerBandwidthController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.bandwidth_receipt', compact('tenant', 'invoice', 'currencySymbol'));
+        return view('tenant.resellers.bandwidth.bandwidth_receipt', compact('tenant', 'invoice', 'currencySymbol'));
     }
 
     private function allocation(TenantReseller $reseller): ?TenantResellerBandwidth
@@ -803,7 +803,7 @@ class ResellerBandwidthController extends Controller
         $bandwidth = $wholesale ? $bandwidth : null;
         $pipelines = $this->pipelines($bandwidth);
 
-        return view('tenant.resellers.portal_bandwidth', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'wholesale'));
+        return view('tenant.resellers.portal.portal_bandwidth', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'wholesale'));
     }
 
     public function trafficTelemetry(MikrotikApiService $api, ResellerSessionTraffic $sessionTraffic): JsonResponse
@@ -1063,6 +1063,6 @@ class ResellerBandwidthController extends Controller
             ? (Cache::get($this->telemetryKey($bandwidth))['latest'] ?? null)
             : ($sessionSample['point'] ?? null);
 
-        return view('tenant.resellers.portal_bandwidth_print', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'sample', 'wholesale', 'sessionSample'));
+        return view('tenant.resellers.portal.portal_bandwidth_print', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'sample', 'wholesale', 'sessionSample'));
     }
 }

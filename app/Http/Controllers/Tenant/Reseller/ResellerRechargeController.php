@@ -159,7 +159,7 @@ class ResellerRechargeController extends Controller
             ->whereIn('payment_method', ['BANK_TRANSFER', 'CASH', 'CHEQUE'])
             ->count();
 
-        return view('tenant.resellers.recharge', compact(
+        return view('tenant.resellers.wallets.recharge', compact(
             'tenant',
             'currencySymbol',
             'recharges',
@@ -620,7 +620,7 @@ class ResellerRechargeController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.portal_recharge', compact(
+        return view('tenant.resellers.portal.portal_recharge', compact(
             'authUser',
             'reseller',
             'tenant',
@@ -867,7 +867,7 @@ class ResellerRechargeController extends Controller
         $totalPending = $recharges->where('status', 'PENDING')->sum('amount');
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.portal_recharge_print', compact(
+        return view('tenant.resellers.portal.portal_recharge_print', compact(
             'authUser',
             'reseller',
             'tenant',

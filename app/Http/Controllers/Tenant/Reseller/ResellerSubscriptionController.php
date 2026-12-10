@@ -97,7 +97,7 @@ class ResellerSubscriptionController extends Controller
         $gracePeriodCount = $allResellers->where('panel_billing_status', 'GRACE_PERIOD')->count();
         $totalResellersCount = $allResellers->count();
 
-        return view('tenant.resellers.subscriptions', compact(
+        return view('tenant.resellers.subscriptions.subscriptions', compact(
             'tenant',
             'resellers',
             'allResellers',
