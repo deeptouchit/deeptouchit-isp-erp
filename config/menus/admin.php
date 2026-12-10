@@ -187,14 +187,14 @@ return [
         'title'       => 'Reseller Partners',
         'icon'        => 'fas fa-handshake',
         'color'       => 'cyan',
-        'active'      => ['tenant.resellers.index*', 'tenant.resellers.show*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*'],
+        'active'      => ['tenant.resellers.index*', 'tenant.resellers.create*', 'tenant.resellers.edit*', 'tenant.resellers.show*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*'],
         'permissions' => ['resellers.access', 'resellers.subscriptions_access'],
         'keywords'    => 'reseller partners directory sub-isps franchise add packages margins subscriptions licenses',
         'children'    => [
             [
                 'title'              => 'Partner Directory',
                 'route'              => 'tenant.resellers.index',
-                'active'             => ['tenant.resellers.index*', 'tenant.resellers.show*'],
+                'active'             => ['tenant.resellers.index*', 'tenant.resellers.create*', 'tenant.resellers.edit*', 'tenant.resellers.show*'],
                 'permission'         => 'resellers.access',
                 'matrix_permissions' => ['resellers.access', 'resellers.view', 'resellers.create', 'resellers.edit', 'resellers.delete', 'resellers.export', 'resellers.portal'],
                 'keywords'           => 'reseller directory list profiles sub-isps franchise add retail',
