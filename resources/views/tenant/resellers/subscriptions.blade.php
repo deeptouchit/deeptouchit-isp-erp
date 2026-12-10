@@ -201,9 +201,6 @@
                         <th class="text-center font-semibold">{{ __('Prefix') }}</th>
                         <th class="text-center font-semibold">{{ __('Billing Model') }}</th>
                         <th class="text-center font-semibold">{{ __('Software & Hosting') }}</th>
-                        <th class="text-center font-semibold">{{ __('SMS Charge') }}</th>
-                        <th class="text-center font-semibold">{{ __('Service Charge') }}</th>
-                        <th class="text-center font-semibold">{{ __('Total Monthly') }}</th>
                         <th class="text-center font-semibold">{{ __('Expiry Date') }}</th>
                         <th class="text-center font-semibold">{{ __('Days Remaining') }}</th>
                         <th class="text-center font-semibold">{{ __('Wallet Balance') }}</th>
@@ -298,23 +295,8 @@
                             </td>
 
                             {{-- 7. Software & Hosting --}}
-                            @php
-                                $resUsersCount = (int) ($res->customers_count ?? \App\Models\TenantCustomer::where('tenant_id', $res->tenant_id)->where('reseller_id', $res->id)->count());
-                                $resSmsCharge = round($resUsersCount * 4 * 0.60, 2);
-                                $resServiceCharge = (float) ($res->service_charge ?? 0);
-                                $resTotalMonthly = round((float) $res->monthly_panel_charge + $resSmsCharge + $resServiceCharge, 2);
-                            @endphp
                             <td class="text-right font-mono font-bold text-slate-800 whitespace-nowrap">
                                 @currency($res->monthly_panel_charge)
-                            </td>
-                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
-                                @currency($resSmsCharge)
-                            </td>
-                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
-                                @currency($resServiceCharge)
-                            </td>
-                            <td class="text-right font-mono font-bold text-cyan-700 whitespace-nowrap">
-                                @currency($resTotalMonthly)
                             </td>
 
                             {{-- 8. Expiry Date --}}
