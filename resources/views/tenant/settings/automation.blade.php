@@ -136,7 +136,7 @@
 
     {{-- TAB 1: AUTOMATION RULES FORM --}}
     <div x-show="activeTab === 'rules'" x-cloak class="space-y-3">
-        <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
+        <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
             @csrf
             <div class="px-3 py-2.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70">
                 <div class="flex items-center gap-2">
@@ -204,7 +204,7 @@
                                 <td class="text-center whitespace-nowrap" x-data="{ active: {{ !empty($task['enabled']) ? 'true' : 'false' }} }">
                                     <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" :checked="active" class="hidden">
                                     <button type="button"
-                                            @click="active = !active"
+                                            @click="active = !active; @if($task['key'] === 'autocut') autoCutActive = active; @endif"
                                             :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'"
                                             class="inline-flex items-center justify-center gap-1.5 w-20 h-[28px] px-2 rounded-md text-[10.5px] font-semibold border transition cursor-pointer">
                                         <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
@@ -228,17 +228,60 @@
                         @endforeach
                     </tbody>
                 </table>
-                {{-- Preserved hidden fields for controller validation --}}
-                <input type="hidden" name="auto_cut_action" value="{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}">
-                <input type="hidden" name="min_due_threshold" value="{{ old('min_due_threshold', $settings->min_due_threshold ?? 0) }}">
+
+                {{-- Expire Pool & Auto-Cut Details (Visible when Customers: Auto Disconnect is Active) --}}
+                <div x-show="autoCutActive" x-cloak class="mt-3 p-3 bg-slate-50/80 border border-slate-200/80 rounded-md space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-shield-halved text-rose-600 text-xs"></i>
+                            <span class="text-xs font-bold text-slate-800">{{ __('Expire Pool & Auto-Disconnect Settings') }}</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono text-slate-600">
+                            {{ __('Group:') }} {{ $settings->getExpireGroupName() }}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">{{ __('Cut Action') }}</label>
+                            <select name="auto_cut_action" x-model="cutAction" class="h-[34px] w-full bg-white border border-slate-200 rounded-md text-xs px-2.5 text-slate-800">
+                                <option value="change_profile" {{ old('auto_cut_action', $settings->auto_cut_action) === 'change_profile' ? 'selected' : '' }}>{{ __('Expire Profile') }}</option>
+                                <option value="disable_secret" {{ old('auto_cut_action', $settings->auto_cut_action) === 'disable_secret' ? 'selected' : '' }}>{{ __('Disable Secret') }}</option>
+                                <option value="radius_pool" {{ old('auto_cut_action', $settings->auto_cut_action) === 'radius_pool' ? 'selected' : '' }}>{{ __('RADIUS Pool') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">{{ __('Min Due') }}</label>
+                            <input type="number" step="0.01" min="0" name="min_due_threshold" value="{{ old('min_due_threshold', $settings->min_due_threshold ?? 0) }}" required class="h-[34px] w-full bg-white border border-slate-200 rounded-md text-xs px-3 font-mono text-slate-800">
+                        </div>
+                        <div x-show="cutAction !== 'disable_secret'" x-cloak>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">{{ __('Profile Name') }}</label>
+                            <input type="text" name="expire_profile_name" value="{{ old('expire_profile_name', $settings->expire_profile_name) }}" placeholder="expired" class="h-[34px] w-full bg-white border border-slate-200 rounded-md text-xs px-3 font-mono text-slate-800">
+                        </div>
+                        <div x-show="cutAction !== 'disable_secret'" x-cloak>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">{{ __('Rate Limit') }}</label>
+                            <input type="text" name="expire_rate_limit" value="{{ old('expire_rate_limit', $settings->expire_rate_limit ?? '64k/64k') }}" placeholder="64k/64k" class="h-[34px] w-full bg-white border border-slate-200 rounded-md text-xs px-3 font-mono text-slate-800">
+                        </div>
+                        <div x-show="cutAction !== 'disable_secret'" x-cloak>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">{{ __('Expired IP Pool') }}</label>
+                            <input type="text" name="expire_ip_pool" value="{{ old('expire_ip_pool', $settings->expire_ip_pool) }}" placeholder="expired_pool" class="h-[34px] w-full bg-white border border-slate-200 rounded-md text-xs px-3 font-mono text-slate-800">
+                        </div>
+                        <div x-show="cutAction !== 'disable_secret'" x-cloak>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">{{ __('Address List') }}</label>
+                            <input type="text" name="expire_address_list" value="{{ old('expire_address_list', $settings->expire_address_list ?? 'expired_users') }}" placeholder="expired_users" class="h-[34px] w-full bg-white border border-slate-200 rounded-md text-xs px-3 font-mono text-slate-800">
+                        </div>
+                    </div>
+                    <div class="flex items-center pt-1">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="auto_send_cut_sms" value="1" {{ old('auto_send_cut_sms', $settings->auto_send_cut_sms) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600">
+                            <span class="text-xs text-slate-700 font-medium">{{ __('Send SMS notification when line is disconnected') }}</span>
+                        </label>
+                    </div>
+                </div>
+
+                {{-- Remaining preserved hidden fields --}}
                 <input type="hidden" name="auto_send_bill_sms" value="{{ old('auto_send_bill_sms', $settings->auto_send_bill_sms) ? 1 : 0 }}">
-                <input type="hidden" name="auto_send_cut_sms" value="{{ old('auto_send_cut_sms', $settings->auto_send_cut_sms) ? 1 : 0 }}">
                 <input type="hidden" name="auto_send_restore_sms" value="{{ old('auto_send_restore_sms', $settings->auto_send_restore_sms) ? 1 : 0 }}">
                 <input type="hidden" name="reminder_2_days_before" value="{{ $settings->reminder_2_days_before ?: 0 }}">
-                <input type="hidden" name="expire_profile_name" value="{{ old('expire_profile_name', $settings->expire_profile_name) }}">
-                <input type="hidden" name="expire_rate_limit" value="{{ old('expire_rate_limit', $settings->expire_rate_limit ?? '64k/64k') }}">
-                <input type="hidden" name="expire_ip_pool" value="{{ old('expire_ip_pool', $settings->expire_ip_pool) }}">
-                <input type="hidden" name="expire_address_list" value="{{ old('expire_address_list', $settings->expire_address_list ?? 'expired_users') }}">
                 <input type="hidden" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}">
             </div>
         </form>
