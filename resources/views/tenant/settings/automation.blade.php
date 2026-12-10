@@ -162,69 +162,56 @@
                             <th class="text-center no-sort">{{ __('ACTION') }}</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($automationTasks as $index => $task)
-                        <tr x-data="{ active: {{ $task['enabled'] ? 'true' : 'false' }} }">
-                            <td class="text-center font-mono text-slate-500">{{ $index + 1 }}</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-2">
-                                    <span class="w-2 h-2 rounded-full {{ $task['dot_color'] }} flex-shrink-0"></span>
-                                    <span>{{ $task['name'] }}</span>
-                                </span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['frequency_name']))
-                                    <select name="{{ $task['frequency_name'] }}" class="h-[30px] w-28 bg-white border border-slate-200 rounded-md text-xs px-2 text-slate-700">
-                                        <option value="daily" {{ strtolower($task['frequency']) === 'daily' ? 'selected' : '' }}>{{ __('Daily') }}</option>
-                                        <option value="weekly" {{ strtolower($task['frequency']) === 'weekly' ? 'selected' : '' }}>{{ __('Weekly') }}</option>
+                    <tbody class="text-xs">
+                        @foreach($automationTasks as $idx => $task)
+                            <tr>
+                                <td class="text-center font-mono text-slate-500">{{ $idx + 1 }}</td>
+                                <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full {{ $task['dot_color'] }}"></span>
+                                        <span>{{ $task['name'] }}</span>
+                                    </span>
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <select @if(!empty($task['frequency_name'])) name="{{ $task['frequency_name'] }}" @endif class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
+                                        @foreach(['daily' => __('Daily'), 'weekly' => __('Weekly'), 'monthly' => __('Monthly'), 'instant' => __('Instant')] as $fVal => $fLbl)
+                                            <option value="{{ $fVal }}" {{ strtolower($task['frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                        @endforeach
                                     </select>
-                                @else
-                                    <select disabled class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 text-slate-700">
-                                        <option selected>{{ __($task['frequency']) }}</option>
-                                    </select>
-                                @endif
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['time_name']))
-                                    <input type="time" name="{{ $task['time_name'] }}" value="{{ old($task['time_name'], $task['time_value']) }}" required class="h-[30px] w-28 bg-white border border-slate-200 rounded-md text-xs px-2 font-mono text-slate-700">
-                                @else
-                                    <input type="text" value="{{ __('Instant') }}" readonly class="h-[30px] w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 text-center text-slate-500">
-                                @endif
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['day_of_month_name']))
-                                    <input type="number" min="1" max="28" name="{{ $task['day_of_month_name'] }}" value="{{ old($task['day_of_month_name'], $task['day_of_month_value']) }}" required class="h-[30px] w-16 bg-white border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-700">
-                                @else
-                                    <input type="number" value="{{ $task['day_of_month_value'] }}" readonly class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-400">
-                                @endif
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['days_before_name']))
-                                    <input type="number" min="0" max="365" name="{{ $task['days_before_name'] }}" value="{{ old($task['days_before_name'], $task['days_before_value']) }}" required class="h-[30px] w-16 bg-white border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-700">
-                                @else
-                                    <input type="number" value="{{ $task['days_before_value'] }}" readonly class="h-[30px] w-16 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 font-mono text-center text-slate-400">
-                                @endif
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" x-model="active" class="hidden">
-                                <button type="button" @click="active = !active"
-                                        :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'"
-                                        class="h-[28px] px-3 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
-                                    <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
-                                    <span x-text="active ? '{{ __('Active') }}' : '{{ __('Inactive') }}'"></span>
-                                </button>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                @if(!empty($task['run_task']))
-                                    <button type="button" @click="runAutomationJob('{{ $task['run_task'] }}')" title="{{ __('Run Now') }}"
-                                            class="w-7 h-7 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center cursor-pointer transition">
-                                        <i class="fas fa-ellipsis-v text-[11px]"></i>
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <input type="time" @if(!empty($task['time_name'])) name="{{ $task['time_name'] }}" @endif value="{{ old($task['time_name'] ?? '', $task['time_value']) }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <input type="number" @if(!empty($task['day_of_month_name'])) name="{{ $task['day_of_month_name'] }}" @endif value="{{ old($task['day_of_month_name'] ?? '', $task['day_of_month_value']) }}" min="1" max="28" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <input type="number" @if(!empty($task['days_before_name'])) name="{{ $task['days_before_name'] }}" @endif value="{{ old($task['days_before_name'] ?? '', $task['days_before_value']) }}" min="0" max="365" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
+                                </td>
+                                <td class="text-center whitespace-nowrap" x-data="{ active: {{ !empty($task['enabled']) ? 'true' : 'false' }} }">
+                                    <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" :checked="active" class="hidden">
+                                    <button type="button"
+                                            @click="active = !active"
+                                            :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'"
+                                            class="inline-flex items-center justify-center gap-1.5 w-20 h-[28px] px-2 rounded-md text-[10.5px] font-semibold border transition cursor-pointer">
+                                        <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                                        <span x-text="active ? '{{ __('Active') }}' : '{{ __('Inactive') }}'"></span>
                                     </button>
-                                @else
-                                    <span class="text-slate-300">—</span>
-                                @endif
-                            </td>
-                        </tr>
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    @if(!empty($task['run_task']))
+                                        <button type="button"
+                                                @click="runAutomationJob('{{ $task['run_task'] }}')"
+                                                aria-label="Row Actions"
+                                                title="{{ __('Run Now') }}"
+                                                class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center text-xs transition cursor-pointer">
+                                            <i class="fas fa-ellipsis-vertical"></i>
+                                        </button>
+                                    @else
+                                        <span class="text-slate-300">—</span>
+                                    @endif
+                                </td>
+                            </tr>
                         @endforeach
                     </tbody>
                 </table>
