@@ -26,6 +26,8 @@ class TenantOnu extends Model
         'optical_observed_at' => 'datetime',
         'pppoe_password' => 'encrypted',
         'wifi_password' => 'encrypted',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     public function setMacAddressAttribute($value): void

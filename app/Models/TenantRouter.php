@@ -25,6 +25,8 @@ class TenantRouter extends Model
         'total_memory' => 'integer',
         'last_ping_at' => 'datetime',
         'last_sync_at' => 'datetime',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     /**

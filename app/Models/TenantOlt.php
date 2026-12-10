@@ -31,6 +31,8 @@ class TenantOlt extends Model
         'temperature' => 'float',
         'last_ping_at' => 'datetime',
         'last_sync_at' => 'datetime',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     /**
