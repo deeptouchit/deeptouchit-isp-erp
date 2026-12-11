@@ -348,14 +348,16 @@
         @endif
 
         @if(auth()->user()->hasPermission('resellers.recharge_delete'))
-        <div class="py-0.5">
-            <button type="button"
-                    @click="const r = activeMenu; activeMenu = null; if (r?.id) deleteRecharge(r.id)"
-                    class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-700 flex items-center gap-2 transition font-medium cursor-pointer">
-                <i class="fas fa-trash-alt text-rose-600 w-3.5 text-[11px]"></i>
-                <span>{{ __('Delete Recharge') }}</span>
-            </button>
-        </div>
+        <template x-if="activeMenu?.status !== 'APPROVED'">
+            <div class="py-0.5">
+                <button type="button"
+                        @click="const r = activeMenu; activeMenu = null; if (r?.id) deleteRecharge(r.id)"
+                        class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-700 flex items-center gap-2 transition font-medium cursor-pointer">
+                    <i class="fas fa-trash-alt text-rose-600 w-3.5 text-[11px]"></i>
+                    <span>{{ __('Delete Recharge') }}</span>
+                </button>
+            </div>
+        </template>
         @endif
     </div>
 
