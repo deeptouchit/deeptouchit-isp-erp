@@ -611,7 +611,9 @@ class ResellerRechargeController extends Controller
             ],
         ];
 
+        $builtInSlugs = ['bkash', 'nagad', 'rocket', 'card', 'bank_qr'];
         $customGateways = \App\Models\PaymentGateway::query()
+            ->whereNotIn('slug', $builtInSlugs)
             ->get()
             ->map(function ($g) use ($tenant, $logoUrlFor) {
                 $isActive = (bool) Setting::get("{$g->slug}_enabled", $g->is_active ?? false, $tenant->id);

@@ -52,25 +52,19 @@
             <div class="space-y-2">
                 <label class="block text-xs font-bold text-slate-700">{{ __('Select Active Payment Gateway') }} <span class="text-rose-500">*</span></label>
                 @if(count($activeGateways) > 0)
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                         @foreach($activeGateways as $gw)
                             <button type="button" @click="selectedGateway = '{{ $gw['key'] }}'"
-                                    class="p-3 rounded-lg border text-left transition cursor-pointer flex items-center justify-between gap-3"
-                                    :class="selectedGateway === '{{ $gw['key'] }}' ? 'border-cyan-600 bg-cyan-50/60 ring-1 ring-cyan-500' : 'border-slate-200 bg-white hover:bg-slate-50'">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm flex-shrink-0 overflow-hidden border border-slate-200/70">
-                                        @if(!empty($gw['logo_url']))
-                                            <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="w-full h-full object-contain p-1">
-                                        @else
-                                            <i class="{{ $gw['icon'] }}"></i>
-                                        @endif
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="text-xs font-bold text-slate-900 truncate">{{ $gw['name'] }}</div>
-                                        <div class="text-[11px] text-slate-500 truncate">{{ $gw['subtitle'] }}</div>
-                                    </div>
+                                    class="relative p-2.5 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center gap-1.5"
+                                    :class="selectedGateway === '{{ $gw['key'] }}' ? 'border-cyan-600 bg-cyan-50/70 ring-1 ring-cyan-500 shadow-2xs' : 'border-slate-200 bg-white hover:bg-slate-50'">
+                                <div class="w-8 h-8 rounded-md bg-slate-50 text-slate-700 flex items-center justify-center text-sm overflow-hidden border border-slate-200/70">
+                                    @if(!empty($gw['logo_url']))
+                                        <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="w-full h-full object-contain p-0.5">
+                                    @else
+                                        <i class="{{ $gw['icon'] }}"></i>
+                                    @endif
                                 </div>
-                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">{{ $gw['badge'] }}</span>
+                                <span class="text-[11px] font-bold text-slate-800 truncate w-full">{{ $gw['name'] }}</span>
                             </button>
                         @endforeach
                     </div>
