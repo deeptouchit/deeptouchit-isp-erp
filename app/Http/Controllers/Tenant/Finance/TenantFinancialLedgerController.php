@@ -91,8 +91,8 @@ class TenantFinancialLedgerController extends Controller
         }
         unset($entry);
 
-        // 5. Compute KPI Summary Cards (Current Period)
-        $kpi = $this->computeKpiSummary($tenant->id, $startDate, $endDate);
+        // 5. Compute KPI Summary Cards (Dynamic with active filters)
+        $kpi = $this->computeKpiSummary($tenant->id, $startDate, $endDate, $entries);
 
         // 6. Compute Statements Breakdown
         $pnl = $this->computeProfitAndLossStatement($tenant->id, $startDate, $endDate);
@@ -234,7 +234,7 @@ class TenantFinancialLedgerController extends Controller
         }
         unset($entry);
 
-        $kpi = $this->computeKpiSummary($tenant->id, $startDate, $endDate);
+        $kpi = $this->computeKpiSummary($tenant->id, $startDate, $endDate, $entries);
         $pnl = $this->computeProfitAndLossStatement($tenant->id, $startDate, $endDate);
         $cashbook = $this->computeCashAndBankSummary($tenant->id, $startDate, $endDate, $openingBalance);
         $headSummary = $this->computeHeadWiseSummary($tenant->id, $startDate, $endDate);
@@ -650,8 +650,85 @@ class TenantFinancialLedgerController extends Controller
             ->sum('paid_amount');
     }
 
-    protected function computeKpiSummary($tenantId, Carbon $startDate, Carbon $endDate)
+    protected function computeKpiSummary($tenantId, Carbon $startDate, Carbon $endDate, ?array $entries = null)
     {
+        if ($entries !== null) {
+            $customerCollections = 0.0;
+            $wholesaleCollections = 0.0;
+            $directIncomes = 0.0;
+            $operatingExpenses = 0.0;
+            $upstreamDisbursements = 0.0;
+            $cashIn = 0.0;
+            $cashOut = 0.0;
+            $bankIn = 0.0;
+            $bankOut = 0.0;
+
+            foreach ($entries as $entry) {
+                $amount = (float) ($entry['amount'] ?? 0);
+                $source = $entry['source'] ?? '';
+                $type = $entry['type'] ?? '';
+                $isCash = strtolower((string) ($entry['payment_method'] ?? 'cash')) === 'cash';
+
+                if ($type === 'credit') {
+                    if ($isCash) {
+                        $cashIn += $amount;
+                    } else {
+                        $bankIn += $amount;
+                    }
+                } else {
+                    if ($isCash) {
+                        $cashOut += $amount;
+                    } else {
+                        $bankOut += $amount;
+                    }
+                }
+
+                if ($source === 'customer_payment') {
+                    $customerCollections += $amount;
+                } elseif ($source === 'wholesale_billing') {
+                    if ($type === 'credit') {
+                        $wholesaleCollections += $amount;
+                    } else {
+                        $upstreamDisbursements += $amount;
+                    }
+                } elseif ($source === 'upstream_payment') {
+                    $upstreamDisbursements += $amount;
+                } elseif ($source === 'expense_voucher') {
+                    if ($type === 'credit') {
+                        $directIncomes += $amount;
+                    } else {
+                        $operatingExpenses += $amount;
+                    }
+                }
+            }
+
+            $grossRevenue = $customerCollections + $wholesaleCollections + $directIncomes;
+            $totalOutflow = $operatingExpenses + $upstreamDisbursements;
+            $netProfit = $grossRevenue - $totalOutflow;
+            $profitMargin = $grossRevenue > 0 ? round(($netProfit / $grossRevenue) * 100, 1) : 0;
+            $grossMargin = $grossRevenue > 0 ? round((($grossRevenue - $upstreamDisbursements) / $grossRevenue) * 100, 1) : 0;
+            $cashNet = $cashIn - $cashOut;
+            $bankNet = $bankIn - $bankOut;
+
+            $pendingApprovals = $this->accountQuery(TenantExpenseTransaction::class, $tenantId)
+                ->whereBetween('transaction_date', [$startDate->toDateString(), $endDate->toDateString()])
+                ->whereIn('status', ['pending', 'PENDING'])
+                ->count();
+
+            return [
+                'gross_revenue' => $grossRevenue,
+                'upstream_cogs' => $upstreamDisbursements,
+                'operating_expenses' => $operatingExpenses,
+                'total_outflow' => $totalOutflow,
+                'net_profit' => $netProfit,
+                'profit_margin' => $profitMargin,
+                'gross_margin' => $grossMargin,
+                'cash_net' => $cashNet,
+                'bank_net' => $bankNet,
+                'pending_approvals' => $pendingApprovals,
+            ];
+        }
+
         $startStr = $startDate->toDateTimeString();
         $endStr = $endDate->toDateTimeString();
 

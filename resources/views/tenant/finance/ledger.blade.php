@@ -54,7 +54,7 @@
                 </span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 flex items-center justify-center bg-emerald-50 text-emerald-600 border-emerald-100">
-                <i class="fas fa-arrow-down-left"></i>
+                <i class="fas fa-arrow-down"></i>
             </div>
         </div>
 
@@ -93,7 +93,7 @@
                 </span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 flex items-center justify-center bg-rose-50 text-rose-600 border-rose-100">
-                <i class="fas fa-arrow-up-right"></i>
+                <i class="fas fa-arrow-up"></i>
             </div>
         </div>
 
