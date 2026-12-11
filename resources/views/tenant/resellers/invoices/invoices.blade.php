@@ -574,6 +574,7 @@
                     {{ __('Close') }}
                 </button>
                 <div class="flex items-center gap-2">
+                    @if(!$isResellerPortal && auth()->user()?->canAny(['resellers.billing_collect', 'resellers.billing_manage']))
                     <button type="button" 
                             x-show="receiptItem?.payment_status !== 'PAID'"
                             @click="modals.receipt = false; openPaymentModal(receiptItem);" 
@@ -581,6 +582,7 @@
                         <i class="fas fa-hand-holding-dollar text-[10px]"></i>
                         <span>{{ __('Collect Payment') }}</span>
                     </button>
+                    @endif
                     <button type="button" 
                             @click="if(receiptItem?.id) window.open(`{{ url('/admin/finance/wholesale-billing') }}/${receiptItem.id}/print`, '_blank', 'noopener')"
                             class="bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
