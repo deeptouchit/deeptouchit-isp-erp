@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers\Tenant\Staff;
 
+use App\Models\TenantCustomerPayment;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TenantStaffCommissionController extends TenantStaffController
