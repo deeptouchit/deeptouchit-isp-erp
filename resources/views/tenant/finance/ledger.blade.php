@@ -124,9 +124,12 @@
         </div>
     </div>
 
-    {{-- 3. Search, Statement Tabs & Customer-Standard 2-Tier Filter System (AGENTS.md Rule 2.C) --}}
+    {{-- 3. Search, Statement Tabs & Customer-Standard 2-Tier Filter System (AGENTS.md Rule 5) --}}
     @php
-        $activeMoreCount = (request()->filled('date_from') ? 1 : 0) + (request()->filled('date_to') ? 1 : 0);
+        $activeMoreCount = (!($resellerPortal ?? false) && request('reseller_id', 'all') !== 'all' ? 1 : 0)
+            + (request('method', 'all') !== 'all' ? 1 : 0)
+            + (request()->filled('date_from') ? 1 : 0)
+            + (request()->filled('date_to') ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
@@ -150,17 +153,18 @@
             <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
                 <option value="this_month" {{ request('period', 'this_month') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
                 <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
+                <option value="yesterday" {{ request('period') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
                 <option value="this_week" {{ request('period') === 'this_week' ? 'selected' : '' }}>{{ __('This Week') }}</option>
                 <option value="last_month" {{ request('period') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
+                <option value="this_quarter" {{ request('period') === 'this_quarter' ? 'selected' : '' }}>{{ __('This Quarter') }}</option>
                 <option value="this_year" {{ request('period') === 'this_year' ? 'selected' : '' }}>{{ __('This Year') }}</option>
+                <option value="all" {{ request('period') === 'all' ? 'selected' : '' }}>{{ __('All Time') }}</option>
                 <option value="custom" {{ request('period') === 'custom' ? 'selected' : '' }}>{{ __('Custom Date') }}</option>
             </select>
-            <select name="method" aria-label="{{ __('Filter by Payment Method') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-                <option value="all">{{ __('All Methods') }}</option>
-                <option value="cash" {{ request('method') === 'cash' ? 'selected' : '' }}>{{ __('Cash') }}</option>
-                <option value="bkash" {{ request('method') === 'bkash' ? 'selected' : '' }}>bKash</option>
-                <option value="nagad" {{ request('method') === 'nagad' ? 'selected' : '' }}>Nagad</option>
-                <option value="bank_transfer" {{ request('method') === 'bank_transfer' ? 'selected' : '' }}>{{ __('Bank Transfer') }}</option>
+            <select name="type" aria-label="{{ __('Filter by Transaction Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="all" {{ request('type', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Types') }}</option>
+                <option value="credit" {{ request('type') === 'credit' ? 'selected' : '' }}>{{ __('Credit (In +)') }}</option>
+                <option value="debit" {{ request('type') === 'debit' ? 'selected' : '' }}>{{ __('Debit (Out -)') }}</option>
             </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
@@ -172,6 +176,23 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            @if(!($resellerPortal ?? false))
+                <select name="reseller_id" aria-label="{{ __('Filter by Source / Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                    <option value="all" {{ request('reseller_id', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Sources') }}</option>
+                    <option value="direct" {{ request('reseller_id') === 'direct' ? 'selected' : '' }}>{{ __('ISP Direct') }}</option>
+                    @foreach(($allResellers ?? []) as $res)
+                        <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="method" aria-label="{{ __('Filter by Payment Method') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="all" {{ request('method', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Methods') }}</option>
+                <option value="cash" {{ request('method') === 'cash' ? 'selected' : '' }}>{{ __('Cash') }}</option>
+                <option value="bkash" {{ request('method') === 'bkash' ? 'selected' : '' }}>bKash</option>
+                <option value="nagad" {{ request('method') === 'nagad' ? 'selected' : '' }}>Nagad</option>
+                <option value="rocket" {{ request('method') === 'rocket' ? 'selected' : '' }}>Rocket</option>
+                <option value="bank_transfer" {{ request('method') === 'bank_transfer' ? 'selected' : '' }}>{{ __('Bank Transfer') }}</option>
+            </select>
             <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
             <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
         </x-slot:secondary>

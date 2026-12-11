@@ -10,6 +10,7 @@ use App\Models\TenantResellerInvoice;
 use App\Models\TenantUpstreamPayment;
 use App\Models\TenantExpenseTransaction;
 use App\Models\TenantExpenseCategory;
+use App\Models\TenantReseller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +63,8 @@ class TenantFinancialLedgerController extends Controller
         $dateTo = $request->get('date_to');
         $tab = $request->get('tab', 'ledger'); // ledger, pnl, cashbook, heads
         $method = $request->get('method', 'all');
+        $type = $request->get('type', 'all');
+        $resellerId = $resellerPortal ? 'all' : $request->get('reseller_id', 'all');
         $search = trim($request->get('search', ''));
 
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($period, $dateFrom, $dateTo);
@@ -70,7 +73,11 @@ class TenantFinancialLedgerController extends Controller
         $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate);
 
         // 3. Fetch Unified Ledger Entries within the Date Range
-        $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search);
+        $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search, $type, $resellerId);
+
+        $allResellers = $resellerPortal
+            ? collect()
+            : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code']);
 
         // 4. Calculate Running Balances
         $runningBalance = $openingBalance['net'];
@@ -118,6 +125,9 @@ class TenantFinancialLedgerController extends Controller
             'dateTo',
             'tab',
             'method',
+            'type',
+            'resellerId',
+            'allResellers',
             'search',
             'openingBalance',
             'paginator',
@@ -138,11 +148,13 @@ class TenantFinancialLedgerController extends Controller
         $dateFrom = $request->get('date_from');
         $dateTo = $request->get('date_to');
         $method = $request->get('method', 'all');
+        $type = $request->get('type', 'all');
+        $resellerId = $this->resellerAccountPortal() ? 'all' : $request->get('reseller_id', 'all');
         $search = trim($request->get('search', ''));
 
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($period, $dateFrom, $dateTo);
         $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate);
-        $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search);
+        $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search, $type, $resellerId);
 
         $filename = 'financial_ledger_' . strtolower(str_replace(' ', '_', $tenant->name)) . '_' . date('Ymd_His') . '.csv';
 
@@ -203,11 +215,13 @@ class TenantFinancialLedgerController extends Controller
         $dateTo = $request->get('date_to');
         $tab = $request->get('tab', 'ledger');
         $method = $request->get('method', 'all');
+        $type = $request->get('type', 'all');
+        $resellerId = $resellerPortal ? 'all' : $request->get('reseller_id', 'all');
         $search = trim($request->get('search', ''));
 
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($period, $dateFrom, $dateTo);
         $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate);
-        $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search);
+        $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search, $type, $resellerId);
 
         $runningBalance = $openingBalance['net'];
         foreach ($entries as &$entry) {
@@ -235,6 +249,9 @@ class TenantFinancialLedgerController extends Controller
             'endDate',
             'tab',
             'method',
+            'type',
+            'resellerId',
+            'allResellers',
             'search',
             'openingBalance',
             'entries',
@@ -251,6 +268,10 @@ class TenantFinancialLedgerController extends Controller
     protected function resolveDateRange($period, $dateFrom = null, $dateTo = null)
     {
         $now = Carbon::now();
+
+        if (!empty($dateFrom) || !empty($dateTo)) {
+            $period = 'custom';
+        }
 
         switch ($period) {
             case 'today':
@@ -369,11 +390,24 @@ class TenantFinancialLedgerController extends Controller
     /**
      * Fetch and merge all unified ledger entries.
      */
-    protected function fetchUnifiedLedgerEntries($tenantId, Carbon $startDate, Carbon $endDate, $method = 'all', $search = '')
+    protected function fetchUnifiedLedgerEntries($tenantId, Carbon $startDate, Carbon $endDate, $method = 'all', $search = '', $type = 'all', $resellerId = 'all')
     {
         $startStr = $startDate->toDateTimeString();
         $endStr = $endDate->toDateTimeString();
         $entries = [];
+        $resellerPortal = $this->resellerAccountPortal();
+
+        $applyMethodFilter = function ($query) use ($method) {
+            if ($method === 'all' || empty($method)) {
+                return;
+            }
+            $m = strtolower($method);
+            if ($m === 'bank_transfer' || $m === 'bank') {
+                $query->whereIn(DB::raw('LOWER(payment_method)'), ['bank', 'bank_transfer']);
+            } else {
+                $query->whereRaw('LOWER(payment_method) = ?', [$m]);
+            }
+        };
 
         // 1. Customer Bill Payments (Credits)
         $paymentQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)->with(['customer.package', 'customer.reseller', 'reseller', 'invoice'])
@@ -385,8 +419,19 @@ class TenantFinancialLedgerController extends Controller
             })
             ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED']);
 
-        if ($method !== 'all') {
-            $paymentQuery->whereRaw('LOWER(payment_method) = ?', [strtolower($method)]);
+        $applyMethodFilter($paymentQuery);
+
+        if (!$resellerPortal && $resellerId !== 'all') {
+            if ($resellerId === 'direct') {
+                $paymentQuery->whereNull('reseller_id')
+                    ->whereHas('customer', fn ($q) => $q->whereNull('reseller_id'));
+            } elseif (is_numeric($resellerId)) {
+                $rid = (int) $resellerId;
+                $paymentQuery->where(function ($q) use ($rid) {
+                    $q->where('reseller_id', $rid)
+                      ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $rid));
+                });
+            }
         }
 
         $isResellerScope = Auth::user()?->isResellerUser() || Auth::user()?->reseller_id !== null;
@@ -422,7 +467,7 @@ class TenantFinancialLedgerController extends Controller
                 . ($p->billing_month ? ' (' . $p->billing_month . ')' : '')
                 . $splitNote;
             
-            if ($search && !str_contains(strtolower($desc . ' ' . $p->invoice_no . ' ' . $p->transaction_id), strtolower($search))) {
+            if ($search && !str_contains(strtolower($desc . ' ' . $p->invoice_no . ' ' . $p->transaction_id . ' ' . ($p->customer?->username ?? '') . ' ' . ($reseller?->name ?? '')), strtolower($search))) {
                 continue;
             }
 
@@ -447,21 +492,24 @@ class TenantFinancialLedgerController extends Controller
         }
 
         // 2. Reseller Wholesale Billing Payments (Credits)
-        $wholesaleQuery = $this->accountQuery(TenantResellerInvoice::class, $tenantId)->with('reseller')
-            ->where(function ($q) use ($startStr, $endStr) {
-                $q->whereBetween('paid_at', [$startStr, $endStr])
-                  ->orWhere(function ($sub) use ($startStr, $endStr) {
-                      $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
-                  });
-            })
-            ->where('paid_amount', '>', 0)
-            ->whereNotIn('payment_status', ['cancelled', 'CANCELLED']);
+        if ($resellerPortal || $resellerId !== 'direct') {
+            $wholesaleQuery = $this->accountQuery(TenantResellerInvoice::class, $tenantId)->with('reseller')
+                ->where(function ($q) use ($startStr, $endStr) {
+                    $q->whereBetween('paid_at', [$startStr, $endStr])
+                      ->orWhere(function ($sub) use ($startStr, $endStr) {
+                          $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
+                      });
+                })
+                ->where('paid_amount', '>', 0)
+                ->whereNotIn('payment_status', ['cancelled', 'CANCELLED']);
 
-        if ($method !== 'all' && $this->resellerAccountPortal()) {
-            $wholesaleQuery->whereRaw('LOWER(payment_method) = ?', [strtolower($method)]);
-        }
+            if (!$resellerPortal && is_numeric($resellerId)) {
+                $wholesaleQuery->where('reseller_id', (int) $resellerId);
+            }
 
-        $wholesales = $wholesaleQuery->get();
+            $applyMethodFilter($wholesaleQuery);
+
+            $wholesales = $wholesaleQuery->get();
         foreach ($wholesales as $w) {
             $resellerName = $w->reseller->name ?? __('Sub-ISP Partner');
             $monthStr = $w->billing_month ? (is_string($w->billing_month) ? $w->billing_month : $w->billing_month->translatedFormat('M Y')) : __('Trunk');
@@ -490,16 +538,16 @@ class TenantFinancialLedgerController extends Controller
                 'channel_badge' => $this->getChannelBadge($w->payment_method ?? 'bank'),
             ];
         }
-
-        // 3. Upstream Carrier Bandwidth & NTTN Disbursements (Debits - COGS)
-        $upstreamQuery = $this->accountQuery(TenantUpstreamPayment::class, $tenantId)->with('provider')
-            ->whereBetween('paid_at', [$startStr, $endStr]);
-
-        if ($method !== 'all') {
-            $upstreamQuery->whereRaw('LOWER(payment_method) = ?', [strtolower($method)]);
         }
 
-        $upstreamPayments = $upstreamQuery->get();
+        // 3. Upstream Carrier Bandwidth & NTTN Disbursements (Debits - COGS)
+        if ($resellerPortal || !is_numeric($resellerId)) {
+            $upstreamQuery = $this->accountQuery(TenantUpstreamPayment::class, $tenantId)->with('provider')
+                ->whereBetween('paid_at', [$startStr, $endStr]);
+
+            $applyMethodFilter($upstreamQuery);
+
+            $upstreamPayments = $upstreamQuery->get();
         foreach ($upstreamPayments as $up) {
             $carrierName = $up->provider->name ?? __('Upstream Carrier');
             $desc = $up->cheque_no
@@ -529,6 +577,7 @@ class TenantFinancialLedgerController extends Controller
                 'channel_badge' => $this->getChannelBadge($up->payment_method),
             ];
         }
+        }
 
         // 4. Operational Expenses & Direct Incomes (Debits & Credits)
         $expenseQuery = $this->accountQuery(TenantExpenseTransaction::class, $tenantId)->with('category')
@@ -536,9 +585,15 @@ class TenantFinancialLedgerController extends Controller
             ->whereNotIn('status', ['rejected', 'REJECTED', 'cancelled', 'CANCELLED'])
             ->when($this->resellerAccountPortal(), fn ($query) => $query->whereIn('status', ['approved', 'APPROVED']));
 
-        if ($method !== 'all') {
-            $expenseQuery->whereRaw('LOWER(payment_method) = ?', [strtolower($method)]);
+        if (!$resellerPortal && $resellerId !== 'all') {
+            if ($resellerId === 'direct') {
+                $expenseQuery->whereNull('reseller_id');
+            } elseif (is_numeric($resellerId)) {
+                $expenseQuery->where('reseller_id', (int) $resellerId);
+            }
         }
+
+        $applyMethodFilter($expenseQuery);
 
         $expenses = $expenseQuery->get();
         foreach ($expenses as $e) {
@@ -568,6 +623,10 @@ class TenantFinancialLedgerController extends Controller
                 'status' => strtolower($e->status ?? 'approved'),
                 'channel_badge' => $this->getChannelBadge($e->payment_method),
             ];
+        }
+
+        if (in_array($type, ['credit', 'debit'], true)) {
+            $entries = array_values(array_filter($entries, fn ($e) => ($e['type'] ?? '') === $type));
         }
 
         // Sort chronological (Oldest to newest for running ledger)
