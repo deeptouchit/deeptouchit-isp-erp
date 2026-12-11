@@ -67,7 +67,7 @@
                 @if($expCanManage)
                 <button type="button" @click="showCategoryModal = true" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap cursor-pointer">
                     <i class="fas fa-folder-tree text-indigo-600 text-[11px]"></i>
-                    <span class="truncate">{{ __('Chart of Accounts') }}</span>
+                    <span class="truncate">{{ __('Manage Categories') }}</span>
                 </button>
                 @endif
 
