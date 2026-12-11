@@ -754,7 +754,10 @@ class ResellerDirectoryController extends Controller
      */
     public function adjustWallet(Request $request, int $id): JsonResponse
     {
-        $tenant = Auth::user()?->tenant;
+        $user = Auth::user();
+        abort_if(! $user || $user->isResellerUser() || $user->isResellerCollector()
+            || ! $user->hasPermission('resellers.wallet'), 403, __('Unauthorized.'));
+        $tenant = $user->tenant;
         if (!$tenant) {
             abort(403, __('Unauthorized.'));
         }

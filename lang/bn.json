@@ -1,4 +1,11 @@
 {
+    "Confirm wallet adjustment?": "ওয়ালেট ব্যালেন্স পরিবর্তন করবেন?",
+    "This will change the reseller wallet balance.": "এতে রিসেলারের ওয়ালেট ব্যালেন্স পরিবর্তিত হবে।",
+    "Healthy (>= 1,000)": "স্বাভাবিক (১,০০০ বা বেশি)",
+    "Wallet Credits (Month)": "এই মাসে ওয়ালেট ক্রেডিট",
+    "The wallet balance is already at this amount.": "ওয়ালেট ব্যালেন্স ইতিমধ্যে এই পরিমাণে আছে।",
+    "The credit limit cannot be lower than the current overdraft.": "বর্তমান ঋণাত্মক ব্যালেন্সের চেয়ে ক্রেডিট সীমা কমানো যাবে না।",
+    "Reseller credit limit updated.": "রিসেলারের ক্রেডিট সীমা পরিবর্তন করা হয়েছে।",
     "Per SMS Selling Price": "প্রতি SMS বিক্রয়মূল্য",
     "SMS per Customer": "প্রতি গ্রাহকের SMS সংখ্যা",
     "Purchase Price": "ক্রয়মূল্য",

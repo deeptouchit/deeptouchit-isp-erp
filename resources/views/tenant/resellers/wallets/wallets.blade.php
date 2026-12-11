@@ -33,7 +33,7 @@
                 <span class="truncate">{{ __('Adjustment Ledger') }}</span>
             </a>
             @endif
-            @if(auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
+            @if($allResellers->isNotEmpty() && auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="openTopupModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
@@ -104,8 +104,8 @@
         <!-- Card 6: Recharged This Month -->
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Recharged (Month)') }}</span>
-                <span class="text-[13px] font-bold font-mono leading-tight block text-cyan-800 truncate">@currency($totalRechargedThisMonth)</span>
+                <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Wallet Credits (Month)') }}</span>
+                <span class="text-[13px] font-bold font-mono leading-tight block text-cyan-800 truncate">@currency($totalCreditedThisMonth)</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-cyan-50 text-cyan-600 border-cyan-100 flex items-center justify-center">
                 <i class="fas fa-circle-dollar-to-slot"></i>
@@ -131,7 +131,7 @@
             <select name="balance_status" aria-label="{{ __('Filter by Balance Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="">{{ __('All Balances') }}</option>
                 <option value="low" {{ request('balance_status') === 'low' ? 'selected' : '' }}>{{ __('Low (< 1,000)') }}</option>
-                <option value="healthy" {{ request('balance_status') === 'healthy' ? 'selected' : '' }}>{{ __('Healthy (>= 5,000)') }}</option>
+                <option value="healthy" {{ request('balance_status') === 'healthy' ? 'selected' : '' }}>{{ __('Healthy (>= 1,000)') }}</option>
                 <option value="negative" {{ request('balance_status') === 'negative' ? 'selected' : '' }}>{{ __('Negative / Overdraft') }}</option>
             </select>
             <select name="billing_type" aria-label="{{ __('Filter by Billing Model') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
@@ -210,7 +210,7 @@
                             <!-- 4. Billing Type (Center Align) -->
                             <td class="text-center whitespace-nowrap">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                                    {{ $res->billing_type === 'PREPAID_WALLET' ? __('Prepaid Wallet') : ($res->billing_type === 'REVENUE_SHARE' ? __('Revenue Share') : __('Postpaid')) }}
+                                    {{ $res->billing_type === 'PREPAID_WALLET' ? __('Prepaid Wallet') : ($res->billing_type === 'BANDWIDTH_WHOLESALE' ? __('Bandwidth Wholesale') : __('Postpaid')) }}
                                 </span>
                             </td>
 
@@ -255,12 +255,14 @@
                                     <h3 class="text-xs font-semibold text-slate-800">{{ __('No Reseller Wallets Found') }}</h3>
                                     <p class="text-[11px] text-slate-500">{{ __('Resellers created under Reseller Directory will appear here with active balances.') }}</p>
                                     <div class="pt-1">
+                                        @if($allResellers->isNotEmpty() && auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
                                         <button type="button" 
                                                 @click="openTopupModal()"
                                                 class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                                             <i class="fas fa-plus text-xs"></i>
                                             <span>{{ __('Recharge / Adjust Balance') }}</span>
                                         </button>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -687,12 +689,17 @@ function resellerWalletManager() {
             prepaid: @json(__('Prepaid')),
             prepaid_wallet: @json(__('Prepaid Wallet')),
             postpaid_invoice: @json(__('Postpaid Monthly Invoice')),
+            bandwidth_wholesale: @json(__('Bandwidth Wholesale')),
             revenue_share: @json(__('Revenue Share')),
             reseller_option: @json(__(':name (:code) — Balance: :amount')),
             placeholder_target_balance: @json(__('e.g. 10000')),
             placeholder_amount: @json(__('e.g. 5000')),
             processing: @json(__('Processing...')),
             confirm_transaction: @json(__('Confirm Transaction')),
+            confirm_wallet_adjustment: @json(__('Confirm wallet adjustment?')),
+            wallet_balance_will_change: @json(__('This will change the reseller wallet balance.')),
+            continue: @json(__('Continue')),
+            cancel: @json(__('Cancel')),
             updating: @json(__('Updating...')),
             save_credit_limit: @json(__('Save Credit Limit')),
             select_reseller_amount: @json(__('Please enter an amount and select a reseller.')),
@@ -778,8 +785,8 @@ function resellerWalletManager() {
 
         formatBillingType(type) {
             if (type === 'PREPAID_WALLET') return this.i18n.prepaid_wallet;
-            if (type === 'POSTPAID_INVOICE') return this.i18n.postpaid_invoice;
-            if (type === 'REVENUE_SHARE') return this.i18n.revenue_share;
+            if (type === 'POSTPAID_MONTHLY') return this.i18n.postpaid_invoice;
+            if (type === 'BANDWIDTH_WHOLESALE') return this.i18n.bandwidth_wholesale;
             return type || this.i18n.prepaid;
         },
 
@@ -834,11 +841,34 @@ function resellerWalletManager() {
         },
 
         async submitTopup() {
+            if (this.submitting) return;
             if (!this.topupForm.reseller_id || this.topupForm.amount === '') {
                 this.showToast(this.i18n.select_reseller_amount, 'error');
                 return;
             }
             this.submitting = true;
+            if (this.topupForm.type !== 'CREDIT') {
+                try {
+                    const confirmed = typeof Swal !== 'undefined'
+                        ? (await Swal.fire({
+                            title: this.i18n.confirm_wallet_adjustment,
+                            text: this.i18n.wallet_balance_will_change,
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonText: this.i18n.continue,
+                            cancelButtonText: this.i18n.cancel
+                        })).isConfirmed
+                        : window.confirm(this.i18n.confirm_wallet_adjustment);
+                    if (!confirmed) {
+                        this.submitting = false;
+                        return;
+                    }
+                } catch (error) {
+                    this.submitting = false;
+                    this.showToast(this.i18n.network_error, 'error');
+                    return;
+                }
+            }
             try {
                 const response = await fetch('{{ route('tenant.resellers.wallets.adjust') }}', {
                     method: 'POST',

@@ -1,4 +1,11 @@
 {
+    "Confirm wallet adjustment?": "Confirm wallet adjustment?",
+    "This will change the reseller wallet balance.": "This will change the reseller wallet balance.",
+    "Healthy (>= 1,000)": "Healthy (>= 1,000)",
+    "Wallet Credits (Month)": "Wallet Credits (Month)",
+    "The wallet balance is already at this amount.": "The wallet balance is already at this amount.",
+    "The credit limit cannot be lower than the current overdraft.": "The credit limit cannot be lower than the current overdraft.",
+    "Reseller credit limit updated.": "Reseller credit limit updated.",
     "Per SMS Selling Price": "Per SMS Selling Price",
     "SMS per Customer": "SMS per Customer",
     "Purchase Price": "Purchase Price",

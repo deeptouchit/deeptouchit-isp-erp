@@ -75,6 +75,9 @@ class ResellerAccountsPermissionsAndScopeTest extends TestCase
                 'credit_limit' => 5000,
             ])
             ->assertForbidden();
+        $this->actingAs($resellerAdmin)
+            ->postJson(route('tenant.resellers.adjust-wallet', $resellerA->id), ['type' => 'credit', 'amount' => 50])
+            ->assertForbidden();
     }
 
     public function test_view_only_staff_cannot_create_or_approve_recharges(): void
@@ -97,6 +100,9 @@ class ResellerAccountsPermissionsAndScopeTest extends TestCase
         ]);
 
         $this->actingAs($viewer)->get(route('tenant.resellers.recharge'))->assertOk();
+        $this->actingAs($viewer)->postJson(route('tenant.resellers.adjust-wallet', $resellerA->id), [
+            'type' => 'credit', 'amount' => 50,
+        ])->assertForbidden();
         $this->actingAs($viewer)->get(route('tenant.resellers.ledger'))->assertOk();
         $this->actingAs($viewer)->postJson(route('tenant.resellers.recharge.store'), ['amount' => 500])->assertForbidden();
         $this->actingAs($viewer)->postJson(route('tenant.resellers.recharge.online'), ['amount' => 500])->assertForbidden();
@@ -177,6 +183,8 @@ class ResellerAccountsPermissionsAndScopeTest extends TestCase
         ]);
 
         $this->actingAs($ispAdmin)->get(route('tenant.resellers.wallets'))->assertOk()->assertSee('reseller-wallets-filter-form');
+        $this->actingAs($ispAdmin)->get(route('tenant.resellers.wallets', ['balance_status' => 'healthy']))
+            ->assertOk()->assertViewHas('resellers', fn ($rows) => $rows->total() === 2);
         $this->actingAs($ispAdmin)->get(route('tenant.resellers.recharge'))->assertOk()->assertSee('reseller-recharge-filter-form');
         $this->actingAs($ispAdmin)->get(route('tenant.resellers.ledger'))->assertOk()->assertSee('reseller-ledger-filter-form');
         $this->actingAs($ispAdmin)->getJson(route('tenant.resellers.ledger.show', $trx->id))->assertOk()->assertJsonPath('data.trx_id', 'TRX-LEDGER-001');
@@ -184,6 +192,45 @@ class ResellerAccountsPermissionsAndScopeTest extends TestCase
         $this->actingAs($ispAdmin)->get(route('tenant.resellers.ledger.print'))->assertOk();
         $this->actingAs($ispAdmin)->get(route('tenant.resellers.recharge.export'))->assertOk();
         $this->actingAs($ispAdmin)->get(route('tenant.resellers.recharge.print'))->assertOk();
+    }
+
+    public function test_wallet_adjustments_respect_credit_limit_and_audit_optional_fields(): void
+    {
+        [$tenant, $reseller, , $admin] = $this->seedFixture();
+        $reseller->update(['wallet_balance' => 50, 'credit_limit' => 100]);
+        $this->actingAs($admin);
+
+        $this->postJson(route('tenant.resellers.wallets.adjust'), [
+            'reseller_id' => $reseller->id, 'type' => 'DEBIT', 'amount' => 151,
+        ])->assertUnprocessable();
+        $this->assertSame(50.0, (float) $reseller->fresh()->wallet_balance);
+        $this->assertDatabaseCount('tenant_reseller_wallet_transactions', 0);
+
+        $this->postJson(route('tenant.resellers.wallets.adjust'), [
+            'reseller_id' => $reseller->id, 'type' => 'DEBIT', 'amount' => 120,
+        ])->assertOk()->assertJsonPath('new_balance', -70);
+        $this->assertDatabaseHas('tenant_reseller_wallet_transactions', [
+            'reseller_id' => $reseller->id, 'type' => 'DEBIT', 'amount' => 120, 'payment_method' => 'Cash',
+        ]);
+        $this->assertDatabaseHas('tenant_activity_logs', [
+            'tenant_id' => $tenant->id, 'event_type' => 'RESELLER_WALLET_ADJUSTED',
+        ]);
+
+        $this->postJson(route('tenant.resellers.wallets.credit-limit'), [
+            'reseller_id' => $reseller->id, 'credit_limit' => 50,
+        ])->assertUnprocessable();
+        $this->assertSame(100.0, (float) $reseller->fresh()->credit_limit);
+
+        $this->postJson(route('tenant.resellers.wallets.adjust'), [
+            'reseller_id' => $reseller->id, 'type' => 'SET', 'amount' => 0,
+        ])->assertOk()->assertJsonPath('new_balance', 0);
+        $this->assertDatabaseCount('tenant_reseller_wallet_transactions', 2);
+        $this->postJson(route('tenant.resellers.wallets.credit-limit'), [
+            'reseller_id' => $reseller->id, 'credit_limit' => 20,
+        ])->assertOk();
+        $this->assertDatabaseHas('tenant_activity_logs', [
+            'tenant_id' => $tenant->id, 'event_type' => 'RESELLER_WALLET_CREDIT_LIMIT_UPDATED',
+        ]);
     }
 
     private function seedFixture(): array
