@@ -605,7 +605,10 @@ class TenantExpenseAccountController extends Controller
                 ->with(['customer.package', 'customer.reseller', 'collector', 'reseller', 'invoice'])
                 ->findOrFail($id);
             $isResellerScope = Auth::user()?->isResellerUser() || Auth::user()?->reseller_id !== null;
+            $rawAmount = (float) $payment->amount;
             $scopedAmount = $this->resolveScopedCustomerPaymentAmount($payment, $isResellerScope);
+            $commissionAmount = max(0, round($rawAmount - $scopedAmount, 2));
+            $resellerObj = $payment->reseller ?? $payment->customer?->reseller;
 
             return response()->json([
                 'success' => true,
@@ -619,6 +622,13 @@ class TenantExpenseAccountController extends Controller
                     'category_code' => 'SUB-REV',
                     'title' => __('Internet Bill Collection - :customer', ['customer' => $payment->customer?->name ?? __('Customer')]) . ($payment->billing_month ? ' (' . $payment->billing_month . ')' : ''),
                     'amount' => $scopedAmount,
+                    'gross_amount' => $rawAmount,
+                    'commission_amount' => $commissionAmount,
+                    'customer_id_code' => $payment->customer?->customer_id,
+                    'customer_username' => $payment->customer?->username,
+                    'package_name' => $payment->customer?->package?->name,
+                    'billing_month' => $payment->billing_month,
+                    'reseller_name' => $resellerObj?->name,
                     'payment_method' => strtoupper($payment->payment_method ?: 'CASH'),
                     'account_name' => __('Customer Collection Counter'),
                     'payee_payer' => $payment->customer?->name ?? __('Customer'),

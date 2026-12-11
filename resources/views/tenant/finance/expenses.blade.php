@@ -633,46 +633,89 @@
                         </div>
 
                         {{-- Voucher Details Grid --}}
-                        <div class="grid grid-cols-2 gap-4 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                             <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1.5">
-                                <div class="flex justify-between">
+                                <div class="flex justify-between gap-2">
                                     <span class="text-slate-500">{{ __('Account Head:') }}</span>
-                                    <span class="font-bold text-slate-800" x-text="viewData.voucher.category_name"></span>
+                                    <span class="font-bold text-slate-800 text-right" x-text="viewData.voucher.category_name"></span>
                                 </div>
-                                <div class="flex justify-between">
+                                <div class="flex justify-between gap-2">
                                     <span class="text-slate-500" x-text="viewData.voucher.type === 'INCOME' ? i18n.received_from_colon : i18n.paid_to_payee_colon"></span>
-                                    <span class="font-semibold text-slate-800" x-text="viewData.voucher.payee_payer"></span>
+                                    <span class="font-semibold text-slate-800 text-right" x-text="viewData.voucher.payee_payer"></span>
                                 </div>
-                                <div class="flex justify-between">
+                                <template x-if="viewData.voucher.customer_username">
+                                    <div class="flex justify-between gap-2">
+                                        <span class="text-slate-500">{{ __('Customer ID / User:') }}</span>
+                                        <span class="font-mono text-slate-800 text-right" x-text="(viewData.voucher.customer_id_code || '--') + ' (' + viewData.voucher.customer_username + ')'"></span>
+                                    </div>
+                                </template>
+                                <template x-if="viewData.voucher.reseller_name">
+                                    <div class="flex justify-between gap-2">
+                                        <span class="text-slate-500">{{ __('Reseller Partner:') }}</span>
+                                        <span class="font-semibold text-slate-800 text-right" x-text="viewData.voucher.reseller_name"></span>
+                                    </div>
+                                </template>
+                                <div class="flex justify-between gap-2">
                                     <span class="text-slate-500">{{ __('Payment Method:') }}</span>
-                                    <span class="font-mono text-slate-800 uppercase" x-text="viewData.voucher.payment_method"></span>
+                                    <span class="font-mono text-slate-800 uppercase text-right" x-text="viewData.voucher.payment_method"></span>
                                 </div>
                             </div>
 
                             <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1.5">
-                                <div class="flex justify-between">
+                                <div class="flex justify-between gap-2">
                                     <span class="text-slate-500">{{ __('Transaction Date:') }}</span>
-                                    <span class="font-mono font-bold text-slate-800" x-text="viewData.voucher.transaction_date"></span>
+                                    <span class="font-mono font-bold text-slate-800 text-right" x-text="viewData.voucher.transaction_date"></span>
                                 </div>
-                                <div class="flex justify-between">
-                                    <span class="text-slate-500">{{ __('Reference / Cheque #:') }}</span>
-                                    <span class="font-mono text-slate-700" x-text="viewData.voucher.reference_no"></span>
+                                <div class="flex justify-between gap-2">
+                                    <span class="text-slate-500">{{ __('Reference / TrxID:') }}</span>
+                                    <span class="font-mono text-slate-700 text-right" x-text="viewData.voucher.reference_no"></span>
                                 </div>
-                                <div class="flex justify-between">
+                                <template x-if="viewData.voucher.package_name">
+                                    <div class="flex justify-between gap-2">
+                                        <span class="text-slate-500">{{ __('Package / Month:') }}</span>
+                                        <span class="text-slate-800 text-right" x-text="viewData.voucher.package_name + (viewData.voucher.billing_month ? ' (' + viewData.voucher.billing_month + ')' : '')"></span>
+                                    </div>
+                                </template>
+                                <div class="flex justify-between gap-2">
                                     <span class="text-slate-500">{{ __('Bank / Account:') }}</span>
-                                    <span class="text-slate-700" x-text="viewData.voucher.account_name"></span>
+                                    <span class="text-slate-700 text-right" x-text="viewData.voucher.account_name"></span>
                                 </div>
                             </div>
                         </div>
 
-                        {{-- Particulars & Amount Banner --}}
-                        <div class="p-4 rounded-xl border" :class="viewData.voucher.type === 'INCOME' ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'">
-                            <span class="text-[10px] font-bold uppercase tracking-wider block mb-1" :class="viewData.voucher.type === 'INCOME' ? 'text-emerald-800' : 'text-rose-800'">{{ __('Voucher Particulars:') }}</span>
-                            <p class="font-semibold text-sm text-slate-900 mb-3" x-text="viewData.voucher.title"></p>
-                            <div class="flex justify-between items-center border-t pt-2" :class="viewData.voucher.type === 'INCOME' ? 'border-emerald-200' : 'border-rose-200'">
-                                <span class="font-bold text-xs" :class="viewData.voucher.type === 'INCOME' ? 'text-emerald-900' : 'text-rose-900'">{{ __('Total Net Amount:') }}</span>
-                                <span class="font-mono font-black text-base" :class="viewData.voucher.type === 'INCOME' ? 'text-emerald-800' : 'text-rose-800'" x-text="formatCurrency(viewData.voucher.amount)"></span>
-                            </div>
+                        {{-- Official Itemized Voucher Table --}}
+                        <div class="rounded-lg border border-slate-200 overflow-hidden">
+                            <table class="w-full text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                                        <th class="py-2 px-3 text-center w-10">#</th>
+                                        <th class="py-2 px-3 text-left">{{ __('Particulars / Description') }}</th>
+                                        <th class="py-2 px-3 text-right w-36">{{ __('Amount') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <tr>
+                                        <td class="py-2.5 px-3 text-center font-mono text-slate-500">1</td>
+                                        <td class="py-2.5 px-3">
+                                            <div class="font-semibold text-slate-900" x-text="viewData.voucher.title"></div>
+                                            <div class="text-[11px] text-slate-500" x-text="viewData.voucher.category_name + (viewData.voucher.category_code ? ' (' + viewData.voucher.category_code + ')' : '')"></div>
+                                        </td>
+                                        <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(viewData.voucher.gross_amount ?? viewData.voucher.amount)"></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="bg-slate-50/90 border-t border-slate-200">
+                                    <template x-if="(viewData.voucher.commission_amount ?? 0) > 0">
+                                        <tr class="border-b border-slate-200/80">
+                                            <td colspan="2" class="py-1.5 px-3 text-right text-slate-600 font-medium">{{ __('Less: Reseller / Partner Share') }}</td>
+                                            <td class="py-1.5 px-3 text-right font-mono font-semibold text-amber-700" x-text="'-' + formatCurrency(viewData.voucher.commission_amount)"></td>
+                                        </tr>
+                                    </template>
+                                    <tr>
+                                        <td colspan="2" class="py-2.5 px-3 text-right font-bold text-slate-900 uppercase tracking-wide">{{ __('Total Net Amount') }}</td>
+                                        <td class="py-2.5 px-3 text-right font-mono font-black text-sm" :class="viewData.voucher.type === 'INCOME' ? 'text-emerald-700' : 'text-rose-700'" x-text="formatCurrency(viewData.voucher.amount)"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
                         </div>
 
                         {{-- Remarks --}}
