@@ -400,9 +400,11 @@ class TenantFinancialLedgerController extends Controller
             $reseller = $p->reseller ?? $p->customer?->reseller;
             $splitNote = '';
 
-            if ($invoice && ((float) ($invoice->reseller_commission ?? 0) > 0 || (float) ($invoice->isp_net_amount ?? 0) > 0)) {
-                $resellerShare = (float) ($invoice->reseller_commission ?? max(0, $rawAmount - (float) ($invoice->isp_net_amount ?? $rawAmount)));
-                $adminShare = (float) ($invoice->isp_net_amount ?? max(0, $rawAmount - $resellerShare));
+            if ($invoice && (float) ($invoice->reseller_commission ?? 0) > 0) {
+                $invoiceTotal = (float) ($invoice->amount ?: $rawAmount);
+                $ratio = $invoiceTotal > 0 ? min(1, $rawAmount / $invoiceTotal) : 1;
+                $resellerShare = round((float) $invoice->reseller_commission * $ratio, 2);
+                $adminShare = round(max(0, $rawAmount - $resellerShare), 2);
                 $scopedAmount = $isResellerScope ? $resellerShare : $adminShare;
                 $splitNote = " [Gross: {$rawAmount} | ISP Net: {$adminShare} | Reseller: {$resellerShare}]";
             } elseif ($reseller) {
