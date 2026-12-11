@@ -555,6 +555,71 @@ class TenantExpenseAccountController extends Controller
     }
 
     /**
+     * Update Manual Expense or Income Voucher
+     */
+    public function update(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $voucher = $this->accountQuery(TenantExpenseTransaction::class, $tenant->id)->findOrFail($id);
+
+        $validated = $request->validate([
+            'type' => 'required|in:EXPENSE,INCOME',
+            'category_id' => 'required|exists:tenant_expense_categories,id',
+            'title' => 'required|string|max:200',
+            'amount' => 'required|numeric|min:0.01',
+            'payment_method' => 'required|in:CASH,BANK,BKASH,NAGAD,CHEQUE,PETTY_CASH',
+            'account_name' => 'nullable|string|max:100',
+            'payee_payer' => 'nullable|string|max:150',
+            'reference_no' => 'nullable|string|max:100',
+            'transaction_date' => 'required|date',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $this->accountQuery(TenantExpenseCategory::class, $tenant->id)
+            ->where('is_active', true)
+            ->whereRaw('UPPER(type) = ?', [$validated['type']])
+            ->findOrFail($validated['category_id']);
+
+        DB::beginTransaction();
+        try {
+            $voucher->update([
+                'category_id' => $validated['category_id'],
+                'type' => $validated['type'],
+                'title' => $validated['title'],
+                'amount' => $validated['amount'],
+                'payment_method' => $validated['payment_method'],
+                'account_name' => $validated['account_name'] ?? null,
+                'payee_payer' => $validated['payee_payer'] ?? null,
+                'reference_no' => $validated['reference_no'] ?? null,
+                'transaction_date' => $validated['transaction_date'],
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            DB::commit();
+
+            $currency = $tenant->currency_symbol ?? '৳';
+            $amountStr = $currency . number_format($validated['amount'], 2);
+            $msg = __('Voucher :voucher (:amount) updated successfully.', ['voucher' => $voucher->voucher_no, 'amount' => $amountStr]);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $msg,
+                    'voucher' => $voucher->fresh('category'),
+                ]);
+            }
+
+            return redirect()->route($this->expenseRoute())->with('success', $msg);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => __('Failed to update voucher: :error', ['error' => $e->getMessage()])], 500);
+            }
+            return back()->with('error', __('Failed to update voucher: :error', ['error' => $e->getMessage()]));
+        }
+    }
+
+    /**
      * Store new Chart of Accounts Category
      */
     public function storeCategory(Request $request): JsonResponse

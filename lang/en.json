@@ -8305,5 +8305,15 @@
     "Use at least 6 characters.": "Use at least 6 characters.",
     "Show password": "Show password",
     "Hide password": "Hide password",
-    "Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.": "Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env."
+    "Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.": "Email service is not configured on this server. Please configure SMTP in Owner Mail Settings or .env.",
+    "Edit Voucher": "Edit Voucher",
+    "Edit Direct Income / Credit Voucher": "Edit Direct Income / Credit Voucher",
+    "Edit Operating Expense / Debit Voucher": "Edit Operating Expense / Debit Voucher",
+    "Update Income Voucher": "Update Income Voucher",
+    "Update Expense Voucher": "Update Expense Voucher",
+    "Voucher Updated": "Voucher Updated",
+    "Voucher :voucher (:amount) updated successfully.": "Voucher :voucher (:amount) updated successfully.",
+    "Failed to update voucher: :error": "Failed to update voucher: :error",
+    "Edit expense": "Edit expense",
+    "Manage expense categories": "Manage expense categories"
 }

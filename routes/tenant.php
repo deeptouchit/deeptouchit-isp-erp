@@ -680,18 +680,19 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/expenses', [TenantExpenseAccountController::class, 'index'])->name('expenses');
             Route::get('/expenses/{id}', [TenantExpenseAccountController::class, 'show'])->whereNumber('id')->name('expenses.show');
         });
-        Route::get('/expenses/export', [TenantExpenseAccountController::class, 'exportCsv'])->middleware('permission:billing.export,billing.expenses_access,billing.expenses')->name('expenses.export');
-        Route::middleware('permission:billing.expenses_create,billing.expenses_manage,billing.expenses')->group(function () {
-            Route::post('/expenses', [TenantExpenseAccountController::class, 'store'])->name('expenses.store');
+        Route::get('/expenses/export', [TenantExpenseAccountController::class, 'exportCsv'])->middleware('permission:billing.export')->name('expenses.export');
+        Route::post('/expenses', [TenantExpenseAccountController::class, 'store'])->middleware('permission:billing.expenses_create')->name('expenses.store');
+        Route::put('/expenses/{id}', [TenantExpenseAccountController::class, 'update'])->middleware('permission:billing.expenses_edit')->whereNumber('id')->name('expenses.update');
+        Route::middleware('permission:billing.expenses_categories')->group(function () {
             Route::post('/expenses/category', [TenantExpenseAccountController::class, 'storeCategory'])->name('expenses.category');
             Route::put('/expenses/category/{id}', [TenantExpenseAccountController::class, 'updateCategory'])->whereNumber('id')->name('expenses.category.update');
             Route::delete('/expenses/category/{id}', [TenantExpenseAccountController::class, 'destroyCategory'])->whereNumber('id')->name('expenses.category.destroy');
         });
-        Route::middleware('permission:billing.expenses_manage,billing.expenses')->group(function () {
+        Route::middleware('permission:billing.expenses_manage')->group(function () {
             Route::post('/expenses/{id}/approve', [TenantExpenseAccountController::class, 'approve'])->whereNumber('id')->name('expenses.approve');
             Route::post('/expenses/{id}/reject', [TenantExpenseAccountController::class, 'reject'])->whereNumber('id')->name('expenses.reject');
         });
-        Route::delete('/expenses/{id}', [TenantExpenseAccountController::class, 'destroy'])->middleware('permission:billing.expenses_delete,billing.expenses_manage,billing.expenses')->whereNumber('id')->name('expenses.destroy');
+        Route::delete('/expenses/{id}', [TenantExpenseAccountController::class, 'destroy'])->middleware('permission:billing.expenses_delete')->whereNumber('id')->name('expenses.destroy');
 
         // 7. Financial Statements & General Ledger
         Route::get('/ledger', [TenantFinancialLedgerController::class, 'index'])->middleware('permission:billing.ledger_access,billing.ledger')->name('ledger');

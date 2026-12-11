@@ -8324,5 +8324,15 @@
     "Income Categories": "আয়ের ক্যাটাগরি",
     "Expense Categories": "ব্যয়ের ক্যাটাগরি",
     "All Methods": "সকল পেমেন্ট মাধ্যম",
-    "Manage Categories": "ক্যাটাগরি ব্যবস্থাপনা"
+    "Manage Categories": "ক্যাটাগরি ব্যবস্থাপনা",
+    "Edit Voucher": "ভাউচার এডিট করুন",
+    "Edit Direct Income / Credit Voucher": "সরাসরি আয় / ক্রেডিট ভাউচার এডিট",
+    "Edit Operating Expense / Debit Voucher": "পরিচালন ব্যয় / ডেবিট ভাউচার এডিট",
+    "Update Income Voucher": "আয় ভাউচার আপডেট করুন",
+    "Update Expense Voucher": "ব্যয় ভাউচার আপডেট করুন",
+    "Voucher Updated": "ভাউচার আপডেট হয়েছে",
+    "Voucher :voucher (:amount) updated successfully.": "ভাউচার :voucher (:amount) সফলভাবে আপডেট হয়েছে।",
+    "Failed to update voucher: :error": "ভাউচার আপডেট করতে ব্যর্থ: :error",
+    "Edit expense": "ব্যয়/আয় এডিট করুন",
+    "Manage expense categories": "আয়/ব্যয় ক্যাটাগরি পরিচালনা"
 }

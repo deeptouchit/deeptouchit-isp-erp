@@ -506,7 +506,7 @@ return [
                 'route'              => 'tenant.finance.expenses',
                 'active'             => ['tenant.finance.expenses*'],
                 'permission'         => 'billing.expenses_access',
-                'matrix_permissions' => ['billing.expenses_access', 'billing.expenses', 'billing.expenses_create', 'billing.expenses_manage', 'billing.expenses_delete'],
+                'matrix_permissions' => ['billing.expenses_access', 'billing.expenses', 'billing.expenses_create', 'billing.expenses_edit', 'billing.expenses_manage', 'billing.expenses_delete', 'billing.expenses_categories', 'billing.export'],
                 'keywords'           => 'income expense accounts company operational office rent bandwidth cost bills voucher',
             ],
             [

@@ -43,11 +43,13 @@
 
         @php
             $expAuth = auth()->user();
-            $expCanCreate = $expAuth && ($expAuth->hasPermission('billing.expenses_create') || $expAuth->hasPermission('billing.expenses_manage') || $expAuth->hasPermission('billing.expenses'));
-            $expCanManage = $expAuth && ($expAuth->hasPermission('billing.expenses_manage') || $expAuth->hasPermission('billing.expenses'));
-            $expCanDelete = $expAuth && ($expAuth->hasPermission('billing.expenses_delete') || $expCanManage);
-            $expCanExport = $expAuth && ($expAuth->hasPermission('billing.export') || $expAuth->hasPermission('billing.expenses') || $expAuth->hasPermission('billing.expenses_access'));
-            $expBtnCount = ($expCanCreate ? 2 : 0) + ($expCanManage ? 1 : 0) + ($expCanExport ? 1 : 0);
+            $expCanCreate = $expAuth && $expAuth->hasPermission('billing.expenses_create');
+            $expCanEdit = $expAuth && $expAuth->hasPermission('billing.expenses_edit');
+            $expCanManage = $expAuth && $expAuth->hasPermission('billing.expenses_manage');
+            $expCanCategories = $expAuth && $expAuth->hasPermission('billing.expenses_categories');
+            $expCanDelete = $expAuth && $expAuth->hasPermission('billing.expenses_delete');
+            $expCanExport = $expAuth && $expAuth->hasPermission('billing.export');
+            $expBtnCount = ($expCanCreate ? 2 : 0) + ($expCanCategories ? 1 : 0) + ($expCanExport ? 1 : 0);
             $expGridClass = $expBtnCount >= 3 ? 'grid-cols-2 sm:flex' : ($expBtnCount === 2 ? 'grid-cols-2 sm:flex' : 'grid-cols-1 sm:flex');
         @endphp
         @if($expBtnCount > 0)
@@ -64,7 +66,7 @@
                 </button>
                 @endif
 
-                @if($expCanManage)
+                @if($expCanCategories)
                 <button type="button" @click="showCategoryModal = true" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 flex sm:inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap cursor-pointer">
                     <i class="fas fa-folder-tree text-indigo-600 text-[11px]"></i>
                     <span class="truncate">{{ __('Manage Categories') }}</span>
@@ -419,10 +421,17 @@
             </button>
         </div>
 
-        @if($expCanManage || $expCanDelete)
+        @if($expCanEdit || $expCanManage || $expCanDelete)
         {{-- Group 2: Management & Approval (For manual vouchers only) --}}
         <template x-if="activeMenu && (activeMenu.is_voucher || activeMenu.source === 'voucher')">
             <div class="py-1 border-t border-slate-100">
+                @if($expCanEdit)
+                <button type="button" @click="editVoucher(activeMenu); activeMenu = null;" class="w-full px-3 py-1.5 text-left hover:bg-amber-50 flex items-center gap-2 text-amber-700 transition cursor-pointer">
+                    <i class="fas fa-pen-to-square w-3.5 text-amber-600 text-[11px]"></i>
+                    <span>{{ __('Edit Voucher') }}</span>
+                </button>
+                @endif
+
                 @if($expCanManage)
                 <template x-if="activeMenu.status === 'PENDING'">
                     <div>
@@ -460,7 +469,7 @@
                         <i :class="voucherForm.type === 'INCOME' ? 'fas fa-arrow-down-left' : 'fas fa-arrow-up-right'"></i>
                     </div>
                     <div>
-                        <h3 class="text-xs font-semibold text-slate-800" x-text="voucherForm.type === 'INCOME' ? i18n.record_income_voucher : i18n.record_expense_voucher"></h3>
+                        <h3 class="text-xs font-semibold text-slate-800" x-text="editingVoucherId ? (voucherForm.type === 'INCOME' ? i18n.edit_income_voucher : i18n.edit_expense_voucher) : (voucherForm.type === 'INCOME' ? i18n.record_income_voucher : i18n.record_expense_voucher)"></h3>
                         <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Post verified cash/bank transaction into company accounts') }}</p>
                     </div>
                 </div>
@@ -567,7 +576,7 @@
                             class="text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition cursor-pointer inline-flex items-center gap-1.5"
                             :class="voucherForm.type === 'INCOME' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'">
                         <i class="fas fa-circle-notch fa-spin" x-show="isSubmitting" style="display: none;"></i>
-                        <span x-text="voucherForm.type === 'INCOME' ? i18n.post_income_voucher : i18n.post_expense_voucher"></span>
+                        <span x-text="editingVoucherId ? (voucherForm.type === 'INCOME' ? i18n.update_income_voucher : i18n.update_expense_voucher) : (voucherForm.type === 'INCOME' ? i18n.post_income_voucher : i18n.post_expense_voucher)"></span>
                     </button>
                 </div>
             </form>
@@ -870,16 +879,21 @@
                 view_print_voucher: @json(__('View & Print Voucher')),
                 record_income_voucher: @json(__('Record Direct Income / Credit Voucher')),
                 record_expense_voucher: @json(__('Record Operating Expense / Debit Voucher')),
+                edit_income_voucher: @json(__('Edit Direct Income / Credit Voucher')),
+                edit_expense_voucher: @json(__('Edit Operating Expense / Debit Voucher')),
                 payer_received_from: @json(__('Payer / Received From')),
                 payee_paid_to: @json(__('Payee / Paid To')),
                 post_income_voucher: @json(__('Post Income Voucher')),
                 post_expense_voucher: @json(__('Post Expense Voucher')),
+                update_income_voucher: @json(__('Update Income Voucher')),
+                update_expense_voucher: @json(__('Update Expense Voucher')),
                 credit_receipt_voucher: @json(__('CREDIT / RECEIPT VOUCHER')),
                 debit_payment_voucher: @json(__('DEBIT / PAYMENT VOUCHER')),
                 received_from_colon: @json(__('Received From:')),
                 paid_to_payee_colon: @json(__('Paid To / Payee:')),
                 main_cash_vault: @json(__('Main Cash Vault')),
                 voucher_saved: @json(__('Voucher Saved')),
+                voucher_updated: @json(__('Voucher Updated')),
                 failed: @json(__('Failed')),
                 failed_to_post_voucher: @json(__('Failed to post voucher.')),
                 error: @json(__('Error')),
@@ -914,6 +928,7 @@
             activeMenu: null,
             menuPos: { top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
             showVoucherModal: false,
+            editingVoucherId: null,
             showCategoryModal: false,
             editingCategoryId: null,
             showPrintModal: false,
@@ -973,6 +988,7 @@
             },
 
             openVoucherModal(type = 'EXPENSE') {
+                this.editingVoucherId = null;
                 this.voucherForm = {
                     type: type,
                     category_id: '',
@@ -988,11 +1004,39 @@
                 this.showVoucherModal = true;
             },
 
+            editVoucher(item) {
+                const orig = item.original || item;
+                const rawDate = orig.transaction_date || item.transaction_date || '{{ date("Y-m-d") }}';
+                const normalizedDate = String(rawDate).slice(0, 10);
+                const voucherType = (orig.type || item.type || 'EXPENSE').toUpperCase();
+                this.editingVoucherId = item.raw_id || item.id;
+                this.voucherForm = {
+                    type: voucherType,
+                    category_id: '',
+                    title: orig.title || item.title || '',
+                    amount: orig.amount || item.amount || '',
+                    payment_method: (orig.payment_method || item.payment_method || 'CASH').toUpperCase(),
+                    account_name: orig.account_name || '',
+                    payee_payer: orig.payee_payer || '',
+                    reference_no: orig.reference_no || '',
+                    transaction_date: normalizedDate,
+                    notes: orig.notes || ''
+                };
+                this.showVoucherModal = true;
+                this.$nextTick(() => {
+                    this.voucherForm.category_id = orig.category_id ? String(orig.category_id) : '';
+                });
+            },
+
             async submitVoucher() {
                 this.isSubmitting = true;
+                const isEditing = Boolean(this.editingVoucherId);
+                const url = isEditing
+                    ? "{{ route($expenseRoute) }}/" + this.editingVoucherId
+                    : "{{ route($expenseRoute . '.store') }}";
                 try {
-                    const res = await fetch("{{ route($expenseRoute . '.store') }}", {
-                        method: 'POST',
+                    const res = await fetch(url, {
+                        method: isEditing ? 'PUT' : 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -1003,9 +1047,10 @@
                     const data = await res.json();
                     if (data.success) {
                         this.showVoucherModal = false;
+                        this.editingVoucherId = null;
                         await Swal.fire({
                             icon: 'success',
-                            title: this.i18n.voucher_saved,
+                            title: isEditing ? this.i18n.voucher_updated : this.i18n.voucher_saved,
                             text: data.message,
                             timer: 1500,
                             showConfirmButton: false
