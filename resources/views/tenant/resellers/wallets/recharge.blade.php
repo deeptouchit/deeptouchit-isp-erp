@@ -328,6 +328,17 @@
             </div>
         </template>
         @endif
+
+        @if(auth()->user()->hasPermission('resellers.recharge_delete'))
+        <div class="py-0.5">
+            <button type="button"
+                    @click="const r = activeMenu; activeMenu = null; if (r?.id) deleteRecharge(r.id)"
+                    class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-700 flex items-center gap-2 transition font-medium cursor-pointer">
+                <i class="fas fa-trash-alt text-rose-600 w-3.5 text-[11px]"></i>
+                <span>{{ __('Delete Recharge') }}</span>
+            </button>
+        </div>
+        @endif
     </div>
 
     {{-- 6. Production-Grade Natural Modals (AGENTS.md Rule 3) --}}
@@ -896,6 +907,39 @@ function resellerRechargeManager() {
                 Swal.fire({ icon: 'error', title: this.i18n.errorTitle, text: this.i18n.networkRequestFailed });
             } finally {
                 this.submitting = false;
+            }
+        },
+
+        async deleteRecharge(id) {
+            const confirmResult = await Swal.fire({
+                icon: 'warning',
+                title: @json(__('Delete Recharge?')),
+                text: @json(__('Are you sure you want to delete this recharge record? This action cannot be undone.')),
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: @json(__('Yes, Delete')),
+                cancelButtonText: @json(__('Cancel')),
+            });
+            if (!confirmResult.isConfirmed) return;
+
+            try {
+                const response = await fetch(`/admin/resellers/recharge/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                        'Accept': 'application/json',
+                    },
+                });
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    await Swal.fire({ icon: 'success', title: this.i18n.successTitle || @json(__('Deleted')), text: data.message, timer: 1600, showConfirmButton: false });
+                    window.location.reload();
+                } else {
+                    Swal.fire({ icon: 'error', title: this.i18n.errorTitle || @json(__('Error')), text: data.message || @json(__('Failed to delete recharge.')) });
+                }
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: this.i18n.errorTitle || @json(__('Error')), text: @json(__('Failed to delete recharge.')) });
             }
         },
 

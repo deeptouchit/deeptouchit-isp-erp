@@ -312,6 +312,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/recharge/{id}/reject', 'reject')->whereNumber('id')->middleware('permission:resellers.recharge_approve')->name('recharge.reject');
             Route::get('/recharge/{id}/receipt', 'receipt')->whereNumber('id')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.receipt');
             Route::get('/recharge/{id}/print', 'printReceipt')->whereNumber('id')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.receipt.print');
+            Route::delete('/recharge/{id}', 'destroy')->whereNumber('id')->middleware('permission:resellers.recharge_delete')->name('recharge.destroy');
         });
 
         // 7. Bandwidth Allocation & Wholesale MRTG (Committed CIR, Burstable MIR, VLAN & Router Simple Queues)

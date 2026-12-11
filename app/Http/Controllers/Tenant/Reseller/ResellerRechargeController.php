@@ -549,6 +549,37 @@ class ResellerRechargeController extends Controller
         return view('tenant.resellers.wallets.recharge_print', compact('recharge', 'tenant'));
     }
 
+    /**
+     * Delete a pending or rejected recharge request.
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        if ($this->isResellerPortal()) {
+            abort(403, __('Unauthorized.'));
+        }
+
+        $tenant = Auth::user()?->tenant;
+        if (!$tenant) {
+            abort(403, __('Unauthorized.'));
+        }
+
+        $recharge = TenantResellerRecharge::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        if ($recharge->status === 'APPROVED') {
+            return response()->json([
+                'success' => false,
+                'message' => __('Approved recharge cannot be deleted. Please use wallet adjustment if needed.'),
+            ], 422);
+        }
+
+        $recharge->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Recharge record deleted successfully.'),
+        ]);
+    }
+
     private function filteredWalletRecords(Request $request, int $tenantId, int $resellerId): array
     {
         $search = trim($request->string('search')->toString());
