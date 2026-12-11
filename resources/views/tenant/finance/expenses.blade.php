@@ -580,9 +580,9 @@
             </div>
 
             <div class="p-4 space-y-4 text-xs overflow-y-auto flex-1">
-                {{-- Quick Add Category Form --}}
+                {{-- Quick Add / Edit Category Form --}}
                 <form @submit.prevent="submitNewCategory()" class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
-                    <span class="text-[11px] font-bold text-slate-800 block">{{ __('Create New Account Head') }}</span>
+                    <span class="text-[11px] font-bold text-slate-800 block" x-text="editingCategoryId ? @js(__('Edit Account Head')) : @js(__('Create New Account Head'))"></span>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div class="sm:col-span-2">
                             <input type="text" x-model="newCategoryForm.name" required placeholder="{{ __('Category Name (e.g. Office Generator Diesel)') }}" class="w-full bg-white border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 focus:border-cyan-500 focus:outline-none">
@@ -594,10 +594,11 @@
                             </select>
                         </div>
                     </div>
-                    <div class="flex justify-end">
-                        <button type="submit" :disabled="isSubmitting" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] px-3 py-1 rounded-md transition cursor-pointer">
-                            + {{ __('Add Account Head') }}
+                    <div class="flex justify-end gap-2">
+                        <button type="button" x-show="editingCategoryId" x-cloak @click="cancelEditCategory()" class="border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-[11px] px-3 py-1 rounded-md transition cursor-pointer">
+                            {{ __('Cancel') }}
                         </button>
+                        <button type="submit" :disabled="isSubmitting" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] px-3 py-1 rounded-md transition cursor-pointer" x-text="editingCategoryId ? @js(__('Update Category')) : ('+ ' + @js(__('Add Account Head')))"></button>
                     </div>
                 </form>
 
@@ -606,15 +607,23 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{{ __('Active Chart of Accounts:') }}</span>
                     <div class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-60 overflow-y-auto bg-white">
                         @foreach($allCategories as $cat)
-                            <div class="p-2.5 flex items-center justify-between hover:bg-slate-50">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2 h-2 rounded-full {{ $cat->type === 'INCOME' ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
-                                    <span class="font-semibold text-slate-800">{{ __($cat->name) }}</span>
-                                    <span class="text-[10px] font-mono text-slate-400">({{ $cat->code }})</span>
+                            <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full flex-shrink-0 {{ $cat->type === 'INCOME' ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
+                                    <span class="font-semibold text-slate-800 truncate">{{ __($cat->name) }}</span>
+                                    <span class="text-[10px] font-mono text-slate-400 flex-shrink-0">({{ $cat->code }})</span>
                                 </div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $cat->type === 'INCOME' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                                    {{ $cat->type === 'INCOME' ? __('INCOME') : __('EXPENSE') }}
-                                </span>
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $cat->type === 'INCOME' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                        {{ $cat->type === 'INCOME' ? __('INCOME') : __('EXPENSE') }}
+                                    </span>
+                                    <button type="button" @click="editCategory({{ $cat->id }}, @js($cat->name), '{{ $cat->type }}')" title="{{ __('Edit') }}" class="w-6 h-6 rounded hover:bg-slate-200 text-slate-500 hover:text-cyan-700 transition flex items-center justify-center cursor-pointer">
+                                        <i class="fas fa-pen-to-square text-[11px]"></i>
+                                    </button>
+                                    <button type="button" @click="deleteCategory({{ $cat->id }})" title="{{ __('Delete') }}" class="w-6 h-6 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-700 transition flex items-center justify-center cursor-pointer">
+                                        <i class="fas fa-trash-alt text-[11px]"></i>
+                                    </button>
+                                </div>
                             </div>
                         @endforeach
                     </div>
@@ -892,6 +901,7 @@
             menuPos: { top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
             showVoucherModal: false,
             showCategoryModal: false,
+            editingCategoryId: null,
             showPrintModal: false,
             isSubmitting: false,
             viewData: null,
@@ -1005,11 +1015,56 @@
                 }
             },
 
+            editCategory(id, name, type) {
+                this.editingCategoryId = id;
+                this.newCategoryForm = { name: name, type: type };
+            },
+
+            cancelEditCategory() {
+                this.editingCategoryId = null;
+                this.newCategoryForm = { name: '', type: 'EXPENSE' };
+            },
+
+            async deleteCategory(id) {
+                const confirmRes = await Swal.fire({
+                    icon: 'warning',
+                    title: @json(__('Delete Category?')),
+                    text: @json(__('Are you sure you want to delete this category?')),
+                    showCancelButton: true,
+                    confirmButtonColor: '#e11d48',
+                    confirmButtonText: @json(__('Yes, Delete')),
+                    cancelButtonText: @json(__('Cancel')),
+                });
+                if (!confirmRes.isConfirmed) return;
+                try {
+                    const res = await fetch(`{{ url('/admin/finance/expenses/category') }}/${id}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        await Swal.fire({ icon: 'success', title: @json(__('Deleted')), text: data.message, timer: 1400, showConfirmButton: false });
+                        window.location.reload();
+                    } else {
+                        Swal.fire({ icon: 'error', title: this.i18n.failed, text: data.message || @json(__('Failed to delete category.')) });
+                    }
+                } catch (e) {
+                    Swal.fire({ icon: 'error', title: this.i18n.error, text: e.message });
+                }
+            },
+
             async submitNewCategory() {
                 this.isSubmitting = true;
                 try {
-                    const res = await fetch("{{ route($expenseRoute . '.category') }}", {
-                        method: 'POST',
+                    const url = this.editingCategoryId
+                        ? `{{ url('/admin/finance/expenses/category') }}/${this.editingCategoryId}`
+                        : "{{ route($expenseRoute . '.category') }}";
+                    const method = this.editingCategoryId ? 'PUT' : 'POST';
+                    const res = await fetch(url, {
+                        method: method,
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -1019,7 +1074,7 @@
                     });
                     const data = await res.json();
                     if (data.success) {
-                        this.categories.push(data.category);
+                        this.editingCategoryId = null;
                         this.newCategoryForm.name = '';
                         this.showCategoryModal = false;
                         await Swal.fire({

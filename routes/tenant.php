@@ -684,6 +684,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:billing.expenses_create,billing.expenses_manage,billing.expenses')->group(function () {
             Route::post('/expenses', [TenantExpenseAccountController::class, 'store'])->name('expenses.store');
             Route::post('/expenses/category', [TenantExpenseAccountController::class, 'storeCategory'])->name('expenses.category');
+            Route::put('/expenses/category/{id}', [TenantExpenseAccountController::class, 'updateCategory'])->whereNumber('id')->name('expenses.category.update');
+            Route::delete('/expenses/category/{id}', [TenantExpenseAccountController::class, 'destroyCategory'])->whereNumber('id')->name('expenses.category.destroy');
         });
         Route::middleware('permission:billing.expenses_manage,billing.expenses')->group(function () {
             Route::post('/expenses/{id}/approve', [TenantExpenseAccountController::class, 'approve'])->whereNumber('id')->name('expenses.approve');

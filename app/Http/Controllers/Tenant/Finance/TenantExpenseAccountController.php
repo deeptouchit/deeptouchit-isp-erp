@@ -629,6 +629,48 @@ class TenantExpenseAccountController extends Controller
         ]);
     }
 
+    public function updateCategory(Request $request, int $id): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $category = $this->accountQuery(TenantExpenseCategory::class, $tenant->id)->findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'type' => 'required|in:EXPENSE,INCOME',
+        ]);
+
+        $category->update([
+            'name' => $validated['name'],
+            'type' => $validated['type'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => __("Account category ':name' updated successfully.", ['name' => $category->name]),
+            'category' => $category,
+        ]);
+    }
+
+    public function destroyCategory(int $id): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $category = $this->accountQuery(TenantExpenseCategory::class, $tenant->id)->findOrFail($id);
+
+        if (TenantExpenseTransaction::where('tenant_id', $tenant->id)->where('category_id', $category->id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Cannot delete a category that already has transactions.'),
+            ], 422);
+        }
+
+        $category->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Account category deleted successfully.'),
+        ]);
+    }
+
     /**
      * Show voucher/receipt details for print modal & audit
      */
