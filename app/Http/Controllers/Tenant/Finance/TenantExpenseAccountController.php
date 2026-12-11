@@ -238,6 +238,11 @@ class TenantExpenseAccountController extends Controller
             if ($selectedStatus !== 'all') $vQ->where('status', strtoupper($selectedStatus));
             if ($dateFrom) $vQ->whereDate('transaction_date', '>=', $dateFrom);
             if ($dateTo) $vQ->whereDate('transaction_date', '<=', $dateTo);
+            if ($selectedResellerId === 'direct') {
+                $vQ->whereNull('reseller_id');
+            } elseif ($selectedResellerId !== 'all' && $selectedResellerId !== '') {
+                $vQ->where('reseller_id', (int) $selectedResellerId);
+            }
             if ($search) {
                 $vQ->where(function ($q) use ($search) {
                     $q->where('voucher_no', 'like', "%{$search}%")
@@ -348,11 +353,14 @@ class TenantExpenseAccountController extends Controller
         }
 
         // Stream C: Reseller / Sub-ISP Wholesale Collections
-        $needWholesale = in_array($selectedType, $resellerPortal ? ['all', 'EXPENSE', 'WHOLESALE'] : ['all', 'INCOME', 'WHOLESALE'], true) && ($selectedCategory === 'all');
+        $needWholesale = in_array($selectedType, $resellerPortal ? ['all', 'EXPENSE', 'WHOLESALE'] : ['all', 'INCOME', 'WHOLESALE'], true) && ($selectedCategory === 'all') && $selectedResellerId !== 'direct';
         if ($needWholesale) {
             $wQ = $this->accountQuery(TenantResellerInvoice::class, $tenant->id)->with('reseller')
                 ->where('paid_amount', '>', 0)
                 ->whereNotIn('payment_status', ['cancelled', 'CANCELLED']);
+            if ($selectedResellerId !== 'all' && $selectedResellerId !== '') {
+                $wQ->where('reseller_id', (int) $selectedResellerId);
+            }
             if ($dateFrom) {
                 $wQ->where(function ($q) use ($dateFrom) {
                     $q->whereDate('paid_at', '>=', $dateFrom)
@@ -409,7 +417,8 @@ class TenantExpenseAccountController extends Controller
         }
 
         // Stream D: Upstream Bandwidth & Carrier Disbursements (COGS Expense)
-        $needUpstream = in_array($selectedType, ['all', 'EXPENSE']) && ($selectedCategory === 'all');
+        $isResellerFiltered = $selectedResellerId !== 'all' && $selectedResellerId !== '' && $selectedResellerId !== 'direct';
+        $needUpstream = in_array($selectedType, ['all', 'EXPENSE']) && ($selectedCategory === 'all') && !$isResellerFiltered;
         if ($needUpstream) {
             $uQ = $this->accountQuery(TenantUpstreamPayment::class, $tenant->id)->with('provider');
             if ($dateFrom) $uQ->whereDate('paid_at', '>=', $dateFrom);
