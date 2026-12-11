@@ -11,6 +11,7 @@ use App\Models\TenantUpstreamPayment;
 use App\Models\TenantExpenseTransaction;
 use App\Models\TenantExpenseCategory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
