@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Tenant\Reseller\ResellerSubscriptionController;
+use App\Http\Controllers\Tenant\Finance\TenantWholesaleBillingController;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantReseller;
@@ -75,5 +76,12 @@ class ResellerSmsInvoiceBillingTest extends TestCase
         $this->assertSame(6, $invoice->billed_sms_count);
         $this->assertSame('0.5300', $invoice->sms_unit_price);
         $this->assertSame('528.18', $invoice->amount);
+
+        $print = app(TenantWholesaleBillingController::class)->printInvoice($invoice->id);
+        $this->assertSame('tenant.resellers.portal.portal_invoices_print_single', $print->name());
+        $html = $print->render();
+        $this->assertStringContainsString('Software &amp; Hosting Charge', $html);
+        $this->assertStringContainsString('SMS Charge', $html);
+        $this->assertStringContainsString('Service Charge', $html);
     }
 }

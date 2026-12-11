@@ -372,7 +372,14 @@ class TenantWholesaleBillingController extends Controller
 
         $reseller = $invoice->reseller;
         $items = $invoice->item_details ?? [];
-        if (empty($items)) {
+        if (empty($items) && $invoice->type === 'PANEL_SOFTWARE_FEE'
+            && ((float) $invoice->software_hosting_charge + (float) $invoice->sms_charge + (float) $invoice->service_charge) > 0) {
+            $items = [
+                ['item' => __('Software & Hosting Charge'), 'qty' => 1, 'rate' => (float) $invoice->software_hosting_charge, 'total' => (float) $invoice->software_hosting_charge],
+                ['item' => __('SMS Charge'), 'qty' => (int) $invoice->billed_sms_count ?: 1, 'rate' => (float) ($invoice->sms_unit_price ?: $invoice->sms_charge), 'total' => (float) $invoice->sms_charge],
+                ['item' => __('Service Charge'), 'qty' => 1, 'rate' => (float) $invoice->service_charge, 'total' => (float) $invoice->service_charge],
+            ];
+        } elseif (empty($items)) {
             $items = [[
                 'item' => $invoice->type_label,
                 'description' => __('Wholesale charge for :month', [
@@ -385,7 +392,7 @@ class TenantWholesaleBillingController extends Controller
             ]];
         }
 
-        return view('tenant.resellers.portal_invoices_print_single', compact('tenant', 'reseller', 'invoice', 'items'));
+        return view('tenant.resellers.portal.portal_invoices_print_single', compact('tenant', 'reseller', 'invoice', 'items'));
     }
 
     /**
