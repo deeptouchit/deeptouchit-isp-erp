@@ -254,12 +254,20 @@
                                     <h3 class="text-xs font-semibold text-slate-800">{{ __('No Recharge Records Found') }}</h3>
                                     <p class="text-[11px] text-slate-500">{{ __('Submit a manual recharge entry or await online gateway payments from resellers.') }}</p>
                                     <div class="pt-1">
+                                        @if(!$isResellerPortal && auth()->user()->hasPermission('resellers.recharge_create'))
                                         <button type="button" 
                                                 @click="openNewRechargeModal()" 
                                                 class="h-[34px] py-0 px-3.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                                             <i class="fas fa-circle-dollar-to-slot text-xs"></i>
                                             <span>{{ __('+ Submit Recharge Entry') }}</span>
                                         </button>
+                                        @elseif($isResellerPortal)
+                                        <a href="{{ route('tenant.resellers.recharge.online.page') }}"
+                                           class="h-[34px] py-0 px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5">
+                                            <i class="fas fa-bolt text-xs"></i>
+                                            <span>{{ __('Online Recharge') }}</span>
+                                        </a>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
