@@ -308,20 +308,7 @@ class TenantExpenseAccountController extends Controller
                 $desc = __('Monthly Subscription - :customer', ['customer' => $custName]) . ($pkgName ? ' [' . $pkgName . ']' : '') . ($p->billing_month ? ' (' . $p->billing_month . ')' : '');
                 $dateObj = $p->paid_at ?? $p->created_at;
 
-                $rawAmount = (float) $p->amount;
-                $scopedAmount = $rawAmount;
-                $invoice = $p->invoice;
-                $reseller = $p->reseller ?? $p->customer?->reseller;
-                if ($invoice && ((float) ($invoice->reseller_commission ?? 0) > 0 || (float) ($invoice->isp_net_amount ?? 0) > 0)) {
-                    $resellerShare = (float) ($invoice->reseller_commission ?? max(0, $rawAmount - (float) ($invoice->isp_net_amount ?? $rawAmount)));
-                    $adminShare = (float) ($invoice->isp_net_amount ?? max(0, $rawAmount - $resellerShare));
-                    $scopedAmount = $isResellerScope ? $resellerShare : $adminShare;
-                } elseif ($reseller) {
-                    $commPct = (float) ($reseller->commission_percent ?? 0);
-                    $resellerShare = round($rawAmount * ($commPct / 100), 2);
-                    $adminShare = round($rawAmount - $resellerShare, 2);
-                    $scopedAmount = $isResellerScope ? $resellerShare : $adminShare;
-                }
+                $scopedAmount = $this->resolveScopedCustomerPaymentAmount($p, $isResellerScope);
 
                 $entries->push((object)[
                     'id' => $p->id,
@@ -615,8 +602,10 @@ class TenantExpenseAccountController extends Controller
         // Case A: Retail Customer Payment Receipt
         if ($source === 'customer_payment') {
             $payment = $this->accountQuery(TenantCustomerPayment::class, $tenant->id)
-                ->with(['customer.package', 'collector'])
+                ->with(['customer.package', 'customer.reseller', 'collector', 'reseller', 'invoice'])
                 ->findOrFail($id);
+            $isResellerScope = Auth::user()?->isResellerUser() || Auth::user()?->reseller_id !== null;
+            $scopedAmount = $this->resolveScopedCustomerPaymentAmount($payment, $isResellerScope);
 
             return response()->json([
                 'success' => true,
@@ -629,7 +618,7 @@ class TenantExpenseAccountController extends Controller
                     'category_name' => __('Retail Customer Subscription'),
                     'category_code' => 'SUB-REV',
                     'title' => __('Internet Bill Collection - :customer', ['customer' => $payment->customer?->name ?? __('Customer')]) . ($payment->billing_month ? ' (' . $payment->billing_month . ')' : ''),
-                    'amount' => (float) $payment->amount,
+                    'amount' => $scopedAmount,
                     'payment_method' => strtoupper($payment->payment_method ?: 'CASH'),
                     'account_name' => __('Customer Collection Counter'),
                     'payee_payer' => $payment->customer?->name ?? __('Customer'),
