@@ -391,8 +391,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:staff.access,staff.view')->group(function () {
             Route::controller(TenantStaffController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
-                Route::get('/isp', 'ispStaff')->name('isp');
-                Route::get('/resellers', 'resellerRoster')->name('resellers');
+                Route::get('/isp', 'ispStaff')->middleware('permission:staff.isp_access,staff.isp')->name('isp');
+                Route::get('/resellers', 'resellerRoster')->middleware('permission:staff.resellers_access,staff.resellers')->name('resellers');
                 Route::get('/export', 'exportCsv')->name('export');
                 Route::get('/print', 'printReport')->name('print');
                 Route::get('/{staff}', 'show')->whereNumber('staff')->name('show');
