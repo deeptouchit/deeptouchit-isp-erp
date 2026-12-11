@@ -87,7 +87,7 @@ class TenantExpenseAccountController extends Controller
         $selectedCategory = $request->input('category_id', 'all');
 
         // 3. Payment Method Filter
-        $selectedMethod = $request->input('method', 'all');
+        $selectedMethod = $request->input('method', $request->input('payment_method', 'all'));
 
         // 4. Status Filter
         $selectedStatus = $request->input('status', 'all');
