@@ -130,12 +130,15 @@
     </div>
 
     <!-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) -->
+    @php
+        $isResellerPortal = $isResellerPortal ?? (auth()->user()?->isResellerUser() || !empty(auth()->user()?->reseller_id));
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.resellers.invoices')"
         :reset-url="route('tenant.resellers.invoices')"
         form-id="reseller-invoices-filter-form"
-        :show-more-open="$isMoreOpen"
-        :active-more-count="$activeMoreCount"
+        :show-more-open="false"
+        :active-more-count="0"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -145,12 +148,14 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-48 flex-shrink-0">
+            @if(!$isResellerPortal)
+            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="">{{ __('All Resellers') }}</option>
                 @foreach($allResellers as $r)
                     <option value="{{ $r->id }}" {{ (string)request('reseller_id') === (string)$r->id ? 'selected' : '' }}>{{ $r->name }} ({{ $r->code }})</option>
                 @endforeach
             </select>
+            @endif
             <select name="payment_status" aria-label="{{ __('Filter by Payment Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
                 <option value="">{{ __('All Statuses') }}</option>
                 <option value="PAID" {{ request('payment_status') === 'PAID' ? 'selected' : '' }}>{{ __('Paid') }}</option>
@@ -158,6 +163,7 @@
                 <option value="PARTIAL" {{ request('payment_status') === 'PARTIAL' ? 'selected' : '' }}>{{ __('Partial Paid') }}</option>
                 <option value="CANCELLED" {{ request('payment_status') === 'CANCELLED' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
             </select>
+            <input type="month" name="billing_month" aria-label="{{ __('Billing Month') }}" title="{{ __('Billing Month') }}" value="{{ request('billing_month') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -166,9 +172,6 @@
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
-        <x-slot:secondary>
-            <input type="month" name="billing_month" aria-label="{{ __('Billing Month') }}" title="{{ __('Billing Month') }}" value="{{ request('billing_month') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
-        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) -->
