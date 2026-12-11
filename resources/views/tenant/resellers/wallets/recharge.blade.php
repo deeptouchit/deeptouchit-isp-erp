@@ -292,6 +292,14 @@
                 <i class="fas fa-file-invoice text-purple-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('View Recharge Voucher') }}</span>
             </button>
+            <a :href="`/admin/resellers/recharge/${activeMenu?.id}/print`"
+               target="_blank"
+               rel="noopener"
+               @click="activeMenu = null"
+               class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
+                <i class="fas fa-print text-cyan-600 w-3.5 text-[11px]"></i>
+                <span>{{ __('Print Receipt') }}</span>
+            </a>
             <a :href="`/admin/resellers/${activeMenu?.reseller_id}`" 
                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-user-gear text-slate-500 w-3.5 text-[11px]"></i>
@@ -564,10 +572,13 @@
                 <button type="button" @click="receiptModal.open = false" class="h-[34px] py-0 px-3.5 border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg transition cursor-pointer">
                     {{ __('Close') }}
                 </button>
-                <button type="button" @click="printReceipt()" class="h-[34px] py-0 px-4 bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                <a :href="`/admin/resellers/recharge/${receiptModal.data?.id}/print`"
+                   target="_blank"
+                   rel="noopener"
+                   class="h-[34px] py-0 px-4 bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                     <i class="fas fa-print text-xs"></i>
                     <span>{{ __('Print Receipt') }}</span>
-                </button>
+                </a>
             </div>
         </div>
     </div>

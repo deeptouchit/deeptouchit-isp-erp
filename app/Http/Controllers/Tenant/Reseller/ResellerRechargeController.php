@@ -522,6 +522,32 @@ class ResellerRechargeController extends Controller
         ]);
     }
 
+    /**
+     * Dedicated Printable Recharge Receipt Voucher View.
+     */
+    public function printReceipt(int $id): View
+    {
+        $tenant = Auth::user()?->tenant;
+        if (!$tenant) {
+            abort(403, __('Unauthorized.'));
+        }
+
+        $query = TenantResellerRecharge::where('tenant_id', $tenant->id)
+            ->with(['reseller', 'approver', 'creator', 'tenant']);
+
+        if ($this->isResellerPortal()) {
+            $reseller = $this->resolvePortalReseller();
+            if (!$reseller) {
+                abort(403, __('Unauthorized.'));
+            }
+            $query->where('reseller_id', $reseller->id);
+        }
+
+        $recharge = $query->findOrFail($id);
+
+        return view('tenant.resellers.wallets.recharge_print', compact('recharge', 'tenant'));
+    }
+
     private function filteredWalletRecords(Request $request, int $tenantId, int $resellerId): array
     {
         $search = trim($request->string('search')->toString());

@@ -311,33 +311,35 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/recharge/{id}/approve', 'approve')->whereNumber('id')->middleware('permission:resellers.recharge_approve')->name('recharge.approve');
             Route::post('/recharge/{id}/reject', 'reject')->whereNumber('id')->middleware('permission:resellers.recharge_approve')->name('recharge.reject');
             Route::get('/recharge/{id}/receipt', 'receipt')->whereNumber('id')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.receipt');
+            Route::get('/recharge/{id}/print', 'printReceipt')->whereNumber('id')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge.receipt.print');
         });
 
         // 7. Bandwidth Allocation & Wholesale MRTG (Committed CIR, Burstable MIR, VLAN & Router Simple Queues)
         Route::controller(ResellerBandwidthController::class)->group(function () {
             Route::get('/bandwidth', 'index')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth');
             Route::get('/bandwidth/traffic', 'trafficTelemetry')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.traffic');
+            Route::get('/bandwidth/{id}/traffic', 'trafficStats')->whereNumber('id')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.traffic-stats');
             Route::post('/bandwidth/request-upgrade', 'requestUpgrade')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.request-upgrade');
             Route::get('/bandwidth/export', 'exportCsv')->middleware('permission:resellers.bandwidth_export,resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.export');
             Route::get('/bandwidth/print', 'printReport')->middleware('permission:resellers.bandwidth_export,resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.print');
             Route::get('/capacity', 'capacity')->middleware('permission:resellers.capacity_access,resellers.capacity')->name('capacity');
-            Route::post('/bandwidth', 'saveAllocation')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.save');
-            Route::post('/bandwidth/{id}/sync', 'syncMikrotik')->whereNumber('id')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.sync');
-            Route::post('/bandwidth/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.toggle-status');
-            Route::delete('/bandwidth/{id}', 'deleteAllocation')->whereNumber('id')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth.delete');
-            Route::post('/bandwidth/generate-bills', 'generateMonthlyBills')->middleware('permission:resellers.billing_access,resellers.billing')->name('bandwidth.generate-bills');
+            Route::post('/bandwidth', 'saveAllocation')->middleware('permission:resellers.bandwidth_create,resellers.bandwidth_edit')->name('bandwidth.save');
+            Route::post('/bandwidth/{id}/sync', 'syncMikrotik')->whereNumber('id')->middleware('permission:resellers.bandwidth_sync')->name('bandwidth.sync');
+            Route::post('/bandwidth/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:resellers.bandwidth_edit')->name('bandwidth.toggle-status');
+            Route::delete('/bandwidth/{id}', 'deleteAllocation')->whereNumber('id')->middleware('permission:resellers.bandwidth_delete')->name('bandwidth.delete');
+            Route::post('/bandwidth/generate-bills', 'generateMonthlyBills')->middleware('permission:resellers.bandwidth_bill_generate')->name('bandwidth.generate-bills');
             Route::get('/bandwidth/invoices/{id}', 'showInvoice')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing')->name('bandwidth.invoice.show');
-            Route::post('/bandwidth/invoices/{id}/pay', 'collectPayment')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing')->name('bandwidth.invoice.pay');
+            Route::post('/bandwidth/invoices/{id}/pay', 'collectPayment')->whereNumber('id')->middleware('permission:resellers.bandwidth_bill_collect')->name('bandwidth.invoice.pay');
             Route::get('/bandwidth/invoices/{id}/receipt', 'printReceipt')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing')->name('bandwidth.invoice.receipt');
         });
 
         // 7b. Wholesale Bandwidth Rate Plans / Tariff Cards
         Route::controller(ResellerBandwidthPlanController::class)->group(function () {
             Route::get('/bandwidth-plans', 'index')->middleware('permission:resellers.bandwidth_plans_access,resellers.bandwidth_plans,resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth-plans');
-            Route::post('/bandwidth-plans', 'store')->middleware('permission:resellers.bandwidth_plans_create,resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth-plans.store');
-            Route::post('/bandwidth-plans/{id}', 'update')->whereNumber('id')->middleware('permission:resellers.bandwidth_plans_edit,resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth-plans.update');
-            Route::post('/bandwidth-plans/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth-plans.toggle-status');
-            Route::delete('/bandwidth-plans/{id}', 'destroy')->whereNumber('id')->middleware('permission:resellers.bandwidth_plans_delete,resellers.bandwidth_access,resellers.bandwidth')->name('bandwidth-plans.destroy');
+            Route::post('/bandwidth-plans', 'store')->middleware('permission:resellers.bandwidth_plans_create')->name('bandwidth-plans.store');
+            Route::post('/bandwidth-plans/{id}', 'update')->whereNumber('id')->middleware('permission:resellers.bandwidth_plans_edit')->name('bandwidth-plans.update');
+            Route::post('/bandwidth-plans/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:resellers.bandwidth_plans_edit')->name('bandwidth-plans.toggle-status');
+            Route::delete('/bandwidth-plans/{id}', 'destroy')->whereNumber('id')->middleware('permission:resellers.bandwidth_plans_delete')->name('bandwidth-plans.destroy');
         });
 
         // 1. Reseller Directory & Onboarding (All Resellers List, Contact Details & Profiles)
