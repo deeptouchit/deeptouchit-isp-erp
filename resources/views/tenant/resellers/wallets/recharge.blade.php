@@ -903,8 +903,9 @@ function resellerRechargeManager() {
                     body: JSON.stringify({ amount: this.onlineForm.amount })
                 });
                 const data = await response.json();
-                if (response.ok && data.success && data.bkash_url) {
-                    window.location.href = data.bkash_url;
+                const checkoutUrl = data.redirect_url || data.bkash_url;
+                if (response.ok && data.success && checkoutUrl) {
+                    window.location.href = checkoutUrl;
                 } else {
                     this.onlineError = data.message || @js(__('Failed to initiate bKash payment gateway session.'));
                 }
