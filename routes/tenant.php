@@ -583,7 +583,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
     Route::prefix('finance')->name('finance.')->group(function () {
         // 1. Customer Invoices & Billing Catch-Up
         Route::get('/billing-catchup', [TenantCustomerInvoiceController::class, 'billingCatchUp'])->middleware('permission:billing.catchup_access,billing.catchup')->name('billing-catchup');
-        Route::post('/billing-catchup/execute', [TenantCustomerInvoiceController::class, 'executeBillingCatchUp'])->middleware('permission:billing.catchup_run,billing.catchup')->name('billing-catchup.execute');
+        Route::post('/billing-catchup/execute', [TenantCustomerInvoiceController::class, 'executeBillingCatchUp'])->middleware('permission:billing.catchup_run')->name('billing-catchup.execute');
         Route::middleware('permission:billing.invoices_access,billing.invoices,billing.payments_view')->group(function () {
             Route::controller(TenantCustomerInvoiceController::class)->group(function () {
                 Route::get('/invoices', 'index')->name('invoices');
