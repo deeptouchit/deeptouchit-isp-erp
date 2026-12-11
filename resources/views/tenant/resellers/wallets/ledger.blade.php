@@ -53,7 +53,7 @@
                 <span class="text-[13px] font-bold font-mono leading-tight block text-emerald-700 truncate">@currency($totalCreditRecharges)</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-emerald-50 text-emerald-600 border-emerald-100 flex items-center justify-center">
-                <i class="fas fa-arrow-down-left"></i>
+                <i class="fas fa-arrow-down"></i>
             </div>
         </div>
 
@@ -64,7 +64,7 @@
                 <span class="text-[13px] font-bold font-mono leading-tight block text-rose-600 truncate">@currency($totalDebits)</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-rose-50 text-rose-600 border-rose-100 flex items-center justify-center">
-                <i class="fas fa-arrow-up-right"></i>
+                <i class="fas fa-arrow-up"></i>
             </div>
         </div>
 
