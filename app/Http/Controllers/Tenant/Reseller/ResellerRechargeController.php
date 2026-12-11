@@ -677,16 +677,37 @@ class ResellerRechargeController extends Controller
         $bkashApiEnabled = !empty($paymentSettings['bkash_app_key']) && !empty($paymentSettings['bkash_app_secret']) && ($paymentSettings['bkash_enabled'] ?? '1') == '1';
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $isResellerPortal = true;
+        $resellers = collect([$reseller]);
+        $totalRechargedEver = (float) ($stats['total_approved'] ?? 0);
+        $pendingCount = (int) ($stats['pending_count'] ?? 0);
+        $pendingAmount = (float) ($stats['total_pending'] ?? 0);
+        $approvedThisMonth = (float) ($stats['month_approved'] ?? 0);
+        $approvedCountThisMonth = (int) ($stats['approved_count'] ?? 0);
+        $rejectedCount = (int) ($stats['rejected_count'] ?? 0);
+        $statusFilter = $status;
+        $methodFilter = $method;
+        $resellerFilter = $resellerId;
 
-        return view('tenant.resellers.portal.portal_recharge', compact(
+        return view('tenant.resellers.wallets.recharge', compact(
             'authUser',
             'reseller',
+            'resellers',
             'tenant',
             'recharges',
             'stats',
+            'totalRechargedEver',
+            'pendingCount',
+            'pendingAmount',
+            'approvedThisMonth',
+            'approvedCountThisMonth',
+            'rejectedCount',
             'search',
             'status',
+            'statusFilter',
             'method',
+            'methodFilter',
+            'resellerFilter',
             'month',
             'perPage',
             'pageSizes',
@@ -694,7 +715,8 @@ class ResellerRechargeController extends Controller
             'availableMethods',
             'bkashApiEnabled',
             'pendingCheckouts',
-            'currencySymbol'
+            'currencySymbol',
+            'isResellerPortal'
         ));
     }
 

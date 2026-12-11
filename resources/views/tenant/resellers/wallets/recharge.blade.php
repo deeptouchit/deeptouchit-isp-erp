@@ -18,13 +18,24 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Recharge History') }}</h1>
         </div>
 
+        @php
+            $isResellerPortal = $isResellerPortal ?? (auth()->user()?->isResellerUser() || !empty(auth()->user()?->reseller_id));
+        @endphp
         <div class="flex items-center gap-1.5 sm:gap-2">
-            @if(auth()->user()->hasPermission('resellers.recharge_create'))
+            @if(!$isResellerPortal && auth()->user()->hasPermission('resellers.recharge_create'))
             <button type="button" 
                     @click="openNewRechargeModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-circle-dollar-to-slot text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Submit Recharge') }}</span>
+            </button>
+            @endif
+            @if($isResellerPortal || auth()->user()->hasPermission('resellers.recharge_online'))
+            <button type="button" 
+                    @click="openNewRechargeModal()"
+                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-bolt text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Online Recharge') }}</span>
             </button>
             @endif
         </div>
