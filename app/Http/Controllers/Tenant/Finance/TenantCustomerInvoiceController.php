@@ -1219,7 +1219,7 @@ class TenantCustomerInvoiceController extends Controller
         $invoice = $query->findOrFail($id);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.customer_invoices_print', [
+        return view('tenant.resellers.invoices.customer_invoices_print', [
             'authUser' => $user,
             'reseller' => $reseller,
             'tenant' => $tenant,
@@ -1242,7 +1242,7 @@ class TenantCustomerInvoiceController extends Controller
         $invoices = $query->get();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.customer_invoices_print_report', [
+        return view('tenant.resellers.invoices.customer_invoices_print_report', [
             'authUser' => $user,
             'reseller' => $reseller,
             'tenant' => $tenant,
