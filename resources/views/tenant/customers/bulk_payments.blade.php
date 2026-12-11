@@ -756,22 +756,6 @@
                 <option value="100" {{ request('per_page', 50) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
-        @if(!$isResellerUser)
-        <x-slot:secondary>
-            <select name="zone" aria-label="{{ __('Filter by Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
-                <option value="">{{ __('All Zones') }}</option>
-                @foreach(($zones ?? []) as $z)
-                    <option value="{{ $z }}" {{ request('zone') === $z ? 'selected' : '' }}>{{ $z }}</option>
-                @endforeach
-            </select>
-            <select name="package_id" aria-label="{{ __('Filter by Package') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
-                <option value="">{{ __('All Packages') }}</option>
-                @foreach(($packages ?? []) as $pkg)
-                    <option value="{{ $pkg->id }}" {{ (string) request('package_id') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->package_name }}</option>
-                @endforeach
-            </select>
-        </x-slot:secondary>
-        @endif
     </x-owner.filter-toolbar>
                     <div>
                         <div class="font-bold text-purple-950 flex items-center gap-1.5">
