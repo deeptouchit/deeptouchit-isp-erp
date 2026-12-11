@@ -199,6 +199,14 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            <select name="payment_method" aria-label="{{ __('Payment Method') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="all">{{ __('All Methods') }}</option>
+                <option value="CASH" {{ strtoupper((string) request('payment_method', 'all')) === 'CASH' ? 'selected' : '' }}>{{ __('Cash') }}</option>
+                <option value="BKASH" {{ strtoupper((string) request('payment_method', 'all')) === 'BKASH' ? 'selected' : '' }}>{{ __('bKash') }}</option>
+                <option value="NAGAD" {{ strtoupper((string) request('payment_method', 'all')) === 'NAGAD' ? 'selected' : '' }}>{{ __('Nagad') }}</option>
+                <option value="BANK_TRANSFER" {{ strtoupper((string) request('payment_method', 'all')) === 'BANK_TRANSFER' ? 'selected' : '' }}>{{ __('Bank Transfer') }}</option>
+                <option value="ONLINE" {{ strtoupper((string) request('payment_method', 'all')) === 'ONLINE' ? 'selected' : '' }}>{{ __('Online PGW') }}</option>
+            </select>
             <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
             <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
         </x-slot:secondary>
