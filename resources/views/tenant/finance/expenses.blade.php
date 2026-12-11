@@ -193,7 +193,7 @@
                 <select name="category_id" aria-label="{{ __('Filter by Category') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                     <option value="all">{{ __('All Categories') }}</option>
                     @foreach($allCategories as $cat)
-                        <option value="{{ $cat->id }}" {{ (string) request('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                        <option value="{{ $cat->id }}" {{ (string) request('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ __($cat->name) }}</option>
                     @endforeach
                 </select>
             @endif
@@ -267,7 +267,7 @@
 
                             {{-- Account Head / Category --}}
                             <td class="text-left whitespace-nowrap">
-                                <span class="font-medium text-slate-800">{{ $v->category_name ?? ($v->category?->name ?? __('General Head')) }}</span>
+                                <span class="font-medium text-slate-800">{{ __($v->category_name ?? ($v->category?->name ?? 'General Head')) }}</span>
                             </td>
 
                             {{-- Type Badge --}}

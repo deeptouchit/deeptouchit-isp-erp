@@ -461,6 +461,20 @@ class TenantExpenseAccountController extends Controller
             }
         }
 
+        if ($selectedStatus !== 'all' && $selectedStatus !== '') {
+            $statusTarget = strtoupper($selectedStatus);
+            $entries = $entries->filter(function ($e) use ($statusTarget) {
+                $st = strtoupper((string) ($e->status ?? ''));
+                if ($statusTarget === 'PAID') {
+                    return in_array($st, ['PAID', 'APPROVED', 'COMPLETED'], true);
+                }
+                if ($statusTarget === 'CANCELLED') {
+                    return in_array($st, ['CANCELLED', 'CANCELED', 'REJECTED', 'VOID'], true);
+                }
+                return $st === $statusTarget;
+            });
+        }
+
         // Sort unified stream: newest first
         $sortedEntries = $entries->sortByDesc('sort_timestamp')->values();
 
