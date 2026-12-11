@@ -238,14 +238,6 @@ class TenantExpenseAccountController extends Controller
             if ($selectedStatus !== 'all') $vQ->where('status', strtoupper($selectedStatus));
             if ($dateFrom) $vQ->whereDate('transaction_date', '>=', $dateFrom);
             if ($dateTo) $vQ->whereDate('transaction_date', '<=', $dateTo);
-            if ($selectedResellerId === 'direct') {
-                $pQ->whereNull('reseller_id')->whereHas('customer', fn ($cq) => $cq->whereNull('reseller_id'));
-            } elseif ($selectedResellerId !== 'all' && $selectedResellerId !== '') {
-                $pQ->where(function ($rq) use ($selectedResellerId) {
-                    $rq->where('reseller_id', $selectedResellerId)
-                       ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $selectedResellerId));
-                });
-            }
             if ($search) {
                 $vQ->where(function ($q) use ($search) {
                     $q->where('voucher_no', 'like', "%{$search}%")
