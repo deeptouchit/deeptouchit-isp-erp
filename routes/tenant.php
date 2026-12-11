@@ -51,7 +51,10 @@ use App\Http\Controllers\Tenant\Settings\TenantProfileController;
 use App\Http\Controllers\Tenant\Settings\TenantRbacController;
 use App\Http\Controllers\Tenant\Settings\TenantSmsGatewayController;
 use App\Http\Controllers\Tenant\Settings\TenantUserController;
+use App\Http\Controllers\Tenant\Staff\TenantStaffAttendanceController;
+use App\Http\Controllers\Tenant\Staff\TenantStaffCommissionController;
 use App\Http\Controllers\Tenant\Staff\TenantStaffController;
+use App\Http\Controllers\Tenant\Staff\TenantStaffLogController;
 use App\Http\Controllers\Tenant\TenantBillingController;
 use App\Http\Controllers\Tenant\TenantDashboardController;
 use App\Http\Controllers\Tenant\TenantTicketController;
@@ -396,12 +399,12 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             });
         });
 
-        Route::get('/logs', [TenantStaffController::class, 'activityLogs'])->middleware('permission:staff.logs_access,staff.logs')->name('logs');
-        Route::get('/commissions', [TenantStaffController::class, 'commissions'])->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions');
-        Route::get('/commissions/{id}/print', [TenantStaffController::class, 'printCommissionStatement'])->whereNumber('id')->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions.print');
+        Route::get('/logs', [TenantStaffLogController::class, 'activityLogs'])->middleware('permission:staff.logs_access,staff.logs')->name('logs');
+        Route::get('/commissions', [TenantStaffCommissionController::class, 'commissions'])->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions');
+        Route::get('/commissions/{id}/print', [TenantStaffCommissionController::class, 'printCommissionStatement'])->whereNumber('id')->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions.print');
 
         Route::middleware('permission:staff.attendance_access,staff.attendance')->group(function () {
-            Route::controller(TenantStaffController::class)->group(function () {
+            Route::controller(TenantStaffAttendanceController::class)->group(function () {
                 Route::get('/attendance', 'attendance')->name('attendance');
                 Route::post('/attendance/mark', 'markAttendance')->name('attendance.mark');
                 Route::post('/attendance/punch', 'quickPunch')->name('attendance.punch');
