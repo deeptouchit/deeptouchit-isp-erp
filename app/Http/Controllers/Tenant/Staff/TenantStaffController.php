@@ -1746,7 +1746,7 @@ class TenantStaffController extends Controller
         $ispStaffCount = 0;
         $activeStaffCount = (int) ($stats['active_staff'] ?? 0);
         $allResellers = collect([$reseller]);
-        $availableRoles = $roleLabels;
+        $availableRoles = TenantRole::where('tenant_id', $tenantId)->orderBy('name')->get();
         $scopeFilter = 'reseller';
         $selectedResellerId = $resellerId;
         $roleFilter = $request->input('role', '');
