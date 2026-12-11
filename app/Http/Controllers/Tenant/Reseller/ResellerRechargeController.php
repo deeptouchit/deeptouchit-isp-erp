@@ -497,6 +497,7 @@ class ResellerRechargeController extends Controller
         return response()->json([
             'success' => true,
             'receipt' => [
+                'id' => $recharge->id,
                 'currency_symbol' => $tenant->currency_symbol ?? '৳',
                 'recharge_no' => $recharge->recharge_no,
                 'date' => $recharge->created_at->format('d M, Y h:i A'),

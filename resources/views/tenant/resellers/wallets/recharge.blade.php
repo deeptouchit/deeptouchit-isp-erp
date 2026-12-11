@@ -292,14 +292,12 @@
                 <i class="fas fa-file-invoice text-purple-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('View Recharge Voucher') }}</span>
             </button>
-            <a :href="`/admin/resellers/recharge/${activeMenu?.id}/print`"
-               target="_blank"
-               rel="noopener"
-               @click="activeMenu = null"
-               class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
+            <button type="button"
+                    @click="const r = activeMenu; activeMenu = null; if (r?.id) window.open(`/admin/resellers/recharge/${r.id}/print`, '_blank', 'noopener')"
+                    class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-print text-cyan-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('Print Receipt') }}</span>
-            </a>
+            </button>
             <a :href="`/admin/resellers/${activeMenu?.reseller_id}`" 
                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-user-gear text-slate-500 w-3.5 text-[11px]"></i>
