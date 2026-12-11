@@ -213,6 +213,7 @@
                         <th class="w-10 text-center font-semibold">#</th>
                         <th class="w-32 text-center font-semibold">{{ __('VOUCHER #') }}</th>
                         <th class="w-44 text-center font-semibold">{{ __('ACCOUNT HEAD') }}</th>
+                        <th class="w-24 text-center font-semibold">{{ __('TYPE') }}</th>
                         <th class="text-center font-semibold">{{ __('DESCRIPTION / PARTICULARS') }}</th>
                         <th class="w-32 text-center font-semibold">{{ __('AMOUNT') }}</th>
                         <th class="w-24 text-center font-semibold">{{ __('STATUS') }}</th>
@@ -236,6 +237,21 @@
                             {{-- Account Head / Category --}}
                             <td class="text-left whitespace-nowrap">
                                 <span class="font-medium text-slate-800">{{ $v->category_name ?? ($v->category?->name ?? __('General Head')) }}</span>
+                            </td>
+
+                            {{-- Type Badge --}}
+                            <td class="text-center whitespace-nowrap">
+                                @if($v->type === 'INCOME')
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <i class="fas fa-arrow-down text-[8px]"></i>
+                                        <span>{{ __('Income') }}</span>
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <i class="fas fa-arrow-up text-[8px]"></i>
+                                        <span>{{ __('Expense') }}</span>
+                                    </span>
+                                @endif
                             </td>
 
                             {{-- Description / Title --}}
