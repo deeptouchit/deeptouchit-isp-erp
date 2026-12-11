@@ -34,7 +34,7 @@
     $canCreateInvoice = $authUser && ($authUser->hasPermission('billing.invoices_create') || $authUser->hasPermission('billing.invoices'));
     $canCollectPayment = $authUser && ($authUser->hasPermission('billing.collect') || $authUser->hasPermission('billing.collect_access'));
     $canDeleteInvoice = $authUser && ($authUser->hasPermission('billing.invoices_delete') || $authUser->hasPermission('billing.invoices'));
-    $showCatchUpBtn = auth()->user()?->hasAnyPermission(['billing.catchup_access', 'billing.catchup']) && isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0;
+    $showCatchUpBtn = auth()->user()?->canAny(['billing.catchup_access', 'billing.catchup']) && isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0;
 @endphp
 <div class="space-y-3"
      x-data="invoiceManager()"
