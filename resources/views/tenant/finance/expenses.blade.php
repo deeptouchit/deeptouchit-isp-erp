@@ -478,7 +478,7 @@
                             <select x-model="voucherForm.category_id" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
                                 <option value="">{{ __('Select Account Head') }}</option>
                                 <template x-for="cat in filteredCategories" :key="cat.id">
-                                    <option :value="cat.id" x-text="cat.name"></option>
+                                    <option :value="cat.id" x-text="cat.label || cat.name"></option>
                                 </template>
                             </select>
                         </div>
@@ -609,7 +609,7 @@
                             <div class="p-2.5 flex items-center justify-between hover:bg-slate-50">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full {{ $cat->type === 'INCOME' ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
-                                    <span class="font-semibold text-slate-800">{{ $cat->name }}</span>
+                                    <span class="font-semibold text-slate-800">{{ __($cat->name) }}</span>
                                     <span class="text-[10px] font-mono text-slate-400">({{ $cat->code }})</span>
                                 </div>
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $cat->type === 'INCOME' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
@@ -896,7 +896,7 @@
             isSubmitting: false,
             viewData: null,
 
-            categories: @js($allCategories),
+            categories: @js($allCategories->map(fn($c) => ['id' => $c->id, 'name' => $c->name, 'label' => __($c->name), 'type' => $c->type, 'code' => $c->code])),
 
             voucherForm: {
                 type: 'EXPENSE',
