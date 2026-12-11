@@ -678,41 +678,61 @@ class ResellerRechargeController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $isResellerPortal = true;
-        $resellers = collect([$reseller]);
+        $allResellers = collect([$reseller]);
         $totalRechargedEver = (float) ($stats['total_approved'] ?? 0);
+        $totalRechargedThisMonth = (float) ($stats['month_approved'] ?? 0);
+        $totalRechargedToday = (float) TenantResellerRecharge::where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->where('status', 'APPROVED')
+            ->whereDate('created_at', now()->toDateString())
+            ->sum('amount');
         $pendingCount = (int) ($stats['pending_count'] ?? 0);
         $pendingAmount = (float) ($stats['total_pending'] ?? 0);
-        $approvedThisMonth = (float) ($stats['month_approved'] ?? 0);
-        $approvedCountThisMonth = (int) ($stats['approved_count'] ?? 0);
-        $rejectedCount = (int) ($stats['rejected_count'] ?? 0);
+        $onlinePgwCount = (int) TenantResellerRecharge::where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->whereIn('payment_method', ['BKASH', 'NAGAD', 'SSLCOMMERZ', 'ROCKET', 'ONLINE'])
+            ->count();
+        $bankAndCashCount = (int) TenantResellerRecharge::where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->whereIn('payment_method', ['BANK_TRANSFER', 'CASH'])
+            ->count();
+        $selectedResellerId = $resellerId;
         $statusFilter = $status;
         $methodFilter = $method;
-        $resellerFilter = $resellerId;
+        $dateFrom = $request->input('date_from', '');
+        $dateTo = $request->input('date_to', '');
+        $activeMoreCount = ($methodFilter !== '' ? 1 : 0) + ($dateFrom !== '' ? 1 : 0) + ($dateTo !== '' ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
 
         return view('tenant.resellers.wallets.recharge', compact(
             'authUser',
             'reseller',
-            'resellers',
+            'allResellers',
             'tenant',
             'recharges',
             'stats',
             'totalRechargedEver',
+            'totalRechargedThisMonth',
+            'totalRechargedToday',
             'pendingCount',
             'pendingAmount',
-            'approvedThisMonth',
-            'approvedCountThisMonth',
-            'rejectedCount',
+            'onlinePgwCount',
+            'bankAndCashCount',
+            'availableMethods',
+            'activeMoreCount',
+            'isMoreOpen',
             'search',
+            'selectedResellerId',
             'status',
             'statusFilter',
             'method',
             'methodFilter',
-            'resellerFilter',
+            'dateFrom',
+            'dateTo',
             'month',
             'perPage',
             'pageSizes',
             'availableMonths',
-            'availableMethods',
             'bkashApiEnabled',
             'pendingCheckouts',
             'currencySymbol',
