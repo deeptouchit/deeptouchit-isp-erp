@@ -30,7 +30,7 @@
                 <span class="truncate">{{ __('Submit Recharge') }}</span>
             </button>
             @endif
-            @if($isResellerPortal || auth()->user()->hasPermission('resellers.recharge_online'))
+            @if($isResellerPortal)
             <button type="button"
                     @click="openOnlineModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
