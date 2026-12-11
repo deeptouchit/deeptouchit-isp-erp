@@ -3,7 +3,7 @@
 @section('title', (auth()->user()?->reseller_id !== null ? ('Bulk Bill & Due Payments - ' . ($tenant->company_name ?? $tenant->name ?? 'Reseller Portal')) : (__('Bulk Bill & Due Payments') . ' - ' . ($tenant->company_name ?? $tenant->name))))
 
 @push('styles')
-@if(auth()->user()?->reseller_id !== null)
+@if(false)
 <style>
     .saas-table tbody tr.is-selected {
         background-color: #f0fdf4 !important;
@@ -21,7 +21,7 @@
 @endpush
 
 @section('content')
-@if(auth()->user()?->reseller_id !== null)
+@if(false)
 <div class="space-y-3" x-data="bulkPaymentManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
     <!-- 1. Top Header Bar (Icon + Title + Actions ONLY) -->
@@ -1051,7 +1051,7 @@
 @endsection
 
 @push('scripts')
-@if(auth()->user()?->reseller_id !== null)
+@if(false)
 <script>
 function bulkPaymentManager() {
     return {
