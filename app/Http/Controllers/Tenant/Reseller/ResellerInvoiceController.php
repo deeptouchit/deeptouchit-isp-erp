@@ -848,12 +848,23 @@ class ResellerInvoiceController extends Controller
 
     public function printInvoice(int $id): View
     {
-        [$authUser, $reseller, $tenant] = $this->getResellerData();
-
-        $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
-            ->where('reseller_id', $reseller->id)
-            ->with(['creator'])
-            ->findOrFail($id);
+        if ($this->isResellerPortal()) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where('reseller_id', $reseller->id)
+                ->with(['reseller', 'creator'])
+                ->findOrFail($id);
+        } else {
+            $authUser = Auth::user();
+            $tenant = $authUser?->tenant;
+            if (!$tenant) {
+                abort(403, __('Unauthorized.'));
+            }
+            $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->with(['reseller', 'creator'])
+                ->findOrFail($id);
+            $reseller = $invoice->reseller;
+        }
 
         $items = $invoice->item_details ?? [];
         if (empty($items)) {

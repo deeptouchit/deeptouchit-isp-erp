@@ -1,39 +1,55 @@
 @php
-    $reseller = $reseller ?? $invoice->reseller;
-    $rawStatus = strtolower((string) ($invoice->payment_status ?? 'unpaid'));
-    $isVoid = in_array($rawStatus, ['cancelled', 'canceled', 'void'], true);
-    $statusLabel = $invoice->status_badge['label'] ?? strtoupper($rawStatus);
-    $statusClass = $isVoid ? 'void' : ($rawStatus === 'paid' ? '' : 'warn');
-    $billingMonthLabel = $invoice->billing_month ? $invoice->billing_month->translatedFormat('F Y') : __('Current');
+    $docNo = $invoice->invoice_no ?: ('RINV-' . $invoice->id);
+    $docDate = $invoice->issue_date ?? $invoice->created_at ?? now();
+    $rawStatus = strtoupper((string) ($invoice->payment_status ?? 'UNPAID'));
+    $isVoid = in_array($rawStatus, ['CANCELLED', 'VOID'], true);
+    $statusLabel = match ($rawStatus) {
+        'PAID' => __('PAID'),
+        'PARTIAL' => __('PARTIAL'),
+        'UNPAID' => __('UNPAID'),
+        'CANCELLED' => __('CANCELLED'),
+        default => $rawStatus,
+    };
+
+    $subtotal = (float) ($invoice->subtotal ?? 0);
+    $discount = (float) ($invoice->discount ?? 0);
+    $totalAmount = (float) ($invoice->amount ?? 0);
+    $paidAmount = (float) ($invoice->paid_amount ?? 0);
+    $dueAmount = max(0, $totalAmount - $paidAmount);
+
+    $requestedMode = strtolower((string) request('mode', $defaultMode ?? 'standard'));
+    $initialMode = $requestedMode === 'thermal' ? 'thermal' : 'standard';
+    $verifyCode = strtoupper(substr(sha1(($tenant->id ?? 0) . '|' . $docNo . '|' . number_format($totalAmount, 2, '.', '')), 0, 10));
 @endphp
 
 @extends('layouts.print')
 
-@section('title', __('Wholesale / Subscription Invoice') . ' #' . $invoice->invoice_no)
+@section('title', __('Reseller Invoice') . ' #' . $docNo)
+@section('doc_type', 'reseller_invoice')
+@section('has_thermal', '1')
+@section('initial_mode', $initialMode)
 @section('print_button_label', __('Print Invoice'))
 
 @section('content')
     @include('layouts.partials.print_header', [
         'tenant' => $tenant,
         'isVoid' => $isVoid,
-        'docTitle' => __('Wholesale / Subscription Invoice'),
-        'docNo' => $invoice->invoice_no,
-        'docSub' => __('Billing Month:') . ' ' . $billingMonthLabel,
-        'docDate' => $invoice->created_at,
+        'subtitle' => $reseller ? (__('Partner:') . ' ' . $reseller->name . ($reseller->code ? " ({$reseller->code})" : '')) : null,
+        'docTitle' => __('Reseller Invoice'),
+        'docNo' => $docNo,
+        'docSub' => $invoice->billing_month ? $invoice->billing_month->format('F Y') : null,
+        'docDate' => $docDate,
         'statusLabel' => $statusLabel,
-        'statusClass' => $statusClass,
+        'statusClass' => $isVoid ? 'void' : '',
     ])
 
     <section class="info-grid">
         <div class="info-box">
-            <div class="info-label">{{ __('Invoice To (Client / Partner)') }}</div>
-            <div class="info-row"><span>{{ __('Partner Name') }}</span><strong>{{ $reseller?->name ?? '—' }}</strong></div>
-            <div class="info-row"><span>{{ __('Partner Code') }}</span><strong class="mono">{{ $reseller?->code ?? '—' }}</strong></div>
-            @if($reseller?->contact_person)
-                <div class="info-row"><span>{{ __('Contact') }}</span><strong>{{ $reseller->contact_person }}</strong></div>
-            @endif
+            <div class="info-label">{{ __('Billed To (Reseller)') }}</div>
+            <div class="info-row"><span>{{ __('Name') }}</span><strong>{{ $reseller?->name ?? __('Unknown Reseller') }}</strong></div>
+            <div class="info-row"><span>{{ __('Code') }}</span><strong class="mono">{{ $reseller?->code ?? '—' }}</strong></div>
             @if($reseller?->mobile)
-                <div class="info-row"><span>{{ __('Mobile') }}</span><strong class="mono">{{ $reseller->mobile }}</strong></div>
+                <div class="info-row"><span>{{ __('Phone') }}</span><strong class="mono">{{ $reseller->mobile }}</strong></div>
             @endif
             @if($reseller?->address)
                 <div class="info-row"><span>{{ __('Address') }}</span><strong>{{ $reseller->address }}</strong></div>
@@ -41,39 +57,37 @@
         </div>
 
         <div class="info-box">
-            <div class="info-label">{{ __('Billing Information') }}</div>
-            <div class="info-row"><span>{{ __('Invoice Type') }}</span><strong>{{ $invoice->type_label }}</strong></div>
-            <div class="info-row"><span>{{ __('Billing Month') }}</span><strong>{{ $billingMonthLabel }}</strong></div>
-            <div class="info-row"><span>{{ __('Due Date') }}</span><strong class="mono">{{ $invoice->due_date ? $invoice->due_date->translatedFormat('d M Y') : __('Immediate') }}</strong></div>
-            @if($invoice->paid_at)
-                <div class="info-row"><span>{{ __('Paid On') }}</span><strong class="mono">{{ $invoice->paid_at->translatedFormat('d M Y, h:i A') }}</strong></div>
+            <div class="info-label">{{ __('Invoice Details') }}</div>
+            <div class="info-row"><span>{{ __('Type') }}</span><strong>{{ $invoice->type_label ?? $invoice->invoice_type }}</strong></div>
+            <div class="info-row"><span>{{ __('Billing Month') }}</span><strong>{{ $invoice->billing_month ? $invoice->billing_month->format('F Y') : '—' }}</strong></div>
+            @if($invoice->due_date)
+                <div class="info-row"><span>{{ __('Due Date') }}</span><strong class="mono">{{ $invoice->due_date->format('d M, Y') }}</strong></div>
             @endif
+            <div class="info-row"><span>{{ __('Prepared By') }}</span><strong>{{ $invoice->creator?->name ?? __('System') }}</strong></div>
         </div>
     </section>
 
     <table class="amount-table">
         <thead>
             <tr>
-                <th class="ctr" style="width: 44px;">#</th>
-                <th>{{ __('Service Item / Description') }}</th>
-                <th class="ctr">{{ __('Qty') }}</th>
-                <th class="num">{{ __('Unit Rate') }}</th>
-                <th class="num">{{ __('Total Amount') }}</th>
+                <th>{{ __('Description') }}</th>
+                <th class="num">{{ __('Qty') }}</th>
+                <th class="num">{{ __('Rate') }}</th>
+                <th class="num">{{ __('Amount') }}</th>
             </tr>
         </thead>
         <tbody>
-            @foreach($items as $idx => $item)
+            @foreach($items as $item)
                 <tr>
-                    <td class="ctr mono">{{ $idx + 1 }}</td>
                     <td>
-                        <strong>{{ $item['item'] ?? __('Wholesale Service') }}</strong>
+                        <strong>{{ $item['item'] ?? ($invoice->type_label ?? __('Charge')) }}</strong>
                         @if(!empty($item['description']))
                             <div style="color: var(--muted); font-size: 11px;">{{ $item['description'] }}</div>
                         @endif
                     </td>
-                    <td class="ctr mono">{{ $item['qty'] ?? 1 }} {{ $item['unit'] ?? '' }}</td>
-                    <td class="num">@currency($item['rate'] ?? 0)</td>
-                    <td class="num" style="font-weight: 700;">@currency($item['total'] ?? 0)</td>
+                    <td class="num mono">{{ $item['qty'] ?? 1 }} {{ $item['unit'] ?? '' }}</td>
+                    <td class="num mono">@currency($item['rate'] ?? ($item['total'] ?? 0))</td>
+                    <td class="num mono">@currency($item['total'] ?? 0)</td>
                 </tr>
             @endforeach
         </tbody>
@@ -81,51 +95,35 @@
 
     <section class="summary-wrap">
         <div class="payment-meta">
-            @if($invoice->notes)
-                <div><strong>{{ __('Notes & Terms:') }}</strong> {{ $invoice->notes }}</div>
+            @if(!empty($invoice->notes))
+                <div><strong>{{ __('Note:') }}</strong> {{ $invoice->notes }}</div>
             @endif
+            <div class="mono" style="margin-top: 4px;">{{ __('Verify Code:') }} {{ $verifyCode }}</div>
         </div>
 
         <div class="summary-box">
-            <div class="summary-line">
-                <span>{{ __('Subtotal') }}</span>
-                <span class="mono">@currency($invoice->subtotal)</span>
-            </div>
-            @if(($invoice->discount ?? 0) > 0)
+            @if($discount > 0)
+                <div class="summary-line">
+                    <span>{{ __('Subtotal') }}</span>
+                    <span class="mono">@currency($subtotal)</span>
+                </div>
                 <div class="summary-line">
                     <span>{{ __('Discount') }}</span>
-                    <span class="mono">-@currency($invoice->discount)</span>
-                </div>
-            @endif
-            @if(($invoice->vat_tax ?? 0) > 0)
-                <div class="summary-line">
-                    <span>{{ __('VAT / Tax') }}</span>
-                    <span class="mono">+@currency($invoice->vat_tax)</span>
+                    <span class="mono">-@currency($discount)</span>
                 </div>
             @endif
             <div class="summary-line total">
-                <span>{{ __('Grand Total') }}</span>
-                <span class="mono">@currency($invoice->amount)</span>
+                <span>{{ __('Total Invoiced') }}</span>
+                <span class="mono">@currency($totalAmount)</span>
             </div>
             <div class="summary-line">
-                <span>{{ __('Total Paid') }}</span>
-                <span class="mono" style="font-weight: 700; color: #047857;">@currency($invoice->paid_amount)</span>
+                <span>{{ __('Paid Amount') }}</span>
+                <span class="mono" style="color: #047857; font-weight: 700;">@currency($paidAmount)</span>
             </div>
             <div class="summary-line">
                 <span>{{ __('Due Balance') }}</span>
-                <span class="mono" style="font-weight: 700; color: {{ $invoice->due_amount > 0 ? '#b91c1c' : '#047857' }};">@currency($invoice->due_amount)</span>
+                <span class="mono" style="font-weight: 700; color: {{ $dueAmount > 0 ? '#b91c1c' : '#047857' }};">@currency($dueAmount)</span>
             </div>
         </div>
     </section>
-
-    <footer class="footer">
-        <div>
-            <div><strong>{{ __('Official Wholesale / Subscription Invoice') }}</strong></div>
-            <div>{{ $tenant->company_name ?? $tenant->name }}</div>
-        </div>
-        <div class="sig-row">
-            <div class="sig-box"><div class="sig-line">{{ __('Partner Signature') }}</div></div>
-            <div class="sig-box"><div class="sig-line">{{ __('Authorized Finance Seal') }}</div></div>
-        </div>
-    </footer>
 @endsection
