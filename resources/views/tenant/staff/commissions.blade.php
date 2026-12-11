@@ -124,6 +124,7 @@
                     <option value="{{ $rk }}" {{ ($roleFilter ?? '') === $rk ? 'selected' : '' }}>{{ __($rl) }}</option>
                 @endforeach
             </select>
+            <input type="number" step="0.5" min="0" max="100" name="rate" aria-label="{{ __('Commission Rate (%)') }}" title="{{ __('Commission Rate (%)') }}" value="{{ $commissionRate ?? 2.5 }}" placeholder="{{ __('Rate %') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-24 flex-shrink-0">
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -131,17 +132,16 @@
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
+        @if(!auth()->user()?->isResellerUser())
         <x-slot:secondary>
-            <input type="number" step="0.5" min="0" max="100" name="rate" aria-label="{{ __('Commission Rate (%)') }}" title="{{ __('Commission Rate (%)') }}" value="{{ $commissionRate ?? 2.5 }}" placeholder="{{ __('Rate %') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-28">
-            @if(!auth()->user()?->isResellerUser())
-                <select name="reseller_id" aria-label="{{ __('Filter by Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
-                    <option value="">{{ __('All Partners') }}</option>
-                    @foreach($allResellers ?? [] as $res)
-                        <option value="{{ $res->id }}" {{ (string) ($selectedResellerId ?? '') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
-                    @endforeach
-                </select>
-            @endif
+            <select name="reseller_id" aria-label="{{ __('Filter by Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
+                <option value="">{{ __('All Partners') }}</option>
+                @foreach($allResellers ?? [] as $res)
+                    <option value="{{ $res->id }}" {{ (string) ($selectedResellerId ?? '') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                @endforeach
+            </select>
         </x-slot:secondary>
+        @endif
     </x-owner.filter-toolbar>
 
     {{-- 4. Master Compact Table (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}
