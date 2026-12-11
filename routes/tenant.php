@@ -268,11 +268,11 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/invoices/export', 'exportCsv')->middleware('permission:resellers.billing_export,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.export');
             Route::get('/invoices/print-report', 'printReport')->middleware('permission:resellers.billing_export,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.print-report');
             Route::get('/invoices/{id}', 'show')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.show');
-            Route::post('/invoices/{id}/pay', 'recordPayment')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.pay');
-            Route::post('/invoices/{id}/pay-wallet', 'payWithWallet')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.pay-wallet');
+            Route::post('/invoices/{id}/pay', 'recordPayment')->whereNumber('id')->middleware('permission:resellers.billing_collect')->name('invoices.pay');
+            Route::post('/invoices/{id}/pay-wallet', 'payWithWallet')->whereNumber('id')->middleware('permission:resellers.billing_pay')->name('invoices.pay-wallet');
             Route::get('/invoices/{id}/print', 'printInvoice')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing,billing.wholesale_access,billing.wholesale')->name('invoices.print');
-            Route::put('/invoices/{id}', 'update')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing')->name('invoices.update');
-            Route::delete('/invoices/{id}', 'destroy')->whereNumber('id')->middleware('permission:resellers.billing_manage,resellers.billing_access,resellers.billing')->name('invoices.destroy');
+            Route::put('/invoices/{id}', 'update')->whereNumber('id')->middleware('permission:resellers.billing_edit')->name('invoices.update');
+            Route::delete('/invoices/{id}', 'destroy')->whereNumber('id')->middleware('permission:resellers.billing_delete')->name('invoices.destroy');
         });
 
         // 3b. Reseller Margin & Profit Rates

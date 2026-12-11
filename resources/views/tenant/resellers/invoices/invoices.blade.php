@@ -382,7 +382,7 @@
                 <span>{{ __('View Invoice') }}</span>
             </button>
             @endif
-            @if(auth()->user()?->canAny(['resellers.billing_edit', 'resellers.billing_manage']))
+            @if(auth()->user()?->hasPermission('resellers.billing_edit'))
             <button type="button" 
                     @click="openEditModal(activeMenu); activeMenu = null;" 
                     class="w-full text-left px-3.5 py-1.5 hover:bg-slate-50 text-slate-700 hover:text-cyan-700 flex items-center gap-2 transition cursor-pointer">
@@ -390,7 +390,7 @@
                 <span>{{ __('Edit Invoice') }}</span>
             </button>
             @endif
-            @if(auth()->user()?->canAny(['resellers.billing_collect', 'resellers.billing_manage']))
+            @if(auth()->user()?->hasPermission('resellers.billing_collect'))
             <button type="button" 
                     x-show="activeMenu?.payment_status !== 'PAID'"
                     @click="openPaymentModal(activeMenu); activeMenu = null;" 
@@ -410,7 +410,7 @@
         </div>
 
         <!-- Group 2: Management -->
-        @if(auth()->user()?->canAny(['resellers.billing_delete', 'resellers.billing_manage']))
+        @if(auth()->user()?->hasPermission('resellers.billing_delete'))
         <div class="py-1">
             <button type="button" 
                     @click="deleteInvoice(activeMenu.id, activeMenu.invoice_no); activeMenu = null;" 
@@ -574,7 +574,7 @@
                     {{ __('Close') }}
                 </button>
                 <div class="flex items-center gap-2">
-                    @if(!$isResellerPortal && auth()->user()?->canAny(['resellers.billing_collect', 'resellers.billing_manage']))
+                    @if(!$isResellerPortal && auth()->user()?->hasPermission('resellers.billing_collect'))
                     <button type="button" 
                             x-show="receiptItem?.payment_status !== 'PAID'"
                             @click="modals.receipt = false; openPaymentModal(receiptItem);" 
