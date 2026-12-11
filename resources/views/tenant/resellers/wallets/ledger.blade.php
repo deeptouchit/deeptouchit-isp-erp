@@ -114,6 +114,9 @@
     </div>
 
     {{-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) --}}
+    @php
+        $isResellerPortal = $isResellerPortal ?? (auth()->user()?->isResellerUser() || !empty(auth()->user()?->reseller_id));
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.resellers.ledger')"
         :reset-url="route('tenant.resellers.ledger')"
@@ -129,6 +132,14 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            @if(!$isResellerPortal)
+            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <option value="">{{ __('All Resellers') }}</option>
+                @foreach(($allResellers ?? []) as $r)
+                    <option value="{{ $r->id }}" {{ (string)request('reseller_id') === (string)$r->id ? 'selected' : '' }}>{{ $r->name }} ({{ $r->code }})</option>
+                @endforeach
+            </select>
+            @endif
             <select name="type" aria-label="{{ __('Filter by Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
                 <option value="">{{ __('All Types') }}</option>
                 <option value="credit" {{ request('type') === 'credit' ? 'selected' : '' }}>{{ __('Credit (+)') }}</option>
@@ -142,6 +153,12 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            <select name="payment_method" aria-label="{{ __('Filter by Method') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="">{{ __('All Methods') }}</option>
+                @foreach(($availableMethods ?? []) as $m)
+                    <option value="{{ $m }}" {{ request('payment_method') === $m ? 'selected' : '' }}>{{ $m }}</option>
+                @endforeach
+            </select>
             <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
             <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
         </x-slot:secondary>
@@ -154,12 +171,13 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="text-center font-semibold">{{ __('Trx ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Date & Time') }}</th>
+                        <th class="text-center font-semibold">{{ __('Trx ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Reseller Partner') }}</th>
                         <th class="text-center font-semibold">{{ __('Type') }}</th>
                         <th class="text-center font-semibold">{{ __('Amount') }}</th>
-                        <th class="text-center font-semibold">{{ __('Balance After') }}</th>
+                        <th class="text-center font-semibold">{{ __('After Balance') }}</th>
+                        <th class="text-center font-semibold">{{ __('Current Balance') }}</th>
                         <th class="text-center font-semibold">{{ __('Method') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -172,7 +190,12 @@
                                 {{ $transactions->firstItem() + $index }}
                             </td>
 
-                            <!-- 2. Trx ID -->
+                            <!-- 2. Date & Time -->
+                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">
+                                {{ $trx->created_at->format('d M Y, h:i A') }}
+                            </td>
+
+                            <!-- 3. Trx ID -->
                             <td class="text-center font-mono text-cyan-700 font-semibold whitespace-nowrap">
                                 <button type="button" 
                                         @click="viewVoucher({{ Js::from($trx) }})" 
@@ -180,11 +203,6 @@
                                         title="{{ __('View Voucher') }}">
                                     {{ $trx->trx_id }}
                                 </button>
-                            </td>
-
-                            <!-- 3. Date & Time -->
-                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">
-                                {{ $trx->created_at->format('d M Y, h:i A') }}
                             </td>
 
                             <!-- 4. Reseller Partner -->
@@ -214,9 +232,14 @@
                                 </span>
                             </td>
 
-                            <!-- 7. Balance After -->
+                            <!-- 7. After Balance -->
                             <td class="text-right font-mono font-semibold text-slate-800 whitespace-nowrap">
                                 @currency($trx->balance_after)
+                            </td>
+
+                            <!-- 8. Current Balance -->
+                            <td class="text-right font-mono font-semibold text-cyan-700 whitespace-nowrap">
+                                @currency($trx->reseller?->wallet_balance ?? 0)
                             </td>
 
                             <!-- 8. Method -->
@@ -238,7 +261,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-10 text-slate-400">
+                            <td colspan="10" class="text-center py-10 text-slate-400">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-2xs">
                                         <i class="fas fa-receipt"></i>
