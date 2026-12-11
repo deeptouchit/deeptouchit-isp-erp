@@ -33,7 +33,7 @@
                 <span class="truncate">{{ __('Adjustment Ledger') }}</span>
             </a>
             @endif
-            @if($allResellers->isNotEmpty() && auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
+            @if($allResellers->isNotEmpty() && auth()->user()->hasPermission('resellers.wallet_adjust') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="openTopupModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
@@ -255,7 +255,7 @@
                                     <h3 class="text-xs font-semibold text-slate-800">{{ __('No Reseller Wallets Found') }}</h3>
                                     <p class="text-[11px] text-slate-500">{{ __('Resellers created under Reseller Directory will appear here with active balances.') }}</p>
                                     <div class="pt-1">
-                                        @if($allResellers->isNotEmpty() && auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
+                                        @if($allResellers->isNotEmpty() && auth()->user()->hasPermission('resellers.wallet_adjust') && !auth()->user()->isResellerUser())
                                         <button type="button" 
                                                 @click="openTopupModal()"
                                                 class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
@@ -312,13 +312,15 @@
         </div>
 
         <div class="py-0.5">
-            @if(auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
+            @if(auth()->user()->hasPermission('resellers.wallet_adjust') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="const r = activeMenu; activeMenu = null; openTopupModal(r)" 
                     class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-circle-dollar-to-slot text-emerald-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('Recharge / Adjust Balance') }}</span>
             </button>
+            @endif
+            @if(auth()->user()->hasPermission('resellers.wallet_credit_limit') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="const r = activeMenu; activeMenu = null; openCreditLimitModal(r)" 
                     class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
@@ -417,7 +419,7 @@
                 <button type="button" @click="detailsModal.open = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
                     {{ __('Close') }}
                 </button>
-                @if(auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
+                @if(auth()->user()->hasPermission('resellers.wallet_adjust') && !auth()->user()->isResellerUser())
                 <button type="button" @click="const r = detailsModal.data; detailsModal.open = false; openTopupModal(r)" class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
                     <i class="fas fa-circle-dollar-to-slot text-[10px]"></i>
                     <span>{{ __('Recharge / Adjust') }}</span>

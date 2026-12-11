@@ -233,6 +233,79 @@ class ResellerAccountsPermissionsAndScopeTest extends TestCase
         ]);
     }
 
+    public function test_wallet_write_permissions_are_independent(): void
+    {
+        [$tenant, $reseller] = $this->seedFixture();
+
+        $role = TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'wallet_operator',
+            'display_name' => 'Wallet Operator',
+            'permissions' => ['resellers.wallet_access', 'resellers.wallet'],
+            'status' => 'active',
+        ]);
+        $operator = User::factory()->create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => null,
+            'role' => 'wallet_operator',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($operator)->get(route('tenant.resellers.wallets'))->assertOk();
+        $this->postJson(route('tenant.resellers.wallets.adjust'), [
+            'reseller_id' => $reseller->id, 'type' => 'CREDIT', 'amount' => 10,
+        ])->assertForbidden();
+        $this->postJson(route('tenant.resellers.wallets.credit-limit'), [
+            'reseller_id' => $reseller->id, 'credit_limit' => 100,
+        ])->assertForbidden();
+        $this->postJson(route('tenant.resellers.adjust-wallet', $reseller->id), [
+            'type' => 'credit', 'amount' => 10,
+        ])->assertForbidden();
+
+        $role->update(['permissions' => ['resellers.wallet_access', 'resellers.wallet_adjust']]);
+        $this->postJson(route('tenant.resellers.wallets.adjust'), [
+            'reseller_id' => $reseller->id, 'type' => 'CREDIT', 'amount' => 10,
+        ])->assertOk();
+        $this->postJson(route('tenant.resellers.wallets.credit-limit'), [
+            'reseller_id' => $reseller->id, 'credit_limit' => 100,
+        ])->assertForbidden();
+
+        $role->update(['permissions' => ['resellers.wallet_access', 'resellers.wallet_credit_limit']]);
+        $this->postJson(route('tenant.resellers.wallets.adjust'), [
+            'reseller_id' => $reseller->id, 'type' => 'CREDIT', 'amount' => 10,
+        ])->assertForbidden();
+        $this->postJson(route('tenant.resellers.wallets.credit-limit'), [
+            'reseller_id' => $reseller->id, 'credit_limit' => 100,
+        ])->assertOk();
+    }
+
+    public function test_wallet_permission_migration_preserves_isp_grants_without_granting_reseller_roles(): void
+    {
+        [$tenant] = $this->seedFixture();
+        $manager = TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'isp_manager',
+            'display_name' => 'ISP Manager',
+            'permissions' => ['resellers.wallet_access', 'resellers.wallet'],
+            'status' => 'active',
+        ]);
+        $reseller = TenantRole::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'reseller_manager',
+            'display_name' => 'Reseller Manager',
+            'permissions' => ['resellers.wallet_access', 'resellers.wallet'],
+            'status' => 'active',
+        ]);
+
+        $migration = require database_path('migrations/2026_12_11_000001_split_reseller_wallet_write_permissions.php');
+        $migration->up();
+
+        $this->assertContains('resellers.wallet_adjust', $manager->fresh()->permissions);
+        $this->assertContains('resellers.wallet_credit_limit', $manager->fresh()->permissions);
+        $this->assertNotContains('resellers.wallet_adjust', $reseller->fresh()->permissions);
+        $this->assertNotContains('resellers.wallet_credit_limit', $reseller->fresh()->permissions);
+    }
+
     private function seedFixture(): array
     {
         $tenant = Tenant::create([

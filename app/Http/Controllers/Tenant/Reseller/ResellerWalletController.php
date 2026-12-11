@@ -145,7 +145,7 @@ class ResellerWalletController extends Controller
     public function adjustBalance(Request $request): JsonResponse|RedirectResponse
     {
         $authUser = Auth::user();
-        abort_if(! $authUser || $authUser->isResellerUser() || $authUser->isResellerCollector(), 403, __('Unauthorized.'));
+        abort_if(! $authUser || $authUser->isResellerUser() || $authUser->isResellerCollector() || ! $authUser->hasPermission('resellers.wallet_adjust'), 403, __('Unauthorized.'));
 
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
@@ -286,7 +286,7 @@ class ResellerWalletController extends Controller
     public function updateCreditLimit(Request $request): JsonResponse|RedirectResponse
     {
         $authUser = Auth::user();
-        abort_if(! $authUser || $authUser->isResellerUser() || $authUser->isResellerCollector(), 403, __('Unauthorized.'));
+        abort_if(! $authUser || $authUser->isResellerUser() || $authUser->isResellerCollector() || ! $authUser->hasPermission('resellers.wallet_credit_limit'), 403, __('Unauthorized.'));
 
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';

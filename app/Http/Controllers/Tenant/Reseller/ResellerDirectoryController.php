@@ -756,7 +756,7 @@ class ResellerDirectoryController extends Controller
     {
         $user = Auth::user();
         abort_if(! $user || $user->isResellerUser() || $user->isResellerCollector()
-            || ! $user->hasPermission('resellers.wallet'), 403, __('Unauthorized.'));
+            || ! $user->hasPermission('resellers.wallet_adjust'), 403, __('Unauthorized.'));
         $tenant = $user->tenant;
         if (!$tenant) {
             abort(403, __('Unauthorized.'));

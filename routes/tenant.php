@@ -286,8 +286,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // 4. Wallets & Balances (Prepaid Balances, Credit Limits & Overdrafts)
         Route::controller(ResellerWalletController::class)->group(function () {
             Route::get('/wallets', 'index')->middleware('permission:resellers.wallet_access,resellers.wallet')->name('wallets');
-            Route::post('/wallets/adjust', 'adjustBalance')->middleware('permission:resellers.wallet')->name('wallets.adjust');
-            Route::post('/wallets/credit-limit', 'updateCreditLimit')->middleware('permission:resellers.wallet')->name('wallets.credit-limit');
+            Route::post('/wallets/adjust', 'adjustBalance')->middleware('permission:resellers.wallet_adjust')->name('wallets.adjust');
+            Route::post('/wallets/credit-limit', 'updateCreditLimit')->middleware('permission:resellers.wallet_credit_limit')->name('wallets.credit-limit');
         });
 
         // 5. Recharge & Adjustment Ledger (Audit Logs & Transaction Vouchers)
@@ -352,7 +352,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/{reseller}/toggle-status', 'toggleStatus')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('toggle-status');
             Route::post('/vat-settings', 'updateVatSettings')->middleware('permission:resellers.edit')->name('vat-settings');
             Route::post('/{reseller}/toggle-vat', 'toggleVat')->whereNumber('reseller')->middleware('permission:resellers.edit')->name('toggle-vat');
-            Route::post('/{reseller}/adjust-wallet', 'adjustWallet')->whereNumber('reseller')->middleware('permission:resellers.wallet')->name('adjust-wallet');
+            Route::post('/{reseller}/adjust-wallet', 'adjustWallet')->whereNumber('reseller')->middleware('permission:resellers.wallet_adjust')->name('adjust-wallet');
             Route::post('/{reseller}/portal-login', 'portalLogin')->whereNumber('reseller')->middleware('permission:resellers.portal')->name('portal-login');
             Route::post('/{reseller}/portal-invitation', 'portalInvitation')->whereNumber('reseller')->middleware(['permission:resellers.portal', 'throttle:6,1'])->name('portal-invitation');
         });

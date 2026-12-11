@@ -33,7 +33,7 @@
                 <span class="truncate">{{ __('Recharge History') }}</span>
             </a>
             @endif
-            @if(auth()->user()->hasPermission('resellers.wallet') && !auth()->user()->isResellerUser())
+            @if(auth()->user()->hasPermission('resellers.wallet_adjust') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="openTopupModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
