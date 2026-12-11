@@ -302,6 +302,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // 6. Recharge History & Payment Requests (Online PGW, Bank & Cash Top-ups)
         Route::controller(ResellerRechargeController::class)->group(function () {
             Route::get('/recharge', 'index')->middleware('permission:resellers.recharge_access,resellers.recharge')->name('recharge');
+            Route::get('/recharge/online', 'onlineRechargePage')->middleware('permission:resellers.recharge_online,resellers.recharge_access,resellers.recharge')->name('recharge.online.page');
             Route::post('/recharge', 'store')->middleware('permission:resellers.recharge_create')->name('recharge.store');
             Route::post('/recharge/online', 'onlineRecharge')->middleware('permission:resellers.recharge_online')->name('recharge.online');
             Route::post('/recharge/bkash/initiate', 'initiateBkashCheckout')->middleware('permission:resellers.recharge_online')->name('recharge.bkash.initiate');

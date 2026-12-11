@@ -550,6 +550,74 @@ class ResellerRechargeController extends Controller
     }
 
     /**
+     * Dedicated Online Wallet Recharge Page with active payment gateways.
+     */
+    public function onlineRechargePage(): View
+    {
+        [$authUser, $reseller, $tenant] = $this->getResellerData();
+        $paymentSettings = Setting::getGroup('payment', $tenant->id);
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        $gatewayDefinitions = [
+            'bkash' => [
+                'key' => 'bkash',
+                'channel' => 'BKASH_MERCHANT',
+                'name' => 'bKash',
+                'subtitle' => __('Instant bKash Merchant Checkout'),
+                'icon' => 'fas fa-mobile-screen',
+                'badge' => __('Instant'),
+                'enabled' => ($paymentSettings['bkash_enabled'] ?? '0') == '1' && !empty($paymentSettings['bkash_app_key']),
+            ],
+            'sslcommerz' => [
+                'key' => 'sslcommerz',
+                'channel' => 'BANK_GATEWAY',
+                'name' => 'SSLCommerz',
+                'subtitle' => __('Cards, Mobile Banking & Net Banking'),
+                'icon' => 'fas fa-credit-card',
+                'badge' => __('PGW'),
+                'enabled' => ($paymentSettings['sslcommerz_enabled'] ?? '0') == '1' && !empty($paymentSettings['sslcommerz_store_id']),
+            ],
+            'nagad' => [
+                'key' => 'nagad',
+                'channel' => 'BKASH_MERCHANT',
+                'name' => 'Nagad',
+                'subtitle' => __('Nagad Digital Payment'),
+                'icon' => 'fas fa-wallet',
+                'badge' => __('MFS'),
+                'enabled' => ($paymentSettings['nagad_enabled'] ?? '0') == '1' && !empty($paymentSettings['nagad_merchant_id']),
+            ],
+            'shurjopay' => [
+                'key' => 'shurjopay',
+                'channel' => 'BANK_GATEWAY',
+                'name' => 'shurjoPay',
+                'subtitle' => __('shurjoPay Online Gateway'),
+                'icon' => 'fas fa-building-columns',
+                'badge' => __('PGW'),
+                'enabled' => ($paymentSettings['shurjopay_enabled'] ?? '0') == '1' && !empty($paymentSettings['shurjopay_username']),
+            ],
+            'aamarpay' => [
+                'key' => 'aamarpay',
+                'channel' => 'BANK_GATEWAY',
+                'name' => 'aamarPay',
+                'subtitle' => __('aamarPay Online Gateway'),
+                'icon' => 'fas fa-shield-halved',
+                'badge' => __('PGW'),
+                'enabled' => ($paymentSettings['aamarpay_enabled'] ?? '0') == '1' && !empty($paymentSettings['aamarpay_store_id']),
+            ],
+        ];
+
+        $activeGateways = array_values(array_filter($gatewayDefinitions, fn (array $gw) => $gw['enabled']));
+
+        return view('tenant.resellers.wallets.online_recharge', compact(
+            'authUser',
+            'reseller',
+            'tenant',
+            'activeGateways',
+            'currencySymbol'
+        ));
+    }
+
+    /**
      * Delete a pending or rejected recharge request.
      */
     public function destroy(int $id): JsonResponse
