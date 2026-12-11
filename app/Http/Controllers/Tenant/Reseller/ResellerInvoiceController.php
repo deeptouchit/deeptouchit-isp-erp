@@ -599,21 +599,49 @@ class ResellerInvoiceController extends Controller
             ->filter()
             ->values();
 
-        $currencySymbol = '৳';
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $isResellerPortal = true;
+        $allResellers = collect([$reseller]);
+        $totalInvoiced = (float) ($stats['total_invoiced'] ?? 0);
+        $totalPaid = (float) ($stats['total_paid'] ?? 0);
+        $totalDue = (float) ($stats['total_due'] ?? 0);
+        $paidCount = (int) ($stats['paid_count'] ?? 0);
+        $dueCount = (int) ($stats['unpaid_count'] ?? 0);
+        $thisMonthBilled = (float) ($stats['this_month_billed'] ?? 0);
+        $selectedResellerId = $reseller->id;
+        $paymentStatus = $status;
+        $billingMonth = $month;
+        $invoiceType = $type;
+        $activeMoreCount = ($billingMonth !== '' ? 1 : 0) + ($invoiceType !== '' ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
 
-        return view('tenant.resellers.portal.portal_invoices', compact(
+        return view('tenant.resellers.invoices.invoices', compact(
             'authUser',
             'reseller',
+            'allResellers',
             'tenant',
             'invoices',
             'stats',
+            'totalInvoiced',
+            'totalPaid',
+            'totalDue',
+            'paidCount',
+            'dueCount',
+            'thisMonthBilled',
             'search',
+            'selectedResellerId',
+            'paymentStatus',
             'status',
+            'billingMonth',
             'month',
+            'invoiceType',
             'type',
+            'activeMoreCount',
+            'isMoreOpen',
             'perPage',
             'availableMonths',
-            'currencySymbol'
+            'currencySymbol',
+            'isResellerPortal'
         ));
     }
 

@@ -241,22 +241,50 @@ class ResellerLedgerController extends Controller
             ->values();
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $isResellerPortal = true;
+        $allResellers = collect([$reseller]);
+        $totalCreditRecharges = (float) ($stats['total_credit'] ?? 0);
+        $totalDebits = (float) ($stats['total_debit'] ?? 0);
+        $thisMonthVolume = (float) ($stats['month_volume'] ?? 0);
+        $totalTransactionsCount = (int) ($stats['total_count'] ?? 0);
+        $creditCount = (int) ($stats['credit_count'] ?? 0);
+        $debitCount = (int) ($stats['debit_count'] ?? 0);
+        $selectedResellerId = $resellerId;
+        $paymentMethod = $method;
+        $dateFrom = $request->input('date_from', '');
+        $dateTo = $request->input('date_to', '');
+        $activeMoreCount = ($paymentMethod !== '' ? 1 : 0) + ($dateFrom !== '' ? 1 : 0) + ($dateTo !== '' ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
 
-        return view('tenant.resellers.portal.portal_ledger', compact(
+        return view('tenant.resellers.wallets.ledger', compact(
             'authUser',
             'reseller',
+            'allResellers',
             'tenant',
             'transactions',
             'stats',
+            'totalCreditRecharges',
+            'totalDebits',
+            'thisMonthVolume',
+            'totalTransactionsCount',
+            'creditCount',
+            'debitCount',
+            'activeMoreCount',
+            'isMoreOpen',
             'search',
+            'selectedResellerId',
             'type',
+            'paymentMethod',
             'method',
+            'dateFrom',
+            'dateTo',
             'month',
             'perPage',
             'pageSizes',
             'availableMonths',
             'availableMethods',
-            'currencySymbol'
+            'currencySymbol',
+            'isResellerPortal'
         ));
     }
 
