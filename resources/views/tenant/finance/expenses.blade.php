@@ -207,6 +207,12 @@
                 <option value="BANK_TRANSFER" {{ strtoupper((string) request('method', 'all')) === 'BANK_TRANSFER' ? 'selected' : '' }}>{{ __('Bank Transfer') }}</option>
                 <option value="ONLINE" {{ strtoupper((string) request('method', 'all')) === 'ONLINE' ? 'selected' : '' }}>{{ __('Online PGW') }}</option>
             </select>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="all">{{ __('All Statuses') }}</option>
+                <option value="PAID" {{ strtoupper((string) request('status', 'all')) === 'PAID' ? 'selected' : '' }}>{{ __('Paid') }}</option>
+                <option value="PENDING" {{ strtoupper((string) request('status', 'all')) === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
+                <option value="CANCELLED" {{ strtoupper((string) request('status', 'all')) === 'CANCELLED' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
+            </select>
             <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
             <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
         </x-slot:secondary>
