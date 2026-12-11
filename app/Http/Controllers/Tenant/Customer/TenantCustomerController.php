@@ -229,14 +229,11 @@ class TenantCustomerController extends Controller
                                  ->whereDate('expiry_date', '>', Carbon::today()->subDays(60));
                          });
                   });
-        } elseif ($statusFilter === 'disconnected' || $statusFilter === 'archived' || $statusFilter === 'expired_60' || $statusFilter === 'expired-60') {
-            $query->where(function ($q) {
-                $q->whereIn('status', ['disconnected', 'archived'])
-                  ->orWhere(function ($sub) {
-                      $sub->whereNotNull('expiry_date')
-                          ->whereDate('expiry_date', '<=', Carbon::today()->subDays(60));
-                  });
-            });
+        } elseif ($statusFilter === 'disconnected' || $statusFilter === 'archived') {
+            $query->whereIn('status', ['disconnected', 'archived']);
+        } elseif ($statusFilter === 'expired_60' || $statusFilter === 'expired-60') {
+            $query->whereNotNull('expiry_date')
+                  ->whereDate('expiry_date', '<=', Carbon::today()->subDays(60));
         } elseif ($statusFilter === 'suspended') {
             $query->where('status', 'suspended');
         } elseif ($statusFilter === 'disabled' || $statusFilter === 'inactive') {
