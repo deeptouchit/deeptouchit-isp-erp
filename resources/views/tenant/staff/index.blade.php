@@ -3,7 +3,7 @@
 @section('title', (auth()->user()?->reseller_id !== null ? (__('Staff Directory') . ' - ' . ($tenant->company_name ?? $tenant->name ?? __('Reseller Portal'))) : (__('All Employees Directory') . ' - ' . ($tenant->company_name ?? $tenant->name))))
 
 @push('styles')
-@if(auth()->user()?->reseller_id !== null)
+@if(false)
 {{-- Page-specific CSS --}}
 @endif
 @if(auth()->user()?->reseller_id === null)
@@ -12,7 +12,7 @@
 @endpush
 
 @section('content')
-@if(auth()->user()?->reseller_id !== null)
+@if(false)
 <div class="space-y-3" x-data="staffManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
     
     {{-- 1. TOP HEADER BAR (AGENTS.md Rule 2.A: Icon + Title + Action buttons ONLY - Strictly No Subtitles) --}}
@@ -1607,7 +1607,7 @@
 @endsection
 
 @push('scripts')
-@if(auth()->user()?->reseller_id !== null)
+@if(false)
 <script>
 function staffManager() {
     return {

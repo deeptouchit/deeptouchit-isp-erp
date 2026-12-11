@@ -1738,12 +1738,43 @@ class TenantStaffController extends Controller
             'total_collected_amount' => $currentMonthCollections,
         ];
 
+        $employees = $staffMembers;
+        $kpis = [
+            'total' => (int) ($stats['total_staff'] ?? 0),
+            'managers' => (clone $baseStaffQuery)->whereIn('role', ['manager', 'reseller_manager', 'admin'])->count(),
+            'technicians' => (int) ($stats['technicians_count'] ?? 0),
+            'collectors' => (int) ($stats['collectors_count'] ?? 0),
+            'isp' => 0,
+            'active' => (int) ($stats['active_staff'] ?? 0),
+        ];
+        $scope = 'reseller';
+        $resellers = collect([$reseller]);
+        $roles = $roleLabels;
+        $role = $request->input('role', '');
+        $status = $request->input('status', '');
+        $search = $request->input('search', '');
+        $activeMoreCount = 0;
+        $isMoreOpen = false;
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
         return view('tenant.staff.index', compact(
             'authUser',
             'reseller',
+            'resellers',
+            'resellerId',
             'tenant',
+            'employees',
             'staffMembers',
             'stats',
+            'kpis',
+            'scope',
+            'roles',
+            'role',
+            'status',
+            'search',
+            'activeMoreCount',
+            'isMoreOpen',
+            'currencySymbol',
             'perPage',
             'pageSizes',
             'roleLabels',
