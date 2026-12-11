@@ -758,19 +758,17 @@
             </select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
-                    @if($selectedReseller)
-                    <div>
-                        <div class="font-bold text-purple-950 flex items-center gap-1.5">
-                            <span>{{ $selectedReseller->name }}</span>
-                            <span class="px-1.5 py-0.2 rounded bg-purple-200 text-purple-800 text-[10px] font-mono">{{ $selectedReseller->code ?: 'RES-' . $selectedReseller->id }}</span>
-                        </div>
-                        <div class="text-[11px] text-purple-700">
-                            <span>📞 {{ $selectedReseller->mobile ?: __('N/A') }}</span>
-                        </div>
-                    </div>
-                    @endif
     <!-- 4. Master Table (<table class="saas-table"> Pure CSS System) -->
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
+        @if($selectedReseller)
+        <div class="px-3.5 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs">
+                <span class="font-bold text-slate-800">{{ $selectedReseller->name }}</span>
+                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-mono font-semibold">{{ $selectedReseller->code ?: 'RES-' . $selectedReseller->id }}</span>
+                <span class="text-[11px] text-slate-500 font-mono">📞 {{ $selectedReseller->mobile ?: __('N/A') }}</span>
+            </div>
+        </div>
+        @endif
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
