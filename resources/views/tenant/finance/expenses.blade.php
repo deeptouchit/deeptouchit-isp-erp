@@ -190,11 +190,37 @@
                 <option value="WHOLESALE" {{ request('type') === 'WHOLESALE' ? 'selected' : '' }}>{{ __('Wholesale') }}</option>
             </select>
             @if(!empty($allCategories) && $allCategories->count() > 0)
+                @php
+                    $reqType = strtoupper((string) request('type', 'all'));
+                    $incomeCats = $allCategories->filter(fn ($c) => strtoupper((string) $c->type) === 'INCOME');
+                    $expenseCats = $allCategories->filter(fn ($c) => strtoupper((string) $c->type) === 'EXPENSE');
+                @endphp
                 <select name="category_id" aria-label="{{ __('Filter by Category') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                     <option value="all">{{ __('All Categories') }}</option>
-                    @foreach($allCategories as $cat)
-                        <option value="{{ $cat->id }}" {{ (string) request('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ __($cat->name) }}</option>
-                    @endforeach
+                    @if(in_array($reqType, ['INCOME', 'DIRECT_INCOME'], true))
+                        @foreach($incomeCats as $cat)
+                            <option value="{{ $cat->id }}" {{ (string) request('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ __($cat->name) }}</option>
+                        @endforeach
+                    @elseif($reqType === 'EXPENSE')
+                        @foreach($expenseCats as $cat)
+                            <option value="{{ $cat->id }}" {{ (string) request('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ __($cat->name) }}</option>
+                        @endforeach
+                    @else
+                        @if($incomeCats->count() > 0)
+                            <optgroup label="{{ __('Income Categories') }}">
+                                @foreach($incomeCats as $cat)
+                                    <option value="{{ $cat->id }}" {{ (string) request('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ __($cat->name) }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                        @if($expenseCats->count() > 0)
+                            <optgroup label="{{ __('Expense Categories') }}">
+                                @foreach($expenseCats as $cat)
+                                    <option value="{{ $cat->id }}" {{ (string) request('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ __($cat->name) }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                    @endif
                 </select>
             @endif
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
