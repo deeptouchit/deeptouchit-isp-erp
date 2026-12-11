@@ -375,7 +375,7 @@ class TenantFinancialLedgerController extends Controller
         $entries = [];
 
         // 1. Customer Bill Payments (Credits)
-        $paymentQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)->with('customer')
+        $paymentQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)->with(['customer.package', 'customer.reseller', 'reseller', 'invoice'])
             ->where(function ($q) use ($startStr, $endStr) {
                 $q->whereBetween('paid_at', [$startStr, $endStr])
                   ->orWhere(function ($sub) use ($startStr, $endStr) {
@@ -388,10 +388,36 @@ class TenantFinancialLedgerController extends Controller
             $paymentQuery->whereRaw('LOWER(payment_method) = ?', [strtolower($method)]);
         }
 
+        $isResellerScope = Auth::user()?->isResellerUser() || Auth::user()?->reseller_id !== null;
         $payments = $paymentQuery->get();
         foreach ($payments as $p) {
             $custName = $p->customer->name ?? __('Customer');
-            $desc = __('Customer Bill Collection - :customer', ['customer' => $custName]) . ($p->billing_month ? ' (' . $p->billing_month . ')' : '');
+            $pkgName = $p->customer?->package?->name ?? '';
+            $rawAmount = (float) $p->amount;
+            $scopedAmount = $rawAmount;
+            $invoice = $p->invoice;
+            $reseller = $p->reseller ?? $p->customer?->reseller;
+            $splitNote = '';
+
+            if ($invoice && ((float) ($invoice->reseller_commission ?? 0) > 0 || (float) ($invoice->isp_net_amount ?? 0) > 0)) {
+                $resellerShare = (float) ($invoice->reseller_commission ?? max(0, $rawAmount - (float) ($invoice->isp_net_amount ?? $rawAmount)));
+                $adminShare = (float) ($invoice->isp_net_amount ?? max(0, $rawAmount - $resellerShare));
+                $scopedAmount = $isResellerScope ? $resellerShare : $adminShare;
+                $splitNote = " [Gross: {$rawAmount} | ISP Net: {$adminShare} | Reseller: {$resellerShare}]";
+            } elseif ($reseller) {
+                $commPct = (float) ($reseller->commission_percent ?? 0);
+                if ($commPct > 0) {
+                    $resellerShare = round($rawAmount * ($commPct / 100), 2);
+                    $adminShare = round($rawAmount - $resellerShare, 2);
+                    $scopedAmount = $isResellerScope ? $resellerShare : $adminShare;
+                    $splitNote = " [Gross: {$rawAmount} | ISP Net: {$adminShare} | Reseller: {$resellerShare}]";
+                }
+            }
+
+            $desc = __('Customer Bill Collection - :customer', ['customer' => $custName])
+                . ($pkgName ? ' [' . $pkgName . ']' : '')
+                . ($p->billing_month ? ' (' . $p->billing_month . ')' : '')
+                . $splitNote;
             
             if ($search && !str_contains(strtolower($desc . ' ' . $p->invoice_no . ' ' . $p->transaction_id), strtolower($search))) {
                 continue;
@@ -410,7 +436,7 @@ class TenantFinancialLedgerController extends Controller
                 'category' => __('Customer Subscriptions'),
                 'description' => $desc,
                 'party' => $custName,
-                'amount' => (float) $p->amount,
+                'amount' => $scopedAmount,
                 'payment_method' => $p->payment_method ?? 'cash',
                 'status' => $p->status ?? 'paid',
                 'channel_badge' => $this->getChannelBadge($p->payment_method),
