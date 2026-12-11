@@ -214,11 +214,12 @@ class TenantCustomerPaymentController extends Controller
         if ($status === 'due') {
             $query->where(function ($q) {
                 $q->where('status', 'due')
-                  ->orWhere(function ($sub) {
-                      $sub->where('due_amount', '>', 0)
-                          ->where('status', '!=', 'expired');
-                  });
-            });
+                  ->orWhere('due_amount', '>', 0);
+            })->where('status', '!=', 'expired')
+              ->where(function ($eq) {
+                  $eq->whereNull('expiry_date')
+                     ->orWhereDate('expiry_date', '>=', Carbon::today());
+              });
         } elseif ($status === 'expired') {
             $query->where('status', 'expired');
         } else {
