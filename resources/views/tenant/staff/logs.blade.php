@@ -33,17 +33,15 @@
         </div>
 
         <!-- Action Buttons -->
-        @if(!auth()->user()?->isResellerUser())
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if(!auth()->user()?->isResellerUser())
             <button type="button"
                     @click="clearLogs()"
                     class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-trash-alt text-[11px]"></i>
                 <span>{{ __('Clear Logs') }}</span>
             </button>
-        </div>
-        @endif
-        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @endif
             <a href="{{ route('tenant.staff.logs') }}" 
                class="h-[32px] sm:h-[34px] py-0 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-rotate text-slate-400 text-[11px]"></i>
