@@ -288,7 +288,7 @@ return [
                 'route'              => 'tenant.staff.isp',
                 'active'             => ['tenant.staff.isp*'],
                 'permission'         => 'staff.access',
-                'matrix_permissions' => [],
+                'matrix_permissions' => ['staff.access', 'staff.view'],
                 'keywords'           => 'isp operations staff managers noc engineers technicians collectors core',
             ],
             [
@@ -296,7 +296,7 @@ return [
                 'route'              => 'tenant.staff.resellers',
                 'active'             => ['tenant.staff.resellers*'],
                 'permission'         => 'staff.access',
-                'matrix_permissions' => [],
+                'matrix_permissions' => ['staff.access', 'staff.view'],
                 'keywords'           => 'reseller staff roster sub-isp managers technicians collectors partner team',
             ],
             [
@@ -370,7 +370,7 @@ return [
                 'status_in'          => ['expired'],
                 'active_color'       => 'rose',
                 'permission'         => 'customers.access',
-                'matrix_permissions' => [],
+                'matrix_permissions' => ['staff.access', 'staff.view'],
                 'keywords'           => 'expired subscribers customers list overdue validity à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦‰à¦¤à§à¦¤à§€à¦°à§à¦£ à¦à¦•à§à¦¸à¦ªà¦¾à¦¯à¦¼à¦¾à¦°',
             ],
             [
@@ -382,7 +382,7 @@ return [
                 'status_in'          => ['due'],
                 'active_color'       => 'amber',
                 'permission'         => 'customers.access',
-                'matrix_permissions' => [],
+                'matrix_permissions' => ['staff.access', 'staff.view'],
                 'keywords'           => 'due overdue billing suspended unpaid customers à¦¬à¦•à§‡à§Ÿà¦¾',
             ],
             [
@@ -394,7 +394,7 @@ return [
                 'status_in'          => ['disconnected', 'expired_60'],
                 'active_color'       => 'rose',
                 'permission'         => 'customers.access',
-                'matrix_permissions' => [],
+                'matrix_permissions' => ['staff.access', 'staff.view'],
                 'keywords'           => 'disconnected churned closed users left equipment return onu return status inactive à¦¬à¦¨à§à¦§ à¦¡à¦¿à¦¸à¦•à¦¾à¦¨à§‡à¦•à§à¦Ÿ à§¬à§¦ à¦¦à¦¿à¦¨',
             ],
             [
