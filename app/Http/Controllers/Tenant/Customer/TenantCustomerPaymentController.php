@@ -212,14 +212,22 @@ class TenantCustomerPaymentController extends Controller
             $query->where('package_id', $packageId);
         }
 
-        // Status Filter
-        if ($status === 'all_due') {
+        // Status Filter: only due and expired customers
+        if ($status === 'due') {
+            $query->where(function ($q) {
+                $q->where('status', 'due')
+                  ->orWhere(function ($sub) {
+                      $sub->where('due_amount', '>', 0)
+                          ->where('status', '!=', 'expired');
+                  });
+            });
+        } elseif ($status === 'expired') {
+            $query->where('status', 'expired');
+        } else {
             $query->where(function ($q) {
                 $q->where('due_amount', '>', 0)
-                  ->orWhereIn('status', ['due', 'expired', 'suspended']);
+                  ->orWhereIn('status', ['due', 'expired']);
             });
-        } elseif ($status && $status !== 'all') {
-            $query->where('status', $status);
         }
 
         // Search Filter
