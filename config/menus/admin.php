@@ -244,7 +244,7 @@ return [
                 'route'              => 'tenant.resellers.invoices',
                 'active'             => ['tenant.resellers.invoices*'],
                 'permission'         => 'resellers.billing_access',
-                'matrix_permissions' => ['resellers.billing_access', 'resellers.billing', 'resellers.billing_manage', 'resellers.billing_export'],
+                'matrix_permissions' => ['resellers.billing_access', 'resellers.billing', 'resellers.billing_edit', 'resellers.billing_collect', 'resellers.billing_pay', 'resellers.billing_delete', 'resellers.billing_manage', 'resellers.billing_export'],
                 'keywords'           => 'wholesale invoices billing receipts money receipts bills payments dues collection',
             ],
             [
@@ -252,7 +252,7 @@ return [
                 'route'              => 'tenant.resellers.recharge',
                 'active'             => ['tenant.resellers.recharge*'],
                 'permission'         => 'resellers.recharge_access',
-                'matrix_permissions' => ['resellers.recharge_access', 'resellers.recharge', 'resellers.recharge_create', 'resellers.recharge_online', 'resellers.recharge_print', 'resellers.recharge_export', 'resellers.recharge_approve'],
+                'matrix_permissions' => ['resellers.recharge_access', 'resellers.recharge', 'resellers.recharge_create', 'resellers.recharge_online', 'resellers.recharge_print', 'resellers.recharge_export', 'resellers.recharge_approve', 'resellers.recharge_delete'],
                 'keywords'           => 'recharge history online offline bank cash deposit gateway bkash nagad approval',
             ],
             [
