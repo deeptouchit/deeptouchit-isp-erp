@@ -149,22 +149,21 @@ class TenantCustomerPaymentController extends Controller
      */
     public function bulkPaymentPage(Request $request): View
     {
-        if (Auth::user()?->reseller_id !== null) {
-            return app(TenantCustomerController::class)->bulkPaymentPage($request);
-        }
-
+        $authUser = Auth::user();
+        $isResellerUser = $authUser && ($authUser->isResellerUser() || $authUser->reseller_id !== null);
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        $mode = $request->get('mode', 'reseller'); // 'reseller' or 'direct'
-        $resellerId = $request->get('reseller_id');
+        $mode = $isResellerUser ? 'reseller' : $request->get('mode', 'reseller'); // 'reseller' or 'direct'
+        $resellerId = $isResellerUser ? $authUser->reseller_id : $request->get('reseller_id');
         $zone = $request->get('zone');
         $packageId = $request->get('package_id');
-        $status = $request->get('status', 'all_due'); // 'all_due', 'all', 'active', 'expired', 'suspended', 'due'
+        $status = $request->get('status', 'all_due'); // 'all_due', 'due', 'expired'
         $search = trim($request->get('search', ''));
         $perPage = $request->get('per_page', '50');
 
         $resellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($isResellerUser, fn ($q) => $q->where('id', $resellerId))
             ->orderBy('name')
             ->get();
 
