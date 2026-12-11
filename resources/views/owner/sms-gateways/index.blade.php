@@ -3,7 +3,7 @@
 @section('page-title', 'SMS Gateway Registry')
 
 @section('content')
-<div id="smsGatewayPage" class="space-y-3" x-data="smsGatewayPage()">
+<div id="smsGatewayPage" class="space-y-3" x-data="smsGatewayPage()" @sms-gateway-edit="openEdit($event.detail)">
     <!-- Compact Page Header Card -->
     <div class="bg-white rounded-lg border border-slate-200/90 shadow-xs p-[5px] sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
@@ -379,9 +379,7 @@ function smsGatewayPage() {
             if (!activeGateway) return;
             const g = activeGateway;
             const root = document.getElementById('smsGatewayPage');
-            if (root && window.Alpine) {
-                Alpine.$data(root).openEdit(g);
-            }
+            if (root) root.dispatchEvent(new CustomEvent('sms-gateway-edit', { detail: g }));
             window.closeSmsActionDrawer();
         });
     }
