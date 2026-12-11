@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Staff;
 use App\Models\TenantActivityLog;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -106,7 +107,19 @@ class TenantStaffLogController extends TenantStaffController
         ));
     }
 
-    /**
-     * Mark or Update Attendance Record manually by Admin/Manager.
-     */
+    public function clearLogs(Request $request): JsonResponse
+    {
+        $this->authorizeStaffPermission('staff.logs');
+        $actor = Auth::user();
+        if (!$actor || $actor->isResellerUser()) {
+            abort(403, __('Unauthorized.'));
+        }
+        $tenant = $this->getTenant();
+        $deleted = TenantActivityLog::where('tenant_id', $tenant->id)->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Cleared :count activity log(s).', ['count' => $deleted]),
+        ]);
+    }
 }

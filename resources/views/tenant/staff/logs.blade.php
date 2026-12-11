@@ -33,6 +33,16 @@
         </div>
 
         <!-- Action Buttons -->
+        @if(!auth()->user()?->isResellerUser())
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button"
+                    @click="clearLogs()"
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-trash-alt text-[11px]"></i>
+                <span>{{ __('Clear Logs') }}</span>
+            </button>
+        </div>
+        @endif
         <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <a href="{{ route('tenant.staff.logs') }}" 
                class="h-[32px] sm:h-[34px] py-0 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
@@ -116,8 +126,8 @@
         :action="route('tenant.staff.logs')"
         :reset-url="route('tenant.staff.logs')"
         form-id="staff-logs-filter-form"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-open="false"
+        :active-more-count="0"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -134,6 +144,12 @@
                     <option value="{{ $evt }}" {{ ($eventTypeFilter ?? '') === $evt ? 'selected' : '' }}>{{ $evt }}</option>
                 @endforeach
             </select>
+            <select name="actor_id" aria-label="{{ __('Filter by Staff') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <option value="">{{ __('All Staff') }}</option>
+                @foreach($allStaff ?? [] as $st)
+                    <option value="{{ $st->id }}" {{ (string) ($actorFilter ?? '') === (string) $st->id ? 'selected' : '' }}>{{ $st->name }}</option>
+                @endforeach
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -141,14 +157,6 @@
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
-        <x-slot:secondary>
-            <select name="actor_id" aria-label="{{ __('Filter by Staff') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-52">
-                <option value="">{{ __('All Staff') }}</option>
-                @foreach($allStaff ?? [] as $st)
-                    <option value="{{ $st->id }}" {{ (string) ($actorFilter ?? '') === (string) $st->id ? 'selected' : '' }}>{{ $st->name }}</option>
-                @endforeach
-            </select>
-        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (<table class="saas-table">) -->
@@ -388,6 +396,37 @@
 <script>
 function logsManager() {
     return {
+        async clearLogs() {
+            const confirmRes = await Swal.fire({
+                icon: 'warning',
+                title: @json(__('Clear All Activity Logs?')),
+                text: @json(__('This will permanently delete all activity logs for this tenant.')),
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: @json(__('Yes, Clear All')),
+                cancelButtonText: @json(__('Cancel')),
+            });
+            if (!confirmRes.isConfirmed) return;
+            try {
+                const res = await fetch("{{ route('tenant.staff.logs.clear') }}", {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                        'Accept': 'application/json',
+                    },
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    await Swal.fire({ icon: 'success', title: @json(__('Cleared')), text: data.message, timer: 1600, showConfirmButton: false });
+                    window.location.reload();
+                } else {
+                    Swal.fire({ icon: 'error', title: @json(__('Error')), text: data.message || @json(__('Failed to clear logs.')) });
+                }
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: @json(__('Error')), text: @json(__('Failed to clear logs.')) });
+            }
+        },
         activeMenu: null,
         menuPos: { top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
         i18n: {

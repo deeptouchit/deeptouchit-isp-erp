@@ -400,6 +400,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         Route::get('/logs', [TenantStaffLogController::class, 'activityLogs'])->middleware('permission:staff.logs_access,staff.logs')->name('logs');
+        Route::delete('/logs/clear', [TenantStaffLogController::class, 'clearLogs'])->middleware('permission:staff.logs_access,staff.logs')->name('logs.clear');
         Route::get('/commissions', [TenantStaffCommissionController::class, 'commissions'])->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions');
         Route::get('/commissions/{id}/print', [TenantStaffCommissionController::class, 'printCommissionStatement'])->whereNumber('id')->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions.print');
 
