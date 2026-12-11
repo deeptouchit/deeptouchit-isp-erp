@@ -229,6 +229,9 @@
                                 'commission_rate' => (float)$res->commission_rate,
                                 'exclude_vat_from_commission' => (bool)($res->exclude_vat_from_commission ?? true),
                                 'monthly_panel_charge' => (float)$res->monthly_panel_charge,
+                                'sms_charge' => (float) ($res->sms_charge ?? 0),
+                                'sms_per_customer' => (int) ($res->sms_per_customer ?? 4),
+                                'service_charge' => (float) ($res->service_charge ?? 0),
                                 'panel_expiry_date' => $res->panel_expiry_date ? substr((string)$res->panel_expiry_date, 0, 10) : null,
                                 'status' => $res->status,
                                 'notes' => $res->notes,
@@ -680,6 +683,19 @@
                                    class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden transition font-normal" />
                         </div>
 
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Per SMS Selling Price') }} (<span x-text="currencySymbol"></span>)</label>
+                            <input type="number" step="0.0001" min="0" x-model.number="modal.form.sms_charge" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('SMS per Customer') }}</label>
+                            <input type="number" step="1" min="0" x-model.number="modal.form.sms_per_customer" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Service Charge') }} (<span x-text="currencySymbol"></span>)</label>
+                            <input type="number" step="0.01" min="0" x-model.number="modal.form.service_charge" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:border-cyan-500 outline-hidden transition" />
+                        </div>
+
                         {{-- Panel Expiry Date --}}
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Panel Expiry Date') }}</label>
@@ -1086,6 +1102,9 @@ function resellerDirectoryManager() {
                 commission_rate: 30,
                 exclude_vat_from_commission: true,
                 monthly_panel_charge: 0,
+                sms_charge: 0,
+                sms_per_customer: 4,
+                service_charge: 0,
                 panel_expiry_date: '',
                 status: 'active',
                 notes: '',
@@ -1245,6 +1264,9 @@ function resellerDirectoryManager() {
                 commission_rate: 30,
                 exclude_vat_from_commission: true,
                 monthly_panel_charge: 0,
+                sms_charge: 0,
+                sms_per_customer: 4,
+                service_charge: 0,
                 panel_expiry_date: '',
                 status: 'active',
                 notes: '',
@@ -1271,6 +1293,9 @@ function resellerDirectoryManager() {
                 commission_rate: res.commission_rate ?? 30,
                 exclude_vat_from_commission: res.exclude_vat_from_commission !== undefined ? !!res.exclude_vat_from_commission : true,
                 monthly_panel_charge: res.monthly_panel_charge || 0,
+                sms_charge: res.sms_charge ?? 0,
+                sms_per_customer: res.sms_per_customer ?? 4,
+                service_charge: res.service_charge ?? 0,
                 panel_expiry_date: res.panel_expiry_date ? String(res.panel_expiry_date).substring(0, 10) : '',
                 status: res.status || 'active',
                 notes: res.notes || '',

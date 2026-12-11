@@ -209,6 +209,8 @@
                                 'sms_charge' => (float) ($inv->sms_charge ?? 0),
                                 'service_charge' => (float) ($inv->service_charge ?? 0),
                                 'billed_users_count' => (int) ($inv->billed_users_count ?? 0),
+                                'billed_sms_count' => (int) ($inv->billed_sms_count ?? 0),
+                                'sms_unit_price' => (float) ($inv->sms_unit_price ?? 0),
                                 'subtotal' => (float) ($inv->subtotal ?? 0),
                                 'discount' => (float) ($inv->discount ?? 0),
                                 'vat_tax' => (float) ($inv->vat_tax ?? 0),
@@ -503,7 +505,7 @@
                                 <tr>
                                     <td class="p-2 text-slate-800">
                                         <span class="font-semibold block">{{ __('SMS Charge') }}</span>
-                                        <span class="text-[11px] text-slate-500 font-normal" x-show="(receiptItem?.billed_users_count || 0) > 0" x-text="(receiptItem?.billed_users_count || 0) + ' {{ __('active users') }}'"></span>
+                                        <span class="text-[11px] text-slate-500 font-normal" x-show="(receiptItem?.billed_sms_count || 0) > 0" x-text="(receiptItem?.billed_sms_count || 0) + ' {{ __('SMS') }}'"></span>
                                     </td>
                                     <td class="p-2 text-right font-mono font-semibold text-slate-900" x-text="formatCurrency(receiptItem?.sms_charge || 0)"></td>
                                 </tr>

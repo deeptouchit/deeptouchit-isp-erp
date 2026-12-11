@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Tenant\Reseller;
 use App\Http\Controllers\Controller;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerInvoice;
-use App\Models\OwnerSmsGateway;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -261,14 +260,6 @@ class ResellerSubscriptionController extends Controller
         $generatedCount = 0;
         $totalBilled = 0;
 
-        $gateway = OwnerSmsGateway::where('is_active', true)->latest('id')->first();
-        if (!$gateway || $gateway->selling_rate_per_part === null) {
-            $message = __('Set a selling price on the active SMS gateway before generating invoices.');
-            return $request->wantsJson()
-                ? response()->json(['success' => false, 'message' => $message], 422)
-                : back()->with('error', $message);
-        }
-
         DB::beginTransaction();
         try {
             foreach ($resellers as $reseller) {
@@ -287,7 +278,9 @@ class ResellerSubscriptionController extends Controller
                 $userCount = \App\Models\TenantCustomer::where('tenant_id', $tenant->id)
                     ->where('reseller_id', $reseller->id)
                     ->count();
-                $smsCharge = round($userCount * 4 * (float) $gateway->selling_rate_per_part, 2);
+                $billedSmsCount = $userCount * (int) $reseller->sms_per_customer;
+                $smsUnitPrice = (float) $reseller->sms_charge;
+                $smsCharge = round($billedSmsCount * $smsUnitPrice, 2);
                 $serviceCharge = (float) ($reseller->service_charge ?? 0);
                 $charge = round($softwareHostingCharge + $smsCharge + $serviceCharge, 2);
                 $invoiceNo = TenantResellerInvoice::generateInvoiceNo($tenant->id);
@@ -310,6 +303,8 @@ class ResellerSubscriptionController extends Controller
                     'sms_charge' => $smsCharge,
                     'service_charge' => $serviceCharge,
                     'billed_users_count' => $userCount,
+                    'billed_sms_count' => $billedSmsCount,
+                    'sms_unit_price' => $smsUnitPrice,
                     'paid_amount' => $canDeduct ? $charge : 0.00,
                     'due_amount' => $canDeduct ? 0.00 : $charge,
                     'payment_status' => $canDeduct ? 'PAID' : 'UNPAID',

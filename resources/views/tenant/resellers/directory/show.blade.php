@@ -121,7 +121,8 @@
                     <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('Commission Rate') }}</span><span class="font-mono font-semibold text-slate-800">{{ $reseller->commission_rate }}%</span></div>
                     <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('Credit Limit') }}</span><span class="font-mono font-semibold text-slate-800">@currency((float) $reseller->credit_limit)</span></div>
                     <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('Software & Hosting') }}</span><span class="font-mono font-bold text-slate-800">@currency((float) $reseller->monthly_panel_charge)</span></div>
-                    <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('SMS Charge') }}</span><span class="font-mono font-bold text-slate-800">@currency((float) ($reseller->sms_charge ?? 0))</span></div>
+                    <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('Per SMS Selling Price') }}</span><span class="font-mono font-bold text-slate-800">@currency((float) ($reseller->sms_charge ?? 0))</span></div>
+                    <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('SMS per Customer') }}</span><span class="font-mono font-bold text-slate-800">{{ $reseller->sms_per_customer ?? 4 }}</span></div>
                     <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('Service Charge') }}</span><span class="font-mono font-bold text-slate-800">@currency((float) ($reseller->service_charge ?? 0))</span></div>
                     <div><span class="text-slate-400 block text-[10px] uppercase font-bold">{{ __('Panel Expiry Date') }}</span><span class="font-mono font-semibold text-slate-800">{{ $reseller->panel_expiry_date ? $reseller->panel_expiry_date->format('d M Y') : __('Unlimited') }}</span></div>
                 </div>

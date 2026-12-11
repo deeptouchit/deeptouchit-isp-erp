@@ -107,8 +107,12 @@
                     <input type="number" step="0.01" min="0" name="monthly_panel_charge" value="{{ old('monthly_panel_charge', $reseller->monthly_panel_charge) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('SMS Charge') }}</label>
-                    <input type="number" step="0.01" min="0" name="sms_charge" value="{{ old('sms_charge', $reseller->sms_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Per SMS Selling Price') }}</label>
+                    <input type="number" step="0.0001" min="0" name="sms_charge" value="{{ old('sms_charge', $reseller->sms_charge ?? 0) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('SMS per Customer') }}</label>
+                    <input type="number" step="1" min="0" name="sms_per_customer" value="{{ old('sms_per_customer', $reseller->sms_per_customer ?? 4) }}" class="w-full h-[36px] px-3 rounded-lg border border-slate-200 text-xs font-mono focus:border-cyan-500 outline-hidden">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">{{ __('Service Charge') }}</label>
