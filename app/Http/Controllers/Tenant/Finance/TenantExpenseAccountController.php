@@ -952,4 +952,30 @@ class TenantExpenseAccountController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
         ]);
     }
+
+    private function resolveScopedCustomerPaymentAmount(TenantCustomerPayment $payment, bool $isResellerScope): float
+    {
+        $rawAmount = (float) $payment->amount;
+        $invoice = $payment->invoice;
+        $reseller = $payment->reseller ?? $payment->customer?->reseller;
+
+        if ($invoice && (float) ($invoice->reseller_commission ?? 0) > 0) {
+            $invoiceTotal = (float) ($invoice->amount ?: $rawAmount);
+            $ratio = $invoiceTotal > 0 ? min(1, $rawAmount / $invoiceTotal) : 1;
+            $resellerShare = round((float) $invoice->reseller_commission * $ratio, 2);
+            $adminShare = round(max(0, $rawAmount - $resellerShare), 2);
+            return $isResellerScope ? $resellerShare : $adminShare;
+        }
+
+        if ($reseller) {
+            $commPct = (float) ($reseller->commission_percent ?? 0);
+            if ($commPct > 0) {
+                $resellerShare = round($rawAmount * ($commPct / 100), 2);
+                $adminShare = round($rawAmount - $resellerShare, 2);
+                return $isResellerScope ? $resellerShare : $adminShare;
+            }
+        }
+
+        return $rawAmount;
+    }
 }
