@@ -1739,19 +1739,18 @@ class TenantStaffController extends Controller
         ];
 
         $employees = $staffMembers;
-        $kpis = [
-            'total' => (int) ($stats['total_staff'] ?? 0),
-            'managers' => (clone $baseStaffQuery)->whereIn('role', ['manager', 'reseller_manager', 'admin'])->count(),
-            'technicians' => (int) ($stats['technicians_count'] ?? 0),
-            'collectors' => (int) ($stats['collectors_count'] ?? 0),
-            'isp' => 0,
-            'active' => (int) ($stats['active_staff'] ?? 0),
-        ];
-        $scope = 'reseller';
-        $resellers = collect([$reseller]);
-        $roles = $roleLabels;
-        $role = $request->input('role', '');
-        $status = $request->input('status', '');
+        $totalEmployees = (int) ($stats['total_staff'] ?? 0);
+        $managersCount = (clone $baseStaffQuery)->whereIn('role', ['manager', 'reseller_manager', 'admin'])->count();
+        $techniciansCount = (int) ($stats['technicians_count'] ?? 0);
+        $collectorsCount = (int) ($stats['collectors_count'] ?? 0);
+        $ispStaffCount = 0;
+        $activeStaffCount = (int) ($stats['active_staff'] ?? 0);
+        $allResellers = collect([$reseller]);
+        $availableRoles = $roleLabels;
+        $scopeFilter = 'reseller';
+        $selectedResellerId = $resellerId;
+        $roleFilter = $request->input('role', '');
+        $statusFilter = $request->input('status', '');
         $search = $request->input('search', '');
         $activeMoreCount = 0;
         $isMoreOpen = false;
@@ -1760,17 +1759,22 @@ class TenantStaffController extends Controller
         return view('tenant.staff.index', compact(
             'authUser',
             'reseller',
-            'resellers',
-            'resellerId',
+            'allResellers',
+            'selectedResellerId',
             'tenant',
             'employees',
             'staffMembers',
             'stats',
-            'kpis',
-            'scope',
-            'roles',
-            'role',
-            'status',
+            'totalEmployees',
+            'managersCount',
+            'techniciansCount',
+            'collectorsCount',
+            'ispStaffCount',
+            'activeStaffCount',
+            'availableRoles',
+            'scopeFilter',
+            'roleFilter',
+            'statusFilter',
             'search',
             'activeMoreCount',
             'isMoreOpen',
