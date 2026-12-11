@@ -158,13 +158,21 @@
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
+    @php
+        $activeMoreCount = (!empty(request('reseller_id')) && request('reseller_id') !== 'all' ? 1 : 0)
+            + (!empty(request('method')) && request('method') !== 'all' ? 1 : 0)
+            + (!empty(request('status')) && request('status') !== 'all' ? 1 : 0)
+            + (request('date_from') ? 1 : 0)
+            + (request('date_to') ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.finance.expenses')"
         :reset-url="route('tenant.finance.expenses')"
         form-id="expenses-filter-form"
         :show-more-button="true"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
