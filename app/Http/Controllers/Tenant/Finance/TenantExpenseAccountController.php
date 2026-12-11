@@ -268,7 +268,7 @@ class TenantExpenseAccountController extends Controller
         // Stream B: Retail Customer Subscription Collections
         $needCustomer = in_array($selectedType, ['all', 'INCOME', 'CUSTOMER_COLLECTION']) && ($selectedCategory === 'all');
         if ($needCustomer) {
-            $pQ = $this->accountQuery(TenantCustomerPayment::class, $tenant->id)->with(['customer.package', 'customer.reseller', 'collector', 'reseller'])
+            $pQ = $this->accountQuery(TenantCustomerPayment::class, $tenant->id)->with(['customer.package', 'customer.reseller', 'collector', 'reseller', 'invoice'])
                 ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED']);
             if ($dateFrom) {
                 $pQ->where(function ($q) use ($dateFrom) {
@@ -310,8 +310,13 @@ class TenantExpenseAccountController extends Controller
 
                 $rawAmount = (float) $p->amount;
                 $scopedAmount = $rawAmount;
+                $invoice = $p->invoice;
                 $reseller = $p->reseller ?? $p->customer?->reseller;
-                if ($reseller) {
+                if ($invoice && ((float) ($invoice->reseller_commission ?? 0) > 0 || (float) ($invoice->isp_net_amount ?? 0) > 0)) {
+                    $resellerShare = (float) ($invoice->reseller_commission ?? max(0, $rawAmount - (float) ($invoice->isp_net_amount ?? $rawAmount)));
+                    $adminShare = (float) ($invoice->isp_net_amount ?? max(0, $rawAmount - $resellerShare));
+                    $scopedAmount = $isResellerScope ? $resellerShare : $adminShare;
+                } elseif ($reseller) {
                     $commPct = (float) ($reseller->commission_percent ?? 0);
                     $resellerShare = round($rawAmount * ($commPct / 100), 2);
                     $adminShare = round($rawAmount - $resellerShare, 2);
