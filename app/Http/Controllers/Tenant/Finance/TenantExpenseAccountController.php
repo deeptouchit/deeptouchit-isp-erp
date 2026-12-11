@@ -137,87 +137,7 @@ class TenantExpenseAccountController extends Controller
         // 6. Search Bar Filter
         $search = trim($request->input('search', ''));
 
-        // 7. Calculate 6 Core KPI Summary Cards (Fast Database Aggregations)
-        // 7a. Operating Expenses & Direct Manual Incomes
-        $expBaseQ = $this->accountQuery(TenantExpenseTransaction::class, $tenant->id)
-            ->whereNotIn('status', ['rejected', 'REJECTED', 'cancelled', 'CANCELLED'])
-            ->when($resellerPortal, fn ($query) => $query->whereIn('status', ['approved', 'APPROVED']));
-        if ($dateFrom) $expBaseQ->whereDate('transaction_date', '>=', $dateFrom);
-        if ($dateTo) $expBaseQ->whereDate('transaction_date', '<=', $dateTo);
-        if ($selectedMethod !== 'all') $expBaseQ->where('payment_method', strtoupper($selectedMethod));
-
-        $directExpenseSum = (float) (clone $expBaseQ)->where('type', 'EXPENSE')->sum('amount');
-        $directIncomeSum = (float) (clone $expBaseQ)->where('type', 'INCOME')->sum('amount');
-
-        // 7b. Upstream Bandwidth & Carrier Disbursements (COGS Expense)
-        $upstreamBaseQ = $this->accountQuery(TenantUpstreamPayment::class, $tenant->id);
-        if ($dateFrom) $upstreamBaseQ->whereDate('paid_at', '>=', $dateFrom);
-        if ($dateTo) $upstreamBaseQ->whereDate('paid_at', '<=', $dateTo);
-        if ($selectedMethod !== 'all') $upstreamBaseQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
-        $upstreamDisbursements = (float) $upstreamBaseQ->sum('amount');
-
-        // Total Expenses
-        $totalExpenses = $directExpenseSum + $upstreamDisbursements;
-
-        // 7c. Retail Customer Subscription Collections (Main ISP Revenue Stream)
-        $custPayBaseQ = $this->accountQuery(TenantCustomerPayment::class, $tenant->id)
-            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED']);
-        if ($dateFrom) {
-            $custPayBaseQ->where(function ($q) use ($dateFrom) {
-                $q->whereDate('paid_at', '>=', $dateFrom)
-                  ->orWhere(function ($sub) use ($dateFrom) {
-                      $sub->whereNull('paid_at')->whereDate('created_at', '>=', $dateFrom);
-                  });
-            });
-        }
-        if ($dateTo) {
-            $custPayBaseQ->where(function ($q) use ($dateTo) {
-                $q->whereDate('paid_at', '<=', $dateTo)
-                  ->orWhere(function ($sub) use ($dateTo) {
-                      $sub->whereNull('paid_at')->whereDate('created_at', '<=', $dateTo);
-                  });
-            });
-        }
-        if ($selectedMethod !== 'all') {
-            $custPayBaseQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
-        }
-        $customerCollections = (float) $custPayBaseQ->sum('amount');
-
-        // 7d. Reseller / Sub-ISP Wholesale Collections
-        $wholesaleBaseQ = $this->accountQuery(TenantResellerInvoice::class, $tenant->id)
-            ->where('paid_amount', '>', 0)
-            ->whereNotIn('payment_status', ['cancelled', 'CANCELLED']);
-        if ($dateFrom) {
-            $wholesaleBaseQ->where(function ($q) use ($dateFrom) {
-                $q->whereDate('paid_at', '>=', $dateFrom)
-                  ->orWhere(function ($sub) use ($dateFrom) {
-                      $sub->whereNull('paid_at')->whereDate('created_at', '>=', $dateFrom);
-                  });
-            });
-        }
-        if ($dateTo) {
-            $wholesaleBaseQ->where(function ($q) use ($dateTo) {
-                $q->whereDate('paid_at', '<=', $dateTo)
-                  ->orWhere(function ($sub) use ($dateTo) {
-                      $sub->whereNull('paid_at')->whereDate('created_at', '<=', $dateTo);
-                  });
-            });
-        }
-        if ($selectedMethod !== 'all') {
-            $wholesaleBaseQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
-        }
-        $wholesaleCollections = (float) $wholesaleBaseQ->sum('paid_amount');
-
-        // KPI Summary Aggregates (Strictly 6 Metrics)
-        if ($resellerPortal) {
-            $totalExpenses += $wholesaleCollections;
-        }
-        $wholesaleAndDirect = $directIncomeSum + ($resellerPortal ? 0 : $wholesaleCollections);
-        $grossTotalIncome = $customerCollections + $wholesaleAndDirect;
-        $realNetCashFlow = $grossTotalIncome - $totalExpenses;
-        $categoriesCount = $allCategories->count();
-
-        // 8. Build Unified Stream for the Master Table
+        // 7. Build Unified Stream for the Master Table (KPI cards computed dynamically from filtered entries below)
         $perPage = (int) $request->input('per_page', 20);
         if (!in_array($perPage, [10, 20, 50, 100])) {
             $perPage = 20;
@@ -477,6 +397,14 @@ class TenantExpenseAccountController extends Controller
 
         // Sort unified stream: newest first
         $sortedEntries = $entries->sortByDesc('sort_timestamp')->values();
+
+        // Calculate 6 Core KPI Summary Cards dynamically from filtered entries
+        $totalExpenses = (float) $sortedEntries->where('type', 'EXPENSE')->sum('amount');
+        $customerCollections = (float) $sortedEntries->where('source', 'customer_payment')->sum('amount');
+        $wholesaleAndDirect = (float) $sortedEntries->whereIn('source', ['wholesale', 'voucher'])->where('type', 'INCOME')->sum('amount');
+        $grossTotalIncome = $customerCollections + $wholesaleAndDirect;
+        $realNetCashFlow = $grossTotalIncome - $totalExpenses;
+        $categoriesCount = $allCategories->count();
 
         // Paginate using LengthAwarePaginator
         $totalItems = $sortedEntries->count();
