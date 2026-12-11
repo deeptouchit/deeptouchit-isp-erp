@@ -97,13 +97,20 @@ class TenantExpenseAccountController extends Controller
             ? collect()
             : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code']);
 
-        // 5. Period & Date Range Filter
+        // 5. Period, Month, Year & Date Range Filter (defaults to current month & year)
         $period = $request->input('period', '');
         $dateFrom = $request->input('date_from');
         $dateTo = $request->input('date_to');
-        $selectedMonth = $request->input('month', 'all');
+        $currentMonthNum = Carbon::now()->format('m');
+        $currentYearNum = Carbon::now()->format('Y');
+        $selectedMonthNum = $request->has('month') ? (string) $request->input('month') : $currentMonthNum;
+        $selectedYear = $request->has('year') ? (string) $request->input('year') : $currentYearNum;
+        $selectedMonth = $selectedMonthNum;
+        $availableYears = range((int) $currentYearNum, max(2022, (int) $currentYearNum - 5));
 
-        if (!empty($period) && $period !== 'custom' && $period !== 'all') {
+        if (!empty($dateFrom) || !empty($dateTo)) {
+            // Explicit custom date_from / date_to takes priority
+        } elseif (!empty($period) && $period !== 'custom' && $period !== 'all') {
             switch ($period) {
                 case 'today':
                     $dateFrom = Carbon::today()->toDateString();
@@ -126,11 +133,17 @@ class TenantExpenseAccountController extends Controller
                     $dateTo = Carbon::now()->subMonthNoOverflow()->endOfMonth()->toDateString();
                     break;
             }
-        } elseif (!empty($selectedMonth) && $selectedMonth !== 'all') {
+        } elseif ($selectedYear !== 'all' && $selectedMonthNum !== 'all') {
             try {
-                $monthCarbon = Carbon::parse($selectedMonth . '-01');
+                $monthCarbon = Carbon::createFromDate((int) $selectedYear, (int) $selectedMonthNum, 1);
                 $dateFrom = $monthCarbon->copy()->startOfMonth()->toDateString();
                 $dateTo = $monthCarbon->copy()->endOfMonth()->toDateString();
+            } catch (\Throwable $e) {}
+        } elseif ($selectedYear !== 'all' && $selectedMonthNum === 'all') {
+            try {
+                $yearCarbon = Carbon::createFromDate((int) $selectedYear, 1, 1);
+                $dateFrom = $yearCarbon->copy()->startOfYear()->toDateString();
+                $dateTo = $yearCarbon->copy()->endOfYear()->toDateString();
             } catch (\Throwable $e) {}
         }
 
@@ -381,6 +394,20 @@ class TenantExpenseAccountController extends Controller
             }
         }
 
+        if (empty($dateFrom) && empty($dateTo) && $selectedYear === 'all' && $selectedMonthNum !== 'all') {
+            $targetMonthInt = (int) $selectedMonthNum;
+            $entries = $entries->filter(function ($e) use ($targetMonthInt) {
+                if (empty($e->transaction_date)) {
+                    return false;
+                }
+                try {
+                    return Carbon::parse($e->transaction_date)->month === $targetMonthInt;
+                } catch (\Throwable $ex) {
+                    return false;
+                }
+            });
+        }
+
         if ($selectedStatus !== 'all' && $selectedStatus !== '') {
             $statusTarget = strtoupper($selectedStatus);
             $entries = $entries->filter(function ($e) use ($statusTarget) {
@@ -437,6 +464,9 @@ class TenantExpenseAccountController extends Controller
             'dateFrom',
             'dateTo',
             'selectedMonth',
+            'selectedMonthNum',
+            'selectedYear',
+            'availableYears',
             'search',
             'perPage',
             'totalExpenses',

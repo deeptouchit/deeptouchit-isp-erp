@@ -152,16 +152,17 @@
         </div>
     </div>
 
-    {{-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 2.C) --}}
+    {{-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier Filter System - AGENTS.md Rule 5) --}}
     @php
-        $activeMoreCount = (request()->filled('date_from') ? 1 : 0) + (request()->filled('date_to') ? 1 : 0);
-        $isMoreOpen = $activeMoreCount > 0;
-    @endphp
-
-    @php
+        $defMonth = \Carbon\Carbon::now()->format('m');
+        $defYear = \Carbon\Carbon::now()->format('Y');
+        $curMonth = $selectedMonthNum ?? request('month', $defMonth);
+        $curYear = $selectedYear ?? request('year', $defYear);
         $activeMoreCount = (!empty(request('reseller_id')) && request('reseller_id') !== 'all' ? 1 : 0)
             + (!empty(request('method')) && request('method') !== 'all' ? 1 : 0)
             + (!empty(request('status')) && request('status') !== 'all' ? 1 : 0)
+            + (request()->has('month') && $curMonth !== $defMonth ? 1 : 0)
+            + (request()->has('year') && $curYear !== $defYear ? 1 : 0)
             + (request('date_from') ? 1 : 0)
             + (request('date_to') ? 1 : 0);
         $isMoreOpen = $activeMoreCount > 0;
@@ -255,6 +256,19 @@
                 <option value="PAID" {{ strtoupper((string) request('status', 'all')) === 'PAID' ? 'selected' : '' }}>{{ __('Paid') }}</option>
                 <option value="PENDING" {{ strtoupper((string) request('status', 'all')) === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
                 <option value="CANCELLED" {{ strtoupper((string) request('status', 'all')) === 'CANCELLED' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
+            </select>
+            <select name="month" aria-label="{{ __('Filter by Month') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="all" {{ (string) $curMonth === 'all' ? 'selected' : '' }}>{{ __('All Months') }}</option>
+                @for($m = 1; $m <= 12; $m++)
+                    @php $mVal = str_pad((string) $m, 2, '0', STR_PAD_LEFT); @endphp
+                    <option value="{{ $mVal }}" {{ (string) $curMonth === $mVal ? 'selected' : '' }}>{{ \Carbon\Carbon::create(null, $m, 1)->translatedFormat('F') }}</option>
+                @endfor
+            </select>
+            <select name="year" aria-label="{{ __('Filter by Year') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-28">
+                <option value="all" {{ (string) $curYear === 'all' ? 'selected' : '' }}>{{ __('All Years') }}</option>
+                @foreach(($availableYears ?? range((int) date('Y'), max(2022, (int) date('Y') - 5))) as $yr)
+                    <option value="{{ $yr }}" {{ (string) $curYear === (string) $yr ? 'selected' : '' }}>{{ $yr }}</option>
+                @endforeach
             </select>
             <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
             <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
