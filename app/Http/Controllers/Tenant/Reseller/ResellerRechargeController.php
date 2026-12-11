@@ -558,55 +558,79 @@ class ResellerRechargeController extends Controller
         $paymentSettings = Setting::getGroup('payment', $tenant->id);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        $gatewayDefinitions = [
-            'bkash' => [
+        $logoUrlFor = static function (string $slug) use ($tenant): ?string {
+            $path = trim((string) Setting::get("gateway_logo_{$slug}", '', $tenant->id));
+            return $path !== '' ? asset('storage/' . ltrim($path, '/')) : null;
+        };
+
+        $builtInGateways = [
+            [
                 'key' => 'bkash',
-                'channel' => 'BKASH_MERCHANT',
                 'name' => 'bKash',
-                'subtitle' => __('Instant bKash Merchant Checkout'),
+                'subtitle' => __('MFS / Tokenized API'),
                 'icon' => 'fas fa-mobile-screen',
                 'badge' => __('Instant'),
-                'enabled' => ($paymentSettings['bkash_enabled'] ?? '0') == '1' && !empty($paymentSettings['bkash_app_key']),
+                'logo_url' => $logoUrlFor('bkash'),
+                'enabled' => ($paymentSettings['bkash_enabled'] ?? '0') == '1',
             ],
-            'sslcommerz' => [
-                'key' => 'sslcommerz',
-                'channel' => 'BANK_GATEWAY',
-                'name' => 'SSLCommerz',
-                'subtitle' => __('Cards, Mobile Banking & Net Banking'),
-                'icon' => 'fas fa-credit-card',
-                'badge' => __('PGW'),
-                'enabled' => ($paymentSettings['sslcommerz_enabled'] ?? '0') == '1' && !empty($paymentSettings['sslcommerz_store_id']),
-            ],
-            'nagad' => [
+            [
                 'key' => 'nagad',
-                'channel' => 'BKASH_MERCHANT',
                 'name' => 'Nagad',
-                'subtitle' => __('Nagad Digital Payment'),
+                'subtitle' => __('MFS / Direct PGW'),
                 'icon' => 'fas fa-wallet',
                 'badge' => __('MFS'),
-                'enabled' => ($paymentSettings['nagad_enabled'] ?? '0') == '1' && !empty($paymentSettings['nagad_merchant_id']),
+                'logo_url' => $logoUrlFor('nagad'),
+                'enabled' => ($paymentSettings['nagad_enabled'] ?? '0') == '1',
             ],
-            'shurjopay' => [
-                'key' => 'shurjopay',
-                'channel' => 'BANK_GATEWAY',
-                'name' => 'shurjoPay',
-                'subtitle' => __('shurjoPay Online Gateway'),
-                'icon' => 'fas fa-building-columns',
-                'badge' => __('PGW'),
-                'enabled' => ($paymentSettings['shurjopay_enabled'] ?? '0') == '1' && !empty($paymentSettings['shurjopay_username']),
+            [
+                'key' => 'rocket',
+                'name' => 'Rocket',
+                'subtitle' => __('MFS / DBBL'),
+                'icon' => 'fas fa-rocket',
+                'badge' => __('MFS'),
+                'logo_url' => $logoUrlFor('rocket'),
+                'enabled' => ($paymentSettings['rocket_enabled'] ?? '0') == '1',
             ],
-            'aamarpay' => [
-                'key' => 'aamarpay',
-                'channel' => 'BANK_GATEWAY',
-                'name' => 'aamarPay',
-                'subtitle' => __('aamarPay Online Gateway'),
-                'icon' => 'fas fa-shield-halved',
+            [
+                'key' => 'card',
+                'name' => 'Card / SSLCommerz',
+                'subtitle' => __('Cards, Mobile & Net Banking'),
+                'icon' => 'fas fa-credit-card',
                 'badge' => __('PGW'),
-                'enabled' => ($paymentSettings['aamarpay_enabled'] ?? '0') == '1' && !empty($paymentSettings['aamarpay_store_id']),
+                'logo_url' => $logoUrlFor('card'),
+                'enabled' => ($paymentSettings['card_enabled'] ?? '0') == '1' || ($paymentSettings['sslcommerz_enabled'] ?? '0') == '1',
+            ],
+            [
+                'key' => 'bank_qr',
+                'name' => 'Bangla QR & Bank',
+                'subtitle' => __('QR & Bank Transfer'),
+                'icon' => 'fas fa-qrcode',
+                'badge' => __('QR / Bank'),
+                'logo_url' => $logoUrlFor('bank_qr'),
+                'enabled' => ($paymentSettings['bank_qr_enabled'] ?? '0') == '1',
             ],
         ];
 
-        $activeGateways = array_values(array_filter($gatewayDefinitions, fn (array $gw) => $gw['enabled']));
+        $customGateways = \App\Models\PaymentGateway::where('tenant_id', $tenant->id)
+            ->get()
+            ->map(function ($g) use ($tenant, $logoUrlFor) {
+                $isActive = (bool) Setting::get("{$g->slug}_enabled", $g->is_active ?? false, $tenant->id);
+                return [
+                    'key' => $g->slug,
+                    'name' => $g->name,
+                    'subtitle' => strtoupper((string) ($g->category ?: 'Custom Gateway')),
+                    'icon' => 'fas fa-building-columns',
+                    'badge' => __('PGW'),
+                    'logo_url' => $logoUrlFor($g->slug),
+                    'enabled' => $isActive,
+                ];
+            })
+            ->toArray();
+
+        $activeGateways = array_values(array_filter(
+            array_merge($builtInGateways, $customGateways),
+            fn (array $gw) => !empty($gw['enabled'])
+        ));
 
         return view('tenant.resellers.wallets.online_recharge', compact(
             'authUser',

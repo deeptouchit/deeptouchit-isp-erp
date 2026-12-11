@@ -58,8 +58,12 @@
                                     class="p-3 rounded-lg border text-left transition cursor-pointer flex items-center justify-between gap-3"
                                     :class="selectedGateway === '{{ $gw['key'] }}' ? 'border-cyan-600 bg-cyan-50/60 ring-1 ring-cyan-500' : 'border-slate-200 bg-white hover:bg-slate-50'">
                                 <div class="flex items-center gap-2.5 min-w-0">
-                                    <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm flex-shrink-0">
-                                        <i class="{{ $gw['icon'] }}"></i>
+                                    <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm flex-shrink-0 overflow-hidden border border-slate-200/70">
+                                        @if(!empty($gw['logo_url']))
+                                            <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="w-full h-full object-contain p-1">
+                                        @else
+                                            <i class="{{ $gw['icon'] }}"></i>
+                                        @endif
                                     </div>
                                     <div class="min-w-0">
                                         <div class="text-xs font-bold text-slate-900 truncate">{{ $gw['name'] }}</div>
