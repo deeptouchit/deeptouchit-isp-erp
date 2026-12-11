@@ -192,6 +192,7 @@
                     <tr>
                         <th class="w-36 text-center font-semibold">{{ __('Month & Year') }}</th>
                         <th class="w-28 text-center font-semibold">{{ __('New Added') }}</th>
+                        <th class="w-28 text-center font-semibold">{{ __('Total') }}</th>
                         <th class="w-32 text-center font-semibold">{{ __('Paid (Recharged)') }}</th>
                         <th class="w-32 text-center font-semibold">{{ __('Unpaid (Due)') }}</th>
                         <th class="w-36 text-center font-semibold">{{ __('Total Collection') }}</th>
@@ -224,6 +225,14 @@
                             <td class="text-center font-mono font-bold {{ $r['new_customers'] > 0 ? 'text-purple-700' : 'text-slate-400' }}"
                                 data-sort-value="{{ $r['new_customers'] }}">
                                 {{ $r['new_customers'] > 0 ? '+' . number_format($r['new_customers']) : '0' }}
+                            </td>
+
+                            @php
+                                $rowTotalCustomers = (int) ($r['total_customers'] ?? (($r['recharged_customers'] ?? 0) + ($r['unpaid_customers'] ?? 0)));
+                            @endphp
+                            <td class="text-center font-mono font-bold text-slate-800"
+                                data-sort-value="{{ $rowTotalCustomers }}">
+                                {{ number_format($rowTotalCustomers) }}
                             </td>
 
                             <!-- 3. Recharged / Paid (Center Align) -->
