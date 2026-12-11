@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Staff;
 
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantReseller;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
