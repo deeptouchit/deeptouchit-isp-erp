@@ -724,18 +724,12 @@
                 </button>
             </div>
             @if(!$isResellerUser)
-            <select name="mode" aria-label="{{ __('Scope Mode') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
-                <option value="reseller" {{ ($mode ?? 'reseller') === 'reseller' ? 'selected' : '' }}>{{ __('Resellers') }}</option>
-                <option value="direct" {{ ($mode ?? 'reseller') === 'direct' ? 'selected' : '' }}>{{ __('ISP Direct') }}</option>
-            </select>
-            @if(($mode ?? 'reseller') === 'reseller')
             <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="">{{ __('All Resellers') }}</option>
                 @foreach(($resellers ?? []) as $res)
                     <option value="{{ $res->id }}" {{ (string) ($resellerId ?? request('reseller_id')) === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
                 @endforeach
             </select>
-            @endif
             @endif
             @if($isResellerUser)
             <select name="zone" aria-label="{{ __('Filter by Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
