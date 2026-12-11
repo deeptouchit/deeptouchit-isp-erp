@@ -726,6 +726,7 @@
             @if(!$isResellerUser)
             <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="">{{ __('All Resellers') }}</option>
+                <option value="direct" {{ (string) request('reseller_id') === 'direct' ? 'selected' : '' }}>{{ __('ISP Direct Customers') }}</option>
                 @foreach(($resellers ?? []) as $res)
                     <option value="{{ $res->id }}" {{ (string) ($resellerId ?? request('reseller_id')) === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
                 @endforeach
@@ -757,6 +758,7 @@
             </select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
+                    @if($selectedReseller)
                     <div>
                         <div class="font-bold text-purple-950 flex items-center gap-1.5">
                             <span>{{ $selectedReseller->name }}</span>
@@ -764,6 +766,9 @@
                         </div>
                         <div class="text-[11px] text-purple-700">
                             <span>📞 {{ $selectedReseller->mobile ?: __('N/A') }}</span>
+                        </div>
+                    </div>
+                    @endif
     <!-- 4. Master Table (<table class="saas-table"> Pure CSS System) -->
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
         <div class="m-[3px] overflow-x-auto">

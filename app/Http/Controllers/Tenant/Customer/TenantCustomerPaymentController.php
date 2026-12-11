@@ -173,7 +173,7 @@ class TenantCustomerPaymentController extends Controller
         }
 
         $selectedReseller = null;
-        if (!empty($resellerId)) {
+        if (!empty($resellerId) && $resellerId !== 'direct') {
             $selectedReseller = $resellers->firstWhere('id', (int)$resellerId);
         }
 
@@ -193,14 +193,12 @@ class TenantCustomerPaymentController extends Controller
             ->with(['package', 'reseller']);
 
         // Scope Mode Filter
-        if ($mode === 'reseller') {
-            if ($selectedReseller) {
-                $query->where('reseller_id', $selectedReseller->id);
-            } else {
-                $query->whereNotNull('reseller_id');
-            }
-        } elseif ($mode === 'direct') {
+        if ($resellerId === 'direct' || $mode === 'direct') {
             $query->whereNull('reseller_id');
+        } elseif ($selectedReseller) {
+            $query->where('reseller_id', $selectedReseller->id);
+        } elseif ($isResellerUser) {
+            $query->where('reseller_id', $resellerId);
         }
 
         // Additional Specific Filters
