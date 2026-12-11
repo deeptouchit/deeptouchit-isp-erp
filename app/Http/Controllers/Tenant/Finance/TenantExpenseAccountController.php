@@ -268,7 +268,7 @@ class TenantExpenseAccountController extends Controller
         // Stream B: Retail Customer Subscription Collections
         $needCustomer = in_array($selectedType, ['all', 'INCOME', 'CUSTOMER_COLLECTION']) && ($selectedCategory === 'all');
         if ($needCustomer) {
-            $pQ = $this->accountQuery(TenantCustomerPayment::class, $tenant->id)->with(['customer.package', 'collector'])
+            $pQ = $this->accountQuery(TenantCustomerPayment::class, $tenant->id)->with(['customer.package', 'collector', 'reseller'])
                 ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED']);
             if ($dateFrom) {
                 $pQ->where(function ($q) use ($dateFrom) {
@@ -301,11 +301,21 @@ class TenantExpenseAccountController extends Controller
                 });
             }
 
+            $isResellerScope = Auth::user()?->isResellerUser() || Auth::user()?->reseller_id !== null;
             foreach ($pQ->get() as $p) {
                 $custName = $p->customer->name ?? __('Customer');
                 $pkgName = $p->customer?->package?->name ?? '';
                 $desc = __('Monthly Subscription - :customer', ['customer' => $custName]) . ($pkgName ? ' [' . $pkgName . ']' : '') . ($p->billing_month ? ' (' . $p->billing_month . ')' : '');
                 $dateObj = $p->paid_at ?? $p->created_at;
+
+                $rawAmount = (float) $p->amount;
+                $scopedAmount = $rawAmount;
+                if ($p->reseller_id && $p->reseller) {
+                    $commPct = (float) ($p->reseller->commission_percent ?? 0);
+                    $resellerShare = round($rawAmount * ($commPct / 100), 2);
+                    $adminShare = round($rawAmount - $resellerShare, 2);
+                    $scopedAmount = $isResellerScope ? $resellerShare : $adminShare;
+                }
 
                 $entries->push((object)[
                     'id' => $p->id,
@@ -315,7 +325,7 @@ class TenantExpenseAccountController extends Controller
                     'type' => 'INCOME',
                     'category_name' => __('Customer Subscription'),
                     'title' => $desc,
-                    'amount' => (float) $p->amount,
+                    'amount' => $scopedAmount,
                     'payment_method' => strtoupper($p->payment_method ?: 'CASH'),
                     'status' => strtoupper($p->status ?: 'PAID'),
                     'status_badge' => [
