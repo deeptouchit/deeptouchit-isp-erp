@@ -179,6 +179,7 @@
                 <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
+        @if(auth()->user()?->reseller_id === null)
         <x-slot:secondary>
             <select name="scope" aria-label="{{ __('Filter by Scope') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
                 <option value="">{{ __('All Scopes') }}</option>
@@ -192,6 +193,7 @@
                 @endforeach
             </select>
         </x-slot:secondary>
+        @endif
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (<table class="saas-table">) -->
