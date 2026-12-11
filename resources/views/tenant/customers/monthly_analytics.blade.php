@@ -152,34 +152,77 @@
     </div>
 
     <!-- 3. Search & Multi-Filter Toolbar (Customer-Standard 2-Tier System, Uniform h-[34px]) -->
+    @php
+        $isResellerUser = auth()->user()?->isResellerUser() || !empty(auth()->user()?->reseller_id);
+        $activeMoreCount = (request('reseller_id') ? 1 : 0)
+            + (request('rate_tier') ? 1 : 0)
+            + (request('activity_filter') ? 1 : 0)
+            + (request('sort_order', 'newest') !== 'newest' ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.customers.monthly-analytics')"
         :reset-url="route('tenant.customers.monthly-analytics')"
         form-id="monthly-analytics-filter-form"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer name, ID, mobile...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search Month') }}" placeholder="{{ __('Search month (e.g. January, Dec 2026)...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
                 <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <select name="year" aria-label="{{ __('Filter by Year') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-28 flex-shrink-0">
+                @foreach(($availableYears ?? [$selectedYear]) as $yr)
+                    <option value="{{ $yr }}" {{ (int) $selectedYear === (int) $yr ? 'selected' : '' }}>{{ $yr }}</option>
+                @endforeach
+            </select>
+            @if(!$isResellerUser)
+            <select name="scope" aria-label="{{ __('Filter by Scope') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36 flex-shrink-0">
+                <option value="all" {{ request('scope', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Customers') }}</option>
+                <option value="isp" {{ request('scope') === 'isp' ? 'selected' : '' }}>{{ __('ISP Direct') }}</option>
+                <option value="reseller" {{ request('scope') === 'reseller' ? 'selected' : '' }}>{{ __('Resellers Only') }}</option>
+            </select>
+            @endif
+            <select name="zone" aria-label="{{ __('Filter by Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36 flex-shrink-0">
+                <option value="">{{ __('All Zones') }}</option>
+                @foreach(($zones ?? []) as $z)
+                    @php $zVal = is_object($z) ? ($z->name ?? $z->id) : $z; @endphp
+                    <option value="{{ $zVal }}" {{ request('zone') == $zVal ? 'selected' : '' }}>{{ $zVal }}</option>
+                @endforeach
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="12" {{ request('per_page', 12) == 12 ? 'selected' : '' }}>12 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 12) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 12) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-                <option value="">{{ __('All Statuses') }}</option>
-                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
-                <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+            @if(!$isResellerUser)
+            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="">{{ __('All Resellers') }}</option>
+                @foreach(($resellers ?? []) as $res)
+                    <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                @endforeach
+            </select>
+            @endif
+            <select name="rate_tier" aria-label="{{ __('Filter by Recharge Rate') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="">{{ __('All Recharge Rates') }}</option>
+                <option value="high" {{ request('rate_tier') === 'high' ? 'selected' : '' }}>{{ __('High (≥ 80%)') }}</option>
+                <option value="medium" {{ request('rate_tier') === 'medium' ? 'selected' : '' }}>{{ __('Medium (50%–79%)') }}</option>
+                <option value="low" {{ request('rate_tier') === 'low' ? 'selected' : '' }}>{{ __('Low (< 50%)') }}</option>
+            </select>
+            <select name="activity_filter" aria-label="{{ __('Filter by Activity') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="">{{ __('All Months') }}</option>
+                <option value="with_new" {{ request('activity_filter') === 'with_new' ? 'selected' : '' }}>{{ __('With New Added') }}</option>
+                <option value="has_unpaid" {{ request('activity_filter') === 'has_unpaid' ? 'selected' : '' }}>{{ __('Has Unpaid Due') }}</option>
+            </select>
+            <select name="sort_order" aria-label="{{ __('Sort Order') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <option value="newest" {{ request('sort_order', 'newest') === 'newest' ? 'selected' : '' }}>{{ __('Newest First') }}</option>
+                <option value="oldest" {{ request('sort_order') === 'oldest' ? 'selected' : '' }}>{{ __('Oldest First') }}</option>
             </select>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
@@ -228,7 +271,7 @@
                             </td>
 
                             @php
-                                $rowTotalCustomers = (int) ($r['total_customers'] ?? (($r['recharged_customers'] ?? 0) + ($r['unpaid_customers'] ?? 0)));
+                                $rowTotalCustomers = (int) ($r['base_customers'] ?? 0);
                             @endphp
                             <td class="text-center font-mono font-bold text-slate-800"
                                 data-sort-value="{{ $rowTotalCustomers }}">
