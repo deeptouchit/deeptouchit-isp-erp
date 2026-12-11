@@ -1,4 +1,8 @@
 {
+    "Purchase Price": "ক্রয়মূল্য",
+    "Per SMS Purchase Price (BDT)": "প্রতি SMS ক্রয়মূল্য (BDT)",
+    "Per SMS Selling Price (BDT)": "প্রতি SMS বিক্রয়মূল্য (BDT)",
+    "Set a selling price on the active SMS gateway before generating invoices.": "ইনভয়েস তৈরির আগে সক্রিয় SMS গেটওয়েতে বিক্রয়মূল্য নির্ধারণ করুন।",
     "Network Diagram": "নেটওয়ার্ক ডায়াগ্রাম",
     "Detected PON Ports": "শনাক্ত করা PON পোর্ট",
     "Bound Customers": "সংযুক্ত গ্রাহক",

@@ -13,6 +13,7 @@ class OwnerSmsGateway extends Model
         'is_active' => 'boolean',
         'last_balance_checked_at' => 'datetime',
         'last_balance' => 'decimal:2',
+        'selling_rate_per_part' => 'decimal:4',
     ];
 
     public function getMaskedCredentialsAttribute(): array

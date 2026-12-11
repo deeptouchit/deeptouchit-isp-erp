@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Reseller;
 use App\Http\Controllers\Controller;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerInvoice;
+use App\Models\OwnerSmsGateway;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -246,8 +247,6 @@ class ResellerSubscriptionController extends Controller
             'reseller_id' => 'nullable|integer',
             'billing_month' => 'required|date_format:Y-m',
             'auto_deduct_wallet' => 'nullable|boolean',
-            'sms_rate_per_user' => 'nullable|numeric|min:0',
-            'service_charge' => 'nullable|numeric|min:0',
         ]);
 
         $monthDate = Carbon::createFromFormat('Y-m', $validated['billing_month'])->startOfMonth();
@@ -261,6 +260,14 @@ class ResellerSubscriptionController extends Controller
 
         $generatedCount = 0;
         $totalBilled = 0;
+
+        $gateway = OwnerSmsGateway::where('is_active', true)->latest('id')->first();
+        if (!$gateway || $gateway->selling_rate_per_part === null) {
+            $message = __('Set a selling price on the active SMS gateway before generating invoices.');
+            return $request->wantsJson()
+                ? response()->json(['success' => false, 'message' => $message], 422)
+                : back()->with('error', $message);
+        }
 
         DB::beginTransaction();
         try {
@@ -280,11 +287,8 @@ class ResellerSubscriptionController extends Controller
                 $userCount = \App\Models\TenantCustomer::where('tenant_id', $tenant->id)
                     ->where('reseller_id', $reseller->id)
                     ->count();
-                $smsRatePerUser = isset($validated['sms_rate_per_user']) ? (float) $validated['sms_rate_per_user'] : 2.40;
-                $smsCharge = round($userCount * $smsRatePerUser, 2);
-                $serviceCharge = isset($validated['service_charge'])
-                    ? (float) $validated['service_charge']
-                    : (float) ($reseller->service_charge ?? 0);
+                $smsCharge = round($userCount * 4 * (float) $gateway->selling_rate_per_part, 2);
+                $serviceCharge = (float) ($reseller->service_charge ?? 0);
                 $charge = round($softwareHostingCharge + $smsCharge + $serviceCharge, 2);
                 $invoiceNo = TenantResellerInvoice::generateInvoiceNo($tenant->id);
 
@@ -301,6 +305,7 @@ class ResellerSubscriptionController extends Controller
                     'billing_month' => $monthDate->toDateString(),
                     'type' => 'PANEL_SOFTWARE_FEE',
                     'amount' => $charge,
+                    'subtotal' => $charge,
                     'software_hosting_charge' => $softwareHostingCharge,
                     'sms_charge' => $smsCharge,
                     'service_charge' => $serviceCharge,

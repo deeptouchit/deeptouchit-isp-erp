@@ -201,6 +201,7 @@ class OwnerSmsGatewayController extends Controller
             'api_secret' => ['nullable', 'string', 'max:500'],
             'client_id' => ['nullable', 'string', 'max:255'],
             'rate_per_part' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'selling_rate_per_part' => ['required', 'numeric', 'min:0', 'max:100000'],
             'is_active' => ['nullable', 'boolean'],
             'keep_active' => ['nullable', 'boolean'],
         ]);
@@ -221,6 +222,7 @@ class OwnerSmsGatewayController extends Controller
             'balance_api_url' => $data['balance_api_url'] ?? ($gateway?->balance_api_url),
             'credentials' => $credentials,
             'rate_per_part' => $data['rate_per_part'] ?? ($gateway?->rate_per_part ?? 0),
+            'selling_rate_per_part' => $data['selling_rate_per_part'],
             'is_active' => false,
         ];
     }

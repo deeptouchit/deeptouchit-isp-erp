@@ -28,17 +28,20 @@ class OwnerSmsGatewayManagementTest extends TestCase
             'provider' => 'bulksmsbd',
             'sender_id' => 'SomitySoft',
             'api_key' => 'secret-key',
+            'selling_rate_per_part' => '0.6000',
             'is_active' => '1',
         ])->assertRedirect()->assertSessionHas('success');
 
         $first = OwnerSmsGateway::first();
         $this->assertTrue($first->is_active);
+        $this->assertSame('0.6000', $first->selling_rate_per_part);
         $this->assertSame('secret-key', $first->credentials['api_key']);
 
         $this->post(route('owner.sms-gateways.store'), [
             'name' => 'Backup Gateway',
             'provider' => 'greenweb',
             'api_key' => 'backup-key',
+            'selling_rate_per_part' => '0.7500',
             'is_active' => '1',
         ])->assertRedirect();
 
@@ -61,6 +64,7 @@ class OwnerSmsGatewayManagementTest extends TestCase
             'provider' => 'custom_http',
             'api_key' => '',
             'custom_url' => 'https://example.com/sms?to={number}',
+            'selling_rate_per_part' => '0.8000',
         ])->assertRedirect()->assertSessionHas('success');
 
         $this->assertSame('Updated Gateway', $gateway->fresh()->name);

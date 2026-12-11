@@ -75,7 +75,8 @@
                     <th class="text-center">Provider</th>
                     <th class="text-center">Sender ID</th>
                     <th class="text-center">Balance</th>
-                    <th class="text-center">Per SMS</th>
+                    <th class="text-center">{{ __('Purchase Price') }}</th>
+                    <th class="text-center">{{ __('Selling Price') }}</th>
                     <th class="text-center">Total SMS</th>
                     <th class="text-center no-sort">Status</th>
                     <th class="text-center no-sort">Action</th>
@@ -93,6 +94,7 @@
                             'sms_api_url' => $gateway->sms_api_url,
                             'balance_api_url' => $gateway->balance_api_url,
                             'rate_per_part' => $gateway->rate_per_part,
+                            'selling_rate_per_part' => $gateway->selling_rate_per_part,
                             'last_balance' => $gateway->last_balance,
                             'sms_count' => $gateway->sms_count,
                             'is_active' => (bool) $gateway->is_active,
@@ -107,6 +109,7 @@
                         <td class="text-center font-mono text-xs">{{ $gateway->sender_id ?: '—' }}</td>
                         <td class="text-right font-mono text-xs">{{ $gateway->last_balance !== null ? number_format((float) $gateway->last_balance, 2) : '—' }}</td>
                         <td class="text-right font-mono text-xs">{{ number_format((float) $gateway->rate_per_part, 4) }}</td>
+                        <td class="text-right font-mono text-xs">{{ $gateway->selling_rate_per_part !== null ? number_format((float) $gateway->selling_rate_per_part, 4) : '—' }}</td>
                         <td class="text-right font-mono text-xs">{{ number_format($gateway->sms_count) }}</td>
                         <td class="text-center">
                             <form id="sms-toggle-form-{{ $gateway->id }}" method="POST" action="{{ $gateway->is_active ? route('owner.sms-gateways.gateway.deactivate', $gateway) : route('owner.sms-gateways.gateway.activate', $gateway) }}" class="inline-flex items-center justify-center">
@@ -174,8 +177,12 @@
                         <input name="api_key" x-model="form.api_key" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" :placeholder="editingGateway ? 'Leave blank to keep existing key' : 'Enter provider API key'">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Per SMS Price (BDT)</label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Per SMS Purchase Price (BDT)') }}</label>
                         <input name="rate_per_part" x-model="form.rate_per_part" type="number" step="0.0001" min="0" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" placeholder="0.2500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Per SMS Selling Price (BDT)') }} <span class="text-rose-500">*</span></label>
+                        <input name="selling_rate_per_part" x-model="form.selling_rate_per_part" type="number" step="0.0001" min="0" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" placeholder="0.5000">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Custom URL</label>
@@ -275,6 +282,7 @@ function smsGatewayPage() {
             sms_api_url: '',
             balance_api_url: '',
             rate_per_part: '',
+            selling_rate_per_part: '',
             is_active: false,
         },
         openCreate() {
@@ -289,6 +297,7 @@ function smsGatewayPage() {
                 sms_api_url: '',
                 balance_api_url: '',
                 rate_per_part: '',
+                selling_rate_per_part: '',
                 is_active: false,
             };
             this.showGatewayModal = true;
@@ -305,6 +314,7 @@ function smsGatewayPage() {
                 sms_api_url: g.sms_api_url || '',
                 balance_api_url: g.balance_api_url || '',
                 rate_per_part: g.rate_per_part ?? '',
+                selling_rate_per_part: g.selling_rate_per_part ?? '',
                 is_active: Boolean(g.is_active),
             };
             this.showGatewayModal = true;

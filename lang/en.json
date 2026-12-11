@@ -1,4 +1,8 @@
 {
+    "Purchase Price": "Purchase Price",
+    "Per SMS Purchase Price (BDT)": "Per SMS Purchase Price (BDT)",
+    "Per SMS Selling Price (BDT)": "Per SMS Selling Price (BDT)",
+    "Set a selling price on the active SMS gateway before generating invoices.": "Set a selling price on the active SMS gateway before generating invoices.",
     "Network Diagram": "Network Diagram",
     "Detected PON Ports": "Detected PON Ports",
     "Bound Customers": "Bound Customers",
