@@ -51,12 +51,14 @@
             </a>
 
             {{-- Create Rate Slab Button --}}
+            @if(auth()->user()->hasPermission('resellers.bandwidth_plans_create'))
             <button type="button" 
                     @click="openCreateModal()"
                     class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[10px]"></i>
                 <span class="truncate">{{ __('Create Rate Slab') }}</span>
             </button>
+            @endif
         </div>
     </div>
 
@@ -326,6 +328,7 @@
                 <span>{{ __('View Details') }}</span>
             </button>
 
+            @if(auth()->user()->hasPermission('resellers.bandwidth_plans_edit'))
             <button type="button" 
                     @click="const p = activeMenu; activeMenu = null; openEditModal(p)" 
                     class="w-full px-3 py-1.5 text-left hover:bg-slate-50 hover:text-cyan-700 flex items-center gap-2 cursor-pointer transition text-[11px]">
@@ -340,15 +343,18 @@
                 <i class="fas w-3.5 text-[10px]" :class="activeMenu?.is_active ? 'fa-ban text-amber-600' : 'fa-check text-emerald-600'"></i>
                 <span x-text="activeMenu?.is_active ? i18n.disablePlan : i18n.enablePlan"></span>
             </button>
+            @endif
         </div>
 
         <div class="py-0.5">
+            @if(auth()->user()->hasPermission('resellers.bandwidth_plans_delete'))
             <button type="button" 
                     @click="const p = activeMenu; activeMenu = null; deletePlan(p)" 
                     class="w-full px-3 py-1.5 text-left hover:bg-rose-50 hover:text-rose-700 text-rose-600 flex items-center gap-2 cursor-pointer transition text-[11px]">
                 <i class="fas fa-trash-can text-rose-600 w-3.5 text-[10px]"></i>
                 <span>{{ __('Delete Plan') }}</span>
             </button>
+            @endif
         </div>
     </div>
 

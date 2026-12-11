@@ -18,23 +18,6 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Gateway Capacity') }}</h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a href="{{ route('tenant.resellers.bandwidth') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-network-wired text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Allocations') }}</span>
-            </a>
-            <a href="{{ route('tenant.resellers.bandwidth-plans') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-layer-group text-[11px] text-cyan-600"></i>
-                <span class="truncate">{{ __('Rate Plans') }}</span>
-            </a>
-            <a href="{{ route('tenant.network.mikrotik.create') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus text-[11px] sm:text-xs text-slate-600"></i>
-                <span class="truncate">{{ __('Add Router') }}</span>
-            </a>
-        </div>
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards - AGENTS.md Rule 2.B) -->

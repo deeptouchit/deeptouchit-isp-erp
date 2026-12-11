@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\TicketActivityNotification;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\ResellerSessionTraffic;
+use App\Services\Audit\FinancialAuditService;
 use App\Services\NotificationScopeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -291,9 +293,9 @@ class ResellerBandwidthController extends Controller
         }
 
         $validated = $request->validate([
-            'reseller_id' => 'required|exists:tenant_resellers,id',
-            'router_id' => 'nullable|exists:tenant_routers,id',
-            'bandwidth_plan_id' => 'required|exists:tenant_bandwidth_plans,id',
+            'reseller_id' => ['required', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
+            'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where('tenant_id', $tenant->id)],
+            'bandwidth_plan_id' => ['required', Rule::exists('tenant_bandwidth_plans', 'id')->where('tenant_id', $tenant->id)],
             'interface_name' => 'nullable|string|max:100',
             'vlan_id' => 'nullable|string|max:150',
             'global_bandwidth_mbps' => 'required|numeric|min:0',
@@ -303,6 +305,13 @@ class ResellerBandwidthController extends Controller
             'fna_bandwidth_mbps' => 'nullable|numeric|min:0',
             'other_bandwidth_mbps' => 'nullable|numeric|min:0',
             'mikrotik_queue_name' => 'nullable|string|max:100',
+            'mikrotik_queue_target' => ['nullable', 'string', 'max:50', function ($attribute, $value, $fail) {
+                [$ip, $prefix] = array_pad(explode('/', (string) $value, 2), 2, null);
+                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false ||
+                    ($prefix !== null && (! ctype_digit($prefix) || (int) $prefix > 32))) {
+                    $fail(__('Enter a valid IPv4 address or subnet for the queue target.'));
+                }
+            }],
             'status' => 'nullable|in:ACTIVE,THROTTLED,SUSPENDED',
             'notes' => 'nullable|string|max:255',
         ], [], [
@@ -323,6 +332,12 @@ class ResellerBandwidthController extends Controller
 
         $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($validated['reseller_id']);
         $plan = TenantBandwidthPlan::where('tenant_id', $tenant->id)->findOrFail($validated['bandwidth_plan_id']);
+        $existing = TenantResellerBandwidth::where('tenant_id', $tenant->id)
+            ->where('reseller_id', $reseller->id)->first();
+        abort_unless(Auth::user()->hasPermission($existing ? 'resellers.bandwidth_edit' : 'resellers.bandwidth_create'), 403);
+        if (!$plan->is_active && (!$existing || $existing->bandwidth_plan_id !== $plan->id)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bandwidth_plan_id' => __('Select an active rate plan.')]);
+        }
         
         $global = (float) $validated['global_bandwidth_mbps'];
         $cdn = (float) ($validated['cdn_bandwidth_mbps'] ?? 0);
@@ -331,6 +346,10 @@ class ResellerBandwidthController extends Controller
         $fna = (float) ($validated['fna_bandwidth_mbps'] ?? 0);
         $other = (float) ($validated['other_bandwidth_mbps'] ?? 0);
         $total = $global + $cdn + $bdix + $ggc + $fna + $other;
+        if ($total < (float) $plan->min_bandwidth_mbps ||
+            ($plan->max_bandwidth_mbps !== null && $total > (float) $plan->max_bandwidth_mbps)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bandwidth_plan_id' => __('Bandwidth must be within the selected plan range.')]);
+        }
 
         $globalRate = (float) $plan->global_rate_per_mbps;
         $cdnRate = (float) $plan->cdn_rate_per_mbps;
@@ -345,12 +364,8 @@ class ResellerBandwidthController extends Controller
         $queueName = ($validated['mikrotik_queue_name'] ?? null) ?: ("subisp_" . ($reseller->prefix ?: strtolower($reseller->code)) . "_limit");
 
         // Keep or simulate initial usage
-        $existing = TenantResellerBandwidth::where('tenant_id', $tenant->id)
-            ->where('reseller_id', $reseller->id)
-            ->first();
-
-        $currentUsage = $existing ? $existing->current_usage_mbps : round($total * 0.65, 2);
-        $peakUsage = $existing ? max($existing->peak_usage_mbps, round($total * 0.88, 2)) : round($total * 0.88, 2);
+        $currentUsage = $existing?->current_usage_mbps ?? 0;
+        $peakUsage = $existing?->peak_usage_mbps ?? 0;
 
         $bandwidth = TenantResellerBandwidth::updateOrCreate(
             [
@@ -379,11 +394,12 @@ class ResellerBandwidthController extends Controller
                 'others_rate_per_mbps' => $othersRate,
                 'monthly_bill_amount' => round($monthlyBill, 2),
                 'mikrotik_queue_name' => $queueName,
+                'mikrotik_queue_target' => $validated['mikrotik_queue_target'] ?? null,
                 'current_usage_mbps' => $currentUsage,
                 'peak_usage_mbps' => $peakUsage,
                 'status' => $validated['status'] ?? ($existing ? $existing->status : 'ACTIVE'),
                 'notes' => $validated['notes'] ?? null,
-                'last_sync_at' => now(),
+                'last_sync_at' => $existing?->last_sync_at,
             ]
         );
 
@@ -440,7 +456,7 @@ class ResellerBandwidthController extends Controller
     /**
      * Sync with Core MikroTik Simple Queue.
      */
-    public function syncMikrotik(Request $request, int $id): JsonResponse
+    public function syncMikrotik(Request $request, int $id, MikrotikApiService $api): JsonResponse
     {
         $tenant = Auth::user()?->tenant;
         if (!$tenant) {
@@ -451,23 +467,38 @@ class ResellerBandwidthController extends Controller
             ->with(['reseller', 'router'])
             ->findOrFail($id);
 
+        if (!$bandwidth->router?->is_active || !$bandwidth->mikrotik_queue_target || !$bandwidth->mikrotik_queue_name ||
+            $bandwidth->status === 'THROTTLED' || (float) $bandwidth->total_bandwidth_mbps <= 0) {
+            return response()->json(['success' => false, 'message' => __('An active router, valid queue target and bandwidth are required for sync.')], 422);
+        }
+        if (TenantResellerBandwidth::where('router_id', $bandwidth->router_id)
+            ->where('mikrotik_queue_name', $bandwidth->mikrotik_queue_name)->where('id', '!=', $bandwidth->id)->exists()) {
+            return response()->json(['success' => false, 'message' => __('This queue name is assigned to another allocation.')], 422);
+        }
+
+        $limit = rtrim(rtrim(number_format((float) $bandwidth->total_bandwidth_mbps, 2, '.', ''), '0'), '.') . 'M';
+        try {
+            $result = $api->pushSimpleQueue(
+                $bandwidth->router, $bandwidth->mikrotik_queue_name, $bandwidth->mikrotik_queue_target,
+                $limit, $limit, disabled: $bandwidth->status === 'SUSPENDED',
+                comment: "Reseller bandwidth allocation #{$bandwidth->id}"
+            );
+        } catch (\Throwable $exception) {
+            report($exception);
+            return response()->json(['success' => false, 'message' => __('Router sync failed.')], 503);
+        }
+        if (!($result['success'] ?? false)) {
+            return response()->json(['success' => false, 'message' => $result['message'] ?? __('Router sync failed.')], 503);
+        }
         $bandwidth->update(['last_sync_at' => now()]);
 
-        return response()->json([
-            'success' => true,
-            'message' => __("Simple Queue ':queue' synchronized with :router (:bandwidth)!", [
-                'queue' => $bandwidth->mikrotik_queue_name,
-                'router' => $bandwidth->router?->name ?? __('Standalone'),
-                'bandwidth' => $bandwidth->formatted_total_bandwidth,
-            ]),
-            'last_sync' => now()->format('d M, h:i A'),
-        ]);
+        return response()->json(['success' => true, 'message' => __('MikroTik queue synchronized.'), 'last_sync' => $bandwidth->last_sync_at->format('d M, h:i A')]);
     }
 
     /**
      * Get Real-time traffic points for MRTG Graph Preview.
      */
-    public function trafficStats(int $id): JsonResponse
+    public function trafficStats(int $id, MikrotikApiService $api): JsonResponse
     {
         $tenant = Auth::user()?->tenant;
         if (!$tenant) {
@@ -478,33 +509,47 @@ class ResellerBandwidthController extends Controller
             ->with(['reseller', 'router'])
             ->findOrFail($id);
 
-        $total = (float) $bandwidth->total_bandwidth_mbps;
-        $current = (float) $bandwidth->current_usage_mbps;
-
-        // Generate 12 hourly historical simulation data points
-        $points = [];
-        $now = now();
-        for ($i = 11; $i >= 0; $i--) {
-            $t = (clone $now)->subHours($i);
-            $variation = rand(-15, 15) / 100.0;
-            $dl = max(5.0, min($total, round($current * (1 + $variation), 2)));
-            $ul = max(2.0, round($dl * 0.35, 2));
-            $points[] = [
-                'time' => $t->format('H:i'),
-                'download' => $dl,
-                'upload' => $ul,
-            ];
+        if (!$bandwidth->router?->is_active || !$bandwidth->mikrotik_queue_name || $bandwidth->status === 'SUSPENDED') {
+            return response()->json(['success' => false, 'message' => __('A live router queue is required for traffic measurement.')], 422);
         }
+
+        $key = $this->telemetryKey($bandwidth) . ':admin';
+        try {
+            $bytes = $api->getSimpleQueueBytes($bandwidth->router, $bandwidth->mikrotik_queue_name);
+        } catch (\Throwable $exception) {
+            report($exception);
+            $bytes = null;
+        }
+        if ($bytes === null) {
+            return response()->json(['success' => false, 'message' => __('Router traffic counters are unavailable.')], 503);
+        }
+
+        $previous = Cache::get($key, []);
+        $now = microtime(true);
+        $points = $previous['points'] ?? [];
+        $seconds = $now - ($previous['time'] ?? 0);
+        if ($previous && $seconds >= 1 && $seconds <= 300
+            && $bytes['download'] >= $previous['download'] && $bytes['upload'] >= $previous['upload']) {
+            $points[] = [
+                'time' => now()->format('H:i'),
+                'download' => round(($bytes['download'] - $previous['download']) * 8 / $seconds / 1000000, 2),
+                'upload' => round(($bytes['upload'] - $previous['upload']) * 8 / $seconds / 1000000, 2),
+            ];
+            $points = array_slice($points, -12);
+        }
+        Cache::put($key, ['time' => $now, 'download' => $bytes['download'], 'upload' => $bytes['upload'], 'points' => $points], 600);
 
         return response()->json([
             'success' => true,
+            'state' => count($points) ? 'live' : 'sampling',
             'partner_name' => $bandwidth->reseller?->name,
             'total_bandwidth' => $bandwidth->formatted_total_bandwidth,
-            'current_usage' => $bandwidth->current_usage_mbps . ' ' . __('Mbps'),
-            'peak_usage' => $bandwidth->peak_usage_mbps . ' ' . __('Mbps'),
-            'utilization' => $bandwidth->utilization_percent . '%',
+            'current_usage' => count($points) ? end($points)['download'] . ' ' . __('Mbps') : __('Sampling'),
+            'peak_usage' => count($points) ? max(array_column($points, 'download')) . ' ' . __('Mbps') : __('Sampling'),
+            'utilization' => count($points) && (float) $bandwidth->total_bandwidth_mbps > 0
+                ? round(end($points)['download'] / (float) $bandwidth->total_bandwidth_mbps * 100, 1) . '%' : __('N/A'),
             'points' => $points,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -678,6 +723,7 @@ class ResellerBandwidthController extends Controller
         }
 
         $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->where('type', 'BANDWIDTH_WHOLESALE')
             ->with(['reseller.bandwidthAllocation.bandwidthPlan', 'reseller.bandwidthAllocation.router', 'creator'])
             ->findOrFail($id);
 
@@ -709,27 +755,32 @@ class ResellerBandwidthController extends Controller
             'notes' => __('Transaction Ref / Notes'),
         ]);
 
-        $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->findOrFail($id);
-
         $addPaid = (float) $validated['paid_amount'];
         $addDiscount = (float) ($validated['discount'] ?? 0);
+        $invoice = DB::transaction(function () use ($tenant, $id, $validated, $addPaid, $addDiscount, $request) {
+            $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where('type', 'BANDWIDTH_WHOLESALE')->lockForUpdate()->findOrFail($id);
+            abort_if($invoice->payment_status === 'CANCELLED', 422, __('Cancelled invoices cannot receive payments.'));
+            $due = round((float) $invoice->amount - (float) $invoice->discount - (float) $invoice->paid_amount, 2);
+            abort_if($due <= 0 || round($addPaid + $addDiscount, 2) > $due, 422, __('Payment and discount exceed the outstanding balance.'));
 
-        $newDiscount = (float) $invoice->discount + $addDiscount;
-        $payableAmount = max(0, (float) $invoice->amount - $newDiscount);
-        $newPaidAmount = (float) $invoice->paid_amount + $addPaid;
-        $newDueAmount = max(0, $payableAmount - $newPaidAmount);
+            $newDue = round($due - $addPaid - $addDiscount, 2);
+            $invoice->update([
+                'discount' => round((float) $invoice->discount + $addDiscount, 2),
+                'paid_amount' => round((float) $invoice->paid_amount + $addPaid, 2),
+                'due_amount' => $newDue,
+                'payment_status' => $newDue <= 0 ? 'PAID' : 'PARTIAL',
+                'payment_method' => $validated['payment_method'],
+                'paid_at' => now(),
+                'notes' => $validated['notes'] ?? $invoice->notes,
+            ]);
+            app(FinancialAuditService::class)->record($tenant, 'BANDWIDTH_INVOICE_PAYMENT_COLLECTED', __('Bandwidth invoice payment collected.'), [
+                'invoice_id' => $invoice->id, 'reseller_id' => $invoice->reseller_id,
+                'paid_amount' => $addPaid, 'discount' => $addDiscount, 'due_after' => $newDue,
+            ], $request);
 
-        $status = $newDueAmount <= 0 ? 'PAID' : 'PARTIAL';
-
-        $invoice->update([
-            'discount' => $newDiscount,
-            'paid_amount' => $newPaidAmount,
-            'due_amount' => $newDueAmount,
-            'payment_status' => $status,
-            'payment_method' => $validated['payment_method'],
-            'paid_at' => now(),
-            'notes' => $validated['notes'] ?? $invoice->notes,
-        ]);
+            return $invoice;
+        });
 
         $currency = $tenant->currency_symbol ?? '৳';
         $msg = __('Payment of :amount received for Invoice #:invoice!', [
@@ -759,6 +810,7 @@ class ResellerBandwidthController extends Controller
         }
 
         $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->where('type', 'BANDWIDTH_WHOLESALE')
             ->with(['reseller.bandwidthAllocation.bandwidthPlan', 'reseller.bandwidthAllocation.router', 'tenant', 'creator'])
             ->findOrFail($id);
 
@@ -803,7 +855,7 @@ class ResellerBandwidthController extends Controller
         $bandwidth = $wholesale ? $bandwidth : null;
         $pipelines = $this->pipelines($bandwidth);
 
-        return view('tenant.resellers.portal.portal_bandwidth', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'wholesale'));
+        return view('tenant.resellers.bandwidth.reseller_bandwidth', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'wholesale'));
     }
 
     public function trafficTelemetry(MikrotikApiService $api, ResellerSessionTraffic $sessionTraffic): JsonResponse
@@ -1063,6 +1115,6 @@ class ResellerBandwidthController extends Controller
             ? (Cache::get($this->telemetryKey($bandwidth))['latest'] ?? null)
             : ($sessionSample['point'] ?? null);
 
-        return view('tenant.resellers.portal.portal_bandwidth_print', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'sample', 'wholesale', 'sessionSample'));
+        return view('tenant.resellers.bandwidth.reseller_bandwidth_print', compact('reseller', 'tenant', 'bandwidth', 'pipelines', 'sample', 'wholesale', 'sessionSample'));
     }
 }

@@ -420,7 +420,7 @@ class ResellerLedgerController extends Controller
         $totalDebits = $transactions->where('type', 'DEBIT')->sum('amount');
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.resellers.portal.portal_ledger_print', compact(
+        return view('tenant.resellers.wallets.ledger_print', compact(
             'authUser',
             'reseller',
             'tenant',

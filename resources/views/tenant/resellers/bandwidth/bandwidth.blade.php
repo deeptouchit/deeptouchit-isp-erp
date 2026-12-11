@@ -18,30 +18,15 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Bandwidth Allocation') }}</h1>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a href="{{ route('tenant.resellers.capacity') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-microchip text-[11px] text-slate-600"></i>
-                <span class="truncate">{{ __('Gateway Capacity') }}</span>
-            </a>
-            <a href="{{ route('tenant.resellers.bandwidth-plans') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-layer-group text-[11px] text-cyan-600"></i>
-                <span class="truncate">{{ __('Rate Plans') }}</span>
-            </a>
-            <button type="button" 
-                    @click="generateBills()"
-                    :disabled="generatingBills"
-                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50">
-                <i class="fas fa-file-invoice-dollar text-[11px] text-cyan-700" :class="{ 'fa-spin fa-spinner': generatingBills }"></i>
-                <span class="truncate" x-text="generatingBills ? i18n.generating : i18n.generateBills"></span>
-            </button>
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if(auth()->user()->hasPermission('resellers.bandwidth_create'))
             <button type="button" 
                     @click="openAllocationModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-plus text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Allocate Bandwidth') }}</span>
             </button>
+            @endif
         </div>
     </div>
 
@@ -351,6 +336,7 @@
             <span>{{ __('View Details') }}</span>
         </button>
 
+        @if(auth()->user()->hasPermission('resellers.bandwidth_bill_collect'))
         <template x-if="activeMenu?.latest_bandwidth_invoice && activeMenu?.latest_bandwidth_invoice?.payment_status !== 'PAID'">
             <button type="button" 
                     @click="const r = activeMenu; activeMenu = null; openPaymentModal(r)" 
@@ -359,6 +345,7 @@
                 <span>{{ __('Collect Payment') }}</span>
             </button>
         </template>
+        @endif
 
         <template x-if="activeMenu?.latest_bandwidth_invoice">
             <button type="button" 
@@ -378,13 +365,16 @@
             </button>
         </template>
 
+        @if(auth()->user()->hasPermission('resellers.bandwidth_edit'))
         <button type="button" 
                 @click="const r = activeMenu; activeMenu = null; openAllocationModal(r)" 
                 class="w-full px-3 py-1.5 text-left hover:bg-slate-50 hover:text-cyan-700 flex items-center gap-2 cursor-pointer transition border-t border-slate-100">
             <i class="fas fa-sliders text-cyan-600 w-4"></i>
             <span>{{ __('Configure Bandwidth') }}</span>
         </button>
+        @endif
 
+        @if(auth()->user()->hasPermission('resellers.bandwidth_sync'))
         <template x-if="activeMenu?.bandwidth_allocation">
             <button type="button" 
                     @click="const r = activeMenu; activeMenu = null; syncQueue(r.bandwidth_allocation.id)" 
@@ -393,7 +383,9 @@
                 <span>{{ __('Sync MikroTik Queue') }}</span>
             </button>
         </template>
+        @endif
 
+        @if(auth()->user()->hasPermission('resellers.bandwidth_delete'))
         <template x-if="activeMenu?.bandwidth_allocation">
             <button type="button" 
                     @click="const r = activeMenu; activeMenu = null; deleteAllocation(r)" 
@@ -402,6 +394,7 @@
                 <span>{{ __('Delete Allocation') }}</span>
             </button>
         </template>
+        @endif
     </div>
 
     <!-- 6. Production-Grade Natural Modals (AGENTS.md Rule 3) -->
@@ -588,6 +581,9 @@
                         <input type="text" 
                                x-model="form.mikrotik_queue_name" 
                                placeholder="{{ __('Auto-generated if blank') }}" 
+                               class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono px-3 py-1.5 focus:bg-white focus:border-cyan-500 shadow-2xs">
+                        <label class="block text-[11px] font-semibold text-slate-700 mt-2 mb-1">{{ __('Queue Target (IPv4/CIDR)') }}</label>
+                        <input type="text" x-model="form.mikrotik_queue_target" placeholder="192.0.2.0/24" aria-label="{{ __('Queue Target (IPv4/CIDR)') }}"
                                class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono px-3 py-1.5 focus:bg-white focus:border-cyan-500 shadow-2xs">
                     </div>
                     <div>
@@ -993,12 +989,9 @@ function resellerBandwidthManager() {
         activeMenu: null,
         menuPos: { top: '0px', right: '10px', left: 'auto', bottom: 'auto' },
         submitting: false,
-        generatingBills: false,
         plans: {{ Js::from($bandwidthPlans) }},
         currencySymbol: @json($currencySymbol ?? '৳'),
         i18n: {
-            generating: @json(__('Generating...')),
-            generateBills: @json(__('Generate Bills')),
             saving: @json(__('Saving...')),
             saveBandwidthProfile: @json(__('Save Bandwidth Profile')),
             processing: @json(__('Processing...')),
@@ -1013,13 +1006,7 @@ function resellerBandwidthManager() {
             standaloneNone: @json(__('Standalone / None')),
             na: @json(__('N/A')),
             unassigned: @json(__('Unassigned')),
-            generateBillsTitle: @json(__('Generate Wholesale Invoices?')),
-            generateBillsText: @json(__('This will generate monthly bandwidth invoices for all active Sub-ISPs for current billing month.')),
-            yesGenerateInvoices: @json(__('Yes, Generate Invoices')),
             cancel: @json(__('Cancel')),
-            billsGenerated: @json(__('Bills Generated')),
-            generationFailed: @json(__('Generation Failed')),
-            errorGeneratingInvoices: @json(__('Error generating invoices.')),
             errorTitle: @json(__('Error')),
             networkError: @json(__('Network error or server unreachable.')),
             paymentReceived: @json(__('Payment Received')),
@@ -1086,6 +1073,7 @@ function resellerBandwidthManager() {
             fna_rate_per_mbps: 0,
             others_rate_per_mbps: 0,
             mikrotik_queue_name: '',
+            mikrotik_queue_target: '',
             status: 'ACTIVE',
             notes: ''
         },
@@ -1160,6 +1148,7 @@ function resellerBandwidthManager() {
                     this.form.fna_rate_per_mbps = bw.fna_rate_per_mbps || 0;
                     this.form.others_rate_per_mbps = bw.others_rate_per_mbps || 0;
                     this.form.mikrotik_queue_name = bw.mikrotik_queue_name || '';
+                    this.form.mikrotik_queue_target = bw.mikrotik_queue_target || '';
                     this.form.status = bw.status || 'ACTIVE';
                     if (this.form.bandwidth_plan_id) {
                         this.onPlanSelect();
@@ -1193,6 +1182,7 @@ function resellerBandwidthManager() {
             this.form.fna_rate_per_mbps = 0;
             this.form.others_rate_per_mbps = 0;
             this.form.mikrotik_queue_name = '';
+            this.form.mikrotik_queue_target = '';
             this.form.status = 'ACTIVE';
             if (this.form.bandwidth_plan_id) {
                 this.onPlanSelect();
@@ -1261,67 +1251,6 @@ function resellerBandwidthManager() {
 
             const totalBill = (g * gRate) + (cdn * cdnRate) + (bdix * bdixRate) + (ggc * ggcRate) + (fna * fnaRate) + (other * otherRate);
             return this.formatCurrency(totalBill, 2);
-        },
-
-        async generateBills() {
-            if (typeof Swal !== 'undefined') {
-                const confirmResult = await Swal.fire({
-                    title: this.i18n.generateBillsTitle,
-                    text: this.i18n.generateBillsText,
-                    icon: 'question',
-                    showCancelButton: true,
-                    confirmButtonColor: '#0891b2',
-                    cancelButtonColor: '#64748b',
-                    confirmButtonText: this.i18n.yesGenerateInvoices,
-                    cancelButtonText: this.i18n.cancel
-                });
-                if (!confirmResult.isConfirmed) return;
-            }
-
-            this.generatingBills = true;
-            try {
-                const response = await fetch('{{ route('tenant.resellers.bandwidth.generate-bills') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    }
-                });
-                const data = await response.json();
-                if (data.success) {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            icon: 'success',
-                            title: this.i18n.billsGenerated,
-                            text: data.message,
-                            timer: 2000,
-                            showConfirmButton: false,
-                            toast: true,
-                            position: 'top-end'
-                        });
-                    }
-                    setTimeout(() => window.location.reload(), 800);
-                } else {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            icon: 'error',
-                            title: this.i18n.generationFailed,
-                            text: data.message || this.i18n.errorGeneratingInvoices
-                        });
-                    }
-                }
-            } catch (err) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'error',
-                        title: this.i18n.errorTitle,
-                        text: this.i18n.networkError
-                    });
-                }
-            } finally {
-                this.generatingBills = false;
-            }
         },
 
         async submitPayment() {
