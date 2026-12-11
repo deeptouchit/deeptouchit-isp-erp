@@ -199,6 +199,15 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            @if(!auth()->user()?->isResellerUser() && auth()->user()?->reseller_id === null)
+            <select name="reseller_id" aria-label="{{ __('Filter by Reseller / Source') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                <option value="all">{{ __('All Sources') }}</option>
+                <option value="direct" {{ request('reseller_id') === 'direct' ? 'selected' : '' }}>{{ __('ISP Direct') }}</option>
+                @foreach(($allResellers ?? []) as $res)
+                    <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                @endforeach
+            </select>
+            @endif
             <select name="method" aria-label="{{ __('Payment Method') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
                 <option value="all">{{ __('All Methods') }}</option>
                 <option value="CASH" {{ strtoupper((string) request('method', 'all')) === 'CASH' ? 'selected' : '' }}>{{ __('Cash') }}</option>

@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantExpenseCategory;
 use App\Models\TenantExpenseTransaction;
+use App\Models\TenantReseller;
 use App\Models\TenantResellerInvoice;
 use App\Models\TenantUpstreamPayment;
 use App\Models\TenantActivityLog;
@@ -91,6 +92,10 @@ class TenantExpenseAccountController extends Controller
 
         // 4. Status Filter
         $selectedStatus = $request->input('status', 'all');
+        $selectedResellerId = $request->input('reseller_id', 'all');
+        $allResellers = $resellerPortal
+            ? collect()
+            : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code']);
 
         // 5. Period & Date Range Filter
         $period = $request->input('period', '');
@@ -233,6 +238,14 @@ class TenantExpenseAccountController extends Controller
             if ($selectedStatus !== 'all') $vQ->where('status', strtoupper($selectedStatus));
             if ($dateFrom) $vQ->whereDate('transaction_date', '>=', $dateFrom);
             if ($dateTo) $vQ->whereDate('transaction_date', '<=', $dateTo);
+            if ($selectedResellerId === 'direct') {
+                $pQ->whereNull('reseller_id')->whereHas('customer', fn ($cq) => $cq->whereNull('reseller_id'));
+            } elseif ($selectedResellerId !== 'all' && $selectedResellerId !== '') {
+                $pQ->where(function ($rq) use ($selectedResellerId) {
+                    $rq->where('reseller_id', $selectedResellerId)
+                       ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $selectedResellerId));
+                });
+            }
             if ($search) {
                 $vQ->where(function ($q) use ($search) {
                     $q->where('voucher_no', 'like', "%{$search}%")
@@ -288,6 +301,14 @@ class TenantExpenseAccountController extends Controller
             }
             if ($selectedMethod !== 'all') {
                 $pQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            }
+            if ($selectedResellerId === 'direct') {
+                $pQ->whereNull('reseller_id')->whereHas('customer', fn ($cq) => $cq->whereNull('reseller_id'));
+            } elseif ($selectedResellerId !== 'all' && $selectedResellerId !== '') {
+                $pQ->where(function ($rq) use ($selectedResellerId) {
+                    $rq->where('reseller_id', $selectedResellerId)
+                       ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $selectedResellerId));
+                });
             }
             if ($search) {
                 $pQ->where(function ($q) use ($search) {
@@ -359,6 +380,14 @@ class TenantExpenseAccountController extends Controller
             if ($selectedMethod !== 'all') {
                 $wQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
             }
+            if ($selectedResellerId === 'direct') {
+                $pQ->whereNull('reseller_id')->whereHas('customer', fn ($cq) => $cq->whereNull('reseller_id'));
+            } elseif ($selectedResellerId !== 'all' && $selectedResellerId !== '') {
+                $pQ->where(function ($rq) use ($selectedResellerId) {
+                    $rq->where('reseller_id', $selectedResellerId)
+                       ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $selectedResellerId));
+                });
+            }
             if ($search) {
                 $wQ->where(function ($q) use ($search) {
                     $q->where('invoice_no', 'like', "%{$search}%")
@@ -402,6 +431,14 @@ class TenantExpenseAccountController extends Controller
             if ($dateFrom) $uQ->whereDate('paid_at', '>=', $dateFrom);
             if ($dateTo) $uQ->whereDate('paid_at', '<=', $dateTo);
             if ($selectedMethod !== 'all') $uQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            if ($selectedResellerId === 'direct') {
+                $pQ->whereNull('reseller_id')->whereHas('customer', fn ($cq) => $cq->whereNull('reseller_id'));
+            } elseif ($selectedResellerId !== 'all' && $selectedResellerId !== '') {
+                $pQ->where(function ($rq) use ($selectedResellerId) {
+                    $rq->where('reseller_id', $selectedResellerId)
+                       ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $selectedResellerId));
+                });
+            }
             if ($search) {
                 $uQ->where(function ($q) use ($search) {
                     $q->where('voucher_no', 'like', "%{$search}%")
@@ -463,6 +500,8 @@ class TenantExpenseAccountController extends Controller
             'vouchers',
             'sortedEntries',
             'allCategories',
+            'allResellers',
+            'selectedResellerId',
             'selectedType',
             'selectedCategory',
             'selectedMethod',
