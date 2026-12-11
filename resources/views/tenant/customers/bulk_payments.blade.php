@@ -703,12 +703,17 @@
         $activeMoreCount = collect([$zone, $packageId])->filter()->count();
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
+    @php
+        $isResellerUser = auth()->user()?->isResellerUser() || auth()->user()?->reseller_id !== null;
+        $activeMoreCount = (!$isResellerUser && request('reseller_id')) ? 1 : 0;
+        $isMoreOpen = $activeMoreCount > 0;
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.customers.bulk-payments')"
         :reset-url="route('tenant.customers.bulk-payments')"
         form-id="bulk-payments-filter-form"
-        :show-more-open="$isMoreOpen ?? false"
-        :active-more-count="$activeMoreCount ?? 0"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -718,21 +723,39 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
+            <select name="zone" aria-label="{{ __('Filter by Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <option value="">{{ __('All Zones') }}</option>
+                @foreach(($zones ?? []) as $z)
+                    <option value="{{ $z }}" {{ request('zone') === $z ? 'selected' : '' }}>{{ $z }}</option>
+                @endforeach
+            </select>
+            <select name="package_id" aria-label="{{ __('Filter by Package') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+                <option value="">{{ __('All Packages') }}</option>
+                @foreach(($packages ?? []) as $pkg)
+                    <option value="{{ $pkg->id }}" {{ (string) request('package_id') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->package_name }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+                <option value="all_due" {{ request('status', 'all_due') === 'all_due' ? 'selected' : '' }}>{{ __('Due & Expired') }}</option>
+                <option value="due" {{ request('status') === 'due' ? 'selected' : '' }}>{{ __('Due Only') }}</option>
+                <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>{{ __('Expired Only') }}</option>
+            </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                <option value="100" {{ request('per_page', 20) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                <option value="20" {{ request('per_page', 50) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
+                <option value="50" {{ request('per_page', 50) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
+                <option value="100" {{ request('per_page', 50) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
             </select>
         </x-slot:primary>
+        @if(!$isResellerUser)
         <x-slot:secondary>
-            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-                <option value="">{{ __('All Statuses') }}</option>
-                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('Inactive') }}</option>
-                <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
+                <option value="">{{ __('All Resellers') }}</option>
+                @foreach(($resellers ?? []) as $res)
+                    <option value="{{ $res->id }}" {{ (string) request('reseller_id') === (string) $res->id ? 'selected' : '' }}>{{ $res->name }}</option>
+                @endforeach
             </select>
         </x-slot:secondary>
+        @endif
     </x-owner.filter-toolbar>
                     <div>
                         <div class="font-bold text-purple-950 flex items-center gap-1.5">
