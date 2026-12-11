@@ -190,6 +190,7 @@ class TenantCustomerPaymentController extends Controller
             ->get();
 
         $query = TenantCustomer::where('tenant_id', $tenant->id)
+            ->whereNotIn('status', ['disabled', 'disconnected', 'archived'])
             ->with(['package', 'reseller']);
 
         // Scope Mode Filter
@@ -320,6 +321,7 @@ class TenantCustomerPaymentController extends Controller
         }
 
         $query = TenantCustomer::where('tenant_id', $tenant->id)
+            ->whereNotIn('status', ['disabled', 'disconnected', 'archived'])
             ->with(['package', 'reseller']);
 
         if (!empty($selectedIds)) {
