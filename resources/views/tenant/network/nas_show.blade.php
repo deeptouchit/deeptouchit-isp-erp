@@ -25,17 +25,20 @@
     };
 
     $totalActiveTraffic = $activeUploadBytes + $activeDownloadBytes;
-    $authPort = $nas->ports ?: 1812;
-    $coaPort = $nas->coa_port ?: 3799;
+    $authPort = $nas->ports;
+    $coaPort = $nas->coa_port;
+    $accountingPort = config('radius.accounting_port');
 
-    $cliSnippet = match ($nas->type) {
-        'mikrotik' => "/radius add service=ppp,hotspot address={$radiusServerIp} secret=\"<YOUR_RADIUS_SECRET>\" authentication-port={$authPort} accounting-port=1813 timeout=3s\n/radius incoming set accept=yes port={$coaPort}\n/ppp aaa set use-radius=yes accounting=yes interim-update=5m",
-        'cisco' => "aaa new-model\nradius server SOMITYSOFT\n address ipv4 {$radiusServerIp} auth-port {$authPort} acct-port 1813\n key <YOUR_RADIUS_SECRET>\naaa server radius dynamic-author\n client {$radiusServerIp} server-key <YOUR_RADIUS_SECRET>\n port {$coaPort}",
-        'huawei' => "radius-server template somitysoft\n radius-server authentication {$radiusServerIp} {$authPort}\n radius-server accounting {$radiusServerIp} 1813\n radius-server shared-key cipher <YOUR_RADIUS_SECRET>\nradius-server authorization {$radiusServerIp} shared-key cipher <YOUR_RADIUS_SECRET> server-port {$coaPort}",
-        'juniper' => "set access radius-server {$radiusServerIp} port {$authPort} accounting-port 1813 secret \"<YOUR_RADIUS_SECRET>\"\nset access radius-options dynamic-requests port {$coaPort}",
-        'accel-ppp' => "[radius]\nserver={$radiusServerIp},<YOUR_RADIUS_SECRET>,auth-port={$authPort},acct-port=1813,req-limit=50,fail-timeout=0\ndae-server=0.0.0.0:{$coaPort},<YOUR_RADIUS_SECRET>\nacct-interim-interval=300",
-        default => "# FreeRADIUS Server: {$radiusServerIp}\n# Auth Port: {$authPort}/UDP | Acct Port: 1813/UDP | CoA/PoD Port: {$coaPort}/UDP\n# Shared Secret: <YOUR_RADIUS_SECRET>",
-    };
+    $cliSnippet = ($radiusServerIp && $authPort && $coaPort && $accountingPort)
+        ? match ($nas->type) {
+            'mikrotik' => "/radius add service=ppp,hotspot address={$radiusServerIp} secret=\"<YOUR_RADIUS_SECRET>\" authentication-port={$authPort} accounting-port={$accountingPort} timeout=3s\n/radius incoming set accept=yes port={$coaPort}\n/ppp aaa set use-radius=yes accounting=yes interim-update=5m",
+            'cisco' => "aaa new-model\nradius server SOMITYSOFT\n address ipv4 {$radiusServerIp} auth-port {$authPort} acct-port {$accountingPort}\n key <YOUR_RADIUS_SECRET>\naaa server radius dynamic-author\n client {$radiusServerIp} server-key <YOUR_RADIUS_SECRET>\n port {$coaPort}",
+            'huawei' => "radius-server template somitysoft\n radius-server authentication {$radiusServerIp} {$authPort}\n radius-server accounting {$radiusServerIp} {$accountingPort}\n radius-server shared-key cipher <YOUR_RADIUS_SECRET>\nradius-server authorization {$radiusServerIp} shared-key cipher <YOUR_RADIUS_SECRET> server-port {$coaPort}",
+            'juniper' => "set access radius-server {$radiusServerIp} port {$authPort} accounting-port {$accountingPort} secret \"<YOUR_RADIUS_SECRET>\"\nset access radius-options dynamic-requests port {$coaPort}",
+            'accel-ppp' => "[radius]\nserver={$radiusServerIp},<YOUR_RADIUS_SECRET>,auth-port={$authPort},acct-port={$accountingPort},req-limit=50,fail-timeout=0\ndae-server=0.0.0.0:{$coaPort},<YOUR_RADIUS_SECRET>\nacct-interim-interval=300",
+            default => "# FreeRADIUS Server: {$radiusServerIp}\n# Auth Port: {$authPort}/UDP | Acct Port: {$accountingPort}/UDP | CoA/PoD Port: {$coaPort}/UDP\n# Shared Secret: <YOUR_RADIUS_SECRET>",
+        }
+        : __('Configuration snippet unavailable: required live RADIUS endpoint settings are incomplete.');
 @endphp
 
 @section('content')
@@ -172,7 +175,7 @@
         <div class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 shadow-2xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
                 <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Auth / CoA Port') }}</span>
-                <span class="text-[13px] font-bold font-mono leading-tight block text-purple-700 truncate">{{ $authPort }} / {{ $coaPort }}</span>
+                <span class="text-[13px] font-bold font-mono leading-tight block text-purple-700 truncate">{{ $authPort ?: '—' }} / {{ $coaPort ?: '—' }}</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-purple-50 text-purple-600 border-purple-100 flex items-center justify-center">
                 <i class="fas fa-bolt"></i>

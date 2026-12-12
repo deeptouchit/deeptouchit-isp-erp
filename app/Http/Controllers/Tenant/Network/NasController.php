@@ -316,9 +316,8 @@ class NasController extends Controller
 
         $radiusServerHost = $nas->router?->radius_host
             ?: config('radius.server')
-            ?: config('app.radius_server_host')
-            ?: request()->getHost();
-        $resolvedIp = @gethostbyname($radiusServerHost);
+            ?: config('app.radius_server_host');
+        $resolvedIp = $radiusServerHost ? @gethostbyname($radiusServerHost) : null;
         $radiusServerIp = ($resolvedIp && filter_var($resolvedIp, FILTER_VALIDATE_IP)) ? $resolvedIp : $radiusServerHost;
 
         return view('tenant.network.nas_show', compact(
