@@ -2314,6 +2314,13 @@ class MikrotikApiService
             if (isset($row['!re']) && is_array($row['!re'])) {
                 return $row['!re'];
             }
+
+            // RouterOS can return a single record without the !re wrapper
+            // (notably on /system/license/print and some x86 builds).
+            if (is_array($row) && (isset($row['nlevel']) || isset($row['level'])
+                || isset($row['software-id']) || isset($row['serial-number']))) {
+                return $row;
+            }
         }
         return [];
     }
