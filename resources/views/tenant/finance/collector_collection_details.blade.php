@@ -248,6 +248,7 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center no-sort">{{ __('#') }}</th>
+                        <th class="text-center font-semibold">{{ __('Paid At') }}</th>
                         <th class="text-center font-semibold">{{ __('Invoice #') }}</th>
                         <th class="text-center font-semibold">{{ __('Cust ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Customer') }}</th>
@@ -258,8 +259,6 @@
                         <th class="text-center font-semibold">{{ __('Bill (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
                         <th class="text-center font-semibold">{{ __('Paid (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
                         <th class="text-center font-semibold">{{ __('Collector') }}</th>
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
-                        <th class="text-center font-semibold">{{ __('Paid At') }}</th>
                         <th class="w-14 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -290,6 +289,18 @@
                             {{-- 1. Index --}}
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">
                                 {{ $rowNum }}
+                            </td>
+
+                            {{-- Paid At --}}
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap text-xs">
+                                @if($p->paid_at)
+                                    <span class="inline-flex items-center gap-1 text-slate-700">
+                                        <i class="fas fa-clock text-emerald-600 text-[10px]"></i>
+                                        <span>{{ \Carbon\Carbon::parse($p->paid_at)->translatedFormat('d M Y, h:i A') }}</span>
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 font-sans">—</span>
+                                @endif
                             </td>
 
                             {{-- 2. Invoice # --}}
@@ -369,26 +380,6 @@
                                     <i class="fas fa-user-check text-[10px] text-cyan-600"></i>
                                     <span>{{ $collectorDisplay }}</span>
                                 </span>
-                            </td>
-
-                            {{-- 12. Status --}}
-                            <td class="text-center whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200 shadow-2xs">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                    <span>{{ __('Paid') }}</span>
-                                </span>
-                            </td>
-
-                            {{-- 13. Paid At --}}
-                            <td class="text-center font-mono text-slate-700 whitespace-nowrap text-xs">
-                                @if($p->paid_at)
-                                    <span class="inline-flex items-center gap-1 text-slate-700">
-                                        <i class="fas fa-clock text-emerald-600 text-[10px]"></i>
-                                        <span>{{ \Carbon\Carbon::parse($p->paid_at)->translatedFormat('d M Y, h:i A') }}</span>
-                                    </span>
-                                @else
-                                    <span class="text-slate-400 font-sans">—</span>
-                                @endif
                             </td>
 
                             {{-- 14. Action --}}
