@@ -106,13 +106,21 @@
         </div>
     </div>
 
-    {{-- 3. FILTER TOOLBAR (4 controls max, no desktop More Filters drawer) --}}
+    {{-- 3. FILTER TOOLBAR (AGENTS.md Rule 5: Mobile More Filters + Filter + Reset) --}}
+    @php
+        $permMoreActiveCount = ($groupFilter !== 'all' && $groupFilter !== '' ? 1 : 0)
+            + ($moduleFilter !== 'all' && $moduleFilter !== '' ? 1 : 0)
+            + ((int) $perPage !== 15 ? 1 : 0);
+        $permMoreOpen = $permMoreActiveCount > 0;
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.settings.permissions')"
         :reset-url="route('tenant.settings.permissions')"
         form-id="permissions-filter-form"
         :search-value="$search"
-        :show-more-button="false"
+        :show-more-button="true"
+        :is-more-open="$permMoreOpen"
+        :active-more-count="$permMoreActiveCount"
     >
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -134,7 +142,9 @@
                     <i class="fas fa-xmark text-xs"></i>
                 </button>
             </div>
+        </x-slot:primary>
 
+        <x-slot:secondary>
             <div class="w-full md:w-52 flex-shrink-0">
                 <select name="group_name" aria-label="{{ __('Permission Group') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <option value="all" {{ $groupFilter === 'all' || !$groupFilter ? 'selected' : '' }}>{{ __('All Permission Groups') }}</option>
@@ -160,7 +170,7 @@
                     @endforeach
                 </select>
             </div>
-        </x-slot:primary>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE --}}
