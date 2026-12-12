@@ -272,7 +272,7 @@
 
         <div class="p-1 space-y-0.5">
             {{-- View Details --}}
-            @if($canManage)<button type="button"
+            <button type="button"
                     @click="viewLogTelemetry(activeMenu.id); activeMenu = null;" 
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-cyan-50 hover:text-cyan-700 text-slate-700 font-medium flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-circle-info text-cyan-600 text-[11px] w-4 text-center"></i>
