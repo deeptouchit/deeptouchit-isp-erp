@@ -125,6 +125,19 @@ class SyncBillingFromIsptdc extends Command
             $seenCycles[$ex->customer_id . '|' . $ex->cycle_key] = true;
         }
 
+        // Preload latest payment timestamp per source bill_id
+        $billLatestPaymentAt = [];
+        foreach ($payload['payments'] ?? [] as $payRow) {
+            $sBillId = isset($payRow['bill_id']) ? (int) $payRow['bill_id'] : 0;
+            if ($sBillId <= 0) {
+                continue;
+            }
+            $payTs = $payRow['created_at'] ?? (!empty($payRow['payment_date']) ? $payRow['payment_date'] . ' 12:00:00' : null);
+            if ($payTs !== null && (!isset($billLatestPaymentAt[$sBillId]) || $payTs > $billLatestPaymentAt[$sBillId])) {
+                $billLatestPaymentAt[$sBillId] = $payTs;
+            }
+        }
+
         foreach ($payload['bills'] as $b) {
             $uname = mb_strtolower(trim((string) ($b['pppoe_name'] ?? '')));
             $ccode = trim((string) ($b['customer_code'] ?? ''));
@@ -143,7 +156,9 @@ class SyncBillingFromIsptdc extends Command
             $paidAmount = (float) ($b['paid_amount'] ?? 0);
             $dueAmount = (float) ($b['due_amount'] ?? 0);
             $status = $dueAmount <= 0 ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
-            $paidAt = ($status === 'paid') ? ($b['updated_at'] ?? $b['created_at'] ?? now()) : null;
+            $paidAt = ($status === 'paid')
+                ? ($billLatestPaymentAt[(int) $b['id']] ?? $b['billing_date'] ?? $b['created_at'] ?? now())
+                : null;
 
             $exInv = $existingByInvNo[$invNo] ?? ($existingByCustMonth[$cust['id'] . '|' . $billingMonth] ?? null);
 
