@@ -181,6 +181,21 @@ class SyncRechargesFromIsptdc extends Command
 
                 $stats['recharges_inserted']++;
             }
+
+            if (!$dryRun && !empty($payload['reseller_wallets'])) {
+                foreach ($payload['reseller_wallets'] as $rw) {
+                    $rid = (int) ($rw['id'] ?? 0);
+                    if (in_array($rid, $validResellers, true)) {
+                        DB::table('tenant_resellers')
+                            ->where('tenant_id', $tenantId)
+                            ->where('id', $rid)
+                            ->update([
+                                'wallet_balance' => (float) ($rw['wallet_balance'] ?? 0),
+                                'updated_at' => now(),
+                            ]);
+                    }
+                }
+            }
         };
 
         if ($dryRun) {
