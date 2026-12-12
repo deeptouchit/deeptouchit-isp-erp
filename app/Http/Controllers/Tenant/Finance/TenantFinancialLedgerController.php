@@ -94,6 +94,11 @@ class TenantFinancialLedgerController extends Controller
         // 5. Compute KPI Summary Cards (Dynamic with active filters)
         $kpi = $this->computeKpiSummary($tenant->id, $startDate, $endDate, $entries);
 
+        // Running balances are calculated chronologically above. Present the
+        // ledger page newest-first so the latest financial activity is visible
+        // without changing the balance calculation or export order.
+        $entries = array_reverse($entries);
+
         // 6. Compute Statements Breakdown
         $pnl = $this->computeProfitAndLossStatement($tenant->id, $startDate, $endDate, $resellerId);
         $cashbook = $this->computeCashAndBankSummary($tenant->id, $startDate, $endDate, $openingBalance, $resellerId);
@@ -222,6 +227,9 @@ class TenantFinancialLedgerController extends Controller
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($period, $dateFrom, $dateTo);
         $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate, $resellerId);
         $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search, $type, $resellerId);
+        $allResellers = $resellerPortal
+            ? collect()
+            : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code']);
 
         $runningBalance = $openingBalance['net'];
         foreach ($entries as &$entry) {
