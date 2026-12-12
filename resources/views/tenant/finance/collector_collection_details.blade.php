@@ -258,7 +258,6 @@
                         <th class="text-center font-semibold">{{ __('Package') }}</th>
                         <th class="text-center font-semibold">{{ __('Bill (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
                         <th class="text-center font-semibold">{{ __('Paid (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
-                        <th class="text-center font-semibold">{{ __('Collector') }}</th>
                         <th class="w-14 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -372,14 +371,6 @@
                             {{-- 10. Paid --}}
                             <td class="text-right font-mono font-semibold text-emerald-600 whitespace-nowrap text-xs">
                                 @currency($paidAmount)
-                            </td>
-
-                            {{-- 11. Collector --}}
-                            <td class="text-center whitespace-nowrap text-xs">
-                                <span class="inline-flex items-center gap-1 font-medium text-slate-800">
-                                    <i class="fas fa-user-check text-[10px] text-cyan-600"></i>
-                                    <span>{{ $collectorDisplay }}</span>
-                                </span>
                             </td>
 
                             {{-- 14. Action --}}
