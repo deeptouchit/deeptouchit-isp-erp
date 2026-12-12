@@ -4508,7 +4508,7 @@ class TenantCustomerController extends Controller
             ->when($scope === 'reseller', fn($q) => $q->whereNotNull('reseller_id'))
             ->when($resellerId, fn($q) => $q->where('reseller_id', $resellerId))
             ->when($zone !== '', fn($q) => $q->where('zone', $zone))
-            ->whereNotIn('status', ['disabled', 'disconnected', 'archived'])
+            ->whereNotIn('status', ['disconnected', 'archived'])
             ->count();
 
         $allMonthRows = [];
@@ -4534,14 +4534,16 @@ class TenantCustomerController extends Controller
             $transactions = (int) ($payData?->transaction_count ?? 0);
             $kpiTotalCollectionYear += $collection;
 
-            $baseCount = TenantCustomer::where('tenant_id', $tenant->id)
+            $allCustomersQuery = TenantCustomer::where('tenant_id', $tenant->id)
                 ->where('created_at', '<=', $endOfMonth)
                 ->when($scope === 'isp', fn($q) => $q->whereNull('reseller_id'))
                 ->when($scope === 'reseller', fn($q) => $q->whereNotNull('reseller_id'))
                 ->when($resellerId, fn($q) => $q->where('reseller_id', $resellerId))
-                ->when($zone !== '', fn($q) => $q->where('zone', $zone))
-                ->whereNotIn('status', ['disabled', 'disconnected', 'archived'])
-                ->count();
+                ->when($zone !== '', fn($q) => $q->where('zone', $zone));
+
+            $allCustomersCount = (clone $allCustomersQuery)->count();
+            $disconnectedCount = (clone $allCustomersQuery)->whereIn('status', ['disconnected', 'archived'])->count();
+            $baseCount = max(0, $allCustomersCount - $disconnectedCount);
 
             $nonRechargedCount = max(0, $baseCount - $rechargedCount);
             $rechargeRate = $baseCount > 0 ? round(($rechargedCount / $baseCount) * 100, 1) : 0.0;
@@ -4554,6 +4556,8 @@ class TenantCustomerController extends Controller
                 'month_full' => $monthFullName,
                 'search_tokens' => mb_strtolower("{$enShort} {$enFull} {$monthLabel} {$monthFullName} {$monthKey}", 'UTF-8'),
                 'new_customers' => $newCount,
+                'all_customers' => $allCustomersCount,
+                'disconnected_customers' => $disconnectedCount,
                 'base_customers' => $baseCount,
                 'recharged_customers' => $rechargedCount,
                 'non_recharged_customers' => $nonRechargedCount,
@@ -4626,7 +4630,9 @@ class TenantCustomerController extends Controller
                 fputcsv($file, [
                     __('Month'),
                     __('New Customers Added'),
-                    __('Active Base'),
+                    __('All Total'),
+                    __('Disconnected'),
+                    __('Active Total'),
                     __('Recharged (Paid)'),
                     __('Non-Recharged (Unpaid)'),
                     __('Total Collection'),
@@ -4637,6 +4643,8 @@ class TenantCustomerController extends Controller
                     fputcsv($file, [
                         $r['month_full'],
                         $r['new_customers'],
+                        $r['all_customers'],
+                        $r['disconnected_customers'],
                         $r['base_customers'],
                         $r['recharged_customers'],
                         $r['non_recharged_customers'],
@@ -4671,6 +4679,108 @@ class TenantCustomerController extends Controller
             'zones',
             'rows',
             'kpis'
+        ));
+    }
+
+    public function monthlyAnalyticsShow(Request $request, string $month)
+    {
+        $user = $request->user();
+        $resellerPortal = Auth::user()?->reseller_id !== null;
+        if ($resellerPortal) {
+            abort_unless($user?->tenant && $user->reseller && (int) $user->reseller->tenant_id === (int) $user->tenant_id, 403);
+        }
+        $tenant = $this->getTenant();
+        $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
+        $userResellerId = $user?->reseller_id;
+
+        if ($isResellerUser) {
+            $scope = 'reseller';
+            $resellerId = (string) $userResellerId;
+        } else {
+            $scope = $request->input('scope', 'all');
+            $resellerId = $request->input('reseller_id');
+        }
+        $zone = trim((string) $request->input('zone', ''));
+
+        $monthStart = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $monthFullName = __($monthStart->format('F')) . ' ' . $monthStart->year;
+
+        $allCustomersQuery = TenantCustomer::where('tenant_id', $tenant->id)
+            ->where('created_at', '<=', $monthEnd)
+            ->when($scope === 'isp', fn($q) => $q->whereNull('reseller_id'))
+            ->when($scope === 'reseller', fn($q) => $q->whereNotNull('reseller_id'))
+            ->when($resellerId, fn($q) => $q->where('reseller_id', $resellerId))
+            ->when($zone !== '', fn($q) => $q->where('zone', $zone));
+
+        $allCustomersCount = (clone $allCustomersQuery)->count();
+        $disconnectedCount = (clone $allCustomersQuery)->whereIn('status', ['disconnected', 'archived'])->count();
+        $activeTotalCount = max(0, $allCustomersCount - $disconnectedCount);
+
+        $newCustomersCount = TenantCustomer::where('tenant_id', $tenant->id)
+            ->whereBetween('created_at', [$monthStart, $monthEnd])
+            ->when($scope === 'isp', fn($q) => $q->whereNull('reseller_id'))
+            ->when($scope === 'reseller', fn($q) => $q->whereNotNull('reseller_id'))
+            ->when($resellerId, fn($q) => $q->where('reseller_id', $resellerId))
+            ->when($zone !== '', fn($q) => $q->where('zone', $zone))
+            ->count();
+
+        $paidAt = 'COALESCE(paid_at, created_at)';
+        $paymentsQuery = TenantCustomerPayment::with(['customer.package', 'collector'])
+            ->where('tenant_id', $tenant->id)
+            ->where('status', 'completed')
+            ->whereBetween(DB::raw($paidAt), [$monthStart, $monthEnd])
+            ->when($resellerPortal, fn ($query) => $query->whereHas('customer', fn ($customer) => $customer
+                ->where('tenant_id', $tenant->id)
+                ->where('reseller_id', $userResellerId)));
+
+        if ($scope === 'isp') {
+            $paymentsQuery->whereNull('reseller_id');
+        } elseif ($scope === 'reseller' && !$resellerPortal) {
+            $paymentsQuery->whereNotNull('reseller_id');
+        }
+        if ($resellerPortal) {
+            $paymentsQuery->where(function ($payment) use ($resellerId) {
+                $payment->where('reseller_id', $resellerId)->orWhereNull('reseller_id');
+            });
+        } elseif ($resellerId) {
+            $paymentsQuery->where('reseller_id', $resellerId);
+        }
+        if ($zone !== '') {
+            $paymentsQuery->whereHas('customer', fn($cq) => $cq->where('zone', $zone));
+        }
+
+        $payments = $paymentsQuery->orderByDesc(DB::raw($paidAt))->get();
+        $rechargedCount = $payments->pluck('customer_id')->unique()->count();
+        $collection = (float) $payments->sum('amount');
+        $nonRechargedCount = max(0, $activeTotalCount - $rechargedCount);
+        $rechargeRate = $activeTotalCount > 0 ? round(($rechargedCount / $activeTotalCount) * 100, 1) : 0.0;
+
+        $summary = [
+            'month_key' => $month,
+            'month_full' => $monthFullName,
+            'new_customers' => $newCustomersCount,
+            'all_customers' => $allCustomersCount,
+            'disconnected_customers' => $disconnectedCount,
+            'base_customers' => $activeTotalCount,
+            'recharged_customers' => $rechargedCount,
+            'non_recharged_customers' => $nonRechargedCount,
+            'collection' => $collection,
+            'transactions' => $payments->count(),
+            'recharge_rate' => $rechargeRate,
+        ];
+
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        return view('tenant.customers.monthly_analytics_show', compact(
+            'tenant',
+            'resellerPortal',
+            'currencySymbol',
+            'summary',
+            'payments',
+            'scope',
+            'resellerId',
+            'zone'
         ));
     }
 

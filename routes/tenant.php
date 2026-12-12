@@ -332,7 +332,6 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/bandwidth/{id}/sync', 'syncMikrotik')->whereNumber('id')->middleware('permission:resellers.bandwidth_sync')->name('bandwidth.sync');
             Route::post('/bandwidth/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:resellers.bandwidth_edit')->name('bandwidth.toggle-status');
             Route::delete('/bandwidth/{id}', 'deleteAllocation')->whereNumber('id')->middleware('permission:resellers.bandwidth_delete')->name('bandwidth.delete');
-            Route::post('/bandwidth/generate-bills', 'generateMonthlyBills')->middleware('permission:resellers.bandwidth_bill_generate')->name('bandwidth.generate-bills');
             Route::get('/bandwidth/invoices/{id}', 'showInvoice')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing')->name('bandwidth.invoice.show');
             Route::post('/bandwidth/invoices/{id}/pay', 'collectPayment')->whereNumber('id')->middleware('permission:resellers.bandwidth_bill_collect')->name('bandwidth.invoice.pay');
             Route::get('/bandwidth/invoices/{id}/receipt', 'printReceipt')->whereNumber('id')->middleware('permission:resellers.billing_access,resellers.billing')->name('bandwidth.invoice.receipt');
@@ -521,6 +520,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
         Route::get('/export', [TenantCustomerController::class, 'exportCsv'])->middleware('permission:customers.export')->name('export');
         Route::get('/monthly-analytics', [TenantCustomerController::class, 'monthlyAnalytics'])->middleware('permission:customers.analytics_access,customers.analytics')->name('monthly-analytics');
+        Route::get('/monthly-analytics/{month}', [TenantCustomerController::class, 'monthlyAnalyticsShow'])->where('month', '\d{4}-\d{2}')->middleware('permission:customers.analytics_access,customers.analytics')->name('monthly-analytics.show');
         Route::middleware('permission:customers.portal')->group(function () {
             Route::post('/{customer}/portal-password/reset', [TenantCustomerController::class, 'resetPortalPassword'])->middleware('throttle:5,1')->whereNumber('customer')->name('portal-password.reset');
             Route::post('/{customer}/portal-login', [TenantCustomerController::class, 'portalLogin'])->whereNumber('customer')->name('portal-login');
@@ -654,12 +654,12 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/wholesale-billing/{id}/print', [TenantWholesaleBillingController::class, 'printInvoice'])->whereNumber('id')->name('wholesale-billing.print');
         });
         Route::get('/wholesale-billing/export', [TenantWholesaleBillingController::class, 'exportCsv'])->middleware('permission:billing.export,billing.wholesale_access,billing.wholesale')->name('wholesale-billing.export');
-        Route::middleware('permission:billing.wholesale_create,billing.wholesale')->group(function () {
+        Route::middleware('permission:billing.wholesale_create')->group(function () {
             Route::post('/wholesale-billing', [TenantWholesaleBillingController::class, 'store'])->name('wholesale-billing.store');
             Route::post('/wholesale-billing/generate-monthly', [TenantWholesaleBillingController::class, 'generateMonthlyBills'])->name('wholesale-billing.generate-monthly');
         });
-        Route::post('/wholesale-billing/{id}/pay', [TenantWholesaleBillingController::class, 'recordPayment'])->middleware('permission:billing.wholesale_collect,billing.wholesale')->whereNumber('id')->name('wholesale-billing.pay');
-        Route::middleware('permission:billing.wholesale_delete,billing.wholesale')->group(function () {
+        Route::post('/wholesale-billing/{id}/pay', [TenantWholesaleBillingController::class, 'recordPayment'])->middleware('permission:billing.wholesale_collect')->whereNumber('id')->name('wholesale-billing.pay');
+        Route::middleware('permission:billing.wholesale_delete')->group(function () {
             Route::post('/wholesale-billing/{id}/cancel', [TenantWholesaleBillingController::class, 'cancel'])->whereNumber('id')->name('wholesale-billing.cancel');
             Route::delete('/wholesale-billing/{id}', [TenantWholesaleBillingController::class, 'destroy'])->whereNumber('id')->name('wholesale-billing.destroy');
         });

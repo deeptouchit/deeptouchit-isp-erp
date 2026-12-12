@@ -10,7 +10,7 @@
 @php
     $customerRoutePrefix = $resellerPortal ? 'tenant.customers.' : 'tenant.customers.';
     $drilldownFilters = $resellerPortal ? ['zone' => $zone] : ['scope' => $scope, 'reseller_id' => $resellerId, 'zone' => $zone];
-    $currSym = $currencySymbol ?? 'à§³';
+    $currSym = $currencySymbol ?? 'Ã Â§Â³';
     $currPos = $currencyPosition ?? 'left';
     $currDec = (int)($currencyDecimals ?? 2);
     $thSep = $thousandSeparator ?? ',';
@@ -211,8 +211,8 @@
             @endif
             <select name="rate_tier" aria-label="{{ __('Filter by Recharge Rate') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
                 <option value="">{{ __('All Recharge Rates') }}</option>
-                <option value="high" {{ request('rate_tier') === 'high' ? 'selected' : '' }}>{{ __('High (≥ 80%)') }}</option>
-                <option value="medium" {{ request('rate_tier') === 'medium' ? 'selected' : '' }}>{{ __('Medium (50%–79%)') }}</option>
+                <option value="high" {{ request('rate_tier') === 'high' ? 'selected' : '' }}>{{ __('High (â‰¥ 80%)') }}</option>
+                <option value="medium" {{ request('rate_tier') === 'medium' ? 'selected' : '' }}>{{ __('Medium (50%â€“79%)') }}</option>
                 <option value="low" {{ request('rate_tier') === 'low' ? 'selected' : '' }}>{{ __('Low (< 50%)') }}</option>
             </select>
             <select name="activity_filter" aria-label="{{ __('Filter by Activity') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
@@ -234,10 +234,12 @@
                 <thead>
                     <tr>
                         <th class="w-36 text-center font-semibold">{{ __('Month & Year') }}</th>
-                        <th class="w-28 text-center font-semibold">{{ __('New Added') }}</th>
-                        <th class="w-28 text-center font-semibold">{{ __('Total') }}</th>
-                        <th class="w-32 text-center font-semibold">{{ __('Paid (Recharged)') }}</th>
-                        <th class="w-32 text-center font-semibold">{{ __('Unpaid (Due)') }}</th>
+                        <th class="w-24 text-center font-semibold">{{ __('New Added') }}</th>
+                        <th class="w-24 text-center font-semibold">{{ __('All Total') }}</th>
+                        <th class="w-24 text-center font-semibold">{{ __('Disconnected') }}</th>
+                        <th class="w-28 text-center font-semibold">{{ __('Active Total') }}</th>
+                        <th class="w-28 text-center font-semibold">{{ __('Paid (Recharged)') }}</th>
+                        <th class="w-28 text-center font-semibold">{{ __('Unpaid (Due)') }}</th>
                         <th class="w-36 text-center font-semibold">{{ __('Total Collection') }}</th>
                         <th class="w-28 text-center font-semibold">{{ __('Recharge Rate') }}</th>
                         <th class="w-14 text-center font-semibold no-sort">{{ __('Action') }}</th>
@@ -253,6 +255,7 @@
 
                             $rowPayload = array_merge($r, [
                                 'collection_formatted' => $formatCurrency((float) $r['collection']),
+                                'details_url' => route($customerRoutePrefix . 'monthly-analytics.show', ['month' => $r['month_key']] + $drilldownFilters),
                                 'new_url' => route($customerRoutePrefix . 'index', $drilldownFilters + ['created_month' => $r['month_key']]),
                                 'recharged_url' => route($customerRoutePrefix . 'index', $drilldownFilters + ['recharged_month' => $r['month_key']]),
                                 'unpaid_url' => route($customerRoutePrefix . 'index', $drilldownFilters + ['unpaid_month' => $r['month_key']]),
@@ -271,9 +274,21 @@
                             </td>
 
                             @php
+                                $rowAllCustomers = (int) ($r['all_customers'] ?? 0);
+                                $rowDisconnectedCustomers = (int) ($r['disconnected_customers'] ?? 0);
                                 $rowTotalCustomers = (int) ($r['base_customers'] ?? 0);
                             @endphp
-                            <td class="text-center font-mono font-bold text-slate-800"
+                            <td class="text-center font-mono font-semibold text-slate-700"
+                                data-sort-value="{{ $rowAllCustomers }}">
+                                {{ number_format($rowAllCustomers) }}
+                            </td>
+
+                            <td class="text-center font-mono font-semibold {{ $rowDisconnectedCustomers > 0 ? 'text-rose-600' : 'text-slate-400' }}"
+                                data-sort-value="{{ $rowDisconnectedCustomers }}">
+                                {{ number_format($rowDisconnectedCustomers) }}
+                            </td>
+
+                            <td class="text-center font-mono font-bold text-slate-900"
                                 data-sort-value="{{ $rowTotalCustomers }}">
                                 {{ number_format($rowTotalCustomers) }}
                             </td>
@@ -348,12 +363,11 @@
          style="display: none;">
 
         <div class="py-1">
-            <button type="button"
-                    @click="const item = activeMenu; activeMenu = null; openDetailsModal(item)"
-                    class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
+            <a :href="activeMenu?.details_url || '#'"
+               class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-eye text-cyan-600 w-3.5 text-center text-[11px]"></i>
-                <span>{{ __('View Breakdown') }}</span>
-            </button>
+                <span>{{ __('View Details') }}</span>
+            </a>
 
             <a :href="activeMenu?.new_url || '#'"
                target="_blank"
@@ -386,115 +400,6 @@
         </div>
     </div>
 
-    <!-- 6. Production-Grade Natural Modal: Month Breakdown Drilldown -->
-    <div x-show="modalOpen"
-         x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         style="display: none;">
-
-        <div @click.away="modalOpen = false"
-             x-transition:enter="transition ease-out duration-200 transform"
-             x-transition:enter-start="opacity-0 scale-95"
-             x-transition:enter-end="opacity-100 scale-100"
-             x-transition:leave="transition ease-in duration-150 transform"
-             x-transition:leave-start="opacity-100 scale-100"
-             x-transition:leave-end="opacity-0 scale-95"
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden">
-
-            <!-- Soft Natural Header -->
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-chart-pie"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800" x-text="(activeMonth?.month_full || '') + ' â€” ' + i18n.perfSummary"></h3>
-                        <p class="text-[10.5px] text-slate-500 font-normal">{{ __('Monthly subscriber retention and collection summary') }}</p>
-                    </div>
-                </div>
-                <button type="button"
-                        @click="modalOpen = false"
-                        class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="p-4 space-y-3 text-xs" x-show="activeMonth">
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 text-center">
-                        <span class="text-[9.5px] text-slate-500 font-medium uppercase block">{{ __('Total Active Base') }}</span>
-                        <span class="text-sm font-bold font-mono text-slate-800" x-text="activeMonth?.base_customers ?? 0"></span>
-                    </div>
-                    <div class="p-2.5 bg-purple-50/60 rounded-lg border border-purple-200/80 text-center">
-                        <span class="text-[9.5px] text-purple-700 font-medium uppercase block">{{ __('New Onboarded') }}</span>
-                        <span class="text-sm font-bold font-mono text-purple-800" x-text="'+' + (activeMonth?.new_customers ?? 0)"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 text-center">
-                        <span class="text-[9.5px] text-slate-500 font-medium uppercase block">{{ __('Transactions') }}</span>
-                        <span class="text-sm font-bold font-mono text-slate-800" x-text="activeMonth?.transactions ?? 0"></span>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="p-2.5 bg-emerald-50/60 rounded-lg border border-emerald-200/80">
-                        <span class="text-[10px] text-emerald-700 font-medium block">{{ __('Paid (Recharged)') }}</span>
-                        <span class="text-sm font-bold font-mono text-emerald-800" x-text="activeMonth?.recharged_customers ?? 0"></span>
-                    </div>
-                    <div class="p-2.5 bg-rose-50/60 rounded-lg border border-rose-200/80">
-                        <span class="text-[10px] text-rose-700 font-medium block">{{ __('Unpaid (Due)') }}</span>
-                        <span class="text-sm font-bold font-mono text-rose-800" x-text="activeMonth?.non_recharged_customers ?? 0"></span>
-                    </div>
-                </div>
-
-                <!-- Financial Summary Banner (Dynamic Global Currency Format) -->
-                <div class="p-3 bg-cyan-50/50 rounded-lg border border-cyan-200 flex items-center justify-between">
-                    <div>
-                        <span class="text-[10px] text-cyan-800 font-medium block">{{ __('Total Collection') }}</span>
-                        <span class="text-base font-bold font-mono text-cyan-900" x-text="activeMonth?.collection_formatted || '--'"></span>
-                    </div>
-                    <div class="text-right">
-                        <span class="text-[10px] text-cyan-800 font-medium block">{{ __('Recharge Success Rate') }}</span>
-                        <span class="text-sm font-bold font-mono text-cyan-700" x-text="(activeMonth?.recharge_rate ?? 0) + '%'"></span>
-                    </div>
-                </div>
-
-                <!-- Fast Drilldown Links -->
-                <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
-                    <a :href="activeMonth?.new_url || '#'"
-                       target="_blank"
-                       class="flex-1 py-1.5 px-2.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-center border border-purple-200 transition cursor-pointer">
-                        <i class="fas fa-user-plus mr-1"></i> {{ __('View New Added') }}
-                    </a>
-                    <a :href="activeMonth?.recharged_url || '#'"
-                       target="_blank"
-                       class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-center border border-emerald-200 transition cursor-pointer">
-                        <i class="fas fa-circle-check mr-1"></i> {{ __('View Recharged') }}
-                    </a>
-                    <a :href="activeMonth?.unpaid_url || '#'"
-                       target="_blank"
-                       class="flex-1 py-1.5 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-center border border-rose-200 transition cursor-pointer">
-                        <i class="fas fa-circle-xmark mr-1"></i> {{ __('View Unpaid') }}
-                    </a>
-                </div>
-            </div>
-
-            <!-- Modal Footer -->
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end">
-                <button type="button"
-                        @click="modalOpen = false"
-                        class="px-3.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs transition cursor-pointer">
-                    {{ __('Close') }}
-                </button>
-            </div>
-        </div>
-    </div>
 
 </div>
 @endsection
@@ -505,12 +410,6 @@ function monthlyAnalyticsManager() {
     return {
         activeMenu: null,
         menuPos: { top: 'auto', bottom: 'auto', right: '10px', left: 'auto' },
-        modalOpen: false,
-        activeMonth: null,
-
-        i18n: {
-            perfSummary: @json(__('Performance Summary'))
-        },
 
         toggleMenu(item, event) {
             if (this.activeMenu?.month_key === item.month_key) {
@@ -537,11 +436,6 @@ function monthlyAnalyticsManager() {
                 right: `${right}px`,
                 left: 'auto'
             };
-        },
-
-        openDetailsModal(row) {
-            this.activeMonth = row;
-            this.modalOpen = true;
         }
     };
 }
