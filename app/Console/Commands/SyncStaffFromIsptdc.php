@@ -101,8 +101,9 @@ class SyncStaffFromIsptdc extends Command
             $sourceParentToResellerId[4] = null;
         }
 
+        $roleKeyCol = Schema::hasTable('tenant_roles') && Schema::hasColumn('tenant_roles', 'slug') ? 'slug' : 'name';
         $roleBySlug = Schema::hasTable('tenant_roles')
-            ? DB::table('tenant_roles')->where('tenant_id', $tenantId)->pluck('id', 'slug')->all()
+            ? DB::table('tenant_roles')->where('tenant_id', $tenantId)->pluck('id', $roleKeyCol)->all()
             : [];
         $hasUserRolesTable = Schema::hasTable('tenant_user_roles');
 
