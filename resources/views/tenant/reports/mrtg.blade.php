@@ -234,19 +234,19 @@
                 </div>
                 <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
                     <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('Average In') }}</span>
-                    <span class="font-bold text-slate-800 block mt-0.5">{{ __(':value Mbps', ['value' => $graphData['stats']['average_rx']]) }}</span>
+                    <span class="font-bold text-slate-800 block mt-0.5" id="statAvgRx">—</span>
                 </div>
                 <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
                     <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('Average Out') }}</span>
-                    <span class="font-bold text-slate-800 block mt-0.5">{{ __(':value Mbps', ['value' => $graphData['stats']['average_tx']]) }}</span>
+                    <span class="font-bold text-slate-800 block mt-0.5" id="statAvgTx">—</span>
                 </div>
                 <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
                     <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('Maximum Peak In') }}</span>
-                    <span class="font-bold text-emerald-800 block mt-0.5">{{ __(':value Mbps', ['value' => $graphData['stats']['maximum_rx']]) }}</span>
+                    <span class="font-bold text-emerald-800 block mt-0.5" id="statMaxRx">—</span>
                 </div>
                 <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
                     <span class="text-[9px] uppercase font-bold text-slate-400 block">{{ __('Maximum Peak Out') }}</span>
-                    <span class="font-bold text-cyan-800 block mt-0.5">{{ __(':value Mbps', ['value' => $graphData['stats']['maximum_tx']]) }}</span>
+                    <span class="font-bold text-cyan-800 block mt-0.5" id="statMaxTx">—</span>
                 </div>
             </div>
         </div>
@@ -513,6 +513,8 @@ function mrtgReportManager() {
     return {
         selectedInterfaceModal: null,
         selectedInterface: @js($interfacesMatrix[0]['name'] ?? null),
+            rxSamples: [],
+            txSamples: [],
         activeMenu: null,
         i18n: {
             rx_dataset: @json(__('Incoming (Download RX)')),
@@ -652,6 +654,17 @@ function mrtgReportManager() {
                     if (data.success) {
                         const curRxElem = document.getElementById('statCurRx');
                         const curTxElem = document.getElementById('statCurTx');
+                        this.rxSamples.push(Number(data.rx_mbps) || 0);
+                        this.txSamples.push(Number(data.tx_mbps) || 0);
+                        if (this.rxSamples.length > 60) this.rxSamples.shift();
+                        if (this.txSamples.length > 60) this.txSamples.shift();
+                        const average = (values) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+                        const format = (value) => value === null ? '—' : `${value.toFixed(1)} Mbps`;
+                        const stats = { avgRx: average(this.rxSamples), avgTx: average(this.txSamples), maxRx: Math.max(...this.rxSamples), maxTx: Math.max(...this.txSamples) };
+                        document.getElementById('statAvgRx')?.replaceChildren(document.createTextNode(format(stats.avgRx)));
+                        document.getElementById('statAvgTx')?.replaceChildren(document.createTextNode(format(stats.avgTx)));
+                        document.getElementById('statMaxRx')?.replaceChildren(document.createTextNode(format(stats.maxRx)));
+                        document.getElementById('statMaxTx')?.replaceChildren(document.createTextNode(format(stats.maxTx)));
                         if (curRxElem && data.rx_formatted) curRxElem.textContent = data.rx_formatted;
                         if (curTxElem && data.tx_formatted) curTxElem.textContent = data.tx_formatted;
 
