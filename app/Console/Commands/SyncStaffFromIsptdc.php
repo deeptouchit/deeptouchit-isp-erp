@@ -13,7 +13,8 @@ class SyncStaffFromIsptdc extends Command
 {
     protected $signature = 'staff:sync-isptdc
                             {--tenant= : Target tenant ID (auto-selected if only one tenant exists)}
-                            {--db=isptdc : Source MySQL database name}
+                            {--file=database/seeders/data/isptdc_staff_export.json : Path to exported JSON file}
+                            {--db= : Source MySQL database name (optional, overrides --file)}
                             {--include-resellers : Also sync reseller owner accounts}
                             {--dry-run : Preview changes without modifying the database}';
 
@@ -30,20 +31,45 @@ class SyncStaffFromIsptdc extends Command
         $dryRun = (bool) $this->option('dry-run');
         $includeResellers = (bool) $this->option('include-resellers');
 
-        try {
-            $pdo = new PDO(
-                'mysql:host=' . env('DB_HOST', '127.0.0.1') . ';port=' . env('DB_PORT', '3306') . ";dbname={$sourceDb};charset=utf8mb4",
-                env('DB_USERNAME', 'root'),
-                env('DB_PASSWORD', '')
-            );
-            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        } catch (\Throwable $e) {
-            $this->error("Failed to connect to source database '{$sourceDb}': " . $e->getMessage());
-            return self::FAILURE;
+        $srcResellers = [];
+        $sourceUsers = [];
+
+        if ($sourceDb !== '') {
+            try {
+                $pdo = new PDO(
+                    'mysql:host=' . env('DB_HOST', '127.0.0.1') . ';port=' . env('DB_PORT', '3306') . ";dbname={$sourceDb};charset=utf8mb4",
+                    env('DB_USERNAME', 'root'),
+                    env('DB_PASSWORD', '')
+                );
+                $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+                $srcResellers = $pdo->query('SELECT * FROM resellers')->fetchAll(PDO::FETCH_ASSOC);
+                $sourceUsers = $pdo->query("SELECT u.id, u.parent_id, u.name, u.username, u.email, u.phone, u.address, u.status, u.created_at, r.name as role_name
+                    FROM users u
+                    LEFT JOIN model_has_roles mhr ON mhr.model_id = u.id
+                    LEFT JOIN roles r ON r.id = mhr.role_id
+                    WHERE u.deleted_at IS NULL
+                    ORDER BY u.id ASC")->fetchAll(PDO::FETCH_ASSOC);
+                $this->info("Source DB: {$sourceDb}");
+            } catch (\Throwable $e) {
+                $this->error("Failed to connect to source database '{$sourceDb}': " . $e->getMessage());
+                return self::FAILURE;
+            }
+        } else {
+            $filePath = (string) $this->option('file');
+            if (!str_starts_with($filePath, '/') && !preg_match('/^[A-Za-z]:[\\\\\\/]/', $filePath)) {
+                $filePath = base_path($filePath);
+            }
+            if (!is_file($filePath)) {
+                $this->error("Export file not found: {$filePath}");
+                return self::FAILURE;
+            }
+            $payload = json_decode((string) file_get_contents($filePath), true);
+            $srcResellers = $payload['resellers'] ?? [];
+            $sourceUsers = $payload['users'] ?? [];
+            $this->info("Source File: {$filePath}");
         }
 
         $this->info("Target Tenant ID: {$tenantId}");
-        $this->info("Source DB: {$sourceDb}");
         $this->info('Mode: ' . ($dryRun ? 'DRY-RUN (no DB changes)' : 'LIVE EXECUTION'));
 
         // Build source reseller user_id -> target tenant_resellers.id map
@@ -53,41 +79,27 @@ class SyncStaffFromIsptdc extends Command
             ->keyBy(fn ($r) => mb_strtolower(trim((string) $r->name)));
 
         $sourceParentToResellerId = [];
-        try {
-            $srcResellers = $pdo->query('SELECT id, user_id, name, is_main_isp FROM resellers')->fetchAll(PDO::FETCH_ASSOC);
-            foreach ($srcResellers as $sr) {
-                $parentUserId = (int) ($sr['user_id'] ?? 0);
-                if ($parentUserId <= 0) {
-                    continue;
-                }
-                if (!empty($sr['is_main_isp'])) {
-                    $sourceParentToResellerId[$parentUserId] = null;
-                    continue;
-                }
-                $key = mb_strtolower(trim((string) ($sr['name'] ?? '')));
-                if ($key !== '' && isset($targetResellers[$key])) {
-                    $sourceParentToResellerId[$parentUserId] = (int) $targetResellers[$key]->id;
-                } elseif (DB::table('tenant_resellers')->where('tenant_id', $tenantId)->where('id', (int) $sr['id'])->exists()) {
-                    $sourceParentToResellerId[$parentUserId] = (int) $sr['id'];
-                }
+        foreach ($srcResellers as $sr) {
+            $parentUserId = (int) ($sr['user_id'] ?? 0);
+            if ($parentUserId <= 0) {
+                continue;
             }
-        } catch (\Throwable $e) {
-            // Fallback mapping if resellers table differs
-            $sourceParentToResellerId[4] = null;
+            if (!empty($sr['is_main_isp'])) {
+                $sourceParentToResellerId[$parentUserId] = null;
+                continue;
+            }
+            $key = mb_strtolower(trim((string) ($sr['company_name'] ?? $sr['name'] ?? '')));
+            if ($key !== '' && isset($targetResellers[$key])) {
+                $sourceParentToResellerId[$parentUserId] = (int) $targetResellers[$key]->id;
+            } elseif (DB::table('tenant_resellers')->where('tenant_id', $tenantId)->where('id', (int) $sr['id'])->exists()) {
+                $sourceParentToResellerId[$parentUserId] = (int) $sr['id'];
+            }
         }
 
         // Known fallback for Tithi Digital (user_id 4 = main ISP)
         if (!array_key_exists(4, $sourceParentToResellerId)) {
             $sourceParentToResellerId[4] = null;
         }
-
-        $sql = "SELECT u.id, u.parent_id, u.name, u.username, u.email, u.phone, u.address, u.password, u.status, u.created_at, r.name as role_name
-                FROM users u
-                LEFT JOIN model_has_roles mhr ON mhr.model_id = u.id
-                LEFT JOIN roles r ON r.id = mhr.role_id
-                WHERE u.deleted_at IS NULL
-                ORDER BY u.id ASC";
-        $sourceUsers = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 
         $roleBySlug = Schema::hasTable('tenant_roles')
             ? DB::table('tenant_roles')->where('tenant_id', $tenantId)->pluck('id', 'slug')->all()
