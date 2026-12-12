@@ -395,7 +395,10 @@ class TenantCustomerController extends Controller
         $canExportCustomers = $authUser && $authUser->hasPermission('customers.export');
         $canCreateCustomer = $authUser && $authUser->hasPermission('customers.create');
         $canBulkCollect = $authUser && ($authUser->hasPermission('billing.collect_access') || $authUser->hasPermission('billing.collect'));
+        $canViewCustomer = $authUser && $authUser->hasPermission('customers.view');
         $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
+        $canRenewCustomer = $authUser && $authUser->hasPermission('customers.renew');
+        $canPingCustomer = $authUser && $authUser->hasPermission('customers.ping');
         $canToggleStatus = $authUser && $authUser->hasPermission('customers.status_toggle');
         $canDeleteCustomer = $authUser && $authUser->hasPermission('customers.delete');
         $canDisconnectUser = $authUser && ($authUser->hasPermission('network.disconnect_user') || $authUser->hasPermission('customers.online_access') || $authUser->hasPermission('customers.online'));
@@ -412,7 +415,10 @@ class TenantCustomerController extends Controller
             'canExportCustomers',
             'canCreateCustomer',
             'canBulkCollect',
+            'canViewCustomer',
             'canEditCustomer',
+            'canRenewCustomer',
+            'canPingCustomer',
             'canToggleStatus',
             'canDeleteCustomer',
             'canDisconnectUser',

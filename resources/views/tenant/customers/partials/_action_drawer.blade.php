@@ -1,3 +1,9 @@
+    @php
+        $isOnlineView = request()->routeIs('tenant.customers.online*');
+        $isExpiredView = request()->routeIs('tenant.customers.expired*');
+        $isDueView = request()->routeIs('tenant.customers.due*');
+        $isDisconnectedView = request()->routeIs('tenant.customers.disconnected*');
+    @endphp
     <!-- 5. Floating Action Dropdown Menu (Fixed z-50 with BoundingClientRect Positioning) -->
     <div x-show="activeMenu !== null" 
          x-cloak
@@ -12,14 +18,16 @@
          class="fixed z-50 w-48 bg-white rounded-xl shadow-2xl border border-slate-200 py-1 text-left text-xs divide-y divide-slate-100">
         
         <div class="py-1">
+            @if($canViewCustomer ?? ($authUser && $authUser->hasPermission('customers.view')))
             <!-- View Full Profile (Dedicated Page) -->
             <a :href="'{{ url('admin/customers') }}/' + (activeMenu ? activeMenu.id : '')" 
                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-arrow-up-right-from-square text-cyan-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('View Full Profile') }}</span>
             </a>
+            @endif
 
-            @if($canBulkCollect)
+            @if($canBulkCollect && !$isOnlineView)
             <!-- Receive Bill Payment (Unified Collect Interface) -->
             <a :href="'{{ url('admin/collector/collect') }}/' + (activeMenu ? activeMenu.id : '') + '?return_to=customers'"
                @click="activeMenu = null"
@@ -29,7 +37,7 @@
             </a>
             @endif
 
-            @if($canEditCustomer)
+            @if(($canRenewCustomer ?? ($authUser && $authUser->hasPermission('customers.renew'))) && !$isOnlineView)
             <!-- Quick Renew Line -->
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; openRenewModal(item)"
@@ -37,7 +45,9 @@
                 <i class="fas fa-bolt text-teal-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Quick Renew Line') }}</span>
             </button>
+            @endif
 
+            @if($canEditCustomer)
             <!-- Edit Subscriber (Dedicated Full Page) -->
             <a :href="'{{ url('admin/customers') }}/' + (activeMenu ? activeMenu.id : '') + '/edit'"
                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
@@ -46,7 +56,7 @@
             </a>
             @endif
 
-            @if($canMikrotikSync)
+            @if($canMikrotikSync && !$isDueView && !$isDisconnectedView)
             <!-- Sync to MikroTik & RADIUS -->
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; syncSingleMikrotik(item.id, item.name)"
@@ -56,7 +66,7 @@
             </button>
             @endif
 
-            @if($canDisconnectUser)
+            @if($canDisconnectUser && !$isExpiredView && !$isDueView && !$isDisconnectedView)
             <!-- Kick Active Session -->
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; confirmKickSession(item.id, item.name)"
@@ -66,7 +76,7 @@
             </button>
             @endif
 
-            @if($canSyncOnline || $canMikrotikSync)
+            @if(($canPingCustomer ?? ($authUser && $authUser->hasPermission('customers.ping'))) && !$isExpiredView && !$isDueView && !$isDisconnectedView)
             <!-- Ping Test IP -->
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; runPingTest(item.id, item.name, item.username)"
@@ -77,9 +87,9 @@
             @endif
         </div>
 
-        @if($canToggleStatus || $canDeleteCustomer)
+        @if(($canToggleStatus && !$isOnlineView) || ($canDeleteCustomer && !$isOnlineView && !$isDueView))
         <div class="py-1">
-            @if($canToggleStatus)
+            @if($canToggleStatus && !$isOnlineView)
             <!-- Enable / Disable Subscriber -->
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; toggleStatus(item.id)"
@@ -90,7 +100,7 @@
             </button>
             @endif
 
-            @if($canDeleteCustomer)
+            @if($canDeleteCustomer && !$isOnlineView && !$isDueView)
             <!-- Delete Customer -->
             <button type="button"
                     @click="const item = activeMenu; activeMenu = null; confirmDelete(item.id, item.name)"
