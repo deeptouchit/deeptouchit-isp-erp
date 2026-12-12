@@ -43,27 +43,15 @@
 
         @php
             $wbAuth = auth()->user();
-            $wbCanCreate = !($isResellerUser ?? false) && $wbAuth && ($wbAuth->hasPermission('billing.wholesale_create') || $wbAuth->hasPermission('billing.wholesale'));
-            $wbCanCollect = !($isResellerUser ?? false) && $wbAuth && ($wbAuth->hasPermission('billing.wholesale_collect') || $wbAuth->hasPermission('billing.wholesale'));
-            $wbCanDelete = !($isResellerUser ?? false) && $wbAuth && ($wbAuth->hasPermission('billing.wholesale_delete') || $wbAuth->hasPermission('billing.wholesale'));
+            $wbCanCreate = !($isResellerUser ?? false) && $wbAuth && $wbAuth->hasPermission('billing.wholesale_create');
+            $wbCanCollect = !($isResellerUser ?? false) && $wbAuth && $wbAuth->hasPermission('billing.wholesale_collect');
+            $wbCanDelete = !($isResellerUser ?? false) && $wbAuth && $wbAuth->hasPermission('billing.wholesale_delete');
             $wbCanExport = $wbAuth && ($wbAuth->hasPermission('billing.export') || $wbAuth->hasPermission('billing.wholesale') || $wbAuth->hasPermission('billing.wholesale_access'));
-            $wbBtnCount = ($wbCanCreate ? 2 : 0) + ($wbCanExport ? 1 : 0);
-            $wbGridClass = $wbBtnCount === 3 ? 'grid-cols-3' : ($wbBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
+            $wbBtnCount = $wbCanExport ? 1 : 0;
+            $wbGridClass = 'grid-cols-1';
         @endphp
         @if($wbBtnCount > 0)
             <div class="grid {{ $wbGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
-                @if($wbCanCreate)
-                <button type="button" @click="openBatchGenerateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-                    <i class="fas fa-bolt text-[11px]"></i>
-                    <span class="truncate">{{ __('Generate Monthly Bills') }}</span>
-                </button>
-
-                <button type="button" @click="openCreateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-                    <i class="fas fa-plus text-[11px]"></i>
-                    <span class="truncate">{{ __('Create Custom Invoice') }}</span>
-                </button>
-                @endif
-
                 @if($wbCanExport)
                 <a href="{{ route('tenant.finance.wholesale-billing.export', request()->all()) }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 flex sm:inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap">
                     <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
@@ -296,18 +284,6 @@
                                         <h3 class="text-xs font-semibold text-slate-700">{{ __('No Wholesale Invoices Found') }}</h3>
                                         <p class="text-[11px] text-slate-400 font-normal">{{ __('No monthly billing records exist yet for sub-ISPs or resellers.') }}</p>
                                     </div>
-                                    @if($wbCanCreate)
-                                    <div class="pt-1 flex items-center justify-center gap-2">
-                                        <button type="button" @click="openBatchGenerateModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition cursor-pointer">
-                                            <i class="fas fa-bolt text-[10px]"></i>
-                                            <span>{{ __('Generate Bills') }}</span>
-                                        </button>
-                                        <button type="button" @click="openCreateModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-xs font-semibold transition cursor-pointer">
-                                            <i class="fas fa-plus text-[10px]"></i>
-                                            <span>{{ __('Create Custom') }}</span>
-                                        </button>
-                                    </div>
-                                    @endif
                                 </div>
                             </td>
                         </tr>
