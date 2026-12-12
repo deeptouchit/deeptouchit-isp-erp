@@ -118,13 +118,13 @@
 
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('Auth / Acct Port') }} <span class="text-rose-500">*</span>
+                            {{ __('RADIUS Authentication Port') }} <span class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                name="ports" 
                                x-model="formData.ports" 
                                required 
-                               placeholder="1812" 
+                               placeholder="{{ __('Enter authentication port') }}"
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
 
@@ -136,7 +136,7 @@
                                name="coa_port" 
                                x-model="formData.coa_port" 
                                required 
-                               placeholder="3799" 
+                               placeholder="{{ __('Enter CoA port') }}"
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                 </div>
@@ -151,7 +151,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('Linked Fleet Router') }}
+                            {{ __('Linked Fleet Router (Optional)') }}
                         </label>
                         <select name="router_id" 
                                 x-model="formData.router_id" 
@@ -180,8 +180,8 @@
                         </label>
                         <input type="text" 
                                name="community" 
-                               x-model="formData.community" 
-                               placeholder="{{ __('Leave blank to keep unchanged') }}"
+                           x-model="formData.community"
+                           placeholder="{{ __('Optional SNMP community') }}"
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                 </div>
@@ -242,12 +242,12 @@ function nasEditManager() {
             shortname: @js($nas->shortname),
             nasname: @js($nas->nasname),
             type: '{{ $nas->type }}',
-            ports: {{ $nas->ports ?: 1812 }},
-            coa_port: {{ $nas->coa_port ?: 3799 }},
+            ports: @js($nas->ports),
+            coa_port: @js($nas->coa_port),
             secret: '',
             router_id: '{{ $nas->router_id ?? "" }}',
             server: @js($nas->server ?? ""),
-            community: '',
+            community: @js($nas->community ?? ''),
             description: @js($nas->description ?? ""),
             is_active: {{ $nas->is_active ? 'true' : 'false' }}
         }

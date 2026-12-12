@@ -18,7 +18,7 @@
             'id' => $r->id,
             'name' => $r->name,
             'ip' => $r->ip_address,
-            'coa_port' => $r->coa_port ?: 3799,
+            'coa_port' => $r->coa_port,
         ];
     })->values();
 @endphp
@@ -52,27 +52,6 @@
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <form action="{{ route('tenant.network.nas.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
-
-            <!-- Quick Auto-Fill from Fleet Router Card -->
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                        {{ __('Quick Import from Fleet MikroTik Router (Optional)') }}
-                    </span>
-                    <span class="text-[10.5px] text-slate-400">{{ __('Imports router address and CoA port') }}</span>
-                </div>
-                <div class="max-w-md">
-                    <select @change="onRouterSelect($event.target.value)" 
-                            class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <option value="">-- {{ __('Select Fleet Router to Auto-Populate') }} --</option>
-                        @foreach($tenantRouters as $r)
-                        <option value="{{ $r->id }}" {{ (string)$preselectedRouterId === (string)$r->id ? 'selected' : '' }}>
-                            {{ $r->name }} ({{ $r->ip_address }})
-                        </option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
 
             <!-- 1. Core Identity & Network Addressing -->
             <div class="space-y-3">
@@ -150,13 +129,13 @@
 
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('Auth / Acct Port') }} <span class="text-rose-500">*</span>
+                            {{ __('RADIUS Authentication Port') }} <span class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                name="ports" 
                                x-model="formData.ports" 
                                required 
-                               placeholder="1812" 
+                               placeholder="{{ __('Enter authentication port') }}"
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
 
@@ -168,7 +147,7 @@
                                name="coa_port" 
                                x-model="formData.coa_port" 
                                required 
-                               placeholder="3799" 
+                               placeholder="{{ __('Enter CoA port') }}"
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     </div>
                 </div>
@@ -183,9 +162,10 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('Linked Fleet Router') }}
+                            {{ __('Linked Fleet Router (Optional)') }}
                         </label>
                         <select name="router_id" 
+                                @change="onRouterSelect($event.target.value)"
                                 x-model="formData.router_id" 
                                 class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">-- {{ __('Standalone (No Fleet Link)') }} --</option>
@@ -275,8 +255,8 @@ function nasCreateManager() {
             shortname: '',
             nasname: '',
             type: 'mikrotik',
-            ports: 1812,
-            coa_port: 3799,
+            ports: null,
+            coa_port: null,
             secret: '',
             router_id: @js($preselectedRouterId ?? ""),
             server: '',
