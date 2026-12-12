@@ -70,7 +70,7 @@ class TenantFinancialLedgerController extends Controller
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($period, $dateFrom, $dateTo);
 
         // 2. Compute Opening Balances (Prior to $startDate)
-        $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate);
+        $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate, $resellerId);
 
         // 3. Fetch Unified Ledger Entries within the Date Range
         $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search, $type, $resellerId);
@@ -95,9 +95,9 @@ class TenantFinancialLedgerController extends Controller
         $kpi = $this->computeKpiSummary($tenant->id, $startDate, $endDate, $entries);
 
         // 6. Compute Statements Breakdown
-        $pnl = $this->computeProfitAndLossStatement($tenant->id, $startDate, $endDate);
-        $cashbook = $this->computeCashAndBankSummary($tenant->id, $startDate, $endDate, $openingBalance);
-        $headSummary = $this->computeHeadWiseSummary($tenant->id, $startDate, $endDate);
+        $pnl = $this->computeProfitAndLossStatement($tenant->id, $startDate, $endDate, $resellerId);
+        $cashbook = $this->computeCashAndBankSummary($tenant->id, $startDate, $endDate, $openingBalance, $resellerId);
+        $headSummary = $this->computeHeadWiseSummary($tenant->id, $startDate, $endDate, $resellerId);
 
         // 7. Paginate or Slice Ledger for Web Table
         $perPage = (int) $request->get('per_page', 20);
@@ -153,7 +153,7 @@ class TenantFinancialLedgerController extends Controller
         $search = trim($request->get('search', ''));
 
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($period, $dateFrom, $dateTo);
-        $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate);
+        $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate, $resellerId);
         $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search, $type, $resellerId);
 
         $filename = 'financial_ledger_' . strtolower(str_replace(' ', '_', $tenant->name)) . '_' . date('Ymd_His') . '.csv';
@@ -220,7 +220,7 @@ class TenantFinancialLedgerController extends Controller
         $search = trim($request->get('search', ''));
 
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($period, $dateFrom, $dateTo);
-        $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate);
+        $openingBalance = $this->computeBalanceBefore($tenant->id, $startDate, $resellerId);
         $entries = $this->fetchUnifiedLedgerEntries($tenant->id, $startDate, $endDate, $method, $search, $type, $resellerId);
 
         $runningBalance = $openingBalance['net'];
@@ -235,9 +235,9 @@ class TenantFinancialLedgerController extends Controller
         unset($entry);
 
         $kpi = $this->computeKpiSummary($tenant->id, $startDate, $endDate, $entries);
-        $pnl = $this->computeProfitAndLossStatement($tenant->id, $startDate, $endDate);
-        $cashbook = $this->computeCashAndBankSummary($tenant->id, $startDate, $endDate, $openingBalance);
-        $headSummary = $this->computeHeadWiseSummary($tenant->id, $startDate, $endDate);
+        $pnl = $this->computeProfitAndLossStatement($tenant->id, $startDate, $endDate, $resellerId);
+        $cashbook = $this->computeCashAndBankSummary($tenant->id, $startDate, $endDate, $openingBalance, $resellerId);
+        $headSummary = $this->computeHeadWiseSummary($tenant->id, $startDate, $endDate, $resellerId);
 
         return view('tenant.finance.ledger-print', compact(
             'resellerPortal',
@@ -336,44 +336,74 @@ class TenantFinancialLedgerController extends Controller
     /**
      * Compute cumulative balances prior to a given date.
      */
-    protected function computeBalanceBefore($tenantId, Carbon $startDate)
+    protected function applyCustomerResellerFilter($query, string $resellerId): void
+    {
+        if ($this->resellerAccountPortal() || $resellerId === 'all' || $resellerId === '') {
+            return;
+        }
+        if ($resellerId === 'direct') {
+            $query->whereNull('reseller_id')
+                ->whereHas('customer', fn ($q) => $q->whereNull('reseller_id'));
+        } elseif (is_numeric($resellerId)) {
+            $rid = (int) $resellerId;
+            $query->where(function ($q) use ($rid) {
+                $q->where('reseller_id', $rid)
+                  ->orWhereHas('customer', fn ($cq) => $cq->where('reseller_id', $rid));
+            });
+        }
+    }
+
+    protected function computeBalanceBefore($tenantId, Carbon $startDate, string $resellerId = 'all')
     {
         $startStr = $startDate->toDateTimeString();
 
         // 1. Prior Customer Payments (Credits)
-        $customerCredits = $this->accountQuery(TenantCustomerPayment::class, $tenantId)
+        $customerQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)
             ->where(function ($q) use ($startStr) {
                 $q->where('paid_at', '<', $startStr)
                   ->orWhere(function ($sub) use ($startStr) {
                       $sub->whereNull('paid_at')->where('created_at', '<', $startStr);
                   });
             })
-            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
-            ->sum('amount');
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
+        $this->applyCustomerResellerFilter($customerQuery, $resellerId);
+        $customerCredits = (float) $customerQuery->sum('amount');
 
-        // 2. Prior Reseller Wholesale (Credits)
-        $wholesaleCredits = $this->accountQuery(TenantResellerInvoice::class, $tenantId)
-            ->where(function ($q) use ($startStr) {
-                $q->where('paid_at', '<', $startStr)
-                  ->orWhere(function ($sub) use ($startStr) {
-                      $sub->whereNull('paid_at')->where('created_at', '<', $startStr);
-                  });
-            })
-            ->where('paid_amount', '>', 0)
-            ->whereNotIn('payment_status', ['cancelled', 'CANCELLED'])
-            ->sum('paid_amount');
+        // 2. Prior Reseller Wholesale (Credits for ISP, Debits for Reseller)
+        $wholesaleCredits = 0.0;
+        if ($this->resellerAccountPortal() || $resellerId !== 'direct') {
+            $wsQuery = $this->accountQuery(TenantResellerInvoice::class, $tenantId)
+                ->where(function ($q) use ($startStr) {
+                    $q->where('paid_at', '<', $startStr)
+                      ->orWhere(function ($sub) use ($startStr) {
+                          $sub->whereNull('paid_at')->where('created_at', '<', $startStr);
+                      });
+                })
+                ->where('paid_amount', '>', 0)
+                ->whereNotIn('payment_status', ['cancelled', 'CANCELLED']);
+            if (!$this->resellerAccountPortal() && is_numeric($resellerId)) {
+                $wsQuery->where('reseller_id', (int) $resellerId);
+            }
+            $wholesaleCredits = (float) $wsQuery->sum('paid_amount');
+        }
+
+        $isSpecificReseller = !$this->resellerAccountPortal() && is_numeric($resellerId);
 
         // 3. Prior Direct Expenses & Incomes
-        $priorExpenseTransactions = $this->accountQuery(TenantExpenseTransaction::class, $tenantId)
-            ->where('transaction_date', '<', $startDate->toDateString())
-            ->whereIn('status', ['approved', 'APPROVED'])
-            ->get(['type', 'amount', 'payment_method']);
+        $expenseDebits = 0.0;
+        $directIncomeCredits = 0.0;
+        if (!$isSpecificReseller) {
+            $priorExpenseTransactions = $this->accountQuery(TenantExpenseTransaction::class, $tenantId)
+                ->where('transaction_date', '<', $startDate->toDateString())
+                ->whereIn('status', ['approved', 'APPROVED'])
+                ->get(['type', 'amount', 'payment_method']);
 
-        $expenseDebits = $priorExpenseTransactions->filter(fn($t) => strtolower($t->type) === 'expense')->sum('amount');
-        $directIncomeCredits = $priorExpenseTransactions->filter(fn($t) => strtolower($t->type) === 'income')->sum('amount');
+            $expenseDebits = $priorExpenseTransactions->filter(fn($t) => strtolower($t->type) === 'expense')->sum('amount');
+            $directIncomeCredits = $priorExpenseTransactions->filter(fn($t) => strtolower($t->type) === 'income')->sum('amount');
+        }
 
         // 4. Prior Upstream Carrier Disbursements (Debits - COGS)
-        $upstreamDebits = (float) $this->accountQuery(TenantUpstreamPayment::class, $tenantId)
+        $upstreamDebits = $isSpecificReseller ? 0.0 : (float) $this->accountQuery(TenantUpstreamPayment::class, $tenantId)
             ->where('paid_at', '<', $startStr)
             ->sum('amount');
 
@@ -417,7 +447,7 @@ class TenantFinancialLedgerController extends Controller
                       $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
                   });
             })
-            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED']);
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
 
         $applyMethodFilter($paymentQuery);
 
@@ -839,32 +869,40 @@ class TenantFinancialLedgerController extends Controller
     /**
      * Compute Statement of Profit & Loss (Income Statement with ISP COGS).
      */
-    protected function computeProfitAndLossStatement($tenantId, Carbon $startDate, Carbon $endDate)
+    protected function computeProfitAndLossStatement($tenantId, Carbon $startDate, Carbon $endDate, string $resellerId = 'all')
     {
         $startStr = $startDate->toDateTimeString();
         $endStr = $endDate->toDateTimeString();
+        $isSpecificReseller = !$this->resellerAccountPortal() && is_numeric($resellerId);
 
         // 1. Revenue Streams
-        $retailRevenue = (float) $this->accountQuery(TenantCustomerPayment::class, $tenantId)
+        $retailQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)
             ->where(function ($q) use ($startStr, $endStr) {
                 $q->whereBetween('paid_at', [$startStr, $endStr])
                   ->orWhere(function ($sub) use ($startStr, $endStr) {
                       $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
                   });
             })
-            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
-            ->sum('amount');
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
+        $this->applyCustomerResellerFilter($retailQuery, $resellerId);
+        $retailRevenue = (float) $retailQuery->sum('amount');
 
-        $wholesaleRevenue = (float) $this->accountQuery(TenantResellerInvoice::class, $tenantId)
-            ->where(function ($q) use ($startStr, $endStr) {
-                $q->whereBetween('paid_at', [$startStr, $endStr])
-                  ->orWhere(function ($sub) use ($startStr, $endStr) {
-                      $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
-                  });
-            })
-            ->where('paid_amount', '>', 0)
-            ->whereNotIn('payment_status', ['cancelled', 'CANCELLED'])
-            ->sum('paid_amount');
+        $wholesaleRevenue = 0.0;
+        if ($this->resellerAccountPortal() || $resellerId !== 'direct') {
+            $wsQuery = $this->accountQuery(TenantResellerInvoice::class, $tenantId)
+                ->where(function ($q) use ($startStr, $endStr) {
+                    $q->whereBetween('paid_at', [$startStr, $endStr])
+                      ->orWhere(function ($sub) use ($startStr, $endStr) {
+                          $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
+                      });
+                })
+                ->where('paid_amount', '>', 0)
+                ->whereNotIn('payment_status', ['cancelled', 'CANCELLED']);
+            if ($isSpecificReseller) {
+                $wsQuery->where('reseller_id', (int) $resellerId);
+            }
+            $wholesaleRevenue = (float) $wsQuery->sum('paid_amount');
+        }
 
         $directIncomes = $this->accountQuery(TenantExpenseTransaction::class, $tenantId)->with('category')
             ->whereIn('type', ['income', 'INCOME'])
@@ -963,13 +1001,13 @@ class TenantFinancialLedgerController extends Controller
     /**
      * Compute Cashbook and Bank Summary.
      */
-    protected function computeCashAndBankSummary($tenantId, Carbon $startDate, Carbon $endDate, $openingBalance)
+    protected function computeCashAndBankSummary($tenantId, Carbon $startDate, Carbon $endDate, $openingBalance, string $resellerId = 'all')
     {
         $startStr = $startDate->toDateTimeString();
         $endStr = $endDate->toDateTimeString();
 
         // 1. Cash Inflows & Outflows
-        $cashIn = (float) $this->accountQuery(TenantCustomerPayment::class, $tenantId)
+        $cashInQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)
             ->where(function ($q) use ($startStr, $endStr) {
                 $q->whereBetween('paid_at', [$startStr, $endStr])
                   ->orWhere(function ($sub) use ($startStr, $endStr) {
@@ -977,8 +1015,9 @@ class TenantFinancialLedgerController extends Controller
                   });
             })
             ->whereRaw('LOWER(payment_method) = ?', ['cash'])
-            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
-            ->sum('amount');
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
+        $this->applyCustomerResellerFilter($cashInQuery, $resellerId);
+        $cashIn = (float) $cashInQuery->sum('amount');
 
         $cashIncome = (float) $this->accountQuery(TenantExpenseTransaction::class, $tenantId)
             ->whereIn('type', ['income', 'INCOME'])
@@ -1004,7 +1043,7 @@ class TenantFinancialLedgerController extends Controller
         $totalCashOut = $cashExpOut + $cashUpstreamOut;
 
         // 2. Bank & Digital MFS Inflows & Outflows
-        $bankIn = (float) $this->accountQuery(TenantCustomerPayment::class, $tenantId)
+        $bankInQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)
             ->where(function ($q) use ($startStr, $endStr) {
                 $q->whereBetween('paid_at', [$startStr, $endStr])
                   ->orWhere(function ($sub) use ($startStr, $endStr) {
@@ -1012,8 +1051,9 @@ class TenantFinancialLedgerController extends Controller
                   });
             })
             ->whereRaw('LOWER(payment_method) != ?', ['cash'])
-            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
-            ->sum('amount') + (float) $this->accountQuery(TenantExpenseTransaction::class, $tenantId)
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
+        $this->applyCustomerResellerFilter($bankInQuery, $resellerId);
+        $bankIn = (float) $bankInQuery->sum('amount') + (float) $this->accountQuery(TenantExpenseTransaction::class, $tenantId)
             ->whereIn('type', ['income', 'INCOME'])
             ->whereRaw('LOWER(payment_method) != ?', ['cash'])
             ->whereIn('status', ['approved', 'APPROVED'])
@@ -1074,7 +1114,7 @@ class TenantFinancialLedgerController extends Controller
     /**
      * Compute Chart of Accounts Head-wise summary.
      */
-    protected function computeHeadWiseSummary($tenantId, Carbon $startDate, Carbon $endDate)
+    protected function computeHeadWiseSummary($tenantId, Carbon $startDate, Carbon $endDate, string $resellerId = 'all')
     {
         $startStr = $startDate->toDateTimeString();
         $endStr = $endDate->toDateTimeString();
@@ -1082,15 +1122,16 @@ class TenantFinancialLedgerController extends Controller
         $heads = [];
 
         // 1. Customer Subscriptions Head
-        $subSum = (float) $this->accountQuery(TenantCustomerPayment::class, $tenantId)
+        $subQuery = $this->accountQuery(TenantCustomerPayment::class, $tenantId)
             ->where(function ($q) use ($startStr, $endStr) {
                 $q->whereBetween('paid_at', [$startStr, $endStr])
                   ->orWhere(function ($sub) use ($startStr, $endStr) {
                       $sub->whereNull('paid_at')->whereBetween('created_at', [$startStr, $endStr]);
                   });
             })
-            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
-            ->sum('amount');
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
+        $this->applyCustomerResellerFilter($subQuery, $resellerId);
+        $subSum = (float) $subQuery->sum('amount');
 
         $heads[] = [
             'code' => 'INC-RETAIL',

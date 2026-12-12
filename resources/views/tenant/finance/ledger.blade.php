@@ -324,7 +324,7 @@
     @if($tab === 'pnl')
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             {{-- Section A: Revenue Stream --}}
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
                 <div class="bg-emerald-50/70 border-b border-emerald-100 px-4 py-2.5 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-circle-arrow-down text-emerald-600 text-xs"></i>
@@ -357,7 +357,7 @@
             </div>
 
             {{-- Section B: Cost of Goods Sold (COGS - Upstream Bandwidth) --}}
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
                 <div class="bg-indigo-50/70 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-tower-broadcast text-indigo-600 text-xs"></i>
@@ -382,7 +382,7 @@
             </div>
 
             {{-- Section C: Operating Expenses (OPEX) --}}
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
                 <div class="bg-rose-50/70 border-b border-rose-100 px-4 py-2.5 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-circle-arrow-up text-rose-600 text-xs"></i>
@@ -408,7 +408,7 @@
         </div>
 
         {{-- Bottom Net Profit Summary Banner --}}
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-6">
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{{ __('Gross Profit (A - B)') }}</span>
@@ -437,7 +437,7 @@
     @if($tab === 'cashbook')
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             {{-- 1. Cash In Hand Book --}}
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 space-y-3">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs p-4 space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
                         <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center text-xs">
@@ -472,7 +472,7 @@
             </div>
 
             {{-- 2. Bank & Digital MFS Accounts Book --}}
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4 space-y-3">
+            <div class="bg-white rounded-md border border-slate-200 shadow-xs p-4 space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div class="flex items-center gap-2">
                         <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-200 flex items-center justify-center text-xs">
