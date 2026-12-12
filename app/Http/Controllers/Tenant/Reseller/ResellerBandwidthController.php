@@ -69,7 +69,10 @@ class ResellerBandwidthController extends Controller
 
         // 1. Fetch Core Routers & All Resellers for dropdowns
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->with('bandwidthAllocation')
+            ->orderBy('name')
+            ->get();
 
         // 2. Query Resellers with Bandwidth Allocation
         $query = TenantReseller::where('tenant_id', $tenant->id)
@@ -141,18 +144,20 @@ class ResellerBandwidthController extends Controller
         );
         $totalBandwidthMRR = (float) $allocations->sum('monthly_bill_amount');
 
-        $totalCurrentUsage = (float) $allocations->sum('current_usage_mbps');
-        $avgUtilization = $totalAllocatedMbps > 0 ? round(($totalCurrentUsage / $totalAllocatedMbps) * 100, 1) : 0.0;
+        $recentAllocations = $allocations->filter(fn ($item) => $item->last_traffic_at?->greaterThan(now()->subMinutes(5)));
+        $totalCurrentUsage = (float) $recentAllocations->sum('current_usage_mbps');
+        $avgUtilization = $recentAllocations->sum('total_bandwidth_mbps') > 0
+            ? round($totalCurrentUsage / $recentAllocations->sum('total_bandwidth_mbps') * 100, 1) : null;
 
-        $congestedCount = $allocations->filter(function ($item) {
+        $congestedCount = $recentAllocations->filter(function ($item) {
             return $item->utilization_percent >= 85.0;
         })->count();
 
         // 4. Group by Routers for Distribution
-        $routerDistributions = $routers->map(function ($router) use ($allocations) {
+        $routerDistributions = $routers->map(function ($router) use ($allocations, $recentAllocations) {
             $routerAllocations = $allocations->where('router_id', $router->id);
             $allocated = (float) $routerAllocations->sum('total_bandwidth_mbps');
-            $usage = (float) $routerAllocations->sum('current_usage_mbps');
+            $usage = (float) $recentAllocations->where('router_id', $router->id)->sum('current_usage_mbps');
             $mrr = (float) $routerAllocations->sum('monthly_bill_amount');
             $count = $routerAllocations->count();
             return [
@@ -235,18 +240,22 @@ class ResellerBandwidthController extends Controller
             ->get();
 
         $totalAllocatedMbps = (float) $allAllocations->sum('total_bandwidth_mbps');
-        $totalCurrentUsage = (float) $allAllocations->sum('current_usage_mbps');
+        $recentAllocations = $allAllocations->filter(fn ($item) => $item->last_traffic_at?->greaterThan(now()->subMinutes(5)));
+        $totalCurrentUsage = (float) $recentAllocations->sum('current_usage_mbps');
+        $hasRecentTraffic = $recentAllocations->isNotEmpty();
         $totalWholesaleMRR = (float) $allAllocations->sum('monthly_bill_amount');
         $totalRoutersCount = TenantRouter::where('tenant_id', $tenant->id)->count();
         $onlineRoutersCount = TenantRouter::where('tenant_id', $tenant->id)->where('status', 'online')->count();
-        $avgUtilization = $totalAllocatedMbps > 0 ? round(($totalCurrentUsage / $totalAllocatedMbps) * 100, 1) : 0.0;
+        $avgUtilization = $recentAllocations->sum('total_bandwidth_mbps') > 0
+            ? round($totalCurrentUsage / $recentAllocations->sum('total_bandwidth_mbps') * 100, 1) : null;
 
         // Router metrics map
         $routerMetrics = [];
         foreach ($routers as $rtr) {
             $rtrAllocations = $allAllocations->where('router_id', $rtr->id);
             $allocated = (float) $rtrAllocations->sum('total_bandwidth_mbps');
-            $usage = (float) $rtrAllocations->sum('current_usage_mbps');
+            $recentRouter = $recentAllocations->where('router_id', $rtr->id);
+            $usage = (float) $recentRouter->sum('current_usage_mbps');
             $mrr = (float) $rtrAllocations->sum('monthly_bill_amount');
             $count = $rtrAllocations->count();
             $util = $allocated > 0 ? round(($usage / $allocated) * 100, 1) : 0;
@@ -254,6 +263,7 @@ class ResellerBandwidthController extends Controller
                 'reseller_count' => $count,
                 'total_allocated' => $allocated,
                 'current_usage' => $usage,
+                'has_recent_traffic' => $recentRouter->isNotEmpty(),
                 'utilization' => $util,
                 'mrr' => $mrr,
                 'resellers' => $rtrAllocations,
@@ -269,6 +279,7 @@ class ResellerBandwidthController extends Controller
             'currencySymbol',
             'totalAllocatedMbps',
             'totalCurrentUsage',
+            'hasRecentTraffic',
             'totalWholesaleMRR',
             'totalRoutersCount',
             'onlineRoutersCount',
@@ -478,6 +489,16 @@ class ResellerBandwidthController extends Controller
 
         $limit = rtrim(rtrim(number_format((float) $bandwidth->total_bandwidth_mbps, 2, '.', ''), '0'), '.') . 'M';
         try {
+            $existingQueues = $api->pullSimpleQueues($bandwidth->router);
+            if (! ($existingQueues['success'] ?? false)) {
+                return response()->json(['success' => false, 'message' => __('Could not verify existing router queues.')], 503);
+            }
+            foreach ($existingQueues['queues'] as $queue) {
+                if (($queue['name'] ?? null) === $bandwidth->mikrotik_queue_name &&
+                    ($queue['comment'] ?? null) !== "Reseller bandwidth allocation #{$bandwidth->id}") {
+                    return response()->json(['success' => false, 'message' => __('A router queue with this name already exists outside this allocation.')], 409);
+                }
+            }
             $result = $api->pushSimpleQueue(
                 $bandwidth->router, $bandwidth->mikrotik_queue_name, $bandwidth->mikrotik_queue_target,
                 $limit, $limit, disabled: $bandwidth->status === 'SUSPENDED',
@@ -512,6 +533,10 @@ class ResellerBandwidthController extends Controller
         if (!$bandwidth->router?->is_active || !$bandwidth->mikrotik_queue_name || $bandwidth->status === 'SUSPENDED') {
             return response()->json(['success' => false, 'message' => __('A live router queue is required for traffic measurement.')], 422);
         }
+        if (TenantResellerBandwidth::where('router_id', $bandwidth->router_id)
+            ->where('mikrotik_queue_name', $bandwidth->mikrotik_queue_name)->where('id', '!=', $bandwidth->id)->exists()) {
+            return response()->json(['success' => false, 'message' => __('This queue name is assigned to another allocation.')], 422);
+        }
 
         $key = $this->telemetryKey($bandwidth) . ':admin';
         try {
@@ -527,6 +552,7 @@ class ResellerBandwidthController extends Controller
         $previous = Cache::get($key, []);
         $now = microtime(true);
         $points = $previous['points'] ?? [];
+        $newSample = false;
         $seconds = $now - ($previous['time'] ?? 0);
         if ($previous && $seconds >= 1 && $seconds <= 300
             && $bytes['download'] >= $previous['download'] && $bytes['upload'] >= $previous['upload']) {
@@ -536,17 +562,26 @@ class ResellerBandwidthController extends Controller
                 'upload' => round(($bytes['upload'] - $previous['upload']) * 8 / $seconds / 1000000, 2),
             ];
             $points = array_slice($points, -12);
+            $newSample = true;
         }
         Cache::put($key, ['time' => $now, 'download' => $bytes['download'], 'upload' => $bytes['upload'], 'points' => $points], 600);
+        if ($newSample) {
+            $latestDownload = end($points)['download'];
+            $bandwidth->update([
+                'current_usage_mbps' => $latestDownload,
+                'peak_usage_mbps' => max((float) $bandwidth->peak_usage_mbps, $latestDownload),
+                'last_traffic_at' => now(),
+            ]);
+        }
 
         return response()->json([
             'success' => true,
-            'state' => count($points) ? 'live' : 'sampling',
+            'state' => $newSample ? 'live' : 'sampling',
             'partner_name' => $bandwidth->reseller?->name,
             'total_bandwidth' => $bandwidth->formatted_total_bandwidth,
-            'current_usage' => count($points) ? end($points)['download'] . ' ' . __('Mbps') : __('Sampling'),
-            'peak_usage' => count($points) ? max(array_column($points, 'download')) . ' ' . __('Mbps') : __('Sampling'),
-            'utilization' => count($points) && (float) $bandwidth->total_bandwidth_mbps > 0
+            'current_usage' => $newSample ? end($points)['download'] . ' ' . __('Mbps') : __('Sampling'),
+            'peak_usage' => $newSample ? max(array_column($points, 'download')) . ' ' . __('Mbps') : __('Sampling'),
+            'utilization' => $newSample && (float) $bandwidth->total_bandwidth_mbps > 0
                 ? round(end($points)['download'] / (float) $bandwidth->total_bandwidth_mbps * 100, 1) . '%' : __('N/A'),
             'points' => $points,
         ])->header('Cache-Control', 'private, no-store');
@@ -575,137 +610,6 @@ class ResellerBandwidthController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => $msg,
-            ]);
-        }
-
-        return redirect()->route('tenant.resellers.bandwidth')->with('success', $msg);
-    }
-
-    /**
-     * 1-Click Monthly Wholesale Bandwidth Bill Generation.
-     */
-    public function generateMonthlyBills(Request $request): JsonResponse|RedirectResponse
-    {
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(403, __('Unauthorized.'));
-        }
-
-        $billingMonthInput = $request->input('billing_month', now()->format('Y-m'));
-        $billingMonthDate = Carbon::parse($billingMonthInput . '-01')->startOfMonth();
-        $billingMonthStr = $billingMonthDate->toDateString();
-
-        $allocations = TenantResellerBandwidth::where('tenant_id', $tenant->id)
-            ->where('status', '!=', 'SUSPENDED')
-            ->where('monthly_bill_amount', '>', 0)
-            ->with(['reseller', 'bandwidthPlan', 'router'])
-            ->get();
-
-        $generatedCount = 0;
-        $skippedCount = 0;
-        $totalBilled = 0;
-
-        foreach ($allocations as $bw) {
-            if (!$bw->reseller) {
-                continue;
-            }
-
-            // Check if invoice already exists for this billing month
-            $exists = TenantResellerInvoice::where('tenant_id', $tenant->id)
-                ->where('reseller_id', $bw->reseller_id)
-                ->where('type', 'BANDWIDTH_WHOLESALE')
-                ->whereDate('billing_month', $billingMonthStr)
-                ->exists();
-
-            if ($exists) {
-                $skippedCount++;
-                continue;
-            }
-
-            $subtotal = (float) $bw->monthly_bill_amount;
-
-            $itemDetails = [
-                'type' => 'BANDWIDTH_WHOLESALE',
-                'plan_name' => $bw->bandwidthPlan?->name ?? __('Custom Rate'),
-                'router_name' => $bw->router?->name ?? __('Standalone'),
-                'vlan_id' => $bw->vlan_id,
-                'total_bandwidth_mbps' => (float) $bw->total_bandwidth_mbps,
-                'global' => [
-                    'mbps' => (float) $bw->global_bandwidth_mbps,
-                    'rate' => (float) $bw->global_rate_per_mbps,
-                    'amount' => round((float)$bw->global_bandwidth_mbps * (float)$bw->global_rate_per_mbps, 2),
-                ],
-                'bdix' => [
-                    'mbps' => (float) $bw->bdix_bandwidth_mbps,
-                    'rate' => (float) $bw->bdix_rate_per_mbps,
-                    'amount' => round((float)$bw->bdix_bandwidth_mbps * (float)$bw->bdix_rate_per_mbps, 2),
-                ],
-                'cdn' => [
-                    'mbps' => (float) $bw->cdn_bandwidth_mbps,
-                    'rate' => (float) $bw->cdn_rate_per_mbps,
-                    'amount' => round((float)$bw->cdn_bandwidth_mbps * (float)$bw->cdn_rate_per_mbps, 2),
-                ],
-                'ggc' => [
-                    'mbps' => (float) $bw->ggc_bandwidth_mbps,
-                    'rate' => (float) $bw->ggc_rate_per_mbps,
-                    'amount' => round((float)$bw->ggc_bandwidth_mbps * (float)$bw->ggc_rate_per_mbps, 2),
-                ],
-                'fna' => [
-                    'mbps' => (float) $bw->fna_bandwidth_mbps,
-                    'rate' => (float) $bw->fna_rate_per_mbps,
-                    'amount' => round((float)$bw->fna_bandwidth_mbps * (float)$bw->fna_rate_per_mbps, 2),
-                ],
-                'other' => [
-                    'mbps' => (float) $bw->other_bandwidth_mbps,
-                    'rate' => (float) $bw->others_rate_per_mbps,
-                    'amount' => round((float)$bw->other_bandwidth_mbps * (float)$bw->others_rate_per_mbps, 2),
-                ],
-            ];
-
-            TenantResellerInvoice::create([
-                'tenant_id' => $tenant->id,
-                'reseller_id' => $bw->reseller_id,
-                'invoice_no' => TenantResellerInvoice::generateInvoiceNo($tenant->id),
-                'billing_month' => $billingMonthStr,
-                'type' => 'BANDWIDTH_WHOLESALE',
-                'subtotal' => $subtotal,
-                'amount' => $subtotal,
-                'discount' => 0.00,
-                'vat_tax' => 0.00,
-                'paid_amount' => 0.00,
-                'due_amount' => $subtotal,
-                'payment_status' => 'UNPAID',
-                'period_start' => (clone $billingMonthDate)->startOfMonth()->toDateString(),
-                'period_end' => (clone $billingMonthDate)->endOfMonth()->toDateString(),
-                'due_date' => (clone $billingMonthDate)->startOfMonth()->addDays(10)->toDateString(),
-                'item_details' => $itemDetails,
-                'notes' => __('Wholesale Bandwidth Allocation Bill for :month', ['month' => $billingMonthDate->format('F Y')]),
-                'created_by' => Auth::id(),
-            ]);
-
-            $generatedCount++;
-            $totalBilled += $subtotal;
-        }
-
-        $formattedMonth = $billingMonthDate->format('M Y');
-        $msg = $skippedCount > 0
-            ? __('Generated :count wholesale bandwidth invoices for :month (:skipped already existed / skipped).', [
-                'count' => $generatedCount,
-                'month' => $formattedMonth,
-                'skipped' => $skippedCount,
-            ])
-            : __('Generated :count wholesale bandwidth invoices for :month.', [
-                'count' => $generatedCount,
-                'month' => $formattedMonth,
-            ]);
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => $msg,
-                'generated' => $generatedCount,
-                'skipped' => $skippedCount,
-                'total_billed' => $totalBilled,
             ]);
         }
 
@@ -744,9 +648,9 @@ class ResellerBandwidthController extends Controller
         }
 
         $validated = $request->validate([
-            'paid_amount' => 'required|numeric|min:0.01',
+            'paid_amount' => 'required|numeric|decimal:0,2|min:0.01',
             'payment_method' => 'required|string|in:CASH,BANK_TRANSFER,BKASH,NAGAD,ROCKET,CHEQUE,OTHER',
-            'discount' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|decimal:0,2|min:0',
             'notes' => 'nullable|string|max:255',
         ], [], [
             'paid_amount' => __('Received Amount'),

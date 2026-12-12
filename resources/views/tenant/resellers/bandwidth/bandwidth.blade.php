@@ -668,7 +668,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Reseller') }} <span class="text-rose-500">*</span></label>
-                            <select x-model="customInvoiceForm.reseller_id" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                            <select x-model="customInvoiceForm.reseller_id" @change="onCustomInvoiceResellerChange()" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
                                 <option value="">{{ __('Select Reseller') }}</option>
                                 @foreach($allResellers as $r)
                                     <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
@@ -1200,6 +1200,18 @@ function resellerBandwidthManager() {
         showModal: false,
         showCustomInvoiceModal: false,
         customInvoiceSubmitting: false,
+        resellerAllocations: @js($allResellers->mapWithKeys(function ($r) {
+            $a = $r->bandwidthAllocation;
+            return [$r->id => $a ? [
+                'global_mbps' => (float) ($a->global_bandwidth_mbps ?? 0),
+                'global_rate' => (float) ($a->global_rate_per_mbps ?? $a->rate_per_mbps ?? 0),
+                'bdix_mbps' => (float) ($a->bdix_bandwidth_mbps ?? 0),
+                'bdix_rate' => (float) ($a->bdix_rate_per_mbps ?? 0),
+                'cdn_mbps' => (float) (($a->cdn_bandwidth_mbps ?? 0) + ($a->ggc_bandwidth_mbps ?? 0) + ($a->fna_bandwidth_mbps ?? 0) + ($a->other_bandwidth_mbps ?? 0)),
+                'cdn_rate' => (float) ($a->cdn_rate_per_mbps ?? 0),
+                'monthly_bill' => (float) ($a->monthly_bill ?? 0),
+            ] : null];
+        })),
         customInvoiceForm: {
             reseller_id: '',
             type: 'BANDWIDTH_WHOLESALE',
@@ -1304,6 +1316,29 @@ function resellerBandwidthManager() {
                 items: [{ description: '', qty: 1, unit: 'Mbps', unit_price: 0 }]
             };
             this.showCustomInvoiceModal = true;
+        },
+
+        onCustomInvoiceResellerChange() {
+            const alloc = this.resellerAllocations[this.customInvoiceForm.reseller_id] || null;
+            if (!alloc) {
+                this.customInvoiceForm.items = [{ description: '', qty: 1, unit: 'Mbps', unit_price: 0 }];
+                return;
+            }
+
+            const items = [];
+            if (alloc.global_mbps > 0) {
+                items.push({ description: 'Global Internet Bandwidth', qty: alloc.global_mbps, unit: 'Mbps', unit_price: alloc.global_rate });
+            }
+            if (alloc.bdix_mbps > 0) {
+                items.push({ description: 'BDIX Bandwidth', qty: alloc.bdix_mbps, unit: 'Mbps', unit_price: alloc.bdix_rate });
+            }
+            if (alloc.cdn_mbps > 0) {
+                items.push({ description: 'CDN / Peering / Cache Bandwidth', qty: alloc.cdn_mbps, unit: 'Mbps', unit_price: alloc.cdn_rate });
+            }
+            if (items.length === 0 && alloc.monthly_bill > 0) {
+                items.push({ description: 'Monthly Wholesale Bandwidth', qty: 1, unit: 'Month', unit_price: alloc.monthly_bill });
+            }
+            this.customInvoiceForm.items = items.length > 0 ? items : [{ description: '', qty: 1, unit: 'Mbps', unit_price: 0 }];
         },
 
         addCustomLineItem() {
