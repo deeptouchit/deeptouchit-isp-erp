@@ -62,6 +62,13 @@ class ResellerRechargeSafetyTest extends TestCase
         $this->postJson(route('tenant.resellers.recharge.approve', $id))->assertUnprocessable();
         $this->assertSame(80.0, (float) $reseller->fresh()->wallet_balance);
         $this->assertDatabaseCount('tenant_reseller_wallet_transactions', 1);
+        $this->assertDatabaseHas('tenant_reseller_wallet_transactions', [
+            'reseller_id' => $reseller->id,
+            'reference_id' => $id,
+            'reference_type' => 'recharge',
+            'reference_no' => $result->json('recharge.recharge_no'),
+            'type' => 'CREDIT',
+        ]);
     }
 
     public function test_bkash_recovered_checkout_and_invoice_are_each_settled_once(): void

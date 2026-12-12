@@ -226,7 +226,6 @@ class ResellerRechargeController extends Controller
             'notes' => 'nullable|string|max:255',
         ]);
 
-        $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($validated['reseller_id']);
         $amount = (float) $validated['amount'];
         $bonusAmount = (float) ($validated['bonus_amount'] ?? 0);
         $totalCredited = $amount + $bonusAmount;
@@ -234,6 +233,11 @@ class ResellerRechargeController extends Controller
 
         DB::beginTransaction();
         try {
+            // Serialize wallet credits and transaction-number generation per tenant.
+            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $reseller = TenantReseller::where('tenant_id', $tenant->id)
+                ->lockForUpdate()
+                ->findOrFail($validated['reseller_id']);
             $rechargeNo = TenantResellerRecharge::generateRechargeNo($tenant->id);
 
             $recharge = TenantResellerRecharge::create([
@@ -281,6 +285,8 @@ class ResellerRechargeController extends Controller
                     'balance_after' => $balanceAfter,
                     'payment_method' => $validated['payment_method'],
                     'reference_no' => $rechargeNo,
+                    'reference_id' => $recharge->id,
+                    'reference_type' => 'recharge',
                     'description' => $description,
                     'created_by' => Auth::id(),
                 ]);
@@ -352,6 +358,19 @@ class ResellerRechargeController extends Controller
             $reseller = TenantReseller::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($recharge->reseller_id);
             $totalCredited = (float) $recharge->amount + (float) $recharge->bonus_amount;
 
+            // Protect against retries or legacy partial commits that could credit twice.
+            $existingCredit = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+                ->where('reseller_id', $reseller->id)
+                ->where('type', 'CREDIT')
+                ->where('reference_type', 'recharge')
+                ->where('reference_id', $recharge->id)
+                ->lockForUpdate()
+                ->first();
+            if ($existingCredit) {
+                DB::rollBack();
+                return response()->json(['success' => false, 'message' => __('This recharge has already been credited to the ledger.')], 422);
+            }
+
             $balanceBefore = (float) $reseller->wallet_balance;
             $balanceAfter = $balanceBefore + $totalCredited;
 
@@ -376,6 +395,8 @@ class ResellerRechargeController extends Controller
                 'balance_after' => $balanceAfter,
                 'payment_method' => $recharge->payment_method,
                 'reference_no' => $recharge->recharge_no,
+                'reference_id' => $recharge->id,
+                'reference_type' => 'recharge',
                 'description' => $description,
                 'created_by' => Auth::id(),
             ]);
