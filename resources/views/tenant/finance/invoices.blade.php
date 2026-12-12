@@ -283,11 +283,11 @@
                         <th class="text-center font-semibold">{{ __('Area') }}</th>
                         <th class="text-center font-semibold">{{ __('Partner') }}</th>
                         <th class="text-center font-semibold">{{ __('Package') }}</th>
-                        <th class="text-center font-semibold">{{ __('Bill (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
-                        <th class="text-center font-semibold">{{ __('Paid (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
+                        <th class="text-center font-semibold">{{ __('Bill') }}</th>
+                        <th class="text-center font-semibold">{{ __('Paid') }}</th>
                         @if(!$isDueOnly)
-                            <th class="text-center font-semibold">{{ __('Commission (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
-                            <th class="text-center font-semibold">{{ __('ISP Net (:currency)', ['currency' => $currencySymbol ?? '৳']) }}</th>
+                            <th class="text-center font-semibold">{{ __('Commission') }}</th>
+                            <th class="text-center font-semibold">{{ __('ISP Net') }}</th>
                             <th class="text-center font-semibold">{{ __('Collector') }}</th>
                         @endif
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
