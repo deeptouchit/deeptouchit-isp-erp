@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -144,10 +145,13 @@ class TenantRbacController extends Controller
         $this->authorizeRbacAccess(['settings.permissions_view', 'settings.permissions_manage']);
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
+        $canManage = (bool) (Auth::user()?->hasPermission('settings.permissions_manage') || Auth::user()?->hasPermission('settings.rbac'));
+        // Provisioning normally seeds the catalog. Keep an idempotent fallback
+        // only for legacy/fresh tenants whose catalog has not been provisioned.
+        if (! TenantPermission::where('tenant_id', $tenantId)->exists()) {
+            TenantPermission::ensureDefaultPermissionsForTenant($tenantId);
+        }
         $currencySymbol = $tenant->currency_symbol ?? '৳';
-
-        TenantRole::ensureDefaultRolesForTenant($tenantId);
-        TenantPermission::ensureDefaultPermissionsForTenant($tenantId);
 
         $search = trim((string) $request->input('search', ''));
         $groupFilter = trim((string) $request->input('group_name', 'all'));
@@ -234,6 +238,7 @@ class TenantRbacController extends Controller
             'moduleOptions',
             'moduleGroupMap',
             'stats',
+            'canManage',
             'search',
             'groupFilter',
             'moduleFilter',
@@ -329,42 +334,34 @@ class TenantRbacController extends Controller
 
         $oldName = $perm->name;
 
-        $perm->update([
-            'name' => $resolved['name'],
-            'module' => $resolved['module'],
-            'group_name' => $resolved['group_name'],
-            'description' => $request->input('description') ?: $perm->description,
-        ]);
+        DB::transaction(function () use ($perm, $resolved, $request, $tenant, $oldName) {
+            $perm->update([
+                'name' => $resolved['name'],
+                'module' => $resolved['module'],
+                'group_name' => $resolved['group_name'],
+                'description' => $request->input('description') ?: $perm->description,
+            ]);
 
-        // Keep existing role assignments aligned if custom key was renamed
-        if (! $perm->is_system && $oldName !== $resolved['name']) {
-            TenantRole::where('tenant_id', $tenant->id)->get()->each(function (TenantRole $role) use ($oldName, $resolved) {
-                $perms = $role->permissions ?? [];
-                if (in_array($oldName, $perms, true)) {
-                    $updated = array_values(array_unique(array_map(
-                        fn ($p) => $p === $oldName ? $resolved['name'] : $p,
-                        $perms
-                    )));
-                    $role->update(['permissions' => $updated]);
-                }
-            });
-        }
+            // Keep existing role assignments aligned if custom key was renamed.
+            if (! $perm->is_system && $oldName !== $resolved['name']) {
+                TenantRole::where('tenant_id', $tenant->id)->get()->each(function (TenantRole $role) use ($oldName, $resolved) {
+                    $perms = $role->permissions ?? [];
+                    if (in_array($oldName, $perms, true)) {
+                        $role->update(['permissions' => array_values(array_unique(array_map(
+                            fn ($p) => $p === $oldName ? $resolved['name'] : $p, $perms
+                        )))]);
+                    }
+                });
+            }
 
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id, 'actor_type' => 'tenant', 'actor_id' => Auth::id() ?? 1,
+                'actor_name' => Auth::user()?->name ?? __('Admin'), 'event_type' => 'RBAC_PERMISSION_UPDATED',
+                'description' => __('Updated permission key \':name\' in group \':group\'.', ['name' => $perm->name, 'group' => $perm->group_name]),
+                'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(),
+            ]);
+        });
         TenantRole::clearPermissionCache();
-
-        TenantActivityLog::create([
-            'tenant_id' => $tenant->id,
-            'actor_type' => 'tenant',
-            'actor_id' => Auth::id() ?? 1,
-            'actor_name' => Auth::user()?->name ?? __('Admin'),
-            'event_type' => 'RBAC_PERMISSION_UPDATED',
-            'description' => __('Updated permission key \':name\' in group \':group\'.', [
-                'name' => $perm->name,
-                'group' => $perm->group_name,
-            ]),
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
 
         return redirect()->route('tenant.settings.permissions')
             ->with('success', __("Permission key ':name' updated successfully.", ['name' => $perm->name]));
@@ -385,30 +382,22 @@ class TenantRbacController extends Controller
         }
 
         $deletedName = $perm->name;
-        $perm->delete();
-
-        // Remove deleted key from any tenant roles
-        TenantRole::where('tenant_id', $tenant->id)->get()->each(function (TenantRole $role) use ($deletedName) {
-            $perms = $role->permissions ?? [];
-            if (in_array($deletedName, $perms, true)) {
-                $role->update([
-                    'permissions' => array_values(array_filter($perms, fn ($p) => $p !== $deletedName)),
-                ]);
-            }
+        DB::transaction(function () use ($perm, $deletedName, $tenant, $request) {
+            $perm->delete();
+            TenantRole::where('tenant_id', $tenant->id)->get()->each(function (TenantRole $role) use ($deletedName) {
+                $perms = $role->permissions ?? [];
+                if (in_array($deletedName, $perms, true)) {
+                    $role->update(['permissions' => array_values(array_filter($perms, fn ($p) => $p !== $deletedName))]);
+                }
+            });
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id, 'actor_type' => 'tenant', 'actor_id' => Auth::id() ?? 1,
+                'actor_name' => Auth::user()?->name ?? __('Admin'), 'event_type' => 'RBAC_PERMISSION_DELETED',
+                'description' => __('Deleted custom permission key \':name\'.', ['name' => $deletedName]),
+                'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(),
+            ]);
         });
-
         TenantRole::clearPermissionCache();
-
-        TenantActivityLog::create([
-            'tenant_id' => $tenant->id,
-            'actor_type' => 'tenant',
-            'actor_id' => Auth::id() ?? 1,
-            'actor_name' => Auth::user()?->name ?? __('Admin'),
-            'event_type' => 'RBAC_PERMISSION_DELETED',
-            'description' => __('Deleted custom permission key \':name\'.', ['name' => $deletedName]),
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
 
         return redirect()->route('tenant.settings.permissions')
             ->with('success', __("Permission key ':name' deleted successfully.", ['name' => $deletedName]));

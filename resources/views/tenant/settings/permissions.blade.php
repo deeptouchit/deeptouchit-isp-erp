@@ -32,12 +32,14 @@
                 <i class="fas fa-list-check text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Assign Permissions') }}</span>
             </a>
-            <button type="button"
-                    @click="openCreateModal()"
-                    class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Add Permission') }}</span>
-            </button>
+            @if($canManage)
+                <button type="button"
+                        @click="openCreateModal()"
+                        class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-plus text-[11px] sm:text-xs"></i>
+                    <span class="truncate">{{ __('Add Permission') }}</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -292,12 +294,14 @@
                 <i class="fas fa-eye text-cyan-600 w-3.5"></i>
                 <span>{{ __('View Details') }}</span>
             </button>
-            <button type="button"
-                    @click="openEditModal(activeMenu); activeMenu = null"
-                    class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
-                <i class="fas fa-pen-to-square text-amber-600 w-3.5"></i>
-                <span>{{ __('Edit Key') }}</span>
-            </button>
+            @if($canManage)
+                <button type="button"
+                        @click="openEditModal(activeMenu); activeMenu = null"
+                        class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+                    <i class="fas fa-pen-to-square text-amber-600 w-3.5"></i>
+                    <span>{{ __('Edit Key') }}</span>
+                </button>
+            @endif
             <button type="button"
                     @click="copyPermissionKey(activeMenu.name); activeMenu = null"
                     class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
@@ -310,6 +314,7 @@
                 <span>{{ __('Assign to Role') }}</span>
             </a>
         </div>
+        @if($canManage)
         <template x-if="activeMenu && !activeMenu.is_system">
             <div class="py-1">
                 <button type="button"
@@ -320,6 +325,7 @@
                 </button>
             </div>
         </template>
+        @endif
     </div>
 
     <form id="deletePermissionForm" method="POST" action="" class="hidden">
@@ -448,7 +454,7 @@
                 </button>
             </div>
 
-            <form id="editPermissionForm" method="POST" :action="`/admin/settings/permissions/${editModal.id}`" class="p-4 space-y-3 text-xs">
+            <form id="editPermissionForm" method="POST" :action="editActionTemplate.replace('__ID__', editModal.id)" class="p-4 space-y-3 text-xs">
                 @csrf
                 @method('PUT')
                 <div>
@@ -569,6 +575,8 @@
         return {
             activeMenu: null,
             menuPos: { top: 'auto', bottom: 'auto', right: 'auto', left: 'auto' },
+            editActionTemplate: @js(route('tenant.settings.permissions.update', ['id' => '__ID__'])),
+            deleteActionTemplate: @js(route('tenant.settings.permissions.destroy', ['id' => '__ID__'])),
             createModal: { open: false, module: '', customModule: '', groupName: '', name: '', description: '' },
             editModal: { open: false, id: null, name: '', module: '', groupName: '', description: '', isSystem: true },
             detailsModal: { open: false, item: null },
@@ -638,7 +646,7 @@
             confirmDeletePermission(item) {
                 const form = document.getElementById('deletePermissionForm');
                 if (!form) return;
-                form.action = `/admin/settings/permissions/${item.id}`;
+                form.action = this.deleteActionTemplate.replace('__ID__', item.id);
 
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
