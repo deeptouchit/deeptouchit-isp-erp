@@ -512,6 +512,7 @@ let mrtgChartInstance = null;
 function mrtgReportManager() {
     return {
         selectedInterfaceModal: null,
+        selectedInterface: @js($interfacesMatrix[0]['name'] ?? null),
         activeMenu: null,
         i18n: {
             rx_dataset: @json(__('Incoming (Download RX)')),
@@ -531,6 +532,7 @@ function mrtgReportManager() {
 
         openInterfaceModal(iface) {
             this.selectedInterfaceModal = iface;
+            this.selectedInterface = iface?.name || null;
         },
 
         renderChart() {
@@ -640,7 +642,9 @@ function mrtgReportManager() {
         },
 
         startLiveTicker() {
-            const pollUrl = '{{ route("tenant.reports.mrtg.live") }}?router_id={{ $selectedRouter?->id ?? "all" }}';
+            const poll = async () => {
+                if (!this.selectedInterface) return;
+                const pollUrl = '{{ route("tenant.reports.mrtg.live") }}?router_id={{ $selectedRouter?->id ?? "all" }}&interface=' + encodeURIComponent(this.selectedInterface);
             setInterval(async () => {
                 try {
                     const res = await fetch(pollUrl);
@@ -671,6 +675,8 @@ function mrtgReportManager() {
                     console.error(this.i18n.live_poll_error, e);
                 }
             }, 5000);
+            };
+            poll();
         }
     };
 }

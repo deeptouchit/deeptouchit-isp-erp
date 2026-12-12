@@ -214,7 +214,7 @@ class TenantMrtgReportController extends Controller
         $rxMbps = 0.0;
         $txMbps = 0.0;
         $bdixMbps = 0.0;
-        $source = 'simulation';
+        $source = 'unavailable';
 
         if ($selectedRouter) {
             /** @var MikrotikApiService $mikrotikSvc */
@@ -239,12 +239,10 @@ class TenantMrtgReportController extends Controller
             }
         }
 
-        if ($rxMbps == 0 && $txMbps == 0 && $source !== 'mikrotik_api') {
-            $source = 'offline';
-        }
+        if ($rxMbps == 0 && $txMbps == 0 && $source !== 'mikrotik_live') $source = 'offline';
 
         return response()->json([
-            'success' => true,
+            'success' => $source === 'mikrotik_live',
             'source' => $source,
             'timestamp' => Carbon::now()->format('H:i:s'),
             'rx_mbps' => round($rxMbps, 2),
