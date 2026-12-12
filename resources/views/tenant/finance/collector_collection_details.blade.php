@@ -195,6 +195,53 @@
                     </button>
                 </div>
 
+                {{-- Assigned Area / Zone Filter --}}
+                <div class="w-full md:w-40 flex-shrink-0">
+                    <select name="zone_id"
+                            onchange="this.form.submit()"
+                            aria-label="{{ __('Filter by Area') }}"
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
+                        <option value="all">{{ __('All Areas') }}</option>
+                        @foreach(($zones ?? []) as $z)
+                            <option value="{{ $z->id }}" {{ (string) ($zoneId ?? 'all') === (string) $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Package Filter --}}
+                <div class="w-full md:w-40 flex-shrink-0">
+                    <select name="package_id"
+                            onchange="this.form.submit()"
+                            aria-label="{{ __('Filter by Package') }}"
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
+                        <option value="all">{{ __('All Packages') }}</option>
+                        @foreach(($packages ?? []) as $pkg)
+                            <option value="{{ $pkg->id }}" {{ (string) ($packageId ?? 'all') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Date Range Filter --}}
+                <div class="w-full md:w-36 flex-shrink-0">
+                    <input type="date"
+                           name="date_from"
+                           value="{{ $dateFrom ?? '' }}"
+                           onchange="this.form.submit()"
+                           aria-label="{{ __('From Date') }}"
+                           title="{{ __('From Date') }}"
+                           class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                </div>
+
+                <div class="w-full md:w-36 flex-shrink-0">
+                    <input type="date"
+                           name="date_to"
+                           value="{{ $dateTo ?? '' }}"
+                           onchange="this.form.submit()"
+                           aria-label="{{ __('To Date') }}"
+                           title="{{ __('To Date') }}"
+                           class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                </div>
+
                 {{-- Pagination Per-Page Selector --}}
                 <div class="w-full md:w-24 flex-shrink-0">
                     <select name="per_page" 

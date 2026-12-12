@@ -226,6 +226,8 @@ class TenantCollectorCollectionReportController extends Controller
         $dateFrom = $request->get('date_from', '');
         $dateTo = $request->get('date_to', '');
         $paymentMethod = $request->get('payment_method', 'all');
+        $zoneId = $request->get('zone_id', 'all');
+        $packageId = $request->get('package_id', 'all');
         $search = trim($request->get('search', ''));
         $perPage = (int) $request->get('per_page', 20);
         if (!in_array($perPage, [10, 15, 20, 30, 50, 100, 250, 500])) {
@@ -310,6 +312,22 @@ class TenantCollectorCollectionReportController extends Controller
             $paymentsQuery->where('payment_method', $paymentMethod);
         }
 
+        if ($zoneId !== 'all' && !empty($zoneId)) {
+            $paymentsQuery->whereHas('customer', fn ($cq) => $cq->where('zone_id', (int) $zoneId));
+        }
+
+        if ($packageId !== 'all' && !empty($packageId)) {
+            $paymentsQuery->whereHas('customer', fn ($cq) => $cq->where('package_id', (int) $packageId));
+        }
+
+        if (!empty($dateFrom)) {
+            $paymentsQuery->whereDate('paid_at', '>=', $dateFrom);
+        }
+
+        if (!empty($dateTo)) {
+            $paymentsQuery->whereDate('paid_at', '<=', $dateTo);
+        }
+
         if (!empty($search)) {
             $paymentsQuery->where(function ($q) use ($search) {
                 $q->where('invoice_no', 'like', "%{$search}%")
@@ -324,6 +342,20 @@ class TenantCollectorCollectionReportController extends Controller
 
         $payments = $paymentsQuery->orderByDesc('paid_at')->paginate($perPage)->withQueryString();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        $zones = \App\Models\TenantCoverageZone::where('tenant_id', $tenant->id)
+            ->when($collectorId !== '0' && $collectorId !== 'direct' && !empty($collectorId), function ($q) use ($collectorId) {
+                $q->where(function ($sub) use ($collectorId) {
+                    $sub->where('staff_id', (int) $collectorId)
+                        ->orWhereIn('id', \App\Models\TenantCustomer::where('assigned_collector_id', (int) $collectorId)->whereNotNull('zone_id')->pluck('zone_id'));
+                });
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $packages = \App\Models\TenantInternetPackage::where('tenant_id', $tenant->id)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         return view('tenant.finance.collector_collection_details', compact(
             'tenant',
@@ -343,6 +375,10 @@ class TenantCollectorCollectionReportController extends Controller
             'dateFrom',
             'dateTo',
             'paymentMethod',
+            'zoneId',
+            'packageId',
+            'zones',
+            'packages',
             'search',
             'perPage',
             'totalAmount',
