@@ -494,9 +494,9 @@
                         <div class="text-base font-extrabold text-slate-900 font-mono leading-tight mt-0.5"
                              x-text="counts.interfaces_total !== null ? counts.interfaces_total : '--'"></div>
                         <div class="text-[10.5px] mt-1 truncate">
-                            <span class="text-emerald-600 font-semibold" x-text="(counts.interfaces_up ?? 0) + ' ' + i18n.up"></span>
+                            <span class="text-emerald-600 font-semibold" x-text="counts.interfaces_total !== null ? ((counts.interfaces_up ?? 0) + ' ' + i18n.up) : '--'"></span>
                             <span class="text-slate-300 mx-0.5">/</span>
-                            <span class="text-rose-500 font-semibold" x-text="(counts.interfaces_down ?? 0) + ' ' + i18n.down"></span>
+                            <span class="text-rose-500 font-semibold" x-text="counts.interfaces_total !== null ? ((counts.interfaces_down ?? 0) + ' ' + i18n.down) : '--'"></span>
                         </div>
                     </div>
                 </div>
@@ -580,7 +580,7 @@
                         <div class="text-base font-extrabold text-slate-900 font-mono leading-tight mt-0.5"
                              x-text="formatNumber(counts.routes_total)"></div>
                         <div class="text-[10.5px] text-slate-500 mt-1 truncate"
-                             x-text="'Static: ' + (counts.routes_static ?? 0) + '  Dynamic: ' + (counts.routes_dynamic ?? 0)"></div>
+                             x-text="'Static: ' + (counts.routes_static ?? '--') + '  Dynamic: ' + (counts.routes_dynamic ?? '--')"></div>
                     </div>
                 </div>
             </div>
@@ -755,7 +755,7 @@ function mikrotikShowManager() {
         licenseLevel: null,
         identity: @js($router->name),
         temperature: null,
-        cpuCount: 1,
+        cpuCount: null,
         archName: null,
         freeHdd: 0,
         totalHdd: 0,
@@ -779,10 +779,10 @@ function mikrotikShowManager() {
             hotspot_total: {{ (int) ($dbCounts['hotspot_total'] ?? 0) }},
             hotspot_online: {{ (int) ($dbCounts['hotspot_online'] ?? 0) }},
             queues_active: null,
-            ip_total: {{ (int) ($dbCounts['ip_pools'] ?? 0) }},
-            ipv4_count: {{ (int) ($dbCounts['ip_pools'] ?? 0) }},
-            ipv6_count: 0,
-            routes_total: {{ (int) ($dbCounts['routes_static'] ?? 0) }},
+            ip_total: null,
+            ipv4_count: null,
+            ipv6_count: null,
+            routes_total: null,
             routes_static: {{ (int) ($dbCounts['routes_static'] ?? 0) }},
             routes_dynamic: 0,
         },
