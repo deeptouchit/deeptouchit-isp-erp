@@ -579,8 +579,11 @@ class ResellerLedgerController extends Controller
             });
 
         $tMonthExpr = $isSqlite ? "strftime('%Y-%m', t.created_at)" : "DATE_FORMAT(t.created_at, '%Y-%m')";
-        $rechargeCond = "t.type = 'CREDIT' AND (LOWER(COALESCE(t.reference_type, '')) LIKE '%recharge%' OR LOWER(COALESCE(t.description, '')) LIKE '%recharge%' OR LOWER(COALESCE(t.description, '')) LIKE '%top-up%' OR LOWER(COALESCE(t.description, '')) LIKE '%deposit%')";
-        $commissionCond = "t.type = 'CREDIT' AND (LOWER(COALESCE(t.reference_type, '')) LIKE '%commission%' OR LOWER(COALESCE(t.description, '')) LIKE '%commission%' OR LOWER(COALESCE(t.description, '')) LIKE '%share%')";
+        $hasRefType = \Illuminate\Support\Facades\Schema::hasColumn('tenant_reseller_wallet_transactions', 'reference_type');
+        $refTypeCondRecharge = $hasRefType ? "LOWER(COALESCE(t.reference_type, '')) LIKE '%recharge%' OR " : '';
+        $refTypeCondComm = $hasRefType ? "LOWER(COALESCE(t.reference_type, '')) LIKE '%commission%' OR " : '';
+        $rechargeCond = "t.type = 'CREDIT' AND ({$refTypeCondRecharge}LOWER(COALESCE(t.description, '')) LIKE '%recharge%' OR LOWER(COALESCE(t.description, '')) LIKE '%top-up%' OR LOWER(COALESCE(t.description, '')) LIKE '%deposit%')";
+        $commissionCond = "t.type = 'CREDIT' AND ({$refTypeCondComm}LOWER(COALESCE(t.description, '')) LIKE '%commission%' OR LOWER(COALESCE(t.description, '')) LIKE '%share%')";
 
         $rawRows = $query->selectRaw("
                 {$tMonthExpr} as month_key,
