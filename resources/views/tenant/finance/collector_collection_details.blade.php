@@ -160,12 +160,11 @@
         :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
-            <input type="hidden" name="reseller_id" value="{{ $resellerId }}">
-            <input type="hidden" name="period" value="{{ $period }}">
-            <input type="hidden" name="month" value="{{ $selectedMonth }}">
-            <input type="hidden" name="year" value="{{ $selectedYear }}">
-
             <div class="relative flex-1 min-w-[180px]">
+                <input type="hidden" name="reseller_id" value="{{ $resellerId }}">
+                <input type="hidden" name="period" value="{{ $period }}">
+                <input type="hidden" name="month" value="{{ $selectedMonth }}">
+                <input type="hidden" name="year" value="{{ $selectedYear }}">
                 <i class="fas fa-spinner fa-spin absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-cyan-600 pointer-events-none"
                    x-show="isSearching" x-cloak></i>
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
@@ -221,8 +220,8 @@
             </select>
         </x-slot:primary>
 
-        <x-slot:more>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+        <x-slot:secondary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
                 <div>
                     <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('From Date') }}</label>
                     <input type="date"
@@ -243,7 +242,7 @@
                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
                 </div>
             </div>
-        </x-slot:more>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 6) --}}
