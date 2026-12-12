@@ -138,21 +138,18 @@
                 </div>
             </div>
 
-            <div class="mt-3 max-w-md">
-                <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('RADIUS Server IP / Host') }}</label>
-                <input type="text" name="radius_host" x-model="formData.radius_host"
-                       placeholder="{{ __('e.g. 103.59.177.138 or radius.example.com') }}"
-                       class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                <p class="mt-1 text-[10px] text-slate-500">{{ __('Separate from the RouterOS API / management IP.') }}</p>
-            </div>
-
             <!-- 3. FreeRADIUS Settings (Shown if radius or hybrid) -->
-            <div x-show="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'" class="space-y-3 pt-2">
+            <div x-show="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'" class="space-y-3 pt-3 px-3 pb-3 border border-emerald-100 bg-emerald-50/30 rounded-lg">
                 <div class="border-t border-slate-100 pt-3">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">{{ __('2. FreeRADIUS AAA Settings') }}</span>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('RADIUS Server IP / Host') }}</label>
+                        <input type="text" name="radius_host" x-model="formData.radius_host" placeholder="{{ __('e.g. 103.59.177.138 or radius.example.com') }}" class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono focus:border-emerald-500 focus:outline-hidden transition">
+                        <p class="mt-1 text-[10px] text-slate-500">{{ __('AAA server endpoint; separate from RouterOS API IP.') }}</p>
+                    </div>
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
                             {{ __('RADIUS Shared Secret') }} <span class="text-rose-500">*</span>
@@ -201,7 +198,7 @@
             </div>
 
             <!-- 4. RouterOS API Settings (Shown if api or hybrid) -->
-            <div x-show="formData.connection_type === 'api' || formData.connection_type === 'hybrid'" class="space-y-3 pt-2">
+            <div x-show="formData.connection_type === 'api' || formData.connection_type === 'hybrid'" class="space-y-3 pt-3 px-3 pb-3 border border-cyan-100 bg-cyan-50/30 rounded-lg">
                 <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-700 block">
                         <span x-text="formData.connection_type === 'hybrid' ? i18n.apiCredentialsStep3 : i18n.apiCredentialsStep2"></span>
