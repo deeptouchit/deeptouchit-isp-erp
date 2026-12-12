@@ -139,7 +139,7 @@
             </div>
 
             <!-- 3. FreeRADIUS Settings (Shown if radius or hybrid) -->
-            <div x-show="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'" class="space-y-3 pt-3 px-3 pb-3 border border-emerald-100 bg-emerald-50/30 rounded-lg">
+            <div x-show="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'" x-data="{ showRadiusScript: false }" class="space-y-3 pt-3 px-3 pb-3 border border-slate-200 bg-white rounded-md">
                 <div class="border-t border-slate-100 pt-3">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">{{ __('2. FreeRADIUS AAA Settings') }}</span>
                 </div>
@@ -183,22 +183,27 @@
                 </div>
 
                 <!-- RouterOS Quick Script Snippet -->
-                <div class="rounded-lg overflow-hidden border border-slate-800 bg-slate-900 mt-2">
+                <div class="mt-2">
                     <div class="px-3 py-1.5 bg-slate-800/80 border-b border-slate-700/60 flex items-center justify-between text-[10px] text-slate-400 font-mono">
                         <span>{{ __('RouterOS FreeRADIUS Setup Script') }}</span>
-                        <button type="button" 
+                        <button type="button" @click="showRadiusScript = !showRadiusScript"
+                                class="text-cyan-400 hover:text-cyan-300 font-sans font-medium flex items-center gap-1 transition cursor-pointer">
+                            <i class="fas" :class="showRadiusScript ? 'fa-eye-slash' : 'fa-eye'"></i>
+                            <span x-text="showRadiusScript ? '{{ __('Hide script') }}' : '{{ __('View setup script') }}'"></span>
+                        </button>
+                        <button type="button" x-show="showRadiusScript"
                                 @click="copyToClipboard(getRadiusScript(), i18n.radiusScript)" 
                                 class="text-cyan-400 hover:text-cyan-300 font-sans font-medium flex items-center gap-1 transition cursor-pointer">
                             <i class="fas fa-copy text-[10px]"></i>
                             <span>{{ __('Copy Script') }}</span>
                         </button>
                     </div>
-                    <pre class="p-3 text-cyan-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-36 selection:bg-cyan-900" x-text="getRadiusScript()"></pre>
+                    <pre x-show="showRadiusScript" class="p-3 text-cyan-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-36 selection:bg-cyan-900" x-text="getRadiusScript()"></pre>
                 </div>
             </div>
 
             <!-- 4. RouterOS API Settings (Shown if api or hybrid) -->
-            <div x-show="formData.connection_type === 'api' || formData.connection_type === 'hybrid'" class="space-y-3 pt-3 px-3 pb-3 border border-cyan-100 bg-cyan-50/30 rounded-lg">
+            <div x-show="formData.connection_type === 'api' || formData.connection_type === 'hybrid'" class="space-y-3 pt-3 px-3 pb-3 border border-slate-200 bg-white rounded-md">
                 <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-700 block">
                         <span x-text="formData.connection_type === 'hybrid' ? i18n.apiCredentialsStep3 : i18n.apiCredentialsStep2"></span>
