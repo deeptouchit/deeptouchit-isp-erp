@@ -25,7 +25,7 @@ class TenantRbacController extends Controller
     protected function authorizeRbacAccess(string|array $permissions = 'settings.rbac'): void
     {
         $user = Auth::user();
-        $required = array_values(array_unique(array_merge(['settings.rbac'], (array) $permissions)));
+        $required = array_values(array_unique((array) $permissions));
 
         foreach ($required as $perm) {
             if ($user?->hasPermission($perm)) {
@@ -33,7 +33,7 @@ class TenantRbacController extends Controller
             }
         }
 
-        abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
+        abort(403, __('Unauthorized action. Missing RBAC permission.'));
     }
 
     /**
@@ -53,6 +53,9 @@ class TenantRbacController extends Controller
         $typeFilter = $request->input('type'); // 'all', 'system', 'custom'
         $statusFilter = $request->input('status'); // 'all', 'active', 'disabled'
         $scopeFilter = $request->input('scope', 'all'); // 'all', 'customers', 'network', 'billing', 'support', 'settings'
+        if (! in_array($scopeFilter, ['all', 'customers', 'network', 'billing', 'support', 'settings'], true)) {
+            $scopeFilter = 'all';
+        }
         $perPage = (int) $request->input('per_page', 20);
         if (! in_array($perPage, [10, 20, 50, 100], true)) {
             $perPage = 20;
@@ -145,7 +148,7 @@ class TenantRbacController extends Controller
         $this->authorizeRbacAccess(['settings.permissions_view', 'settings.permissions_manage']);
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
-        $canManage = (bool) (Auth::user()?->hasPermission('settings.permissions_manage') || Auth::user()?->hasPermission('settings.rbac'));
+        $canManage = (bool) Auth::user()?->hasPermission('settings.permissions_manage');
         // Provisioning normally seeds the catalog. Keep an idempotent fallback
         // only for legacy/fresh tenants whose catalog has not been provisioned.
         if (! TenantPermission::where('tenant_id', $tenantId)->exists()) {
@@ -443,7 +446,7 @@ class TenantRbacController extends Controller
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $canEditAssignments = (bool) (Auth::user()?->hasPermission('settings.assignments_manage') || Auth::user()?->hasPermission('settings.rbac'));
+        $canEditAssignments = (bool) Auth::user()?->hasPermission('settings.assignments_manage');
 
         TenantRole::ensureDefaultRolesForTenant($tenantId);
         TenantPermission::ensureDefaultPermissionsForTenant($tenantId);

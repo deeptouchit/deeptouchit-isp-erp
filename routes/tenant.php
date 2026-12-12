@@ -368,7 +368,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
     // 10. System Users & Login Accounts (Prefix: admin/users)
     Route::prefix('users')->name('users.')->group(function () {
-        Route::middleware('permission:settings.rbac,users.view')->group(function () {
+        Route::middleware('permission:users.view')->group(function () {
             Route::controller(TenantUserController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/export', 'exportCsv')->name('export');
@@ -376,15 +376,15 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::get('/{id}', 'show')->whereNumber('id')->name('show');
             });
         });
-        Route::post('/', [TenantUserController::class, 'store'])->middleware('permission:settings.rbac,users.create')->name('store');
-        Route::middleware('permission:settings.rbac,users.edit')->group(function () {
+        Route::post('/', [TenantUserController::class, 'store'])->middleware('permission:users.create')->name('store');
+        Route::middleware('permission:users.edit')->group(function () {
             Route::controller(TenantUserController::class)->group(function () {
                 Route::put('/{id}', 'update')->whereNumber('id')->name('update');
                 Route::post('/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->name('toggle-status');
                 Route::post('/{id}/reset-password', 'resetPassword')->whereNumber('id')->name('reset-password');
             });
         });
-        Route::delete('/{id}', [TenantUserController::class, 'destroy'])->whereNumber('id')->middleware('permission:settings.rbac,users.delete')->name('destroy');
+        Route::delete('/{id}', [TenantUserController::class, 'destroy'])->whereNumber('id')->middleware('permission:users.delete')->name('destroy');
     });
 
     // 4. Staff Management & HRM Routes (Prefix: admin/staff)
@@ -921,8 +921,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 4. Role-Based Access Control (RBAC) & Permissions
-        Route::get('/permissions', [TenantRbacController::class, 'permissionsIndex'])->middleware('permission:settings.rbac,settings.permissions_access,settings.permissions_view,settings.permissions_manage')->name('permissions');
-        Route::middleware('permission:settings.rbac,settings.permissions_manage')->group(function () {
+        Route::get('/permissions', [TenantRbacController::class, 'permissionsIndex'])->middleware('permission:settings.permissions_access,settings.permissions_view,settings.permissions_manage')->name('permissions');
+        Route::middleware('permission:settings.permissions_manage')->group(function () {
             Route::controller(TenantRbacController::class)->group(function () {
                 Route::post('/permissions', 'storePermission')->name('permissions.store');
                 Route::put('/permissions/{id}', 'updatePermission')->whereNumber('id')->name('permissions.update');
@@ -930,7 +930,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             });
         });
 
-        Route::middleware('permission:settings.rbac,settings.roles_view,settings.roles_manage')->group(function () {
+        Route::middleware('permission:settings.roles_view,settings.roles_manage')->group(function () {
             Route::controller(TenantRbacController::class)->group(function () {
                 Route::get('/rbac', 'index')->name('rbac');
                 Route::get('/rbac/export', 'exportCsv')->name('rbac.export');
@@ -938,7 +938,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::get('/rbac/{id}', 'show')->whereNumber('id')->name('rbac.show');
             });
         });
-        Route::middleware('permission:settings.rbac,settings.roles_manage')->group(function () {
+        Route::middleware('permission:settings.roles_manage')->group(function () {
             Route::controller(TenantRbacController::class)->group(function () {
                 Route::post('/rbac', 'store')->name('rbac.store');
                 Route::put('/rbac/{id}', 'update')->whereNumber('id')->name('rbac.update');
@@ -949,10 +949,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         Route::get('/rbac/assignments', [TenantRbacController::class, 'assignments'])
-            ->middleware('permission:settings.assignments_access,settings.rbac,settings.assignments_manage')
+            ->middleware('permission:settings.assignments_access,settings.assignments_manage')
             ->name('rbac.assignments');
         Route::put('/rbac/{id}/permissions', [TenantRbacController::class, 'updateAssignments'])
-            ->middleware('permission:settings.assignments_manage,settings.rbac')
+            ->middleware('permission:settings.assignments_manage')
             ->whereNumber('id')
             ->name('rbac.assignments.update');
 

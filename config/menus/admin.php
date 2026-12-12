@@ -727,7 +727,7 @@ return [
                 'title'              => 'Roles',
                 'route'              => 'tenant.settings.rbac',
                 'active'             => ['tenant.settings.rbac', 'tenant.settings.rbac.show'],
-                'matrix_permissions' => ['settings.roles_access', 'settings.rbac', 'settings.roles_view', 'settings.roles_manage', 'settings.roles_create', 'settings.roles_delete'],
+                        'matrix_permissions' => ['settings.roles_access', 'settings.roles_view', 'settings.roles_manage', 'settings.roles_create', 'settings.roles_delete'],
                 'keywords'           => 'role based access control rbac roles management status clone',
                 'permission'         => 'settings.roles_access',
             ],
