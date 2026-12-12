@@ -227,7 +227,22 @@
                     @endforeach
                 </select>
             @endif
-            <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            @if(!empty($availableMonths) && count($availableMonths) > 0)
+                <select name="month" aria-label="{{ __('Filter by Billing Month') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                    <option value="all">{{ __('All Months') }}</option>
+                    @foreach($availableMonths as $m)
+                        @php
+                            try {
+                                $mLabel = \Carbon\Carbon::createFromFormat('Y-m', $m)->translatedFormat('M Y');
+                            } catch (\Throwable $e) {
+                                $mLabel = $m;
+                            }
+                        @endphp
+                        <option value="{{ $m }}" {{ request('month', 'all') === $m ? 'selected' : '' }}>{{ $mLabel }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
                 <option value="all" {{ request('period', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Time') }}</option>
                 <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
                 <option value="yesterday" {{ request('period') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
