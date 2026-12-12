@@ -106,7 +106,7 @@ class ResellerLedgerController extends Controller
             $query->whereDate('created_at', '<=', Carbon::parse($dateTo)->endOfDay());
         }
 
-        $transactions = $query->latest('id')->paginate($perPage)->withQueryString();
+        $transactions = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
 
         // 2-Tier Filter State
         $activeMoreCount = 0;
@@ -217,7 +217,7 @@ class ResellerLedgerController extends Controller
         }
 
         $filteredTotals = clone $query;
-        $transactions = $query->with(['creator'])->latest('id')->paginate($perPage)->withQueryString();
+        $transactions = $query->with(['creator'])->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
 
         $walletBalance = (float) ($reseller->wallet_balance ?? 0);
         $creditLimit = (float) ($reseller->credit_limit ?? 0);
@@ -367,7 +367,7 @@ class ResellerLedgerController extends Controller
             $filename = 'wallet_ledger_all_' . now()->format('Ymd_His') . '.csv';
         }
 
-        $transactions = $query->latest('id')->get();
+        $transactions = $query->orderByDesc('created_at')->orderByDesc('id')->get();
 
         return response()->streamDownload(function () use ($transactions) {
             $handle = fopen('php://output', 'w');
@@ -425,7 +425,7 @@ class ResellerLedgerController extends Controller
             }
         }
 
-        $transactions = $query->with(['creator'])->latest('id')->get();
+        $transactions = $query->with(['creator'])->orderByDesc('created_at')->orderByDesc('id')->get();
         $totalCredits = $transactions->where('type', 'CREDIT')->sum('amount');
         $totalDebits = $transactions->where('type', 'DEBIT')->sum('amount');
         $currencySymbol = $tenant->currency_symbol ?? '৳';
