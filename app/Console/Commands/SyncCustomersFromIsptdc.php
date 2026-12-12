@@ -127,7 +127,9 @@ class SyncCustomersFromIsptdc extends Command
         // Preload existing customers
         $existingByUsername = [];
         $existingByCustomerId = [];
-        foreach (DB::table('tenant_customers')->where('tenant_id', $tenantId)->select('id', 'username', 'customer_id')->get() as $ec) {
+        $existingStatuses = [];
+        foreach (DB::table('tenant_customers')->where('tenant_id', $tenantId)->select('id', 'username', 'customer_id', 'status')->get() as $ec) {
+            $existingStatuses[(int) $ec->id] = strtolower(trim((string) ($ec->status ?? '')));
             if (!empty($ec->username)) {
                 $existingByUsername[mb_strtolower(trim((string) $ec->username))] = (int) $ec->id;
             }
@@ -166,6 +168,7 @@ class SyncCustomersFromIsptdc extends Command
             $oltMap,
             &$existingByUsername,
             &$existingByCustomerId,
+            $existingStatuses,
             &$stats
         ) {
             foreach ($payload['customers'] as $row) {
@@ -257,7 +260,11 @@ class SyncCustomersFromIsptdc extends Command
 
                 if ($targetId !== null) {
                     if (!$dryRun) {
-                        DB::table('tenant_customers')->where('id', $targetId)->update($commonData);
+                        $updateData = $commonData;
+                        if (in_array($existingStatuses[$targetId] ?? '', ['disconnected', 'archived'], true)) {
+                            unset($updateData['status']);
+                        }
+                        DB::table('tenant_customers')->where('id', $targetId)->update($updateData);
                     }
                     $stats['updated']++;
                 } else {
@@ -266,7 +273,7 @@ class SyncCustomersFromIsptdc extends Command
                         'customer_id' => $customerCode !== '' ? $customerCode : ('CUST-' . Str::upper(Str::random(6))),
                         'name' => trim((string) ($row['name'] ?? 'Unknown')),
                         'username' => $username !== '' ? $username : $customerCode,
-                        'password' => (string) ($row['pppoe_password'] ?? '123456'),
+                        'password' => !empty($row['pppoe_password']) ? (string) $row['pppoe_password'] : Str::random(10),
                         'connection_type' => 'pppoe',
                         'phone' => trim((string) ($row['mobile'] ?? '00000000000')) ?: '00000000000',
                         'email' => !empty($row['email']) ? trim((string) $row['email']) : null,
