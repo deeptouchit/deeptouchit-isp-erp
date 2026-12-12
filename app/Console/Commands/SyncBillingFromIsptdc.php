@@ -88,11 +88,12 @@ class SyncBillingFromIsptdc extends Command
             10 => 'mcash',
         ];
 
-        // Existing invoice_no -> id map for idempotency
+        // Existing invoice_no -> row map for idempotency + update
         $existingInvoices = DB::table('tenant_customer_invoices')
             ->where('tenant_id', $tenantId)
-            ->pluck('id', 'invoice_no')
-            ->all();
+            ->select('id', 'invoice_no', 'total_payable', 'paid_amount', 'due_amount', 'status')
+            ->get()
+            ->keyBy('invoice_no');
 
         $existingPayKeys = DB::table('tenant_customer_payments')
             ->where('tenant_id', $tenantId)
@@ -102,6 +103,7 @@ class SyncBillingFromIsptdc extends Command
 
         $stats = [
             'invoices_inserted' => 0,
+            'invoices_updated' => 0,
             'invoices_skipped_existing' => 0,
             'invoices_skipped_no_customer' => 0,
             'payments_inserted' => 0,
@@ -127,13 +129,43 @@ class SyncBillingFromIsptdc extends Command
             }
 
             $invNo = trim((string) $b['invoice_no']);
+            $amount = (float) ($b['amount'] ?? 0);
+            $discount = (float) ($b['discount'] ?? 0);
+            $totalPayable = (float) ($b['total_payable'] ?? max(0, $amount - $discount));
+            $paidAmount = (float) ($b['paid_amount'] ?? 0);
+            $dueAmount = (float) ($b['due_amount'] ?? 0);
+            $status = $dueAmount <= 0 ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
+            $paidAt = ($status === 'paid') ? ($b['updated_at'] ?? $b['created_at'] ?? now()) : null;
+
             if (isset($existingInvoices[$invNo])) {
+                $exInv = $existingInvoices[$invNo];
                 $billIdToInvoice[(int) $b['id']] = [
-                    'id' => (int) $existingInvoices[$invNo],
+                    'id' => (int) $exInv->id,
                     'invoice_no' => $invNo,
                     'billing_month' => $this->resolveBillingMonth($b['billing_month'] ?? null, $b['billing_date'] ?? null),
                 ];
-                $stats['invoices_skipped_existing']++;
+
+                $changed = round((float) $exInv->paid_amount, 2) !== round($paidAmount, 2)
+                    || round((float) $exInv->due_amount, 2) !== round($dueAmount, 2)
+                    || strtolower((string) $exInv->status) !== $status;
+
+                if ($changed) {
+                    if (!$dryRun) {
+                        DB::table('tenant_customer_invoices')->where('id', $exInv->id)->update([
+                            'amount' => $amount,
+                            'discount' => $discount,
+                            'total_payable' => $totalPayable,
+                            'paid_amount' => $paidAmount,
+                            'due_amount' => $dueAmount,
+                            'status' => $status,
+                            'paid_at' => $paidAt,
+                            'updated_at' => now(),
+                        ]);
+                    }
+                    $stats['invoices_updated']++;
+                } else {
+                    $stats['invoices_skipped_existing']++;
+                }
                 continue;
             }
 
@@ -148,15 +180,6 @@ class SyncBillingFromIsptdc extends Command
                 $cycleSuffix++;
             }
             $seenCycles[$cust['id'] . '|' . $cycleKey] = true;
-
-            $amount = (float) ($b['amount'] ?? 0);
-            $discount = (float) ($b['discount'] ?? 0);
-            $totalPayable = (float) ($b['total_payable'] ?? max(0, $amount - $discount));
-            $paidAmount = (float) ($b['paid_amount'] ?? 0);
-            $dueAmount = (float) ($b['due_amount'] ?? 0);
-
-            $status = $dueAmount <= 0 ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
-            $paidAt = ($status === 'paid') ? ($b['updated_at'] ?? $b['created_at'] ?? now()) : null;
 
             $invoiceBatch[] = [
                 'src_bill_id' => (int) $b['id'],
@@ -244,10 +267,13 @@ class SyncBillingFromIsptdc extends Command
 
             $resellerId = isset($p['reseller_id']) ? (int) $p['reseller_id'] : null;
             $mappedReseller = ($resellerId && in_array($resellerId, $validResellers, true)) ? $resellerId : null;
-            $collectedBy = $mappedReseller ? ($resellerCollectors[$mappedReseller] ?? $ispCollector) : $ispCollector;
-
             $pmId = isset($p['payment_method_id']) ? (int) $p['payment_method_id'] : 1;
             $paymentMethod = $methodMap[$pmId] ?? 'cash';
+
+            $mfsMethods = ['bkash', 'nagad', 'rocket', 'upay', 'surecash', 'mcash'];
+            $collectedBy = in_array($paymentMethod, $mfsMethods, true)
+                ? null
+                : ($mappedReseller ? ($resellerCollectors[$mappedReseller] ?? $ispCollector) : $ispCollector);
 
             $paidAt = $p['created_at'] ?? ($p['payment_date'] ? $p['payment_date'] . ' 12:00:00' : now());
             $billingMonth = $invInfo['billing_month'] ?? ($p['payment_date'] ? substr((string) $p['payment_date'], 0, 7) : null);
@@ -288,7 +314,8 @@ class SyncBillingFromIsptdc extends Command
             ['Metric', 'Count'],
             [
                 ['Invoices Inserted', $stats['invoices_inserted']],
-                ['Invoices Skipped (Existing)', $stats['invoices_skipped_existing']],
+                ['Invoices Updated', $stats['invoices_updated']],
+                ['Invoices Skipped (Unchanged)', $stats['invoices_skipped_existing']],
                 ['Invoices Skipped (No Customer)', $stats['invoices_skipped_no_customer']],
                 ['Payments Inserted', $stats['payments_inserted']],
                 ['Payments Skipped (Existing)', $stats['payments_skipped_existing']],
