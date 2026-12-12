@@ -264,10 +264,16 @@ class TenantCollectorCollectionReportController extends Controller
         $baseQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->where('status', '!=', 'void');
 
+        $onlineMethods = ['bkash', 'nagad', 'rocket', 'upay', 'sslcommerz', 'aamarpay', 'shurjopay', 'piprapay', 'uddoktapay', 'online', 'mfs', 'gateway'];
+
         if ($collectorId === '0' || $collectorId === 'direct') {
-            $baseQuery->whereNull('collected_by');
+            $baseQuery->where(function ($q) use ($onlineMethods) {
+                $q->whereNull('collected_by')
+                  ->orWhereIn(DB::raw("LOWER(COALESCE(payment_method, ''))"), $onlineMethods);
+            });
         } else {
-            $baseQuery->where('collected_by', (int) $collectorId);
+            $baseQuery->where('collected_by', (int) $collectorId)
+                      ->whereNotIn(DB::raw("LOWER(COALESCE(payment_method, ''))"), $onlineMethods);
         }
 
         if ($resellerId === '0' || $resellerId === 'direct') {
