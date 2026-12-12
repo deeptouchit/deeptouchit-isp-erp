@@ -1009,8 +1009,19 @@ class TenantTicketController extends Controller
 
     public function getTopbarMessages(Request $request): JsonResponse
     {
-        [$user, $reseller, $tenant] = $this->getResellerData();
-        $ticketsQuery = $this->scopedResellerTickets($reseller);
+        if ($this->isResellerPortal()) {
+            [$user, $reseller, $tenant] = $this->getResellerData();
+            $ticketsQuery = $this->scopedResellerTickets($reseller);
+            $resellerId = (int) $reseller->id;
+        } else {
+            $tenant = $this->getTenant();
+            $authUser = auth()->user();
+            $resellerId = null;
+            $ticketsQuery = SupportTicket::where('tenant_id', $tenant->id);
+            if ($authUser && ($authUser->isCollector() || $authUser->isTechnician())) {
+                $ticketsQuery->where('user_id', $authUser->id);
+            }
+        }
 
         $answeredCount = (clone $ticketsQuery)->where('status', 'answered')->count();
         $totalOpen = (clone $ticketsQuery)->whereIn('status', ['open', 'in_progress', 'answered'])->count();
@@ -1020,9 +1031,13 @@ class TenantTicketController extends Controller
             ->latest('updated_at')
             ->take(8)
             ->get()
-            ->map(function ($ticket) use ($reseller) {
+            ->map(function ($ticket) use ($resellerId) {
                 $latestMsg = $ticket->latestPublicMessage;
-                $isFromHost = $latestMsg ? ($latestMsg->sender_type !== 'reseller' && (int) $latestMsg->user?->reseller_id !== (int) $reseller->id) : false;
+                $isFromHost = $latestMsg
+                    ? ($resellerId !== null
+                        ? ($latestMsg->sender_type !== 'reseller' && (int) $latestMsg->user?->reseller_id !== $resellerId)
+                        : ($latestMsg->sender_type !== 'reseller'))
+                    : false;
                 $excerpt = $latestMsg ? Str::limit(strip_tags($latestMsg->message), 70) : __('No messages yet');
                 $senderName = $latestMsg?->user?->name ?? ($isFromHost ? __('ISP Support') : __('Reseller'));
 
