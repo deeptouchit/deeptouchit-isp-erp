@@ -374,8 +374,8 @@ class TenantCollectorCollectionReportController extends Controller
             DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m') as collection_month"),
             DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'ONL-00' WHEN p.collected_by IS NULL THEN 'SYS-00' ELSE COALESCE(u.staff_id, CONCAT('COL-', LPAD(p.collected_by, 4, '0'))) END as collector_code"),
             DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'Online / Self' ELSE COALESCE(u.name, 'Direct / System') END as collector_name"),
-            DB::raw('u.phone as collector_phone'),
-            DB::raw('u.role as collector_role'),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN NULL ELSE u.phone END as collector_phone"),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN NULL ELSE u.role END as collector_role"),
             DB::raw('p.reseller_id'),
             DB::raw('COALESCE(r.name, "Direct HQ") as partner_name'),
             DB::raw('r.code as partner_code'),
@@ -386,7 +386,17 @@ class TenantCollectorCollectionReportController extends Controller
             DB::raw('MIN(p.paid_at) as first_payment_at'),
             DB::raw('MAX(p.paid_at) as last_payment_at')
         )
-        ->groupBy('p.collected_by', DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m')"), 'u.staff_id', 'u.name', 'u.phone', 'u.role', 'p.reseller_id', 'r.name', 'r.code')
+        ->groupBy(
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 0 ELSE COALESCE(p.collected_by, 0) END"),
+            DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m')"),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'ONL-00' WHEN p.collected_by IS NULL THEN 'SYS-00' ELSE COALESCE(u.staff_id, CONCAT('COL-', LPAD(p.collected_by, 4, '0'))) END"),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'Online / Self' ELSE COALESCE(u.name, 'Direct / System') END"),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN NULL ELSE u.phone END"),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN NULL ELSE u.role END"),
+            'p.reseller_id',
+            'r.name',
+            'r.code'
+        )
         ->orderByDesc('collection_month')
         ->orderByDesc('total_amount');
     }
