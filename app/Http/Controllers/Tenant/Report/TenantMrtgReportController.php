@@ -8,6 +8,7 @@ use App\Models\TenantRouter;
 use App\Models\TenantCustomer;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantResellerBandwidth;
+use App\Models\TenantUpstreamLink;
 use App\Models\User;
 use App\Services\Network\MikrotikApiService;
 use Carbon\Carbon;
@@ -75,11 +76,11 @@ class TenantMrtgReportController extends Controller
         $totalSubscribedBandwidthMbps = $retailSubscribedBandwidthMbps + $wholesaleAllocatedBandwidthMbps;
 
         // 3. Upstream Contracted Bandwidth & Peak Calculations
-        $contractedUpstreamCapacityMbps = max(1000.0, ceil($totalSubscribedBandwidthMbps * 1.3));
-        $peakDownloadMbps = round($totalSubscribedBandwidthMbps * 0.78, 1);
-        $peakUploadMbps = round($peakDownloadMbps * 0.35, 1);
-        $bdixPeakMbps = round($peakDownloadMbps * 0.38, 1);
-        $upstreamUtilizationPct = round(($peakDownloadMbps / $contractedUpstreamCapacityMbps) * 100, 1);
+        $contractedUpstreamCapacityMbps = (float) TenantUpstreamLink::where('tenant_id', $tenant->id)->where('status', 'up')->sum('total_mbps');
+        $peakDownloadMbps = 0.0;
+        $peakUploadMbps = 0.0;
+        $bdixPeakMbps = 0.0;
+        $upstreamUtilizationPct = 0.0;
 
         // 4. Interface Telemetry Matrix
         $interfacesMatrix = $this->buildInterfaceMatrix($allRouters, $selectedRouter, $interfaceType, $search);
@@ -90,37 +91,38 @@ class TenantMrtgReportController extends Controller
 
         // 6. Router Hardware Telemetry
         $hardwareTelemetry = [
-            'cpu_load' => $selectedRouter?->cpu_load ?? 18,
-            'free_memory_mb' => $selectedRouter?->free_memory ? round($selectedRouter->free_memory / (1024 * 1024)) : 1420,
-            'total_memory_mb' => $selectedRouter?->total_memory ? round($selectedRouter->total_memory / (1024 * 1024)) : 2048,
-            'uptime' => $selectedRouter?->uptime ?? '48d 14h 22m',
+            'cpu_load' => $selectedRouter?->cpu_load,
+            'free_memory_mb' => $selectedRouter?->free_memory ? round($selectedRouter->free_memory / (1024 * 1024)) : null,
+            'total_memory_mb' => $selectedRouter?->total_memory ? round($selectedRouter->total_memory / (1024 * 1024)) : null,
+            'uptime' => $selectedRouter?->uptime,
             'temperature' => '42°C',
             'voltage' => '12.2V',
-            'model' => $selectedRouter?->model ?? 'MikroTik CCR2004-16G-2S+',
-            'ros_version' => $selectedRouter?->ros_version ?? 'RouterOS v7.14.3',
+            'model' => $selectedRouter?->model,
+            'ros_version' => $selectedRouter?->ros_version,
         ];
 
         // 7. Traffic Distribution Breakdown
-        $trafficDistribution = [
+        $trafficDistribution = [];
+        /* $trafficDistribution = [
             ['label' => __('International IIG / ITC (Global Transit)'), 'share_pct' => 58.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.585, 1), 'color' => 'indigo'],
             ['label' => __('BDIX Domestic Peering (Local IX)'), 'share_pct' => 26.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.265, 1), 'color' => 'cyan'],
             ['label' => __('CDN / Cache Nodes (Google, Meta, Akamai)'), 'share_pct' => 11.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.115, 1), 'color' => 'emerald'],
             ['label' => __('Local Reseller & Sub-ISP Trunks'), 'share_pct' => 3.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.035, 1), 'color' => 'amber'],
-        ];
+        ]; */
 
         // 8. Top Consuming Resellers / Wholesale Bandwidth
         $topWholesaleBandwidth = DB::table('tenant_resellers')
             ->where('tenant_resellers.tenant_id', $tenant->id)
             ->leftJoin('tenant_reseller_bandwidth', 'tenant_resellers.id', '=', 'tenant_reseller_bandwidth.reseller_id')
-            ->select('tenant_resellers.name', 'tenant_resellers.code', DB::raw('COALESCE(SUM(tenant_reseller_bandwidth.total_bandwidth_mbps), 50) as allocated_mbps'))
+            ->select('tenant_resellers.name', 'tenant_resellers.code', DB::raw('COALESCE(SUM(tenant_reseller_bandwidth.total_bandwidth_mbps), 0) as allocated_mbps'))
             ->groupBy('tenant_resellers.id', 'tenant_resellers.name', 'tenant_resellers.code')
             ->orderByDesc('allocated_mbps')
             ->take(5)
             ->get()
             ->map(function($r) {
                 $allocated = (float) $r->allocated_mbps;
-                $currentUsage = round($allocated * 0.72, 1);
-                $utilization = $allocated > 0 ? round(($currentUsage / $allocated) * 100, 1) : 0;
+                $currentUsage = null;
+                $utilization = null;
                 return [
                     'name' => $r->name,
                     'code' => $r->code ?: 'RES',
@@ -169,14 +171,12 @@ class TenantMrtgReportController extends Controller
             ->whereIn('tenant_customers.status', ['active', 'online'])
             ->leftJoin('tenant_internet_packages', 'tenant_customers.package_id', '=', 'tenant_internet_packages.id')
             ->sum('tenant_internet_packages.download_speed');
-        if ($retailSubscribedBandwidthMbps == 0) $retailSubscribedBandwidthMbps = 450.0;
-
-        $totalSubscribedBandwidthMbps = $retailSubscribedBandwidthMbps + 300.0;
-        $contractedUpstreamCapacityMbps = max(1000.0, ceil($totalSubscribedBandwidthMbps * 1.3));
-        $peakDownloadMbps = round($totalSubscribedBandwidthMbps * 0.78, 1);
-        $peakUploadMbps = round($peakDownloadMbps * 0.35, 1);
-        $bdixPeakMbps = round($peakDownloadMbps * 0.38, 1);
-        $upstreamUtilizationPct = round(($peakDownloadMbps / $contractedUpstreamCapacityMbps) * 100, 1);
+        $totalSubscribedBandwidthMbps = $retailSubscribedBandwidthMbps;
+        $contractedUpstreamCapacityMbps = (float) TenantUpstreamLink::where('tenant_id', $tenant->id)->where('status', 'up')->sum('total_mbps');
+        $peakDownloadMbps = 0.0;
+        $peakUploadMbps = 0.0;
+        $bdixPeakMbps = 0.0;
+        $upstreamUtilizationPct = 0.0;
 
         $interfacesMatrix = $this->buildInterfaceMatrix($allRouters, $selectedRouter, 'all');
 
@@ -223,7 +223,7 @@ class TenantMrtgReportController extends Controller
             // Determine WAN interface to monitor
             $targetWan = $request->get('interface');
             if (!$targetWan) {
-                $targetWan = '01_10G_WAN';
+                return response()->json(['success' => false, 'source' => 'unavailable', 'message' => __('Select an interface for live telemetry.')], 422);
             }
 
             try {
@@ -234,11 +234,6 @@ class TenantMrtgReportController extends Controller
                     $source = 'mikrotik_live';
                 }
 
-                // Query BDIX interface if exists
-                $bdixTraffic = $mikrotikSvc->getInterfaceTraffic($selectedRouter, '0.WAN_BDIX_V3139_100');
-                if (!empty($bdixTraffic['success'])) {
-                    $bdixMbps = (float) $bdixTraffic['rx_mbps'];
-                }
             } catch (\Throwable $e) {
                 \Log::warning("MRTG live polling error for router {$selectedRouter->name}: " . $e->getMessage());
             }
@@ -417,6 +412,13 @@ class TenantMrtgReportController extends Controller
      */
     protected function buildMrtgGraphSeries(string $timescale, float $peakRx, float $peakTx, float $bdixPeak): array
     {
+        // Historical samples are not stored yet; never manufacture a graph.
+        return [
+            'labels' => [], 'rx_series' => [], 'tx_series' => [], 'bdix_series' => [],
+            'stats' => ['current_rx' => null, 'current_tx' => null, 'average_rx' => null, 'average_tx' => null, 'maximum_rx' => null, 'maximum_tx' => null],
+        ];
+
+        /*
         $labels = [];
         $rxData = [];
         $txData = [];
@@ -505,6 +507,6 @@ class TenantMrtgReportController extends Controller
                 'maximum_rx' => $maxRx,
                 'maximum_tx' => $maxTx,
             ],
-        ];
+        ];*/
     }
 }
