@@ -68,15 +68,9 @@ class TenantMrtgReportController extends Controller
             ->whereIn('tenant_customers.status', ['active', 'online'])
             ->leftJoin('tenant_internet_packages', 'tenant_customers.package_id', '=', 'tenant_internet_packages.id')
             ->sum('tenant_internet_packages.download_speed');
-        if ($retailSubscribedBandwidthMbps == 0) {
-            $retailSubscribedBandwidthMbps = 450.0; // standard fallback
-        }
 
         $wholesaleAllocatedBandwidthMbps = (float) TenantResellerBandwidth::where('tenant_id', $tenant->id)
             ->sum('total_bandwidth_mbps');
-        if ($wholesaleAllocatedBandwidthMbps == 0) {
-            $wholesaleAllocatedBandwidthMbps = 300.0;
-        }
 
         $totalSubscribedBandwidthMbps = $retailSubscribedBandwidthMbps + $wholesaleAllocatedBandwidthMbps;
 
@@ -250,12 +244,8 @@ class TenantMrtgReportController extends Controller
             }
         }
 
-        // Fallback simulation only if router is offline/unreachable
-        if ($rxMbps == 0 && $txMbps == 0) {
-            $rxMbps = rand(380, 520) + (rand(0, 99) / 100);
-            $txMbps = rand(120, 210) + (rand(0, 99) / 100);
-            $bdixMbps = rand(140, 220) + (rand(0, 99) / 100);
-            $source = 'simulation_fallback';
+        if ($rxMbps == 0 && $txMbps == 0 && $source !== 'mikrotik_api') {
+            $source = 'offline';
         }
 
         return response()->json([
@@ -405,39 +395,6 @@ class TenantMrtgReportController extends Controller
                         'status' => $status,
                         'status_label' => $status === 'UP' ? __('UP') : __($status),
                         'comment' => $iface['comment'] ?? '',
-                    ];
-                }
-            } else {
-                $rawInterfaces = [
-                    ['name' => 'ether1-WAN-IIG', 'type' => 'wan', 'type_label' => __('Upstream IIG / ITC'), 'capacity' => 1000, 'capacity_label' => __('1.0 Gbps (1G SFP)'), 'rx' => 485.4, 'tx' => 142.2, 'peak_rx' => 620.0, 'peak_tx' => 195.0, 'status' => 'UP'],
-                    ['name' => 'ether2-BDIX-Peering', 'type' => 'bdix', 'type_label' => __('BDIX Domestic Peering'), 'capacity' => 1000, 'capacity_label' => __('1.0 Gbps (1G SFP)'), 'rx' => 210.8, 'tx' => 95.4, 'peak_rx' => 290.0, 'peak_tx' => 130.0, 'status' => 'UP'],
-                    ['name' => 'sfp-plus1-Core-Trunk', 'type' => 'trunk', 'type_label' => __('10G OLT Core Trunk'), 'capacity' => 10000, 'capacity_label' => __('10.0 Gbps (10G SFP+)'), 'rx' => 580.2, 'tx' => 180.5, 'peak_rx' => 740.0, 'peak_tx' => 240.0, 'status' => 'UP'],
-                    ['name' => 'vlan100-Reseller-Trunk', 'type' => 'trunk', 'type_label' => __('Sub-ISP Wholesale VLAN'), 'capacity' => 1000, 'capacity_label' => __('1.0 Gbps (VLAN Trunk)'), 'rx' => 165.3, 'tx' => 48.2, 'peak_rx' => 220.0, 'peak_tx' => 75.0, 'status' => 'UP'],
-                    ['name' => 'ether3-LAN-Subscribers', 'type' => 'lan', 'type_label' => __('Retail PPPoE Distribution'), 'capacity' => 1000, 'capacity_label' => __('1.0 Gbps (Copper)'), 'rx' => 415.6, 'tx' => 132.8, 'peak_rx' => 510.0, 'peak_tx' => 170.0, 'status' => 'UP'],
-                ];
-
-                foreach ($rawInterfaces as $iface) {
-                    if ($filterType !== 'all' && $iface['type'] !== $filterType) {
-                        continue;
-                    }
-
-                    $load = round(($iface['rx'] / $iface['capacity']) * 100, 1);
-
-                    $matrix[] = [
-                        'router_id' => $router->id,
-                        'router_name' => $router->name,
-                        'name' => $iface['name'],
-                        'type' => $iface['type'],
-                        'type_label' => $iface['type_label'],
-                        'capacity_mbps' => $iface['capacity'],
-                        'capacity_label' => $iface['capacity_label'],
-                        'rx_mbps' => $iface['rx'],
-                        'tx_mbps' => $iface['tx'],
-                        'peak_rx_mbps' => $iface['peak_rx'],
-                        'peak_tx_mbps' => $iface['peak_tx'],
-                        'load_pct' => $load,
-                        'status' => $iface['status'],
-                        'status_label' => $iface['status'] === 'UP' ? __('UP') : __($iface['status']),
                     ];
                 }
             }
