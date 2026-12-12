@@ -80,7 +80,13 @@ class TenantInventoryReportController extends Controller
             }
         }
 
-        $fiberKmDeployed = 48.5; // Kilometers of aerial & underground fiber
+        $fiberKmDeployed = 0.0;
+        if (DB::getSchemaBuilder()->hasTable('tenant_network_edges')) {
+            $fiberMeters = (float) DB::table('tenant_network_edges')
+                ->where('tenant_id', $tenant->id)
+                ->sum('length_meters');
+            $fiberKmDeployed = round($fiberMeters / 1000, 2);
+        }
 
         // 3. Tab 1: Filtered Stock Ledger Items
         $filteredStock = collect($masterInventoryCatalog)->filter(function ($item) use ($search, $category, $statusFilter) {
@@ -301,237 +307,89 @@ class TenantInventoryReportController extends Controller
      */
     protected function getMasterInventoryCatalog(int $tenantId, int $oltsCount, int $routersCount, int $onusCount, int $onlineOnus): array
     {
-        $deployedOnus = $onusCount > 0 ? $onusCount : 727;
-        $inStockOnus = 65; // In warehouse stock for new connections & warranty replacements
+        $catalog = [];
 
-        return [
-            // Category 1: Optical Network Units (ONUs / GPON / EPON)
-            [
-                'sku' => 'EQ-ONU-VSOL-V2801',
-                'item_name' => __('VSOL V2801SG Single Port GEPON/XPON ONU'),
+        // 1. Live ONUs grouped by Vendor & Model from tenant_onus
+        $onuGroups = TenantOnu::where('tenant_id', $tenantId)
+            ->selectRaw("
+                COALESCE(NULLIF(TRIM(vendor), ''), 'Unknown') as vendor_name,
+                COALESCE(NULLIF(TRIM(model), ''), 'Generic ONU') as model_name,
+                SUM(CASE WHEN customer_id IS NOT NULL THEN 1 ELSE 0 END) as deployed_count,
+                SUM(CASE WHEN customer_id IS NULL THEN 1 ELSE 0 END) as in_stock_count
+            ")
+            ->groupBy('vendor_name', 'model_name')
+            ->orderByDesc('deployed_count')
+            ->get();
+
+        foreach ($onuGroups as $g) {
+            $skuSlug = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '-', $g->vendor_name . '-' . $g->model_name));
+            $catalog[] = [
+                'sku' => 'EQ-ONU-' . trim($skuSlug, '-'),
+                'item_name' => trim($g->vendor_name . ' ' . $g->model_name),
                 'category' => __('Active Optical Terminals (ONU)'),
                 'category_key' => 'onus',
-                'brand' => 'V-SOL',
+                'brand' => $g->vendor_name,
                 'unit' => __('Pcs'),
-                'in_stock' => 38,
-                'deployed' => 267,
-                'reorder_level' => 15,
-                'unit_price' => 1250.00,
-            ],
-            [
-                'sku' => 'EQ-ONU-HWTC-HG8310M',
-                'item_name' => __('Huawei EchoLife HG8310M Gigabit GPON Terminal'),
-                'category' => __('Active Optical Terminals (ONU)'),
-                'category_key' => 'onus',
-                'brand' => 'Huawei',
-                'unit' => __('Pcs'),
-                'in_stock' => 18,
-                'deployed' => 178,
-                'reorder_level' => 10,
-                'unit_price' => 1450.00,
-            ],
-            [
-                'sku' => 'EQ-ONU-ZTE-F601',
-                'item_name' => __('ZTE ZXHN F601 Optical Network Terminal (Gigabit)'),
-                'category' => __('Active Optical Terminals (ONU)'),
-                'category_key' => 'onus',
-                'brand' => 'ZTE',
-                'unit' => __('Pcs'),
-                'in_stock' => 9,
-                'deployed' => 77,
-                'reorder_level' => 10,
-                'unit_price' => 1350.00,
-            ],
-
-            // Category 2: Core OLTs & Chassis Hardware
-            [
-                'sku' => 'EQ-OLT-DN08EP',
-                'item_name' => __('DN OPTIC DN08EP-EX-4S+ 8-Port EPON OLT 10G Uplink'),
-                'category' => __('Central Office Core OLTs'),
-                'category_key' => 'olts',
-                'brand' => 'DN OPTIC',
-                'unit' => __('Units'),
-                'in_stock' => 0,
-                'deployed' => 2,
-                'reorder_level' => 1,
-                'unit_price' => 72000.00,
-            ],
-            [
-                'sku' => 'EQ-OLT-HSGQ-E04',
-                'item_name' => __('HSGQ-E04 4-Port Standalone EPON Optical Line Terminal'),
-                'category' => __('Central Office Core OLTs'),
-                'category_key' => 'olts',
-                'brand' => 'HSGQ',
-                'unit' => __('Units'),
-                'in_stock' => 1,
-                'deployed' => 1,
-                'reorder_level' => 1,
-                'unit_price' => 45000.00,
-            ],
-            [
-                'sku' => 'EQ-OLT-VSOL-V1600D',
-                'item_name' => __('V-SOL V1600D4 4-Port EPON OLT 1U Chassis'),
-                'category' => __('Central Office Core OLTs'),
-                'category_key' => 'olts',
-                'brand' => 'V-SOL',
-                'unit' => __('Units'),
-                'in_stock' => 1,
-                'deployed' => 1,
-                'reorder_level' => 1,
-                'unit_price' => 48000.00,
-            ],
-
-            // Category 3: Core MikroTik Routers & High-Performance Switches
-            [
-                'sku' => 'EQ-RTR-CCR2004',
-                'item_name' => __('MikroTik CCR2004-16G-2S+ Core Cloud Router (16G SFP+)'),
-                'category' => __('Core Routing & BGP Engines'),
-                'category_key' => 'routers',
-                'brand' => 'MikroTik',
-                'unit' => __('Units'),
-                'in_stock' => 0,
-                'deployed' => 1,
-                'reorder_level' => 1,
-                'unit_price' => 68000.00,
-            ],
-            [
-                'sku' => 'EQ-RTR-CCR1009',
-                'item_name' => __('MikroTik CCR1009-7G-1C-1S+ 9-Core Gigabit Router'),
-                'category' => __('Core Routing & BGP Engines'),
-                'category_key' => 'routers',
-                'brand' => 'MikroTik',
-                'unit' => __('Units'),
-                'in_stock' => 1,
-                'deployed' => 1,
-                'reorder_level' => 1,
-                'unit_price' => 52000.00,
-            ],
-            [
-                'sku' => 'EQ-SW-CRS326',
-                'item_name' => __('MikroTik CRS326-24G-2S+RM 24-Port Gigabit Smart Switch'),
-                'category' => __('Distribution Switches'),
-                'category_key' => 'routers',
-                'brand' => 'MikroTik',
-                'unit' => __('Units'),
-                'in_stock' => 2,
-                'deployed' => 4,
-                'reorder_level' => 1,
-                'unit_price' => 24000.00,
-            ],
-
-            // Category 4: Optical Fiber Drums & Drop Cables
-            [
-                'sku' => 'FBR-24C-ADSS-1000M',
-                'item_name' => __('24-Core ADSS Armored Outdoor Fiber Drum (1000m Reel)'),
-                'category' => __('Optical Fiber Distribution Cables'),
-                'category_key' => 'fiber_cable',
-                'brand' => 'FiberHome / OPTO',
-                'unit' => __('Drums'),
-                'in_stock' => 4,
-                'deployed' => 18,
-                'reorder_level' => 2,
-                'unit_price' => 42000.00,
-            ],
-            [
-                'sku' => 'FBR-12C-AERIAL-1000M',
-                'item_name' => __('12-Core Figure-8 Aerial Fiber Optic Drum (1000m Reel)'),
-                'category' => __('Optical Fiber Distribution Cables'),
-                'category_key' => 'fiber_cable',
-                'brand' => 'CommScope / HT',
-                'unit' => __('Drums'),
-                'in_stock' => 6,
-                'deployed' => 24,
-                'reorder_level' => 3,
-                'unit_price' => 28500.00,
-            ],
-            [
-                'sku' => 'FBR-02C-DROP-2000M',
-                'item_name' => __('2-Core FTTH Flat Self-Supporting Drop Cable Drum (2000m)'),
-                'category' => __('Optical Fiber Distribution Cables'),
-                'category_key' => 'fiber_cable',
-                'brand' => 'OptiLink',
-                'unit' => __('Drums'),
-                'in_stock' => 8,
-                'deployed' => 35,
-                'reorder_level' => 4,
-                'unit_price' => 16500.00,
-            ],
-
-            // Category 5: Passive Optical Splitters & Joint Closures (TJ Boxes)
-            [
-                'sku' => 'PAS-SPL-1X8-PLC',
-                'item_name' => __('1:8 PLC Cassette Optical Fiber Splitter (SC/UPC)'),
-                'category' => __('Passive Optical Splitters & TJ Boxes'),
-                'category_key' => 'splitters_tj',
-                'brand' => 'Rosenberger',
-                'unit' => __('Pcs'),
-                'in_stock' => 45,
-                'deployed' => 140,
-                'reorder_level' => 20,
-                'unit_price' => 480.00,
-            ],
-            [
-                'sku' => 'PAS-SPL-1X16-PLC',
-                'item_name' => __('1:16 PLC Blockless Optical Splitter (SC/APC)'),
-                'category' => __('Passive Optical Splitters & TJ Boxes'),
-                'category_key' => 'splitters_tj',
-                'brand' => 'Rosenberger',
-                'unit' => __('Pcs'),
-                'in_stock' => 28,
-                'deployed' => 86,
-                'reorder_level' => 15,
-                'unit_price' => 750.00,
-            ],
-            [
-                'sku' => 'PAS-TJ-CLOSURE-48C',
-                'item_name' => __('48-Core Dome Waterproof Fiber Joint Closure (TJ Box)'),
-                'category' => __('Passive Optical Splitters & TJ Boxes'),
-                'category_key' => 'splitters_tj',
-                'brand' => 'FiberBox Pro',
-                'unit' => __('Pcs'),
-                'in_stock' => 14,
-                'deployed' => 42,
-                'reorder_level' => 8,
-                'unit_price' => 1850.00,
-            ],
-
-            // Category 6: Patch Cords, SFP Transceivers & Fast Connectors
-            [
-                'sku' => 'ACC-SFP-10G-10KM',
-                'item_name' => __('10G SFP+ Single Mode 1310nm 10km Optical Transceiver'),
-                'category' => __('Transceivers & Connectors'),
-                'category_key' => 'patch_cords',
-                'brand' => 'Cisco / Finisar Compatible',
-                'unit' => __('Pairs'),
-                'in_stock' => 12,
-                'deployed' => 16,
-                'reorder_level' => 6,
-                'unit_price' => 4200.00,
-            ],
-            [
-                'sku' => 'ACC-PATCH-SC-3M',
-                'item_name' => __('SC/UPC to SC/UPC Simplex 3-Meter Fiber Patch Cord'),
-                'category' => __('Transceivers & Connectors'),
-                'category_key' => 'patch_cords',
-                'brand' => 'OptiLink',
-                'unit' => __('Pcs'),
-                'in_stock' => 120,
-                'deployed' => 650,
-                'reorder_level' => 50,
-                'unit_price' => 85.00,
-            ],
-            [
-                'sku' => 'ACC-FAST-CONN-SC',
-                'item_name' => __('SC/UPC Fast Optical Quick Mechanical Connector (Pack of 100)'),
-                'category' => __('Transceivers & Connectors'),
-                'category_key' => 'patch_cords',
-                'brand' => 'Kingfisher',
-                'unit' => __('Packs'),
-                'in_stock' => 15,
-                'deployed' => 48,
+                'in_stock' => (int) $g->in_stock_count,
+                'deployed' => (int) $g->deployed_count,
                 'reorder_level' => 5,
-                'unit_price' => 1800.00,
-            ],
-        ];
+                'unit_price' => 0.00,
+            ];
+        }
+
+        // 2. Live OLTs grouped by Vendor & Model from tenant_olts
+        $oltGroups = TenantOlt::where('tenant_id', $tenantId)
+            ->selectRaw("
+                COALESCE(NULLIF(TRIM(vendor), ''), 'OLT') as vendor_name,
+                COALESCE(NULLIF(TRIM(model), ''), name) as model_name,
+                SUM(CASE WHEN status IN ('online', 'active') OR status IS NULL THEN 1 ELSE 0 END) as deployed_count,
+                SUM(CASE WHEN status IN ('offline', 'inactive', 'maintenance') THEN 1 ELSE 0 END) as in_stock_count
+            ")
+            ->groupBy('vendor_name', 'model_name')
+            ->get();
+
+        foreach ($oltGroups as $g) {
+            $skuSlug = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '-', $g->vendor_name . '-' . $g->model_name));
+            $catalog[] = [
+                'sku' => 'EQ-OLT-' . trim($skuSlug, '-'),
+                'item_name' => trim($g->vendor_name . ' ' . $g->model_name),
+                'category' => __('Central Office Core OLTs'),
+                'category_key' => 'olts',
+                'brand' => $g->vendor_name,
+                'unit' => __('Units'),
+                'in_stock' => (int) $g->in_stock_count,
+                'deployed' => (int) $g->deployed_count,
+                'reorder_level' => 1,
+                'unit_price' => 0.00,
+            ];
+        }
+
+        // 3. Live MikroTik Routers grouped by Model from tenant_routers
+        $routerGroups = TenantRouter::where('tenant_id', $tenantId)
+            ->selectRaw("
+                COALESCE(NULLIF(TRIM(model), ''), name) as model_name,
+                SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as deployed_count,
+                SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as in_stock_count
+            ")
+            ->groupBy('model_name')
+            ->get();
+
+        foreach ($routerGroups as $g) {
+            $skuSlug = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '-', $g->model_name));
+            $catalog[] = [
+                'sku' => 'EQ-RTR-' . trim($skuSlug, '-'),
+                'item_name' => trim('MikroTik ' . $g->model_name),
+                'category' => __('Core Routing & BGP Engines'),
+                'category_key' => 'routers',
+                'brand' => 'MikroTik',
+                'unit' => __('Units'),
+                'in_stock' => (int) $g->in_stock_count,
+                'deployed' => (int) $g->deployed_count,
+                'reorder_level' => 1,
+                'unit_price' => 0.00,
+            ];
+        }
+
+        return $catalog;
     }
 }
