@@ -151,10 +151,10 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">{{ __('2. FreeRADIUS AAA Settings') }}</span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('RADIUS Server IP / Host') }}</label>
-                        <input type="text" name="radius_host" x-model="formData.radius_host" placeholder="{{ __('e.g. 103.59.177.138 or radius.example.com') }}" class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono focus:border-emerald-500 focus:outline-hidden transition">
+                        <div class="relative"><i class="fas fa-network-wired absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input type="text" name="radius_host" x-model="formData.radius_host" placeholder="{{ __('e.g. 103.59.177.138') }}" class="w-full h-[34px] pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs font-mono focus:border-emerald-500 focus:outline-hidden transition"></div>
                         <p class="mt-1 text-[10px] text-slate-500">{{ __('AAA server endpoint; separate from RouterOS API IP.') }}</p>
                     </div>
                     <div>
@@ -162,12 +162,12 @@
                             {{ __('RADIUS Shared Secret') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
-                            <input :type="showRadiusSecret ? 'text' : 'password'" 
+                            <i class="fas fa-key absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input :type="showRadiusSecret ? 'text' : 'password'" 
                                    name="radius_secret" 
                                    x-model="formData.radius_secret" 
                                    :required="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'"
                                    placeholder="radius@123" 
-                                   class="w-full h-[34px] pl-3 pr-8 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                   class="w-full h-[34px] pl-8 pr-8 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <button type="button" 
                                     @click="showRadiusSecret = !showRadiusSecret" 
                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
@@ -180,12 +180,12 @@
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
                             {{ __('CoA / Disconnect Port') }} <span class="text-rose-500">*</span>
                         </label>
-                        <input type="number" 
+                        <div class="relative"><i class="fas fa-right-left absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input type="number" 
                                name="coa_port" 
                                x-model="formData.coa_port" 
                                required 
                                placeholder="3799" 
-                               class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                               class="w-full h-[34px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition"></div>
                     </div>
                 </div>
 
