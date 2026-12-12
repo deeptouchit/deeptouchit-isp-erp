@@ -132,8 +132,8 @@ class SyncBillingFromIsptdc extends Command
             if ($sBillId <= 0) {
                 continue;
             }
-            $payTs = $payRow['created_at'] ?? (!empty($payRow['payment_date']) ? $payRow['payment_date'] . ' 12:00:00' : null);
-            if ($payTs !== null && (!isset($billLatestPaymentAt[$sBillId]) || $payTs > $billLatestPaymentAt[$sBillId])) {
+            $payTs = $this->resolvePaymentPaidAt($payRow['payment_date'] ?? null, $payRow['created_at'] ?? null);
+            if (!isset($billLatestPaymentAt[$sBillId]) || $payTs > $billLatestPaymentAt[$sBillId]) {
                 $billLatestPaymentAt[$sBillId] = $payTs;
             }
         }
@@ -298,7 +298,7 @@ class SyncBillingFromIsptdc extends Command
                 ? null
                 : ($mappedReseller ? ($resellerCollectors[$mappedReseller] ?? $ispCollector) : $ispCollector);
 
-            $paidAt = $p['created_at'] ?? ($p['payment_date'] ? $p['payment_date'] . ' 12:00:00' : now());
+            $paidAt = $this->resolvePaymentPaidAt($p['payment_date'] ?? null, $p['created_at'] ?? null);
             $billingMonth = $invInfo['billing_month'] ?? ($p['payment_date'] ? substr((string) $p['payment_date'], 0, 7) : null);
 
             $paymentRows[] = [
@@ -347,6 +347,28 @@ class SyncBillingFromIsptdc extends Command
         );
 
         return self::SUCCESS;
+    }
+
+    private function resolvePaymentPaidAt(?string $paymentDate, ?string $createdAt): string
+    {
+        $pDate = trim((string) $paymentDate);
+        if ($pDate !== '') {
+            $timePart = '12:00:00';
+            if (!empty($createdAt)) {
+                try {
+                    $timePart = Carbon::parse($createdAt)->format('H:i:s');
+                } catch (\Throwable $e) {
+                    $timePart = '12:00:00';
+                }
+            }
+            try {
+                return Carbon::parse($pDate)->format('Y-m-d') . ' ' . $timePart;
+            } catch (\Throwable $e) {
+                // fallback below
+            }
+        }
+
+        return !empty($createdAt) ? (string) $createdAt : now()->toDateTimeString();
     }
 
     private function resolveBillingMonth(?string $rawMonth, ?string $rawDate): string
