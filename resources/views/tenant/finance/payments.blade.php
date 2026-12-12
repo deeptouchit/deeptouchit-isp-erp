@@ -376,6 +376,7 @@
                         <th class="text-center">{{ __('ISP Net') }}</th>
                         <th class="w-36 text-center">{{ __('Collected By') }}</th>
                         <th class="w-32 text-center">{{ __('Payment Method') }}</th>
+                        <th class="w-40 text-center">{{ __('Paid At') }}</th>
                         <th class="no-sort text-center w-8">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -485,6 +486,11 @@
                                 </span>
                             </td>
 
+                            <!-- 12. Paid At -->
+                            <td class="text-center whitespace-nowrap text-xs text-slate-600 font-mono">
+                                {{ $p->paid_at ? $p->paid_at->format('d M Y, h:i A') : ($p->created_at ? $p->created_at->format('d M Y, h:i A') : '-') }}
+                            </td>
+
                             <!-- 8. 3-Dot Action Button (Strictly Single Button in Row) -->
                             <td class="text-center whitespace-nowrap">
                                 <button type="button" 
@@ -497,7 +503,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="13" class="text-center py-10 text-slate-400">
+                            <td colspan="14" class="text-center py-10 text-slate-400">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-base">
                                         <i class="fas fa-receipt"></i>
