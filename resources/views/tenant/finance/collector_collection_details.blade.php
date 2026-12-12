@@ -195,20 +195,6 @@
                     </button>
                 </div>
 
-                {{-- Payment Method Filter --}}
-                <div class="w-full md:w-44 flex-shrink-0">
-                    <select name="payment_method" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
-                        <option value="all">{{ __('All Payment Methods') }}</option>
-                        <option value="cash" {{ $paymentMethod === 'cash' ? 'selected' : '' }}>💵 {{ __('Cash Only') }}</option>
-                        <option value="bkash" {{ $paymentMethod === 'bkash' ? 'selected' : '' }}>📱 {{ __('bKash') }}</option>
-                        <option value="nagad" {{ $paymentMethod === 'nagad' ? 'selected' : '' }}>📱 {{ __('Nagad') }}</option>
-                        <option value="rocket" {{ $paymentMethod === 'rocket' ? 'selected' : '' }}>📱 {{ __('Rocket') }}</option>
-                        <option value="bank" {{ $paymentMethod === 'bank' ? 'selected' : '' }}>🏦 {{ __('Bank Transfer') }}</option>
-                    </select>
-                </div>
-
                 {{-- Pagination Per-Page Selector --}}
                 <div class="w-full md:w-24 flex-shrink-0">
                     <select name="per_page" 
