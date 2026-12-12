@@ -593,7 +593,8 @@ class ResellerLedgerController extends Controller
         $refTypeCondRecharge = $hasRefType ? "LOWER(COALESCE(t.reference_type, '')) LIKE '%recharge%' OR " : '';
         $refTypeCondComm = $hasRefType ? "LOWER(COALESCE(t.reference_type, '')) LIKE '%commission%' OR " : '';
         $rechargeCond = "t.type = 'CREDIT' AND ({$refTypeCondRecharge}LOWER(COALESCE(t.description, '')) LIKE '%recharge%' OR LOWER(COALESCE(t.description, '')) LIKE '%top-up%' OR LOWER(COALESCE(t.description, '')) LIKE '%deposit%')";
-        $commissionCond = "t.type = 'CREDIT' AND ({$refTypeCondComm}LOWER(COALESCE(t.description, '')) LIKE '%commission%' OR LOWER(COALESCE(t.description, '')) LIKE '%share%')";
+        $commissionCond = "t.type = 'CREDIT' AND ({$refTypeCondComm}LOWER(COALESCE(t.description, '')) LIKE '%share%')";
+        $otherCreditCond = "t.type = 'CREDIT' AND NOT ({$rechargeCond}) AND NOT ({$commissionCond})";
 
         $rawRows = $query->selectRaw("
                 {$tMonthExpr} as month_key,
@@ -602,7 +603,7 @@ class ResellerLedgerController extends Controller
                 COALESCE(r.code, '') as reseller_code,
                 SUM(CASE WHEN {$rechargeCond} THEN t.amount ELSE 0 END) as recharge_amount,
                 SUM(CASE WHEN {$commissionCond} THEN t.amount ELSE 0 END) as commission_amount,
-                SUM(CASE WHEN t.type = 'CREDIT' THEN t.amount ELSE 0 END) as credit_amount,
+                SUM(CASE WHEN {$otherCreditCond} THEN t.amount ELSE 0 END) as credit_amount,
                 SUM(CASE WHEN t.type = 'DEBIT' THEN t.amount ELSE 0 END) as debit_amount
             ")
             ->groupByRaw("{$tMonthExpr}, t.reseller_id, r.name, r.code")
@@ -659,6 +660,7 @@ class ResellerLedgerController extends Controller
             $invComm = (float) ($invoiceCommRows->get($key)?->invoice_commission ?? 0);
             $walletComm = (float) $row->commission_amount;
             $commission = $walletComm > 0 ? $walletComm : $invComm;
+            $recharge = (float) $row->recharge_amount;
             $credit = (float) $row->credit_amount;
             $debit = (float) $row->debit_amount;
             $carbon = Carbon::createFromFormat('Y-m', $row->month_key)->startOfMonth();
@@ -670,11 +672,11 @@ class ResellerLedgerController extends Controller
                 'reseller_id' => (int) $row->reseller_id,
                 'reseller_name' => $row->reseller_name,
                 'reseller_code' => $row->reseller_code,
-                'recharge' => (float) $row->recharge_amount,
+                'recharge' => $recharge,
                 'commission' => $commission,
                 'credit' => $credit,
                 'debit' => $debit,
-                'balance' => round($credit - $debit, 2),
+                'balance' => round($recharge + $commission + $credit - $debit, 2),
             ];
         }
 
@@ -695,7 +697,7 @@ class ResellerLedgerController extends Controller
                 'commission' => (float) $invRow->invoice_commission,
                 'credit' => 0.0,
                 'debit' => 0.0,
-                'balance' => 0.0,
+                'balance' => round((float) $invRow->invoice_commission, 2),
             ];
         }
 
