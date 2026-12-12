@@ -1,6 +1,6 @@
 @extends('tenant.layouts.app')
 
-@section('title', $summary['month_full'] . ' - ' . __('Monthly Analytics') . ' - ' . ($tenant->company_name ?? $tenant->name))
+@section('title', $summary['month_full'] . ' - ' . __('Monthly Summary') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
 @push('styles')
 <style>
@@ -31,10 +31,10 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200/90 shadow-2xs print:hidden">
         <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
-                <i class="fas fa-file-invoice-dollar"></i>
+                <i class="fas fa-chart-pie"></i>
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">
-                {{ $summary['month_full'] }} — {{ __('Monthly Report') }}
+                {{ $summary['month_full'] }} — {{ __('Monthly Summary') }}
             </h1>
         </div>
 
@@ -59,7 +59,7 @@
         <div class="flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-900">{{ $tenant->company_name ?? $tenant->name }}</h2>
-                <p class="text-xs text-slate-600">{{ __('Monthly Analytics Report') }}: {{ $summary['month_full'] }}</p>
+                <p class="text-xs text-slate-600">{{ __('Monthly Analytics Summary') }}: {{ $summary['month_full'] }}</p>
             </div>
             <div class="text-right text-[11px] text-slate-500">
                 {{ __('Printed on') }}: {{ now()->format('d M Y, h:i A') }}
@@ -67,7 +67,7 @@
         </div>
     </div>
 
-    <!-- Summary KPI Grid -->
+    <!-- 1. Main KPI Summary Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs print-container">
             <span class="text-[9px] font-medium text-purple-700 uppercase tracking-wider block truncate">{{ __('New Added') }}</span>
@@ -110,48 +110,132 @@
         </div>
     </div>
 
-    <!-- Payments Breakdown Table -->
-    <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs print-container">
-        <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-            <h2 class="text-xs font-bold text-slate-800">{{ __('Payments & Collections') }} ({{ number_format($payments->count()) }})</h2>
-            <span class="text-[11px] font-mono font-bold text-indigo-700">@currency($summary['collection'])</span>
+    <!-- 2. Summary Breakdown Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Customer Status Breakdown -->
+        <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs print-container">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <h2 class="text-xs font-bold text-slate-800">{{ __('Customer Status Summary') }}</h2>
+                <span class="text-[11px] font-mono font-bold text-slate-700">{{ number_format($summary['all_customers']) }}</span>
+            </div>
+            <div class="m-[3px] overflow-x-auto">
+                <table class="saas-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center font-semibold">{{ __('Status') }}</th>
+                            <th class="text-center font-semibold">{{ __('Customers') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($statusBreakdown as $status => $cnt)
+                            <tr>
+                                <td class="text-left font-medium text-slate-800">{{ ucfirst((string) $status) }}</td>
+                                <td class="text-center font-mono font-bold text-slate-900">{{ number_format((int) $cnt) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="2" class="py-4 text-center text-xs text-slate-500">{{ __('No data available') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        <div class="m-[3px] overflow-x-auto">
-            <table class="saas-table">
-                <thead>
-                    <tr>
-                        <th class="w-12 text-center font-semibold">#</th>
-                        <th class="text-center font-semibold">{{ __('Customer ID') }}</th>
-                        <th class="text-center font-semibold">{{ __('Customer Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('Package') }}</th>
-                        <th class="text-center font-semibold">{{ __('Method') }}</th>
-                        <th class="text-center font-semibold">{{ __('Collector') }}</th>
-                        <th class="text-center font-semibold">{{ __('Paid At') }}</th>
-                        <th class="text-center font-semibold">{{ __('Amount') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($payments as $idx => $payment)
+        <!-- Payment Method Summary -->
+        <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs print-container">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <h2 class="text-xs font-bold text-slate-800">{{ __('Payment Method Summary') }}</h2>
+                <span class="text-[11px] font-mono font-bold text-indigo-700">@currency($summary['collection'])</span>
+            </div>
+            <div class="m-[3px] overflow-x-auto">
+                <table class="saas-table">
+                    <thead>
                         <tr>
-                            <td class="text-center font-mono text-slate-500">{{ $idx + 1 }}</td>
-                            <td class="text-center font-mono font-semibold text-slate-700">{{ $payment->customer?->customer_id ?? '—' }}</td>
-                            <td class="text-left font-medium text-slate-900">{{ $payment->customer?->name ?? '—' }}</td>
-                            <td class="text-left text-slate-700">{{ $payment->customer?->package?->name ?? '—' }}</td>
-                            <td class="text-center text-slate-600">{{ ucfirst((string) ($payment->payment_method ?? 'cash')) }}</td>
-                            <td class="text-left text-slate-600">{{ $payment->collector?->name ?? __('System') }}</td>
-                            <td class="text-center font-mono text-slate-600">{{ ($payment->paid_at ?? $payment->created_at)?->format('d M Y H:i') }}</td>
-                            <td class="text-right font-mono font-bold text-slate-900">@currency((float) $payment->amount)</td>
+                            <th class="text-center font-semibold">{{ __('Method') }}</th>
+                            <th class="text-center font-semibold">{{ __('Transactions') }}</th>
+                            <th class="text-center font-semibold">{{ __('Amount') }}</th>
                         </tr>
-                    @empty
+                    </thead>
+                    <tbody>
+                        @forelse($methodSummary as $item)
+                            <tr>
+                                <td class="text-left font-medium text-slate-800">{{ $item['method'] }}</td>
+                                <td class="text-center font-mono text-slate-700">{{ number_format($item['count']) }}</td>
+                                <td class="text-right font-mono font-bold text-slate-900">@currency($item['amount'])</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="py-4 text-center text-xs text-slate-500">{{ __('No completed payments found for this month.') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Collector Summary -->
+        <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs print-container">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <h2 class="text-xs font-bold text-slate-800">{{ __('Collector Summary') }}</h2>
+                <span class="text-[11px] font-mono font-bold text-slate-700">{{ number_format($summary['transactions']) }} {{ __('txns') }}</span>
+            </div>
+            <div class="m-[3px] overflow-x-auto">
+                <table class="saas-table">
+                    <thead>
                         <tr>
-                            <td colspan="8" class="py-8 px-4 text-center text-xs text-slate-500">
-                                {{ __('No completed payments found for this month.') }}
-                            </td>
+                            <th class="text-center font-semibold">{{ __('Collector') }}</th>
+                            <th class="text-center font-semibold">{{ __('Transactions') }}</th>
+                            <th class="text-center font-semibold">{{ __('Amount') }}</th>
                         </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse($collectorSummary as $item)
+                            <tr>
+                                <td class="text-left font-medium text-slate-800">{{ $item['name'] }}</td>
+                                <td class="text-center font-mono text-slate-700">{{ number_format($item['count']) }}</td>
+                                <td class="text-right font-mono font-bold text-slate-900">@currency($item['amount'])</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="py-4 text-center text-xs text-slate-500">{{ __('No completed payments found for this month.') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Package Summary -->
+        <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs print-container">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <h2 class="text-xs font-bold text-slate-800">{{ __('Package Collection Summary') }}</h2>
+                <span class="text-[11px] font-mono font-bold text-indigo-700">@currency($summary['collection'])</span>
+            </div>
+            <div class="m-[3px] overflow-x-auto">
+                <table class="saas-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center font-semibold">{{ __('Package') }}</th>
+                            <th class="text-center font-semibold">{{ __('Paid Customers') }}</th>
+                            <th class="text-center font-semibold">{{ __('Amount') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($packageSummary as $item)
+                            <tr>
+                                <td class="text-left font-medium text-slate-800">{{ $item['name'] }}</td>
+                                <td class="text-center font-mono text-slate-700">{{ number_format($item['customers']) }}</td>
+                                <td class="text-right font-mono font-bold text-slate-900">@currency($item['amount'])</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="py-4 text-center text-xs text-slate-500">{{ __('No completed payments found for this month.') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

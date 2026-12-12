@@ -4717,6 +4717,12 @@ class TenantCustomerController extends Controller
         $disconnectedCount = (clone $allCustomersQuery)->whereIn('status', ['disconnected', 'archived'])->count();
         $activeTotalCount = max(0, $allCustomersCount - $disconnectedCount);
 
+        $statusBreakdown = (clone $allCustomersQuery)
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status')
+            ->toArray();
+
         $newCustomersCount = TenantCustomer::where('tenant_id', $tenant->id)
             ->whereBetween('created_at', [$monthStart, $monthEnd])
             ->when($scope === 'isp', fn($q) => $q->whereNull('reseller_id'))
@@ -4750,11 +4756,39 @@ class TenantCustomerController extends Controller
             $paymentsQuery->whereHas('customer', fn($cq) => $cq->where('zone', $zone));
         }
 
-        $payments = $paymentsQuery->orderByDesc(DB::raw($paidAt))->get();
+        $payments = $paymentsQuery->get();
         $rechargedCount = $payments->pluck('customer_id')->unique()->count();
         $collection = (float) $payments->sum('amount');
         $nonRechargedCount = max(0, $activeTotalCount - $rechargedCount);
         $rechargeRate = $activeTotalCount > 0 ? round(($rechargedCount / $activeTotalCount) * 100, 1) : 0.0;
+
+        $methodSummary = $payments->groupBy(fn ($p) => strtolower((string) ($p->payment_method ?? 'cash')))
+            ->map(fn ($group, $method) => [
+                'method' => ucfirst($method),
+                'count' => $group->count(),
+                'amount' => (float) $group->sum('amount'),
+            ])
+            ->sortByDesc('amount')
+            ->values();
+
+        $collectorSummary = $payments->groupBy(fn ($p) => $p->collector?->name ?? __('System'))
+            ->map(fn ($group, $name) => [
+                'name' => $name,
+                'count' => $group->count(),
+                'amount' => (float) $group->sum('amount'),
+            ])
+            ->sortByDesc('amount')
+            ->values();
+
+        $packageSummary = $payments->groupBy(fn ($p) => $p->customer?->package?->name ?? __('Unassigned'))
+            ->map(fn ($group, $name) => [
+                'name' => $name,
+                'customers' => $group->pluck('customer_id')->unique()->count(),
+                'count' => $group->count(),
+                'amount' => (float) $group->sum('amount'),
+            ])
+            ->sortByDesc('amount')
+            ->values();
 
         $summary = [
             'month_key' => $month,
@@ -4777,7 +4811,10 @@ class TenantCustomerController extends Controller
             'resellerPortal',
             'currencySymbol',
             'summary',
-            'payments',
+            'statusBreakdown',
+            'methodSummary',
+            'collectorSummary',
+            'packageSummary',
             'scope',
             'resellerId',
             'zone'
