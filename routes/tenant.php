@@ -124,6 +124,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/mikrotik/create', 'create')->middleware('permission:network.routers_access,network.routers')->middleware('permission:network.routers_create,network.create')->name('mikrotik.create');
             Route::post('/mikrotik', 'store')->middleware('permission:network.routers_access,network.routers')->middleware('permission:network.routers_create,network.create')->name('mikrotik.store');
             Route::post('/mikrotik/test-connection', 'testConnection')->middleware(['permission:network.routers_access,network.routers', 'throttle:10,1'])->name('mikrotik.test');
+            Route::post('/mikrotik/test-radius', 'testRadiusConnection')->middleware(['permission:network.routers_access,network.routers', 'throttle:10,1'])->name('mikrotik.test-radius');
             Route::get('/mikrotik/{router}', 'show')->middleware('permission:network.routers_access,network.routers')->name('mikrotik.show');
             Route::get('/mikrotik/{router}/edit', 'edit')->middleware('permission:network.routers_access,network.routers')->middleware('permission:network.routers_edit,network.edit')->name('mikrotik.edit');
             Route::put('/mikrotik/{router}', 'update')->middleware('permission:network.routers_access,network.routers')->middleware('permission:network.routers_edit,network.edit')->name('mikrotik.update');

@@ -10,10 +10,12 @@ use App\Models\TenantInternetPackage;
 use App\Models\TenantIpPool;
 use App\Models\TenantRoute;
 use App\Models\TenantRouter;
+use App\Models\TenantNas;
 use App\Services\Audit\TenantAuditService;
 use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
+use App\Services\Network\RadiusCoaProbe;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -532,6 +534,43 @@ class MikrotikController extends Controller
         $this->auditService->log($this->getTenant(), 'router_api_tested', 'MikroTik API connection test executed.', ['router_id' => $request->input('router_id'), 'ip_address' => $ip, 'success' => (bool) ($result['success'] ?? false)]);
 
         return response()->json($result);
+    }
+
+    /** Test the router's RADIUS CoA endpoint with an authenticated RFC 5176 probe. */
+    public function testRadiusConnection(Request $request, RadiusCoaProbe $probe)
+    {
+        $tenant = $this->getTenant();
+        $router = $request->filled('router_id') ? $this->findTenantRouter($request->router_id) : null;
+        $validated = $request->validate([
+            'router_id' => 'nullable|integer',
+            'ip_address' => 'required|string|max:255',
+            'radius_secret' => 'nullable|string|max:255',
+            'coa_port' => 'required|integer|min:1|max:65535',
+        ]);
+        $secret = trim((string) ($validated['radius_secret'] ?? '')) ?: ($router?->decrypted_radius_secret ?: '');
+        if ($secret === '') {
+            return response()->json(['success' => false, 'message' => __('RADIUS shared secret is required.')], 422);
+        }
+
+        $nas = new TenantNas([
+            'tenant_id' => $tenant->id,
+            'nasname' => $validated['ip_address'],
+            'secret' => $secret,
+            'coa_port' => $validated['coa_port'],
+        ]);
+        $result = $probe->check($nas);
+        $messages = [
+            'ack' => __('Authenticated RADIUS CoA acknowledgement received.'),
+            'nak' => __('RADIUS endpoint responded, but rejected the diagnostic request.'),
+            'timeout' => __('RADIUS endpoint timed out. Check firewall, port and service.'),
+            'socket_error' => __('RADIUS CoA socket could not be opened.'),
+            'invalid_config' => __('Invalid RADIUS endpoint configuration.'),
+        ];
+        $success = in_array($result, ['ack', 'nak'], true);
+        $this->auditService->log($tenant, 'router_radius_tested', 'Router RADIUS CoA diagnostic executed.', [
+            'router_id' => $router?->id, 'ip_address' => $validated['ip_address'], 'result' => $result,
+        ]);
+        return response()->json(['success' => $success, 'result' => $result, 'message' => $messages[$result] ?? __('RADIUS diagnostic failed.')], $success ? 200 : 422);
     }
 
     /**

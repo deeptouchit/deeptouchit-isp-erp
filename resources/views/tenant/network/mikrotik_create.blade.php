@@ -149,6 +149,7 @@
             <div x-show="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'" x-data="{ showRadiusScript: false }" class="space-y-3 pt-3 px-3 pb-3 border border-slate-200 bg-white rounded-md">
                 <div class="border-t border-slate-100 pt-3">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">{{ __('2. FreeRADIUS AAA Settings') }}</span>
+                    <button type="button" @click="testRadiusSocket()" :disabled="testingRadius" class="h-[28px] px-2.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5"><i class="fas" :class="testingRadius ? 'fa-spinner fa-spin' : 'fa-vial'"></i><span>{{ __('Test RADIUS') }}</span></button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -325,6 +326,7 @@ function mikrotikCreateManager() {
         showRadiusSecret: false,
         showPassword: false,
         testingSocket: false,
+        testingRadius: false,
 
         i18n: {
             radiusScript: @js(__('RADIUS Script')),
@@ -398,6 +400,16 @@ function mikrotikCreateManager() {
                 }
                 document.body.removeChild(ta);
             }
+        },
+
+        async testRadiusSocket() {
+            this.testingRadius = true;
+            try {
+                const res = await fetch(`{{ route('tenant.network.mikrotik.test-radius') }}`, { method: 'POST', headers: {'Content-Type':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json'}, body: JSON.stringify({ ip_address: this.formData.ip_address, radius_secret: this.formData.radius_secret, coa_port: this.formData.coa_port || 3799 }) });
+                const data = await res.json();
+                Swal.fire({ icon: data.success ? 'success' : 'error', title: data.success ? '{{ __('RADIUS Connected') }}' : '{{ __('RADIUS Test Failed') }}', text: data.message, confirmButtonColor: data.success ? '#059669' : '#e11d48' });
+            } catch (e) { Swal.fire({icon:'error', title:'{{ __('RADIUS Test Failed') }}', text:'{{ __('Network communication error.') }}'}); }
+            finally { this.testingRadius = false; }
         },
 
         async testApiSocket() {
