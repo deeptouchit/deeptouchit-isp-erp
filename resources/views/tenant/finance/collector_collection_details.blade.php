@@ -35,12 +35,12 @@
 @endphp
 <div class="space-y-3" x-data="collectorDetailsManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
 
-    {{-- 1. TOP HEADER BAR (Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule - AGENTS.md Rule 3) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200/90 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             {{-- Back to Collector Collections Summary --}}
-            <a href="{{ route('tenant.finance.collector-collections', ['period' => $period, 'month' => $selectedMonth, 'year' => $selectedYear, 'date_from' => $dateFrom, 'date_to' => $dateTo, 'partner_id' => $resellerId]) }}" 
-               class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition shadow-2xs cursor-pointer"
+            <a href="{{ route('tenant.finance.collector-collections', ['period' => $period, 'month' => $selectedMonth, 'year' => $selectedYear, 'date_from' => $dateFrom, 'date_to' => $dateTo, 'partner_id' => $resellerId]) }}"
+               class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition shadow-2xs cursor-pointer flex-shrink-0"
                title="{{ __('Back to Collector Collections Summary') }}">
                 <i class="fas fa-arrow-left"></i>
             </a>
@@ -48,39 +48,29 @@
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-file-invoice-dollar"></i>
             </div>
-            
-            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <span>{{ __('Collector Receipts: :name', ['name' => $collectorName]) }}</span>
+
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">
+                {{ __('Collector Receipts: :name', ['name' => $collectorName]) }}
             </h1>
-
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-50 text-cyan-800 border border-cyan-200">
-                <i class="fas fa-calendar-alt text-cyan-600 text-[9px]"></i>
-                <span>{{ $periodLabel }}</span>
-            </span>
-
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                <i class="fas fa-handshake text-slate-500 text-[9px]"></i>
-                <span>{{ $partnerName }}</span>
-            </span>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div class="grid {{ $canExportDetails ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             {{-- Print Details List --}}
-            <button type="button" 
-                    @click="window.print()" 
-                    class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-3 rounded-lg border border-slate-200/80 transition inline-flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+            <button type="button"
+                    @click="window.print()"
+                    class="h-[32px] sm:h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3 rounded-lg border border-slate-200/80 transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer"
                     title="{{ __('Print Itemized Collection Sheet') }}">
                 <i class="fas fa-print text-cyan-600 text-xs"></i>
-                <span class="hidden sm:inline">{{ __('Print') }}</span>
+                <span>{{ __('Print') }}</span>
             </button>
 
             @if($canExportDetails)
             {{-- Export CSV --}}
-            <a href="{{ route('tenant.finance.payments.export', array_merge(request()->query(), ['collected_by' => $collectorId, 'reseller_id' => $resellerId])) }}" 
-               class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3.5 rounded-lg shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            <a href="{{ route('tenant.finance.payments.export', array_merge(request()->query(), ['collected_by' => $collectorId, 'reseller_id' => $resellerId])) }}"
+               class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs py-0 px-2.5 sm:px-3.5 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                title="{{ __('Export Receipts as CSV') }}">
                 <i class="fas fa-file-csv text-xs"></i>
-                <span class="hidden sm:inline">{{ __('Export') }}</span> {{ __('CSV') }}
+                <span>{{ __('Export CSV') }}</span>
             </a>
             @endif
         </div>
@@ -159,12 +149,15 @@
     @php
         $detailsActionUrl = route('tenant.finance.collector-collections.show', $collectorId);
         $detailsResetUrl = route('tenant.finance.collector-collections.show', array_merge(['collector' => $collectorId], request()->only(['reseller_id', 'period', 'month', 'year'])));
+        $activeMoreCount = (!empty($dateFrom) ? 1 : 0) + (!empty($dateTo) ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
     @endphp
     <x-owner.filter-toolbar
         :action="$detailsActionUrl"
         :reset-url="$detailsResetUrl"
         form-id="detailsFilterForm"
-        :show-more-button="false"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <input type="hidden" name="reseller_id" value="{{ $resellerId }}">
@@ -172,7 +165,7 @@
             <input type="hidden" name="month" value="{{ $selectedMonth }}">
             <input type="hidden" name="year" value="{{ $selectedYear }}">
 
-            <div class="relative flex-1 min-w-[150px]">
+            <div class="relative flex-1 min-w-[180px]">
                 <i class="fas fa-spinner fa-spin absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-cyan-600 pointer-events-none"
                    x-show="isSearching" x-cloak></i>
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
@@ -185,7 +178,7 @@
                        @input="handleLiveSearch($event.target.value)"
                        @keydown.enter.prevent="submitSearchNow()"
                        aria-label="{{ __('Search Receipt No, Customer ID, Name, Phone') }}"
-                       placeholder="{{ __('Search Receipt, Customer...') }}"
+                       placeholder="{{ __('Search Receipt No, Customer ID, Name, Phone...') }}"
                        class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition placeholder:text-slate-400 font-medium"
                        autocomplete="off">
                 <button type="button"
@@ -201,7 +194,7 @@
             <select name="zone_id"
                     onchange="this.form.submit()"
                     aria-label="{{ __('Filter by Area') }}"
-                    class="w-full sm:w-32 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                    class="w-full sm:w-36 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
                 <option value="all">{{ __('All Areas') }}</option>
                 @foreach(($zones ?? []) as $z)
                     <option value="{{ $z->id }}" {{ (string) ($zoneId ?? 'all') === (string) $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
@@ -211,43 +204,51 @@
             <select name="package_id"
                     onchange="this.form.submit()"
                     aria-label="{{ __('Filter by Package') }}"
-                    class="w-full sm:w-32 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                    class="w-full sm:w-36 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
                 <option value="all">{{ __('All Packages') }}</option>
                 @foreach(($packages ?? []) as $pkg)
                     <option value="{{ $pkg->id }}" {{ (string) ($packageId ?? 'all') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
                 @endforeach
             </select>
 
-            <input type="date"
-                   name="date_from"
-                   value="{{ $dateFrom ?? '' }}"
-                   onchange="this.form.submit()"
-                   aria-label="{{ __('From Date') }}"
-                   title="{{ __('From Date') }}"
-                   class="w-full sm:w-32 h-[34px] px-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 flex-shrink-0">
-
-            <input type="date"
-                   name="date_to"
-                   value="{{ $dateTo ?? '' }}"
-                   onchange="this.form.submit()"
-                   aria-label="{{ __('To Date') }}"
-                   title="{{ __('To Date') }}"
-                   class="w-full sm:w-32 h-[34px] px-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 flex-shrink-0">
-
             <select name="per_page"
                     onchange="this.form.submit()"
                     aria-label="{{ __('Items per page') }}"
-                    class="w-full sm:w-20 h-[34px] px-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                    class="w-full sm:w-24 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
                 @foreach([15, 20, 30, 50, 100] as $pp)
                     <option value="{{ $pp }}" {{ request('per_page', $perPage) == $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
                 @endforeach
             </select>
         </x-slot:primary>
+
+        <x-slot:more>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('From Date') }}</label>
+                    <input type="date"
+                           name="date_from"
+                           value="{{ $dateFrom ?? '' }}"
+                           onchange="this.form.submit()"
+                           aria-label="{{ __('From Date') }}"
+                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('To Date') }}</label>
+                    <input type="date"
+                           name="date_to"
+                           value="{{ $dateTo ?? '' }}"
+                           onchange="this.form.submit()"
+                           aria-label="{{ __('To Date') }}"
+                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                </div>
+            </div>
+        </x-slot:more>
     </x-owner.filter-toolbar>
 
-    {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
-    <div id="printableDetailsArea" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 6) --}}
+    <div id="printableDetailsArea" class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
