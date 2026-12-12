@@ -328,6 +328,8 @@ class TenantAutomationController extends Controller
             'reminder_dispatch_time' => 'required|string',
             'reseller_invoice_day' => 'nullable|integer|min:1|max:28',
             'reseller_invoice_time' => 'nullable|string|max:10',
+            'wholesale_billing_day' => 'nullable|integer|min:1|max:28',
+            'wholesale_billing_time' => 'nullable|string|max:10',
             'backup_frequency' => 'required|in:daily,weekly',
             'backup_time' => 'required|string',
             'backup_retention_days' => 'required|integer|min:7|max:365',
@@ -356,10 +358,14 @@ class TenantAutomationController extends Controller
             'reseller_invoices_enabled' => $request->boolean('reseller_invoices_enabled'),
             'reseller_invoice_day' => (int) ($request->reseller_invoice_day ?: 1),
             'reseller_invoice_time' => $request->reseller_invoice_time ?: '00:15',
+            ...(\Illuminate\Support\Facades\Schema::hasColumn('tenant_automation_settings', 'reseller_invoice_sms_enabled') ? [
+                'reseller_invoice_sms_enabled' => $request->boolean('reseller_invoice_sms_enabled'),
+            ] : []),
             ...(\Illuminate\Support\Facades\Schema::hasColumn('tenant_automation_settings', 'wholesale_billing_enabled') ? [
                 'wholesale_billing_enabled' => $request->boolean('wholesale_billing_enabled'),
                 'wholesale_billing_day' => (int) ($request->wholesale_billing_day ?: 1),
                 'wholesale_billing_time' => $request->wholesale_billing_time ?: '00:25',
+                'wholesale_billing_sms_enabled' => $request->boolean('wholesale_billing_sms_enabled'),
             ] : []),
             'reminder_1_days_before' => $request->reminder_1_days_before,
             'reminder_2_days_before' => $request->reminder_2_days_before,
