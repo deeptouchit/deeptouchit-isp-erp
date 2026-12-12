@@ -85,7 +85,7 @@
                                         $initialMikrotik = $c->mikrotik_status ?: 'enabled';
                                         $isMktEnabled = ($initialMikrotik === 'enabled');
                                     @endphp
-                                    @if($authUser && $authUser->hasPermission('customers.status_toggle'))
+                                    @if(!($isDisconnectedRoute ?? false) && $authUser && $authUser->hasPermission('customers.status_toggle'))
                                     <button type="button" 
                                             @click="toggleMikrotikState({{ $c->id }}, '{{ addslashes($c->username) }}', '{{ $initialMikrotik }}', $event)" 
                                             data-mikrotik-state="{{ $initialMikrotik }}"

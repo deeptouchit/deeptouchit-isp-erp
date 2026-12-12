@@ -37,7 +37,7 @@
 
     @include('tenant.customers.partials._kpi_strip')
     @include('tenant.customers.partials._filter_toolbar', ['showStatusFilter' => false])
-    @include('tenant.customers.partials._table', ['isOnlineRoute' => false, 'isDueRoute' => false])
+    @include('tenant.customers.partials._table', ['isOnlineRoute' => false, 'isDueRoute' => false, 'isDisconnectedRoute' => true])
     @include('tenant.customers.partials._action_drawer')
     @include('tenant.customers.partials._modals_billing')
     @include('tenant.customers.partials._modals_diagnostics')
