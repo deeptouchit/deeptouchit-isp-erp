@@ -206,7 +206,7 @@ class TenantCustomerPaymentReceiptController extends Controller
 
         // Base Payments Query
         $query = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->with(['customer', 'reseller', 'collector', 'invoice']);
+            ->with(['customer', 'customer.package', 'reseller', 'collector', 'invoice']);
 
         $applyFilterScope($query);
 

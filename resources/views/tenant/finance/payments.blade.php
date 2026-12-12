@@ -365,13 +365,17 @@
                 <thead>
                     <tr>
                         <th class="w-8 text-center no-sort">{{ __('#') }}</th>
-                        <th class="w-36">{{ __('Receipt / MR No') }}</th>
-                        <th>{{ __('Subscriber') }}</th>
-                        <th class="w-36">{{ __('Collected By') }}</th>
                         <th class="w-24 text-center">{{ __('Billing Month') }}</th>
-                        <th class="w-32">{{ __('Payment Method') }}</th>
-                        <th class="text-right w-28">{{ __('Collected Amount') }}</th>
-                        <th class="text-center w-24">{{ __('Status') }}</th>
+                        <th class="w-36 text-center">{{ __('Receipt / MR No') }}</th>
+                        <th class="text-center">{{ __('Subscriber') }}</th>
+                        <th class="text-center">{{ __('Partner') }}</th>
+                        <th class="text-center">{{ __('Package') }}</th>
+                        <th class="text-center">{{ __('Bill') }}</th>
+                        <th class="text-center">{{ __('Paid') }}</th>
+                        <th class="text-center">{{ __('Commission') }}</th>
+                        <th class="text-center">{{ __('ISP Net') }}</th>
+                        <th class="w-36 text-center">{{ __('Collected By') }}</th>
+                        <th class="w-32 text-center">{{ __('Payment Method') }}</th>
                         <th class="no-sort text-center w-8">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -400,7 +404,12 @@
                             <!-- 0. Row Index -->
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $payments->firstItem() + $index }}</td>
 
-                            <!-- 1. Receipt / MR No (Click to open Unified Money Receipt in New Tab) -->
+                            <!-- 1. Billing Month -->
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                {{ $p->formatted_month }}
+                            </td>
+
+                            <!-- 2. Receipt / MR No (Click to open Unified Money Receipt in New Tab) -->
                             <td class="font-mono text-cyan-800 font-bold whitespace-nowrap">
                                 <a href="{{ route('tenant.finance.payments.show', $p->id) }}"
                                    target="_blank"
@@ -423,7 +432,44 @@
                                 @endif
                             </td>
 
-                            <!-- 3. Collected By (Crucial for কালেক্টর-ভিত্তিক আদায় রিপোর্ট) -->
+                            @php
+                                $billAmount = (float) ($p->invoice?->total_amount ?? $p->invoice?->amount ?? $p->amount ?? 0);
+                                $paidAmount = (float) ($p->amount ?? 0);
+                                $commissionAmount = (float) ($p->commission_amount ?? $p->reseller_commission ?? $p->invoice?->commission_amount ?? 0);
+                                $ispNetAmount = (float) ($p->isp_net_amount ?? $p->invoice?->isp_net_amount ?? max(0, $paidAmount - $commissionAmount));
+                            @endphp
+
+                            <!-- 4. Partner -->
+                            <td class="whitespace-nowrap text-slate-700 text-xs">
+                                {{ $p->reseller?->name ?? __('Direct') }}
+                            </td>
+
+                            <!-- 5. Package -->
+                            <td class="whitespace-nowrap text-slate-700 text-xs">
+                                {{ $p->customer?->package?->name ?? '—' }}
+                            </td>
+
+                            <!-- 6. Bill -->
+                            <td class="text-right font-mono text-slate-800 whitespace-nowrap">
+                                @currency($billAmount)
+                            </td>
+
+                            <!-- 7. Paid -->
+                            <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                                @currency($paidAmount)
+                            </td>
+
+                            <!-- 8. Commission -->
+                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
+                                @currency($commissionAmount)
+                            </td>
+
+                            <!-- 9. ISP Net -->
+                            <td class="text-right font-mono font-bold text-cyan-800 whitespace-nowrap">
+                                @currency($ispNetAmount)
+                            </td>
+
+                            <!-- 10. Collected By -->
                             <td class="whitespace-nowrap text-slate-700">
                                 <div class="flex items-center gap-1.5">
                                     <i class="fas fa-user-check text-[10px] text-slate-400"></i>
@@ -431,29 +477,11 @@
                                 </div>
                             </td>
 
-                            <!-- 4. Billing Month -->
-                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                {{ $p->formatted_month }}
-                            </td>
-
-                            <!-- 5. Payment Method -->
+                            <!-- 11. Payment Method -->
                             <td class="whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5 text-slate-700 text-xs">
                                     <i class="{{ $p->method_icon }} text-[11px] text-slate-500"></i>
                                     <span>{{ $p->payment_method_name }}</span>
-                                </span>
-                            </td>
-
-                            <!-- 6. Collected Amount -->
-                            <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
-                                @currency($p->amount)
-                            </td>
-
-                            <!-- 7. Status -->
-                            <td class="text-center whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border {{ $badge['class'] }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $badge['dot'] }}"></span>
-                                    <span>{{ $badge['label'] }}</span>
                                 </span>
                             </td>
 
@@ -469,7 +497,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-10 text-slate-400">
+                            <td colspan="13" class="text-center py-10 text-slate-400">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-base">
                                         <i class="fas fa-receipt"></i>
