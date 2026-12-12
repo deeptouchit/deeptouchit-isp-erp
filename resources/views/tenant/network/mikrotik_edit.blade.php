@@ -153,7 +153,7 @@
                             <input :type="showRadiusSecret ? 'text' : 'password'" 
                                    name="radius_secret" 
                                    x-model="formData.radius_secret" 
-                                   required 
+                                   :required="false"
                                    placeholder="radius@123" 
                                    class="w-full h-[34px] pl-3 pr-8 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <button type="button" 
@@ -324,7 +324,8 @@ function mikrotikEditManager() {
             name: '{{ addslashes($router->name) }}',
             ip_address: '{{ addslashes($router->ip_address) }}',
             model: '{{ addslashes($router->model ?? "") }}',
-            radius_secret: '{{ addslashes($router->decrypted_radius_secret ?: ($router->decrypted_password ?: "radius@123")) }}',
+                            // Never expose the stored RADIUS secret to the browser.
+                            radius_secret: '',
             coa_port: {{ $router->coa_port ?: 3799 }},
             api_port: {{ $router->api_port ?: 8728 }},
             username: '{{ addslashes($router->username ?: "admin") }}',
@@ -335,7 +336,10 @@ function mikrotikEditManager() {
 
         getRadiusScript() {
             const sIp = this.serverIp || '103.59.177.136';
-            const sec = this.formData.radius_secret || 'radius@123';
+            const sec = this.formData.radius_secret;
+            if (!sec) {
+                return '# Enter the RADIUS shared secret above to generate this script.';
+            }
             const coa = this.formData.coa_port || 3799;
 
             return `# 1. Add FreeRADIUS Server\n/radius add service=ppp,hotspot,login address=${sIp} secret="${sec}" authentication-port=1812 accounting-port=1813 timeout=3000ms comment="SomitySoft FreeRADIUS"\n\n# 2. Enable CoA / Disconnect Requests\n/radius incoming set accept=yes port=${coa}\n\n# 3. Enable PPPoE RADIUS AAA Accounting\n/ppp aaa set use-radius=yes accounting=yes interim-update=5m`;

@@ -32,6 +32,11 @@ class CustomerSessionStateService
         $errors = [];
 
         foreach ($routers as $router) {
+            // RADIUS-only routers do not expose live sessions through RouterOS API.
+            // Polling them creates false API failures and can hide healthy sessions.
+            if (strtolower((string) ($router->connection_type ?: 'radius')) === 'radius') {
+                continue;
+            }
             try {
                 $result = $this->mikrotikApi->getActivePppoe($router);
                 if (empty($result['success'])) {
@@ -53,21 +58,26 @@ class CustomerSessionStateService
             }
         }
 
-        try {
-            $radiusSessions = DB::table('radacct')
-                ->where('tenant_id', $tenant->id)
-                ->whereNull('acctstoptime')
-                ->pluck('username');
-            $successfulSources++;
-            foreach ($radiusSessions as $username) {
-                $username = trim((string) $username);
-                if ($username !== '') {
-                    $activeUsernames[$username] = true;
+        $hasRadiusSource = $routers->contains(fn (TenantRouter $router) => in_array(
+            strtolower((string) ($router->connection_type ?: 'radius')), ['radius', 'hybrid'], true
+        ));
+        if ($hasRadiusSource) {
+            try {
+                $radiusSessions = DB::table('radacct')
+                    ->where('tenant_id', $tenant->id)
+                    ->whereNull('acctstoptime')
+                    ->pluck('username');
+                $successfulSources++;
+                foreach ($radiusSessions as $username) {
+                    $username = trim((string) $username);
+                    if ($username !== '') {
+                        $activeUsernames[$username] = true;
+                    }
                 }
+            } catch (\Throwable $error) {
+                $failedSources++;
+                $errors[] = 'FreeRADIUS: ' . $error->getMessage();
             }
-        } catch (\Throwable $error) {
-            $failedSources++;
-            $errors[] = 'FreeRADIUS: ' . $error->getMessage();
         }
 
         $onlineList = array_values(array_keys($activeUsernames));

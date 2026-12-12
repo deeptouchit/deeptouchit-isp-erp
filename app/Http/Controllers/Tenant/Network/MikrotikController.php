@@ -186,7 +186,7 @@ class MikrotikController extends Controller
             return PlanQuotaService::denyResponse($request, $mikrotikQuotaCheck['message']);
         }
 
-        $mode = $request->input('connection_type', 'radius');
+        $mode = strtolower((string) $request->input('connection_type', 'radius'));
         if (in_array($mode, ['radius', 'hybrid'], true) && ! PlanQuotaService::hasFeature($tenant, 'radius')) {
             return PlanQuotaService::denyResponse(
                 $request,
@@ -221,19 +221,14 @@ class MikrotikController extends Controller
 
         $validated = $request->validate($rules);
 
-        $hasApi = ! empty($validated['api_port']) && ! empty($validated['username']);
-        $hasRadius = ! empty($validated['radius_secret']);
-
-        if ($hasApi && $hasRadius) {
-            $validated['connection_type'] = 'hybrid';
-            $validated['api_port'] = (int) $validated['api_port'];
-        } elseif ($hasApi) {
-            $validated['connection_type'] = 'api';
+        $validated['connection_type'] = $mode;
+        if (in_array($mode, ['api', 'hybrid'], true)) {
             $validated['api_port'] = (int) $validated['api_port'];
         } else {
-            $validated['connection_type'] = 'radius';
             $validated['api_port'] = null;
             $validated['username'] = null;
+            $validated['password'] = null;
+            $validated['use_ssl'] = false;
         }
 
         $validated['tenant_id'] = $tenant->id;
@@ -329,12 +324,12 @@ class MikrotikController extends Controller
     {
         $tenant = $this->getTenant();
         $router = $this->findTenantRouter($id);
-        $mode = $request->input('connection_type', $router->connection_type ?: 'radius');
+        $mode = strtolower((string) $request->input('connection_type', $router->connection_type ?: 'radius'));
 
         $rules = [
             'name' => 'required|string|max:100',
             'ip_address' => 'required|string|max:255',
-            'connection_type' => 'nullable|in:api,radius,hybrid',
+            'connection_type' => 'required|in:api,radius,hybrid',
             'model' => 'nullable|string|max:255',
             'coa_port' => 'nullable|integer|min:1|max:65535',
             'is_active' => 'nullable|boolean',
@@ -346,6 +341,21 @@ class MikrotikController extends Controller
         ];
 
         $validated = $request->validate($rules);
+
+        if (in_array($mode, ['api', 'hybrid'], true)) {
+            $request->validate([
+                'api_port' => 'required|integer|min:1|max:65535',
+                'username' => 'required|string|max:100',
+            ]);
+            if ($mode === 'api' && ! $request->filled('password') && empty($router->decrypted_password)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['password' => __('API password is required for this router.')]);
+            }
+        }
+        if (in_array($mode, ['radius', 'hybrid'], true)
+            && ! $request->filled('radius_secret')
+            && empty($router->decrypted_radius_secret)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['radius_secret' => __('RADIUS shared secret is required for this mode.')]);
+        }
 
         $router->name = $validated['name'];
         $router->ip_address = $validated['ip_address'];
@@ -360,22 +370,19 @@ class MikrotikController extends Controller
             $router->password = trim($request->input('password'));
         }
 
-        $hasApi = ! empty($validated['api_port']) && ! empty($validated['username']);
-        $hasRadius = ! empty($router->decrypted_radius_secret) || ! empty($validated['radius_secret']);
-
-        if ($hasRadius && ! PlanQuotaService::hasFeature($tenant, 'radius')) {
+        if (in_array($mode, ['radius', 'hybrid'], true) && ! PlanQuotaService::hasFeature($tenant, 'radius')) {
             return PlanQuotaService::denyResponse(
                 $request,
                 PlanQuotaService::featureLockedMessage($tenant, 'radius')
             );
         }
 
-        if ($hasApi && $hasRadius) {
+        if ($mode === 'hybrid') {
             $router->connection_type = 'hybrid';
             $router->api_port = (int) $validated['api_port'];
             $router->username = $validated['username'];
             $router->use_ssl = $request->boolean('use_ssl');
-        } elseif ($hasApi) {
+        } elseif ($mode === 'api') {
             $router->connection_type = 'api';
             $router->api_port = (int) $validated['api_port'];
             $router->username = $validated['username'];
@@ -384,6 +391,8 @@ class MikrotikController extends Controller
             $router->connection_type = 'radius';
             $router->api_port = null;
             $router->username = null;
+            $router->password = null;
+            $router->use_ssl = false;
         }
 
         if ($request->has('is_active')) {
