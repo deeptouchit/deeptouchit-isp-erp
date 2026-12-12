@@ -155,122 +155,106 @@
         </div>
     </div>
 
-    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Architecture & Uniform h-[34px] - AGENTS.md Rule 2.C) --}}
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5">
-        <form method="GET" action="{{ route('tenant.finance.collector-collections.show', $collectorId) }}" id="detailsFilterForm" @submit.prevent="submitSearchNow()" class="space-y-2.5">
-            {{-- Hidden scope parameters to maintain session context --}}
+    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Shared x-owner.filter-toolbar - AGENTS.md Rule 5) --}}
+    @php
+        $detailsActionUrl = route('tenant.finance.collector-collections.show', $collectorId);
+        $detailsResetUrl = route('tenant.finance.collector-collections.show', array_merge(['collector' => $collectorId], request()->only(['reseller_id', 'period', 'month', 'year'])));
+        $activeMoreCount = (!empty($dateFrom) ? 1 : 0) + (!empty($dateTo) ? 1 : 0);
+        $isMoreOpen = $activeMoreCount > 0;
+    @endphp
+    <x-owner.filter-toolbar
+        :action="$detailsActionUrl"
+        :reset-url="$detailsResetUrl"
+        form-id="detailsFilterForm"
+        :show-more-open="$isMoreOpen"
+        :active-more-count="$activeMoreCount"
+        :search-value="request('search', '')">
+        <x-slot:primary>
             <input type="hidden" name="reseller_id" value="{{ $resellerId }}">
             <input type="hidden" name="period" value="{{ $period }}">
             <input type="hidden" name="month" value="{{ $selectedMonth }}">
             <input type="hidden" name="year" value="{{ $selectedYear }}">
-            <input type="hidden" name="date_from" value="{{ $dateFrom }}">
-            <input type="hidden" name="date_to" value="{{ $dateTo }}">
 
-            {{-- Tier 1: Primary Filter Bar (Strictly 1 Single Row on md+ screens - AGENTS.md Rule 2.C) --}}
-            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                
-                {{-- Intelligent Live Search Box (Client-Side & Server Filter) --}}
-                <div class="relative flex-1 min-w-[200px]">
-                    <i class="fas fa-spinner fa-spin absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-cyan-600 pointer-events-none"
-                       x-show="isSearching" x-cloak></i>
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
-                       :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"
-                       x-show="!isSearching"></i>
-                    <input type="text" 
-                           name="search" 
-                           id="detailsSearchInput"
-                           x-model="searchQuery"
-                           @input="handleLiveSearch($event.target.value)"
-                           @keydown.enter.prevent="submitSearchNow()"
-                           placeholder="{{ __('Search Receipt No, Customer ID, Name, Phone...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition placeholder:text-slate-400 font-medium"
-                           autocomplete="off">
-                    <button type="button" 
-                            x-show="searchQuery && searchQuery.length > 0" 
-                            x-cloak
-                            @click="clearLiveSearch()"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs transition cursor-pointer"
-                            title="{{ __('Clear Search') }}">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
-                </div>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-spinner fa-spin absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-cyan-600 pointer-events-none"
+                   x-show="isSearching" x-cloak></i>
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
+                   :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"
+                   x-show="!isSearching"></i>
+                <input type="text"
+                       name="search"
+                       id="detailsSearchInput"
+                       x-model="searchQuery"
+                       @input="handleLiveSearch($event.target.value)"
+                       @keydown.enter.prevent="submitSearchNow()"
+                       aria-label="{{ __('Search Receipt No, Customer ID, Name, Phone') }}"
+                       placeholder="{{ __('Search Receipt No, Customer ID, Name, Phone...') }}"
+                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition placeholder:text-slate-400 font-medium"
+                       autocomplete="off">
+                <button type="button"
+                        x-show="searchQuery && searchQuery.length > 0"
+                        x-cloak
+                        @click="clearLiveSearch()"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs transition cursor-pointer"
+                        title="{{ __('Clear Search') }}">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
 
-                {{-- Assigned Area / Zone Filter --}}
-                <div class="w-full md:w-40 flex-shrink-0">
-                    <select name="zone_id"
-                            onchange="this.form.submit()"
-                            aria-label="{{ __('Filter by Area') }}"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
-                        <option value="all">{{ __('All Areas') }}</option>
-                        @foreach(($zones ?? []) as $z)
-                            <option value="{{ $z->id }}" {{ (string) ($zoneId ?? 'all') === (string) $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+            <select name="zone_id"
+                    onchange="this.form.submit()"
+                    aria-label="{{ __('Filter by Area') }}"
+                    class="w-full sm:w-40 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                <option value="all">{{ __('All Areas') }}</option>
+                @foreach(($zones ?? []) as $z)
+                    <option value="{{ $z->id }}" {{ (string) ($zoneId ?? 'all') === (string) $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
+                @endforeach
+            </select>
 
-                {{-- Package Filter --}}
-                <div class="w-full md:w-40 flex-shrink-0">
-                    <select name="package_id"
-                            onchange="this.form.submit()"
-                            aria-label="{{ __('Filter by Package') }}"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
-                        <option value="all">{{ __('All Packages') }}</option>
-                        @foreach(($packages ?? []) as $pkg)
-                            <option value="{{ $pkg->id }}" {{ (string) ($packageId ?? 'all') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+            <select name="package_id"
+                    onchange="this.form.submit()"
+                    aria-label="{{ __('Filter by Package') }}"
+                    class="w-full sm:w-40 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                <option value="all">{{ __('All Packages') }}</option>
+                @foreach(($packages ?? []) as $pkg)
+                    <option value="{{ $pkg->id }}" {{ (string) ($packageId ?? 'all') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
+                @endforeach
+            </select>
 
-                {{-- Date Range Filter --}}
-                <div class="w-full md:w-36 flex-shrink-0">
+            <select name="per_page"
+                    onchange="this.form.submit()"
+                    aria-label="{{ __('Items per page') }}"
+                    class="w-full sm:w-28 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                @foreach([15, 20, 30, 50, 100] as $pp)
+                    <option value="{{ $pp }}" {{ request('per_page', $perPage) == $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
+                @endforeach
+            </select>
+        </x-slot:primary>
+
+        <x-slot:more>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('From Date') }}</label>
                     <input type="date"
                            name="date_from"
                            value="{{ $dateFrom ?? '' }}"
                            onchange="this.form.submit()"
                            aria-label="{{ __('From Date') }}"
-                           title="{{ __('From Date') }}"
-                           class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
+                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
                 </div>
 
-                <div class="w-full md:w-36 flex-shrink-0">
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('To Date') }}</label>
                     <input type="date"
                            name="date_to"
                            value="{{ $dateTo ?? '' }}"
                            onchange="this.form.submit()"
                            aria-label="{{ __('To Date') }}"
-                           title="{{ __('To Date') }}"
-                           class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                </div>
-
-                {{-- Pagination Per-Page Selector --}}
-                <div class="w-full md:w-24 flex-shrink-0">
-                    <select name="per_page" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
-                        @foreach([15, 20, 30, 50, 100] as $pp)
-                            <option value="{{ $pp }}" {{ request('per_page', $perPage) == $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Strict Filter & Reset Sequence (Strict AGENTS.md Rule 2.C - Far Right Aligned on md+) --}}
-                <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
-                    <button type="submit" 
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
-                            title="{{ __('Apply Filters') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Filter') }}</span>
-                    </button>
-                    <a href="{{ route('tenant.finance.collector-collections.show', array_merge(['collector' => $collectorId], request()->only(['reseller_id', 'period', 'month', 'year', 'date_from', 'date_to']))) }}" 
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
-                       title="{{ __('Reset Filters') }}">
-                        <i class="fas fa-rotate-left text-[10px]"></i>
-                        <span>{{ __('Reset') }}</span>
-                    </a>
+                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
                 </div>
             </div>
-        </form>
-    </div>
+        </x-slot:more>
+    </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
     <div id="printableDetailsArea" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
