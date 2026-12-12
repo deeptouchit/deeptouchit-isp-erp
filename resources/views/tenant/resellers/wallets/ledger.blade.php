@@ -18,21 +18,7 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Adjustment Ledger') }}</h1>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            @if(auth()->user()->hasPermission('resellers.wallet_access'))
-            <a href="{{ route('tenant.resellers.wallets') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-wallet text-slate-500 text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Wallets & Credit') }}</span>
-            </a>
-            @endif
-            @if(auth()->user()->hasPermission('resellers.recharge_access'))
-            <a href="{{ route('tenant.resellers.recharge') }}" 
-               class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-clock-rotate-left text-slate-500 text-[11px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Recharge History') }}</span>
-            </a>
-            @endif
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
             @if(auth()->user()->hasPermission('resellers.wallet_adjust') && !auth()->user()->isResellerUser())
             <button type="button" 
                     @click="openTopupModal()"
