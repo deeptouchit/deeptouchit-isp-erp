@@ -222,25 +222,21 @@
 
         <x-slot:secondary>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
-                <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('From Date') }}</label>
-                    <input type="date"
-                           name="date_from"
-                           value="{{ $dateFrom ?? '' }}"
-                           onchange="this.form.submit()"
-                           aria-label="{{ __('From Date') }}"
-                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                </div>
+                <input type="date"
+                       name="date_from"
+                       value="{{ $dateFrom ?? '' }}"
+                       onchange="this.form.submit()"
+                       aria-label="{{ __('From Date') }}"
+                       title="{{ __('From Date') }}"
+                       class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
 
-                <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('To Date') }}</label>
-                    <input type="date"
-                           name="date_to"
-                           value="{{ $dateTo ?? '' }}"
-                           onchange="this.form.submit()"
-                           aria-label="{{ __('To Date') }}"
-                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                </div>
+                <input type="date"
+                       name="date_to"
+                       value="{{ $dateTo ?? '' }}"
+                       onchange="this.form.submit()"
+                       aria-label="{{ __('To Date') }}"
+                       title="{{ __('To Date') }}"
+                       class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
             </div>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
