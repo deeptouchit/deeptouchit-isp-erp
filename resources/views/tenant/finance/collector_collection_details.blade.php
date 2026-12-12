@@ -281,7 +281,7 @@
                             $pkgName = $p->customer?->package_display_name ?: ($p->customer?->package?->name ?: '—');
                             $billAmount = $p->invoice ? (float) $p->invoice->total_payable : (float) $p->amount;
                             $paidAmount = (float) $p->amount;
-                            $collectorDisplay = $p->collector?->name ?: ($collectorName ?? __('Direct / System'));
+                            $collectorDisplay = $p->collector_display_name;
                             $searchPayload = strtolower($cleanInvoiceNo . ' ' . $custId . ' ' . $custName . ' ' . $guardian . ' ' . $area . ' ' . $partnerCode . ' ' . $pkgName . ' ' . ($p->customer?->phone ?? ''));
                         @endphp
                         <tr class="hover:bg-slate-50/70 transition-colors" data-search-text="{{ $searchPayload }}">

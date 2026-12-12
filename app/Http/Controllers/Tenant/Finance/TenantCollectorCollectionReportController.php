@@ -367,11 +367,13 @@ class TenantCollectorCollectionReportController extends Controller
             ->where('p.status', '!=', 'void');
         $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
 
+        $onlineMethodsSql = "('bkash','nagad','rocket','upay','sslcommerz','aamarpay','shurjopay','piprapay','uddoktapay','online','mfs','gateway')";
+
         return $query->select(
-            DB::raw('COALESCE(p.collected_by, 0) as collector_id'),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 0 ELSE COALESCE(p.collected_by, 0) END as collector_id"),
             DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m') as collection_month"),
-            DB::raw('CASE WHEN p.collected_by IS NULL THEN "SYS-00" ELSE COALESCE(u.staff_id, CONCAT("COL-", LPAD(p.collected_by, 4, "0"))) END as collector_code'),
-            DB::raw('COALESCE(u.name, "Direct / System") as collector_name'),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'ONL-00' WHEN p.collected_by IS NULL THEN 'SYS-00' ELSE COALESCE(u.staff_id, CONCAT('COL-', LPAD(p.collected_by, 4, '0'))) END as collector_code"),
+            DB::raw("CASE WHEN LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'Online / Self' ELSE COALESCE(u.name, 'Direct / System') END as collector_name"),
             DB::raw('u.phone as collector_phone'),
             DB::raw('u.role as collector_role'),
             DB::raw('p.reseller_id'),
