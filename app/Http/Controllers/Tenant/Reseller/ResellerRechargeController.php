@@ -773,22 +773,31 @@ class ResellerRechargeController extends Controller
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $isResellerPortal = true;
         $allResellers = collect([$reseller]);
-        $totalRechargedEver = (float) ($stats['total_approved'] ?? 0);
-        $totalRechargedThisMonth = (float) ($stats['month_approved'] ?? 0);
-        $totalRechargedToday = (float) TenantResellerRecharge::where('tenant_id', $tenantId)
+
+        $approvedResellerQuery = TenantResellerRecharge::where('tenant_id', $tenantId)
             ->where('reseller_id', $resellerId)
-            ->where('status', 'APPROVED')
-            ->whereDate('created_at', now()->toDateString())
+            ->where('status', 'APPROVED');
+        $totalRechargedEver = (float) (clone $approvedResellerQuery)->sum('amount');
+        $totalRechargedThisMonth = (float) (clone $approvedResellerQuery)
+            ->whereBetween('created_at', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()])
             ->sum('amount');
-        $pendingCount = (int) ($stats['pending_count'] ?? 0);
-        $pendingAmount = (float) ($stats['total_pending'] ?? 0);
+        $totalRechargedToday = (float) (clone $approvedResellerQuery)
+            ->whereDate('created_at', Carbon::today())
+            ->sum('amount');
+
+        $pendingResellerQuery = TenantResellerRecharge::where('tenant_id', $tenantId)
+            ->where('reseller_id', $resellerId)
+            ->where('status', 'PENDING');
+        $pendingCount = (int) (clone $pendingResellerQuery)->count();
+        $pendingAmount = (float) (clone $pendingResellerQuery)->sum('amount');
+
         $onlinePgwCount = (int) TenantResellerRecharge::where('tenant_id', $tenantId)
             ->where('reseller_id', $resellerId)
-            ->whereIn('payment_method', ['BKASH', 'NAGAD', 'SSLCOMMERZ', 'ROCKET', 'ONLINE'])
+            ->whereIn('payment_method', ['BKASH', 'NAGAD', 'SSLCOMMERZ', 'ROCKET', 'UPAY', 'ONLINE'])
             ->count();
         $bankAndCashCount = (int) TenantResellerRecharge::where('tenant_id', $tenantId)
             ->where('reseller_id', $resellerId)
-            ->whereIn('payment_method', ['BANK_TRANSFER', 'CASH'])
+            ->whereIn('payment_method', ['BANK', 'BANK_TRANSFER', 'CASH'])
             ->count();
         $selectedResellerId = $resellerId;
         $statusFilter = $status;
