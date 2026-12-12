@@ -27,7 +27,7 @@ class TenantUserController extends Controller
     protected function authorizeRbacAccess(string|array $permissions = []): void
     {
         $user = Auth::user();
-        $required = array_values(array_unique(array_merge(['settings.rbac'], (array) $permissions)));
+        $required = array_values(array_unique((array) $permissions));
 
         foreach ($required as $perm) {
             if ($user?->hasPermission($perm)) {
@@ -35,7 +35,7 @@ class TenantUserController extends Controller
             }
         }
 
-        abort(403, __('Unauthorized action. Missing permission: settings.rbac'));
+        abort(403, __('Unauthorized action. Missing user management permission.'));
     }
 
     protected function activeRoleNamesForTenant(int $tenantId): array
@@ -83,7 +83,7 @@ class TenantUserController extends Controller
      */
     public function index(Request $request): View
     {
-        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
+        $this->authorizeRbacAccess('users.view');
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
         TenantRole::ensureDefaultRolesForTenant($tenantId);
@@ -160,6 +160,11 @@ class TenantUserController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
+        $canCreate = (bool) Auth::user()?->hasPermission('users.create');
+        $canEdit = (bool) Auth::user()?->hasPermission('users.edit');
+        $canDelete = (bool) Auth::user()?->hasPermission('users.delete');
+        $canExport = (bool) Auth::user()?->hasPermission('users.export');
+
         return view('tenant.users.index', compact(
             'tenant',
             'currencySymbol',
@@ -172,7 +177,7 @@ class TenantUserController extends Controller
             'scopeFilter',
             'perPage',
             'activeMoreCount',
-            'isMoreOpen'
+            'isMoreOpen', 'canCreate', 'canEdit', 'canDelete', 'canExport'
         ));
     }
 
@@ -236,7 +241,7 @@ class TenantUserController extends Controller
      */
     public function show($id): JsonResponse
     {
-        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
+        $this->authorizeRbacAccess('users.view');
         $tenant = $this->getTenant();
         $user = User::where('tenant_id', $tenant->id)
             ->where('role', '!=', 'owner')
@@ -497,7 +502,7 @@ class TenantUserController extends Controller
      */
     public function exportCsv(Request $request): StreamedResponse
     {
-        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
+        $this->authorizeRbacAccess('users.export');
         $tenant = $this->getTenant();
         $filename = 'users_directory_' . date('Y_m_d_His') . '.csv';
 
@@ -563,7 +568,7 @@ class TenantUserController extends Controller
      */
     public function printReport(Request $request): View
     {
-        $this->authorizeRbacAccess(['users.view', 'users.create', 'users.edit', 'users.delete']);
+        $this->authorizeRbacAccess('users.export');
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $users = User::where('tenant_id', $tenant->id)

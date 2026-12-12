@@ -18,6 +18,7 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Users') }}</h1>
         </div>
         <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if($canExport)
             <a href="{{ route('tenant.users.print') }}" target="_blank" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Print Directory') }}</span>
@@ -26,10 +27,13 @@
                 <i class="fas fa-file-csv text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
+            @endif
+            @if($canCreate)
             <button type="button" @click="openCreateModal()" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-user-plus text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Create User') }}</span>
             </button>
+            @endif
         </div>
     </div>
 
@@ -288,30 +292,30 @@
                 <i class="fas fa-id-card text-slate-400 w-3.5"></i>
                 <span>{{ __('View User Details') }}</span>
             </button>
-            <button type="button" @click="openEditModal(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+            @if($canEdit)<button type="button" @click="openEditModal(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-user-pen text-cyan-600 w-3.5"></i>
                 <span>{{ __('Edit User Account') }}</span>
-            </button>
-            <button type="button" @click="openPasswordModal(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+            </button>@endif
+            @if($canEdit)<button type="button" @click="openPasswordModal(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-key text-amber-500 w-3.5"></i>
                 <span>{{ __('Reset Password') }}</span>
-            </button>
+            </button>@endif
         </div>
 
         {{-- Group 2: Status Toggle & Security --}}
         <div class="py-1">
-            <button type="button" @click="toggleUserStatus(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
+            @if($canEdit)<button type="button" @click="toggleUserStatus(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-power-off text-indigo-500 w-3.5"></i>
                 <span x-text="activeMenu && activeMenu.status === 'active' ? @js(__('Suspend Account')) : @js(__('Activate Account'))"></span>
-            </button>
+            </button>@endif
         </div>
 
         {{-- Group 3: Delete Action --}}
         <div class="py-1">
-            <button type="button" @click="deleteUserAction(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition cursor-pointer">
+            @if($canDelete)<button type="button" @click="deleteUserAction(activeMenu); activeMenu = null" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-trash-can text-rose-500 w-3.5"></i>
                 <span>{{ __('Delete Account') }}</span>
-            </button>
+            </button>@endif
         </div>
     </div>
 

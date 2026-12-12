@@ -371,8 +371,8 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:users.view')->group(function () {
             Route::controller(TenantUserController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
-                Route::get('/export', 'exportCsv')->name('export');
-                Route::get('/print', 'printReport')->name('print');
+                Route::get('/export', 'exportCsv')->middleware('permission:users.export')->name('export');
+                Route::get('/print', 'printReport')->middleware('permission:users.export')->name('print');
                 Route::get('/{id}', 'show')->whereNumber('id')->name('show');
             });
         });
