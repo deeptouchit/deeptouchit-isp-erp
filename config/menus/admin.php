@@ -358,7 +358,7 @@ return [
                 'exclude_routes'     => ['tenant.customers.expired*', 'tenant.customers.due*', 'tenant.customers.online*', 'tenant.customers.disconnected*', 'tenant.customers.zones*', 'tenant.customers.bulk-payments*', 'tenant.customers.monthly-analytics*'],
                 'require_no_status'  => true,
                 'permission'         => 'customers.access',
-                'matrix_permissions' => ['customers.access', 'customers.view', 'customers.create', 'customers.edit', 'customers.renew', 'customers.ping', 'customers.delete', 'customers.status_toggle', 'customers.pppoe_edit', 'customers.package_edit', 'customers.bill_edit', 'customers.cycle_edit', 'customers.due_edit', 'customers.transfer_reseller', 'customers.note_edit', 'customers.mikrotik_sync', 'customers.import', 'customers.export', 'customers.portal'],
+                'matrix_permissions' => ['customers.access', 'customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'customers.pppoe_edit', 'customers.package_edit', 'customers.bill_edit', 'customers.cycle_edit', 'customers.transfer_reseller', 'customers.note_edit', 'customers.mikrotik_sync', 'customers.import', 'customers.export', 'customers.portal'],
                 'keywords'           => 'all customers master database direct reseller subscribers list clients onboard create add',
             ],
             [
@@ -366,7 +366,7 @@ return [
                 'route'              => 'tenant.customers.online',
                 'active'             => ['tenant.customers.online*'],
                 'permission'         => 'customers.online_access',
-                'matrix_permissions' => ['customers.online_access', 'customers.online', 'network.disconnect_user'],
+                'matrix_permissions' => ['customers.online_access', 'customers.online', 'customers.ping', 'network.disconnect_user'],
                 'keywords'           => 'online pppoe live active sessions uptime ip allocation nas radius',
             ],
             [
@@ -378,7 +378,7 @@ return [
                 'status_in'          => ['expired'],
                 'active_color'       => 'rose',
                 'permission'         => 'customers.expired_access',
-                'matrix_permissions' => ['customers.expired_access', 'customers.expired_view'],
+                'matrix_permissions' => ['customers.expired_access', 'customers.expired_view', 'customers.renew'],
                 'keywords'           => 'expired subscribers customers list overdue validity à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦‰à¦¤à§à¦¤à§€à¦°à§à¦£ à¦à¦•à§à¦¸à¦ªà¦¾à¦¯à¦¼à¦¾à¦°',
             ],
             [
@@ -390,7 +390,7 @@ return [
                 'status_in'          => ['due'],
                 'active_color'       => 'amber',
                 'permission'         => 'customers.due_access',
-                'matrix_permissions' => ['customers.due_access', 'customers.due_view'],
+                'matrix_permissions' => ['customers.due_access', 'customers.due_view', 'customers.due_edit'],
                 'keywords'           => 'due overdue billing suspended unpaid customers à¦¬à¦•à§‡à§Ÿà¦¾',
             ],
             [
@@ -402,7 +402,7 @@ return [
                 'status_in'          => ['disconnected', 'expired_60'],
                 'active_color'       => 'rose',
                 'permission'         => 'customers.disconnected_access',
-                'matrix_permissions' => ['customers.disconnected_access', 'customers.disconnected_view'],
+                'matrix_permissions' => ['customers.disconnected_access', 'customers.disconnected_view', 'customers.status_toggle'],
                 'keywords'           => 'disconnected churned closed users left equipment return onu return status inactive à¦¬à¦¨à§à¦§ à¦¡à¦¿à¦¸à¦•à¦¾à¦¨à§‡à¦•à§à¦Ÿ à§¬à§¦ à¦¦à¦¿à¦¨',
             ],
             [
