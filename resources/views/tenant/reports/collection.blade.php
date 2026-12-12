@@ -317,7 +317,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center py-10 text-slate-400">
+                                <td colspan="11" class="text-center py-10 text-slate-400">
                                     <div class="max-w-xs mx-auto space-y-2">
                                         <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                             <i class="fas fa-location-dot text-slate-400"></i>
@@ -351,8 +351,10 @@
                             <th class="text-center font-semibold">{{ __('Collector Staff') }}</th>
                             <th class="w-28 text-center font-semibold">{{ __('Designation') }}</th>
                             <th class="w-24 text-center font-semibold">{{ __('Assigned Users') }}</th>
+                            <th class="w-20 text-center font-semibold">{{ __('Receipts') }}</th>
                             <th class="w-28 text-center font-semibold">{{ __('Target Billed') }}</th>
                             <th class="w-28 text-center font-semibold text-emerald-700">{{ __('Collected') }}</th>
+                            <th class="w-24 text-center font-semibold text-amber-700">{{ __('Discount') }}</th>
                             <th class="w-28 text-center font-semibold text-rose-700">{{ __('Pending Due') }}</th>
                             <th class="w-24 text-center font-semibold">{{ __('Recovery %') }}</th>
                             <th class="no-sort w-16 text-center font-semibold">{{ __('Action') }}</th>
@@ -365,8 +367,10 @@
                                 <td class="text-left font-bold text-slate-800">{{ $col['name'] }}</td>
                                 <td class="text-center text-slate-600 text-xs">{{ $col['role'] }}</td>
                                 <td class="text-center font-mono font-semibold text-slate-700">{{ $col['assigned_count'] }}</td>
+                                <td class="text-center font-mono font-semibold text-cyan-700">{{ $col['txn_count'] ?? 0 }}</td>
                                 <td class="text-right font-mono font-medium text-slate-700">@currency($col['target_billed'])</td>
                                 <td class="text-right font-mono font-bold text-emerald-700 bg-emerald-50/20">@currency($col['total_collected'])</td>
+                                <td class="text-right font-mono font-medium text-amber-700">@currency($col['total_discount'] ?? 0)</td>
                                 <td class="text-right font-mono font-bold text-rose-700 bg-rose-50/20">@currency($col['outstanding_due'])</td>
                                 <td class="text-center font-mono font-bold">
                                     <span class="px-2 py-0.5 rounded text-[11px] {{ $col['efficiency_pct'] >= 80 ? 'bg-emerald-100 text-emerald-800' : ($col['efficiency_pct'] >= 50 ? 'bg-cyan-100 text-cyan-800' : 'bg-rose-100 text-rose-800') }}">
@@ -383,7 +387,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center py-10 text-slate-400">
+                                <td colspan="11" class="text-center py-10 text-slate-400">
                                     <div class="max-w-xs mx-auto space-y-2">
                                         <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                             <i class="fas fa-user-tie text-slate-400"></i>
@@ -526,7 +530,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center py-10 text-slate-400">
+                                <td colspan="11" class="text-center py-10 text-slate-400">
                                     <div class="max-w-xs mx-auto space-y-2">
                                         <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                             <i class="fas fa-network-wired text-slate-400"></i>

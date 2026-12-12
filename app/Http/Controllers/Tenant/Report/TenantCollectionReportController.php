@@ -117,13 +117,22 @@ class TenantCollectionReportController extends Controller
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
+        $collectorIdsWithPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
+            ->whereBetween('paid_at', [$from, $to])
+            ->where('status', '!=', 'void')
+            ->whereNotNull('collected_by')
+            ->distinct()
+            ->pluck('collected_by');
+
         $allCollectors = User::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
             ->when($collectorScopeId !== null, fn ($q) => $q->where('id', $collectorScopeId))
-            ->where(function($q) {
+            ->where(function($q) use ($collectorIdsWithPayments) {
                 $q->where('role', 'like', '%collector%')
                   ->orWhere('role', 'like', '%manager%')
-                  ->orWhere('role', 'isp_admin');
+                  ->orWhere('role', 'isp_admin')
+                  ->orWhere('role', 'technician')
+                  ->orWhereIn('id', $collectorIdsWithPayments);
             })
             ->orderBy('name')
             ->get();
@@ -202,7 +211,7 @@ class TenantCollectionReportController extends Controller
             ? 0.0
             : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
                 ->where(function($q) use ($from, $to) {
-                    $q->whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])
+                    $q->whereBetween('billing_month', [$from->format('Y-m'), $to->format('Y-m')])
                       ->orWhereBetween('created_at', [$from, $to]);
                 })
                 ->sum('amount');
@@ -643,13 +652,23 @@ class TenantCollectionReportController extends Controller
      */
     protected function buildCollectorBreakdown(int $tenantId, Carbon $from, Carbon $to, ?int $resellerId = null, ?int $collectorScopeId = null): array
     {
+        $collectorIdsWithPayments = TenantCustomerPayment::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->whereHas('customer', fn ($c) => $c->where('reseller_id', $resellerId)))
+            ->whereBetween('paid_at', [$from, $to])
+            ->where('status', '!=', 'void')
+            ->whereNotNull('collected_by')
+            ->distinct()
+            ->pluck('collected_by');
+
         $collectors = User::where('tenant_id', $tenantId)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
             ->when($collectorScopeId !== null, fn ($q) => $q->where('id', $collectorScopeId))
-            ->where(function($q) {
+            ->where(function($q) use ($collectorIdsWithPayments) {
                 $q->where('role', 'like', '%collector%')
                   ->orWhere('role', 'like', '%manager%')
-                  ->orWhere('role', 'isp_admin');
+                  ->orWhere('role', 'isp_admin')
+                  ->orWhere('role', 'technician')
+                  ->orWhereIn('id', $collectorIdsWithPayments);
             })
             ->get();
 
@@ -664,12 +683,17 @@ class TenantCollectionReportController extends Controller
             $targetDue = (float) $assignedCustomers->sum('due_amount');
             $targetBilled = (float) $assignedCustomers->sum('monthly_bill');
 
-            $collected = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
+            $paymentStats = TenantCustomerPayment::where('tenant_id', $tenantId)
                 ->where('collected_by', $user->id)
                 ->when($resellerId !== null, fn ($q) => $q->whereHas('customer', fn ($c) => $c->where('reseller_id', $resellerId)))
                 ->whereBetween('paid_at', [$from, $to])
                 ->where('status', '!=', 'void')
-                ->sum('amount');
+                ->selectRaw('COUNT(*) as txn_count, COALESCE(SUM(amount), 0) as total_amount, COALESCE(SUM(discount), 0) as total_discount')
+                ->first();
+
+            $txnCount = (int) ($paymentStats->txn_count ?? 0);
+            $collected = (float) ($paymentStats->total_amount ?? 0);
+            $discountTotal = (float) ($paymentStats->total_discount ?? 0);
 
             $targetTotal = $collected + $targetDue;
             $targetRate = $targetTotal > 0 ? round(($collected / $targetTotal) * 100, 1) : 0;
@@ -689,8 +713,10 @@ class TenantCollectionReportController extends Controller
                 'phone' => $user->phone ?? $user->email,
                 'role' => $roleLabel,
                 'assigned_count' => $assignedCount,
+                'txn_count' => $txnCount,
                 'target_billed' => $targetBilled,
                 'total_collected' => $collected,
+                'total_discount' => $discountTotal,
                 'outstanding_due' => $targetDue,
                 'efficiency_pct' => $targetRate,
             ];
