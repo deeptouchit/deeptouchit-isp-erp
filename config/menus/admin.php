@@ -188,7 +188,7 @@ return [
         'icon'        => 'fas fa-handshake',
         'color'       => 'cyan',
         'active'      => ['tenant.resellers.index*', 'tenant.resellers.create*', 'tenant.resellers.edit*', 'tenant.resellers.show*', 'tenant.resellers.margins*', 'tenant.resellers.subscriptions*', 'tenant.resellers.wallets*', 'tenant.resellers.recharge*', 'tenant.resellers.ledger*', 'tenant.resellers.monthly-summary*', 'tenant.resellers.bandwidth*', 'tenant.resellers.bandwidth-plans*', 'tenant.resellers.invoices*', 'tenant.resellers.capacity*'],
-        'permissions' => ['resellers.access', 'resellers.subscriptions_access', 'resellers.wallet_access', 'resellers.recharge_access', 'resellers.ledger_access', 'resellers.bandwidth_plans_access', 'resellers.bandwidth_access', 'resellers.billing_access', 'resellers.capacity_access'],
+        'permissions' => ['resellers.access', 'resellers.subscriptions_access', 'resellers.wallet_access', 'resellers.recharge_access', 'resellers.ledger_access', 'resellers.monthly_summary_access', 'resellers.bandwidth_plans_access', 'resellers.bandwidth_access', 'resellers.billing_access', 'resellers.capacity_access'],
         'keywords'    => 'reseller partners directory sub-isps franchise add packages margins subscriptions licenses',
         'children'    => [
             [
@@ -267,8 +267,8 @@ return [
                 'title'              => 'Monthly Summary',
                 'route'              => 'tenant.resellers.monthly-summary',
                 'active'             => ['tenant.resellers.monthly-summary*'],
-                'permission'         => 'resellers.ledger_access',
-                'matrix_permissions' => ['resellers.ledger_access', 'resellers.ledger', 'resellers.ledger_export'],
+                'permission'         => 'resellers.monthly_summary_access',
+                'matrix_permissions' => ['resellers.monthly_summary_access', 'resellers.monthly_summary_export'],
                 'keywords'           => 'monthly summary reseller recharge commission credit debit balance',
             ],
         ],

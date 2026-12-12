@@ -296,7 +296,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // 5. Recharge & Adjustment Ledger (Audit Logs & Transaction Vouchers)
         Route::controller(ResellerLedgerController::class)->group(function () {
             Route::get('/ledger', 'index')->middleware('permission:resellers.ledger_access,resellers.ledger')->name('ledger');
-            Route::get('/monthly-summary', 'monthlySummary')->middleware('permission:resellers.ledger_access,resellers.ledger')->name('monthly-summary');
+            Route::get('/monthly-summary', 'monthlySummary')->middleware('permission:resellers.monthly_summary_access')->name('monthly-summary');
             Route::get('/ledger/export', 'exportCsv')->middleware('permission:resellers.ledger_export,resellers.ledger_access,resellers.ledger')->name('ledger.export');
             Route::get('/ledger/print', 'printReport')->middleware('permission:resellers.ledger_export,resellers.ledger_access,resellers.ledger')->name('ledger.print');
             Route::get('/ledger/{id}/voucher', 'printVoucher')->whereNumber('id')->middleware('permission:resellers.ledger_access,resellers.ledger')->name('ledger.voucher');

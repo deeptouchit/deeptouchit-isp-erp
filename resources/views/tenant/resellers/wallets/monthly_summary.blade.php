@@ -35,7 +35,7 @@
 
         @php
             $msAuth = auth()->user();
-            $msCanExport = $msAuth && ($msAuth->hasPermission('resellers.ledger_export') || $msAuth->hasPermission('resellers.ledger_access') || $msAuth->hasPermission('resellers.ledger'));
+            $msCanExport = $msAuth && $msAuth->hasPermission('resellers.monthly_summary_export');
         @endphp
         <div class="grid {{ $msCanExport ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             <button type="button"
