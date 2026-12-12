@@ -147,6 +147,11 @@
         </div>
     </div>
 
+    <div x-show="status !== 'online'" x-cloak class="flex items-start gap-2.5 p-3 rounded-md border border-amber-200 bg-amber-50 text-amber-900 text-xs">
+        <i class="fas fa-triangle-exclamation mt-0.5 text-amber-600"></i>
+        <div class="min-w-0"><strong>{{ __('Live RouterOS telemetry unavailable') }}</strong><p class="mt-0.5 text-[11px] text-amber-800" x-text="lastError || '{{ __('Run API Test or Sync after correcting the router credentials.') }}'"></p></div>
+    </div>
+
     <!-- 2. Top 5-Card Hardware Metric Strip -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         <!-- Card 1: Status & Uptime -->
