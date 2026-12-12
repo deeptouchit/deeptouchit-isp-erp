@@ -11,6 +11,7 @@ use App\Models\TenantCustomerInvoice;
 use App\Models\TenantActivityLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -411,6 +412,11 @@ class TenantAutomationController extends Controller
         $tenantId = $tenant->id;
         $startTime = microtime(true);
 
+        $allowedTasks = ['autocut', 'billing', 'reminders', 'reseller_invoices', 'reseller_wholesale', 'backup'];
+        if (! in_array($task, $allowedTasks, true)) {
+            abort(404, __('Unknown automation task.'));
+        }
+
         $automationService = app(\App\Services\Billing\IspCustomerAutomationService::class);
 
         switch ($task) {
@@ -511,21 +517,9 @@ class TenantAutomationController extends Controller
                 break;
 
             case 'backup':
-                $duration = round((microtime(true) - $startTime) * 1000 + rand(500, 1000));
-                $filename = 'backup_' . ($tenant->slug ?? 'isp') . '_' . date('Y_m_d_His') . '.sql.gz';
-
-                AutomationLog::create([
-                    'tenant_id' => $tenantId,
-                    'task_name' => __('Automated Database Snapshot'),
-                    'triggered_by' => 'manual_admin',
-                    'status' => 'success',
-                    'duration_ms' => $duration,
-                    'metrics' => ['backup_file' => $filename],
-                    'output_summary' => __("Manual trigger: Database backup snapshot ':filename' initiated successfully.", ['filename' => $filename]),
-                    'created_at' => now(),
-                ]);
-
-                $msg = __("Database Backup Snapshot ':filename' initiated successfully.", ['filename' => $filename]);
+                $backupSettings = TenantAutomationSetting::firstOrCreate(['tenant_id' => $tenantId]);
+                $result = $automationService->executeAutoBackupForTenant($tenant, $backupSettings, 'manual_admin');
+                $msg = $result['summary'];
                 break;
 
             default:

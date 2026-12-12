@@ -335,7 +335,7 @@
                             }
                         });
 
-                        fetch(`/admin/settings/automation/run/${task}`, {
+                        fetch(@js(route('tenant.settings.automation.run', ['task' => '__TASK__'])).replace('__TASK__', encodeURIComponent(task)), {
                             method: 'POST',
                             headers: {
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -411,7 +411,7 @@
                     cancelButtonText: @js(__('Cancel'))
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        fetch(`/admin/settings/automation/logs/${id}`, {
+                        fetch(@js(route('tenant.settings.automation.logs.delete', ['id' => '__LOG_ID__'])).replace('__LOG_ID__', encodeURIComponent(id)), {
                             method: 'DELETE',
                             headers: {
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
