@@ -282,11 +282,12 @@
                     <thead>
                         <tr>
                             <th class="w-10 text-center font-semibold">#</th>
-                            <th class="text-center font-semibold">{{ __('Zone Name') }}</th>
+                            <th class="text-center font-semibold">{{ __('Area') }}</th>
                             <th class="w-24 text-center font-semibold">{{ __('Subscribers') }}</th>
-                            <th class="w-24 text-center font-semibold">{{ __('Active') }}</th>
                             <th class="w-28 text-center font-semibold">{{ __('Total Billed') }}</th>
+                            <th class="w-20 text-center font-semibold text-emerald-700">{{ __('Active') }}</th>
                             <th class="w-28 text-center font-semibold text-emerald-700">{{ __('Collected') }}</th>
+                            <th class="w-20 text-center font-semibold text-amber-700">{{ __('Expired') }}</th>
                             <th class="w-28 text-center font-semibold text-rose-700">{{ __('Total Due') }}</th>
                             <th class="w-24 text-center font-semibold">{{ __('Recovery %') }}</th>
                             <th class="no-sort w-16 text-center font-semibold">{{ __('Action') }}</th>
@@ -298,9 +299,10 @@
                                 <td class="text-center font-mono text-slate-400">{{ $idx + 1 }}</td>
                                 <td class="text-left font-bold text-slate-800">{{ $z['name'] }}</td>
                                 <td class="text-center font-mono font-semibold text-slate-700">{{ $z['subscribers_count'] }}</td>
-                                <td class="text-center font-mono font-semibold text-emerald-700">{{ $z['active_count'] }}</td>
                                 <td class="text-right font-mono font-medium text-slate-700">@currency($z['total_billed'])</td>
+                                <td class="text-center font-mono font-semibold text-emerald-700">{{ $z['active_count'] }}</td>
                                 <td class="text-right font-mono font-bold text-emerald-700 bg-emerald-50/20">@currency($z['total_collected'])</td>
+                                <td class="text-center font-mono font-semibold text-amber-700">{{ $z['expired_count'] ?? 0 }}</td>
                                 <td class="text-right font-mono font-bold text-rose-700 bg-rose-50/20">@currency($z['total_due'])</td>
                                 <td class="text-center font-mono font-bold">
                                     <span class="px-2 py-0.5 rounded text-[11px] {{ $z['efficiency_pct'] >= 80 ? 'bg-emerald-100 text-emerald-800' : ($z['efficiency_pct'] >= 50 ? 'bg-cyan-100 text-cyan-800' : 'bg-rose-100 text-rose-800') }}">
@@ -317,7 +319,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="text-center py-10 text-slate-400">
+                                <td colspan="10" class="text-center py-10 text-slate-400">
                                     <div class="max-w-xs mx-auto space-y-2">
                                         <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                             <i class="fas fa-location-dot text-slate-400"></i>
@@ -387,7 +389,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="text-center py-10 text-slate-400">
+                                <td colspan="10" class="text-center py-10 text-slate-400">
                                     <div class="max-w-xs mx-auto space-y-2">
                                         <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                             <i class="fas fa-user-tie text-slate-400"></i>
@@ -530,7 +532,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="text-center py-10 text-slate-400">
+                                <td colspan="10" class="text-center py-10 text-slate-400">
                                     <div class="max-w-xs mx-auto space-y-2">
                                         <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                             <i class="fas fa-network-wired text-slate-400"></i>

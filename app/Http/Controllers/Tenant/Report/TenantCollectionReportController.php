@@ -607,9 +607,11 @@ class TenantCollectionReportController extends Controller
                 ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
                 ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
                 ->where('zone_id', $zone->id)
+                ->where('status', '!=', 'disconnected')
                 ->get();
             $subsCount = $customers->count();
             $activeCount = $customers->whereIn('status', ['active', 'online'])->count();
+            $expiredCount = $customers->where('status', 'expired')->count();
             $totalBilled = (float) $customers->sum('monthly_bill');
             $totalDue = (float) $customers->sum('due_amount');
 
@@ -634,6 +636,7 @@ class TenantCollectionReportController extends Controller
                 'code' => $zone->code ?: ('Z-' . $zone->id),
                 'subscribers_count' => $subsCount,
                 'active_count' => $activeCount,
+                'expired_count' => $expiredCount,
                 'total_billed' => $totalBilled,
                 'total_collected' => $totalCollected,
                 'total_due' => $totalDue,
