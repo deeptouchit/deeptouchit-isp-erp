@@ -143,6 +143,9 @@
         :action="route('tenant.settings.audit-logs')"
         :reset-url="route('tenant.settings.audit-logs')"
         :search-placeholder="__('Search actor, description, IP, event...')"
+        :search-value="$search"
+        :active-more-count="$activeMoreCount"
+        :show-more-open="$isMoreOpen"
         :per-page="$perPage"
         :per-page-options="[10, 20, 50, 100]"
     >
@@ -165,8 +168,23 @@
                 <option value="system" {{ $actorFilter === 'system' ? 'selected' : '' }}>{{ __('System Daemon') }}</option>
             </select>
 
-            <input type="date" name="date_from" value="{{ $dateFrom }}" aria-label="{{ __('Filter From Date') }}" title="{{ __('Filter From Date') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <select name="event_type" aria-label="{{ __('Event Type') }}" class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="all" {{ $eventFilter === 'all' ? 'selected' : '' }}>{{ __('All Events') }}</option>
+                @foreach($distinctEvents as $event)
+                    <option value="{{ $event }}" {{ $eventFilter === $event ? 'selected' : '' }}>{{ $event }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
+        <x-slot:secondary>
+            <label class="flex items-center gap-1.5 text-xs text-slate-600">
+                <span class="whitespace-nowrap">{{ __('From') }}</span>
+                <input type="date" name="date_from" value="{{ $dateFrom }}" aria-label="{{ __('Filter From Date') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            </label>
+            <label class="flex items-center gap-1.5 text-xs text-slate-600">
+                <span class="whitespace-nowrap">{{ __('To') }}</span>
+                <input type="date" name="date_to" value="{{ $dateTo }}" aria-label="{{ __('Filter To Date') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            </label>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> - AGENTS.md Rule 2.D) --}}

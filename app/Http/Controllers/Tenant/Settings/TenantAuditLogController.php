@@ -54,9 +54,18 @@ class TenantAuditLogController extends Controller
         $dateTo = $request->input('date_to');
         $perPage = (int)$request->input('per_page', 20);
 
+        $actorFilter = in_array($actorFilter, ['all', 'tenant', 'owner', 'staff', 'reseller', 'customer', 'system'], true) ? $actorFilter : 'all';
+        $categoryFilter = in_array($categoryFilter, ['all', 'security', 'finance', 'network', 'system'], true) ? $categoryFilter : 'all';
+        $eventFilter = $eventFilter === 'all' ? 'all' : (is_string($eventFilter) && preg_match('/^[A-Za-z0-9_.-]{1,100}$/', $eventFilter) ? $eventFilter : 'all');
+        $dateFrom = is_string($dateFrom) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) ? $dateFrom : null;
+        $dateTo = is_string($dateTo) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) ? $dateTo : null;
+
         if (!in_array($perPage, [10, 20, 50, 100])) {
             $perPage = 20;
         }
+
+        $activeMoreCount = (int) !empty($dateFrom) + (int) !empty($dateTo);
+        $isMoreOpen = $activeMoreCount > 0;
 
         // Base Query
         $query = TenantActivityLog::where('tenant_id', $tenantId);
@@ -199,6 +208,7 @@ class TenantAuditLogController extends Controller
             'distinctEvents',
             'distinctActors',
             'canManage'
+            , 'activeMoreCount', 'isMoreOpen'
         ));
     }
 
