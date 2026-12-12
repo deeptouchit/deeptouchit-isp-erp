@@ -665,7 +665,7 @@
 
             <form @submit.prevent="submitCustomInvoice()" class="flex-1 overflow-y-auto flex flex-col">
                 <div class="p-4 space-y-4 flex-1">
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Reseller') }} <span class="text-rose-500">*</span></label>
                             <select x-model="customInvoiceForm.reseller_id" @change="onCustomInvoiceResellerChange()" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
@@ -673,15 +673,6 @@
                                 @foreach($allResellers as $r)
                                     <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
                                 @endforeach
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Invoice Category') }} <span class="text-rose-500">*</span></label>
-                            <select x-model="customInvoiceForm.type" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
-                                <option value="BANDWIDTH_WHOLESALE">{{ __('Bandwidth Wholesale') }}</option>
-                                <option value="PANEL_SOFTWARE_FEE">{{ __('Panel Software Fee') }}</option>
-                                <option value="MANUAL_CHARGE">{{ __('Manual / Custom Surcharge') }}</option>
                             </select>
                         </div>
 
@@ -1205,10 +1196,16 @@ function resellerBandwidthManager() {
             return [$r->id => $a ? [
                 'global_mbps' => (float) ($a->global_bandwidth_mbps ?? 0),
                 'global_rate' => (float) ($a->global_rate_per_mbps ?? $a->rate_per_mbps ?? 0),
+                'cdn_mbps' => (float) ($a->cdn_bandwidth_mbps ?? 0),
+                'cdn_rate' => (float) ($a->cdn_rate_per_mbps ?? 0),
                 'bdix_mbps' => (float) ($a->bdix_bandwidth_mbps ?? 0),
                 'bdix_rate' => (float) ($a->bdix_rate_per_mbps ?? 0),
-                'cdn_mbps' => (float) (($a->cdn_bandwidth_mbps ?? 0) + ($a->ggc_bandwidth_mbps ?? 0) + ($a->fna_bandwidth_mbps ?? 0) + ($a->other_bandwidth_mbps ?? 0)),
-                'cdn_rate' => (float) ($a->cdn_rate_per_mbps ?? 0),
+                'ggc_mbps' => (float) ($a->ggc_bandwidth_mbps ?? 0),
+                'ggc_rate' => (float) ($a->ggc_rate_per_mbps ?? 0),
+                'fna_mbps' => (float) ($a->fna_bandwidth_mbps ?? 0),
+                'fna_rate' => (float) ($a->fna_rate_per_mbps ?? 0),
+                'other_mbps' => (float) ($a->other_bandwidth_mbps ?? 0),
+                'other_rate' => (float) ($a->other_rate_per_mbps ?? $a->rate_per_mbps ?? 0),
                 'monthly_bill' => (float) ($a->monthly_bill ?? 0),
             ] : null];
         })),
@@ -1329,11 +1326,20 @@ function resellerBandwidthManager() {
             if (alloc.global_mbps > 0) {
                 items.push({ description: 'Global Internet Bandwidth', qty: alloc.global_mbps, unit: 'Mbps', unit_price: alloc.global_rate });
             }
+            if (alloc.cdn_mbps > 0) {
+                items.push({ description: 'CDN Bandwidth', qty: alloc.cdn_mbps, unit: 'Mbps', unit_price: alloc.cdn_rate });
+            }
             if (alloc.bdix_mbps > 0) {
                 items.push({ description: 'BDIX Bandwidth', qty: alloc.bdix_mbps, unit: 'Mbps', unit_price: alloc.bdix_rate });
             }
-            if (alloc.cdn_mbps > 0) {
-                items.push({ description: 'CDN / Peering / Cache Bandwidth', qty: alloc.cdn_mbps, unit: 'Mbps', unit_price: alloc.cdn_rate });
+            if (alloc.ggc_mbps > 0) {
+                items.push({ description: 'GGC (Google Cache) Bandwidth', qty: alloc.ggc_mbps, unit: 'Mbps', unit_price: alloc.ggc_rate });
+            }
+            if (alloc.fna_mbps > 0) {
+                items.push({ description: 'FNA (Facebook Cache) Bandwidth', qty: alloc.fna_mbps, unit: 'Mbps', unit_price: alloc.fna_rate });
+            }
+            if (alloc.other_mbps > 0) {
+                items.push({ description: 'Other Peering Bandwidth', qty: alloc.other_mbps, unit: 'Mbps', unit_price: alloc.other_rate });
             }
             if (items.length === 0 && alloc.monthly_bill > 0) {
                 items.push({ description: 'Monthly Wholesale Bandwidth', qty: 1, unit: 'Month', unit_price: alloc.monthly_bill });
