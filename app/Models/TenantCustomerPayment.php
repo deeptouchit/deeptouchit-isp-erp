@@ -46,6 +46,20 @@ class TenantCustomerPayment extends Model
         return $this->belongsTo(User::class, 'collected_by');
     }
 
+    public function getCollectorDisplayNameAttribute(): string
+    {
+        if ($this->collector?->name) {
+            return $this->collector->name;
+        }
+
+        $method = strtolower((string) ($this->payment_method ?? ''));
+        $onlineMethods = ['bkash', 'nagad', 'rocket', 'upay', 'sslcommerz', 'aamarpay', 'shurjopay', 'piprapay', 'uddoktapay', 'online', 'mfs', 'gateway'];
+
+        return in_array($method, $onlineMethods, true)
+            ? __('Online / Self')
+            : __('Direct / System');
+    }
+
     public function handover(): BelongsTo
     {
         return $this->belongsTo(TenantDailyCashHandover::class, 'handover_id');

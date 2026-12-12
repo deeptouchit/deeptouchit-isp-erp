@@ -436,7 +436,7 @@ class TenantCustomerPaymentReceiptController extends Controller
             'status_badge' => $payment->status_badge,
             'sms_sent' => (bool) $payment->sms_sent,
             'sms_sent_at' => $payment->sms_sent_at ? Carbon::parse($payment->sms_sent_at)->translatedFormat('d M Y, h:i A') : null,
-            'collector_name' => $payment->collector?->name ?? __('System Admin'),
+            'collector_name' => $payment->collector_display_name,
             'company' => [
                 'name' => $tenant->company_name ?: ($tenant->name ?? __('ISP Management Portal')),
                 'phone' => $tenant->phone ?: ($tenant->support_phone ?? '01700-000000'),
@@ -783,7 +783,7 @@ class TenantCustomerPaymentReceiptController extends Controller
                     number_format($p->amount, 2, '.', ''),
                     number_format($p->discount, 2, '.', ''),
                     $p->transaction_id,
-                    $p->collector?->name ?? __('Admin'),
+                    $p->collector_display_name,
                     $p->reseller?->name ?? __('ISP HQ'),
                     $p->status,
                     $p->notes,

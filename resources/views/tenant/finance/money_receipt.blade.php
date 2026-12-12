@@ -26,7 +26,7 @@
     $methodLabel = $payment?->payment_method_name
         ?? strtoupper((string) ($payment?->payment_method ?? $invoice?->payment_method ?? 'CASH'));
     $trxId = $payment?->transaction_id ?: ($invoice?->transaction_id ?? null);
-    $collectorName = $payment?->collector?->name ?? __('System / Counter');
+    $collectorName = $payment?->collector_display_name ?? __('System / Counter');
 
     $packageName = $invoice?->mikrotik_package_name
         ?? $customer?->package?->name

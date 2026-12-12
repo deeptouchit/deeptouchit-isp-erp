@@ -425,7 +425,7 @@
                             <!-- 11. Collector (Visible for Paid and All Invoices) -->
                             <td class="text-center whitespace-nowrap text-xs">
                                 @php
-                                    $collectedBy = $inv->payments->first()?->collector?->name 
+                                    $collectedBy = $inv->payments->first()?->collector_display_name
                                         ?: ($inv->creator?->name ?: __('Direct / System'));
                                 @endphp
                                 <span class="inline-flex items-center gap-1 font-medium text-slate-800">

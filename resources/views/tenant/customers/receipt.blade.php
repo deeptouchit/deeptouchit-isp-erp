@@ -111,7 +111,7 @@
                     {{ __('Validity Extended:') }} 
                     <strong class="text-emerald-700 font-mono">{{ $payment->customer?->expiry_date ? $payment->customer?->expiry_date->translatedFormat('d M Y') : __('Active') }}</strong>
                 </div>
-                <div class="text-[10px] text-slate-500">{{ __('Collected By:') }} <strong>{{ $payment->collector?->name ?: __('Office Admin') }}</strong></div>
+                <div class="text-[10px] text-slate-500">{{ __('Collected By:') }} <strong>{{ $payment->collector_display_name }}</strong></div>
             </div>
         </div>
 

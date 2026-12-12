@@ -4771,7 +4771,7 @@ class TenantCustomerController extends Controller
             ->sortByDesc('amount')
             ->values();
 
-        $collectorSummary = $payments->groupBy(fn ($p) => $p->collector?->name ?? __('System'))
+        $collectorSummary = $payments->groupBy(fn ($p) => $p->collector_display_name)
             ->map(fn ($group, $name) => [
                 'name' => $name,
                 'count' => $group->count(),

@@ -473,7 +473,7 @@
                             <td class="whitespace-nowrap text-slate-700">
                                 <div class="flex items-center gap-1.5">
                                     <i class="fas fa-user-check text-[10px] text-slate-400"></i>
-                                    <span class="font-medium text-xs">{{ $p->collector?->name ?? __('Direct / System') }}</span>
+                                    <span class="font-medium text-xs">{{ $p->collector_display_name }}</span>
                                 </div>
                             </td>
 
