@@ -155,7 +155,7 @@
                             {{ __('RADIUS Shared Secret') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
-                            <i class="fas fa-key absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input :type="showRadiusSecret ? 'text' : 'password'" 
+                            <i class="fas fa-key absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input :type="showRadiusSecret ? 'text' : 'password'"
                                    name="radius_secret" 
                                    x-model="formData.radius_secret" 
                                    :required="false"
@@ -173,7 +173,7 @@
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
                             {{ __('CoA / Disconnect Port') }} <span class="text-rose-500">*</span>
                         </label>
-                        <div class="relative"><i class="fas fa-right-left absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input type="number" 
+                        <div class="relative"><i class="fas fa-right-left absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input type="number"
                                name="coa_port" 
                                x-model="formData.coa_port" 
                                required 
