@@ -4,6 +4,9 @@
 
 @section('content')
 <div class="space-y-3" x-data="ticketPageManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200 shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-headset"></i>
             </div>
