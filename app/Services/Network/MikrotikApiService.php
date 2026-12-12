@@ -2321,6 +2321,13 @@ class MikrotikApiService
                 || isset($row['software-id']) || isset($row['serial-number']))) {
                 return $row;
             }
+
+            foreach ($row as $nested) {
+                if (is_array($nested) && (isset($nested['nlevel']) || isset($nested['level'])
+                    || isset($nested['software-id']) || isset($nested['serial-number']))) {
+                    return $nested;
+                }
+            }
         }
         return [];
     }
