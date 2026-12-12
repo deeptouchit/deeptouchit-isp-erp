@@ -505,4 +505,185 @@ class ResellerLedgerController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Monthly Reseller Wallet Summary (Recharge, Commission, Credit, Debit, Balance).
+     */
+    public function monthlySummary(Request $request)
+    {
+        $resellerPortal = $this->isResellerPortal();
+        if ($resellerPortal) {
+            [, $reseller, $tenant] = $this->getResellerData();
+            $selectedResellerId = (string) $reseller->id;
+        } else {
+            $tenant = Auth::user()?->tenant;
+            if (!$tenant) {
+                abort(404, __('Tenant record not found.'));
+            }
+            $selectedResellerId = (string) $request->input('reseller_id', '');
+        }
+
+        $currentYear = (int) now()->format('Y');
+        $selectedYear = (string) $request->input('year', (string) $currentYear);
+        $selectedMonth = (string) $request->input('month', '');
+        $search = trim((string) $request->input('search', ''));
+        $perPage = (int) $request->input('per_page', 20);
+        if (!in_array($perPage, [10, 15, 20, 30, 50, 100], true)) {
+            $perPage = 20;
+        }
+
+        $isSqlite = (new TenantResellerWalletTransaction)->getConnection()->getDriverName() === 'sqlite';
+        $monthExpr = $isSqlite ? "strftime('%Y-%m', created_at)" : "DATE_FORMAT(created_at, '%Y-%m')";
+        $yearExpr = $isSqlite ? "strftime('%Y', created_at)" : 'YEAR(created_at)';
+
+        $availableYears = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+            ->when($resellerPortal, fn ($q) => $q->where('reseller_id', $selectedResellerId))
+            ->selectRaw("DISTINCT {$yearExpr} as yr")
+            ->pluck('yr')
+            ->map(fn ($y) => (int) $y)
+            ->merge([$currentYear, $currentYear - 1])
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        $allResellers = $resellerPortal
+            ? collect()
+            : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code', 'wallet_balance']);
+
+        $query = TenantResellerWalletTransaction::query()
+            ->from('tenant_reseller_wallet_transactions as t')
+            ->leftJoin('tenant_resellers as r', 't.reseller_id', '=', 'r.id')
+            ->where('t.tenant_id', $tenant->id)
+            ->when($resellerPortal || $selectedResellerId !== '', fn ($q) => $q->where('t.reseller_id', (int) $selectedResellerId))
+            ->when($selectedYear !== '' && $selectedYear !== 'all', function ($q) use ($selectedYear, $isSqlite) {
+                if ($isSqlite) {
+                    $q->whereRaw("strftime('%Y', t.created_at) = ?", [$selectedYear]);
+                } else {
+                    $q->whereYear('t.created_at', (int) $selectedYear);
+                }
+            })
+            ->when($selectedMonth !== '', function ($q) use ($selectedMonth, $isSqlite) {
+                $m = str_pad($selectedMonth, 2, '0', STR_PAD_LEFT);
+                if ($isSqlite) {
+                    $q->whereRaw("strftime('%m', t.created_at) = ?", [$m]);
+                } else {
+                    $q->whereMonth('t.created_at', (int) $m);
+                }
+            })
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('r.name', 'like', "%{$search}%")
+                        ->orWhere('r.code', 'like', "%{$search}%");
+                });
+            });
+
+        $tMonthExpr = $isSqlite ? "strftime('%Y-%m', t.created_at)" : "DATE_FORMAT(t.created_at, '%Y-%m')";
+        $rechargeCond = "t.type = 'CREDIT' AND (LOWER(COALESCE(t.reference_type, '')) LIKE '%recharge%' OR LOWER(COALESCE(t.description, '')) LIKE '%recharge%' OR LOWER(COALESCE(t.description, '')) LIKE '%top-up%' OR LOWER(COALESCE(t.description, '')) LIKE '%deposit%')";
+        $commissionCond = "t.type = 'CREDIT' AND (LOWER(COALESCE(t.reference_type, '')) LIKE '%commission%' OR LOWER(COALESCE(t.description, '')) LIKE '%commission%' OR LOWER(COALESCE(t.description, '')) LIKE '%share%')";
+
+        $rawRows = $query->selectRaw("
+                {$tMonthExpr} as month_key,
+                t.reseller_id,
+                COALESCE(r.name, 'Unknown') as reseller_name,
+                COALESCE(r.code, '') as reseller_code,
+                SUM(CASE WHEN {$rechargeCond} THEN t.amount ELSE 0 END) as recharge_amount,
+                SUM(CASE WHEN {$commissionCond} THEN t.amount ELSE 0 END) as commission_amount,
+                SUM(CASE WHEN t.type = 'CREDIT' THEN t.amount ELSE 0 END) as credit_amount,
+                SUM(CASE WHEN t.type = 'DEBIT' THEN t.amount ELSE 0 END) as debit_amount
+            ")
+            ->groupByRaw("{$tMonthExpr}, t.reseller_id, r.name, r.code")
+            ->orderByDesc('month_key')
+            ->orderBy('reseller_name')
+            ->get();
+
+        $allRows = $rawRows->map(function ($row) {
+            $carbon = Carbon::createFromFormat('Y-m', $row->month_key)->startOfMonth();
+            $credit = (float) $row->credit_amount;
+            $debit = (float) $row->debit_amount;
+            return [
+                'month_key' => $row->month_key,
+                'month_label' => __($carbon->format('M')) . ' ' . $carbon->format('Y'),
+                'month_start' => $carbon->toDateString(),
+                'month_end' => $carbon->copy()->endOfMonth()->toDateString(),
+                'reseller_id' => (int) $row->reseller_id,
+                'reseller_name' => $row->reseller_name,
+                'reseller_code' => $row->reseller_code,
+                'recharge' => (float) $row->recharge_amount,
+                'commission' => (float) $row->commission_amount,
+                'credit' => $credit,
+                'debit' => $debit,
+                'balance' => round($credit - $debit, 2),
+            ];
+        })->values();
+
+        $kpis = [
+            'total_recharge' => (float) $allRows->sum('recharge'),
+            'total_commission' => (float) $allRows->sum('commission'),
+            'total_credit' => (float) $allRows->sum('credit'),
+            'total_debit' => (float) $allRows->sum('debit'),
+            'net_balance' => (float) $allRows->sum('balance'),
+            'total_rows' => $allRows->count(),
+        ];
+
+        if ($request->input('export') === 'csv') {
+            $headers = [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="reseller_monthly_summary_' . date('Ymd_His') . '.csv"',
+            ];
+            return response()->streamDownload(function () use ($allRows) {
+                $file = fopen('php://output', 'w');
+                fputs($file, "\xEF\xBB\xBF");
+                fputcsv($file, [
+                    __('#'),
+                    __('Month'),
+                    __('Reseller'),
+                    __('Recharge'),
+                    __('Commission'),
+                    __('Credit'),
+                    __('Debit'),
+                    __('Balance'),
+                ]);
+                foreach ($allRows as $idx => $r) {
+                    fputcsv($file, [
+                        $idx + 1,
+                        $r['month_label'],
+                        $r['reseller_name'],
+                        $r['recharge'],
+                        $r['commission'],
+                        $r['credit'],
+                        $r['debit'],
+                        $r['balance'],
+                    ]);
+                }
+                fclose($file);
+            }, 'reseller_monthly_summary_' . date('Ymd_His') . '.csv', $headers);
+        }
+
+        $currentPage = max(1, (int) $request->input('page', 1));
+        $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
+            $allRows->forPage($currentPage, $perPage)->values(),
+            $allRows->count(),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+
+        return view('tenant.resellers.wallets.monthly_summary', compact(
+            'tenant',
+            'resellerPortal',
+            'currencySymbol',
+            'allResellers',
+            'availableYears',
+            'selectedYear',
+            'selectedMonth',
+            'selectedResellerId',
+            'search',
+            'perPage',
+            'paginated',
+            'kpis'
+        ));
+    }
 }
