@@ -340,7 +340,7 @@ return [
         'icon'        => 'fas fa-users-line',
         'color'       => 'cyan',
         'active'      => ['tenant.customers*'],
-        'permissions' => ['customers.access', 'customers.zones_access', 'customers.online_access', 'customers.analytics_access', 'customers.bulk_payments_access'],
+        'permissions' => ['customers.access', 'customers.zones_access', 'customers.online_access', 'customers.expired_access', 'customers.due_access', 'customers.disconnected_access', 'customers.analytics_access', 'customers.bulk_payments_access'],
         'keywords'    => 'customers crm subscribers retail users pppoe online sessions expired due zones areas disconnected master database onboard new create add',
         'children'    => [
             [
