@@ -117,8 +117,9 @@ class SyncStaffFromIsptdc extends Command
             }
 
             $parentId = isset($su['parent_id']) ? (int) $su['parent_id'] : 0;
-            $mappedResellerId = ($parentId > 0 && array_key_exists($parentId, $sourceParentToResellerId))
-                ? $sourceParentToResellerId[$parentId]
+            $lookupUserId = $srcRole === 'reseller' ? (int) $su['id'] : $parentId;
+            $mappedResellerId = ($lookupUserId > 0 && array_key_exists($lookupUserId, $sourceParentToResellerId))
+                ? $sourceParentToResellerId[$lookupUserId]
                 : null;
 
             $targetRole = match ($srcRole) {
