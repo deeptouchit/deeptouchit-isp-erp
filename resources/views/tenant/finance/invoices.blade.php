@@ -281,6 +281,7 @@
                             <th class="text-center font-semibold">{{ __('Paid At') }}</th>
                         @endif
                         <th class="text-center font-semibold">{{ __('Invoice #') }}</th>
+                        <th class="text-center font-semibold">{{ __('Billing Month') }}</th>
                         <th class="text-center font-semibold">{{ __('Cust ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Customer') }}</th>
                         <th class="text-center font-semibold">{{ __('Area') }}</th>
@@ -301,7 +302,7 @@
                 </thead>
                 <tbody>
                     <tr x-show="searchQuery && totalMatchingRows === 0" x-cloak class="no-record-row">
-                        <td colspan="{{ $isDueOnly ? 11 : ($isPaidOnly ? 14 : 15) }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
+                        <td colspan="{{ $isDueOnly ? 12 : ($isPaidOnly ? 15 : 16) }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
                             <i class="fas fa-spinner fa-spin text-cyan-600 mr-1.5" x-show="isSearching"></i>
                             <i class="fas fa-search text-slate-400 mr-1.5" x-show="!isSearching"></i>
                             <span class="text-xs font-medium">{{ __('No matching invoices found on this page. Searching entire database...') }}</span>
@@ -358,6 +359,11 @@
                                     <i class="fas fa-file-invoice text-[10px] text-cyan-600"></i>
                                     <span>{{ $inv->invoice_no }}</span>
                                 </a>
+                            </td>
+
+                            <!-- Billing Month -->
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap text-xs">
+                                {{ $inv->formatted_month ?: ($inv->billing_month ?: '—') }}
                             </td>
 
                             <!-- 3. Cust ID -->
@@ -456,7 +462,7 @@
                         </tr>
                     @empty
                         <tr class="no-record-row">
-                            <td colspan="{{ $isDueOnly ? 11 : ($isPaidOnly ? 14 : 15) }}" class="text-center py-10 text-slate-400">
+                            <td colspan="{{ $isDueOnly ? 12 : ($isPaidOnly ? 15 : 16) }}" class="text-center py-10 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2">
                                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center text-base border border-amber-100 shadow-2xs">
                                         <i class="fas fa-file-invoice"></i>
