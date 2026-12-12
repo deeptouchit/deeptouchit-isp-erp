@@ -284,13 +284,12 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="w-40 text-center font-semibold">{{ __('CREATED AT') }}</th>
+                        <th class="w-40 text-center font-semibold">{{ __('DATE') }}</th>
                         <th class="w-44 text-center font-semibold">{{ __('ACCOUNT HEAD') }}</th>
                         <th class="w-24 text-center font-semibold">{{ __('TYPE') }}</th>
                         <th class="text-center font-semibold">{{ __('DESCRIPTION / PARTICULARS') }}</th>
                         <th class="w-32 text-center font-semibold">{{ __('AMOUNT') }}</th>
                         <th class="w-24 text-center font-semibold">{{ __('STATUS') }}</th>
-                        <th class="w-28 text-center font-semibold">{{ __('DATE') }}</th>
                         <th class="no-sort w-12 text-center font-semibold">{{ __('ACTION') }}</th>
                     </tr>
                 </thead>
@@ -343,11 +342,6 @@
                                     <i class="fas {{ $v->status_badge['icon'] }} text-[9px]"></i>
                                     <span>{{ $v->status_badge['label'] }}</span>
                                 </span>
-                            </td>
-
-                            {{-- Date --}}
-                            <td class="text-center font-mono text-slate-600 text-xs whitespace-nowrap">
-                                {{ $v->transaction_date ? \Carbon\Carbon::parse($v->transaction_date)->translatedFormat('d M Y') : '--' }}
                             </td>
 
                             {{-- Action 3-Dot Button --}}
