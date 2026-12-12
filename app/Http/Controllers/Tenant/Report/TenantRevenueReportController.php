@@ -536,13 +536,20 @@ class TenantRevenueReportController extends Controller
 
             $totalRev = $retail + $wholesale + $direct;
 
-            // Operating OPEX in Month
+            // Operating OPEX + Carrier Cost in Month
             $expenses = (float) TenantExpenseTransaction::where('tenant_id', $tenantId)
                 ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
                 ->where('type', 'EXPENSE')
                 ->where('status', 'APPROVED')
                 ->whereBetween('transaction_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->sum('amount');
+
+            if ($resellerId === null && DB::getSchemaBuilder()->hasTable('tenant_carrier_payments')) {
+                $expenses += (float) DB::table('tenant_carrier_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->whereBetween('payment_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                    ->sum('amount');
+            }
 
             $netProf = $totalRev - $expenses;
             $marginPct = $totalRev > 0 ? round(($netProf / $totalRev) * 100, 1) : 0;
