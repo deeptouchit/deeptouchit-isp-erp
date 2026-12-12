@@ -610,11 +610,59 @@ class ResellerLedgerController extends Controller
             ->orderBy('reseller_name')
             ->get();
 
-        $allRows = $rawRows->map(function ($row) {
-            $carbon = Carbon::createFromFormat('Y-m', $row->month_key)->startOfMonth();
+        $invDateCol = $isSqlite
+            ? "strftime('%Y-%m', COALESCE(i.paid_at, i.issue_date, i.created_at))"
+            : "DATE_FORMAT(COALESCE(i.paid_at, i.issue_date, i.created_at), '%Y-%m')";
+
+        $invoiceCommRows = \Illuminate\Support\Facades\DB::table('tenant_customer_invoices as i')
+            ->leftJoin('tenant_resellers as r', 'i.reseller_id', '=', 'r.id')
+            ->where('i.tenant_id', $tenant->id)
+            ->whereNotNull('i.reseller_id')
+            ->where('i.status', 'paid')
+            ->where('i.reseller_commission', '>', 0)
+            ->when($resellerPortal || $selectedResellerId !== '', fn ($q) => $q->where('i.reseller_id', (int) $selectedResellerId))
+            ->when($selectedYear !== '' && $selectedYear !== 'all', function ($q) use ($selectedYear, $isSqlite) {
+                if ($isSqlite) {
+                    $q->whereRaw("strftime('%Y', COALESCE(i.paid_at, i.issue_date, i.created_at)) = ?", [$selectedYear]);
+                } else {
+                    $q->whereRaw('YEAR(COALESCE(i.paid_at, i.issue_date, i.created_at)) = ?', [(int) $selectedYear]);
+                }
+            })
+            ->when($selectedMonth !== '', function ($q) use ($selectedMonth, $isSqlite) {
+                $m = str_pad($selectedMonth, 2, '0', STR_PAD_LEFT);
+                if ($isSqlite) {
+                    $q->whereRaw("strftime('%m', COALESCE(i.paid_at, i.issue_date, i.created_at)) = ?", [$m]);
+                } else {
+                    $q->whereRaw('MONTH(COALESCE(i.paid_at, i.issue_date, i.created_at)) = ?', [(int) $m]);
+                }
+            })
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('r.name', 'like', "%{$search}%")
+                        ->orWhere('r.code', 'like', "%{$search}%");
+                });
+            })
+            ->selectRaw("
+                {$invDateCol} as month_key,
+                i.reseller_id,
+                COALESCE(r.name, 'Unknown') as reseller_name,
+                COALESCE(r.code, '') as reseller_code,
+                SUM(i.reseller_commission) as invoice_commission
+            ")
+            ->groupByRaw("{$invDateCol}, i.reseller_id, r.name, r.code")
+            ->get()
+            ->keyBy(fn ($r) => $r->month_key . '|' . (int) $r->reseller_id);
+
+        $merged = [];
+        foreach ($rawRows as $row) {
+            $key = $row->month_key . '|' . (int) $row->reseller_id;
+            $invComm = (float) ($invoiceCommRows->get($key)?->invoice_commission ?? 0);
+            $walletComm = (float) $row->commission_amount;
+            $commission = $walletComm > 0 ? $walletComm : $invComm;
             $credit = (float) $row->credit_amount;
             $debit = (float) $row->debit_amount;
-            return [
+            $carbon = Carbon::createFromFormat('Y-m', $row->month_key)->startOfMonth();
+            $merged[$key] = [
                 'month_key' => $row->month_key,
                 'month_label' => __($carbon->format('M')) . ' ' . $carbon->format('Y'),
                 'month_start' => $carbon->toDateString(),
@@ -623,12 +671,40 @@ class ResellerLedgerController extends Controller
                 'reseller_name' => $row->reseller_name,
                 'reseller_code' => $row->reseller_code,
                 'recharge' => (float) $row->recharge_amount,
-                'commission' => (float) $row->commission_amount,
+                'commission' => $commission,
                 'credit' => $credit,
                 'debit' => $debit,
                 'balance' => round($credit - $debit, 2),
             ];
-        })->values();
+        }
+
+        foreach ($invoiceCommRows as $key => $invRow) {
+            if (isset($merged[$key])) {
+                continue;
+            }
+            $carbon = Carbon::createFromFormat('Y-m', $invRow->month_key)->startOfMonth();
+            $merged[$key] = [
+                'month_key' => $invRow->month_key,
+                'month_label' => __($carbon->format('M')) . ' ' . $carbon->format('Y'),
+                'month_start' => $carbon->toDateString(),
+                'month_end' => $carbon->copy()->endOfMonth()->toDateString(),
+                'reseller_id' => (int) $invRow->reseller_id,
+                'reseller_name' => $invRow->reseller_name,
+                'reseller_code' => $invRow->reseller_code,
+                'recharge' => 0.0,
+                'commission' => (float) $invRow->invoice_commission,
+                'credit' => 0.0,
+                'debit' => 0.0,
+                'balance' => 0.0,
+            ];
+        }
+
+        $allRows = collect($merged)
+            ->sortBy([
+                ['month_key', 'desc'],
+                ['reseller_name', 'asc'],
+            ])
+            ->values();
 
         $kpis = [
             'total_recharge' => (float) $allRows->sum('recharge'),
