@@ -154,8 +154,23 @@ class SyncBillingFromIsptdc extends Command
             $discount = (float) ($b['discount'] ?? 0);
             $totalPayable = (float) ($b['total_payable'] ?? max(0, $amount - $discount));
             $paidAmount = (float) ($b['paid_amount'] ?? 0);
+            $rawStatus = strtolower(trim((string) ($b['status'] ?? '')));
             $dueAmount = (float) ($b['due_amount'] ?? 0);
-            $status = $dueAmount <= 0 ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
+
+            if ($rawStatus === 'unpaid' && $paidAmount <= 0) {
+                $status = 'unpaid';
+                $dueAmount = $totalPayable;
+            } elseif ($rawStatus === 'paid') {
+                $status = 'paid';
+            } elseif ($rawStatus === 'partial') {
+                $status = 'partial';
+                if ($dueAmount <= 0 && $totalPayable > $paidAmount) {
+                    $dueAmount = max(0, $totalPayable - $paidAmount);
+                }
+            } else {
+                $status = $dueAmount <= 0 ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
+            }
+
             $paidAt = ($status === 'paid')
                 ? ($billLatestPaymentAt[(int) $b['id']] ?? $b['billing_date'] ?? $b['created_at'] ?? now())
                 : null;
