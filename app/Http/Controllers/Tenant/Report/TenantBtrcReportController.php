@@ -8,6 +8,7 @@ use App\Models\TenantCustomer;
 use App\Models\TenantCoverageZone;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantRouter;
+use App\Models\TenantUpstreamLink;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,9 +84,6 @@ class TenantBtrcReportController extends Controller
             ->whereIn('tenant_customers.status', ['active', 'online'])
             ->leftJoin('tenant_internet_packages', 'tenant_customers.package_id', '=', 'tenant_internet_packages.id')
             ->sum('tenant_internet_packages.download_speed');
-        if ($totalBandwidthCapacityMbps == 0) {
-            $totalBandwidthCapacityMbps = 450.0;
-        }
 
         // 3. Tab 1: Build Filtered Subscriber Records
         $query = TenantCustomer::where('tenant_id', $tenant->id)
@@ -127,16 +125,25 @@ class TenantBtrcReportController extends Controller
 
         $subscribers = $query->orderBy('customer_id')->paginate($perPage)->withQueryString();
 
-        // 4. Tab 2: Sample NAT / IP Translation Log Stream (Mocked BTRC Compliance Stream)
-        $natLogs = $this->buildSampleNatLogs($tenant->id);
+        // NAT/session source is not available from the current database schema.
+        // Never fabricate regulatory logs; the UI will show an unavailable state.
+        $natLogs = [];
 
         // 5. Tab 3: Upstream IIG & ITC Bandwidth Declarations
-        $upstreamDeclarations = [
-            ['provider_name' => __('Summit Communications Ltd.'), 'license_type' => __('IIG (International Internet Gateway)'), 'allocated_mbps' => 500, 'circuit_id' => 'SCL-IIG-DHK-9921', 'handover_point' => __('Kakrail POP, Dhaka'), 'status' => 'ACTIVE', 'status_label' => __('Active')],
-            ['provider_name' => __('Fiber@Home Ltd. (IIG)'), 'license_type' => __('IIG (International Internet Gateway)'), 'allocated_mbps' => 300, 'circuit_id' => 'FAH-IIG-CXB-4081', 'handover_point' => __('Mohakhali POP, Dhaka'), 'status' => 'ACTIVE', 'status_label' => __('Active')],
-            ['provider_name' => __('Bangladesh Internet Exchange (BDIX)'), 'license_type' => __('National Peering (IXP)'), 'allocated_mbps' => 1000, 'circuit_id' => 'BDIX-PEER-10G-08', 'handover_point' => __('Redana Tower, Dhaka'), 'status' => 'ACTIVE', 'status_label' => __('Active')],
-            ['provider_name' => __('Google Global Cache (GGC)'), 'license_type' => __('Edge Content Cache'), 'allocated_mbps' => 1000, 'circuit_id' => 'GGC-EDGE-NODE-01', 'handover_point' => __('On-Premise POP'), 'status' => 'ACTIVE', 'status_label' => __('Active')],
-        ];
+        $upstreamDeclarations = TenantUpstreamLink::where('tenant_id', $tenant->id)
+            ->with(['provider', 'router'])
+            ->orderBy('status')
+            ->orderBy('link_name')
+            ->get()
+            ->map(fn (TenantUpstreamLink $link) => [
+                'provider_name' => $link->provider?->name ?: __('Unknown Provider'),
+                'license_type' => $link->provider?->carrier_type ?: __('Unclassified Upstream'),
+                'allocated_mbps' => (float) $link->total_mbps,
+                'circuit_id' => $link->circuit_id ?: $link->link_name,
+                'handover_point' => $link->router?->name ?: ($link->interface_port ?: __('Not configured')),
+                'status' => strtoupper((string) ($link->status ?: 'unknown')),
+                'status_label' => ucfirst(strtolower((string) ($link->status ?: 'unknown'))),
+            ])->values()->all();
 
         // 6. Deep-Dive Compliance Metrics
         $kycAudit = [
@@ -146,18 +153,19 @@ class TenantBtrcReportController extends Controller
             'missing_pct' => round(100 - $nidVerificationRate, 1),
         ];
 
-        $mediumDistribution = [
-            ['label' => __('FTTH Fiber Optic (GEPON/GPON)'), 'count' => (int)($totalSubscribersCount * 0.9), 'share_pct' => 90.0, 'color' => 'emerald'],
-            ['label' => __('Ethernet Cat6 / UTP Distribution'), 'count' => (int)($totalSubscribersCount * 0.08), 'share_pct' => 8.0, 'color' => 'cyan'],
-            ['label' => __('Wireless Point-to-Point (PTP)'), 'count' => (int)($totalSubscribersCount * 0.02), 'share_pct' => 2.0, 'color' => 'amber'],
-        ];
+        $mediumDistribution = TenantCustomer::where('tenant_id', $tenant->id)
+            ->select('connection_type', DB::raw('COUNT(*) as count'))
+            ->groupBy('connection_type')->get()
+            ->map(function ($row) use ($totalSubscribersCount) {
+                $count = (int) $row->count;
+                return ['label' => $row->connection_type ?: __('Unspecified'), 'count' => $count,
+                    'share_pct' => $totalSubscribersCount > 0 ? round($count / $totalSubscribersCount * 100, 1) : 0, 'color' => 'cyan'];
+            })->values()->all();
 
         $logServerHealth = [
-            'syslog_status' => __('ONLINE (Logging Active)'),
-            'storage_path' => '/var/log/isp_btrc_nat.log',
-            'daily_logs_volume' => __(':size GB / Day', ['size' => '1.42']),
-            'retention_policy' => __('365 Days Mandatory Law'),
-            'last_archived_at' => Carbon::now()->subHours(2)->translatedFormat('d M Y, h:i A'),
+            'syslog_status' => __('Unavailable'), 'storage_path' => __('Not configured'),
+            'daily_logs_volume' => __('Unavailable'), 'retention_policy' => __('Not configured'),
+            'last_archived_at' => __('Unavailable'),
         ];
 
         return view('tenant.reports.btrc', compact(
@@ -269,11 +277,11 @@ class TenantBtrcReportController extends Controller
 
             foreach ($subscribers as $idx => $s) {
                 $speed = $s->package?->download_speed ? __(':speed Mbps', ['speed' => $s->package->download_speed]) : __('Standard');
-                $ip = $s->ip_address ?: ('10.10.' . (int)($s->id / 254) . '.' . max(2, $s->id % 254));
-                $mac = $s->mac_address ?: ($s->onu_mac_sn ?: 'FHTT-SN' . str_pad($s->id, 6, '0', STR_PAD_LEFT));
-                $district = $s->district ?: __('Dhaka');
-                $thana = $s->thana ?: __('Gulshan');
-                $connDate = $s->created_at ? $s->created_at->translatedFormat('d-M-Y') : Carbon::now()->translatedFormat('d-M-Y');
+                $ip = $s->ip_address ?: __('Not recorded');
+                $mac = $s->mac_address ?: ($s->onu_mac_sn ?: __('Not recorded'));
+                $district = $s->district ?: __('Not recorded');
+                $thana = $s->thana ?: __('Not recorded');
+                $connDate = $s->created_at ? $s->created_at->translatedFormat('d-M-Y') : __('Not recorded');
                 $statusLabel = match (strtolower((string) $s->status)) {
                     'active', 'online' => __('Active'),
                     'due' => __('Due'),
@@ -289,13 +297,13 @@ class TenantBtrcReportController extends Controller
                     $s->father_name ?: __('N/A'),
                     $s->national_id ?: __('Pending Verification'),
                     $s->phone,
-                    $s->address ?: __('Dhaka, Bangladesh'),
+                    $s->address ?: __('Not recorded'),
                     $district,
                     $thana,
                     $speed,
                     $ip,
                     $mac,
-                    $s->connection_type ?: __('FTTH Fiber'),
+                    $s->connection_type ?: __('Not recorded'),
                     $connDate,
                     mb_strtoupper($statusLabel, 'UTF-8'),
                 ]);
@@ -305,43 +313,4 @@ class TenantBtrcReportController extends Controller
         }, 200, $headers);
     }
 
-    /**
-     * Build Mocked NAT / Session Translation Log Stream for Demonstration
-     */
-    protected function buildSampleNatLogs(int $tenantId): array
-    {
-        $customers = TenantCustomer::where('tenant_id', $tenantId)->take(10)->get();
-        $logs = [];
-        $now = Carbon::now();
-
-        $destinations = [
-            ['ip' => '142.250.190.46', 'service' => __('Google Search (HTTPS:443)')],
-            ['ip' => '157.240.241.35', 'service' => __('Facebook / Meta CDN (HTTPS:443)')],
-            ['ip' => '104.244.42.1', 'service' => __('X / Twitter (HTTPS:443)')],
-            ['ip' => '13.107.42.14', 'service' => __('Microsoft Azure (HTTPS:443)')],
-            ['ip' => '103.14.28.5', 'service' => __('BDIX Local CDN (HTTP:80)')],
-        ];
-
-        foreach ($customers as $i => $cust) {
-            $dest = $destinations[$i % count($destinations)];
-            $privateIp = $cust->ip_address ?: ('10.10.1.' . (10 + $cust->id));
-            $publicIp = '103.59.177.' . (20 + ($cust->id % 10));
-            $privatePort = rand(32000, 64000);
-            $publicPort = rand(10000, 25000);
-
-            $logs[] = [
-                'timestamp' => (clone $now)->subSeconds($i * 45)->translatedFormat('d M Y, H:i:s'),
-                'username' => $cust->username ?: 'user_' . $cust->id,
-                'customer_name' => $cust->name,
-                'private_source' => $privateIp . ':' . $privatePort,
-                'public_source' => $publicIp . ':' . $publicPort,
-                'destination' => $dest['ip'] . ':443',
-                'service' => $dest['service'],
-                'protocol' => 'TCP',
-                'action' => 'NAT_TRANSLATE_SUCCESS',
-            ];
-        }
-
-        return $logs;
-    }
 }
