@@ -201,7 +201,8 @@ class TenantExpenseAccountController extends Controller
                     'status' => $v->status,
                     'status_badge' => $v->status_badge,
                     'transaction_date' => $v->transaction_date ? Carbon::parse($v->transaction_date)->format('Y-m-d') : null,
-                    'sort_timestamp' => $v->transaction_date ? Carbon::parse($v->transaction_date)->timestamp : $v->created_at->timestamp,
+                    'created_at_formatted' => $v->created_at ? $v->created_at->format('d M Y, h:i A') : ($v->transaction_date ? Carbon::parse($v->transaction_date)->format('d M Y') : '—'),
+                    'sort_timestamp' => $v->created_at ? $v->created_at->timestamp : ($v->transaction_date ? Carbon::parse($v->transaction_date)->timestamp : 0),
                     'is_voucher' => true,
                     'original' => $v,
                 ]);

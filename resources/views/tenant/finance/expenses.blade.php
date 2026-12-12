@@ -284,7 +284,7 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="w-32 text-center font-semibold">{{ __('VOUCHER #') }}</th>
+                        <th class="w-40 text-center font-semibold">{{ __('CREATED AT') }}</th>
                         <th class="w-44 text-center font-semibold">{{ __('ACCOUNT HEAD') }}</th>
                         <th class="w-24 text-center font-semibold">{{ __('TYPE') }}</th>
                         <th class="text-center font-semibold">{{ __('DESCRIPTION / PARTICULARS') }}</th>
@@ -300,10 +300,10 @@
                             {{-- Row index --}}
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $vouchers->firstItem() + $index }}</td>
 
-                            {{-- Voucher / Receipt No --}}
+                            {{-- Created At (Date & Time) --}}
                             <td class="text-center whitespace-nowrap">
-                                <button type="button" @click="viewVoucher({{ $v->raw_id ?? $v->id }}, '{{ $v->source ?? 'voucher' }}')" class="font-mono font-bold {{ $v->type === 'INCOME' ? 'text-emerald-700 hover:text-emerald-600' : 'text-rose-700 hover:text-rose-600' }} hover:underline cursor-pointer">
-                                    {{ $v->voucher_no }}
+                                <button type="button" @click="viewVoucher({{ $v->raw_id ?? $v->id }}, '{{ $v->source ?? 'voucher' }}')" class="font-mono text-[11px] font-semibold {{ $v->type === 'INCOME' ? 'text-emerald-700 hover:text-emerald-600' : 'text-rose-700 hover:text-rose-600' }} hover:underline cursor-pointer">
+                                    {{ $v->created_at_formatted ?? ($v->original?->created_at?->format('d M Y, h:i A') ?? $v->transaction_date ?? '—') }}
                                 </button>
                             </td>
 
