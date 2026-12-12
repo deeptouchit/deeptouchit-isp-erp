@@ -88,12 +88,19 @@ class SyncBillingFromIsptdc extends Command
             10 => 'mcash',
         ];
 
-        // Existing invoice_no -> row map for idempotency + update
+        // Existing invoice_no and customer_id|billing_month maps for idempotency + update
         $existingInvoices = DB::table('tenant_customer_invoices')
             ->where('tenant_id', $tenantId)
-            ->select('id', 'invoice_no', 'total_payable', 'paid_amount', 'due_amount', 'status')
-            ->get()
-            ->keyBy('invoice_no');
+            ->select('id', 'customer_id', 'invoice_no', 'billing_month', 'total_payable', 'paid_amount', 'due_amount', 'status')
+            ->get();
+
+        $existingByInvNo = $existingInvoices->keyBy('invoice_no');
+        $existingByCustMonth = [];
+        foreach ($existingInvoices as $ex) {
+            if (!empty($ex->billing_month)) {
+                $existingByCustMonth[$ex->customer_id . '|' . $ex->billing_month] = $ex;
+            }
+        }
 
         $existingPayKeys = DB::table('tenant_customer_payments')
             ->where('tenant_id', $tenantId)
@@ -129,6 +136,7 @@ class SyncBillingFromIsptdc extends Command
             }
 
             $invNo = trim((string) $b['invoice_no']);
+            $billingMonth = $this->resolveBillingMonth($b['billing_month'] ?? null, $b['billing_date'] ?? null);
             $amount = (float) ($b['amount'] ?? 0);
             $discount = (float) ($b['discount'] ?? 0);
             $totalPayable = (float) ($b['total_payable'] ?? max(0, $amount - $discount));
@@ -137,12 +145,13 @@ class SyncBillingFromIsptdc extends Command
             $status = $dueAmount <= 0 ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
             $paidAt = ($status === 'paid') ? ($b['updated_at'] ?? $b['created_at'] ?? now()) : null;
 
-            if (isset($existingInvoices[$invNo])) {
-                $exInv = $existingInvoices[$invNo];
+            $exInv = $existingByInvNo[$invNo] ?? ($existingByCustMonth[$cust['id'] . '|' . $billingMonth] ?? null);
+
+            if ($exInv !== null) {
                 $billIdToInvoice[(int) $b['id']] = [
                     'id' => (int) $exInv->id,
-                    'invoice_no' => $invNo,
-                    'billing_month' => $this->resolveBillingMonth($b['billing_month'] ?? null, $b['billing_date'] ?? null),
+                    'invoice_no' => $exInv->invoice_no,
+                    'billing_month' => $billingMonth,
                 ];
 
                 $changed = round((float) $exInv->paid_amount, 2) !== round($paidAmount, 2)
@@ -172,7 +181,6 @@ class SyncBillingFromIsptdc extends Command
             $resellerId = isset($b['reseller_id']) ? (int) $b['reseller_id'] : null;
             $mappedReseller = ($resellerId && in_array($resellerId, $validResellers, true)) ? $resellerId : null;
 
-            $billingMonth = $this->resolveBillingMonth($b['billing_month'] ?? null, $b['billing_date'] ?? null);
             $cycleKey = $billingMonth;
             $cycleSuffix = 2;
             while (isset($seenCycles[$cust['id'] . '|' . $cycleKey])) {
