@@ -12,6 +12,7 @@ use App\Models\TenantResellerWalletTransaction;
 use App\Models\TenantActivityLog;
 use App\Models\User;
 use App\Services\Billing\WholesaleBillingAutomationService;
+use App\Services\Audit\FinancialAuditService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -139,8 +140,6 @@ class TenantWholesaleBillingController extends Controller
         $subtotal = 0.0;
         $formattedItems = [];
 
-        $currency = $tenant->currency_symbol ?? '৳';
-
         foreach ($validated['items'] as $item) {
             $qty = (float) $item['qty'];
             $unitPrice = (float) $item['unit_price'];
@@ -158,30 +157,21 @@ class TenantWholesaleBillingController extends Controller
 
         $discount = (float) ($validated['discount'] ?? 0);
         $vatTax = (float) ($validated['vat_tax'] ?? 0);
-        $totalAmount = max(0, round($subtotal - $discount + $vatTax, 2));
+        $totalAmount = round($subtotal - $discount + $vatTax, 2);
+        if ($totalAmount <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['discount' => __('Invoice total must be greater than zero.')]);
+        }
 
         $paymentAction = $validated['payment_action'];
         $monthDate = Carbon::createFromFormat('Y-m', $validated['billing_month'])->startOfMonth();
 
-        // Check wallet balance if paying via WALLET_DEDUCT
-        if ($paymentAction === 'WALLET_DEDUCT' && $totalAmount > 0) {
-            $availableBalance = (float) $reseller->wallet_balance + (float) $reseller->credit_limit;
-            if ($availableBalance < $totalAmount) {
-                if ($request->wantsJson()) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => __('Insufficient Sub-ISP balance. Available: :available, Required: :required', [
-                            'available' => $currency . number_format($availableBalance, 2),
-                            'required' => $currency . number_format($totalAmount, 2),
-                        ]),
-                    ], 422);
-                }
-                return back()->with('error', __('Insufficient Sub-ISP wallet balance (:name).', ['name' => $reseller->name]));
-            }
-        }
-
         DB::beginTransaction();
         try {
+            $reseller = TenantReseller::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($reseller->id);
+            if ($paymentAction === 'WALLET_DEDUCT' &&
+                (float) $reseller->wallet_balance + (float) $reseller->credit_limit < $totalAmount) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment_action' => __('Insufficient reseller wallet balance.')]);
+            }
             $invoiceNo = TenantResellerInvoice::generateInvoiceNo($tenant->id);
             $isPaid = ($paymentAction !== 'DUE');
             $paidAmount = $isPaid ? $totalAmount : 0.00;
@@ -229,11 +219,16 @@ class TenantWholesaleBillingController extends Controller
                 'paid_at' => $isPaid ? now() : null,
                 'period_start' => $monthDate->toDateString(),
                 'period_end' => $monthDate->copy()->endOfMonth()->toDateString(),
-                'due_date' => $validated['due_date'] ? Carbon::parse($validated['due_date'])->toDateString() : $monthDate->copy()->addDays(10)->toDateString(),
-                'notes' => $validated['notes'],
+                'due_date' => !empty($validated['due_date']) ? Carbon::parse($validated['due_date'])->toDateString() : $monthDate->copy()->addDays(10)->toDateString(),
+                'notes' => $validated['notes'] ?? null,
                 'item_details' => $formattedItems,
                 'created_by' => $user?->id,
             ]);
+
+            app(FinancialAuditService::class)->record($tenant, 'WHOLESALE_INVOICE_CREATED', __('Wholesale invoice created.'), [
+                'invoice_id' => $invoice->id, 'reseller_id' => $reseller->id,
+                'amount' => $totalAmount, 'payment_action' => $paymentAction,
+            ], $request);
 
             DB::commit();
 
@@ -253,10 +248,13 @@ class TenantWholesaleBillingController extends Controller
             return redirect()->route('tenant.finance.wholesale-billing')->with('success', $msg);
         } catch (\Throwable $e) {
             DB::rollBack();
-            if ($request->wantsJson()) {
-                return response()->json(['success' => false, 'message' => __('Failed to create invoice: :error', ['error' => $e->getMessage()])], 500);
+            if ($e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
             }
-            return back()->with('error', __('Failed to create invoice: :error', ['error' => $e->getMessage()]));
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => __('Failed to create invoice.')], 500);
+            }
+            return back()->with('error', __('Failed to create invoice.'));
         }
     }
 
@@ -271,7 +269,12 @@ class TenantWholesaleBillingController extends Controller
 
         $validated = $request->validate([
             'billing_month' => 'required|date_format:Y-m',
-            'reseller_id' => 'required|string', // 'all' or numeric ID
+            'reseller_id' => ['required', function ($attribute, $value, $fail) use ($tenant) {
+                if ($value !== 'all' && (! ctype_digit((string) $value) ||
+                    ! TenantReseller::where('tenant_id', $tenant->id)->whereKey((int) $value)->exists())) {
+                    $fail(__('Select a valid reseller.'));
+                }
+            }],
             'auto_deduct_wallet' => 'nullable|boolean',
             'due_date' => 'nullable|date',
         ]);
@@ -284,7 +287,8 @@ class TenantWholesaleBillingController extends Controller
             $validated['billing_month'],
             $autoDeduct,
             $resellerId,
-            $user?->id
+            $user?->id,
+            $validated['due_date'] ?? null
         );
 
         if ($request->wantsJson()) {
@@ -392,7 +396,7 @@ class TenantWholesaleBillingController extends Controller
             ]];
         }
 
-        return view('tenant.resellers.portal.portal_invoices_print_single', compact('tenant', 'reseller', 'invoice', 'items'));
+        return view('tenant.resellers.invoices.invoice_print_single', compact('tenant', 'reseller', 'invoice', 'items'));
     }
 
     /**
@@ -409,7 +413,7 @@ class TenantWholesaleBillingController extends Controller
         $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($invoice->reseller_id);
 
         $validated = $request->validate([
-            'amount' => 'required|numeric|min:1|max:' . max(1, (float)$invoice->due_amount),
+            'amount' => 'required|numeric|decimal:0,2|min:0.01',
             'payment_method' => 'required|in:WALLET_DEDUCT,CASH,BANK,BKASH,NAGAD,CHEQUE,ONLINE',
             'transaction_ref' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:255',
@@ -425,26 +429,22 @@ class TenantWholesaleBillingController extends Controller
             return back()->with('error', __('Invoice is already paid.'));
         }
 
-        // Wallet Balance Check
-        if ($method === 'WALLET_DEDUCT') {
-            $available = (float) $reseller->wallet_balance + (float) $reseller->credit_limit;
-            if ($available < $amount) {
-                $msg = __('Insufficient Sub-ISP wallet balance. Available: :available, Required: :required. Please select Cash, Bank, or MFS payment method, or pay up to available balance.', [
-                    'available' => $currency . number_format($available, 2),
-                    'required' => $currency . number_format($amount, 2),
-                ]);
-                if ($request->wantsJson()) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => $msg,
-                    ], 422);
-                }
-                return back()->with('error', $msg);
-            }
-        }
-
         DB::beginTransaction();
         try {
+            $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($id);
+            $reseller = TenantReseller::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($invoice->reseller_id);
+            if ($invoice->payment_status === 'CANCELLED' || $invoice->payment_status === 'PAID' ||
+                $amount > round((float) $invoice->due_amount, 2)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'amount' => __('Payment exceeds the outstanding balance or the invoice is closed.'),
+                ]);
+            }
+            if ($method === 'WALLET_DEDUCT' &&
+                (float) $reseller->wallet_balance + (float) $reseller->credit_limit < $amount) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'amount' => __('Insufficient reseller wallet balance.'),
+                ]);
+            }
             // Deduct wallet if selected
             if ($method === 'WALLET_DEDUCT' && $amount > 0) {
                 $balBefore = (float) $reseller->wallet_balance;
@@ -470,7 +470,7 @@ class TenantWholesaleBillingController extends Controller
             }
 
             $newPaid = (float)$invoice->paid_amount + $amount;
-            $newDue = max(0, (float)$invoice->amount - $newPaid);
+            $newDue = round((float) $invoice->due_amount - $amount, 2);
             $newStatus = ($newDue <= 0.001) ? 'PAID' : 'PARTIAL';
 
             $invoice->update([
@@ -479,8 +479,13 @@ class TenantWholesaleBillingController extends Controller
                 'payment_status' => $newStatus,
                 'payment_method' => $method,
                 'paid_at' => now(),
-                'notes' => $validated['notes'] ? ($invoice->notes ? $invoice->notes . " | " . $validated['notes'] : $validated['notes']) : $invoice->notes,
+                'notes' => !empty($validated['notes']) ? ($invoice->notes ? $invoice->notes . " | " . $validated['notes'] : $validated['notes']) : $invoice->notes,
             ]);
+
+            app(FinancialAuditService::class)->record($tenant, 'WHOLESALE_INVOICE_PAYMENT_COLLECTED', __('Wholesale invoice payment collected.'), [
+                'invoice_id' => $invoice->id, 'reseller_id' => $reseller->id,
+                'amount' => $amount, 'method' => $method, 'due_after' => $newDue,
+            ], $request);
 
             DB::commit();
 
@@ -501,10 +506,13 @@ class TenantWholesaleBillingController extends Controller
             return redirect()->route('tenant.finance.wholesale-billing')->with('success', $msg);
         } catch (\Throwable $e) {
             DB::rollBack();
-            if ($request->wantsJson()) {
-                return response()->json(['success' => false, 'message' => __('Payment recording failed: :error', ['error' => $e->getMessage()])], 500);
+            if ($e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
             }
-            return back()->with('error', __('Payment recording failed: :error', ['error' => $e->getMessage()]));
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => __('Payment recording failed.')], 500);
+            }
+            return back()->with('error', __('Payment recording failed.'));
         }
     }
 

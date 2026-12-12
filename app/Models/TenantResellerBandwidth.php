@@ -36,8 +36,10 @@ class TenantResellerBandwidth extends Model
         'others_rate_per_mbps',
         'monthly_bill_amount',
         'mikrotik_queue_name',
+        'mikrotik_queue_target',
         'current_usage_mbps',
         'peak_usage_mbps',
+        'last_traffic_at',
         'status',
         'notes',
         'last_sync_at',
@@ -62,6 +64,7 @@ class TenantResellerBandwidth extends Model
         'current_usage_mbps' => 'decimal:2',
         'peak_usage_mbps' => 'decimal:2',
         'last_sync_at' => 'datetime',
+        'last_traffic_at' => 'datetime',
     ];
 
     protected $appends = [

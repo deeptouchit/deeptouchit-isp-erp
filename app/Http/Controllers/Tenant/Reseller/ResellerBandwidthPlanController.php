@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Illuminate\Validation\Rule;
 
 class ResellerBandwidthPlanController extends Controller
 {
@@ -111,9 +112,9 @@ class ResellerBandwidthPlanController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
-            'code' => 'nullable|string|max:50',
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('tenant_bandwidth_plans', 'code')->where('tenant_id', $tenant->id)],
             'min_bandwidth_mbps' => 'nullable|numeric|min:0',
-            'max_bandwidth_mbps' => 'nullable|numeric|min:0',
+            'max_bandwidth_mbps' => 'nullable|numeric|gt:min_bandwidth_mbps',
             'global_rate_per_mbps' => 'required|numeric|min:0',
             'cdn_rate_per_mbps' => 'nullable|numeric|min:0',
             'bdix_rate_per_mbps' => 'nullable|numeric|min:0',
@@ -124,7 +125,7 @@ class ResellerBandwidthPlanController extends Controller
             'notes' => 'nullable|string|max:255',
         ]);
 
-        $code = $validated['code'] ?: ('SLAB-' . str_pad((TenantBandwidthPlan::where('tenant_id', $tenant->id)->max('id') ?? 0) + 1, 3, '0', STR_PAD_LEFT));
+        $code = $validated['code'] ?? ('SLAB-' . strtoupper((string) \Illuminate\Support\Str::ulid()));
 
         $plan = TenantBandwidthPlan::create([
             'tenant_id' => $tenant->id,
@@ -169,9 +170,9 @@ class ResellerBandwidthPlanController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
-            'code' => 'nullable|string|max:50',
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('tenant_bandwidth_plans', 'code')->where('tenant_id', $tenant->id)->ignore($plan->id)],
             'min_bandwidth_mbps' => 'nullable|numeric|min:0',
-            'max_bandwidth_mbps' => 'nullable|numeric|min:0',
+            'max_bandwidth_mbps' => 'nullable|numeric|gt:min_bandwidth_mbps',
             'global_rate_per_mbps' => 'required|numeric|min:0',
             'cdn_rate_per_mbps' => 'nullable|numeric|min:0',
             'bdix_rate_per_mbps' => 'nullable|numeric|min:0',

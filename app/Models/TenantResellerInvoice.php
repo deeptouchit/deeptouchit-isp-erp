@@ -17,6 +17,7 @@ class TenantResellerInvoice extends Model
         'reseller_id',
         'invoice_no',
         'billing_month',
+        'billing_cycle_key',
         'type',
         'subtotal',
         'amount',

@@ -8334,5 +8334,19 @@
     "Voucher :voucher (:amount) updated successfully.": "ভাউচার :voucher (:amount) সফলভাবে আপডেট হয়েছে।",
     "Failed to update voucher: :error": "ভাউচার আপডেট করতে ব্যর্থ: :error",
     "Edit expense": "ব্যয়/আয় এডিট করুন",
-    "Manage expense categories": "আয়/ব্যয় ক্যাটাগরি পরিচালনা"
+    "Manage expense categories": "আয়/ব্যয় ক্যাটাগরি পরিচালনা",
+    "Queue Target (IPv4/CIDR)": "কিউ টার্গেট (IPv4/CIDR)",
+    "Sampling live traffic...": "সরাসরি ট্রাফিক মাপা হচ্ছে...",
+    "Enter a valid IPv4 address or subnet for the queue target.": "কিউ টার্গেটের জন্য সঠিক IPv4 ঠিকানা বা সাবনেট লিখুন।",
+    "Select an active rate plan.": "সক্রিয় রেট প্ল্যান নির্বাচন করুন।",
+    "Bandwidth must be within the selected plan range.": "ব্যান্ডউইথ নির্বাচিত প্ল্যানের সীমার মধ্যে থাকতে হবে।",
+    "An active router, valid queue target and bandwidth are required for sync.": "সিঙ্ক করতে সক্রিয় রাউটার, সঠিক কিউ টার্গেট এবং ব্যান্ডউইথ প্রয়োজন।",
+    "Could not verify existing router queues.": "রাউটারের বিদ্যমান কিউ যাচাই করা যায়নি।",
+    "A router queue with this name already exists outside this allocation.": "এই নামে অন্য একটি রাউটার কিউ আগে থেকেই আছে।",
+    "MikroTik queue synchronized.": "MikroTik কিউ সিঙ্ক হয়েছে।",
+    "Router traffic counters are unavailable.": "রাউটারের ট্রাফিক কাউন্টার পাওয়া যাচ্ছে না।",
+    "Payment and discount exceed the outstanding balance.": "পেমেন্ট ও ছাড়ের যোগফল বকেয়ার বেশি।",
+    "Payment exceeds the outstanding balance or the invoice is closed.": "পেমেন্ট বকেয়ার বেশি অথবা ইনভয়েস বন্ধ।",
+    "Invoice total must be greater than zero.": "ইনভয়েসের মোট টাকা শূন্যের বেশি হতে হবে।",
+    "WHOLESALE BANDWIDTH INVOICE": "হোলসেল ব্যান্ডউইথ ইনভয়েস"
 }

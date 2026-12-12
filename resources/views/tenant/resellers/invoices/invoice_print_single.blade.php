@@ -13,9 +13,9 @@
 
     $subtotal = (float) ($invoice->subtotal ?? 0);
     $discount = (float) ($invoice->discount ?? 0);
-    $totalAmount = (float) ($invoice->amount ?? 0);
     $paidAmount = (float) ($invoice->paid_amount ?? 0);
-    $dueAmount = max(0, $totalAmount - $paidAmount);
+    $dueAmount = (float) ($invoice->due_amount ?? 0);
+    $totalAmount = $paidAmount + $dueAmount;
 
     $requestedMode = strtolower((string) request('mode', $defaultMode ?? 'standard'));
     $initialMode = $requestedMode === 'thermal' ? 'thermal' : 'standard';
@@ -80,13 +80,13 @@
             @foreach($items as $item)
                 <tr>
                     <td>
-                        <strong>{{ $item['item'] ?? ($invoice->type_label ?? __('Charge')) }}</strong>
-                        @if(!empty($item['description']))
+                        <strong>{{ $item['item'] ?? $item['description'] ?? ($invoice->type_label ?? __('Charge')) }}</strong>
+                        @if(!empty($item['description']) && !empty($item['item']))
                             <div style="color: var(--muted); font-size: 11px;">{{ $item['description'] }}</div>
                         @endif
                     </td>
                     <td class="num mono">{{ $item['qty'] ?? 1 }} {{ $item['unit'] ?? '' }}</td>
-                    <td class="num mono">@currency($item['rate'] ?? ($item['total'] ?? 0))</td>
+                    <td class="num mono">@currency($item['rate'] ?? $item['unit_price'] ?? ($item['total'] ?? 0))</td>
                     <td class="num mono">@currency($item['total'] ?? 0)</td>
                 </tr>
             @endforeach

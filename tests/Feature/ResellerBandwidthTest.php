@@ -6,9 +6,14 @@ use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerBandwidth;
+use App\Models\TenantResellerInvoice;
+use App\Models\TenantBandwidthPlan;
 use App\Models\TenantRouter;
+use App\Models\TenantRole;
+use App\Http\Controllers\Tenant\Finance\TenantWholesaleBillingController;
 use App\Models\User;
 use App\Services\Network\MikrotikApiService;
+use App\Services\Billing\WholesaleBillingAutomationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -179,6 +184,195 @@ class ResellerBandwidthTest extends TestCase
         $this->get(route('tenant.resellers.bandwidth.print'))->assertOk()
             ->assertSee('Partial traffic measurement')->assertDontSee('scope-two');
         $this->postJson(route('tenant.resellers.bandwidth.request-upgrade'))->assertForbidden();
+    }
+
+    public function test_monthly_wholesale_invoice_snapshots_six_rates_and_skips_duplicate_cycle(): void
+    {
+        [$tenant, $reseller] = $this->resellerAccount();
+        $reseller->update(['status' => 'active']);
+        TenantResellerBandwidth::create([
+            'tenant_id' => $tenant->id, 'reseller_id' => $reseller->id,
+            'global_bandwidth_mbps' => 10, 'global_rate_per_mbps' => 25,
+            'cdn_bandwidth_mbps' => 5, 'cdn_rate_per_mbps' => 8,
+            'bdix_bandwidth_mbps' => 3, 'bdix_rate_per_mbps' => 4,
+            'total_bandwidth_mbps' => 18, 'monthly_bill_amount' => 302,
+            'status' => 'ACTIVE',
+        ]);
+
+        $service = app(WholesaleBillingAutomationService::class);
+        $first = $service->generateMonthlyBillsForTenant($tenant, '2026-12', false);
+        $this->assertTrue($first['success'], $first['message']);
+        $this->assertSame(1, $first['generated_count']);
+        $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->firstOrFail();
+        $this->assertSame('302.00', $invoice->amount);
+        $this->assertCount(3, $invoice->item_details);
+        $this->assertEquals(250, $invoice->item_details[0]['total']);
+        $this->assertEquals(40, $invoice->item_details[1]['total']);
+        $this->assertEquals(12, $invoice->item_details[2]['total']);
+        $this->assertSame('bandwidth:' . $tenant->id . ':' . $reseller->id . ':2026-12', $invoice->billing_cycle_key);
+        $this->actingAs(User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']));
+        $printed = app(TenantWholesaleBillingController::class)->printInvoice($invoice->id)->render();
+        $this->assertStringContainsString('Global Internet bandwidth', $printed);
+        $this->assertStringContainsString('CDN Cache bandwidth', $printed);
+        $this->assertStringContainsString('BDIX bandwidth', $printed);
+
+        $second = $service->generateMonthlyBillsForTenant($tenant, '2026-12', false);
+        $this->assertTrue($second['success'], $second['message']);
+        $this->assertSame(0, $second['generated_count']);
+        $this->assertDatabaseCount('tenant_reseller_invoices', 1);
+    }
+
+    public function test_bandwidth_payment_rejects_overpayment_and_other_invoice_types(): void
+    {
+        [$tenant, $reseller] = $this->resellerAccount();
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']);
+        $this->actingAs($admin);
+
+        $invoice = TenantResellerInvoice::create([
+            'tenant_id' => $tenant->id, 'reseller_id' => $reseller->id,
+            'invoice_no' => 'BANDWIDTH-TEST-1', 'billing_month' => '2026-12-01',
+            'type' => 'BANDWIDTH_WHOLESALE', 'subtotal' => 100, 'amount' => 100,
+            'paid_amount' => 0, 'due_amount' => 100, 'payment_status' => 'UNPAID',
+        ]);
+        $other = TenantResellerInvoice::create([
+            'tenant_id' => $tenant->id, 'reseller_id' => $reseller->id,
+            'invoice_no' => 'PANEL-TEST-1', 'billing_month' => '2026-12-01',
+            'type' => 'PANEL_SOFTWARE_FEE', 'subtotal' => 100, 'amount' => 100,
+            'paid_amount' => 0, 'due_amount' => 100, 'payment_status' => 'UNPAID',
+        ]);
+
+        $payload = ['paid_amount' => 80, 'discount' => 30, 'payment_method' => 'CASH'];
+        $this->postJson(route('tenant.resellers.bandwidth.invoice.pay', $invoice->id), $payload)->assertStatus(422);
+        $this->assertSame('0.00', $invoice->fresh()->paid_amount);
+        $this->postJson(route('tenant.resellers.bandwidth.invoice.pay', $other->id), ['paid_amount' => 10, 'payment_method' => 'CASH'])
+            ->assertNotFound();
+        $this->postJson(route('tenant.resellers.bandwidth.invoice.pay', $invoice->id), [
+            'paid_amount' => 80, 'discount' => 20, 'payment_method' => 'CASH',
+        ])->assertOk();
+        $this->assertSame('PAID', $invoice->fresh()->payment_status);
+        $this->assertSame('0.00', $invoice->fresh()->due_amount);
+        $this->assertDatabaseHas('tenant_activity_logs', ['tenant_id' => $tenant->id, 'event_type' => 'BANDWIDTH_INVOICE_PAYMENT_COLLECTED']);
+    }
+
+    public function test_bandwidth_and_finance_view_permissions_do_not_allow_write_actions(): void
+    {
+        [$tenant, $reseller] = $this->resellerAccount();
+        TenantRole::create([
+            'tenant_id' => $tenant->id, 'name' => 'bandwidth_viewer',
+            'display_name' => 'Bandwidth Viewer', 'is_active' => true,
+            'permissions' => [
+                'resellers.bandwidth_access', 'resellers.bandwidth',
+                'resellers.bandwidth_plans_access', 'resellers.bandwidth_plans',
+                'resellers.billing_access', 'resellers.billing',
+                'billing.wholesale_access', 'billing.wholesale',
+            ],
+        ]);
+        $viewer = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'bandwidth_viewer', 'status' => 'active']);
+
+        $this->actingAs($viewer)->get(route('tenant.resellers.bandwidth'))->assertOk()
+            ->assertDontSee('Generate Bills')->assertDontSee('Gateway Capacity</span>', false);
+        $this->postJson(route('tenant.resellers.bandwidth.save'), ['reseller_id' => $reseller->id])->assertForbidden();
+        $this->postJson(route('tenant.resellers.bandwidth-plans.store'), ['name' => 'Unauthorized'])->assertForbidden();
+        $this->postJson(route('tenant.finance.wholesale-billing.generate-monthly'), [])->assertForbidden();
+        $this->postJson(route('tenant.finance.wholesale-billing.pay', 1), [])->assertForbidden();
+    }
+
+    public function test_queue_sync_requires_target_and_calls_router_before_recording_success(): void
+    {
+        [$tenant, $reseller] = $this->resellerAccount();
+        $router = TenantRouter::create(['tenant_id' => $tenant->id, 'name' => 'Core', 'ip_address' => '192.0.2.5', 'is_active' => true]);
+        $allocation = TenantResellerBandwidth::create([
+            'tenant_id' => $tenant->id, 'reseller_id' => $reseller->id, 'router_id' => $router->id,
+            'mikrotik_queue_name' => 'partner-queue', 'total_bandwidth_mbps' => 50, 'status' => 'ACTIVE',
+        ]);
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']);
+        $this->actingAs($admin);
+        $url = route('tenant.resellers.bandwidth.sync', $allocation->id);
+        $this->postJson($url)->assertStatus(422);
+        $this->assertNull($allocation->fresh()->last_sync_at);
+
+        $allocation->update(['mikrotik_queue_target' => '192.0.2.0/24']);
+        $this->mock(MikrotikApiService::class, function ($mock) use ($router) {
+            $mock->shouldReceive('pullSimpleQueues')->once()->withArgs(fn ($selected) => $selected->is($router))
+                ->andReturn(['success' => true, 'queues' => []]);
+            $mock->shouldReceive('pushSimpleQueue')->once()->andReturn(['success' => true]);
+        });
+        $this->postJson($url)->assertOk()->assertJsonPath('success', true);
+        $this->assertNotNull($allocation->fresh()->last_sync_at);
+    }
+
+    public function test_finance_wholesale_payment_uses_remaining_due_and_rejects_excess(): void
+    {
+        [$tenant, $reseller] = $this->resellerAccount();
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']);
+        $this->actingAs($admin);
+        $invoice = TenantResellerInvoice::create([
+            'tenant_id' => $tenant->id, 'reseller_id' => $reseller->id,
+            'invoice_no' => 'WHOLESALE-TEST-1', 'billing_month' => '2026-12-01',
+            'type' => 'BANDWIDTH_WHOLESALE', 'subtotal' => 100, 'amount' => 100,
+            'discount' => 20, 'paid_amount' => 0, 'due_amount' => 80, 'payment_status' => 'UNPAID',
+        ]);
+        $url = route('tenant.finance.wholesale-billing.pay', $invoice->id);
+        $this->postJson($url, ['amount' => 90, 'payment_method' => 'CASH'])->assertStatus(422);
+        $this->assertSame('0.00', $invoice->fresh()->paid_amount);
+        $this->postJson($url, ['amount' => 80, 'payment_method' => 'CASH'])->assertOk();
+        $this->assertSame('0.00', $invoice->fresh()->due_amount);
+        $this->assertSame('PAID', $invoice->fresh()->payment_status);
+        $this->assertDatabaseHas('tenant_activity_logs', ['tenant_id' => $tenant->id, 'event_type' => 'WHOLESALE_INVOICE_PAYMENT_COLLECTED']);
+    }
+
+    public function test_manual_wholesale_invoice_accepts_optional_fields_and_keeps_item_snapshot(): void
+    {
+        [$tenant, $reseller] = $this->resellerAccount();
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']);
+        $this->actingAs($admin);
+        $this->postJson(route('tenant.finance.wholesale-billing.store'), [
+            'reseller_id' => $reseller->id, 'type' => 'MANUAL_CHARGE',
+            'billing_month' => '2026-12', 'payment_action' => 'DUE',
+            'items' => [['description' => 'Installation', 'qty' => 1, 'unit_price' => 75]],
+        ])->assertOk();
+        $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)->firstOrFail();
+        $this->assertSame('75.00', $invoice->amount);
+        $this->assertSame('75.00', $invoice->due_amount);
+        $this->assertSame('Installation', $invoice->item_details[0]['description']);
+        $this->assertDatabaseHas('tenant_activity_logs', ['tenant_id' => $tenant->id, 'event_type' => 'WHOLESALE_INVOICE_CREATED']);
+    }
+
+    public function test_bandwidth_permission_migration_grants_manager_write_without_reseller_grants(): void
+    {
+        [$tenant] = $this->resellerAccount();
+        $manager = TenantRole::create([
+            'tenant_id' => $tenant->id, 'name' => 'isp_manager', 'display_name' => 'Manager',
+            'permissions' => ['resellers.bandwidth_edit', 'resellers.billing_manage'], 'is_active' => true,
+        ]);
+        $partner = TenantRole::create([
+            'tenant_id' => $tenant->id, 'name' => 'reseller_manager', 'display_name' => 'Partner Manager',
+            'permissions' => ['resellers.bandwidth_edit', 'resellers.billing_manage'], 'is_active' => true,
+        ]);
+
+        (require database_path('migrations/2026_12_11_100001_grant_bandwidth_write_permissions.php'))->up();
+
+        $this->assertContains('resellers.bandwidth_sync', $manager->fresh()->permissions);
+        $this->assertContains('resellers.bandwidth_bill_collect', $manager->fresh()->permissions);
+        $this->assertNotContains('resellers.bandwidth_sync', $partner->fresh()->permissions);
+        $this->assertNotContains('resellers.bandwidth_bill_collect', $partner->fresh()->permissions);
+    }
+
+    public function test_allocation_rejects_inactive_plan_and_out_of_range_capacity(): void
+    {
+        [$tenant, $reseller] = $this->resellerAccount();
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'isp_admin', 'status' => 'active']);
+        $this->actingAs($admin);
+        $plan = TenantBandwidthPlan::create([
+            'tenant_id' => $tenant->id, 'name' => 'Limited', 'code' => 'LIMITED',
+            'min_bandwidth_mbps' => 10, 'max_bandwidth_mbps' => 20,
+            'global_rate_per_mbps' => 5, 'is_active' => false,
+        ]);
+        $payload = ['reseller_id' => $reseller->id, 'bandwidth_plan_id' => $plan->id, 'global_bandwidth_mbps' => 15];
+        $this->postJson(route('tenant.resellers.bandwidth.save'), $payload)->assertUnprocessable();
+        $plan->update(['is_active' => true]);
+        $this->postJson(route('tenant.resellers.bandwidth.save'), [...$payload, 'global_bandwidth_mbps' => 25])->assertUnprocessable();
+        $this->assertDatabaseCount('tenant_reseller_bandwidth', 0);
     }
 
     private function resellerAccount(string $billingType = 'BANDWIDTH_WHOLESALE'): array

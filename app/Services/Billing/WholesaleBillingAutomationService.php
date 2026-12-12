@@ -20,10 +20,11 @@ class WholesaleBillingAutomationService
         string $billingMonth,
         bool $autoDeductWallet = true,
         ?int $resellerId = null,
-        ?int $userId = null
+        ?int $userId = null,
+        ?string $customDueDate = null
     ): array {
         $monthDate = Carbon::createFromFormat('Y-m', $billingMonth)->startOfMonth();
-        $dueDate = $monthDate->copy()->addDays(10)->toDateString();
+        $dueDate = $customDueDate ?: $monthDate->copy()->addDays(10)->toDateString();
 
         $resellerQuery = TenantReseller::where('tenant_id', $tenant->id)
             ->where('status', 'active')
@@ -52,7 +53,10 @@ class WholesaleBillingAutomationService
 
         DB::beginTransaction();
         try {
+            DB::table('tenants')->where('id', $tenant->id)->lockForUpdate()->first();
             foreach ($resellers as $reseller) {
+                $reseller = TenantReseller::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($reseller->id);
+                $reseller->load('bandwidthAllocation');
                 // Check if wholesale bandwidth invoice already generated for this month
                 $alreadyBilled = TenantResellerInvoice::where('tenant_id', $tenant->id)
                     ->where('reseller_id', $reseller->id)
@@ -69,89 +73,38 @@ class WholesaleBillingAutomationService
                 $items = [];
                 $subtotal = 0.0;
 
-                // 1. Bandwidth line items
+                // Snapshot the assigned capacity and contracted rates on the invoice.
                 if ($bw && $bw->status === 'ACTIVE') {
-                    $rate = (float) ($bw->rate_per_mbps ?: 0);
-                    $globalMbps = (float) ($bw->global_bandwidth_mbps ?: 0);
-                    $bdixMbps = (float) ($bw->bdix_bandwidth_mbps ?: 0);
-                    $ggcMbps = (float) ($bw->ggc_bandwidth_mbps ?: 0);
-                    $fnaMbps = (float) ($bw->fna_bandwidth_mbps ?: 0);
-                    $fixedMonthly = (float) ($bw->monthly_bill_amount ?: 0);
-
-                    if ($fixedMonthly > 0) {
+                    foreach ([
+                        'global' => ['mbps' => 'global_bandwidth_mbps', 'rate' => 'global_rate_per_mbps', 'label' => 'Global Internet'],
+                        'cdn' => ['mbps' => 'cdn_bandwidth_mbps', 'rate' => 'cdn_rate_per_mbps', 'label' => 'CDN Cache'],
+                        'bdix' => ['mbps' => 'bdix_bandwidth_mbps', 'rate' => 'bdix_rate_per_mbps', 'label' => 'BDIX'],
+                        'ggc' => ['mbps' => 'ggc_bandwidth_mbps', 'rate' => 'ggc_rate_per_mbps', 'label' => 'GGC'],
+                        'fna' => ['mbps' => 'fna_bandwidth_mbps', 'rate' => 'fna_rate_per_mbps', 'label' => 'FNA'],
+                        'other' => ['mbps' => 'other_bandwidth_mbps', 'rate' => 'others_rate_per_mbps', 'label' => 'Other'],
+                    ] as $stream) {
+                        $mbps = (float) $bw->{$stream['mbps']};
+                        $rate = (float) $bw->{$stream['rate']};
+                        if ($mbps <= 0) {
+                            continue;
+                        }
+                        $lineTotal = round($mbps * $rate, 2);
                         $items[] = [
-                            'description' => "Dedicated Wholesale Bandwidth Trunk ({$bw->formatted_total_bandwidth} - {$bw->allocation_type})",
-                            'qty' => 1,
-                            'unit' => 'Month',
-                            'unit_price' => $fixedMonthly,
-                            'total' => $fixedMonthly,
+                            'description' => $stream['label'] . ' bandwidth',
+                            'qty' => $mbps,
+                            'unit' => 'Mbps',
+                            'unit_price' => $rate,
+                            'total' => $lineTotal,
+                            'plan_name' => $bw->bandwidthPlan?->name,
+                            'router_name' => $bw->router?->name,
+                            'vlan_id' => $bw->vlan_id,
+                            'total_bandwidth_mbps' => (float) $bw->total_bandwidth_mbps,
                         ];
-                        $subtotal += $fixedMonthly;
-                    } else {
-                        if ($globalMbps > 0) {
-                            $lineCost = round($globalMbps * $rate, 2);
-                            $items[] = [
-                                'description' => "Global Internet Bandwidth (CIR Dedicated 1:1)",
-                                'qty' => $globalMbps,
-                                'unit' => 'Mbps',
-                                'unit_price' => $rate,
-                                'total' => $lineCost,
-                            ];
-                            $subtotal += $lineCost;
-                        }
-                        if ($bdixMbps > 0) {
-                            $bdixRate = round($rate * 0.25, 2);
-                            $lineCost = round($bdixMbps * $bdixRate, 2);
-                            $items[] = [
-                                'description' => "BDIX National Peering Bandwidth",
-                                'qty' => $bdixMbps,
-                                'unit' => 'Mbps',
-                                'unit_price' => $bdixRate,
-                                'total' => $lineCost,
-                            ];
-                            $subtotal += $lineCost;
-                        }
-                        if ($ggcMbps > 0) {
-                            $cdnRate = round($rate * 0.15, 2);
-                            $lineCost = round($ggcMbps * $cdnRate, 2);
-                            $items[] = [
-                                'description' => "Google GGC / YouTube Peering Cache",
-                                'qty' => $ggcMbps,
-                                'unit' => 'Mbps',
-                                'unit_price' => $cdnRate,
-                                'total' => $lineCost,
-                            ];
-                            $subtotal += $lineCost;
-                        }
-                        if ($fnaMbps > 0) {
-                            $cdnRate = round($rate * 0.15, 2);
-                            $lineCost = round($fnaMbps * $cdnRate, 2);
-                            $items[] = [
-                                'description' => "Facebook FNA Peering Cache",
-                                'qty' => $fnaMbps,
-                                'unit' => 'Mbps',
-                                'unit_price' => $cdnRate,
-                                'total' => $lineCost,
-                            ];
-                            $subtotal += $lineCost;
-                        }
+                        $subtotal += $lineTotal;
                     }
                 }
 
-                // 2. Panel Software Charge line item
-                $panelCharge = (float) ($reseller->monthly_panel_charge ?: 0);
-                if ($panelCharge > 0) {
-                    $items[] = [
-                        'description' => "Reseller SaaS Portal License & Cloud Software Maintenance",
-                        'qty' => 1,
-                        'unit' => 'Month',
-                        'unit_price' => $panelCharge,
-                        'total' => $panelCharge,
-                    ];
-                    $subtotal += $panelCharge;
-                }
-
-                // If no billable items and no panel fee, skip
+                // Skip resellers without billable bandwidth.
                 if (empty($items) || $subtotal <= 0) {
                     $skippedCount++;
                     continue;
@@ -189,6 +142,7 @@ class WholesaleBillingAutomationService
                     'reseller_id' => $reseller->id,
                     'invoice_no' => $invoiceNo,
                     'billing_month' => $monthDate->toDateString(),
+                    'billing_cycle_key' => "bandwidth:{$tenant->id}:{$reseller->id}:{$monthDate->format('Y-m')}",
                     'type' => 'BANDWIDTH_WHOLESALE',
                     'subtotal' => $subtotal,
                     'discount' => 0.00,
@@ -202,7 +156,7 @@ class WholesaleBillingAutomationService
                     'period_start' => $monthDate->toDateString(),
                     'period_end' => $monthDate->copy()->endOfMonth()->toDateString(),
                     'due_date' => $dueDate,
-                    'notes' => "Monthly wholesale bandwidth & panel subscription for " . $monthDate->format('F Y'),
+                    'notes' => "Monthly wholesale bandwidth for " . $monthDate->format('F Y'),
                     'item_details' => $items,
                     'created_by' => $userId,
                 ]);
@@ -227,13 +181,14 @@ class WholesaleBillingAutomationService
 
         } catch (\Throwable $e) {
             DB::rollBack();
-            Log::error("WholesaleBillingAutomationService Error [Tenant: {$tenant->id}]: " . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
+            Log::error('Wholesale billing generation failed.', [
+                'tenant_id' => $tenant->id,
+                'error_type' => $e::class,
             ]);
 
             return [
                 'success' => false,
-                'message' => 'Billing generation failed: ' . $e->getMessage(),
+                'message' => __('Billing generation failed.'),
                 'generated_count' => 0,
                 'total_billed' => 0.0,
                 'total_paid' => 0.0,

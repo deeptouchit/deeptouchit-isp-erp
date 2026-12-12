@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ __('Wholesale Bandwidth Money Receipt') }} - {{ $invoice->invoice_no }}</title>
+    <title>{{ (float) $invoice->paid_amount > 0 ? __('Wholesale Bandwidth Money Receipt') : __('Wholesale Bandwidth Invoice') }} - {{ $invoice->invoice_no }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -79,7 +79,7 @@
             <!-- Receipt Badge & Number -->
             <div class="text-right space-y-1">
                 <span class="inline-block px-2.5 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200 font-bold uppercase tracking-wider text-[10px]">
-                    {{ __('WHOLESALE BANDWIDTH RECEIPT') }}
+                    {{ (float) $invoice->paid_amount > 0 ? __('WHOLESALE BANDWIDTH RECEIPT') : __('WHOLESALE BANDWIDTH INVOICE') }}
                 </span>
                 <div class="text-right font-mono">
                     <span class="text-[10px] text-slate-400 block">{{ __('Invoice / Receipt No:') }}</span>
@@ -98,12 +98,14 @@
             $reseller = $invoice->reseller;
             $bw = $reseller?->bandwidthAllocation;
             $details = $invoice->item_details ?? [];
-            $routerLabel = ($details['router_name'] ?? null) === 'Standalone'
+            $snapshotItems = array_is_list($details) ? $details : [];
+            $snapshot = $snapshotItems[0] ?? $details;
+            $routerLabel = ($snapshot['router_name'] ?? null) === 'Standalone'
                 ? __('Standalone')
-                : ($details['router_name'] ?? ($bw?->router?->name ?? __('Core Gateway')));
-            $planLabel = ($details['plan_name'] ?? null) === 'Custom Rate'
+                : ($snapshot['router_name'] ?? ($snapshotItems ? __('N/A') : ($bw?->router?->name ?? __('Core Gateway'))));
+            $planLabel = ($snapshot['plan_name'] ?? null) === 'Custom Rate'
                 ? __('Custom Rate')
-                : ($details['plan_name'] ?? ($bw?->bandwidthPlan?->name ?? __('Standard Tariff')));
+                : ($snapshot['plan_name'] ?? ($snapshotItems ? __('N/A') : ($bw?->bandwidthPlan?->name ?? __('Standard Tariff'))));
             $methodLabels = [
                 'CASH' => __('Cash'),
                 'BANK_TRANSFER' => __('Bank Transfer'),
@@ -115,7 +117,7 @@
             ];
             $paymentMethodLabel = $invoice->payment_method
                 ? ($methodLabels[$invoice->payment_method] ?? $invoice->payment_method)
-                : __('Cash / Bank');
+                : __('N/A');
         @endphp
 
         <!-- Partner & Routing Grid -->
@@ -133,8 +135,8 @@
             <div class="space-y-1 text-right">
                 <span class="text-[9.5px] uppercase font-bold text-slate-400 tracking-wider block">{{ __('Port & Routing Delivery') }}</span>
                 <div class="font-bold text-cyan-800 text-xs">{{ $routerLabel }}</div>
-                <div class="font-mono text-[10.5px] text-slate-600">{{ __('VLAN Tag') }}: <strong>{{ $details['vlan_id'] ?? ($bw?->vlan_id ?? __('Untagged')) }}</strong></div>
-                <div class="font-mono text-[10.5px] text-slate-600">{{ __('Total Port Capacity') }}: <strong class="text-cyan-800">{{ $bw?->formatted_total_bandwidth ?? (($details['total_bandwidth_mbps'] ?? 0) . ' ' . __('Mbps')) }}</strong></div>
+                <div class="font-mono text-[10.5px] text-slate-600">{{ __('VLAN Tag') }}: <strong>{{ $snapshot['vlan_id'] ?? ($snapshotItems ? __('Untagged') : ($bw?->vlan_id ?? __('Untagged'))) }}</strong></div>
+                <div class="font-mono text-[10.5px] text-slate-600">{{ __('Total Port Capacity') }}: <strong class="text-cyan-800">{{ isset($snapshot['total_bandwidth_mbps']) ? $snapshot['total_bandwidth_mbps'] . ' ' . __('Mbps') : ($snapshotItems ? __('N/A') : ($bw?->formatted_total_bandwidth ?? __('N/A'))) }}</strong></div>
                 <div class="text-[10px] text-slate-500">{{ __('Rate Plan') }}: <strong>{{ $planLabel }}</strong></div>
             </div>
         </div>
@@ -161,6 +163,16 @@
                     ];
                 @endphp
 
+                @if($snapshotItems)
+                @foreach($snapshotItems as $item)
+                    <tr class="border-b border-slate-100">
+                        <td class="p-2 font-medium text-slate-800">{{ $item['description'] ?? __('Bandwidth') }}</td>
+                        <td class="p-2 text-right font-mono">{{ number_format((float) ($item['qty'] ?? 0), 2) }} {{ $item['unit'] ?? __('Mbps') }}</td>
+                        <td class="p-2 text-right font-mono">@currency($item['unit_price'] ?? 0)</td>
+                        <td class="p-2 text-right font-mono font-bold">@currency($item['total'] ?? 0)</td>
+                    </tr>
+                @endforeach
+                @else
                 @foreach($streams as $key => $st)
                     @php
                         $mbps = (float)($st['data']['mbps'] ?? 0);
@@ -184,6 +196,7 @@
                         </tr>
                     @endif
                 @endforeach
+                @endif
 
                 <!-- Subtotal Row -->
                 <tr class="border-t border-slate-200 bg-slate-50/50">

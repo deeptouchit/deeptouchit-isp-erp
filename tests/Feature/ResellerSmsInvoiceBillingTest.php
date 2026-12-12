@@ -25,16 +25,6 @@ class ResellerSmsInvoiceBillingTest extends TestCase
         Schema::table('tenant_resellers', function (Blueprint $table) {
             $table->decimal('monthly_panel_charge', 12, 2)->default(0);
         });
-        Schema::table('tenant_reseller_invoices', function (Blueprint $table) {
-            $table->string('payment_status')->default('UNPAID')->change();
-            $table->string('type')->nullable();
-            $table->decimal('amount', 12, 2)->default(0);
-            $table->decimal('vat_tax', 12, 2)->default(0);
-            $table->string('payment_method')->nullable();
-            $table->date('period_start')->nullable();
-            $table->date('period_end')->nullable();
-        });
-
         $tenant = Tenant::create(['name' => 'SMS Test ISP', 'company_name' => 'SMS Test ISP', 'slug' => 'sms-test-isp', 'status' => 'active']);
         $reseller = TenantReseller::create([
             'tenant_id' => $tenant->id,
@@ -78,7 +68,7 @@ class ResellerSmsInvoiceBillingTest extends TestCase
         $this->assertSame('528.18', $invoice->amount);
 
         $print = app(TenantWholesaleBillingController::class)->printInvoice($invoice->id);
-        $this->assertSame('tenant.resellers.portal.portal_invoices_print_single', $print->name());
+        $this->assertSame('tenant.resellers.invoices.invoice_print_single', $print->name());
         $html = $print->render();
         $this->assertStringContainsString('Software &amp; Hosting Charge', $html);
         $this->assertStringContainsString('SMS Charge', $html);

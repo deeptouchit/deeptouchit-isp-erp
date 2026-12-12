@@ -40,7 +40,7 @@
             <div class="min-w-0 pr-1">
                 <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Live Traffic') }}</span>
                 <span class="text-[13px] font-bold font-mono leading-tight block text-blue-700 truncate">
-                    {{ $totalCurrentUsage >= 1000 ? round($totalCurrentUsage/1000, 2) . ' ' . __('Gbps') : round($totalCurrentUsage, 0) . ' ' . __('Mbps') }}
+                    {{ !$hasRecentTraffic ? __('N/A') : ($totalCurrentUsage >= 1000 ? round($totalCurrentUsage/1000, 2) . ' ' . __('Gbps') : round($totalCurrentUsage, 0) . ' ' . __('Mbps')) }}
                 </span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-blue-50 text-blue-600 border-blue-100 flex items-center justify-center">
@@ -63,7 +63,7 @@
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
                 <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Avg Load') }}</span>
-                <span class="text-[13px] font-bold font-mono leading-tight block text-emerald-700 truncate">{{ $avgUtilization }}%</span>
+                <span class="text-[13px] font-bold font-mono leading-tight block text-emerald-700 truncate">{{ $avgUtilization === null ? __('N/A') : $avgUtilization . '%' }}</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-emerald-50 text-emerald-600 border-emerald-100 flex items-center justify-center">
                 <i class="fas fa-chart-line"></i>
@@ -209,7 +209,7 @@
 
                             <!-- 7. Current Live Usage (Right Align, Mono) -->
                             <td class="text-right font-mono text-blue-700 font-bold whitespace-nowrap">
-                                {{ $m['current_usage'] >= 1000 ? round($m['current_usage']/1000, 2) . ' ' . __('Gbps') : round($m['current_usage'], 0) . ' ' . __('Mbps') }}
+                                {{ !$m['has_recent_traffic'] ? __('N/A') : ($m['current_usage'] >= 1000 ? round($m['current_usage']/1000, 2) . ' ' . __('Gbps') : round($m['current_usage'], 0) . ' ' . __('Mbps')) }}
                             </td>
 
                             <!-- 8. Gateway Load (Center Align) -->
@@ -220,7 +220,7 @@
                                              style="width: {{ min(100, $m['utilization']) }}%"></div>
                                     </div>
                                     <span class="{{ $m['utilization'] >= 85 ? 'text-rose-600 font-bold' : 'text-slate-700' }}">
-                                        {{ $m['utilization'] }}%
+                                        {{ $m['has_recent_traffic'] ? $m['utilization'] . '%' : __('N/A') }}
                                     </span>
                                 </div>
                             </td>
@@ -358,8 +358,8 @@
                                 <tr>
                                     <td class="text-left font-medium text-slate-800 whitespace-nowrap" x-text="item.reseller?.name || i18n.na"></td>
                                     <td class="text-right font-mono font-bold text-cyan-800 whitespace-nowrap" x-text="item.total_bandwidth_mbps + ' ' + i18n.mbps"></td>
-                                    <td class="text-right font-mono text-blue-700 whitespace-nowrap" x-text="item.current_usage_mbps + ' ' + i18n.mbps"></td>
-                                    <td class="text-center font-mono whitespace-nowrap" x-text="item.utilization_percent + '%'"></td>
+                                    <td class="text-right font-mono text-blue-700 whitespace-nowrap" x-text="item.last_traffic_at && Date.now() - Date.parse(item.last_traffic_at) < 300000 ? item.current_usage_mbps + ' ' + i18n.mbps : i18n.na"></td>
+                                    <td class="text-center font-mono whitespace-nowrap" x-text="item.last_traffic_at && Date.now() - Date.parse(item.last_traffic_at) < 300000 ? item.utilization_percent + '%' : i18n.na"></td>
                                     <td class="text-right font-mono text-slate-800 whitespace-nowrap" x-text="formatCurrency(item.monthly_bill_amount)"></td>
                                 </tr>
                             </template>
