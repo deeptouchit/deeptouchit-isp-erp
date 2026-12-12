@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -254,23 +255,24 @@ class NasController extends Controller
             ->value('last_pkt');
         $lastAccountingAt = $latestAcctRaw ? Carbon::parse($latestAcctRaw) : $nas->last_accounting_at;
 
-        $since24h = now()->subDay();
-        $auth24hAccept = DB::table('radpostauth')
-            ->where('tenant_id', $tenant->id)
-            ->where('reply', 'Access-Accept')
-            ->where('authdate', '>=', $since24h)
-            ->count();
-        $auth24hReject = DB::table('radpostauth')
-            ->where('tenant_id', $tenant->id)
-            ->where('reply', 'Access-Reject')
-            ->where('authdate', '>=', $since24h)
-            ->count();
-        $recentAuthLogs = DB::table('radpostauth')
-            ->where('tenant_id', $tenant->id)
-            ->select(['username', 'reply', 'authdate'])
-            ->orderByDesc('authdate')
-            ->limit(10)
-            ->get();
+        $auth24hAccept = 0;
+        $auth24hReject = 0;
+        $recentAuthLogs = collect();
+        // Older FreeRADIUS schemas do not identify tenant/NAS in radpostauth.
+        // Never issue an invalid query or expose another NAS's authentication logs.
+        if (Schema::hasTable('radpostauth') && Schema::hasColumn('radpostauth', 'nasipaddress')) {
+            $authQuery = DB::table('radpostauth')
+                ->where('nasipaddress', $nas->nasname);
+            if (Schema::hasColumn('radpostauth', 'tenant_id')) {
+                $authQuery->where('tenant_id', $tenant->id);
+            }
+            $since24h = now()->subDay();
+            $auth24hAccept = (clone $authQuery)->where('reply', 'Access-Accept')->where('authdate', '>=', $since24h)->count();
+            $auth24hReject = (clone $authQuery)->where('reply', 'Access-Reject')->where('authdate', '>=', $since24h)->count();
+            $recentAuthLogs = (clone $authQuery)
+                ->select(['username', 'reply', 'authdate'])
+                ->orderByDesc('authdate')->limit(10)->get();
+        }
 
         $radiusSubscribersActive = DB::table('radcheck')
             ->where('tenant_id', $tenant->id)
@@ -312,7 +314,10 @@ class NasController extends Controller
             ->limit(8)
             ->get();
 
-        $radiusServerHost = request()->getHost();
+        $radiusServerHost = $nas->router?->radius_host
+            ?: config('radius.server')
+            ?: config('app.radius_server_host')
+            ?: request()->getHost();
         $resolvedIp = @gethostbyname($radiusServerHost);
         $radiusServerIp = ($resolvedIp && filter_var($resolvedIp, FILTER_VALIDATE_IP)) ? $resolvedIp : $radiusServerHost;
 
@@ -400,6 +405,16 @@ class NasController extends Controller
             }
             if (empty($validated['secret'])) {
                 unset($validated['secret']);
+                if ((int) ($validated['router_id'] ?? 0) !== (int) ($nas->router_id ?? 0)
+                    && !empty($validated['router_id'])) {
+                    $linkedRouter = TenantRouter::where('tenant_id', $tenant->id)->find($validated['router_id']);
+                    if (!$linkedRouter?->decrypted_radius_secret) {
+                        throw ValidationException::withMessages([
+                            'secret' => __('Enter a shared secret when linking a router without a saved RADIUS secret.'),
+                        ]);
+                    }
+                    $validated['secret'] = $linkedRouter->decrypted_radius_secret;
+                }
             }
             $nas->update($validated);
             return $nas;
@@ -419,8 +434,13 @@ class NasController extends Controller
         $tenant = $this->getTenant();
         $this->mutate($tenant, 'deleted', function () use ($id, $tenant) {
             $nas = $this->findTenantNas($id);
-            if (TenantRouter::where('tenant_id', $tenant->id)->where('ip_address', $nas->nasname)
-                ->where('is_active', true)->whereIn('connection_type', ['radius', 'hybrid'])->exists()) {
+            $linkedRouterIsActive = $nas->router_id && TenantRouter::where('tenant_id', $tenant->id)
+                ->whereKey($nas->router_id)->where('is_active', true)
+                ->whereIn('connection_type', ['radius', 'hybrid'])->exists();
+            $legacyIpRouterIsActive = TenantRouter::where('tenant_id', $tenant->id)
+                ->where('ip_address', $nas->nasname)->where('is_active', true)
+                ->whereIn('connection_type', ['radius', 'hybrid'])->exists();
+            if ($linkedRouterIsActive || $legacyIpRouterIsActive) {
                 throw ValidationException::withMessages(['nas' => __('Disable RADIUS on the linked router before deleting this client.')]);
             }
             $nas->delete();
