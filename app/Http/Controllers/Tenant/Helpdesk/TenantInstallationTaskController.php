@@ -38,6 +38,51 @@ class TenantInstallationTaskController extends Controller
         return $tenant;
     }
 
+    protected function resolveResellerScope(Tenant $tenant): ?int
+    {
+        $user = request()->user();
+        if (!$user || $user->reseller_id === null) {
+            return null;
+        }
+
+        abort_unless(
+            $user->reseller
+            && (int) $user->tenant_id === (int) $tenant->id
+            && (int) $user->reseller->tenant_id === (int) $tenant->id,
+            403
+        );
+
+        return (int) $user->reseller_id;
+    }
+
+    protected function resolveStaffScope(): ?int
+    {
+        $user = request()->user();
+        if ($user && ($user->isCollector() || $user->isTechnician() || $user->isResellerCollector())) {
+            return (int) $user->id;
+        }
+
+        return null;
+    }
+
+    protected function scopedTasksQuery(int $tenantId, ?int $resellerId, ?int $staffUserId)
+    {
+        return TenantInstallationTask::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, function ($query) use ($resellerId): void {
+                $query->where(function ($q) use ($resellerId): void {
+                    $q->whereHas('coverageZone', fn ($z) => $z->where('reseller_id', $resellerId))
+                      ->orWhereHas('technician', fn ($u) => $u->where('reseller_id', $resellerId))
+                      ->orWhereIn('created_by', User::where('reseller_id', $resellerId)->select('id'));
+                });
+            })
+            ->when($staffUserId !== null, function ($query) use ($staffUserId): void {
+                $query->where(function ($q) use ($staffUserId): void {
+                    $q->where('assigned_technician_id', $staffUserId)
+                      ->orWhere('created_by', $staffUserId);
+                });
+            });
+    }
+
     /**
      * Get localized pipeline stage display label
      */
@@ -76,6 +121,8 @@ class TenantInstallationTaskController extends Controller
     {
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffScope();
 
         $stage = $request->get('stage', 'all');
         $zoneId = $request->get('zone_id', 'all');
@@ -87,6 +134,7 @@ class TenantInstallationTaskController extends Controller
 
         // 1. Fetch Dropdown Resources
         $technicians = User::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where(function($q) {
                 $q->where('role', 'like', '%tech%')
                   ->orWhere('role', 'like', '%manager%')
@@ -95,11 +143,14 @@ class TenantInstallationTaskController extends Controller
             ->orderBy('name')
             ->get();
 
-        $zones = TenantCoverageZone::where('tenant_id', $tenantId)->orderBy('name')->get();
+        $zones = TenantCoverageZone::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->orderBy('name')
+            ->get();
         $packages = TenantInternetPackage::where('tenant_id', $tenantId)->where('is_active', true)->orderBy('name')->get();
 
         // 2. Query Installation Tasks
-        $query = TenantInstallationTask::where('tenant_id', $tenantId)
+        $query = $this->scopedTasksQuery($tenantId, $resellerId, $staffUserId)
             ->with(['coverageZone', 'package', 'technician'])
             ->latest('id');
 
@@ -144,12 +195,13 @@ class TenantInstallationTaskController extends Controller
         $isMoreOpen = $activeMoreCount > 0;
 
         // 3. Compute 6 Pipeline Stage KPIs
-        $totalOrders = TenantInstallationTask::where('tenant_id', $tenantId)->count();
-        $feasibilityCount = TenantInstallationTask::where('tenant_id', $tenantId)->where('installation_stage', 'feasibility_check')->count();
-        $cablePullingCount = TenantInstallationTask::where('tenant_id', $tenantId)->where('installation_stage', 'cable_pulling')->count();
-        $splicingCount = TenantInstallationTask::where('tenant_id', $tenantId)->where('installation_stage', 'splicing_power_test')->count();
-        $bindingCount = TenantInstallationTask::where('tenant_id', $tenantId)->where('installation_stage', 'mikrotik_binding')->count();
-        $completedCount = TenantInstallationTask::where('tenant_id', $tenantId)->where('installation_stage', 'active_completed')->count();
+        $baseStatsQuery = $this->scopedTasksQuery($tenantId, $resellerId, $staffUserId);
+        $totalOrders = (clone $baseStatsQuery)->count();
+        $feasibilityCount = (clone $baseStatsQuery)->where('installation_stage', 'feasibility_check')->count();
+        $cablePullingCount = (clone $baseStatsQuery)->where('installation_stage', 'cable_pulling')->count();
+        $splicingCount = (clone $baseStatsQuery)->where('installation_stage', 'splicing_power_test')->count();
+        $bindingCount = (clone $baseStatsQuery)->where('installation_stage', 'mikrotik_binding')->count();
+        $completedCount = (clone $baseStatsQuery)->where('installation_stage', 'active_completed')->count();
 
         $stats = [
             'total' => $totalOrders,
@@ -189,6 +241,7 @@ class TenantInstallationTaskController extends Controller
     {
         $tenant = $this->getTenant();
         $tenantId = $tenant->id;
+        $resellerId = $this->resolveResellerScope($tenant);
 
         $request->validate([
             'applicant_name' => 'required|string|max:255',
@@ -232,7 +285,19 @@ class TenantInstallationTaskController extends Controller
             $taskNumber = 'INST-' . date('y') . '-' . str_pad(rand(100, 9999), 4, '0', STR_PAD_LEFT);
         }
 
-        $tech = $request->assigned_technician_id ? User::where('tenant_id', $tenantId)->find($request->assigned_technician_id) : null;
+        TenantInternetPackage::where('tenant_id', $tenantId)->findOrFail((int) $request->package_id);
+
+        if ($request->filled('zone_id')) {
+            TenantCoverageZone::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->findOrFail((int) $request->zone_id);
+        }
+
+        $tech = $request->assigned_technician_id
+            ? User::where('tenant_id', $tenantId)
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+                ->findOrFail((int) $request->assigned_technician_id)
+            : null;
 
         TenantInstallationTask::create([
             'tenant_id' => $tenantId,
@@ -262,7 +327,9 @@ class TenantInstallationTaskController extends Controller
     public function updateStage(Request $request, $id)
     {
         $tenant = $this->getTenant();
-        $task = TenantInstallationTask::where('tenant_id', $tenant->id)->findOrFail($id);
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffScope();
+        $task = $this->scopedTasksQuery($tenant->id, $resellerId, $staffUserId)->findOrFail($id);
 
         $stage = $request->input('installation_stage');
         $validStages = ['feasibility_check', 'cable_pulling', 'splicing_power_test', 'mikrotik_binding', 'active_completed', 'cancelled'];
@@ -336,7 +403,9 @@ class TenantInstallationTaskController extends Controller
             abort(403, $unauthorizedMessage);
         }
 
-        $task = TenantInstallationTask::where('tenant_id', $tenant->id)->findOrFail($id);
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffScope();
+        $task = $this->scopedTasksQuery($tenant->id, $resellerId, $staffUserId)->findOrFail($id);
         $taskNo = $task->task_number;
         $task->delete();
 
@@ -358,8 +427,10 @@ class TenantInstallationTaskController extends Controller
     public function printActivationSlip(Request $request, $id): View
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffScope();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $task = TenantInstallationTask::where('tenant_id', $tenant->id)
+        $task = $this->scopedTasksQuery($tenant->id, $resellerId, $staffUserId)
             ->with(['coverageZone', 'package', 'technician'])
             ->findOrFail($id);
 
@@ -372,10 +443,12 @@ class TenantInstallationTaskController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resolveResellerScope($tenant);
+        $staffUserId = $this->resolveStaffScope();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $filename = 'new_installation_pipeline_' . date('Y_m_d_His') . '.csv';
 
-        $tasks = TenantInstallationTask::where('tenant_id', $tenant->id)
+        $tasks = $this->scopedTasksQuery($tenant->id, $resellerId, $staffUserId)
             ->with(['coverageZone', 'package', 'technician'])
             ->latest('id')
             ->get();
