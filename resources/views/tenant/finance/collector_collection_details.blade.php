@@ -164,6 +164,7 @@
         :action="$detailsActionUrl"
         :reset-url="$detailsResetUrl"
         form-id="detailsFilterForm"
+        :show-more-button="false"
         :search-value="request('search', '')">
         <x-slot:primary>
             <input type="hidden" name="reseller_id" value="{{ $resellerId }}">
