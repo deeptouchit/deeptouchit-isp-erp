@@ -189,6 +189,7 @@ class TenantCollectorDashboardController extends Controller
         };
 
         $query = TenantCustomer::where('tenant_id', $tenantId)
+            ->whereNotIn('status', ['disconnected', 'archived'])
             ->where($isDueOrExpiredClosure)
             ->with(['package', 'zone', 'reseller']);
 
@@ -309,6 +310,7 @@ class TenantCollectorDashboardController extends Controller
 
         // 5. High-Performance KPI Strip (role & reseller scoped)
         $baseCustomers = TenantCustomer::where('tenant_id', $tenantId)
+            ->whereNotIn('status', ['disconnected', 'archived'])
             ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId));
         if ($isCollector) {
             $baseCustomers = $this->applyAssignedAreaScope($baseCustomers, $authUser, $tenantId);
