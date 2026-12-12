@@ -159,15 +159,11 @@
     @php
         $detailsActionUrl = route('tenant.finance.collector-collections.show', $collectorId);
         $detailsResetUrl = route('tenant.finance.collector-collections.show', array_merge(['collector' => $collectorId], request()->only(['reseller_id', 'period', 'month', 'year'])));
-        $activeMoreCount = (!empty($dateFrom) ? 1 : 0) + (!empty($dateTo) ? 1 : 0);
-        $isMoreOpen = $activeMoreCount > 0;
     @endphp
     <x-owner.filter-toolbar
         :action="$detailsActionUrl"
         :reset-url="$detailsResetUrl"
         form-id="detailsFilterForm"
-        :show-more-open="$isMoreOpen"
-        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <input type="hidden" name="reseller_id" value="{{ $resellerId }}">
@@ -204,7 +200,7 @@
             <select name="zone_id"
                     onchange="this.form.submit()"
                     aria-label="{{ __('Filter by Area') }}"
-                    class="w-full sm:w-40 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                    class="w-full sm:w-36 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
                 <option value="all">{{ __('All Areas') }}</option>
                 @foreach(($zones ?? []) as $z)
                     <option value="{{ $z->id }}" {{ (string) ($zoneId ?? 'all') === (string) $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
@@ -214,46 +210,38 @@
             <select name="package_id"
                     onchange="this.form.submit()"
                     aria-label="{{ __('Filter by Package') }}"
-                    class="w-full sm:w-40 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                    class="w-full sm:w-36 h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
                 <option value="all">{{ __('All Packages') }}</option>
                 @foreach(($packages ?? []) as $pkg)
                     <option value="{{ $pkg->id }}" {{ (string) ($packageId ?? 'all') === (string) $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
                 @endforeach
             </select>
 
+            <input type="date"
+                   name="date_from"
+                   value="{{ $dateFrom ?? '' }}"
+                   onchange="this.form.submit()"
+                   aria-label="{{ __('From Date') }}"
+                   title="{{ __('From Date') }}"
+                   class="w-full sm:w-36 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 flex-shrink-0">
+
+            <input type="date"
+                   name="date_to"
+                   value="{{ $dateTo ?? '' }}"
+                   onchange="this.form.submit()"
+                   aria-label="{{ __('To Date') }}"
+                   title="{{ __('To Date') }}"
+                   class="w-full sm:w-36 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 flex-shrink-0">
+
             <select name="per_page"
                     onchange="this.form.submit()"
                     aria-label="{{ __('Items per page') }}"
-                    class="w-full sm:w-28 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
+                    class="w-full sm:w-24 h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer flex-shrink-0">
                 @foreach([15, 20, 30, 50, 100] as $pp)
                     <option value="{{ $pp }}" {{ request('per_page', $perPage) == $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
                 @endforeach
             </select>
         </x-slot:primary>
-
-        <x-slot:more>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
-                <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('From Date') }}</label>
-                    <input type="date"
-                           name="date_from"
-                           value="{{ $dateFrom ?? '' }}"
-                           onchange="this.form.submit()"
-                           aria-label="{{ __('From Date') }}"
-                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">{{ __('To Date') }}</label>
-                    <input type="date"
-                           name="date_to"
-                           value="{{ $dateTo ?? '' }}"
-                           onchange="this.form.submit()"
-                           aria-label="{{ __('To Date') }}"
-                           class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700">
-                </div>
-            </div>
-        </x-slot:more>
     </x-owner.filter-toolbar>
 
     {{-- 4. MASTER COMPACT TABLE (<table class="saas-table"> Pure CSS System - AGENTS.md Rule 2.D) --}}
