@@ -268,6 +268,7 @@
 
     @php
         $isDueOnly = in_array(request('status'), ['due', 'unpaid', 'overdue']);
+        $isPaidOnly = request('status') === 'paid';
     @endphp
     <!-- 4. Master Table (<table class="saas-table"> Pure CSS System) -->
     <div id="invoicesTableCard" class="bg-white rounded-md border border-slate-200/90 overflow-hidden shadow-2xs">
@@ -276,6 +277,9 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center no-sort">#</th>
+                        @if(!$isDueOnly)
+                            <th class="text-center font-semibold">{{ __('Paid At') }}</th>
+                        @endif
                         <th class="text-center font-semibold">{{ __('Invoice #') }}</th>
                         <th class="text-center font-semibold">{{ __('Cust ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Customer') }}</th>
@@ -289,16 +293,15 @@
                             <th class="text-center font-semibold">{{ __('ISP Net') }}</th>
                             <th class="text-center font-semibold">{{ __('Collector') }}</th>
                         @endif
-                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
-                        @if(!$isDueOnly)
-                            <th class="text-center font-semibold">{{ __('Paid At') }}</th>
+                        @if(!$isPaidOnly)
+                            <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         @endif
                         <th class="w-14 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr x-show="searchQuery && totalMatchingRows === 0" x-cloak class="no-record-row">
-                        <td colspan="{{ $isDueOnly ? 11 : 15 }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
+                        <td colspan="{{ $isDueOnly ? 11 : ($isPaidOnly ? 14 : 15) }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
                             <i class="fas fa-spinner fa-spin text-cyan-600 mr-1.5" x-show="isSearching"></i>
                             <i class="fas fa-search text-slate-400 mr-1.5" x-show="!isSearching"></i>
                             <span class="text-xs font-medium">{{ __('No matching invoices found on this page. Searching entire database...') }}</span>
@@ -330,6 +333,20 @@
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">
                                 {{ $invoices->firstItem() + $loop->index }}
                             </td>
+
+                            @if(!$isDueOnly)
+                            <!-- Paid At -->
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap text-xs">
+                                @if($inv->paid_at)
+                                    <span class="inline-flex items-center gap-1 text-slate-700">
+                                        <i class="fas fa-clock text-emerald-600 text-[10px]"></i>
+                                        <span>{{ \Carbon\Carbon::parse($inv->paid_at)->translatedFormat('d M Y, h:i A') }}</span>
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 font-sans">—</span>
+                                @endif
+                            </td>
+                            @endif
 
                             <!-- 2. Invoice # (Clickable -> Unified Print Invoice in New Tab) -->
                             <td class="text-left font-mono text-cyan-800 font-bold whitespace-nowrap">
@@ -418,25 +435,13 @@
                             </td>
                             @endif
 
+                            @if(!$isPaidOnly)
                             <!-- 12. Status -->
                             <td class="text-center whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border {{ $statusBadge['class'] }} shadow-2xs">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $statusBadge['dot'] }}"></span>
                                     <span>{{ $statusBadge['label'] }}</span>
                                 </span>
-                            </td>
-
-                            @if(!$isDueOnly)
-                            <!-- 13. Paid At -->
-                            <td class="text-center font-mono text-slate-700 whitespace-nowrap text-xs">
-                                @if($inv->paid_at)
-                                    <span class="inline-flex items-center gap-1 text-slate-700">
-                                        <i class="fas fa-clock text-emerald-600 text-[10px]"></i>
-                                        <span>{{ \Carbon\Carbon::parse($inv->paid_at)->translatedFormat('d M Y, h:i A') }}</span>
-                                    </span>
-                                @else
-                                    <span class="text-slate-400 font-sans">—</span>
-                                @endif
                             </td>
                             @endif
 
@@ -451,7 +456,7 @@
                         </tr>
                     @empty
                         <tr class="no-record-row">
-                            <td colspan="{{ $isDueOnly ? 11 : 15 }}" class="text-center py-10 text-slate-400">
+                            <td colspan="{{ $isDueOnly ? 11 : ($isPaidOnly ? 14 : 15) }}" class="text-center py-10 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2">
                                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center text-base border border-amber-100 shadow-2xs">
                                         <i class="fas fa-file-invoice"></i>
