@@ -197,6 +197,7 @@ class MikrotikController extends Controller
         $rules = [
             'name' => 'required|string|max:100',
             'ip_address' => 'required|string|max:255',
+            'radius_host' => 'nullable|string|max:255',
             'connection_type' => 'required|in:api,radius,hybrid',
             'model' => 'nullable|string|max:255',
             'coa_port' => 'nullable|integer|min:1|max:65535',
@@ -232,6 +233,7 @@ class MikrotikController extends Controller
         }
 
         $validated['tenant_id'] = $tenant->id;
+        $validated['radius_host'] = ! empty($validated['radius_host']) ? trim($validated['radius_host']) : null;
         $validated['model'] = $request->input('model');
         $validated['coa_port'] = $request->input('coa_port', 3799);
         $validated['use_ssl'] = $request->boolean('use_ssl');
@@ -329,6 +331,7 @@ class MikrotikController extends Controller
         $rules = [
             'name' => 'required|string|max:100',
             'ip_address' => 'required|string|max:255',
+            'radius_host' => 'nullable|string|max:255',
             'connection_type' => 'required|in:api,radius,hybrid',
             'model' => 'nullable|string|max:255',
             'coa_port' => 'nullable|integer|min:1|max:65535',
@@ -359,6 +362,7 @@ class MikrotikController extends Controller
 
         $router->name = $validated['name'];
         $router->ip_address = $validated['ip_address'];
+        $router->radius_host = $validated['radius_host'] ?? null;
         $router->model = $request->input('model');
         $router->coa_port = $request->input('coa_port', $router->coa_port ?: 3799);
 

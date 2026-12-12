@@ -74,7 +74,7 @@ class TenantRouter extends Model
      */
     public function generateMikrotikRadiusScript(?string $serverIp = null): string
     {
-        $serverIp = $serverIp ?: (config('app.radius_server_ip') ?: '103.59.177.138');
+        $serverIp = $serverIp ?: ($this->radius_host ?: (config('app.radius_server_ip') ?: '103.59.177.138'));
         if (empty($serverIp) || in_array($serverIp, ['127.0.0.1', 'localhost', '10.70.0.1', '10.70.0.2', 'somitysoft.com'])) {
             $serverIp = '103.59.177.138';
         }

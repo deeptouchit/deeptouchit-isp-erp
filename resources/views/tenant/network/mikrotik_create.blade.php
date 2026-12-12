@@ -145,6 +145,14 @@
                 </div>
             </div>
 
+            <div class="mt-3 max-w-md">
+                <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('RADIUS Server IP / Host') }}</label>
+                <input type="text" name="radius_host" x-model="formData.radius_host"
+                       placeholder="{{ __('e.g. 103.59.177.138 or radius.example.com') }}"
+                       class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <p class="mt-1 text-[10px] text-slate-500">{{ __('Separate from the RouterOS API / management IP.') }}</p>
+            </div>
+
             <!-- 3. FreeRADIUS Settings (Shown if radius or hybrid) -->
             <div x-show="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'" class="space-y-3 pt-2">
                 <div class="border-t border-slate-100 pt-3">
@@ -334,6 +342,7 @@ function mikrotikCreateManager() {
             connection_type: '{{ $defaultMode ?? "radius" }}',
             name: '',
             ip_address: '',
+            radius_host: '',
             model: '',
             radius_secret: '',
             coa_port: 3799,
