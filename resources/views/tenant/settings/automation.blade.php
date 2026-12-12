@@ -277,7 +277,8 @@
                     <li><strong>Customers: Monthly Billing:</strong> গ্রাহকের মেয়াদ শেষের <code>DAYS BEFORE</code> দিন আগে অটো বিল তৈরি ও SMS পাঠায়।</li>
                     <li><strong>Customers: Auto Disconnect:</strong> বকেয়া থাকলে ও গ্রেস দিন পার হলে লাইন কাটে; <code>Active</code> করলে নিচে Expire Pool সেটিংস দেখা যায়।</li>
                     <li><strong>Customers: Auto Reconnect:</strong> বিল পরিশোধের সাথে সাথে লাইন পুনরায় চালু করে ও SMS পাঠায়।</li>
-                    <li><strong>Resellers: Monthly Billing:</strong> রিসেলারদের মাসিক প্যানেল ইনভয়েস তৈরি ও SMS অ্যালার্ট পাঠায়।</li>
+                    <li><strong>Resellers: Panel Subscription Billing:</strong> রিসেলারদের মাসিক প্যানেল সাবস্ক্রিপশন ইনভয়েস তৈরি ও SMS অ্যালার্ট পাঠায়।</li>
+                    <li><strong>Resellers: Wholesale Bandwidth Billing:</strong> রিসেলারদের মাসিক পাইকারি ব্যান্ডউইথ ইনভয়েস অটো জেনারেট করে।</li>
                     <li><strong>System: Database Backup:</strong> নির্ধারিত সময়ে ডাটাবেস ব্যাকআপ নেয় এবং <code>DAYS BEFORE</code> (Retention) অনুযায়ী সংরক্ষণ করে।</li>
                 </ul>
             </div>

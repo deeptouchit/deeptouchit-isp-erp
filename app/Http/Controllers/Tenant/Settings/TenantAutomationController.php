@@ -200,7 +200,7 @@ class TenantAutomationController extends Controller
             ],
             [
                 'key' => 'reseller_invoices',
-                'name' => __('Resellers: Monthly Billing'),
+                'name' => __('Resellers: Panel Subscription Billing'),
                 'dot_color' => 'bg-purple-500',
                 'frequency' => 'Monthly',
                 'time_name' => 'reseller_invoice_time',
@@ -212,6 +212,21 @@ class TenantAutomationController extends Controller
                 'toggle_name' => 'reseller_invoices_enabled',
                 'enabled' => (bool) ($settings->reseller_invoices_enabled ?? true),
                 'run_task' => 'reseller_invoices',
+            ],
+            [
+                'key' => 'reseller_wholesale',
+                'name' => __('Resellers: Wholesale Bandwidth Billing'),
+                'dot_color' => 'bg-indigo-500',
+                'frequency' => 'Monthly',
+                'time_name' => 'wholesale_billing_time',
+                'time_value' => $settings->wholesale_billing_time ?? '00:25',
+                'day_of_month_name' => 'wholesale_billing_day',
+                'day_of_month_value' => $settings->wholesale_billing_day ?? 1,
+                'days_before_name' => null,
+                'days_before_value' => 0,
+                'toggle_name' => 'wholesale_billing_enabled',
+                'enabled' => (bool) ($settings->wholesale_billing_enabled ?? true),
+                'run_task' => 'reseller_wholesale',
             ],
             [
                 'key' => 'backup',
@@ -341,6 +356,11 @@ class TenantAutomationController extends Controller
             'reseller_invoices_enabled' => $request->boolean('reseller_invoices_enabled'),
             'reseller_invoice_day' => (int) ($request->reseller_invoice_day ?: 1),
             'reseller_invoice_time' => $request->reseller_invoice_time ?: '00:15',
+            ...(\Illuminate\Support\Facades\Schema::hasColumn('tenant_automation_settings', 'wholesale_billing_enabled') ? [
+                'wholesale_billing_enabled' => $request->boolean('wholesale_billing_enabled'),
+                'wholesale_billing_day' => (int) ($request->wholesale_billing_day ?: 1),
+                'wholesale_billing_time' => $request->wholesale_billing_time ?: '00:25',
+            ] : []),
             'reminder_1_days_before' => $request->reminder_1_days_before,
             'reminder_2_days_before' => $request->reminder_2_days_before,
             'reminder_dispatch_time' => $request->reminder_dispatch_time,
@@ -456,6 +476,29 @@ class TenantAutomationController extends Controller
                     'status'         => 'success',
                     'duration_ms'    => $duration,
                     'metrics'        => ['generated' => $generated, 'skipped' => $skipped, 'month' => $billingMonth],
+                    'output_summary' => $msg,
+                    'created_at'     => now(),
+                ]);
+                break;
+
+            case 'reseller_wholesale':
+                $billingMonth = now()->format('Y-m');
+                $wholesaleService = app(\App\Services\Billing\WholesaleBillingAutomationService::class);
+                $result = $wholesaleService->generateMonthlyBillsForTenant($tenant, $billingMonth, true, null, Auth::id());
+                $duration = round((microtime(true) - $startTime) * 1000);
+                $msg = $result['message'] ?? __('Wholesale bandwidth billing completed.');
+
+                AutomationLog::create([
+                    'tenant_id'      => $tenantId,
+                    'task_name'      => __('Reseller Wholesale Bandwidth Billing'),
+                    'triggered_by'   => 'manual_admin',
+                    'status'         => !empty($result['success']) ? 'success' : 'warning',
+                    'duration_ms'    => $duration,
+                    'metrics'        => [
+                        'generated' => $result['generated_count'] ?? 0,
+                        'skipped' => $result['skipped_count'] ?? 0,
+                        'month' => $billingMonth,
+                    ],
                     'output_summary' => $msg,
                     'created_at'     => now(),
                 ]);
