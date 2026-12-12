@@ -18,8 +18,16 @@
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Bandwidth Allocation') }}</h1>
         </div>
 
-        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            @if(auth()->user()->hasPermission('resellers.bandwidth_create'))
+        @php
+            $bwAuth = auth()->user();
+            $bwCanAllocate = $bwAuth && $bwAuth->hasPermission('resellers.bandwidth_create');
+            $bwCanCreateInvoice = $bwAuth && $bwAuth->hasPermission('billing.wholesale_create');
+            $bwBtnCount = ($bwCanAllocate ? 1 : 0) + ($bwCanCreateInvoice ? 1 : 0);
+            $bwGridClass = $bwBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1';
+        @endphp
+        @if($bwBtnCount > 0)
+        <div class="grid {{ $bwGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if($bwCanAllocate)
             <button type="button" 
                     @click="openAllocationModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
@@ -27,7 +35,17 @@
                 <span class="truncate">{{ __('Allocate Bandwidth') }}</span>
             </button>
             @endif
+
+            @if($bwCanCreateInvoice)
+            <button type="button"
+                    @click="openCustomInvoiceModal()"
+                    class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fas fa-file-invoice-dollar text-[11px] sm:text-xs"></i>
+                <span class="truncate">{{ __('Create Custom Invoice') }}</span>
+            </button>
+            @endif
         </div>
+        @endif
     </div>
 
     <!-- 2. KPI Summary Strip (Strictly 6 Cards - AGENTS.md Rule 2.B) -->
@@ -75,7 +93,7 @@
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
                 <span class="text-[9px] font-medium uppercase tracking-wider block truncate text-slate-500">{{ __('Avg Load') }}</span>
-                <span class="text-[13px] font-bold font-mono leading-tight block text-emerald-700 truncate">{{ $avgUtilization }}%</span>
+                <span class="text-[13px] font-bold font-mono leading-tight block text-emerald-700 truncate">{{ $avgUtilization === null ? __('N/A') : $avgUtilization . '%' }}</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border flex-shrink-0 bg-emerald-50 text-emerald-600 border-emerald-100 flex items-center justify-center">
                 <i class="fas fa-chart-line"></i>
@@ -627,6 +645,152 @@
         </div>
     </div>
 
+    <!-- Modal 1B: Create Custom Wholesale Invoice Modal -->
+    <div x-show="showCustomInvoiceModal"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div @click.outside="showCustomInvoiceModal = false"
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900">{{ __('Create Custom Invoice') }}</h3>
+                </div>
+                <button type="button" @click="showCustomInvoiceModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <form @submit.prevent="submitCustomInvoice()" class="flex-1 overflow-y-auto flex flex-col">
+                <div class="p-4 space-y-4 flex-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Reseller') }} <span class="text-rose-500">*</span></label>
+                            <select x-model="customInvoiceForm.reseller_id" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                                <option value="">{{ __('Select Reseller') }}</option>
+                                @foreach($allResellers as $r)
+                                    <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Invoice Category') }} <span class="text-rose-500">*</span></label>
+                            <select x-model="customInvoiceForm.type" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                                <option value="BANDWIDTH_WHOLESALE">{{ __('Bandwidth Wholesale') }}</option>
+                                <option value="PANEL_SOFTWARE_FEE">{{ __('Panel Software Fee') }}</option>
+                                <option value="MANUAL_CHARGE">{{ __('Manual / Custom Surcharge') }}</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Billing Month') }} <span class="text-rose-500">*</span></label>
+                            <input type="month" x-model="customInvoiceForm.billing_month" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">{{ __('Itemized Breakdown') }}</span>
+                            <button type="button" @click="addCustomLineItem()" class="text-cyan-600 hover:text-cyan-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                                <i class="fas fa-plus-circle"></i> {{ __('Add Item') }}
+                            </button>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-lg overflow-hidden">
+                            <table class="w-full text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                                    <tr>
+                                        <th class="p-2 text-left">{{ __('Description / Service') }}</th>
+                                        <th class="p-2 w-20 text-right">{{ __('Qty') }}</th>
+                                        <th class="p-2 w-20 text-left">{{ __('Unit') }}</th>
+                                        <th class="p-2 w-24 text-right">{{ __('Unit Rate') }}</th>
+                                        <th class="p-2 w-24 text-right">{{ __('Total') }}</th>
+                                        <th class="p-2 w-10 text-center"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <template x-for="(item, idx) in customInvoiceForm.items" :key="idx">
+                                        <tr class="bg-white">
+                                            <td class="p-1.5">
+                                                <input type="text" x-model="item.description" placeholder="{{ __('e.g. 50 Mbps CIR Bandwidth Burst') }}" required class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs focus:bg-white focus:border-cyan-500 focus:outline-none">
+                                            </td>
+                                            <td class="p-1.5">
+                                                <input type="number" step="0.01" min="0.01" x-model="item.qty" required class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs text-right font-mono focus:bg-white focus:border-cyan-500 focus:outline-none">
+                                            </td>
+                                            <td class="p-1.5">
+                                                <input type="text" x-model="item.unit" placeholder="{{ __('Mbps/Unit') }}" class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs focus:bg-white focus:border-cyan-500 focus:outline-none">
+                                            </td>
+                                            <td class="p-1.5">
+                                                <input type="number" step="0.01" min="0" x-model="item.unit_price" required class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs text-right font-mono focus:bg-white focus:border-cyan-500 focus:outline-none">
+                                            </td>
+                                            <td class="p-1.5 text-right font-mono font-bold text-slate-800" x-text="(parseFloat(item.qty || 0) * parseFloat(item.unit_price || 0)).toFixed(2)"></td>
+                                            <td class="p-1.5 text-center">
+                                                <button type="button" @click="removeCustomLineItem(idx)" :disabled="customInvoiceForm.items.length <= 1" class="text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer">
+                                                    <i class="fas fa-trash-alt text-[10px]"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Discount') }}</label>
+                            <input type="number" step="0.01" min="0" x-model="customInvoiceForm.discount" class="w-full bg-white border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 font-mono text-right focus:border-cyan-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('VAT / Tax') }}</label>
+                            <input type="number" step="0.01" min="0" x-model="customInvoiceForm.vat_tax" class="w-full bg-white border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 font-mono text-right focus:border-cyan-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Grand Total') }}</label>
+                            <div class="px-2.5 py-1.5 bg-slate-200 text-slate-900 font-bold font-mono text-xs rounded-lg text-right" x-text="calculateCustomGrandTotal()"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Payment Action') }} <span class="text-rose-500">*</span></label>
+                            <select x-model="customInvoiceForm.payment_action" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                                <option value="DUE">{{ __('Mark as Unpaid / Due') }}</option>
+                                <option value="WALLET_DEDUCT">{{ __('Debit from Sub-ISP Prepaid Wallet') }}</option>
+                                <option value="CASH">{{ __('Paid via Cash') }}</option>
+                                <option value="BANK">{{ __('Paid via Bank Wire / Transfer') }}</option>
+                                <option value="BKASH">{{ __('Paid via bKash') }}</option>
+                                <option value="NAGAD">{{ __('Paid via Nagad') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Due Date') }}</label>
+                            <input type="date" x-model="customInvoiceForm.due_date" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Invoice Notes / Remarks') }}</label>
+                        <textarea x-model="customInvoiceForm.notes" rows="2" placeholder="{{ __('e.g. Core fiber line maintenance charges...') }}" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition"></textarea>
+                    </div>
+                </div>
+
+                <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2 flex-shrink-0">
+                    <button type="button" @click="showCustomInvoiceModal = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+                        {{ __('Cancel') }}
+                    </button>
+                    <button type="submit" :disabled="customInvoiceSubmitting" class="bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white font-medium text-xs px-4 py-1.5 rounded-lg shadow-xs transition cursor-pointer inline-flex items-center gap-1.5">
+                        <i class="fas fa-circle-notch fa-spin" x-show="customInvoiceSubmitting" style="display: none;"></i>
+                        <span>{{ __('Issue Wholesale Invoice') }}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal 2: Collect Wholesale Payment Modal -->
     <div x-show="paymentModal.open" 
          x-transition:enter="transition ease-out duration-150"
@@ -805,6 +969,9 @@
                         </span>
                     </div>
                     <div class="h-32 flex items-end gap-1.5 pt-4">
+                        <template x-if="!trafficModal.data?.points?.length">
+                            <div class="w-full text-center text-xs text-slate-500 self-center">{{ __('Sampling live traffic...') }}</div>
+                        </template>
                         <template x-for="(pt, idx) in trafficModal.data?.points || []" :key="idx">
                             <div class="flex-1 flex flex-col items-center gap-1 group relative">
                                 <div class="w-full flex flex-col justify-end gap-0.5 h-24">
@@ -1031,6 +1198,19 @@ function resellerBandwidthManager() {
         },
 
         showModal: false,
+        showCustomInvoiceModal: false,
+        customInvoiceSubmitting: false,
+        customInvoiceForm: {
+            reseller_id: '',
+            type: 'BANDWIDTH_WHOLESALE',
+            billing_month: '{{ now()->format("Y-m") }}',
+            discount: 0,
+            vat_tax: 0,
+            payment_action: 'DUE',
+            due_date: '',
+            notes: '',
+            items: [{ description: '', qty: 1, unit: 'Mbps', unit_price: 0 }]
+        },
         detailsModal: {
             open: false,
             reseller: null
@@ -1039,6 +1219,7 @@ function resellerBandwidthManager() {
             open: false,
             data: null
         },
+        trafficTimer: null,
         paymentModal: {
             open: false,
             submitting: false,
@@ -1108,6 +1289,83 @@ function resellerBandwidthManager() {
         openDetailsModal(res) {
             this.detailsModal.reseller = res;
             this.detailsModal.open = true;
+        },
+
+        openCustomInvoiceModal() {
+            this.customInvoiceForm = {
+                reseller_id: '',
+                type: 'BANDWIDTH_WHOLESALE',
+                billing_month: '{{ now()->format("Y-m") }}',
+                discount: 0,
+                vat_tax: 0,
+                payment_action: 'DUE',
+                due_date: '',
+                notes: '',
+                items: [{ description: '', qty: 1, unit: 'Mbps', unit_price: 0 }]
+            };
+            this.showCustomInvoiceModal = true;
+        },
+
+        addCustomLineItem() {
+            this.customInvoiceForm.items.push({ description: '', qty: 1, unit: 'Unit', unit_price: 0 });
+        },
+
+        removeCustomLineItem(idx) {
+            if (this.customInvoiceForm.items.length > 1) {
+                this.customInvoiceForm.items.splice(idx, 1);
+            }
+        },
+
+        calculateCustomGrandTotal() {
+            const sub = this.customInvoiceForm.items.reduce((sum, item) => sum + ((parseFloat(item.qty) || 0) * (parseFloat(item.unit_price) || 0)), 0);
+            const disc = parseFloat(this.customInvoiceForm.discount) || 0;
+            const vat = parseFloat(this.customInvoiceForm.vat_tax) || 0;
+            return Math.max(0, sub - disc + vat).toFixed(2);
+        },
+
+        async submitCustomInvoice() {
+            this.customInvoiceSubmitting = true;
+            try {
+                const res = await fetch("{{ route('tenant.finance.wholesale-billing.store') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(this.customInvoiceForm)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    this.showCustomInvoiceModal = false;
+                    if (typeof Swal !== 'undefined') {
+                        await Swal.fire({
+                            icon: 'success',
+                            title: @json(__('Invoice Created')),
+                            text: data.message,
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                    }
+                    window.location.reload();
+                } else if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: @json(__('Creation Failed')),
+                        text: data.message || @json(__('Unable to create invoice.'))
+                    });
+                }
+            } catch (e) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: @json(__('Network Error')),
+                        text: e.message
+                    });
+                }
+            } finally {
+                this.customInvoiceSubmitting = false;
+            }
         },
 
         openPaymentModal(res) {
@@ -1363,9 +1621,17 @@ function resellerBandwidthManager() {
                 if (data.success) {
                     this.trafficModal.data = data;
                     this.trafficModal.open = true;
+                    clearTimeout(this.trafficTimer);
+                    this.trafficTimer = setTimeout(() => {
+                        if (this.trafficModal.open) this.showTrafficStats(item);
+                    }, 5000);
+                } else if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: this.i18n.failed, text: data.message || this.i18n.unableCommunicateRouter });
                 }
             } catch (err) {
-                console.error(err);
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: this.i18n.failed, text: this.i18n.unableCommunicateRouter });
+                }
             }
         },
 
