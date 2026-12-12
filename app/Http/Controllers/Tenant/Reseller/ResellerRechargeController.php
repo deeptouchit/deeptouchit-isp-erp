@@ -52,19 +52,22 @@ class ResellerRechargeController extends Controller
      */
     public function index(Request $request): View
     {
-        if ($this->isResellerPortal()) {
-            return $this->resellerPortalIndex($request);
-        }
-
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(404, __('Tenant record not found.'));
+        $isResellerPortal = $this->isResellerPortal();
+        if ($isResellerPortal) {
+            [$authUser, $scopedReseller, $tenant] = $this->getResellerData();
+            $scopedResellerId = (int) $scopedReseller->id;
+        } else {
+            $tenant = Auth::user()?->tenant;
+            if (!$tenant) {
+                abort(404, __('Tenant record not found.'));
+            }
+            $scopedResellerId = null;
         }
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
         $search = $request->input('search');
-        $selectedResellerId = $request->input('reseller_id');
+        $selectedResellerId = $isResellerPortal ? (string) $scopedResellerId : $request->input('reseller_id');
         $statusFilter = $request->input('status');
         $methodFilter = $request->input('payment_method');
         $dateFrom = $request->input('date_from');
@@ -74,8 +77,11 @@ class ResellerRechargeController extends Controller
             $perPage = 20;
         }
 
-        // 1. Fetch All Resellers for filter dropdown & modal
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        // 1. Fetch Resellers for filter dropdown & modal (scoped for reseller portal)
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('id', $scopedResellerId))
+            ->orderBy('name')
+            ->get();
 
         // 2. Query Recharges
         $query = TenantResellerRecharge::where('tenant_id', $tenant->id)
@@ -127,12 +133,15 @@ class ResellerRechargeController extends Controller
 
         // Distinct payment methods for filter
         $availableMethods = TenantResellerRecharge::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->whereNotNull('payment_method')
             ->distinct()
             ->pluck('payment_method');
 
         // 3. Compute 6-Card Metric KPIs
-        $approvedQuery = TenantResellerRecharge::where('tenant_id', $tenant->id)->where('status', 'APPROVED');
+        $approvedQuery = TenantResellerRecharge::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('reseller_id', $scopedResellerId))
+            ->where('status', 'APPROVED');
         $totalRechargedEver = (float) (clone $approvedQuery)->sum('amount');
 
         $startOfMonth = Carbon::now()->startOfMonth();
@@ -147,20 +156,23 @@ class ResellerRechargeController extends Controller
             ->whereBetween('created_at', [$startOfDay, $endOfDay])
             ->sum('amount');
 
-        $pendingQuery = TenantResellerRecharge::where('tenant_id', $tenant->id)->where('status', 'PENDING');
+        $pendingQuery = TenantResellerRecharge::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('reseller_id', $scopedResellerId))
+            ->where('status', 'PENDING');
         $pendingCount = $pendingQuery->count();
         $pendingAmount = (float) $pendingQuery->sum('amount');
 
         $onlinePgwCount = (clone $approvedQuery)
-            ->whereIn('payment_method', ['BKASH', 'NAGAD', 'ROCKET', 'ONLINE_GATEWAY', 'CARD'])
+            ->whereIn('payment_method', ['BKASH', 'NAGAD', 'ROCKET', 'UPAY', 'SSLCOMMERZ', 'ONLINE_GATEWAY', 'ONLINE', 'CARD'])
             ->count();
 
         $bankAndCashCount = (clone $approvedQuery)
-            ->whereIn('payment_method', ['BANK_TRANSFER', 'CASH', 'CHEQUE'])
+            ->whereIn('payment_method', ['BANK', 'BANK_TRANSFER', 'CASH', 'CHEQUE'])
             ->count();
 
         return view('tenant.resellers.wallets.recharge', compact(
             'tenant',
+            'isResellerPortal',
             'currencySymbol',
             'recharges',
             'allResellers',
