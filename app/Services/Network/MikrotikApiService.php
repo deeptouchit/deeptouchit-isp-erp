@@ -341,24 +341,25 @@ class MikrotikApiService
         if ($router->connection_type === 'radius' && empty($password) && empty($router->username)) {
             $coaPort = (int) ($router->coa_port ?: 3799);
             $socket = @fsockopen("udp://{$router->ip_address}", $coaPort, $errno, $errstr, 2);
+            $radiusReachable = (bool) $socket;
             if ($socket) {
                 fclose($socket);
             }
 
             $router->update([
-                'status' => 'online',
+                'status' => $radiusReachable ? 'online' : 'offline',
                 'model' => $router->model ?: 'MikroTik RouterOS',
                 'ros_version' => $router->ros_version ?: 'RADIUS AAA',
                 'uptime' => 'AAA Online',
                 'last_ping_at' => now(),
                 'last_sync_at' => now(),
-                'last_error' => null,
+                'last_error' => $radiusReachable ? null : ($errstr ?: __('RADIUS CoA endpoint is unreachable.')),
             ]);
 
             return [
-                'success' => true,
-                'message' => 'FreeRADIUS AAA Gateway active and ready.',
-                'status' => 'online',
+                'success' => $radiusReachable,
+                'message' => $radiusReachable ? 'FreeRADIUS AAA Gateway active and ready.' : ($errstr ?: __('RADIUS CoA endpoint is unreachable.')),
+                'status' => $radiusReachable ? 'online' : 'offline',
                 'latency_ms' => 1,
                 'identity' => $router->name,
                 'cpu_load' => null,
@@ -393,15 +394,12 @@ class MikrotikApiService
                 'last_error' => null,
             ]);
         } else {
-            $isRadiusCapable = ($router->connection_type === 'hybrid' || $router->connection_type === 'radius' || !empty($router->decrypted_radius_secret));
             $router->update([
-                'status' => $isRadiusCapable ? 'online' : 'offline',
+                'status' => 'offline',
                 'last_ping_at' => now(),
                 'last_error' => $res['message'],
             ]);
-            if ($isRadiusCapable) {
-                $res['status'] = 'online';
-            }
+            $res['status'] = 'offline';
         }
 
         return $res;
