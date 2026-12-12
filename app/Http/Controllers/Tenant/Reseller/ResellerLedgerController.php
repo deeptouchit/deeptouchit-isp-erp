@@ -39,17 +39,20 @@ class ResellerLedgerController extends Controller
      */
     public function index(Request $request): View
     {
-        if ($this->isResellerPortal()) {
-            return $this->resellerPortalIndex($request);
-        }
-
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(404, __('Tenant record not found.'));
+        $isResellerPortal = $this->isResellerPortal();
+        if ($isResellerPortal) {
+            [$authUser, $scopedReseller, $tenant] = $this->getResellerData();
+            $scopedResellerId = (int) $scopedReseller->id;
+        } else {
+            $tenant = Auth::user()?->tenant;
+            if (!$tenant) {
+                abort(404, __('Tenant record not found.'));
+            }
+            $scopedResellerId = null;
         }
 
         $search = $request->input('search');
-        $selectedResellerId = $request->input('reseller_id');
+        $selectedResellerId = $isResellerPortal ? (string) $scopedResellerId : $request->input('reseller_id');
         $type = $request->input('type'); // CREDIT or DEBIT
         $paymentMethod = $request->input('payment_method');
         $dateFrom = $request->input('date_from');
@@ -59,11 +62,15 @@ class ResellerLedgerController extends Controller
             $perPage = 20;
         }
 
-        // All Resellers for filter dropdown
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
+        // Resellers for filter dropdown (scoped for reseller portal)
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('id', $scopedResellerId))
+            ->orderBy('name')
+            ->get();
 
         // Query Transactions
         $query = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->with(['reseller', 'creator']);
 
         if ($search) {
@@ -109,7 +116,8 @@ class ResellerLedgerController extends Controller
         $isMoreOpen = $activeMoreCount > 0;
 
         // 6 KPI Metric Calculations
-        $baseTrx = TenantResellerWalletTransaction::where('tenant_id', $tenant->id);
+        $baseTrx = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('reseller_id', $scopedResellerId));
         $totalCreditRecharges = (float) (clone $baseTrx)->where('type', 'CREDIT')->sum('amount');
         $totalDebits = (float) (clone $baseTrx)->where('type', 'DEBIT')->sum('amount');
         $totalTransactionsCount = (clone $baseTrx)->count();
@@ -124,6 +132,7 @@ class ResellerLedgerController extends Controller
 
         // Distinct payment methods used for filter
         $availableMethods = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+            ->when($isResellerPortal, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->whereNotNull('payment_method')
             ->distinct()
             ->pluck('payment_method');
@@ -132,6 +141,7 @@ class ResellerLedgerController extends Controller
 
         return view('tenant.resellers.wallets.ledger', compact(
             'tenant',
+            'isResellerPortal',
             'transactions',
             'allResellers',
             'availableMethods',
