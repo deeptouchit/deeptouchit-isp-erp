@@ -128,11 +128,16 @@ class TenantCustomerInvoiceController extends Controller
             }
         }
 
+        $statusFilter = $request->input('status', 'all');
+        $dateExpr = $statusFilter === 'paid'
+            ? 'DATE(COALESCE(paid_at, issue_date, created_at))'
+            : 'DATE(COALESCE(issue_date, created_at))';
+
         if ($dateFrom) {
-            $query->whereDate('created_at', '>=', $dateFrom);
+            $query->whereRaw("{$dateExpr} >= ?", [$dateFrom]);
         }
         if ($dateTo) {
-            $query->whereDate('created_at', '<=', $dateTo);
+            $query->whereRaw("{$dateExpr} <= ?", [$dateTo]);
         }
         if (!empty($selectedMonth) && $selectedMonth !== 'all') {
             $query->where('billing_month', $selectedMonth);
@@ -219,6 +224,9 @@ class TenantCustomerInvoiceController extends Controller
             $perPage = 20;
         }
 
+        if ($statusFilter === 'paid') {
+            $query->orderByRaw('COALESCE(paid_at, created_at) DESC');
+        }
         $invoices = $query->orderByDesc('id')->paginate($perPage)->withQueryString();
 
         // Distinct available billing months for filter dropdown
