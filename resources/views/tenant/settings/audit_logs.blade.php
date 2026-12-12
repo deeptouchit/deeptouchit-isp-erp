@@ -32,12 +32,12 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5">
-            <button type="button" 
+            @if($canManage)<button type="button"
                     @click="showPurgeModal = true" 
                     class="h-[32px] sm:h-[34px] px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-rose-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shadow-2xs">
                 <i class="fas fa-trash-can text-rose-600 text-[10px]"></i>
                 <span class="truncate">{{ __('Purge Logs') }}</span>
-            </button>
+            </button>@endif
             <a href="{{ route('tenant.settings.audit-logs.export', request()->query()) }}" 
                class="h-[32px] sm:h-[34px] px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs">
                 <i class="fas fa-file-csv text-emerald-600 text-[10px]"></i>
@@ -272,7 +272,7 @@
 
         <div class="p-1 space-y-0.5">
             {{-- View Details --}}
-            <button type="button" 
+            @if($canManage)<button type="button"
                     @click="viewLogTelemetry(activeMenu.id); activeMenu = null;" 
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-cyan-50 hover:text-cyan-700 text-slate-700 font-medium flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-circle-info text-cyan-600 text-[11px] w-4 text-center"></i>
@@ -303,12 +303,12 @@
             <div class="border-t border-slate-100 my-1"></div>
 
             {{-- Delete Log Entry --}}
-            <button type="button" 
+            @if($canManage)<button type="button"
                     @click="deleteLogAction(activeMenu); activeMenu = null;" 
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-50 text-rose-600 font-medium flex items-center gap-2 transition cursor-pointer">
                 <i class="fas fa-trash-can text-rose-500 text-[11px] w-4 text-center"></i>
                 <span>{{ __('Delete Log Entry') }}</span>
-            </button>
+            </button>@endif
         </div>
     </div>
 
@@ -513,7 +513,7 @@ function auditTrailManager() {
         // Fetch single log telemetry via AJAX
         async viewLogTelemetry(logId) {
             try {
-                const response = await fetch(`/admin/settings/audit-logs/${logId}`, {
+                const response = await fetch(@js(route('tenant.settings.audit-logs.show', ['id' => '__LOG_ID__'])).replace('__LOG_ID__', encodeURIComponent(logId)), {
                     headers: { 'Accept': 'application/json' }
                 });
                 const result = await response.json();
@@ -540,7 +540,7 @@ function auditTrailManager() {
             }).then(async (result) => {
                 if (result.isConfirmed) {
                     try {
-                        const response = await fetch(`/admin/settings/audit-logs/${log.id}`, {
+                        const response = await fetch(@js(route('tenant.settings.audit-logs.destroy', ['id' => '__LOG_ID__'])).replace('__LOG_ID__', encodeURIComponent(log.id)), {
                             method: 'DELETE',
                             headers: {
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -577,7 +577,7 @@ function auditTrailManager() {
             });
 
             try {
-                const response = await fetch('/admin/settings/audit-logs/purge', {
+                const response = await fetch(@js(route('tenant.settings.audit-logs.purge')), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

@@ -23,7 +23,7 @@ class TenantAuditLogController extends Controller
      */
     protected function getTenant(): Tenant
     {
-        $tenantId = session('tenant_id') ?? Auth::user()->tenant_id ?? 1;
+        $tenantId = session('tenant_id') ?? Auth::user()?->tenant_id;
         $user = auth()->user();
         $tenant = $user?->tenant;
         if (!$tenant && $user?->tenant_id) {
@@ -182,6 +182,8 @@ class TenantAuditLogController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
+        $canManage = (bool) Auth::user()?->hasPermission('settings.audit_manage');
+
         return view('tenant.settings.audit_logs', compact(
             'tenant',
             'currencySymbol',
@@ -195,7 +197,8 @@ class TenantAuditLogController extends Controller
             'dateTo',
             'perPage',
             'distinctEvents',
-            'distinctActors'
+            'distinctActors',
+            'canManage'
         ));
     }
 
@@ -220,7 +223,7 @@ class TenantAuditLogController extends Controller
                 'event_type' => $log->event_type,
                 'event_badge' => $log->event_type_badge,
                 'description' => $log->description,
-                'ip_address' => $log->ip_address ?? '127.0.0.1',
+                'ip_address' => $log->ip_address ?? __('N/A'),
                 'user_agent' => $log->user_agent ?? __('N/A'),
                 'device' => $device,
                 'metadata' => $log->metadata ?? [],
@@ -239,7 +242,20 @@ class TenantAuditLogController extends Controller
         $log = TenantActivityLog::where('tenant_id', $tenant->id)->findOrFail($id);
         $logId = $log->id;
         $eventType = $log->event_type;
-        $log->delete();
+        DB::transaction(function () use ($log, $tenant, $logId, $eventType) {
+            $log->delete();
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => 'tenant',
+                'actor_id' => Auth::id(),
+                'actor_name' => Auth::user()?->name ?? __('ISP Administrator'),
+                'event_type' => 'AUDIT_LOG_DELETED',
+                'description' => __('Deleted audit log #:id (:event).', ['id' => $logId, 'event' => $eventType]),
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'metadata' => ['deleted_log_id' => $logId, 'deleted_event_type' => $eventType],
+            ]);
+        });
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
@@ -264,12 +280,12 @@ class TenantAuditLogController extends Controller
         }
 
         $cutoffDate = Carbon::now()->subDays($days);
-        $deletedCount = TenantActivityLog::where('tenant_id', $tenant->id)
-            ->where('created_at', '<', $cutoffDate)
-            ->delete();
+        $deletedCount = DB::transaction(function () use ($tenant, $cutoffDate, $days, $request) {
+            $deletedCount = TenantActivityLog::where('tenant_id', $tenant->id)
+                ->where('created_at', '<', $cutoffDate)
+                ->delete();
 
-        // Log the purge activity
-        TenantActivityLog::create([
+            TenantActivityLog::create([
             'tenant_id' => $tenant->id,
             'actor_type' => 'tenant',
             'actor_id' => Auth::id(),
@@ -283,7 +299,10 @@ class TenantAuditLogController extends Controller
                 'retention_days' => $days,
                 'cutoff_date' => $cutoffDate->toDateTimeString(),
             ],
-        ]);
+            ]);
+
+            return $deletedCount;
+        });
 
         $msg = __('Purged :count audit log records older than :days days successfully.', ['count' => $deletedCount, 'days' => $days]);
 
