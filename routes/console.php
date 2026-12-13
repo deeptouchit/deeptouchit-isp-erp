@@ -265,6 +265,19 @@ $applyFreq(Schedule::command('isp:auto-link-onus'), $onuFreq, $onuTime, 1, 0, '3
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: isp:auto-link-onus'));
 
+// Persist customer traffic inside the active monthly billing cycle.
+Schedule::command('network:sample-customer-traffic')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: network:sample-customer-traffic'));
+
+Schedule::command('network:aggregate-customer-traffic')
+    ->dailyAt('00:20')
+    ->withoutOverlapping(30)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: network:aggregate-customer-traffic'));
+
 // 6. Health & Housekeeping
 Schedule::command('mail:check-health')
     ->cron('7,37 * * * *')

@@ -8,6 +8,8 @@ use App\Models\SupportTicket;
 use App\Models\Tenant;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantCustomerTrafficSample;
+use App\Models\TenantCustomerTrafficMonthly;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantOffer;
 use App\Models\TicketMessage;
@@ -215,6 +217,19 @@ class CustomerPortalServicesController extends Controller
         abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
 
         return response()->json($this->resolveRealTimeMonthlyUsage($tenant, $customer));
+    }
+
+    public function trafficHistory(Tenant $tenant)
+    {
+        $customer = $this->account()->customer()->firstOrFail();
+        abort_unless((int) $customer->tenant_id === (int) $tenant->id, 404);
+        $month = request()->date('month')?->startOfMonth() ?? now()->startOfMonth();
+        $samples = TenantCustomerTrafficSample::where('tenant_id', $tenant->id)
+            ->where('customer_id', $customer->id)->where('billing_month', $month->toDateString())
+            ->orderBy('sampled_at')->get(['sampled_at', 'rx_bps', 'tx_bps', 'rx_bytes', 'tx_bytes', 'status']);
+        $aggregate = TenantCustomerTrafficMonthly::where('tenant_id', $tenant->id)
+            ->where('customer_id', $customer->id)->where('billing_month', $month->toDateString())->first();
+        return response()->json(['success' => true, 'month' => $month->toDateString(), 'samples' => $samples, 'aggregate' => $aggregate]);
     }
 
     public function packageChange(Tenant $tenant, CustomerPackageChangeService $packageService)

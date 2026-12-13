@@ -372,5 +372,32 @@
             {{ __('View Offers') }} &rarr;
         </a>
     </div>
+    <section class="rounded-lg border border-slate-200 bg-white p-3 shadow-sm" aria-labelledby="portal-traffic-title">
+        <div class="flex items-center justify-between mb-2">
+            <h3 id="portal-traffic-title" class="text-sm font-bold text-slate-800">{{ __('Monthly Traffic') }}</h3>
+            <span id="portal-traffic-month" class="text-[10px] text-slate-500 font-mono">{{ now()->format('Y-m') }}</span>
+        </div>
+        <canvas id="portalTrafficChart" height="100" aria-label="{{ __('Monthly traffic chart') }}"></canvas>
+        <p id="portal-traffic-empty" class="hidden text-center text-xs text-slate-500 py-4">{{ __('No stored traffic samples for this month.') }}</p>
+    </section>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const canvas = document.getElementById('portalTrafficChart');
+    if (!canvas) return;
+    try {
+        const response = await fetch(@json(route('customer.portal.clean.traffic.history', ['tenant' => $tenant->slug])), {headers: {'Accept': 'application/json'}});
+        const payload = await response.json();
+        const rows = payload.samples || [];
+        if (!rows.length) { canvas.classList.add('hidden'); document.getElementById('portal-traffic-empty')?.classList.remove('hidden'); return; }
+        const ctx = canvas.getContext('2d'), w = canvas.width = canvas.clientWidth * devicePixelRatio, h = canvas.height = 100 * devicePixelRatio;
+        ctx.scale(devicePixelRatio, devicePixelRatio); const cw = canvas.clientWidth, ch = 100;
+        const max = Math.max(1, ...rows.map(r => Math.max(Number(r.rx_bps || 0), Number(r.tx_bps || 0))));
+        ctx.lineWidth = 2; [['#16a34a','rx_bps'],['#2563eb','tx_bps']].forEach(([color,key]) => { ctx.strokeStyle=color; ctx.beginPath(); rows.forEach((r,i) => { const x=i*Math.max(1,cw/(rows.length-1)); const y=ch-(Number(r[key]||0)/max)*(ch-8)-4; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke(); });
+    } catch (e) { canvas.classList.add('hidden'); document.getElementById('portal-traffic-empty')?.classList.remove('hidden'); }
+});
+</script>
+@endpush

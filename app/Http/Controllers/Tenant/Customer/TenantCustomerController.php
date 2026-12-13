@@ -12,6 +12,7 @@ use App\Models\TenantCustomer;
 use App\Models\TenantCustomerAccount;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantCustomerTrafficSample;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantOlt;
 use App\Models\TenantOnu;
@@ -3574,6 +3575,14 @@ class TenantCustomerController extends Controller
                 ->get(['acctstarttime', 'acctstoptime', 'acctoutputoctets', 'acctinputoctets', 'acctsessiontime']);
         }
 
+        // Prefer persisted monthly telemetry for graph periods when available.
+        $trafficSamples = TenantCustomerTrafficSample::where('tenant_id', $tenant->id)
+            ->where('customer_id', $customer->id)
+            ->where('billing_month', Carbon::now()->startOfMonth()->toDateString())
+            ->where('sampled_at', '>=', Carbon::now()->subDays(7))
+            ->orderBy('sampled_at')
+            ->get();
+
         // --- 5 Min Period (30 real-time rolling points, 10s intervals) ---
         $pts5m_rx = array_fill(0, 30, max(0.0, round($currentRxMbps * 0.9, 2)));
         $pts5m_tx = array_fill(0, 30, max(0.0, round($currentTxMbps * 0.9, 2)));
@@ -3639,6 +3648,28 @@ class TenantCustomerController extends Controller
                 $idx7d = min(6, max(0, 6 - (int)$dAgo));
                 $pts7d_rx[$idx7d] += round($rxMb / 1024, 2); // GB
                 $pts7d_tx[$idx7d] += round($txMb / 1024, 2); // GB
+            }
+        }
+
+        foreach ($trafficSamples as $sample) {
+            $ageMinutes = max(0, Carbon::parse($sample->sampled_at)->diffInMinutes(Carbon::now()));
+            $rxMbps = round(((int) $sample->rx_bps) / 1000000, 2);
+            $txMbps = round(((int) $sample->tx_bps) / 1000000, 2);
+            if ($ageMinutes < 60) {
+                $i = min(29, max(0, 29 - (int) floor($ageMinutes / 2)));
+                $pts1h_rx[$i] = max($pts1h_rx[$i], $rxMbps);
+                $pts1h_tx[$i] = max($pts1h_tx[$i], $txMbps);
+            }
+            if ($ageMinutes < 1440) {
+                $i = min(23, max(0, 23 - (int) floor($ageMinutes / 60)));
+                $pts1d_rx[$i] = max($pts1d_rx[$i], $rxMbps);
+                $pts1d_tx[$i] = max($pts1d_tx[$i], $txMbps);
+            }
+            $ageDays = (int) floor($ageMinutes / 1440);
+            if ($ageDays < 7) {
+                $i = min(6, max(0, 6 - $ageDays));
+                $pts7d_rx[$i] = max($pts7d_rx[$i], round($rxMbps / 1024, 2));
+                $pts7d_tx[$i] = max($pts7d_tx[$i], round($txMbps / 1024, 2));
             }
         }
 
