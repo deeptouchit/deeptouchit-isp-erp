@@ -83,7 +83,7 @@
             ['Customers', 'fa-users', request()->is('admin/customers'), url('/admin/customers')],
             ['Expired', 'fa-user-clock', request()->is('admin/customers/expired*'), url('/admin/customers/expired')],
             ['Paid', 'fa-file-invoice-dollar', request()->is('admin/finance/invoices*'), url('/admin/finance/invoices?status=paid')],
-            ['Profile', 'fa-user', request()->is('admin/settings/profile*') || request()->is('reseller/profile*'), url('/admin/settings/profile')],
+            ['Profile', 'fa-user', request()->routeIs('tenant.profile*'), route('tenant.profile')],
         ];
     @endphp
     <nav aria-label="{{ __('Mobile navigation') }}" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/80 safe-bottom shadow-[0_-4px_16px_rgba(15,23,42,0.05)]">
