@@ -76,33 +76,29 @@
 
     </div>
 
-    {{-- Mobile Bottom Quick Navigation Bar --}}
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 items-center px-1.5 safe-bottom">
-        <a href="{{ route('tenant.dashboard') }}"
-           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->routeIs('tenant.dashboard*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
-            <i class="fas fa-chart-pie text-sm"></i>
-            <span class="truncate">{{ __('Home') }}</span>
-        </a>
-        <a href="{{ url('/admin/customers') }}"
-           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/customers') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
-            <i class="fas fa-users text-sm"></i>
-            <span class="truncate">{{ __('Customers') }}</span>
-        </a>
-        <a href="{{ url('/admin/customers/expired') }}"
-           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/customers/expired*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
-            <i class="fas fa-user-clock text-sm"></i>
-            <span class="truncate">{{ __('Expired') }}</span>
-        </a>
-        <a href="{{ url('/admin/finance/invoices?status=paid') }}"
-           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/finance/invoices*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
-            <i class="fas fa-file-invoice-dollar text-sm"></i>
-            <span class="truncate">{{ __('Paid') }}</span>
-        </a>
-        <a href="{{ url('/admin/settings/profile') }}"
-           class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/settings/profile*') || request()->is('reseller/profile*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
-            <i class="fas fa-user text-sm"></i>
-            <span class="truncate">{{ __('Profile') }}</span>
-        </a>
+    {{-- Mobile 5-Tab Bottom App Navigation --}}
+    @php
+        $adminMobileTabs = [
+            ['Home', 'fa-chart-pie', request()->routeIs('tenant.dashboard*'), route('tenant.dashboard')],
+            ['Customers', 'fa-users', request()->is('admin/customers'), url('/admin/customers')],
+            ['Expired', 'fa-user-clock', request()->is('admin/customers/expired*'), url('/admin/customers/expired')],
+            ['Paid', 'fa-file-invoice-dollar', request()->is('admin/finance/invoices*'), url('/admin/finance/invoices?status=paid')],
+            ['Profile', 'fa-user', request()->is('admin/settings/profile*') || request()->is('reseller/profile*'), url('/admin/settings/profile')],
+        ];
+    @endphp
+    <nav aria-label="{{ __('Mobile navigation') }}" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/80 safe-bottom shadow-[0_-4px_16px_rgba(15,23,42,0.05)]">
+        <div class="grid grid-cols-5">
+            @foreach($adminMobileTabs as [$label, $icon, $isActive, $href])
+                <a href="{{ $href }}"
+                   class="relative flex flex-col items-center justify-end gap-1 h-14 pb-1.5 text-[11px] leading-none transition active:scale-95 {{ $isActive ? 'text-[#e10b72] font-semibold' : 'text-slate-500 font-medium hover:text-slate-800' }}"
+                   @if($isActive) aria-current="page" @endif>
+                    <span class="flex items-center justify-center transition {{ $isActive ? 'w-10 h-10 -mt-5 rounded-full bg-white shadow-md ring-4 ring-pink-50/90 text-[#e10b72]' : 'w-6 h-6' }}">
+                        <i class="fas {{ $icon }} {{ $isActive ? 'text-base' : 'text-sm' }}"></i>
+                    </span>
+                    <span class="truncate max-w-full px-0.5">{{ __($label) }}</span>
+                </a>
+            @endforeach
+        </div>
     </nav>
 
 </div>
