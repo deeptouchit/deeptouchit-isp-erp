@@ -204,42 +204,18 @@
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
-    <!-- 4. Master Compact Table (<table class="saas-table"> â€” 7 Minimal Core Columns, Natural Height, Zero min-h Void) -->
-    @if($canEditZones ?? false)
-        <div class="mb-2 flex flex-col sm:flex-row sm:items-center gap-2" x-show="selectedZoneIds.length > 0" x-cloak>
-            <span class="text-xs text-slate-600 font-medium" x-text="selectedZoneIds.length + 'টি এলাকা নির্বাচিত'"></span>
-            <div class="relative w-full sm:w-72" @click.away="bulkStaffOpen = false">
-                <button type="button" @click="bulkStaffOpen = !bulkStaffOpen" :aria-expanded="bulkStaffOpen.toString()" class="h-[34px] w-full px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-left flex items-center justify-between gap-2 focus:border-cyan-500 focus:outline-hidden">
-                    <span class="truncate" x-text="bulkStaffIds.length ? (bulkStaffIds.length + ' জন স্টাফ নির্বাচিত') : 'স্টাফ নির্বাচন করুন'"></span>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-400"></i>
-                </button>
-                <div x-show="bulkStaffOpen" x-cloak class="absolute left-0 top-[38px] z-50 w-full max-h-64 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg p-1.5">
-                    <button type="button" @click="bulkStaffIds = []" class="w-full text-left px-2 py-1.5 text-[11px] text-rose-600 hover:bg-rose-50 rounded">স্টাফ অ্যাসাইনমেন্ট সরান</button>
-                    <template x-for="staff in staffList" :key="staff.id">
-                        <label class="flex items-center gap-2 px-2 py-1.5 text-[11px] text-slate-700 hover:bg-cyan-50 rounded cursor-pointer">
-                            <input type="checkbox" :value="String(staff.id)" x-model="bulkStaffIds" class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
-                            <span class="truncate" x-text="(staff.staff_id ? '[' + staff.staff_id + '] ' : '') + staff.name + ' (' + staff.role_label + ')'" ></span>
-                        </label>
-                    </template>
-                </div>
-            </div>
-            <button type="button" @click="bulkAssignStaff()" :disabled="bulkLoading" class="h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"><i class="fas" :class="bulkLoading ? 'fa-spinner fa-spin' : 'fa-user-check'"></i><span>স্টাফ অ্যাসাইন করুন</span></button>
-            <button type="button" @click="selectedZoneIds = []" class="h-[34px] px-3 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">মুছুন</button>
-        </div>
-    @endif
+    <!-- 4. Master Compact Table (<table class="saas-table"> — Core Columns, Natural Height, Zero min-h Void) -->
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
-                        @if($canEditZones ?? false)<th class="w-10 text-center no-sort"><input type="checkbox" @change="toggleAllZones($event.target.checked)" :checked="allZonesSelected" aria-label="সব দৃশ্যমান এলাকা নির্বাচন করুন"></th>@endif
                         <th class="w-24 text-center font-semibold">{{ __('Code') }}</th>
                         <th class="text-center font-semibold">{{ __('Zone / Area') }}</th>
                         @if(!$isResellerUser)
                             <th class="text-center font-semibold">{{ __('Reseller Area') }}</th>
                         @endif
                         <th class="text-center font-semibold">{{ __('Sub Areas') }}</th>
-                        <th class="text-center font-semibold">{{ __('Assigned Staff') }}</th>
                         <th class="w-28 text-center font-semibold">{{ __('Subscribers') }}</th>
                         <th class="w-24 text-center font-semibold">{{ __('Status') }}</th>
                         <th class="w-14 text-center font-semibold no-sort">{{ __('Action') }}</th>
@@ -284,7 +260,6 @@
                             ];
                         @endphp
                         <tr>
-                            @if($canEditZones ?? false)<td class="text-center"><input type="checkbox" @change="toggleZone({{ $z->id }}, $event.target.checked)" :checked="selectedZoneIds.includes({{ $z->id }})" aria-label="এলাকা নির্বাচন করুন"></td>@endif
                             <!-- 1. Code -->
                             <td class="text-center font-mono text-cyan-800 font-semibold">
                                 {{ $z->code }}
@@ -322,23 +297,6 @@
                                             </button>
                                         @endif
                                     </div>
-                                @else
-                                    <span class="text-slate-400">--</span>
-                                @endif
-                            </td>
-
-                            <!-- 4. Assigned Staff -->
-                            <td class="text-left text-slate-700">
-                                @if($z->assignedStaffMembers->isNotEmpty())
-                                    <div class="flex items-center gap-1 flex-wrap max-w-[280px]">
-                                        @foreach($z->assignedStaffMembers as $assignedStaff)
-                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-cyan-50 text-cyan-800 border border-cyan-200 rounded-md text-[10px] font-medium whitespace-nowrap" title="{{ $assignedStaff->name }}">
-                                                <i class="fas fa-user text-[8px] text-cyan-600"></i>{{ $assignedStaff->name }}
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                @elseif($assignedStaffName)
-                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-cyan-50 text-cyan-800 border border-cyan-200 rounded-md text-[10px] font-medium whitespace-nowrap"><i class="fas fa-user text-[8px] text-cyan-600"></i>{{ $assignedStaffName }}</span>
                                 @else
                                     <span class="text-slate-400">--</span>
                                 @endif
