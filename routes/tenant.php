@@ -490,6 +490,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::delete('/zones/{id}', 'destroy')->whereNumber('id')->middleware('permission:customers.zones_delete,customers.zones')->name('zones.destroy');
             Route::post('/zones/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.toggle-status');
             Route::post('/zones/{id}/sub-areas', 'updateSubAreas')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.sub-areas');
+            Route::post('/zones/bulk-assign-staff', 'bulkAssignStaff')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.bulk-assign-staff');
         });
 
         // Live Online Sessions & Traffic

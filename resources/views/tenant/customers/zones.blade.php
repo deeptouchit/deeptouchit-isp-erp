@@ -194,11 +194,23 @@
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Compact Table (<table class="saas-table"> â€” 7 Minimal Core Columns, Natural Height, Zero min-h Void) -->
+    @if($canEditZones ?? false)
+        <div class="mb-2 flex flex-col sm:flex-row sm:items-center gap-2" x-show="selectedZoneIds.length > 0" x-cloak>
+            <span class="text-xs text-slate-600 font-medium" x-text="selectedZoneIds.length + 'টি এলাকা নির্বাচিত'"></span>
+            <select x-model="bulkStaffId" class="h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs w-full sm:w-64" aria-label="{{ __('Assign staff to selected areas') }}">
+                <option value="">স্টাফ অ্যাসাইনমেন্ট সরান</option>
+                <template x-for="staff in staffList" :key="staff.id"><option :value="staff.id" x-text="(staff.staff_id ? '[' + staff.staff_id + '] ' : '') + staff.name + ' (' + staff.role_label + ')'" ></option></template>
+            </select>
+            <button type="button" @click="bulkAssignStaff()" :disabled="bulkLoading" class="h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"><i class="fas" :class="bulkLoading ? 'fa-spinner fa-spin' : 'fa-user-check'"></i><span>স্টাফ অ্যাসাইন করুন</span></button>
+            <button type="button" @click="selectedZoneIds = []" class="h-[34px] px-3 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">মুছুন</button>
+        </div>
+    @endif
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
+                        @if($canEditZones ?? false)<th class="w-10 text-center no-sort"><input type="checkbox" @change="toggleAllZones($event.target.checked)" :checked="allZonesSelected" aria-label="সব দৃশ্যমান এলাকা নির্বাচন করুন"></th>@endif
                         <th class="w-24 text-center font-semibold">{{ __('Code') }}</th>
                         <th class="text-center font-semibold">{{ __('Zone / Area') }}</th>
                         @if(!$isResellerUser)
@@ -249,6 +261,7 @@
                             ];
                         @endphp
                         <tr>
+                            @if($canEditZones ?? false)<td class="text-center"><input type="checkbox" @change="toggleZone({{ $z->id }}, $event.target.checked)" :checked="selectedZoneIds.includes({{ $z->id }})" aria-label="এলাকা নির্বাচন করুন"></td>@endif
                             <!-- 1. Code -->
                             <td class="text-center font-mono text-cyan-800 font-semibold">
                                 {{ $z->code }}
@@ -324,7 +337,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isResellerUser ? 7 : 8 }}" class="py-10 px-4 text-center bg-slate-50/40">
+                            <td colspan="{{ ($isResellerUser ? 7 : 8) + (($canEditZones ?? false) ? 1 : 0) }}" class="py-10 px-4 text-center bg-slate-50/40">
                                 <div class="max-w-sm mx-auto flex flex-col items-center gap-2.5">
                                     <div class="w-11 h-11 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-base shadow-2xs">
                                         <i class="fas fa-map-location-dot"></i>
@@ -1015,9 +1028,38 @@
 function zoneManager() {
     return {
         activeMenu: null,
+        selectedZoneIds: [],
+        bulkStaffId: '',
+        bulkLoading: false,
         menuPos: { top: 'auto', bottom: 'auto', right: '10px', left: 'auto' },
 
         staffList: @json($staffListJson ?? []),
+
+        get allZonesSelected() {
+            const ids = @json($zones->pluck('id')->values());
+            return ids.length > 0 && ids.every(id => this.selectedZoneIds.includes(Number(id)));
+        },
+        toggleZone(id, checked) {
+            id = Number(id);
+            this.selectedZoneIds = checked ? [...new Set([...this.selectedZoneIds, id])] : this.selectedZoneIds.filter(selected => selected !== id);
+        },
+        toggleAllZones(checked) {
+            this.selectedZoneIds = checked ? @json($zones->pluck('id')->map(fn($id) => (int) $id)->values()) : [];
+        },
+        async bulkAssignStaff() {
+            if (!this.selectedZoneIds.length || this.bulkLoading) return;
+            this.bulkLoading = true;
+            try {
+                const response = await fetch(@json(route($zoneRoute . '.bulk-assign-staff')), {
+                    method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content},
+                    body: JSON.stringify({zone_ids: this.selectedZoneIds, staff_id: this.bulkStaffId || null})
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || '{{ __('Operation failed.') }}');
+                this.showToast(data.message); setTimeout(() => window.location.reload(), 500);
+            } catch (error) { this.showToast(error.message || '{{ __('Operation failed.') }}', 'error'); }
+            finally { this.bulkLoading = false; }
+        },
 
         i18n: {
             enableZone: @json(__('Enable Zone')),
