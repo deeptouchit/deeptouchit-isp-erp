@@ -564,14 +564,21 @@
                             <span>{{ $resellerPortal ? __('Assigned Collector') : __('Assigned Field Technician / Staff') }}</span>
                             <span class="text-[10px] text-cyan-600 font-normal">{{ $resellerPortal ? __('From Collector Directory') : __('From Staff Directory') }}</span>
                         </label>
-                        <select x-model="modal.form.staff_ids" multiple
-                                @change="onStaffSelected()"
-                                class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition">
-                            <option value="">-- {{ __('Unassigned') }} --</option>
-                            <template x-for="s in filteredStaffList" :key="s.id">
-                                <option :value="String(s.id)" :selected="modal.form.staff_ids.map(String).includes(String(s.id))" x-text="(s.staff_id ? '[' + s.staff_id + '] ' : '') + s.name + ' (' + s.role_label + ')'"></option>
-                            </template>
-                        </select>
+                        <div class="relative" @click.away="modal.staffDropdownOpen = false">
+                            <button type="button" @click="modal.staffDropdownOpen = !modal.staffDropdownOpen" :aria-expanded="modal.staffDropdownOpen.toString()" class="w-full h-[36px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-left text-slate-800 flex items-center justify-between gap-2 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                <span class="truncate" x-text="modal.form.staff_ids.length ? (modal.form.staff_ids.length + ' জন Staff selected') : '-- {{ __('Unassigned') }} --'"></span>
+                                <i class="fas fa-chevron-down text-[10px] text-slate-400"></i>
+                            </button>
+                            <div x-show="modal.staffDropdownOpen" x-cloak class="absolute left-0 right-0 top-[40px] z-50 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg p-1.5">
+                                <button type="button" @click="modal.form.staff_ids = []" class="w-full text-left px-2 py-1.5 text-[11px] text-rose-600 hover:bg-rose-50 rounded">-- {{ __('Unassigned') }} --</button>
+                                <template x-for="s in filteredStaffList" :key="s.id">
+                                    <label class="flex items-center gap-2 px-2 py-1.5 text-[11px] text-slate-700 hover:bg-cyan-50 rounded cursor-pointer">
+                                        <input type="checkbox" :value="String(s.id)" x-model="modal.form.staff_ids" @change="onStaffSelected()" class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                                        <span class="truncate" x-text="(s.staff_id ? '[' + s.staff_id + '] ' : '') + s.name + ' (' + s.role_label + ')'"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="space-y-1">
@@ -1123,6 +1130,7 @@ function zoneManager() {
 
         modal: {
             open: false,
+            staffDropdownOpen: false,
             isEdit: false,
             loading: false,
             editId: null,
@@ -1190,6 +1198,7 @@ function zoneManager() {
         openCreateModal() {
             this.modal.isEdit = false;
             this.modal.editId = null;
+            this.modal.staffDropdownOpen = false;
             this.modal.form = {
                 name: '',
                 code: '',
@@ -1207,11 +1216,12 @@ function zoneManager() {
         openEditModal(item) {
             this.modal.isEdit = true;
             this.modal.editId = item.id;
+            this.modal.staffDropdownOpen = false;
             this.modal.form = {
                 name: item.name || '',
                 code: item.code || '',
                 reseller_id: item.reseller_id || '',
-                staff_id: item.staff_id || '', staff_ids: item.staff_ids || (item.staff_id ? [Number(item.staff_id)] : []),
+                staff_id: item.staff_id || '', staff_ids: (item.staff_ids || (item.staff_id ? [Number(item.staff_id)] : [])).map(String),
                 city_upazila: item.city_upazila || '',
                 in_charge_name: item.in_charge_name || item.staff_name || '',
                 in_charge_phone: item.in_charge_phone || item.staff_phone || '',
