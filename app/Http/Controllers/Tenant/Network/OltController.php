@@ -8,10 +8,10 @@ use App\Models\TenantOnu;
 use App\Models\TenantRouter;
 use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\OltApiService;
+use App\Jobs\SyncSingleOlt;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Log;
 
 class OltController extends Controller
 {
@@ -98,6 +98,12 @@ class OltController extends Controller
         }
         if ($request->filled('connection_type')) {
             $metricBase->where('connection_type', $request->connection_type);
+        }
+        if ($request->filled('router_id')) {
+            $metricBase->where('router_id', $request->router_id);
+        }
+        if ($request->filled('status')) {
+            $metricBase->where('status', $request->status);
         }
 
         $totalOlts = (clone $metricBase)->count();
@@ -207,7 +213,7 @@ class OltController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:120',
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'ip_address' => 'required|string|max:100',
             'web_port' => 'nullable|integer|between:1,65535',
             'web_username' => 'nullable|string|max:80',
@@ -228,7 +234,9 @@ class OltController extends Controller
 
         $olt = new TenantOlt();
         $olt->tenant_id = $tenant->id;
-        $olt->router_id = !empty($validated['router_id']) ? $validated['router_id'] : null;
+        if (array_key_exists('router_id', $validated)) {
+            $olt->router_id = $validated['router_id'] ?: null;
+        }
         $olt->name = $validated['name'];
         $olt->ip_address = $validated['ip_address'];
         $olt->web_port = $validated['web_port'] ?? 80;
@@ -247,12 +255,7 @@ class OltController extends Controller
         $olt->status = 'offline';
         $olt->save();
 
-        // Trigger initial background sync
-        try {
-            $this->oltApiService->syncOlt($olt);
-        } catch (\Exception $e) {
-            Log::warning("Initial OLT sync failed for #{$olt->id}: " . $e->getMessage());
-        }
+        SyncSingleOlt::dispatch($olt->id);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -408,7 +411,7 @@ class OltController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:120',
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'ip_address' => 'required|string|max:100',
             'web_port' => 'nullable|integer|between:1,65535',
             'web_username' => 'nullable|string|max:80',
@@ -428,31 +431,46 @@ class OltController extends Controller
         }
 
         $olt->name = $validated['name'];
-        $olt->router_id = !empty($validated['router_id']) ? $validated['router_id'] : null;
+        if (array_key_exists('router_id', $validated)) {
+            $olt->router_id = $validated['router_id'] ?: null;
+        }
         $olt->ip_address = $validated['ip_address'];
-        $olt->web_port = $validated['web_port'] ?? 80;
-        $olt->web_username = $validated['web_username'] ?? 'root';
+        if (array_key_exists('web_port', $validated)) {
+            $olt->web_port = $validated['web_port'] ?: 80;
+        }
+        if (array_key_exists('web_username', $validated) && $validated['web_username'] !== null) {
+            $olt->web_username = $validated['web_username'];
+        }
         if (!empty($validated['web_password'])) {
             $olt->web_password = $validated['web_password'];
         }
-        $olt->connection_type = $validated['connection_type'] ?? 'web_api';
-        $olt->vendor = $validated['vendor'] ?? $olt->vendor;
-        $olt->model = $validated['model'] ?? $olt->model;
-        $olt->total_pon_ports = $validated['total_pon_ports'] ?? $olt->total_pon_ports;
+        if (array_key_exists('connection_type', $validated) && $validated['connection_type'] !== null) {
+            $olt->connection_type = $validated['connection_type'];
+        }
+        if (array_key_exists('vendor', $validated) && $validated['vendor'] !== null) {
+            $olt->vendor = $validated['vendor'];
+        }
+        if (array_key_exists('model', $validated) && $validated['model'] !== null) {
+            $olt->model = $validated['model'];
+        }
+        if (array_key_exists('total_pon_ports', $validated) && $validated['total_pon_ports'] !== null) {
+            $olt->total_pon_ports = $validated['total_pon_ports'];
+        }
         if ($request->has('pon_ports')) {
             $olt->pon_port_map = $this->parsePonPorts($validated['pon_ports'] ?? '');
         }
-        $olt->snmp_port = $validated['snmp_port'] ?? 161;
-        $olt->snmp_community = $validated['snmp_community'] ?? 'public';
-        $olt->notes = $validated['notes'] ?? $olt->notes;
+        if (array_key_exists('snmp_port', $validated)) {
+            $olt->snmp_port = $validated['snmp_port'] ?: 161;
+        }
+        if (array_key_exists('snmp_community', $validated) && $validated['snmp_community'] !== null) {
+            $olt->snmp_community = $validated['snmp_community'];
+        }
+        if (array_key_exists('notes', $validated)) {
+            $olt->notes = $validated['notes'];
+        }
         $olt->save();
 
-        // Trigger background sync on update
-        try {
-            $this->oltApiService->syncOlt($olt);
-        } catch (\Exception $e) {
-            Log::warning("OLT update sync error: " . $e->getMessage());
-        }
+        SyncSingleOlt::dispatch($olt->id);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

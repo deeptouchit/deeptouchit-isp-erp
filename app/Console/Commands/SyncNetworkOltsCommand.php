@@ -37,6 +37,7 @@ class SyncNetworkOltsCommand extends Command
         $olts = $query->get();
         $this->info("Found " . $olts->count() . " OLT gateway(s) to synchronize.");
 
+        $failed = 0;
         foreach ($olts as $olt) {
             $this->line(">>> Syncing OLT [ID: {$olt->id}] {$olt->name} ({$olt->ip_address}:{$olt->web_port})...");
             try {
@@ -44,6 +45,7 @@ class SyncNetworkOltsCommand extends Command
                 if ($res['success']) {
                     $this->info("  [SUCCESS] " . $res['message']);
                 } else {
+                    $failed++;
                     $this->warn("  [FAILED] " . $res['message']);
                 }
 
@@ -64,8 +66,14 @@ class SyncNetworkOltsCommand extends Command
                     }
                 }
             } catch (\Exception $e) {
+                $failed++;
                 $this->error("  [ERROR] " . $e->getMessage());
             }
+        }
+
+        if ($failed > 0) {
+            $this->error("OLT synchronization completed with {$failed} failure(s).");
+            return Command::FAILURE;
         }
 
         $this->info("All OLT devices synchronized successfully.");

@@ -217,6 +217,7 @@
                         <th class="text-center font-semibold">{{ __('PON Ports') }}</th>
                         <th class="text-center font-semibold">{{ __('Total ONUs') }}</th>
                         <th class="text-center font-semibold">{{ __('Online ONUs') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Sync Health') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -303,7 +304,20 @@
                                 </a>
                             </td>
 
-                            <!-- 9. Status (Center Align) -->
+                            <!-- 9. Sync Health (Center Align) -->
+                            <td class="text-center whitespace-nowrap">
+                                @php
+                                    $syncAgeMinutes = $olt->last_sync_at ? $olt->last_sync_at->diffInMinutes(now()) : null;
+                                    $syncStale = $syncAgeMinutes === null || $syncAgeMinutes > 15;
+                                @endphp
+                                <span class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium {{ $syncStale ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}"
+                                      title="{{ $olt->last_error ?: ($olt->last_sync_at ? $olt->last_sync_at->toDateTimeString() : __('Never synchronized')) }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $syncStale ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
+                                    <span>{{ $olt->last_sync_at ? $olt->last_sync_at->diffForHumans() : __('Never') }}</span>
+                                </span>
+                            </td>
+
+                            <!-- 10. Status (Center Align) -->
                             <td class="text-center whitespace-nowrap">
                                 @if($olt->status === 'online')
                                     <span class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -318,7 +332,7 @@
                                 @endif
                             </td>
 
-                            <!-- 10. Actions (Center Align, Floating 3-Dot) -->
+                            <!-- 11. Actions (Center Align, Floating 3-Dot) -->
                             <td class="w-10 text-center whitespace-nowrap">
                                 <button type="button" 
                                         @click.stop="toggleMenu({{ Js::from($olt) }}, $event)" 
@@ -330,7 +344,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="py-10 text-center">
+                            <td colspan="11" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-network-wired"></i>
