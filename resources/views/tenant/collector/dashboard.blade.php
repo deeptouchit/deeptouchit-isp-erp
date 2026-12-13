@@ -117,8 +117,8 @@
         </div>
 
         {{-- Cash in Hand Card --}}
-        <div class="bg-white rounded-md border border-slate-200 p-3 shadow-2xs flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
+        <div class="bg-white rounded-md border border-slate-200 p-3 shadow-2xs flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <div class="w-9 h-9 rounded-md bg-pink-50 text-pink-700 border border-pink-100 flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-wallet text-sm"></i>
                 </div>
@@ -128,8 +128,9 @@
                 </div>
             </div>
             @if($canCashHandover)
+                <div class="w-px h-8 bg-slate-200 flex-shrink-0"></div>
                 <a href="{{ $handoverUrl }}"
-                   class="h-[34px] px-3.5 rounded-md border border-pink-600 text-pink-700 hover:bg-pink-50 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition">
+                   class="h-[34px] px-4 rounded-md border border-pink-600 text-pink-700 hover:bg-pink-50 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition flex-shrink-0">
                     {{ __('Handover') }}
                 </a>
             @endif
@@ -143,7 +144,7 @@
                 </div>
                 <div class="min-w-0">
                     <div class="text-[11px] text-slate-600 truncate">{{ __('Collected') }}</div>
-                    <div class="text-sm font-extrabold text-slate-900">{{ $stats['receipts'] ?? 0 }} {{ __('pcs') }}</div>
+                    <div class="text-sm font-extrabold text-slate-900">{{ $stats['receipts'] ?? 0 }} {{ __('person') }}</div>
                 </div>
             </div>
             <div class="rounded-md bg-amber-50 border border-amber-200 p-2.5 flex items-center gap-2.5">
@@ -152,7 +153,7 @@
                 </div>
                 <div class="min-w-0">
                     <div class="text-[11px] text-slate-600 truncate">{{ __('Due') }}</div>
-                    <div class="text-sm font-extrabold text-slate-900">{{ $stats['due'] ?? 0 }} {{ __('pcs') }}</div>
+                    <div class="text-sm font-extrabold text-slate-900">{{ $stats['due'] ?? 0 }} {{ __('person') }}</div>
                 </div>
             </div>
         </div>
