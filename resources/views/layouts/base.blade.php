@@ -323,40 +323,86 @@
     {{-- Main Body Content --}}
     @yield('body')
 
-    {{-- Flash Message Toast Component --}}
+    {{-- Production-Grade Flash Message Toast Component --}}
     @php
         $hasErrorBag = isset($errors) && $errors->any();
-        $toastMsg = session('error') ?? ($hasErrorBag ? $errors->first() : (session('success') ?? session('message') ?? null));
-        $toastType = (session('error') || $hasErrorBag) ? 'error' : (session('success') ? 'success' : (session('message') ? 'info' : 'info'));
+        $toastMsg = session('error') ?? ($hasErrorBag ? $errors->first() : (session('warning') ?? session('success') ?? session('message') ?? null));
+        $toastType = (session('error') || $hasErrorBag)
+            ? 'error'
+            : (session('warning') ? 'warning' : (session('success') ? 'success' : 'info'));
+        $toastTitle = match ($toastType) {
+            'success' => __('Success'),
+            'error'   => __('Error'),
+            'warning' => __('Warning'),
+            default   => __('Notice'),
+        };
     @endphp
 
     @if(!empty($toastMsg) && !request()->routeIs('*.login*', 'login', 'password.*'))
-    <div x-data="{ show: true }" 
-         x-show="show" 
+    <div x-data="{
+            show: true,
+            paused: false,
+            progress: 100,
+            timer: null,
+            startTimer() {
+                const step = 50;
+                const duration = 4500;
+                this.timer = setInterval(() => {
+                    if (!this.paused) {
+                        this.progress -= (step / duration) * 100;
+                        if (this.progress <= 0) {
+                            this.progress = 0;
+                            this.show = false;
+                            clearInterval(this.timer);
+                        }
+                    }
+                }, step);
+            }
+         }"
+         x-init="startTimer()"
+         x-show="show"
+         @mouseenter="paused = true"
+         @mouseleave="paused = false"
+         @keydown.escape.window="show = false"
          x-transition:enter="transform ease-out duration-300 transition"
-         x-transition:enter-start="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-2"
+         x-transition:enter-start="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-4"
          x-transition:enter-end="translate-y-0 opacity-100 sm:translate-x-0"
          x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         x-init="setTimeout(() => show = false, 4000)"
+         x-transition:leave-start="opacity-100 sm:translate-x-0"
+         x-transition:leave-end="opacity-0 sm:translate-x-4"
          x-cloak
-         class="fixed z-50 top-16 inset-x-3 sm:top-16 sm:right-5 sm:left-auto sm:w-auto sm:min-w-[280px] sm:max-w-sm bg-white/95 backdrop-blur-md rounded-xl shadow-lg border px-3.5 py-2.5 pointer-events-auto flex items-center gap-2.5 {{ $toastType === 'success' ? 'border-emerald-200/90 text-slate-800' : ($toastType === 'error' ? 'border-rose-200/90 text-slate-800' : 'border-blue-200/90 text-slate-800') }}">
-        <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 {{ $toastType === 'success' ? 'bg-emerald-50 text-emerald-600' : ($toastType === 'error' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600') }}">
-            @if($toastType === 'success')
-                <i class="fas fa-check-circle text-sm"></i>
-            @elseif($toastType === 'error')
-                <i class="fas fa-exclamation-circle text-sm"></i>
-            @else
-                <i class="fas fa-info-circle text-sm"></i>
-            @endif
+         role="status"
+         aria-live="polite"
+         class="fixed z-50 top-16 inset-x-3 sm:top-16 sm:right-5 sm:left-auto sm:w-[340px] bg-white rounded-lg shadow-xl ring-1 ring-slate-900/10 border-l-4 overflow-hidden pointer-events-auto {{ $toastType === 'success' ? 'border-l-emerald-500' : ($toastType === 'error' ? 'border-l-rose-500' : ($toastType === 'warning' ? 'border-l-amber-500' : 'border-l-cyan-500')) }}">
+        <div class="p-3 flex items-start gap-2.5">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 {{ $toastType === 'success' ? 'bg-emerald-50 text-emerald-600' : ($toastType === 'error' ? 'bg-rose-50 text-rose-600' : ($toastType === 'warning' ? 'bg-amber-50 text-amber-600' : 'bg-cyan-50 text-cyan-600')) }}">
+                @if($toastType === 'success')
+                    <i class="fas fa-circle-check text-sm"></i>
+                @elseif($toastType === 'error')
+                    <i class="fas fa-circle-exclamation text-sm"></i>
+                @elseif($toastType === 'warning')
+                    <i class="fas fa-triangle-exclamation text-sm"></i>
+                @else
+                    <i class="fas fa-circle-info text-sm"></i>
+                @endif
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wide {{ $toastType === 'success' ? 'text-emerald-700' : ($toastType === 'error' ? 'text-rose-700' : ($toastType === 'warning' ? 'text-amber-700' : 'text-cyan-700')) }}">
+                    {{ $toastTitle }}
+                </p>
+                <p class="text-xs font-medium text-slate-700 leading-snug break-words mt-0.5">
+                    {{ $toastMsg }}
+                </p>
+            </div>
+            <button type="button" @click="show = false" aria-label="{{ __('Close') }}"
+                    class="text-slate-400 hover:text-slate-700 transition p-1 rounded-md hover:bg-slate-100 cursor-pointer flex-shrink-0">
+                <i class="fas fa-times text-xs"></i>
+            </button>
         </div>
-        <div class="flex-1 text-xs font-semibold leading-snug break-words">
-            {{ $toastMsg }}
+        <div class="h-0.5 w-full bg-slate-100">
+            <div class="h-full transition-all duration-75 {{ $toastType === 'success' ? 'bg-emerald-500' : ($toastType === 'error' ? 'bg-rose-500' : ($toastType === 'warning' ? 'bg-amber-500' : 'bg-cyan-500')) }}"
+                 :style="'width: ' + progress + '%'"></div>
         </div>
-        <button type="button" @click="show = false" aria-label="Close" class="text-slate-400 hover:text-slate-600 transition p-1 rounded-md hover:bg-slate-100 cursor-pointer">
-            <i class="fas fa-times text-xs"></i>
-        </button>
     </div>
     @endif
 
