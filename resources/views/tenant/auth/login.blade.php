@@ -56,7 +56,7 @@
                 @if($loginLogo)
                     <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-14 max-w-[210px] object-contain">
                 @else
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 shadow-lg overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
+                <div class="inline-flex items-center justify-center w-14 h-14 overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 @endif
                 <h1 class="mt-3 text-xl font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
                 <p class="text-[11px] text-slate-500 mt-1">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
@@ -65,7 +65,7 @@
         <!-- Login Card -->
         <div class="rounded-[28px] bg-white/95 border border-white shadow-xl p-5 sm:p-8 space-y-5">
             <div class="text-center">
-                <div class="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-blue-50"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
+                <div class="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 <h2 class="mt-3 text-2xl sm:text-3xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
                 <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
             </div>
