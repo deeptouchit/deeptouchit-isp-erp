@@ -15,7 +15,7 @@
     }">
         
         <!-- Brand Header Logo & Title -->
-        <section class="hidden lg:flex flex-col justify-between px-10 py-12 xl:px-20 xl:py-14 text-slate-900">
+        <section class="hidden lg:flex flex-col justify-between px-8 py-8 xl:px-12 xl:py-10 text-slate-900">
             <div>
             @php
                 $loginLogo = (($isTenantSpecific ?? false) && $tenant?->logo) ? $tenant->logo : ($globalSettings['app_logo'] ?? null);
@@ -24,8 +24,8 @@
                 }
             @endphp
             @if($loginLogo)
-                <div class="mb-4 flex justify-start">
-                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="h-16 max-w-[260px] object-contain object-left" onerror="this.closest('div').replaceChildren(Object.assign(document.createElement('i'), {className: 'fas fa-network-wired text-cyan-600 text-4xl'}));">
+                <div class="mb-3 flex justify-start">
+                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="h-24 max-w-[360px] object-contain object-left" onerror="this.closest('div').replaceChildren(Object.assign(document.createElement('i'), {className: 'fas fa-network-wired text-cyan-600 text-4xl'}));">
                 </div>
             @else
                 <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-cyan-600 shadow-lg mb-4 text-white">
@@ -33,19 +33,19 @@
                 </div>
             @endif
 
-            <h1 class="text-3xl xl:text-4xl font-black text-slate-950 tracking-tight leading-tight">
+            <h1 class="text-2xl xl:text-3xl font-black text-slate-950 tracking-tight leading-tight">
                 আইএসপি ম্যানেজমেন্ট সফটওয়্যার
             </h1>
-            <div class="mt-4 h-1 w-20 rounded-full bg-cyan-500"></div>
-            <p class="text-base xl:text-lg text-slate-600 mt-5 max-w-lg leading-relaxed">
+            <div class="mt-3 h-1 w-20 rounded-full bg-cyan-500"></div>
+            <p class="text-sm xl:text-base text-slate-600 mt-3 max-w-lg leading-relaxed">
                 আপনার ইন্টারনেট সেবার গ্রাহক, নেটওয়ার্ক, বিলিং ও অপারেশন পরিচালনার জন্য একটি সম্পূর্ণ সমাধান।
             </p>
-            <div class="mt-7 grid grid-cols-2 xl:grid-cols-3 gap-3 max-w-2xl">
-                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-users text-2xl text-blue-600"></i><span class="mt-2 block text-sm font-bold">গ্রাহক ব্যবস্থাপনা</span></div>
-                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-diagram-project text-2xl text-violet-600"></i><span class="mt-2 block text-sm font-bold">নেটওয়ার্ক মনিটরিং</span></div>
-                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-file-invoice-dollar text-2xl text-emerald-600"></i><span class="mt-2 block text-sm font-bold">বিলিং ও পেমেন্ট</span></div>
-                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-headset text-2xl text-orange-500"></i><span class="mt-2 block text-sm font-bold">সাপোর্ট ব্যবস্থাপনা</span></div>
-                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-chart-column text-2xl text-pink-600"></i><span class="mt-2 block text-sm font-bold">রিপোর্ট ও বিশ্লেষণ</span></div>
+            <div class="mt-5 grid grid-cols-3 gap-2 max-w-[680px]">
+                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-users text-xl text-blue-600"></i><span class="mt-1 block text-xs font-bold leading-tight">গ্রাহক ব্যবস্থাপনা</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-diagram-project text-xl text-violet-600"></i><span class="mt-1 block text-xs font-bold leading-tight">নেটওয়ার্ক মনিটরিং</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-file-invoice-dollar text-xl text-emerald-600"></i><span class="mt-1 block text-xs font-bold leading-tight">বিলিং ও পেমেন্ট</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-headset text-xl text-orange-500"></i><span class="mt-1 block text-xs font-bold leading-tight">সাপোর্ট ব্যবস্থাপনা</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-chart-column text-xl text-pink-600"></i><span class="mt-1 block text-xs font-bold leading-tight">রিপোর্ট ও বিশ্লেষণ</span></div>
             </div>
             </div>
         </section>
@@ -65,8 +65,8 @@
         <!-- Login Card -->
         <div class="rounded-[28px] bg-white/95 border border-white shadow-xl p-5 sm:p-8 space-y-5">
             <div class="text-center">
-                <div class="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
-                <h2 class="mt-3 text-2xl sm:text-3xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
+                <div class="mx-auto flex h-24 w-32 items-center justify-center overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
+                <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
                 <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
             </div>
             
