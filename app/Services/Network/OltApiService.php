@@ -799,10 +799,12 @@ class OltApiService
                     $onu->sync_run_id = $run->id;
                     $onu->data_source = $source;
                     $onu->data_confidence = $onu->status === 'unknown' ? 'low' : 'normal';
-                    if (!empty($onu->router_mac)) {
-                        $onu->router_mac_source = 'olt_fdb';
+                    if ($onu->router_mac_source === 'olt_fdb' && !empty($onu->router_mac)) {
                         $onu->router_mac_observed_at = now();
                         $onu->router_mac_diagnostic = 'Observed from OLT learned MAC/FDB table.';
+                    } elseif (!empty($onu->router_mac)) {
+                        $onu->router_mac_source = 'historical_fallback';
+                        $onu->router_mac_diagnostic = 'Using a previously observed Router MAC; current OLT FDB did not return one.';
                     } else {
                         $onu->router_mac_source = 'not_observed';
                         $onu->router_mac_diagnostic = 'No learned CPE MAC was returned by the OLT MAC/FDB table.';
@@ -1004,6 +1006,7 @@ class OltApiService
                             'name' => $normalized['name'] ?: "ONU 0/{$ponId}:{$onuId}",
                             'mac_address' => $normalized['mac_address'],
                             'router_mac' => $routerMac,
+                            'router_mac_source' => $routerMac ? 'olt_fdb' : 'not_observed',
                             'vendor' => 'EPON OLT',
                             'model' => $liveRow['model'] ?? $model,
                             'hardware_version' => $liveRow['hardware_version'] ?? $hardware,
@@ -1143,6 +1146,7 @@ class OltApiService
                             'desc' => '',
                             'mac_address' => $normalized['mac_address'],
                             'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
+                            'router_mac_source' => $routerMac ? 'olt_fdb' : ($existingOnu?->router_mac ? 'historical_fallback' : 'not_observed'),
                             'vendor' => 'CoreLink',
                             'model' => 'HA7200',
                             'onu_type' => 'EPON',
@@ -1332,6 +1336,7 @@ class OltApiService
                                 'desc' => $desc,
                                 'mac_address' => $normalized['mac_address'],
                                 'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
+                                'router_mac_source' => $routerMac ? 'olt_fdb' : ($existingOnu?->router_mac ? 'historical_fallback' : 'not_observed'),
                                 'vlan_id' => $vlanId ?: ($existingOnu?->vlan_id ?: null),
                                 'vendor' => 'VSOL',
                                 'model' => $detectedModel,
@@ -1612,6 +1617,7 @@ class OltApiService
                             'desc' => $raw['onu_desc'] ?? '',
                             'mac_address' => $normalized['mac_address'],
                             'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
+                            'router_mac_source' => $routerMac ? 'olt_fdb' : ($existingOnu?->router_mac ? 'historical_fallback' : 'not_observed'),
                             'vlan_id' => $vlanId ?: ($existingOnu?->vlan_id ?: null),
                             'vendor' => $raw['vendor'] ?? 'HSGQ',
                             'model' => $hsgqModel,
@@ -1846,7 +1852,8 @@ class OltApiService
                             'name' => $normalized['name'] ?: "ONU {$ponPort}:{$onuId}",
                             'desc' => $raw['Desc'] ?? ($raw['OnuDesc'] ?? ''),
                             'mac_address' => $normalized['mac_address'],
-                            'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
+                                'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
+                                'router_mac_source' => $routerMac ? 'olt_fdb' : ($existingOnu?->router_mac ? 'historical_fallback' : 'not_observed'),
                             'vlan_id' => $vlanId ?: ($existingOnu?->vlan_id ?: null),
                             'vendor' => !empty($raw['OnuVendor']) ? $raw['OnuVendor'] : (!empty($raw['Vendor']) ? $raw['Vendor'] : 'DN OPTIC'),
                             'model' => $parsedModel,
