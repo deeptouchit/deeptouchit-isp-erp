@@ -6,6 +6,7 @@ use App\Models\TenantOlt;
 use App\Models\TenantOnu;
 use App\Models\TenantCustomer;
 use App\Models\TenantOltSyncRun;
+use App\Services\Network\Olt\NormalizedOnuRecord;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -1501,7 +1502,8 @@ class OltApiService
                 foreach ($onuList as $raw) {
                     $portId = (int) ($raw['port_id'] ?? 1);
                     $ponPort = "0/{$portId}";
-                    $onuId = (int) ($raw['onu_id'] ?? 0);
+                    $normalized = NormalizedOnuRecord::from($raw, 'hsgq', ['pon_port' => $ponPort]);
+                    $onuId = (int) $normalized['onu_id'];
                     if ($onuId <= 0) continue;
 
                     $state = $states[$portId . ':' . $onuId] ?? [];
@@ -1574,9 +1576,9 @@ class OltApiService
                             'olt_id' => $olt->id,
                             'pon_port' => $ponPort,
                             'onu_id' => $onuId,
-                            'name' => !empty($raw['onu_name']) ? $raw['onu_name'] : "ONU {$ponPort}:{$onuId}",
+                            'name' => $normalized['name'] ?: "ONU {$ponPort}:{$onuId}",
                             'desc' => $raw['onu_desc'] ?? '',
-                            'mac_address' => $raw['macaddr'] ?? null,
+                            'mac_address' => $normalized['mac_address'],
                             'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
                             'vlan_id' => $vlanId ?: ($existingOnu?->vlan_id ?: null),
                             'vendor' => $raw['vendor'] ?? 'HSGQ',
@@ -1759,10 +1761,11 @@ class OltApiService
 
             if (is_array($list)) {
                 foreach ($list as $raw) {
-                    $onuId = (int) ($raw['OnuId'] ?? 0);
+                    $normalized = NormalizedOnuRecord::from($raw, 'fastcgi', ['pon_port' => $ponPort]);
+                    $onuId = (int) $normalized['onu_id'];
                     if ($onuId <= 0) continue;
 
-                    $isOnline = isset($raw['RunningState']) && (int)$raw['RunningState'] === 1;
+                    $isOnline = $normalized['status'] === 'online';
                     if ($isOnline) $onlineCount++;
 
                     $opt = $opticalMap[$onuId] ?? [];
@@ -1808,9 +1811,9 @@ class OltApiService
                             'olt_id' => $olt->id,
                             'pon_port' => $ponPort,
                             'onu_id' => $onuId,
-                            'name' => $raw['OnuName'] ?? "ONU {$ponPort}:{$onuId}",
+                            'name' => $normalized['name'] ?: "ONU {$ponPort}:{$onuId}",
                             'desc' => $raw['Desc'] ?? ($raw['OnuDesc'] ?? ''),
-                            'mac_address' => $raw['Mac'] ?? ($raw['MacAddress'] ?? null),
+                            'mac_address' => $normalized['mac_address'],
                             'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
                             'vlan_id' => $vlanId ?: ($existingOnu?->vlan_id ?: null),
                             'vendor' => !empty($raw['OnuVendor']) ? $raw['OnuVendor'] : (!empty($raw['Vendor']) ? $raw['Vendor'] : 'DN OPTIC'),
