@@ -490,7 +490,13 @@ class OltApiService
                 ->get($url);
 
             $json = $response->json();
-            if ($response->status() === 401 || $response->status() === 403 || (is_array($json) && isset($json['code']) && in_array($json['code'], [1, 2]))) {
+            $responseDescription = is_array($json) ? strtolower((string) ($json['description'] ?? '')) : '';
+            $tokenInvalid = $responseDescription !== '' && (
+                str_contains($responseDescription, 'token is not valid') ||
+                str_contains($responseDescription, 'token expired') ||
+                str_contains($responseDescription, 'illegal token')
+            );
+            if ($response->status() === 401 || $response->status() === 403 || $tokenInvalid || (is_array($json) && isset($json['code']) && in_array($json['code'], [1, 2]))) {
                 $token = $this->getToken($ip, $port, $username, $password, true);
                 if ($token) {
                     $proto = Cache::get("olt_proto_{$ip}_{$port}") ?: 'http';
@@ -807,7 +813,7 @@ class OltApiService
                         $onu->router_mac_diagnostic = 'Using a previously observed Router MAC; current OLT FDB did not return one.';
                     } else {
                         $onu->router_mac_source = 'not_observed';
-                        $onu->router_mac_diagnostic = 'No learned CPE MAC was returned by the OLT MAC/FDB table.';
+                        $onu->router_mac_diagnostic = $onu->router_mac_diagnostic ?: 'No learned CPE MAC was returned by the OLT MAC/FDB table.';
                     }
                     $onu->last_seen_at = now();
                     $onu->saveQuietly();
@@ -1337,6 +1343,9 @@ class OltApiService
                                 'mac_address' => $normalized['mac_address'],
                                 'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
                                 'router_mac_source' => $routerMac ? 'olt_fdb' : ($existingOnu?->router_mac ? 'historical_fallback' : 'not_observed'),
+                            'router_mac_diagnostic' => $routerMac
+                                ? 'Observed from OLT learned MAC/FDB table.'
+                                : ($cdataDiagnostic ?: 'No learned CPE MAC was returned by the OLT MAC/FDB table.'),
                                 'vlan_id' => $vlanId ?: ($existingOnu?->vlan_id ?: null),
                                 'vendor' => 'VSOL',
                                 'model' => $detectedModel,
@@ -1732,9 +1741,13 @@ class OltApiService
 
         // Fetch learned Router MAC table from C-Data FDB (epon_mac_address_get)
         $cdataLearned = [];
+        $cdataDiagnostic = null;
         $portIndices = implode(',', array_filter(array_values($portMap), 'is_numeric'));
         try {
             $macRes = $portIndices ? $this->getModule($ip, $port, $username, $password, "epon_mac_address_get&PortIndex={$portIndices}&PageNumber=1&PageSize=500") : null;
+            if (is_array($macRes) && !empty($macRes['description'])) {
+                $cdataDiagnostic = trim((string) $macRes['description']);
+            }
             $macArray = $macRes['MacArray'] ?? ($macRes['data']['MacArray'] ?? ($macRes['list'] ?? []));
             if (is_array($macArray)) {
                 foreach ($macArray as $mItem) {
@@ -1753,6 +1766,7 @@ class OltApiService
                 }
             }
         } catch (\Throwable $e) {
+            $cdataDiagnostic = $e->getMessage();
             Log::warning("C-Data epon_mac_address_get error: " . $e->getMessage());
         }
 
