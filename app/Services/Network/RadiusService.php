@@ -361,7 +361,9 @@ class RadiusService
 
         $tenantId = (int) $customer->tenant_id;
         $effectiveStatus = $customer->effective_status;
-        $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended']);
+        $rawStatus = strtolower((string) ($customer->status ?? 'active'));
+        $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended'], true)
+            || in_array($rawStatus, ['expired', 'suspended'], true);
         $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
             || (!$isExpiredOrSuspended && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
 
