@@ -32,7 +32,7 @@ class NetworkDiagramController extends Controller
                 $join->on('c.id', '=', 'o.customer_id')->where('c.tenant_id', '=', $tenantId);
             })
             ->leftJoin('tenant_coverage_zones as z', function ($join) use ($tenantId) {
-                $join->on('z.id', '=', 'c.zone_id')->where('z.tenant_id', '=', $tenantId);
+                $join->on('z.id', '=', 'c.coverage_zone_id')->where('z.tenant_id', '=', $tenantId);
             })->orderBy('o.onu_id')->get([
                 'o.id', 'o.olt_id', 'o.pon_port', 'o.onu_id', 'o.status', 'o.mac_address',
                 'o.rx_power_dbm', 'o.distance_m', 'o.pppoe_username', 'o.last_seen_at as last_sync_at',
