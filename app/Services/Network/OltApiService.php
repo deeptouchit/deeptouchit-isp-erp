@@ -985,18 +985,30 @@ class OltApiService
                         }
                     }
 
+                    $normalized = NormalizedOnuRecord::from([
+                        'pon_port' => "0/{$ponId}",
+                        'onu_id' => $onuId,
+                        'name' => $name,
+                        'mac_address' => $mac,
+                        'router_mac' => $routerMac,
+                        'status' => $status,
+                        'rx_power_dbm' => $rx,
+                        'tx_power_dbm' => $tx,
+                        'distance_m' => $range,
+                    ], 'legacy_cgi');
+
                     TenantOnu::updateOrCreate(
                         ['olt_id' => $olt->id, 'pon_port' => "0/{$ponId}", 'onu_id' => $onuId],
                         [
                             'tenant_id' => $olt->tenant_id,
-                            'name' => $name,
-                            'mac_address' => $mac,
+                            'name' => $normalized['name'] ?: "ONU 0/{$ponId}:{$onuId}",
+                            'mac_address' => $normalized['mac_address'],
                             'router_mac' => $routerMac,
                             'vendor' => 'EPON OLT',
                             'model' => $liveRow['model'] ?? $model,
                             'hardware_version' => $liveRow['hardware_version'] ?? $hardware,
                             'software_version' => $liveRow['software_version'] ?? $firmware,
-                            'status' => $isOnline ? 'online' : 'offline',
+                            'status' => $normalized['status'],
                             'running_state' => $isOnline ? 1 : 0,
                             'rx_power_dbm' => $liveRow['rx_power_dbm'] ?? $rx,
                             'tx_power_dbm' => $liveRow['tx_power_dbm'] ?? $tx,
@@ -1268,7 +1280,16 @@ class OltApiService
                         $distStr = trim($r[6]);
                         $distM = is_numeric(str_replace('m', '', $distStr)) ? (int)str_replace('m', '', $distStr) : null;
 
-                        $isOnline = str_contains($statusRaw, 'online') || str_contains($statusRaw, 'auth');
+                        $normalized = NormalizedOnuRecord::from([
+                            'pon_port' => "0/{$pId}",
+                            'onu_id' => $oId,
+                            'name' => $desc,
+                            'mac_address' => $macAddr,
+                            'status' => $statusRaw,
+                            'distance_m' => $distM,
+                        ], 'vsol');
+
+                        $isOnline = $normalized['status'] === 'online';
                         if ($isOnline) $onlineCount++;
 
                         $detectedModel = !empty($desc) ? $desc : 'V2801SG';
@@ -1296,9 +1317,9 @@ class OltApiService
                                 'olt_id' => $olt->id,
                                 'pon_port' => "0/{$pId}",
                                 'onu_id' => $oId,
-                                'name' => !empty($desc) ? $desc : "ONU 0/{$pId}:{$oId}",
+                                'name' => $normalized['name'] ?: "ONU 0/{$pId}:{$oId}",
                                 'desc' => $desc,
-                                'mac_address' => $macAddr,
+                                'mac_address' => $normalized['mac_address'],
                                 'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
                                 'vlan_id' => $vlanId ?: ($existingOnu?->vlan_id ?: null),
                                 'vendor' => 'VSOL',
