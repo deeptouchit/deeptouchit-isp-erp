@@ -327,9 +327,21 @@
                                 @endif
                             </td>
 
-                            <!-- 4. Assigned Staff (Strictly Single Datum) -->
+                            <!-- 4. Assigned Staff -->
                             <td class="text-left text-slate-700">
-                                {{ $assignedStaffName ?: '--' }}
+                                @if($z->assignedStaffMembers->isNotEmpty())
+                                    <div class="flex items-center gap-1 flex-wrap max-w-[280px]">
+                                        @foreach($z->assignedStaffMembers as $assignedStaff)
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-cyan-50 text-cyan-800 border border-cyan-200 rounded-md text-[10px] font-medium whitespace-nowrap" title="{{ $assignedStaff->name }}">
+                                                <i class="fas fa-user text-[8px] text-cyan-600"></i>{{ $assignedStaff->name }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @elseif($assignedStaffName)
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-cyan-50 text-cyan-800 border border-cyan-200 rounded-md text-[10px] font-medium whitespace-nowrap"><i class="fas fa-user text-[8px] text-cyan-600"></i>{{ $assignedStaffName }}</span>
+                                @else
+                                    <span class="text-slate-400">--</span>
+                                @endif
                             </td>
 
                             <!-- 5. Subscribers Count -->
