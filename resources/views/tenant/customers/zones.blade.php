@@ -167,6 +167,7 @@
         form-id="zones-filter-form"
         :show-more-open="$isMoreOpen ?? false"
         :active-more-count="$activeMoreCount ?? 0"
+        :single-line="true"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">

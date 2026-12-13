@@ -7,6 +7,7 @@
     'resetUrl' => null,
     'formId' => null,
     'showMoreButton' => true,
+    'singleLine' => false,
 ])
 
 <div class="owner-filter-toolbar bg-white p-2.5 rounded-md border border-slate-200/90 shadow-2xs space-y-2.5"
@@ -26,7 +27,7 @@
                  :aria-hidden="(!showMoreFilters).toString()"
                  x-cloak
                  x-transition
-                 class="owner-filter-secondary w-full md:order-last pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                 class="owner-filter-secondary w-full {{ $singleLine ? 'md:w-auto md:order-none md:pt-0 md:border-t-0' : 'md:order-last md:pt-2 md:border-t' }} pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
                 {{ $secondary ?? '' }}
             </div>
             @endif
