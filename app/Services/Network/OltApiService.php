@@ -1715,6 +1715,18 @@ class OltApiService
         ]);
 
         $portMap = $olt->pon_port_map ?: [];
+        // DN-10G/C-Data uses encoded PON indexes in the Web UI MAC request.
+        // A legacy 1..8 map is not accepted by epon_mac_address_get.
+        if (!empty($portMap) && max(array_map('intval', array_values($portMap))) <= 8) {
+            foreach ($portMap as $ponPath => $portNumber) {
+                if (preg_match('#^0/(\d+)/(\d+)$#', (string) $ponPath, $m)) {
+                    $slot = (int) $m[1];
+                    $subPort = (int) $m[2];
+                    $portMap[$ponPath] = ($slot << 24) + (1 << 20) + $subPort;
+                }
+            }
+            $olt->forceFill(['pon_port_map' => $portMap])->saveQuietly();
+        }
         if (empty($portMap)) {
             $configuredPortCount = (int) ($olt->total_pon_ports ?: $olt->pon_ports_count ?: 0);
             if ($configuredPortCount > 0) {
@@ -1722,7 +1734,7 @@ class OltApiService
                 for ($portNumber = 1; $portNumber <= $configuredPortCount; $portNumber++) {
                     $slot = (int) ceil($portNumber / 4);
                     $subPort = (($portNumber - 1) % 4) + 1;
-                    $portMap["0/{$slot}/{$subPort}"] = $portNumber;
+                    $portMap["0/{$slot}/{$subPort}"] = ($slot << 24) + (1 << 20) + $subPort;
                 }
                 $olt->forceFill(['pon_port_map' => $portMap])->saveQuietly();
             }
@@ -1744,7 +1756,7 @@ class OltApiService
         $cdataDiagnostic = null;
         $portIndices = implode(',', array_filter(array_values($portMap), 'is_numeric'));
         try {
-            $macRes = $portIndices ? $this->getModule($ip, $port, $username, $password, "epon_mac_address_get&PortIndex={$portIndices}&PageNumber=1&PageSize=500") : null;
+            $macRes = $portIndices ? $this->getModule($ip, $port, $username, $password, "epon_mac_address_get&PortIndex={$portIndices}&MacType=&OnuId=&MacAddr=&Vlan=&PageNumber=1&PageSize=500&Lag=0&CPU=0") : null;
             $macArray = is_array($macRes) && array_is_list($macRes)
                 ? $macRes
                 : ($macRes['MacArray'] ?? ($macRes['data']['MacArray'] ?? ($macRes['data'] ?? ($macRes['list'] ?? []))));
@@ -1752,7 +1764,7 @@ class OltApiService
             // filter. Some firmware builds reject the numeric filter even though the
             // same endpoint works from /onu/mac.
             if (!is_array($macArray) || count($macArray) === 0) {
-                $fallbackRes = $this->getModule($ip, $port, $username, $password, 'epon_mac_address_get&PageNumber=1&PageSize=500');
+                $fallbackRes = $this->getModule($ip, $port, $username, $password, 'epon_mac_address_get&PortIndex=' . $portIndices . '&MacType=&OnuId=&MacAddr=&Vlan=&PageNumber=1&PageSize=20&Lag=0&CPU=0');
                 if (is_array($fallbackRes) && !empty($fallbackRes['description'])) {
                     $cdataDiagnostic = trim((string) $fallbackRes['description']);
                 }
