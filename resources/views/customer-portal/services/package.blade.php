@@ -47,8 +47,8 @@
 
 <section class="space-y-3" data-live-url="{{ route('customer.portal.package.live', ['tenant' => $tenant->slug]) }}">
     {{-- 1. Floating Connection & Real-Time Speedometer Card (Compact & Zero Truncation) --}}
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-3 shadow-md grid grid-cols-[0.82fr_1.18fr] gap-2 items-stretch">
-        <div class="flex flex-col justify-between gap-2 pr-1.5 border-r border-slate-100/80">
+    <div class="rounded-2xl bg-white border border-pink-100/80 p-2.5 sm:p-3 shadow-md grid grid-cols-1 sm:grid-cols-[0.82fr_1.18fr] gap-3 sm:gap-2 items-stretch">
+        <div class="flex flex-col justify-between gap-2 pr-0 sm:pr-1.5 pb-2 sm:pb-0 border-b sm:border-b-0 sm:border-r border-slate-100/80">
             <div class="space-y-2">
                 <span id="live-status-pill" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold {{ $isOnline ? 'bg-emerald-100/80 text-emerald-700' : ($isActive ? 'bg-amber-100/80 text-amber-700' : 'bg-rose-100/80 text-rose-700') }}">
                     <span id="live-status-dot" class="w-2 h-2 rounded-full {{ $isOnline ? 'bg-emerald-500 animate-pulse' : ($isActive ? 'bg-amber-500' : 'bg-rose-500') }}"></span>
@@ -62,14 +62,14 @@
                 <i class="far fa-clock text-[11px] text-purple-600 mt-0.5 flex-shrink-0"></i>
                 <div class="min-w-0 leading-tight">
                     <p class="text-[9px] text-slate-500">{{ __('Connected since') }}</p>
-                    <p id="live-connected-since" class="text-[10.5px] font-bold text-slate-900 whitespace-nowrap">{{ $connectedSince }}</p>
+                    <p id="live-connected-since" class="text-[10.5px] font-bold text-slate-900 truncate max-w-full">{{ $connectedSince }}</p>
                 </div>
             </div>
         </div>
 
-        <div class="flex flex-col items-center justify-between pl-0.5">
+        <div class="flex flex-col items-center justify-between pl-0 sm:pl-0.5 min-w-0">
             {{-- 240-Degree Horseshoe Speedometer Gauge (Clean Clearance) --}}
-            <div class="relative w-40 h-[108px] flex items-end justify-center">
+            <div class="relative w-36 sm:w-40 h-[100px] sm:h-[108px] flex items-end justify-center">
                 <svg viewBox="0 0 160 108" class="w-full h-full overflow-visible" aria-hidden="true">
                     <defs>
                         <linearGradient id="liveSpeedArc" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -110,8 +110,8 @@
                     <span class="w-5 h-5 rounded-md bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                         <i class="fas fa-arrow-down text-[9px]"></i>
                     </span>
-                    <div class="leading-tight">
-                        <p id="live-download-speed" class="text-[10.5px] font-extrabold text-slate-900 font-mono whitespace-nowrap">{{ $downloadHuman }}</p>
+                    <div class="leading-tight min-w-0">
+                        <p id="live-download-speed" class="text-[10px] sm:text-[10.5px] font-extrabold text-slate-900 font-mono truncate">{{ $downloadHuman }}</p>
                         <p class="text-[8.5px] text-slate-500">{{ __('Download') }}</p>
                     </div>
                 </div>
@@ -119,8 +119,8 @@
                     <span class="w-5 h-5 rounded-md bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                         <i class="fas fa-arrow-up text-[9px]"></i>
                     </span>
-                    <div class="leading-tight">
-                        <p id="live-upload-speed" class="text-[10.5px] font-extrabold text-slate-900 font-mono whitespace-nowrap">{{ $uploadHuman }}</p>
+                    <div class="leading-tight min-w-0">
+                        <p id="live-upload-speed" class="text-[10px] sm:text-[10.5px] font-extrabold text-slate-900 font-mono truncate">{{ $uploadHuman }}</p>
                         <p class="text-[8.5px] text-slate-500">{{ __('Upload') }}</p>
                     </div>
                 </div>
@@ -185,7 +185,7 @@
             </p>
             <span class="text-[10.5px] font-semibold text-slate-500">{{ $monthStart }} – {{ $monthEnd }}</span>
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="w-7 h-7 rounded-full bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-arrow-down text-[11px]"></i>
@@ -195,7 +195,7 @@
                     <p class="text-[9.5px] text-slate-500">{{ __('Downloaded') }}</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 min-w-0 border-l border-slate-100 pl-2">
+            <div class="flex items-center gap-2 min-w-0 sm:border-l border-t sm:border-t-0 border-slate-100 pt-2 sm:pt-0 sm:pl-2">
                 <span class="w-7 h-7 rounded-full bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-arrow-up text-[11px]"></i>
                 </span>
@@ -204,7 +204,7 @@
                     <p class="text-[9.5px] text-slate-500">{{ __('Uploaded') }}</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 min-w-0 border-l border-slate-100 pl-2">
+            <div class="flex items-center gap-2 min-w-0 sm:border-l border-t sm:border-t-0 border-slate-100 pt-2 sm:pt-0 sm:pl-2">
                 <span class="w-7 h-7 rounded-full bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
                     <i class="fas fa-layer-group text-[11px]"></i>
                 </span>
