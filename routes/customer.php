@@ -88,6 +88,7 @@ Route::prefix('portal/{tenant:slug}')->name('customer.portal.')->group(function 
         Route::get('/bills/checkout/{intent}/callback', [CustomerPortalBillingController::class, 'paymentCallback'])->whereNumber('intent')->name('payment.callback');
         Route::get('/package', [CustomerPortalServicesController::class, 'package'])->name('package');
         Route::get('/package/live', [CustomerPortalServicesController::class, 'packageLive'])->name('package.live');
+        Route::get('/traffic/history', [CustomerPortalServicesController::class, 'trafficHistory'])->name('traffic.history');
         Route::get('/package/change', [CustomerPortalServicesController::class, 'packageChange'])->name('package.change');
         Route::post('/package/change', [CustomerPortalServicesController::class, 'submitPackageChange'])->middleware('throttle:10,1')->name('package.change.submit');
         Route::get('/package/change/callback/{package}', [CustomerPortalServicesController::class, 'packageChangeCallback'])->whereNumber('package')->name('package.change.callback');
