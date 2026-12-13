@@ -1220,7 +1220,7 @@
 
                     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <span class="px-2 py-0.5 rounded text-[9.5px] font-mono bg-teal-100 text-teal-800 font-bold border border-teal-200 whitespace-nowrap">
-                            {{ $recentPayments->count() === 1 ? __('Latest :count Invoice', ['count' => 1]) : __('Latest :count Invoices', ['count' => $recentPayments->count()]) }}
+                            {{ $recentInvoices->count() === 1 ? __('Latest :count Invoice', ['count' => 1]) : __('Latest :count Invoices', ['count' => $recentInvoices->count()]) }}
                         </span>
                         @if($canCollectBilling)
                         <a href="{{ route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']) }}"
@@ -1233,78 +1233,77 @@
                 </div>
 
                 <!-- Invoices & Payment Money Receipts Table -->
-                @if($recentPayments->count() > 0)
+                @if($recentInvoices->count() > 0)
                     <div class="m-[3px] overflow-x-auto">
                         <table class="saas-table w-full">
                             <thead>
                                 <tr>
                                     <th class="w-8 text-center">#</th>
                                     <th class="text-center">{{ __('Invoice') }}</th>
-                                    <th class="text-center">{{ __('Month') }}</th>
-                                    <th class="text-center">{{ __('Paid Amount') }}</th>
-                                    <th class="text-center">{{ __('Payment Method') }}</th>
-                                    <th class="text-center">{{ __('Paid Date') }}</th>
+                                    <th class="text-center">{{ __('Issue Date') }}</th>
+                                    <th class="text-center">{{ __('Due Date') }}</th>
+                                    <th class="text-center">{{ __('Total') }}</th>
+                                    <th class="text-center">{{ __('Due') }}</th>
                                     <th class="text-center no-sort">{{ __('Status') }}</th>
                                     <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($recentPayments->take(12) as $idx => $payment)
+                                @foreach($recentInvoices as $idx => $invoice)
+                                    @php($invoicePayment = $invoice->payments->first())
                                     <tr>
                                         <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $idx + 1 }}</td>
                                         <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            {{ $payment->invoice_no }}
+                                            {{ $invoice->invoice_no }}
                                         </td>
                                         <td class="font-medium text-slate-700 whitespace-nowrap">
-                                            {{ $payment->billing_month ?: __('Regular') }}
+                                            {{ $invoice->billing_month ?: __('Regular') }}
                                         </td>
-                                        <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
-                                            @currency($payment->amount)
+                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                            {{ $invoice->issue_date?->format('d M Y') ?? '--' }}
                                         </td>
-                                        <td class="capitalize whitespace-nowrap">
-                                            <span class="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-700">
-                                                @if(in_array(strtolower($payment->payment_method), ['bkash', 'nagad', 'rocket']))
-                                                    <i class="fas fa-mobile-alt text-pink-500 text-[10px]"></i>
-                                                @elseif(strtolower($payment->payment_method) === 'cash')
-                                                    <i class="fas fa-money-bill-wave text-emerald-500 text-[10px]"></i>
-                                                @elseif(strtolower($payment->payment_method) === 'bank_transfer')
-                                                    <i class="fas fa-university text-blue-500 text-[10px]"></i>
-                                                @else
-                                                    <i class="fas fa-credit-card text-indigo-500 text-[10px]"></i>
-                                                @endif
-                                                <span>{{ __($payment->payment_method_name) }}</span>
-                                            </span>
+                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                            {{ $invoice->due_date?->format('d M Y') ?? '--' }}
                                         </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px]">
-                                            {{ $payment->paid_at ? $payment->paid_at->format('d M Y, h:i A') : $payment->created_at->format('d M Y, h:i A') }}
+                                        <td class="text-right font-mono font-bold text-slate-800 whitespace-nowrap">
+                                            @currency($invoice->total_payable)
+                                        </td>
+                                        <td class="text-right font-mono font-bold {{ (float)$invoice->due_amount > 0 ? 'text-rose-700' : 'text-emerald-700' }} whitespace-nowrap">
+                                            @currency($invoice->due_amount)
                                         </td>
                                         <td class="text-center">
                                             @php
-                                                $badge = $payment->status_badge;
+                                                $badge = match(strtolower((string)$invoice->status)) {
+                                                    'paid' => ['class' => 'bg-emerald-50 text-emerald-700 border border-emerald-200', 'dot' => 'bg-emerald-500', 'label' => __('Paid')],
+                                                    'partial' => ['class' => 'bg-amber-50 text-amber-700 border border-amber-200', 'dot' => 'bg-amber-500', 'label' => __('Partial')],
+                                                    default => ['class' => 'bg-rose-50 text-rose-700 border border-rose-200', 'dot' => 'bg-rose-500', 'label' => __('Due')],
+                                                };
                                             @endphp
                                             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase {{ $badge['class'] ?? 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
                                                 <span class="w-1.5 h-1.5 rounded-full {{ $badge['dot'] ?? 'bg-emerald-500' }}"></span>
-                                                <span>{{ __($badge['label'] ?? strtoupper($payment->status)) }}</span>
+                                                <span>{{ $badge['label'] }}</span>
                                             </span>
                                         </td>
                                         <td class="text-center">
                                             <div class="flex items-center justify-center gap-1">
-                                                @if(strtolower($payment->status) === 'pending' && $canApprovePayments)
+                                                @if($invoicePayment && strtolower($invoicePayment->status) === 'pending' && $canApprovePayments)
                                                     <button type="button" 
-                                                            @click="approvePayment({{ $payment->id }}, '{{ $payment->invoice_no }}')"
+                                                            @click="approvePayment({{ $invoicePayment->id }}, '{{ $invoice->invoice_no }}')"
                                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] transition shadow-2xs cursor-pointer"
                                                             title="{{ __('Approve Payment & Activate Line') }}">
                                                         <i class="fas fa-check-circle text-[9px]"></i>
                                                         <span>{{ __('Approve') }}</span>
                                                     </button>
                                                 @endif
-                                                <a href="{{ route('tenant.customers.payments.receipt', $payment->id) }}" 
+                                                @if($invoicePayment)
+                                                <a href="{{ route('tenant.customers.payments.receipt', $invoicePayment->id) }}"
                                                    target="_blank"
                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 text-slate-700 font-semibold text-[10px] transition shadow-2xs cursor-pointer"
                                                    title="{{ __('View & Print Money Receipt') }}">
                                                     <i class="fas fa-print text-[9px]"></i>
                                                     <span>{{ __('Receipt') }}</span>
                                                 </a>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>
@@ -1318,8 +1317,8 @@
                             <i class="fas fa-file-invoice-dollar text-sm text-teal-600"></i>
                         </div>
                         <div class="space-y-0.5">
-                            <h4 class="text-xs font-bold text-slate-700">{{ __('No Billing Transactions Recorded') }}</h4>
-                            <p class="text-[11px] text-slate-500">{{ __('Collect bill payment to generate official money receipts and record customer ledger transactions.') }}</p>
+                            <h4 class="text-xs font-bold text-slate-700">{{ __('No invoices found') }}</h4>
+                            <p class="text-[11px] text-slate-500">{{ __('Invoices will appear here after billing generation.') }}</p>
                         </div>
                         @if($canCollectBilling)
                         <a href="{{ route('tenant.collector.collect-page', ['customer' => $customer->id, 'return_to' => 'customer']) }}"

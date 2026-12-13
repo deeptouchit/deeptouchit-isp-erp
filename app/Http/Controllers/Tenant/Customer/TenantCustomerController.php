@@ -1005,6 +1005,13 @@ class TenantCustomerController extends Controller
             ->latest('paid_at')
             ->take(12)
             ->get();
+        $recentInvoices = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->where('customer_id', $customer->id)
+            ->with(['package', 'payments'])
+            ->orderByDesc('issue_date')
+            ->orderByDesc('id')
+            ->take(12)
+            ->get();
         
         $recentSessions = collect();
         if (!empty($customer->username)) {
@@ -1035,7 +1042,7 @@ class TenantCustomerController extends Controller
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        return view('tenant.customers.show', compact('tenant', 'currencySymbol', 'customer', 'onu', 'allPackages', 'allResellers', 'allRouters', 'recentPayments', 'recentSessions', 'activityLogs'));
+        return view('tenant.customers.show', compact('tenant', 'currencySymbol', 'customer', 'onu', 'allPackages', 'allResellers', 'allRouters', 'recentPayments', 'recentInvoices', 'recentSessions', 'activityLogs'));
     }
 
     public function resetPortalPassword(Request $request, int $id): RedirectResponse
