@@ -2,6 +2,29 @@
 
 @section('title', __('Payment receipt'))
 
+@section('hero')
+@php
+    $status = strtolower((string) $payment->status);
+    $isPending = in_array($status, ['pending', 'initiated'], true);
+    $receiptNo = $payment->receipt_no ?: ($payment->reference_no ?: 'PAY-' . str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT));
+@endphp
+<div class="flex items-center justify-between gap-3 pb-4">
+    <div class="flex items-center gap-3 min-w-0">
+        <div class="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center text-lg shadow-sm flex-shrink-0">
+            <i class="fas fa-receipt"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="text-[11px] text-pink-100/95 leading-tight">{{ $tenant->company_name ?? $tenant->name }}</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-white truncate leading-snug">{{ __('Payment receipt') }}</h2>
+            <p class="text-[11px] font-mono text-pink-100/90">{{ $receiptNo }}</p>
+        </div>
+    </div>
+    <span class="rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold shadow-2xs flex-shrink-0 {{ $isPending ? 'text-amber-700' : 'text-emerald-700' }}">
+        {{ $payment->status_badge['label'] }}
+    </span>
+</div>
+@endsection
+
 @section('content')
 @php
     $invoice = $payment->invoice;
@@ -14,45 +37,25 @@
     $billingPeriod = $billingMonth
         ? ($billingMonth instanceof \DateTimeInterface ? $billingMonth->format('F Y') : \Illuminate\Support\Carbon::parse($billingMonth)->format('F Y'))
         : '—';
-    $receiptNo = $payment->receipt_no ?: ($payment->reference_no ?: 'PAY-' . str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT));
 @endphp
 
 <section class="space-y-3 pb-6">
     {{-- Top Action Bar --}}
     <div class="flex items-center justify-between gap-2 print:hidden">
         <a href="{{ route('customer.portal.payments', $tenant) }}"
-           class="inline-flex items-center gap-1.5 rounded-lg border border-pink-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#c20d65] shadow-2xs transition hover:bg-pink-50">
+           class="inline-flex items-center gap-1.5 rounded-xl border border-pink-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#c20d65] shadow-2xs transition hover:bg-pink-50">
             <i class="fas fa-arrow-left text-[11px]"></i>
             <span>{{ __('Back to payments') }}</span>
         </a>
         <button type="button" onclick="window.print()"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-[#c20d65] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#a30954] cursor-pointer">
+                class="inline-flex items-center gap-1.5 rounded-xl bg-[#c20d65] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#a30954] cursor-pointer">
             <i class="fas fa-print text-[11px]"></i>
             <span>{{ __('Print receipt') }}</span>
         </button>
     </div>
 
     {{-- Invoice / Receipt Card --}}
-    <article class="overflow-hidden rounded-xl border border-pink-100 bg-white shadow-sm print:border-0 print:shadow-none">
-        {{-- Magenta Header --}}
-        <header class="px-4 py-4 text-white sm:px-6"
-                style="background: linear-gradient(135deg, #9d0a4e 0%, #c80e62 60%, #a20c52 100%);">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-pink-100">
-                        {{ $tenant->company_name ?? $tenant->name ?? __('ISP Management') }}
-                    </p>
-                    <h1 class="mt-0.5 text-lg font-extrabold tracking-tight sm:text-xl">{{ __('Payment receipt') }}</h1>
-                    <p class="mt-1 text-xs text-pink-100">
-                        {{ __('Receipt no.') }}:
-                        <span class="font-mono font-bold text-white">{{ $receiptNo }}</span>
-                    </p>
-                </div>
-                <span class="rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold shadow-2xs {{ $isPending ? 'text-amber-700' : 'text-emerald-700' }}">
-                    {{ $payment->status_badge['label'] }}
-                </span>
-            </div>
-        </header>
+    <article class="overflow-hidden rounded-2xl border border-pink-100/80 bg-white shadow-md print:border-0 print:shadow-none">
 
         {{-- Customer & Payment Metadata --}}
         <div class="grid gap-3 border-b border-pink-100/80 bg-pink-50/30 px-4 py-4 sm:grid-cols-2 sm:px-6">
