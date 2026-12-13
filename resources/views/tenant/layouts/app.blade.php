@@ -100,8 +100,8 @@
         </a>
         <a href="{{ url('/admin/settings/profile') }}"
            class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-0.5 rounded-lg text-[10px] transition {{ request()->is('admin/settings/profile*') || request()->is('reseller/profile*') ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium' }}">
-            <i class="fas fa-gear text-sm"></i>
-            <span class="truncate">{{ __('Settings') }}</span>
+            <i class="fas fa-user text-sm"></i>
+            <span class="truncate">{{ __('Profile') }}</span>
         </a>
     </nav>
 
