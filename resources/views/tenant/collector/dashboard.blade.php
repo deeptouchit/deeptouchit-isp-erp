@@ -44,9 +44,14 @@
         <div class="flex items-center justify-between px-0.5 py-1">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="relative flex-shrink-0">
-                    <div class="w-11 h-11 rounded-full bg-pink-100 text-pink-700 font-bold text-sm flex items-center justify-center border-2 border-white shadow-xs">
-                        {{ mb_strtoupper(mb_substr($authUser->name ?? 'C', 0, 2)) }}
-                    </div>
+                    @if(!empty($authUser?->avatar_url))
+                        <img src="{{ $authUser->avatar_url }}" alt="{{ $authUser->name ?? __('Collector') }}"
+                             class="w-11 h-11 rounded-full object-cover border-2 border-white shadow-xs">
+                    @else
+                        <div class="w-11 h-11 rounded-full bg-pink-100 text-pink-700 font-bold text-sm flex items-center justify-center border-2 border-white shadow-xs">
+                            {{ mb_strtoupper(mb_substr($authUser->name ?? 'C', 0, 2)) }}
+                        </div>
+                    @endif
                     <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white"></span>
                 </div>
                 <div class="min-w-0">
