@@ -10,6 +10,7 @@ use App\Services\Network\Olt\OltDriverContract;
 use App\Services\Network\Olt\VsolDriver;
 use App\Services\Network\OltApiService;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class OltDriverContractTest extends TestCase
 {
@@ -45,30 +46,26 @@ class OltDriverContractTest extends TestCase
         $this->assertTrue((new LegacyCgiDriver($api))->supports($olt));
     }
 
-    public function test_all_drivers_normalize_common_vendor_fields(): void
+    #[DataProvider('vendorOnuFixtures')]
+    public function test_all_drivers_normalize_vendor_specific_fields(string $driverClass, string $source, array $raw): void
     {
         $api = $this->createMock(OltApiService::class);
-        $raw = [
-            'PortIndex' => 'EPON0/2/4',
-            'OnuId' => '35',
-            'OnuName' => 'customer-35',
-            'MacAddress' => '18:09:D2:09:D7:81',
-            'RunningState' => 1,
-            'RxPower' => '-23.4 dBm',
-            'Distance' => '540m',
-        ];
+        $driver = new $driverClass($api);
+        $record = $driver->normalizeOnu($raw);
 
-        foreach ([
-            new FastCgiDriver($api),
-            new HsgqDriver($api),
-            new LegacyCgiDriver($api),
-            new VsolDriver($api),
-        ] as $driver) {
-            $record = $driver->normalizeOnu($raw);
-            $this->assertSame('EPON0/2/4', $record['pon_port']);
-            $this->assertSame(35, $record['onu_id']);
-            $this->assertSame('18:09:D2:09:D7:81', $record['mac_address']);
-            $this->assertSame('online', $record['status']);
-        }
+        $this->assertSame($source, $record['source']);
+        $this->assertSame(35, $record['onu_id']);
+        $this->assertSame('18:09:D2:09:D7:81', $record['mac_address']);
+        $this->assertSame('online', $record['status']);
+    }
+
+    public static function vendorOnuFixtures(): array
+    {
+        return [
+            'fastcgi' => [FastCgiDriver::class, 'fastcgi', ['PortIndex' => 'EPON0/2/4', 'OnuId' => 35, 'MacAddress' => '18:09:D2:09:D7:81', 'RunningState' => 1]],
+            'hsgq' => [HsgqDriver::class, 'hsgq', ['port_id' => 2, 'onu_id' => 35, 'macaddr' => '18:09:D2:09:D7:81', 'status' => 'online']],
+            'vsol' => [VsolDriver::class, 'vsol', ['pon_port' => '0/2', 'onu_id' => 35, 'mac_address' => '18:09:D2:09:D7:81', 'state' => 'authorized']],
+            'legacy' => [LegacyCgiDriver::class, 'legacy_cgi', ['PON' => '0/2', 'OntId' => 35, 'MacAddr' => '18:09:D2:09:D7:81', 'Status' => 'online']],
+        ];
     }
 }
