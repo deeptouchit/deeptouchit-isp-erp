@@ -65,7 +65,7 @@
         <!-- Login Card -->
         <div class="rounded-[28px] bg-white/95 border border-white shadow-xl p-5 sm:p-8 space-y-5">
             <div class="text-center">
-                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-600"><i class="fas fa-globe text-3xl"></i></div>
+                <div class="mx-auto flex h-20 w-20 items-center justify-center"><img src="{{ asset('images/login-globe-logo.png') }}" alt="ISP Management" class="h-20 w-20 object-contain"></div>
                 <h2 class="mt-3 text-2xl sm:text-3xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
                 <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
             </div>
