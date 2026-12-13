@@ -427,7 +427,7 @@ class RadiusService
                         'priority' => 1,
                         'tenant_id' => $tenantId,
                     ]);
-                } elseif ($customer->package) {
+                } elseif (!$useReject && $customer->package) {
                     $this->syncPackageGroup($customer->package);
                     $groupName = self::getGroupName($customer->package);
 
