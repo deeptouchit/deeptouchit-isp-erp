@@ -8,6 +8,10 @@
     $isPending = in_array($status, ['pending', 'initiated'], true);
     $invoicePayments = $invoice?->payments?->where('status', 'completed') ?? collect();
     $invoicePaid = $invoicePayments->sum('amount');
+    $billingMonth = $invoice?->billing_month;
+    $billingPeriod = $billingMonth
+        ? ($billingMonth instanceof \DateTimeInterface ? $billingMonth->format('F Y') : \Illuminate\Support\Carbon::parse($billingMonth)->format('F Y'))
+        : '—';
 @endphp
 <section class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -47,7 +51,7 @@
         <div class="grid gap-4 px-4 py-5 sm:grid-cols-2 sm:px-6">
             <div class="space-y-2 text-xs text-slate-500">
                 @if($invoice)
-                    <p>{{ __('Billing period') }}: <span class="font-semibold text-slate-700">{{ $invoice->billing_month?->format('F Y') ?? '—' }}</span></p>
+                    <p>{{ __('Billing period') }}: <span class="font-semibold text-slate-700">{{ $billingPeriod }}</span></p>
                     <p>{{ __('Reference') }}: <span class="font-mono font-semibold text-slate-700">{{ $payment->reference_no ?: '—' }}</span></p>
                 @endif
             </div>
