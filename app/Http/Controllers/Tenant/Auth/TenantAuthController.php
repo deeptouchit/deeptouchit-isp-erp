@@ -24,13 +24,13 @@ class TenantAuthController extends Controller
             return redirect($this->getDashboardRedirectForUser($user));
         }
 
-        $tenant = null;
+        $tenant = $request->attributes->get('resolved_tenant');
         if ($slug) {
             $tenant = Tenant::where('slug', strtolower($slug))->first();
         }
         return view('tenant.auth.login', [
             'tenant' => $tenant,
-            'isTenantSpecific' => (bool) $slug,
+            'isTenantSpecific' => (bool) ($slug || $tenant),
         ]);
     }
 
@@ -63,7 +63,7 @@ class TenantAuthController extends Controller
         $loginInput = trim($credentials['email']);
         $password = $credentials['password'];
         $remember = $request->boolean('remember');
-        $tenantScope = null;
+        $tenantScope = $request->attributes->get('resolved_tenant');
 
         if ($slug !== null) {
             $tenantScope = Tenant::where('slug', strtolower($slug))->firstOrFail();
