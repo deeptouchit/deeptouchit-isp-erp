@@ -710,7 +710,7 @@ class IspCustomerAutomationService
 
                 if (!$radcheck) {
                     $needsRepair = true;
-                } elseif ($shouldUseReject && ($radcheck->attribute !== 'Auth-Type' || $radcheck->value !== 'Reject')) {
+                } elseif ($shouldUseReject && ($radcheck->attribute !== 'Auth-Type' || $radcheck->value !== 'Reject' || $radgroup !== null)) {
                     $needsRepair = true;
                 } elseif ($shouldUseExpireProfile && ($radcheck->attribute === 'Auth-Type' || $radgroup !== $expiredGroup)) {
                     $needsRepair = true;
