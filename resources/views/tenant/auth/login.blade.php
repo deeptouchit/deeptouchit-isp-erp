@@ -157,16 +157,16 @@
             </form>
 
             <div class="grid grid-cols-3 gap-2 pt-4 lg:hidden">
-                <div class="text-center text-[9px] font-semibold leading-tight text-slate-700">
-                    <i class="fas fa-gauge-high mb-1 block text-base text-blue-700"></i>
+                <div class="text-center text-[10px] font-semibold leading-tight text-slate-700">
+                    <i class="fas fa-gauge-high mb-1.5 block text-xl text-blue-700"></i>
                     দ্রুত ও নির্ভরযোগ্য<br>ইন্টারনেট
                 </div>
-                <div class="border-x border-slate-300/70 text-center text-[9px] font-semibold leading-tight text-slate-700">
-                    <i class="fas fa-headset mb-1 block text-base text-blue-700"></i>
+                <div class="border-x border-slate-300/70 text-center text-[10px] font-semibold leading-tight text-slate-700">
+                    <i class="fas fa-headset mb-1.5 block text-xl text-blue-700"></i>
                     গ্রাহক সহায়তা<br>২৪/৭
                 </div>
-                <div class="text-center text-[9px] font-semibold leading-tight text-slate-700">
-                    <i class="fas fa-layer-group mb-1 block text-base text-blue-700"></i>
+                <div class="text-center text-[10px] font-semibold leading-tight text-slate-700">
+                    <i class="fas fa-layer-group mb-1.5 block text-xl text-blue-700"></i>
                     আপনার সংযোগ,<br>আপনার নিয়ন্ত্রণ
                 </div>
             </div>
