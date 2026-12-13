@@ -360,35 +360,45 @@
                 </div>
 
                 <template x-if="selected">
-                    <form method="POST" action="{{ route('tenant.collector.collect') }}" class="mt-3 space-y-3">
+                    <form method="POST" action="{{ route('tenant.collector.collect') }}" @submit.prevent="confirmCollect($event)" class="mt-3 space-y-3">
                         @csrf
                         <input type="hidden" name="customer_id" :value="selected.id">
                         <input type="hidden" name="payment_method" :value="method">
 
-                        <div class="rounded-md border border-slate-200 bg-slate-50/70 p-2.5 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <div class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 flex items-center justify-center flex-shrink-0">
-                                    <i class="fas fa-user text-xs"></i>
+                        {{-- Customer Identity Card --}}
+                        <div class="rounded-md border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="w-8 h-8 rounded-full bg-pink-100 border border-pink-200 text-pink-700 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-user text-xs"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-900 truncate" x-text="selected.name"></div>
+                                        <div class="text-[10px] text-slate-500 font-mono" x-text="'ID: ' + selected.customer_id"></div>
+                                    </div>
                                 </div>
-                                <div class="min-w-0">
-                                    <div class="text-xs font-bold text-slate-900 truncate" x-text="selected.name"></div>
-                                    <div class="text-[10px] text-slate-500" x-text="'ID: ' + selected.customer_id"></div>
-                                </div>
+                                <a :href="'tel:' + selected.phone" x-show="selected.phone"
+                                   class="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded flex items-center gap-1 flex-shrink-0 hover:bg-emerald-100">
+                                    <i class="fas fa-phone text-[10px]"></i>
+                                    <span x-text="selected.phone"></span>
+                                </a>
                             </div>
-                            <div class="text-[11px] font-mono text-slate-700 flex items-center gap-1 flex-shrink-0" x-show="selected.phone">
-                                <i class="fas fa-mobile-screen text-emerald-600"></i>
-                                <span x-text="selected.phone"></span>
+                            <div class="pt-2 border-t border-slate-200/80 grid grid-cols-2 gap-2 text-[11px]">
+                                <div class="truncate text-slate-600"><i class="fas fa-map-marker-alt text-slate-400 mr-1"></i><span x-text="selected.zone"></span></div>
+                                <div class="truncate text-slate-600 text-right"><i class="fas fa-wifi text-slate-400 mr-1"></i><span x-text="selected.package"></span></div>
                             </div>
                         </div>
 
+                        {{-- Billing Month & Locked Due Summary --}}
                         <div class="rounded-md bg-pink-50 border border-pink-100 px-3 py-2 flex items-center justify-between">
                             <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
                                 <i class="fas fa-calendar-alt text-pink-700"></i>
                                 <span>{{ $currentMonthLabel }}</span>
                             </div>
-                            <div class="text-sm font-extrabold font-mono text-slate-900" x-text="formatMoney(selected.due_amount)"></div>
+                            <div class="text-sm font-extrabold font-mono text-pink-900" x-text="formatMoney(selected.due_amount)"></div>
                         </div>
 
+                        {{-- Payment Method --}}
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ __('Payment Method') }}</label>
                             <div class="grid grid-cols-3 gap-2">
@@ -413,13 +423,35 @@
                             </div>
                         </div>
 
+                        {{-- Transaction ID for Digital Payments --}}
+                        <div x-show="method !== 'cash'" x-cloak>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">{{ __('Transaction ID / Reference') }}</label>
+                            <input type="text" name="transaction_id" x-model="transactionId"
+                                   placeholder="{{ __('e.g. TRX8A9B2C') }}"
+                                   class="w-full h-[34px] px-3 rounded-md border border-slate-200 text-xs font-mono focus:border-pink-600 focus:ring-1 focus:ring-pink-600">
+                        </div>
+
+                        {{-- Locked Payable Amount (Collector cannot edit) --}}
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">{{ __('Amount') }}</label>
-                            <div class="flex items-center rounded-md border border-slate-200 overflow-hidden focus-within:border-pink-600 focus-within:ring-1 focus-within:ring-pink-600">
-                                <span class="px-3 h-[36px] bg-slate-50 border-r border-slate-200 flex items-center text-xs font-bold text-slate-600">{{ $currencySymbol }}</span>
-                                <input type="number" step="0.01" min="1" name="amount" x-model="amount" required
-                                       class="w-full h-[36px] px-3 text-xs font-mono font-bold text-slate-900 border-0 focus:ring-0">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-slate-700">{{ __('Payable Amount') }}</label>
+                                <span class="text-[10px] font-semibold text-slate-500 inline-flex items-center gap-1">
+                                    <i class="fas fa-lock text-[9px]"></i> {{ __('Fixed') }}
+                                </span>
                             </div>
+                            <div class="flex items-center rounded-md border border-slate-200 bg-slate-100 overflow-hidden">
+                                <span class="px-3 h-[36px] bg-slate-200/70 border-r border-slate-200 flex items-center text-xs font-bold text-slate-600">{{ $currencySymbol }}</span>
+                                <input type="number" step="0.01" name="amount" :value="selected.due_amount" readonly tabindex="-1"
+                                       class="w-full h-[36px] px-3 text-xs font-mono font-extrabold text-slate-800 bg-slate-100 border-0 focus:ring-0 cursor-not-allowed select-none">
+                            </div>
+                        </div>
+
+                        {{-- Note --}}
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">{{ __('Note (Optional)') }}</label>
+                            <input type="text" name="note" x-model="note" maxlength="200"
+                                   placeholder="{{ __('Collection remarks...') }}"
+                                   class="w-full h-[34px] px-3 rounded-md border border-slate-200 text-xs focus:border-pink-600 focus:ring-1 focus:ring-pink-600">
                         </div>
 
                         <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
@@ -428,10 +460,11 @@
                         </label>
 
                         @if($canCollect)
-                            <button type="submit"
-                                    class="w-full h-[40px] rounded-md text-white text-xs font-bold shadow-sm cursor-pointer transition"
+                            <button type="submit" :disabled="submitting || Number(selected.due_amount) <= 0"
+                                    class="w-full h-[40px] rounded-md text-white text-xs font-bold shadow-sm cursor-pointer transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     style="background: linear-gradient(90deg, #b80c59 0%, #d81b6f 100%);">
-                                {{ __('Confirm Collection') }}
+                                <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                                <span x-text="submitting ? '{{ __('Processing...') }}' : '{{ __('Confirm Collection') }}'"></span>
                             </button>
                         @endif
                     </form>
@@ -457,6 +490,9 @@ function collectorDashboard() {
         period: 'today',
         hideAmounts: false,
         loadingDue: false,
+        submitting: false,
+        transactionId: '',
+        note: '',
         searchQuery: @js((string) request('search', '')),
         zoneFilter: @js((string) request('zone', 'all')),
         customers,
@@ -464,6 +500,30 @@ function collectorDashboard() {
         selected: customers.length ? customers[0] : null,
         amount: customers.length ? customers[0].due_amount : '',
         method: 'cash',
+        confirmCollect(event) {
+            if (this.submitting || !this.selected || Number(this.selected.due_amount) <= 0) return;
+            const form = event.target;
+            const msg = `${this.selected.name} (ID: ${this.selected.customer_id})\n${this.formatMoney(this.selected.due_amount)} (${this.method.toUpperCase()})`;
+            if (window.Swal) {
+                Swal.fire({
+                    title: @js(__('Confirm Collection')),
+                    text: msg,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#b80c59',
+                    confirmButtonText: @js(__('Yes, Confirm')),
+                    cancelButtonText: @js(__('Cancel')),
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        this.submitting = true;
+                        form.submit();
+                    }
+                });
+            } else if (window.confirm(msg)) {
+                this.submitting = true;
+                form.submit();
+            }
+        },
         applyFilter() {
             const url = new URL(@js(route('tenant.dashboard')), window.location.origin);
             if (this.searchQuery.trim() !== '') {

@@ -143,7 +143,7 @@ class TenantCollectorDashboardController extends Controller
         $customers = $filteredDueQuery
             ->orderByDesc('due_amount')
             ->orderBy('id')
-            ->paginate(7)
+            ->paginate(15)
             ->withQueryString();
 
         $recentPayments = TenantCustomerPayment::with(['customer.package'])
