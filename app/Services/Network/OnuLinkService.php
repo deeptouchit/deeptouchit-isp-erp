@@ -100,11 +100,15 @@ class OnuLinkService
 
     private function customerKeys(TenantCustomer $customer): array
     {
-        return array_filter([
+        $keys = [
             $customer->mac_address ? 'router:'.$this->normalize($customer->mac_address) : null,
             $customer->onu_mac_sn ? 'onu:'.$this->normalize($customer->onu_mac_sn) : null,
             $customer->username ? 'user:'.strtolower(trim($customer->username)) : null,
-        ]);
+        ];
+        if ($customer->olt_id && $customer->pon_port) {
+            $keys[] = 'route:'.$customer->olt_id.':'.strtolower(trim($customer->pon_port));
+        }
+        return array_values(array_filter($keys));
     }
 
     private function onuKeys(TenantOnu $onu): array
@@ -120,6 +124,9 @@ class OnuLinkService
             if ($username) {
                 $keys[] = 'user:'.strtolower(trim($username));
             }
+        }
+        if ($onu->olt_id && $onu->pon_port && $onu->onu_id !== null) {
+            $keys[] = 'route:'.$onu->olt_id.':'.strtolower(trim($onu->pon_port.':'.$onu->onu_id));
         }
 
         return $keys;
