@@ -314,6 +314,9 @@
                                       title="{{ $olt->last_error ?: ($olt->last_sync_at ? $olt->last_sync_at->toDateTimeString() : __('Never synchronized')) }}">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $syncStale ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
                                     <span>{{ $olt->last_sync_at ? $olt->last_sync_at->diffForHumans() : __('Never') }}</span>
+                                    @if($olt->latestSyncRun?->source)
+                                        <span class="text-[9px] opacity-75">{{ $olt->latestSyncRun->source }}</span>
+                                    @endif
                                 </span>
                             </td>
 

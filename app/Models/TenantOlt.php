@@ -138,4 +138,9 @@ class TenantOlt extends Model
     {
         return $this->hasMany(TenantOltSyncRun::class, 'olt_id');
     }
+
+    public function latestSyncRun()
+    {
+        return $this->hasOne(TenantOltSyncRun::class, 'olt_id')->latestOfMany();
+    }
 }

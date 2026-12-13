@@ -361,6 +361,7 @@
                         <th class="text-center font-semibold">{{ __('Area') }}</th>
                         <th class="text-center font-semibold">{{ __('OLT Gateway') }}</th>
                         <th class="text-center font-semibold">{{ __('Data Freshness') }}</th>
+                        <th class="text-center font-semibold">{{ __('Source / Confidence') }}</th>
                         <th class="text-center font-semibold">{{ __('PON:ONU ID') }}</th>
                         <th class="text-center font-semibold">{{ __('ONU MAC') }}</th>
                         <th class="text-center font-semibold">{{ __('Router MAC') }}</th>
@@ -499,6 +500,16 @@
                             </td>
 
                             <!-- 6. PON:ONU ID (Center Align, font-mono) -->
+                            <td class="text-center whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-50 text-slate-600 border border-slate-200" title="{{ __('Data source and normalization confidence') }}">
+                                    <span>{{ $onu->data_source ?: __('Unknown') }}</span>
+                                    @if($onu->data_confidence)
+                                        <span class="text-cyan-700">({{ $onu->data_confidence }})</span>
+                                    @endif
+                                </span>
+                            </td>
+
+                            <!-- 7. PON:ONU ID (Center Align, font-mono) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 <a href="{{ route('tenant.network.olt.show', ['olt' => $onu->olt_id, 'pon_port' => $onu->pon_port]) }}" 
                                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition"
@@ -510,7 +521,7 @@
 
 
 
-                            <!-- 7. ONU MAC (Center Align, font-mono) -->
+                            <!-- 8. ONU MAC (Center Align, font-mono) -->
                             <td class="text-center font-mono text-slate-800 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1 flex-nowrap whitespace-nowrap">
                                     <span>{{ $onu->mac_address ?: '--' }}</span>
@@ -525,7 +536,7 @@
                                 </span>
                             </td>
 
-                            <!-- 8. Router MAC (Center Align, font-mono) -->
+                            <!-- 9. Router MAC (Center Align, font-mono) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 @if($routerMacDisplay)
                                     <span class="inline-flex items-center gap-1 flex-nowrap whitespace-nowrap text-slate-800">
@@ -542,7 +553,7 @@
                                 @endif
                             </td>
 
-                            <!-- 9. Type (Center Align) -->
+                            <!-- 10. Type (Center Align) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] border {{ $typeBadge }}">
                                     {{ $onuType }}
@@ -603,7 +614,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="14" class="py-10 text-center">
+                            <td colspan="15" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-satellite-dish"></i>
