@@ -1035,7 +1035,7 @@ class OltApiService
                 });
 
             $olt->update([
-                'status' => 'online',
+                'status' => $inventoryComplete ? 'online' : 'error',
                 'vendor' => $olt->vendor ?: 'EPON OLT',
                 'model' => $olt->model ?: 'EPON OLT',
                 'total_pon_ports' => $olt->total_pon_ports ?: 4,
@@ -1044,11 +1044,11 @@ class OltApiService
                 'offline_onus_count' => max(0, $syncedCount - $onlineCount),
                 'last_ping_at' => now(),
                 'last_sync_at' => now(),
-                'last_error' => null,
+                'last_error' => $inventoryComplete ? null : __('ONU inventory response was incomplete; existing inventory was preserved.'),
             ]);
 
             return [
-                'success' => true,
+                'success' => $inventoryComplete,
                 'message' => __('OLT and ONU synchronization completed successfully.'),
                 'total_onus' => $syncedCount,
                 'online_onus' => $onlineCount,
@@ -1112,6 +1112,17 @@ class OltApiService
                         }
                     }
 
+                    $normalized = NormalizedOnuRecord::from([
+                        'pon_port' => $ponPort,
+                        'onu_id' => $onuId,
+                        'mac_address' => $mac,
+                        'router_mac' => $routerMac,
+                        'status' => $statusStr,
+                        'distance_m' => $distance,
+                        'rx_power_dbm' => $rxPower,
+                        'tx_power_dbm' => $txPower,
+                    ], 'unimars');
+
                     $existingOnu = TenantOnu::where('olt_id', $olt->id)
                         ->where('pon_port', $ponPort)
                         ->where('onu_id', $onuId)
@@ -1130,12 +1141,12 @@ class OltApiService
                             'onu_id' => $onuId,
                             'name' => "ONU {$ponPort}:{$onuId}",
                             'desc' => '',
-                            'mac_address' => ($mac && $mac !== 'NA') ? $mac : null,
+                            'mac_address' => $normalized['mac_address'],
                             'router_mac' => $routerMac ?: ($existingOnu?->router_mac ?: null),
                             'vendor' => 'CoreLink',
                             'model' => 'HA7200',
                             'onu_type' => 'EPON',
-                            'status' => $isOnline ? 'online' : 'offline',
+                            'status' => $normalized['status'],
                             'running_state' => $isOnline ? 1 : 0,
                             'control_flag' => 1,
                             'rx_power_dbm' => $rxPower,
@@ -1163,7 +1174,7 @@ class OltApiService
             $offlineCount = max(0, $totalOnuCount - $onlineCount);
 
             $olt->update([
-                'status' => 'online',
+                'status' => $inventoryComplete ? 'online' : 'error',
                 'vendor' => 'Core Link',
                 'model' => $sysInfo['product_name'] ?? ($olt->model ?: 'HA7302V'),
                 'hardware_version' => $sysInfo['hw_version'] ?? ($olt->hardware_version ?: 'V2.0'),
@@ -1176,7 +1187,7 @@ class OltApiService
                 'offline_onus_count' => $offlineCount,
                 'last_ping_at' => now(),
                 'last_sync_at' => now(),
-                'last_error' => null,
+                'last_error' => $inventoryComplete ? null : __('ONU inventory response was incomplete; existing inventory was preserved.'),
             ]);
 
             $latency = round((microtime(true) - $start) * 1000, 1);
