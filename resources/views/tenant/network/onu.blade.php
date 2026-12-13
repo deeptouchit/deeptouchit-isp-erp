@@ -15,7 +15,8 @@
     $vendorFilter = request('vendor');
     $bindingFilter = request('binding');
     $distanceFilter = request('distance_range');
-    $activeMoreCount = collect([$ponPortFilter, $vendorFilter, $bindingFilter, $distanceFilter])->filter()->count();
+    $syncFreshnessFilter = request('sync_freshness');
+    $activeMoreCount = collect([$ponPortFilter, $vendorFilter, $bindingFilter, $distanceFilter, $syncFreshnessFilter])->filter()->count();
     $isMoreOpen = $activeMoreCount > 0;
     $onlineRatio = ($totalOnus > 0) ? round(($onlineOnus / $totalOnus) * 100, 1) : 0;
 @endphp
@@ -320,6 +321,19 @@
                     <option value="over_2000" {{ $distanceFilter === 'over_2000' ? 'selected' : '' }}>{{ __('> 2,000m') }}</option>
                 </select>
             </div>
+
+            {{-- OLT Sync Freshness Filter --}}
+            <div class="flex-1 min-w-[150px]">
+                <select name="sync_freshness"
+                        aria-label="{{ __('Filter by OLT sync freshness') }}"
+                        onchange="this.form.submit()"
+                        class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <option value="">{{ __('All Sync States') }}</option>
+                    <option value="fresh" {{ $syncFreshnessFilter === 'fresh' ? 'selected' : '' }}>{{ __('Fresh under 15 min') }}</option>
+                    <option value="stale" {{ $syncFreshnessFilter === 'stale' ? 'selected' : '' }}>{{ __('Stale over 15 min') }}</option>
+                    <option value="never" {{ $syncFreshnessFilter === 'never' ? 'selected' : '' }}>{{ __('Never Synced') }}</option>
+                </select>
+            </div>
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
@@ -346,6 +360,7 @@
                         <th class="text-center font-semibold">{{ __('Client / ONU Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Area') }}</th>
                         <th class="text-center font-semibold">{{ __('OLT Gateway') }}</th>
+                        <th class="text-center font-semibold">{{ __('Data Freshness') }}</th>
                         <th class="text-center font-semibold">{{ __('PON:ONU ID') }}</th>
                         <th class="text-center font-semibold">{{ __('ONU MAC') }}</th>
                         <th class="text-center font-semibold">{{ __('Router MAC') }}</th>
@@ -369,6 +384,8 @@
                             $routerMacDisplay = $onu->router_mac ?: ($onu->auto_router_mac ?: ($onu->customer->mac_address ?? null));
                             $clientNameDisplay = $onu->resolved_client_name ?: ($onu->customer->name ?? ($onu->local_name ?: ($onu->name ?: __('Unnamed Terminal'))));
                             $areaDisplay = $onu->resolved_area ?: ($onu->customer?->coverageZone?->name ?? null);
+                            $oltLastSync = $onu->olt?->last_sync_at;
+                            $syncIsFresh = $oltLastSync && $oltLastSync->gte(now()->subMinutes(15));
                             $pppoeUserDisplay = $onu->pppoe_username ?: ($onu->customer->username ?? null);
                             $customerId = $onu->customer_id ?: ($onu->linked_customer_id ?? null);
                             $onuPayload = [
@@ -376,6 +393,9 @@
                                 'olt_id' => $onu->olt_id,
                                 'olt_name' => $onu->olt->name ?? __('OLT'),
                                 'olt_ip' => $onu->olt->ip_address ?? '',
+                                'last_sync_at' => $oltLastSync?->toIso8601String(),
+                                'data_source' => $onu->data_source,
+                                'data_confidence' => $onu->data_confidence,
                                 'pon_port' => $onu->pon_port,
                                 'onu_id' => $onu->onu_id,
                                 'name' => $clientNameDisplay,
@@ -462,7 +482,22 @@
                                 @endif
                             </td>
 
-                            <!-- 5. PON:ONU ID (Center Align, font-mono) -->
+                            <!-- 5. Data Freshness (Center Align) -->
+                            <td class="text-center whitespace-nowrap">
+                                @if($oltLastSync)
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium {{ $syncIsFresh ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}"
+                                          title="{{ __('Last successful sync') }}: {{ $oltLastSync->toDateTimeString() }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $syncIsFresh ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
+                                        <span>{{ $oltLastSync->diffForHumans() }}</span>
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-50 text-slate-500 border border-slate-200">
+                                        <span>{{ __('Never') }}</span>
+                                    </span>
+                                @endif
+                            </td>
+
+                            <!-- 6. PON:ONU ID (Center Align, font-mono) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 <a href="{{ route('tenant.network.olt.show', ['olt' => $onu->olt_id, 'pon_port' => $onu->pon_port]) }}" 
                                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition"
@@ -474,7 +509,7 @@
 
 
 
-                            <!-- 6. ONU MAC (Center Align, font-mono) -->
+                            <!-- 7. ONU MAC (Center Align, font-mono) -->
                             <td class="text-center font-mono text-slate-800 whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1 flex-nowrap whitespace-nowrap">
                                     <span>{{ $onu->mac_address ?: '--' }}</span>
@@ -489,7 +524,7 @@
                                 </span>
                             </td>
 
-                            <!-- 7. Router MAC (Center Align, font-mono) -->
+                            <!-- 8. Router MAC (Center Align, font-mono) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 @if($routerMacDisplay)
                                     <span class="inline-flex items-center gap-1 flex-nowrap whitespace-nowrap text-slate-800">
@@ -506,7 +541,7 @@
                                 @endif
                             </td>
 
-                            <!-- 8. Type (Center Align) -->
+                            <!-- 9. Type (Center Align) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] border {{ $typeBadge }}">
                                     {{ $onuType }}
@@ -567,7 +602,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="13" class="py-10 text-center">
+                            <td colspan="14" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-satellite-dish"></i>

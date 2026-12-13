@@ -47,6 +47,7 @@ class OnuController extends Controller
             'onu_type' => 'nullable|string|max:30', 'pon_port' => 'nullable|string|max:20',
             'vendor' => 'nullable|string|max:100', 'binding' => 'nullable|in:linked,unlinked',
             'distance_range' => 'nullable|in:under_500,500_1000,1000_2000,over_2000',
+            'sync_freshness' => 'nullable|in:fresh,stale,never',
             'per_page' => 'nullable|integer|min:1|max:100',
         ]);
         $tenant = Auth::user()?->tenant;
@@ -121,6 +122,19 @@ class OnuController extends Controller
             } elseif ($distRange === 'over_2000') {
                 $query->where('distance_m', '>', 2000);
             }
+        }
+
+        if ($freshness = $request->input('sync_freshness')) {
+            $freshCutoff = now()->subMinutes(15);
+            $query->whereHas('olt', function ($q) use ($freshness, $freshCutoff): void {
+                if ($freshness === 'fresh') {
+                    $q->whereNotNull('last_sync_at')->where('last_sync_at', '>=', $freshCutoff);
+                } elseif ($freshness === 'stale') {
+                    $q->whereNotNull('last_sync_at')->where('last_sync_at', '<', $freshCutoff);
+                } else {
+                    $q->whereNull('last_sync_at');
+                }
+            });
         }
 
         $matchedUsernames = [];
