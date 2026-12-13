@@ -59,12 +59,6 @@
                     <div class="text-xs text-slate-500 truncate">{{ __('Collector') }} &bull; {{ $tenant->company_name ?? $tenant->name }}</div>
                 </div>
             </div>
-            <a href="{{ $dueListUrl }}" class="relative w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-700 flex items-center justify-center shadow-2xs flex-shrink-0" aria-label="{{ __('Due Customers') }}">
-                <i class="far fa-bell text-base"></i>
-                @if(($stats['due'] ?? 0) > 0)
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-pink-600"></span>
-                @endif
-            </a>
         </div>
 
         {{-- Magenta Hero Collection Card --}}
