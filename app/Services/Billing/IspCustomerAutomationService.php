@@ -191,6 +191,34 @@ class IspCustomerAutomationService
                             'error' => $lastRadiusError->getMessage(),
                         ]);
                     }
+
+                    if ($settings->auto_send_bill_sms && !empty($customer->phone)) {
+                        $billMessage = __('Dear :name, your internet bill of BDT :amount is generated. Due date: :date. Please pay before the due date.', [
+                            'name' => $customer->name,
+                            'amount' => number_format((float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : ($customer->package?->price ?? 0)), 2),
+                            'date' => $customer->expiry_date?->format('d-m-Y'),
+                        ]);
+
+                        DB::afterCommit(function () use ($customer, $billMessage, $tenant): void {
+                            try {
+                                $smsResult = SmsService::send($customer->phone, $billMessage, tenantId: $tenant->id);
+                                if (empty($smsResult['success'])) {
+                                    Log::warning('IspAutomation: Bill SMS was not sent.', [
+                                        'tenant_id' => $tenant->id,
+                                        'customer_id' => $customer->id,
+                                        'status' => $smsResult['status'] ?? 'unknown',
+                                    ]);
+                                }
+                            } catch (\Throwable $smsError) {
+                                Log::warning('IspAutomation: Bill SMS failed.', [
+                                    'tenant_id' => $tenant->id,
+                                    'customer_id' => $customer->id,
+                                    'error' => $smsError->getMessage(),
+                                ]);
+                            }
+                        });
+                    }
+
                     $invoicesGenerated++;
                 }
             } catch (\Throwable $e) {
