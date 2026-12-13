@@ -51,7 +51,7 @@
             </div>
         </section>
 
-        <section class="flex flex-col items-center justify-start pt-8 px-3 pb-3 sm:p-6 lg:items-center lg:justify-center lg:p-10 lg:pr-16">
+        <section class="flex flex-col items-center justify-start pt-0 px-3 pb-3 sm:p-6 lg:items-center lg:justify-center lg:p-10 lg:pr-16">
         <div class="w-full max-w-md">
             <div class="text-center mb-3 lg:hidden">
                 @if($loginLogo)
