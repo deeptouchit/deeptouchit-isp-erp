@@ -275,7 +275,7 @@
         {{-- 2-Column Workbench --}}
         <div class="grid grid-cols-12 gap-3 items-start">
             {{-- Left: Due Customers Table --}}
-            <section class="col-span-7 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden">
+            <section id="collectorDueSection" class="col-span-7 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden">
                 <div class="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <h2 class="text-sm font-bold text-slate-900">{{ __('Due Customers') }}</h2>
@@ -284,14 +284,14 @@
                     <a href="{{ $dueListUrl }}" class="text-xs font-semibold text-pink-700 hover:underline">{{ __('View All') }}</a>
                 </div>
 
-                <form method="GET" action="{{ route('tenant.dashboard') }}" class="p-3 border-b border-slate-100 flex items-center gap-2">
+                <form method="GET" action="{{ route('tenant.dashboard') }}" @submit.prevent="applyFilter($event)" class="p-3 border-b border-slate-100 flex items-center gap-2">
                     <div class="relative flex-1">
                         <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" name="search" value="{{ request('search') }}"
+                        <input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}"
                                placeholder="{{ __('Name, ID or mobile') }}"
                                class="w-full h-[34px] pl-8 pr-3 rounded-md border border-slate-200 text-xs focus:border-pink-500 focus:ring-1 focus:ring-pink-500">
                     </div>
-                    <select name="zone" onchange="this.form.submit()"
+                    <select name="zone" x-model="zoneFilter" @change="applyFilter()"
                             class="h-[34px] px-3 rounded-md border border-slate-200 text-xs bg-white text-slate-700 focus:border-pink-500 focus:ring-1 focus:ring-pink-500">
                         <option value="all">{{ __('All Areas') }}</option>
                         @foreach($dueZones as $zoneName)
@@ -303,7 +303,9 @@
                     </button>
                 </form>
 
-                <div class="overflow-x-auto m-[3px]">
+                <div id="collectorDueTableWrap" class="relative" :class="{ 'opacity-60 pointer-events-none': loadingDue }">
+                    <script type="application/json" id="collectorDueCustomersJson">@json($collectorCustomersPayload)</script>
+                    <div class="overflow-x-auto m-[3px]">
                     <table class="saas-table w-full text-xs">
                         <thead>
                             <tr>
@@ -341,10 +343,11 @@
                 </div>
 
                 @if($customers instanceof \Illuminate\Pagination\AbstractPaginator && $customers->hasPages())
-                    <div class="px-3.5 py-2.5 border-t border-slate-100">
+                    <div class="px-3.5 py-2.5 border-t border-slate-100" @click="handlePaginationClick($event)">
                         {{ $customers->links() }}
                     </div>
                 @endif
+                </div>
             </section>
 
             {{-- Right: Quick Collect Panel --}}
@@ -453,11 +456,61 @@ function collectorDashboard() {
     return {
         period: 'today',
         hideAmounts: false,
+        loadingDue: false,
+        searchQuery: @js((string) request('search', '')),
+        zoneFilter: @js((string) request('zone', 'all')),
         customers,
         selectedId: customers.length ? customers[0].id : null,
         selected: customers.length ? customers[0] : null,
         amount: customers.length ? customers[0].due_amount : '',
         method: 'cash',
+        applyFilter() {
+            const url = new URL(@js(route('tenant.dashboard')), window.location.origin);
+            if (this.searchQuery.trim() !== '') {
+                url.searchParams.set('search', this.searchQuery.trim());
+            }
+            if (this.zoneFilter && this.zoneFilter !== 'all') {
+                url.searchParams.set('zone', this.zoneFilter);
+            }
+            this.fetchDueTable(url.toString());
+        },
+        handlePaginationClick(event) {
+            const link = event.target.closest('a[href]');
+            if (!link) return;
+            event.preventDefault();
+            this.fetchDueTable(link.href);
+        },
+        async fetchDueTable(url) {
+            this.loadingDue = true;
+            try {
+                const res = await fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!res.ok) throw new Error('Network error');
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const nextWrap = doc.getElementById('collectorDueTableWrap');
+                const curWrap = document.getElementById('collectorDueTableWrap');
+                if (nextWrap && curWrap) {
+                    curWrap.innerHTML = nextWrap.innerHTML;
+                    if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                        window.Alpine.initTree(curWrap);
+                    }
+                    const jsonEl = curWrap.querySelector('#collectorDueCustomersJson');
+                    if (jsonEl) {
+                        this.customers = JSON.parse(jsonEl.textContent || '[]');
+                        if (this.customers.length && !this.customers.some(c => c.id === this.selectedId)) {
+                            this.selectCustomer(this.customers[0].id);
+                        }
+                    }
+                    window.history.replaceState({}, '', url);
+                }
+            } catch (e) {
+                window.location.href = url;
+            } finally {
+                this.loadingDue = false;
+            }
+        },
         selectCustomer(id) {
             const found = this.customers.find(c => c.id === id);
             if (!found) return;
