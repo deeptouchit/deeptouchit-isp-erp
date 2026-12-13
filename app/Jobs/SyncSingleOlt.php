@@ -17,7 +17,7 @@ class SyncSingleOlt implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $timeout = 660;
-    public int $tries = 1;
+    public int $tries = 3;
 
     public function __construct(public int $oltId, public string $trigger = 'manual_retry')
     {
@@ -38,6 +38,11 @@ class SyncSingleOlt implements ShouldQueue
                 'message' => $result['message'] ?? 'Unknown sync failure',
             ]);
         }
+    }
+
+    public function backoff(): array
+    {
+        return [30, 120, 300];
     }
 
     public function failed(?Throwable $exception): void
