@@ -35,17 +35,19 @@
             @endif
 
             <h1 class="text-3xl xl:text-4xl font-black text-slate-950 tracking-tight leading-tight">
-                {{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}
+                আইএসপি ম্যানেজমেন্ট সফটওয়্যার
             </h1>
             <div class="mt-4 h-1 w-20 rounded-full bg-cyan-500"></div>
             <p class="text-base xl:text-lg text-slate-600 mt-5 max-w-lg leading-relaxed">
-                {{ $globalSettings['login_screen_subtitle'] ?? $globalSettings['app_tagline'] ?? 'Single Unified Portal Login (ISP Admin, Reseller & Staff)' }}
+                আপনার ইন্টারনেট সেবার গ্রাহক, নেটওয়ার্ক, বিলিং ও অপারেশন পরিচালনার জন্য একটি সম্পূর্ণ সমাধান।
             </p>
+            <div class="mt-7 grid grid-cols-2 xl:grid-cols-3 gap-3 max-w-2xl">
+                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-users text-2xl text-blue-600"></i><span class="mt-2 block text-sm font-bold">গ্রাহক ব্যবস্থাপনা</span></div>
+                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-diagram-project text-2xl text-violet-600"></i><span class="mt-2 block text-sm font-bold">নেটওয়ার্ক মনিটরিং</span></div>
+                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-file-invoice-dollar text-2xl text-emerald-600"></i><span class="mt-2 block text-sm font-bold">বিলিং ও পেমেন্ট</span></div>
+                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-headset text-2xl text-orange-500"></i><span class="mt-2 block text-sm font-bold">সাপোর্ট ব্যবস্থাপনা</span></div>
+                <div class="rounded-2xl bg-white/80 border border-white p-4 shadow-sm"><i class="fas fa-chart-column text-2xl text-pink-600"></i><span class="mt-2 block text-sm font-bold">রিপোর্ট ও বিশ্লেষণ</span></div>
             </div>
-            <div class="grid grid-cols-3 gap-3 max-w-xl">
-                <div class="rounded-2xl bg-white/75 border border-white p-4 text-center shadow-sm"><i class="fas fa-users text-2xl text-cyan-600"></i><span class="mt-2 block text-xs font-bold text-slate-700">Customer Care</span></div>
-                <div class="rounded-2xl bg-white/75 border border-white p-4 text-center shadow-sm"><i class="fas fa-network-wired text-2xl text-indigo-600"></i><span class="mt-2 block text-xs font-bold text-slate-700">Network Control</span></div>
-                <div class="rounded-2xl bg-white/75 border border-white p-4 text-center shadow-sm"><i class="fas fa-chart-line text-2xl text-pink-600"></i><span class="mt-2 block text-xs font-bold text-slate-700">Smart Reports</span></div>
             </div>
         </section>
 
@@ -55,14 +57,19 @@
                 @if($loginLogo)
                     <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-14 max-w-[210px] object-contain">
                 @else
-                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-600 shadow-lg text-white"><i class="fas fa-network-wired text-xl"></i></div>
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-600 shadow-lg text-white"><i class="fas fa-globe text-xl"></i></div>
                 @endif
-                <h1 class="mt-3 text-xl font-black text-slate-950">{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}</h1>
-                <p class="text-[11px] text-slate-500 mt-1">{{ $globalSettings['login_screen_subtitle'] ?? $globalSettings['app_tagline'] ?? 'Single Unified Portal Login (ISP Admin, Reseller & Staff)' }}</p>
+                <h1 class="mt-3 text-xl font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
+                <p class="text-[11px] text-slate-500 mt-1">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
             </div>
 
         <!-- Login Card -->
-        <div class="rounded-2xl bg-white/95 border border-white shadow-xl p-5 sm:p-7 space-y-4">
+        <div class="rounded-[28px] bg-white/95 border border-white shadow-xl p-5 sm:p-8 space-y-5">
+            <div class="text-center">
+                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-600"><i class="fas fa-globe text-3xl"></i></div>
+                <h2 class="mt-3 text-2xl sm:text-3xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
+                <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
+            </div>
             
             <!-- Success / Flash Messages -->
             @if(session('success'))
@@ -95,7 +102,7 @@
                 <!-- Email, Phone, Mobile or Username -->
                 <div>
                     <label for="email" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Email, Mobile or Username
+                        ব্যবহারকারীর নাম (ইউজারনেম)
                     </label>
                     <div class="relative">
                         <i class="fas fa-user absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -106,7 +113,7 @@
                                autocomplete="username"
                                required 
                                autofocus
-                               placeholder="user@example.com or 017xxxxxxxx" 
+                               placeholder="ইউজারনেম, ইমেইল বা মোবাইল"
                                class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400 shadow-2xs">
                     </div>
                 </div>
@@ -114,7 +121,7 @@
                 <!-- Password with Show/Hide Eye Toggle -->
                 <div>
                     <label for="password" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Password
+                        পাসওয়ার্ড
                     </label>
                     <div class="relative">
                         <i class="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -124,7 +131,7 @@
                                x-model="password"
                                autocomplete="current-password"
                                required 
-                               placeholder="••••••••" 
+                               placeholder="আপনার পাসওয়ার্ড লিখুন"
                                class="w-full pl-8 pr-8 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400 shadow-2xs">
                         <button type="button" @click="showPass = !showPass" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition cursor-pointer">
                             <i class="fas text-[11px]" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
@@ -136,14 +143,14 @@
                 <div class="flex items-center justify-between pt-0.5 text-[11px]">
                     <label class="flex items-center gap-1.5 cursor-pointer text-slate-600">
                         <input type="checkbox" name="remember" class="w-3.5 h-3.5 rounded border-slate-300 bg-slate-50 text-cyan-600 focus:ring-0">
-                        <span>Remember Me</span>
+                        <span>আমাকে মনে রাখুন</span>
                     </label>
                 </div>
 
                 <!-- Submit Button -->
                 <button type="submit" class="w-full py-2 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                     <i class="fas fa-sign-in-alt text-[11px]"></i>
-                    <span>Sign In to Portal</span>
+                    <span>লগইন করুন</span>
                 </button>
 
             </form>
