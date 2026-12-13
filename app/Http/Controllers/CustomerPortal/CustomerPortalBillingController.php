@@ -55,7 +55,7 @@ class CustomerPortalBillingController extends Controller
             $timelineInvoices = (clone $customerInvoices)
                 ->where('status', '!=', 'cancelled')
                 ->latest('issue_date')->latest('id')
-                ->limit(4)->get()->reverse()->values();
+                ->limit(4)->with('payments:id,invoice_id,amount,status')->get()->reverse()->values();
 
             $recentPayments = TenantCustomerPayment::query()->where('tenant_id', $tenant->id)
                 ->where('customer_id', $account->customer_id)->latest('paid_at')->latest('id')->limit(3)->get();

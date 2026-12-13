@@ -234,7 +234,11 @@
                         {{ $tInv->status_badge['label'] }}
                     </span>
                     <p class="text-[9.5px] text-slate-500 truncate px-0.5">{{ $tMonth }}</p>
-                    <p class="text-[10.5px] font-extrabold font-mono text-slate-900 truncate px-0.5">@currency($tInv->total_payable)</p>
+                    @php
+                        $timelinePaidAmount = $tInv->payments->where('status', 'completed')->sum('amount');
+                        $timelineDisplayAmount = $timelinePaidAmount > 0 ? $timelinePaidAmount : $tInv->total_payable;
+                    @endphp
+                    <p class="text-[10.5px] font-extrabold font-mono text-slate-900 truncate px-0.5">@currency($timelineDisplayAmount)</p>
                 </a>
             @endforeach
         </div>
