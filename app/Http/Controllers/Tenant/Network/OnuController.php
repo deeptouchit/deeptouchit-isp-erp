@@ -206,12 +206,22 @@ class OnuController extends Controller
         }
         $pendingKey = 'onu-operation-pending:' . $tenant->id;
         $operation = (string) \Illuminate\Support\Str::uuid();
+        $existingOperation = \Illuminate\Support\Facades\Cache::get($pendingKey);
+        if ($existingOperation) {
+            $existingStatus = \Illuminate\Support\Facades\Cache::get('onu-operation-status:' . $tenant->id . ':' . $existingOperation);
+            $existingState = is_array($existingStatus) ? ($existingStatus['state'] ?? null) : null;
+            $queuedAt = is_array($existingStatus) ? ($existingStatus['queued_at'] ?? null) : null;
+            $isStale = $queuedAt && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($queuedAt)) >= 20;
+            if (!$existingStatus || in_array($existingState, ['completed', 'failed', 'partial'], true) || $isStale) {
+                \Illuminate\Support\Facades\Cache::forget($pendingKey);
+            }
+        }
         if (!\Illuminate\Support\Facades\Cache::add($pendingKey, $operation, now()->addMinutes(15))) {
             return response()->json(['success' => false, 'message' => __('An ONU operation is already queued or running.')], 409);
         }
         try {
             \Illuminate\Support\Facades\Cache::put('onu-operation-status:' . $tenant->id . ':' . $operation,
-                ['state' => 'queued', 'success' => true], now()->addHour());
+                ['state' => 'queued', 'success' => true, 'queued_at' => now()->toIso8601String()], now()->addHour());
             \App\Jobs\SyncTenantOnus::dispatch($tenant->id, $operation, $linkOnly);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Cache::forget($pendingKey);
