@@ -208,7 +208,7 @@
     @if($canEditZones ?? false)
         <div class="mb-2 flex flex-col sm:flex-row sm:items-center gap-2" x-show="selectedZoneIds.length > 0" x-cloak>
             <span class="text-xs text-slate-600 font-medium" x-text="selectedZoneIds.length + 'টি এলাকা নির্বাচিত'"></span>
-            <select x-model="bulkStaffId" class="h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs w-full sm:w-64" aria-label="{{ __('Assign staff to selected areas') }}">
+            <select x-model="bulkStaffIds" multiple class="h-[70px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs w-full sm:w-64" aria-label="একাধিক নির্বাচিত এলাকায় স্টাফ অ্যাসাইন করুন">
                 <option value="">স্টাফ অ্যাসাইনমেন্ট সরান</option>
                 <template x-for="staff in staffList" :key="staff.id"><option :value="staff.id" x-text="(staff.staff_id ? '[' + staff.staff_id + '] ' : '') + staff.name + ' (' + staff.role_label + ')'" ></option></template>
             </select>
@@ -1041,7 +1041,7 @@ function zoneManager() {
     return {
         activeMenu: null,
         selectedZoneIds: [],
-        bulkStaffId: '',
+        bulkStaffIds: [],
         bulkLoading: false,
         menuPos: { top: 'auto', bottom: 'auto', right: '10px', left: 'auto' },
 
@@ -1064,7 +1064,7 @@ function zoneManager() {
             try {
                 const response = await fetch(@json(route($zoneRoute . '.bulk-assign-staff')), {
                     method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content},
-                    body: JSON.stringify({zone_ids: this.selectedZoneIds, staff_id: this.bulkStaffId || null})
+                    body: JSON.stringify({zone_ids: this.selectedZoneIds, staff_ids: this.bulkStaffIds})
                 });
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.message || '{{ __('Operation failed.') }}');

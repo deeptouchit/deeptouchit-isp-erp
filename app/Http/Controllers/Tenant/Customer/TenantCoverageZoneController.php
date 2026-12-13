@@ -545,7 +545,7 @@ class TenantCoverageZoneController extends Controller
         return redirect()->route($this->indexRoute())->with('success', $msg);
     }
 
-    /** Assign one staff member to multiple coverage zones in one operation. */
+    /** Assign multiple staff members to multiple coverage zones in one operation. */
     public function bulkAssignStaff(Request $request)
     {
         abort_if(Auth::user()?->isResellerCollector(), 403);
@@ -553,25 +553,28 @@ class TenantCoverageZoneController extends Controller
         $validated = $request->validate([
             'zone_ids' => ['required', 'array', 'min:1', 'max:500'],
             'zone_ids.*' => ['integer', 'distinct'],
-            'staff_id' => ['nullable', 'integer'],
+            'staff_ids' => ['nullable', 'array', 'max:100'],
+            'staff_ids.*' => ['integer', 'distinct'],
         ]);
         $user = Auth::user();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
-        $staff = null;
-        if (!empty($validated['staff_id'])) {
-            $staff = User::where('tenant_id', $tenant->id)->where('id', $validated['staff_id'])
+        $staffIds = array_values(array_unique(array_filter(array_map('intval', $validated['staff_ids'] ?? []))));
+        $staffMembers = collect();
+        if ($staffIds) {
+            $staffMembers = User::where('tenant_id', $tenant->id)->whereIn('id', $staffIds)
                 ->when($isResellerUser, fn ($query) => $query->where('reseller_id', $user->reseller_id))
-                ->where('status', 'active')->first();
-            abort_unless($staff, 422, __('Selected staff member is not available for this tenant.'));
+                ->where('status', 'active')->get();
+            abort_unless($staffMembers->count() === count($staffIds), 422, __('One or more selected staff members are not available for this tenant.'));
         }
         $zones = TenantCoverageZone::where('tenant_id', $tenant->id)->whereIn('id', $validated['zone_ids'])
             ->when($isResellerUser, fn ($query) => $query->where('reseller_id', $user->reseller_id))->get();
         abort_unless($zones->count() === count($validated['zone_ids']), 422, __('One or more selected areas are not available.'));
+        $primaryStaff = $staffMembers->first();
         DB::transaction(fn () => $zones->each(fn (TenantCoverageZone $zone) => $zone->update([
-            'staff_id' => $staff?->id, 'in_charge_name' => $staff?->name, 'in_charge_phone' => $staff?->phone,
+            'staff_id' => $primaryStaff?->id, 'in_charge_name' => $primaryStaff?->name, 'in_charge_phone' => $primaryStaff?->phone,
         ])));
-        $zones->each(fn (TenantCoverageZone $zone) => $zone->assignedStaffMembers()->sync($staff ? [$staff->id] : []));
-        $message = $staff ? __(':count area(s) assigned to :staff.', ['count' => $zones->count(), 'staff' => $staff->name]) : __(':count area(s) unassigned successfully.', ['count' => $zones->count()]);
+        $zones->each(fn (TenantCoverageZone $zone) => $zone->assignedStaffMembers()->sync($staffIds));
+        $message = $staffMembers->isNotEmpty() ? __(':count area(s) assigned to :staff staff member(s).', ['count' => $zones->count(), 'staff' => $staffMembers->count()]) : __(':count area(s) unassigned successfully.', ['count' => $zones->count()]);
         return response()->json(['success' => true, 'message' => $message]);
     }
 
