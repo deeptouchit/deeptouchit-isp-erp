@@ -34,6 +34,21 @@ class OnuLinkService
                 foreach ($this->onuKeys($onu) as $key) {
                     $matches += $index[$key] ?? [];
                 }
+                if (!$matches) {
+                    $onuText = strtolower(trim(implode(' ', array_filter([
+                        $onu->pppoe_username,
+                        $onu->name,
+                        $onu->desc,
+                    ]))));
+                    if ($onuText !== '') {
+                        foreach ($customers as $candidate) {
+                            $username = strtolower(trim((string) $candidate->username));
+                            if ($username !== '' && (str_contains($onuText, $username) || str_contains($username, $onuText))) {
+                                $matches[$candidate->id] = $candidate->id;
+                            }
+                        }
+                    }
+                }
                 if ($onu->customer_id) {
                     $matches[$onu->customer_id] = $onu->customer_id;
                 }
