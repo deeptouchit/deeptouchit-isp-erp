@@ -28,7 +28,7 @@
                  :aria-hidden="(!showMoreFilters).toString()"
                  x-cloak
                  x-transition
-                 class="owner-filter-secondary w-full {{ $singleLine ? 'md:w-auto md:order-none md:pt-0 md:border-t-0' : 'md:order-last md:pt-2 md:border-t' }} pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                 class="owner-filter-secondary w-full {{ $singleLine ? 'md:w-auto md:order-none md:pt-0 md:border-t-0 md:!flex' : 'md:order-last md:pt-2 md:border-t' }} pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
                 {{ $secondary ?? '' }}
             </div>
             @endif
