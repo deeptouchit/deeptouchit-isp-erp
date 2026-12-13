@@ -403,6 +403,7 @@
                                 'desc' => $onu->local_desc ?? $onu->desc,
                                 'mac_address' => $onu->mac_address,
                                 'router_mac' => $routerMacDisplay ?: '',
+                                'router_mac_diagnostic' => $onu->router_mac_diagnostic,
                                 'vendor' => $onu->vendor ?: __('Unknown'),
                                 'model' => $onu->model ?: __('Unknown'),
                                 'onu_type' => $onuType,
@@ -537,7 +538,7 @@
                                         </button>
                                     </span>
                                 @else
-                                    <span class="text-slate-400 text-xs">--</span>
+                                    <span class="text-slate-400 text-xs" title="{{ $onu->router_mac_diagnostic ?: __('Router MAC was not observed in the latest OLT sync.') }}">--</span>
                                 @endif
                             </td>
 

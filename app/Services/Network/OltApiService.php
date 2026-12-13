@@ -801,6 +801,10 @@ class OltApiService
                     if (!empty($onu->router_mac)) {
                         $onu->router_mac_source = 'olt_fdb';
                         $onu->router_mac_observed_at = now();
+                        $onu->router_mac_diagnostic = 'Observed from OLT learned MAC/FDB table.';
+                    } else {
+                        $onu->router_mac_source = 'not_observed';
+                        $onu->router_mac_diagnostic = 'No learned CPE MAC was returned by the OLT MAC/FDB table.';
                     }
                     $onu->last_seen_at = now();
                     $onu->saveQuietly();
