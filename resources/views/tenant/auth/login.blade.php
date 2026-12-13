@@ -15,7 +15,7 @@
     }">
         
         <!-- Brand Header Logo & Title -->
-        <section class="hidden lg:flex flex-col justify-between px-12 py-8 xl:px-20 xl:py-10 text-slate-900">
+        <section class="hidden lg:flex flex-col justify-between px-12 py-8 xl:pl-32 xl:pr-8 xl:py-10 text-slate-900">
             <div>
             @php
                 $loginLogo = (($isTenantSpecific ?? false) && $tenant?->logo) ? $tenant->logo : ($globalSettings['app_logo'] ?? null);
