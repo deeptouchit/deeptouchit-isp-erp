@@ -151,10 +151,11 @@ class TenantCustomerPaymentController extends Controller
     {
         $authUser = Auth::user();
         $isResellerUser = $authUser && ($authUser->isResellerUser() || $authUser->reseller_id !== null);
+        $isIspCollector = $authUser && $authUser->isCollector() && $authUser->reseller_id === null;
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        $mode = $isResellerUser ? 'reseller' : $request->get('mode', 'reseller'); // 'reseller' or 'direct'
+        $mode = $isResellerUser ? 'reseller' : $request->get('mode', 'all'); // 'all', 'reseller' or 'direct'
         $resellerId = $isResellerUser ? $authUser->reseller_id : $request->get('reseller_id');
         $zone = $request->get('zone');
         $packageId = $request->get('package_id');
@@ -167,17 +168,19 @@ class TenantCustomerPaymentController extends Controller
             ->orderBy('name')
             ->get();
 
-        // If mode is reseller and no reseller_id is explicitly selected, default to the first active reseller if available
-        if ($mode === 'reseller' && empty($resellerId) && $resellers->isNotEmpty() && !$request->has('reseller_id')) {
-            $resellerId = $resellers->first()->id;
-        }
-
         $selectedReseller = null;
         if (!empty($resellerId) && $resellerId !== 'direct') {
             $selectedReseller = $resellers->firstWhere('id', (int)$resellerId);
         }
 
-        $zones = TenantCustomer::where('tenant_id', $tenant->id)
+        $scopeQuery = TenantCustomer::where('tenant_id', $tenant->id);
+        if ($isResellerUser) {
+            $scopeQuery->where('reseller_id', $resellerId);
+        } elseif ($isIspCollector) {
+            $scopeQuery->whereNull('reseller_id')->where('assigned_collector_id', $authUser->id);
+        }
+
+        $zones = (clone $scopeQuery)
             ->whereNotNull('zone')
             ->where('zone', '!=', '')
             ->distinct()
@@ -189,7 +192,7 @@ class TenantCustomerPaymentController extends Controller
             ->orderBy('package_name')
             ->get();
 
-        $query = TenantCustomer::where('tenant_id', $tenant->id)
+        $query = (clone $scopeQuery)
             ->whereNotIn('status', ['disabled', 'disconnected', 'archived'])
             ->with(['package', 'reseller']);
 
@@ -293,6 +296,7 @@ class TenantCustomerPaymentController extends Controller
             'status',
             'search',
             'perPage'
+            , 'isIspCollector'
         ));
     }
 
@@ -442,6 +446,7 @@ class TenantCustomerPaymentController extends Controller
             Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $customers = TenantCustomer::where('tenant_id', $tenant->id)
                 ->whereIn('id', $customerIds)
+                ->when(Auth::user()?->isCollector() && Auth::user()?->reseller_id === null, fn ($q) => $q->whereNull('reseller_id')->where('assigned_collector_id', Auth::id()))
                 ->with(['package', 'reseller'])
                 ->orderBy('id')
                 ->lockForUpdate()

@@ -723,7 +723,7 @@
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            @if(!$isResellerUser)
+            @if(!$isResellerUser && !($isIspCollector ?? false))
             <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="">{{ __('All Resellers') }}</option>
                 <option value="direct" {{ (string) request('reseller_id') === 'direct' ? 'selected' : '' }}>{{ __('ISP Direct Customers') }}</option>
