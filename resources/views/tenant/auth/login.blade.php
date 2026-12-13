@@ -51,11 +51,11 @@
             </div>
         </section>
 
-        <section class="flex flex-col items-center justify-center p-3 sm:p-6 lg:p-10 lg:pr-16">
+        <section class="flex flex-col items-center justify-start pt-8 px-3 pb-3 sm:p-6 lg:items-center lg:justify-center lg:p-10 lg:pr-16">
         <div class="w-full max-w-md">
             <div class="text-center mb-3 lg:hidden">
                 @if($loginLogo)
-                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-12 max-w-[190px] object-contain">
+                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-20 max-w-[260px] object-contain">
                 @else
                 <div class="inline-flex items-center justify-center w-14 h-14 overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 @endif
