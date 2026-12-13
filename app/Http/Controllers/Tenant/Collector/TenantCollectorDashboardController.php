@@ -35,7 +35,7 @@ class TenantCollectorDashboardController extends Controller
     protected function applyAssignedAreaScope(Builder $query, User $user, int $tenantId): Builder
     {
         $zones = TenantCoverageZone::where('tenant_id', $tenantId)
-            ->where('staff_id', $user->id)
+            ->assignedToUser((int) $user->id)
             ->get(['id', 'name']);
 
         $zoneIds = $zones->pluck('id')->filter();

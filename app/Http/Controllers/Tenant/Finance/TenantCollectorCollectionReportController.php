@@ -346,7 +346,7 @@ class TenantCollectorCollectionReportController extends Controller
         $zones = \App\Models\TenantCoverageZone::where('tenant_id', $tenant->id)
             ->when($collectorId !== '0' && $collectorId !== 'direct' && !empty($collectorId), function ($q) use ($collectorId) {
                 $q->where(function ($sub) use ($collectorId) {
-                    $sub->where('staff_id', (int) $collectorId)
+                    $sub->assignedToUser((int) $collectorId)
                         ->orWhereIn('id', \App\Models\TenantCustomer::where('assigned_collector_id', (int) $collectorId)->whereNotNull('zone_id')->pluck('zone_id'));
                 });
             })

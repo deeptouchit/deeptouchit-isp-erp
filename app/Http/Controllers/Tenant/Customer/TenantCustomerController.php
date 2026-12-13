@@ -497,11 +497,11 @@ class TenantCustomerController extends Controller
                 $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : 'coverage_zone_id';
                 $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)
                     ->where('reseller_id', $resellerIdScope)
-                    ->where('staff_id', $authUser->id)
+                    ->assignedToUser((int) $authUser->id)
                     ->pluck('id');
                 $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)
                     ->where('reseller_id', $resellerIdScope)
-                    ->where('staff_id', $authUser->id)
+                    ->assignedToUser((int) $authUser->id)
                     ->pluck('name');
                 $query->where(function ($scope) use ($authUser, $zoneColumn, $zoneIds, $zoneNames) {
                     $scope->where('assigned_collector_id', $authUser->id);
@@ -523,8 +523,8 @@ class TenantCustomerController extends Controller
 
         if ($isIspCollector && $authUser) {
             $query->whereNull('reseller_id');
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)->where('staff_id', $authUser->id)->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)->where('staff_id', $authUser->id)->pluck('name');
+            $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)->assignedToUser((int) $authUser->id)->pluck('id');
+            $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)->assignedToUser((int) $authUser->id)->pluck('name');
             $query->where(function ($scope) use ($authUser, $zoneIds, $zoneNames) {
                 $scope->where('assigned_collector_id', $authUser->id);
                 if ($zoneIds->isNotEmpty()) {

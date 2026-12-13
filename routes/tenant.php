@@ -488,6 +488,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/zones/import', 'importProcess')->middleware('permission:customers.zones_import,customers.zones')->name('zones.import');
             Route::post('/zones', 'store')->middleware('permission:customers.zones_create,customers.zones')->name('zones.store');
             Route::put('/zones/{id}', 'update')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.update');
+        });
+        Route::controller(\App\Http\Controllers\Tenant\Customer\TenantAreaAssignmentController::class)->group(function () {
+            Route::get('/area-assignments', 'index')->middleware('permission:customers.zones_access,customers.zones')->name('area-assignments');
+            Route::put('/area-assignments/{zone}', 'update')->whereNumber('zone')->middleware('permission:customers.zones_edit,customers.zones')->name('area-assignments.update');
             Route::delete('/zones/{id}', 'destroy')->whereNumber('id')->middleware('permission:customers.zones_delete,customers.zones')->name('zones.destroy');
             Route::post('/zones/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.toggle-status');
             Route::post('/zones/{id}/sub-areas', 'updateSubAreas')->whereNumber('id')->middleware('permission:customers.zones_edit,customers.zones')->name('zones.sub-areas');

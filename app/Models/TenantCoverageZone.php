@@ -49,6 +49,14 @@ class TenantCoverageZone extends Model
         return $this->belongsToMany(User::class, 'tenant_coverage_zone_staff', 'tenant_coverage_zone_id', 'staff_id');
     }
 
+    public function scopeAssignedToUser($query, int $userId)
+    {
+        return $query->where(function ($q) use ($userId) {
+            $q->where('staff_id', $userId)
+                ->orWhereHas('assignedStaffMembers', fn ($sq) => $sq->where('users.id', $userId));
+        });
+    }
+
     /**
      * Subscribers attached to this Coverage Zone
      */

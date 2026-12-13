@@ -352,6 +352,13 @@ return [
                 'keywords'           => 'customer zones areas division district thana pop zone area mapping coverage location territory',
             ],
             [
+                'title'              => 'Area Assignments',
+                'route'              => 'tenant.customers.area-assignments',
+                'active'             => ['tenant.customers.area-assignments*'],
+                'permission'         => 'customers.zones_access',
+                'keywords'           => 'area assignment staff collector technician zone mapping',
+            ],
+            [
                 'title'              => 'All Customers',
                 'route'              => 'tenant.customers.index',
                 'active'             => ['tenant.customers.index', 'tenant.customers.create', 'tenant.customers.edit', 'tenant.customers.show'],

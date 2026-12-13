@@ -935,8 +935,8 @@ class TenantCustomerInvoiceController extends Controller
         if ($isResellerUser) {
             $query->where('reseller_id', $userResellerId);
         } elseif ($user && $user->isCollector()) {
-            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $user->id)->pluck('id');
-            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)->where('staff_id', $user->id)->pluck('name');
+            $zoneIds = TenantCoverageZone::where('tenant_id', $tenant->id)->assignedToUser((int) $user->id)->pluck('id');
+            $zoneNames = TenantCoverageZone::where('tenant_id', $tenant->id)->assignedToUser((int) $user->id)->pluck('name');
             $query->where(function ($scope) use ($user, $zoneIds, $zoneNames): void {
                 $scope->where('assigned_collector_id', $user->id);
                 if ($zoneIds->isNotEmpty()) {
@@ -1192,11 +1192,11 @@ class TenantCustomerInvoiceController extends Controller
     {
         $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)
             ->when(!empty($user->reseller_id), fn ($q) => $q->where('reseller_id', (int) $user->reseller_id))
-            ->where('staff_id', $user->id)
+            ->assignedToUser((int) $user->id)
             ->pluck('id');
         $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)
             ->when(!empty($user->reseller_id), fn ($q) => $q->where('reseller_id', (int) $user->reseller_id))
-            ->where('staff_id', $user->id)
+            ->assignedToUser((int) $user->id)
             ->pluck('name');
 
         $query->whereHas('customer', function ($scope) use ($user, $zoneIds, $zoneNames): void {
