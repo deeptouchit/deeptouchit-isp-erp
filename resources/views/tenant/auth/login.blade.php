@@ -50,20 +50,20 @@
             </div>
         </section>
 
-        <section class="flex items-center justify-center p-3 sm:p-6 lg:p-10 lg:pr-16">
+        <section class="flex flex-col items-center justify-center p-3 sm:p-6 lg:p-10 lg:pr-16">
         <div class="w-full max-w-md">
-            <div class="text-center mb-5 lg:hidden">
+            <div class="text-center mb-3 lg:hidden">
                 @if($loginLogo)
-                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-14 max-w-[210px] object-contain">
+                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-12 max-w-[190px] object-contain">
                 @else
                 <div class="inline-flex items-center justify-center w-14 h-14 overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 @endif
-                <h1 class="mt-3 text-xl font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
-                <p class="text-[11px] text-slate-500 mt-1">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
+                <h1 class="mt-2 text-base font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
+                <p class="text-[10px] text-slate-500 mt-1">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
             </div>
 
         <!-- Login Card -->
-        <div class="rounded-[28px] bg-white/95 border border-white shadow-xl p-5 sm:p-8 space-y-5">
+        <div class="w-full rounded-[24px] bg-white/95 border border-white shadow-xl p-4 sm:p-8 space-y-4 sm:space-y-5">
             <div class="text-center">
                 <div class="mx-auto flex h-24 w-32 items-center justify-center overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
