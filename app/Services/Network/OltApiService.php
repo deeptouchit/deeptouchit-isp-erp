@@ -1522,19 +1522,20 @@ class OltApiService
                 return "{$o->pon_port}:{$o->onu_id}";
             });
 
-            // Fetch learned Router MAC table from HSGQ PON MAC table
+            // HSGQ Web UI loads Router MACs from sw_mac_table.
             $hsgqLearned = [];
             try {
-                $this->getHsgqEndpoint($ip, $port, $username, $password, 'pon_mac?form=table');
                 $tableRes = Http::timeout(10)->withHeaders(['X-Token' => $token, 'Accept' => 'application/json'])
-                    ->get("http://{$ip}:{$port}/pon_mac_table?t=" . time());
-                if ($tableRes->successful() && !empty($tableRes->json('data'))) {
-                    foreach ($tableRes->json('data') as $hr) {
-                        $pId = (int)($hr['port_id'] ?? 1);
-                        $oId = (int)($hr['onu_id'] ?? 0);
-                        if ($oId > 0 && !empty($hr['macaddr'])) {
+                    ->get("http://{$ip}:{$port}/sw_mac_table?t=" . round(microtime(true) * 1000));
+                $macRows = $tableRes->json('data');
+                if (is_array($macRows)) {
+                    foreach ($macRows as $hr) {
+                        $pId = (int)($hr['port_id'] ?? ($hr['pon_id'] ?? ($hr['port'] ?? 0)));
+                        $oId = (int)($hr['onu_id'] ?? ($hr['onu'] ?? ($hr['onu_index'] ?? 0)));
+                        $mac = $hr['macaddr'] ?? ($hr['mac_address'] ?? ($hr['mac'] ?? ($hr['Mac'] ?? null)));
+                        if ($pId > 0 && $oId > 0 && !empty($mac)) {
                             $hsgqLearned["0/{$pId}:{$oId}"] = [
-                                'router_mac' => strtoupper(trim($hr['macaddr'])),
+                                'router_mac' => strtoupper(trim($mac)),
                                 'vlan_id' => (int)($hr['vlan_id'] ?? 1),
                             ];
                         }
