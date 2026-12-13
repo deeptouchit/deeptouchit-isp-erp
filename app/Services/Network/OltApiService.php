@@ -1706,6 +1706,16 @@ class OltApiService
         ]);
 
         $portMap = $olt->pon_port_map ?: [];
+        if (empty($portMap)) {
+            $configuredPortCount = (int) ($olt->total_pon_ports ?: $olt->pon_ports_count ?: 0);
+            if ($configuredPortCount > 0) {
+                $portMap = [];
+                for ($portNumber = 1; $portNumber <= $configuredPortCount; $portNumber++) {
+                    $portMap["0/{$portNumber}"] = $portNumber;
+                }
+                $olt->forceFill(['pon_port_map' => $portMap])->saveQuietly();
+            }
+        }
         $allPorts = array_keys($portMap);
         if (!$allPorts) {
             $allPorts = TenantOnu::where('tenant_id', $olt->tenant_id)->where('olt_id', $olt->id)
