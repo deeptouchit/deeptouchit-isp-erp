@@ -5,7 +5,7 @@
 @section('body')
 <div class="min-h-screen bg-[#eef8ff] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
     <div class="min-h-screen flex items-center justify-center p-3 sm:p-6 lg:p-8 relative overflow-hidden">
-        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('images/login-hero-reference.png') }}');"></div>
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('images/login-hero-reference.png.png') }}');"></div>
         <div class="absolute inset-0 bg-white/10"></div>
 
     <div class="relative w-full max-w-[1500px] min-h-[680px] grid lg:grid-cols-[1.08fr_0.92fr]" x-data="{
@@ -56,7 +56,7 @@
                 @if($loginLogo)
                     <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-14 max-w-[210px] object-contain">
                 @else
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-600 shadow-lg text-white"><i class="fas fa-globe text-xl"></i></div>
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-black shadow-lg overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-cover"></div>
                 @endif
                 <h1 class="mt-3 text-xl font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
                 <p class="text-[11px] text-slate-500 mt-1">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
@@ -65,7 +65,7 @@
         <!-- Login Card -->
         <div class="rounded-[28px] bg-white/95 border border-white shadow-xl p-5 sm:p-8 space-y-5">
             <div class="text-center">
-                <div class="mx-auto flex h-20 w-20 items-center justify-center"><img src="{{ asset('images/login-globe-logo.png') }}" alt="ISP Management" class="h-20 w-20 object-contain"></div>
+                <div class="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl bg-black"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-cover"></div>
                 <h2 class="mt-3 text-2xl sm:text-3xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
                 <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
             </div>
