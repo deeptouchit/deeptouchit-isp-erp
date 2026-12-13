@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Services\Network\Olt;
+
+/**
+ * Vendor-neutral ONU record. Driver parsers may accept vendor-specific keys,
+ * but the sync layer receives this stable shape.
+ */
+final class NormalizedOnuRecord
+{
+    public static function from(array $raw, string $source, array $defaults = []): array
+    {
+        $record = [
+            'source' => $source,
+            'pon_port' => self::value($raw, ['pon_port', 'PonPort', 'PortIndex', 'port_id', 'PON', 'port'], $defaults['pon_port'] ?? null),
+            'onu_id' => (int) self::value($raw, ['onu_id', 'OnuId', 'OntId', 'ONUId', 'OnuIndex', 'onu_index'], $defaults['onu_id'] ?? 0),
+            'name' => self::value($raw, ['name', 'OnuName', 'onu_name', 'ONUName'], $defaults['name'] ?? null),
+            'mac_address' => self::mac(self::value($raw, ['mac_address', 'MacAddress', 'Mac', 'MacAddr', 'macaddr', 'macaddr_sn'])),
+            'router_mac' => self::mac(self::value($raw, ['router_mac', 'RouterMac', 'RouterMAC', 'learned_mac'])),
+            'status' => self::status(self::value($raw, ['status', 'Status', 'state', 'RunningState', 'online_status', 'running_state']), $defaults['status'] ?? 'unknown'),
+            'rx_power_dbm' => self::number(self::value($raw, ['rx_power_dbm', 'RxPower', 'receive_power', 'rx_power'])),
+            'tx_power_dbm' => self::number(self::value($raw, ['tx_power_dbm', 'TxPower', 'transmit_power', 'tx_power'])),
+            'distance_m' => self::integer(self::value($raw, ['distance_m', 'Distance', 'distance', 'Range'])),
+            'vlan_id' => self::integer(self::value($raw, ['vlan_id', 'Vlan', 'vlan'])),
+            'vendor' => self::value($raw, ['vendor', 'Vendor', 'OnuVendor'], $defaults['vendor'] ?? null),
+            'model' => self::value($raw, ['model', 'Model', 'EquipId', 'extmodel'], $defaults['model'] ?? null),
+            'hardware_version' => self::value($raw, ['hardware_version', 'HwVersion', 'HardVer']),
+            'software_version' => self::value($raw, ['software_version', 'SwVersion', 'SoftVer']),
+        ];
+
+        $record['running_state'] = $record['status'] === 'online' ? 1 : 0;
+        return $record;
+    }
+
+    private static function value(array $raw, array $keys, mixed $default = null): mixed
+    {
+        foreach ($keys as $key) {
+            if (array_key_exists($key, $raw) && $raw[$key] !== null && $raw[$key] !== '') {
+                return $raw[$key];
+            }
+        }
+        return $default;
+    }
+
+    private static function mac(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        $hex = preg_replace('/[^a-fA-F0-9]/', '', $value);
+        return strlen($hex) === 12 ? strtoupper(implode(':', str_split($hex, 2))) : ($value !== '' ? strtoupper($value) : null);
+    }
+
+    private static function number(mixed $value): ?float
+    {
+        if (is_numeric($value)) return (float) $value;
+        return preg_match('/-?\d+(?:\.\d+)?/', (string) $value, $match) ? (float) $match[0] : null;
+    }
+
+    private static function integer(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : (preg_match('/\d+/', (string) $value, $match) ? (int) $match[0] : null);
+    }
+
+    private static function status(mixed $value, string $default): string
+    {
+        if (is_bool($value) || is_numeric($value)) return (int) $value === 1 ? 'online' : 'offline';
+        $value = strtolower(str_replace(['_', '-'], ' ', trim((string) $value)));
+        if (str_contains($value, 'online') || in_array($value, ['up', 'active', 'working', 'authorized', 'running'], true)) return 'online';
+        if (str_contains($value, 'offline') || str_contains($value, 'los') || in_array($value, ['down', 'inactive', 'unauthorized'], true)) return 'offline';
+        return $default;
+    }
+}

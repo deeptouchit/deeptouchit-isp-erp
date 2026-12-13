@@ -44,4 +44,31 @@ class OltDriverContractTest extends TestCase
         $this->assertFalse((new FastCgiDriver($api))->supports($olt));
         $this->assertTrue((new LegacyCgiDriver($api))->supports($olt));
     }
+
+    public function test_all_drivers_normalize_common_vendor_fields(): void
+    {
+        $api = $this->createMock(OltApiService::class);
+        $raw = [
+            'PortIndex' => 'EPON0/2/4',
+            'OnuId' => '35',
+            'OnuName' => 'customer-35',
+            'MacAddress' => '18:09:D2:09:D7:81',
+            'RunningState' => 1,
+            'RxPower' => '-23.4 dBm',
+            'Distance' => '540m',
+        ];
+
+        foreach ([
+            new FastCgiDriver($api),
+            new HsgqDriver($api),
+            new LegacyCgiDriver($api),
+            new VsolDriver($api),
+        ] as $driver) {
+            $record = $driver->normalizeOnu($raw);
+            $this->assertSame('EPON0/2/4', $record['pon_port']);
+            $this->assertSame(35, $record['onu_id']);
+            $this->assertSame('18:09:D2:09:D7:81', $record['mac_address']);
+            $this->assertSame('online', $record['status']);
+        }
+    }
 }

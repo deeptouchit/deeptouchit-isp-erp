@@ -13,5 +13,7 @@ interface OltDriverContract
 
     public function syncOnus(TenantOlt $olt): array;
 
+    public function normalizeOnu(array $raw, array $defaults = []): array;
+
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array;
 }
