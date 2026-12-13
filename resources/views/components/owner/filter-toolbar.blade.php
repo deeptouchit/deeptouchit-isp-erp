@@ -8,6 +8,7 @@
     'formId' => null,
     'showMoreButton' => true,
     'singleLine' => false,
+    'mobileMoreOnly' => false,
 ])
 
 <div class="owner-filter-toolbar bg-white p-2.5 rounded-md border border-slate-200/90 shadow-2xs space-y-2.5"
@@ -37,7 +38,7 @@
                         @click="showMoreFilters = !showMoreFilters"
                         :aria-expanded="showMoreFilters.toString()"
                         aria-controls="{{ $formId ? $formId . '-more-filters' : 'owner-more-filters' }}"
-                        class="{{ $showMoreButton ? 'flex' : 'flex md:hidden' }} h-[34px] py-0 px-2.5 rounded-sm border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium transition items-center justify-center gap-1.5 flex-1 md:flex-initial cursor-pointer shadow-2xs whitespace-nowrap">
+                        class="{{ $showMoreButton ? 'flex' : 'flex md:hidden' }} {{ $mobileMoreOnly ? 'md:hidden' : '' }} h-[34px] py-0 px-2.5 rounded-sm border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium transition items-center justify-center gap-1.5 flex-1 md:flex-initial cursor-pointer shadow-2xs whitespace-nowrap">
                     <i class="fas fa-sliders-h text-[10px]" aria-hidden="true"></i>
                     <span>More Filters</span>
                     @if((int) $activeMoreCount > 0)
