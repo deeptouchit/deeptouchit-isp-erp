@@ -173,7 +173,7 @@
         </div>
 
         @if(($globalSettings['show_developer_credit'] ?? '1') === '1')
-            <a href="{{ $globalSettings['footer_developer_url'] ?? 'https://somitysoft.com' }}" target="_blank" rel="noopener noreferrer" class="mt-4 block text-center text-[10.5px] text-slate-400 hover:text-blue-600 transition">
+            <a href="{{ $globalSettings['footer_developer_url'] ?? 'https://somitysoft.com' }}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-center text-xs font-medium text-slate-700 hover:text-blue-600 transition">
                 {{ $globalSettings['footer_developed_by'] ?? 'Developed with care by SomitySoft Technologies' }}
             </a>
         @endif
