@@ -208,10 +208,21 @@
     @if($canEditZones ?? false)
         <div class="mb-2 flex flex-col sm:flex-row sm:items-center gap-2" x-show="selectedZoneIds.length > 0" x-cloak>
             <span class="text-xs text-slate-600 font-medium" x-text="selectedZoneIds.length + 'টি এলাকা নির্বাচিত'"></span>
-            <select x-model="bulkStaffIds" multiple class="h-[70px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs w-full sm:w-64" aria-label="একাধিক নির্বাচিত এলাকায় স্টাফ অ্যাসাইন করুন">
-                <option value="">স্টাফ অ্যাসাইনমেন্ট সরান</option>
-                <template x-for="staff in staffList" :key="staff.id"><option :value="staff.id" x-text="(staff.staff_id ? '[' + staff.staff_id + '] ' : '') + staff.name + ' (' + staff.role_label + ')'" ></option></template>
-            </select>
+            <div class="relative w-full sm:w-72" @click.away="bulkStaffOpen = false">
+                <button type="button" @click="bulkStaffOpen = !bulkStaffOpen" :aria-expanded="bulkStaffOpen.toString()" class="h-[34px] w-full px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-left flex items-center justify-between gap-2 focus:border-cyan-500 focus:outline-hidden">
+                    <span class="truncate" x-text="bulkStaffIds.length ? (bulkStaffIds.length + ' জন স্টাফ নির্বাচিত') : 'স্টাফ নির্বাচন করুন'"></span>
+                    <i class="fas fa-chevron-down text-[10px] text-slate-400"></i>
+                </button>
+                <div x-show="bulkStaffOpen" x-cloak class="absolute left-0 top-[38px] z-50 w-full max-h-64 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg p-1.5">
+                    <button type="button" @click="bulkStaffIds = []" class="w-full text-left px-2 py-1.5 text-[11px] text-rose-600 hover:bg-rose-50 rounded">স্টাফ অ্যাসাইনমেন্ট সরান</button>
+                    <template x-for="staff in staffList" :key="staff.id">
+                        <label class="flex items-center gap-2 px-2 py-1.5 text-[11px] text-slate-700 hover:bg-cyan-50 rounded cursor-pointer">
+                            <input type="checkbox" :value="String(staff.id)" x-model="bulkStaffIds" class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span class="truncate" x-text="(staff.staff_id ? '[' + staff.staff_id + '] ' : '') + staff.name + ' (' + staff.role_label + ')'" ></span>
+                        </label>
+                    </template>
+                </div>
+            </div>
             <button type="button" @click="bulkAssignStaff()" :disabled="bulkLoading" class="h-[34px] px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"><i class="fas" :class="bulkLoading ? 'fa-spinner fa-spin' : 'fa-user-check'"></i><span>স্টাফ অ্যাসাইন করুন</span></button>
             <button type="button" @click="selectedZoneIds = []" class="h-[34px] px-3 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">মুছুন</button>
         </div>
@@ -1042,6 +1053,7 @@ function zoneManager() {
         activeMenu: null,
         selectedZoneIds: [],
         bulkStaffIds: [],
+        bulkStaffOpen: false,
         bulkLoading: false,
         menuPos: { top: 'auto', bottom: 'auto', right: '10px', left: 'auto' },
 
