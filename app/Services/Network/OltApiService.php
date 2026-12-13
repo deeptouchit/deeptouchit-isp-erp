@@ -1624,15 +1624,17 @@ class OltApiService
             $macArray = $macRes['MacArray'] ?? ($macRes['data']['MacArray'] ?? ($macRes['list'] ?? []));
             if (is_array($macArray)) {
                 foreach ($macArray as $mItem) {
-                    $rawPort = trim(str_ireplace('epon', '', $mItem['PortIndex'] ?? ''));
-                    $mOnuId = (int)($mItem['OnuId'] ?? 0);
-                    $mMac = strtoupper(trim($mItem['MacAddress'] ?? ''));
+                    $rawPort = trim((string) ($mItem['PortIndex'] ?? ($mItem['PonPort'] ?? ($mItem['PON'] ?? ($mItem['port'] ?? '')))));
+                    $mOnuId = (int) ($mItem['OnuId'] ?? ($mItem['OntId'] ?? ($mItem['ONUId'] ?? ($mItem['onu_id'] ?? ($mItem['OnuIndex'] ?? 0)))));
+                    $mMac = strtoupper(trim((string) ($mItem['MacAddress'] ?? ($mItem['Mac'] ?? ($mItem['mac_address'] ?? ($mItem['MacAddr'] ?? ''))))));
                     $mVlan = (int)($mItem['Vlan'] ?? 1);
                     if ($mOnuId > 0 && !empty($mMac)) {
-                        $cdataLearned["{$rawPort}:{$mOnuId}"] = [
-                            'router_mac' => $mMac,
-                            'vlan_id' => $mVlan,
-                        ];
+                        foreach ($this->ponPortAliases($rawPort) as $portAlias) {
+                            $cdataLearned["{$portAlias}:{$mOnuId}"] = [
+                                'router_mac' => $mMac,
+                                'vlan_id' => $mVlan,
+                            ];
+                        }
                     }
                 }
             }
@@ -1718,8 +1720,13 @@ class OltApiService
                         $olt->vendor
                     );
 
-                    $learnedKey = "{$ponPort}:{$onuId}";
-                    $learnedInfo = $cdataLearned[$learnedKey] ?? null;
+                    $learnedInfo = null;
+                    foreach ($this->ponPortAliases((string) $ponPort) as $portAlias) {
+                        if (isset($cdataLearned["{$portAlias}:{$onuId}"])) {
+                            $learnedInfo = $cdataLearned["{$portAlias}:{$onuId}"];
+                            break;
+                        }
+                    }
                     $routerMac = $learnedInfo['router_mac'] ?? null;
                     $vlanId = $learnedInfo['vlan_id'] ?? null;
 
@@ -1798,8 +1805,30 @@ class OltApiService
     }
 
     /**
-     * Dynamic Zero-Touch Auto-Link: Matches ANY customer across ANY OLT via Learned Router MAC, ONU MAC, or Username
+     * Return equivalent PON representations used by different C-Data/DN
+     * firmware versions (for example EPON0/2/4, 0/2/4 and 2/4).
      */
+    protected function ponPortAliases(?string $port): array
+    {
+        $normalized = trim((string) $port);
+        $normalized = preg_replace('/^epon/i', '', $normalized) ?? $normalized;
+        $normalized = preg_replace('/^pon/i', '', $normalized) ?? $normalized;
+        $normalized = trim($normalized, " /:");
+        if ($normalized === '') {
+            return [];
+        }
+
+        $aliases = [$normalized];
+        if (!str_starts_with($normalized, '0/')) {
+            $aliases[] = '0/' . $normalized;
+        }
+        if (preg_match('/^0\/(.+)$/', $normalized, $match)) {
+            $aliases[] = $match[1];
+        }
+
+        return array_values(array_unique($aliases));
+    }
+
     public function autoLinkCustomerToOnu(TenantOnu $onu, TenantOlt $olt, ?string $routerMac = null, ?string $onuMac = null): void
     {
         app(OnuLinkService::class)->link($onu);
