@@ -7,16 +7,15 @@
     <div class="min-h-screen flex items-center justify-center p-3 sm:p-6 lg:p-8 relative overflow-hidden">
         <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('images/login-hero-reference.png') }}');"></div>
         <div class="absolute inset-0 bg-white/10"></div>
-        <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-blue-700/80 to-transparent"></div>
 
-    <div class="relative w-full max-w-6xl min-h-[620px] lg:min-h-[680px] grid lg:grid-cols-[1.08fr_0.92fr] overflow-hidden rounded-[28px] bg-white/35 shadow-2xl ring-1 ring-white/70 backdrop-blur-sm" x-data="{
+    <div class="relative w-full max-w-[1500px] min-h-[680px] grid lg:grid-cols-[1.08fr_0.92fr]" x-data="{
         email: '{{ old('email', '') }}',
         password: '',
         showPass: false,
     }">
         
         <!-- Brand Header Logo & Title -->
-        <section class="hidden lg:flex flex-col justify-between p-10 xl:p-14 text-slate-900">
+        <section class="hidden lg:flex flex-col justify-between px-10 py-12 xl:px-20 xl:py-14 text-slate-900">
             <div>
             @php
                 $loginLogo = (($isTenantSpecific ?? false) && $tenant?->logo) ? $tenant->logo : ($globalSettings['app_logo'] ?? null);
@@ -51,7 +50,7 @@
             </div>
         </section>
 
-        <section class="flex items-center justify-center p-3 sm:p-6 lg:p-10">
+        <section class="flex items-center justify-center p-3 sm:p-6 lg:p-10 lg:pr-16">
         <div class="w-full max-w-md">
             <div class="text-center mb-5 lg:hidden">
                 @if($loginLogo)
