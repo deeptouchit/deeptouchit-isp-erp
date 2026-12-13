@@ -307,11 +307,12 @@
                     <table class="saas-table w-full text-xs">
                         <thead>
                             <tr>
+                                <th class="text-center">{{ __('ID') }}</th>
                                 <th class="text-left">{{ __('Customer') }}</th>
                                 <th class="text-left">{{ __('Area') }}</th>
                                 <th class="text-center">{{ __('Package') }}</th>
                                 <th class="text-right">{{ __('Due') }}</th>
-                                <th class="text-center w-8"></th>
+                                <th class="text-center w-8 no-sort"></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -319,10 +320,8 @@
                                 <tr @click="selectCustomer({{ $c->id }})"
                                     class="cursor-pointer transition"
                                     :class="selectedId === {{ $c->id }} ? 'bg-pink-50/80 border-l-2 border-l-pink-600' : 'hover:bg-slate-50'">
-                                    <td class="whitespace-nowrap">
-                                        <div class="font-bold text-slate-900">{{ $c->name }}</div>
-                                        <div class="text-[10px] text-slate-500">ID: {{ $c->customer_id ?? $c->id }}</div>
-                                    </td>
+                                    <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $c->customer_id ?? $c->id }}</td>
+                                    <td class="whitespace-nowrap font-bold text-slate-900">{{ $c->name }}</td>
                                     <td class="whitespace-nowrap text-slate-600">{{ $c->zone ?? ($c->coverageZone->name ?? __('General')) }}</td>
                                     <td class="whitespace-nowrap text-center text-slate-700">{{ $c->package->name ?? '-' }}</td>
                                     <td class="whitespace-nowrap text-right font-mono font-bold text-slate-900">@currency($c->due_amount ?? 0)</td>
@@ -332,7 +331,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="py-6 text-center text-slate-500">{{ __('No due customers found.') }}</td>
+                                    <td colspan="6" class="py-6 text-center text-slate-500">{{ __('No due customers found.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
