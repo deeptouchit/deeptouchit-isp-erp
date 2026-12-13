@@ -79,7 +79,7 @@ class TenantCoverageZoneController extends Controller
         })->values();
 
         $query = TenantCoverageZone::where('tenant_id', $tenant->id)
-            ->with(['reseller', 'assignedStaff' => function ($staff) use ($tenant, $isResellerUser, $userResellerId) {
+            ->with(['reseller', 'assignedStaffMembers', 'assignedStaff' => function ($staff) use ($tenant, $isResellerUser, $userResellerId) {
                 if ($isResellerUser) {
                     $staff->where('tenant_id', $tenant->id)->where('reseller_id', $userResellerId);
                 }
@@ -375,6 +375,14 @@ class TenantCoverageZoneController extends Controller
             $validated['reseller_id'] = null;
         }
 
+        $validated['staff_ids'] = array_values(array_unique(array_filter(array_map('intval', $validated['staff_ids'] ?? []))));
+        if (!empty($validated['staff_ids'])) {
+            $staffQuery = User::where('tenant_id', $tenant->id)->whereIn('id', $validated['staff_ids'])->where('status', 'active');
+            if ($isResellerUser) $staffQuery->where('reseller_id', $user->reseller_id);
+            $staffIds = $staffQuery->pluck('id')->map(fn ($id) => (int) $id)->all();
+            abort_unless(count($staffIds) === count($validated['staff_ids']), 422, __('One or more selected staff members are not available.'));
+            $validated['staff_id'] = $staffIds[0];
+        }
         if (!empty($validated['staff_id'])) {
             $assignedStaff = User::where('tenant_id', $tenant->id)
                 ->when($isResellerUser, fn ($staff) => $staff->where('reseller_id', $user->reseller_id)->where('status', 'active'))
@@ -408,6 +416,8 @@ class TenantCoverageZoneController extends Controller
             'code' => 'nullable|string|max:50',
             'reseller_id' => 'nullable|exists:tenant_resellers,id',
             'staff_id' => 'nullable|exists:users,id',
+            'staff_ids' => 'nullable|array',
+            'staff_ids.*' => 'integer|distinct|exists:users,id',
             'city_upazila' => 'nullable|string|max:150',
             'in_charge_name' => 'nullable|string|max:150',
             'in_charge_phone' => 'nullable|string|max:50',
@@ -416,6 +426,8 @@ class TenantCoverageZoneController extends Controller
         ]);
 
         $validated = $this->prepareZoneAttributes($tenant, $validated);
+        $staffIds = $validated['staff_ids'] ?? (isset($validated['staff_id']) ? [$validated['staff_id']] : []);
+        unset($validated['staff_ids']);
 
         // Auto-generate code if not provided
         if (empty($validated['code'])) {
@@ -444,6 +456,7 @@ class TenantCoverageZoneController extends Controller
         $validated['is_active'] = $request->has('is_active') ? (bool)$request->is_active : true;
 
         $zone = TenantCoverageZone::create($validated);
+        $zone->assignedStaffMembers()->sync($staffIds);
 
         // Sync existing customers matching this zone name
         $custSyncQuery = TenantCustomer::where('tenant_id', $tenant->id)
@@ -480,6 +493,8 @@ class TenantCoverageZoneController extends Controller
             'code' => 'required|string|max:50',
             'reseller_id' => 'nullable|exists:tenant_resellers,id',
             'staff_id' => 'nullable|exists:users,id',
+            'staff_ids' => 'nullable|array',
+            'staff_ids.*' => 'integer|distinct|exists:users,id',
             'city_upazila' => 'nullable|string|max:150',
             'in_charge_name' => 'nullable|string|max:150',
             'in_charge_phone' => 'nullable|string|max:50',
@@ -488,6 +503,8 @@ class TenantCoverageZoneController extends Controller
         ]);
 
         $validated = $this->prepareZoneAttributes($tenant, $validated);
+        $staffIds = $validated['staff_ids'] ?? (isset($validated['staff_id']) ? [$validated['staff_id']] : []);
+        unset($validated['staff_ids']);
 
         // Code uniqueness check
         $codeExists = TenantCoverageZone::where('tenant_id', $tenant->id)
@@ -507,6 +524,7 @@ class TenantCoverageZoneController extends Controller
         $validated['is_active'] = $request->has('is_active') ? (bool)$request->is_active : $zone->is_active;
 
         $zone->update($validated);
+        $zone->assignedStaffMembers()->sync($staffIds);
 
         if ($oldName !== $zone->name) {
             TenantCustomer::where('tenant_id', $tenant->id)

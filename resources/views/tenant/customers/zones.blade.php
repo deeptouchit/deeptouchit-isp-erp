@@ -257,7 +257,8 @@
                                 'reseller_name' => $z->reseller?->name ?? __('HQ Direct'),
                                 'reseller_code' => $z->reseller?->code ?? '',
                                 'staff_id' => ($z->staff_id ?: $z->assignedStaff?->id) ? (string)($z->staff_id ?: $z->assignedStaff?->id) : '',
-                                'staff_name' => $assignedStaffName,
+                                'staff_ids' => $z->assignedStaffMembers->pluck('id')->values()->all() ?: (($z->staff_id ?: $z->assignedStaff?->id) ? [(int)($z->staff_id ?: $z->assignedStaff?->id)] : []),
+                                'staff_name' => $z->assignedStaffMembers->pluck('name')->join(', ') ?: $assignedStaffName,
                                 'staff_phone' => $assignedStaffPhone,
                                 'staff_role' => $assignedStaffRole ? __($assignedStaffRole) : '',
                                 'city_upazila' => $z->city_upazila ?? '',
@@ -552,7 +553,7 @@
                             <span>{{ $resellerPortal ? __('Assigned Collector') : __('Assigned Field Technician / Staff') }}</span>
                             <span class="text-[10px] text-cyan-600 font-normal">{{ $resellerPortal ? __('From Collector Directory') : __('From Staff Directory') }}</span>
                         </label>
-                        <select x-model="modal.form.staff_id"
+                        <select x-model="modal.form.staff_ids" multiple
                                 @change="onStaffSelected()"
                                 class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition">
                             <option value="">-- {{ __('Unassigned') }} --</option>
@@ -1135,6 +1136,7 @@ function zoneManager() {
                 code: '',
                 reseller_id: '',
                 staff_id: '',
+                staff_ids: [],
                 city_upazila: '',
                 in_charge_name: '',
                 in_charge_phone: '',
@@ -1177,17 +1179,11 @@ function zoneManager() {
         },
 
         onResellerScopeChange() {
-            if (this.modal.form.staff_id) {
-                const isValid = this.filteredStaffList.some(s => String(s.id) === String(this.modal.form.staff_id));
-                if (!isValid) {
-                    this.modal.form.staff_id = '';
-                }
-            }
+            this.modal.form.staff_ids = this.modal.form.staff_ids.filter(id => this.filteredStaffList.some(s => String(s.id) === String(id)));
         },
 
         onStaffSelected() {
-            if (!this.modal.form.staff_id) return;
-            const staff = this.staffList.find(s => String(s.id) === String(this.modal.form.staff_id));
+            const staff = this.staffList.find(s => String(s.id) === String(this.modal.form.staff_ids[0] ?? ''));
             if (staff) {
                 this.modal.form.in_charge_name = staff.name;
                 if (staff.phone) {
@@ -1203,7 +1199,7 @@ function zoneManager() {
                 name: '',
                 code: '',
                 reseller_id: '',
-                staff_id: '',
+                staff_id: '', staff_ids: [],
                 city_upazila: '',
                 in_charge_name: '',
                 in_charge_phone: '',
@@ -1220,7 +1216,7 @@ function zoneManager() {
                 name: item.name || '',
                 code: item.code || '',
                 reseller_id: item.reseller_id || '',
-                staff_id: item.staff_id || '',
+                staff_id: item.staff_id || '', staff_ids: item.staff_ids || (item.staff_id ? [Number(item.staff_id)] : []),
                 city_upazila: item.city_upazila || '',
                 in_charge_name: item.in_charge_name || item.staff_name || '',
                 in_charge_phone: item.in_charge_phone || item.staff_phone || '',
