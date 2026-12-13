@@ -1030,6 +1030,7 @@ function zoneManager() {
         selectedZoneIds: [],
         bulkStaffIds: [],
         bulkStaffOpen: false,
+        zoneStaffMap: @json($zones->mapWithKeys(fn ($zone) => [$zone->id => $zone->assignedStaffMembers->pluck('id')->map(fn ($id) => (int) $id)->values()->all()])),
         bulkLoading: false,
         menuPos: { top: 'auto', bottom: 'auto', right: '10px', left: 'auto' },
 
@@ -1042,9 +1043,15 @@ function zoneManager() {
         toggleZone(id, checked) {
             id = Number(id);
             this.selectedZoneIds = checked ? [...new Set([...this.selectedZoneIds, id])] : this.selectedZoneIds.filter(selected => selected !== id);
+            this.syncBulkStaffFromZones();
         },
         toggleAllZones(checked) {
             this.selectedZoneIds = checked ? @json($zones->pluck('id')->map(fn($id) => (int) $id)->values()) : [];
+            this.syncBulkStaffFromZones();
+        },
+        syncBulkStaffFromZones() {
+            const staffIds = this.selectedZoneIds.flatMap(id => this.zoneStaffMap[id] || []).map(String);
+            this.bulkStaffIds = [...new Set(staffIds)];
         },
         async bulkAssignStaff() {
             if (!this.selectedZoneIds.length || this.bulkLoading) return;
