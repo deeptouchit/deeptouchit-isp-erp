@@ -157,17 +157,17 @@
             </form>
 
             <div class="grid grid-cols-3 gap-2 pt-4 lg:hidden">
-                <div class="text-center text-[10px] font-semibold leading-tight text-slate-700">
-                    <i class="fas fa-gauge-high mb-1.5 block text-xl text-blue-700"></i>
-                    দ্রুত ও নির্ভরযোগ্য<br>ইন্টারনেট
+                <div class="flex flex-col items-center text-center text-[10px] font-semibold leading-tight text-slate-700">
+                    <i class="fas fa-gauge-high mb-1.5 text-2xl text-blue-700"></i>
+                    <span>দ্রুত ও নির্ভরযোগ্য<br>ইন্টারনেট</span>
                 </div>
-                <div class="border-x border-slate-300/70 text-center text-[10px] font-semibold leading-tight text-slate-700">
-                    <i class="fas fa-headset mb-1.5 block text-xl text-blue-700"></i>
-                    গ্রাহক সহায়তা<br>২৪/৭
+                <div class="flex flex-col items-center border-x border-slate-300/70 text-center text-[10px] font-semibold leading-tight text-slate-700">
+                    <i class="fas fa-headset mb-1.5 text-2xl text-blue-700"></i>
+                    <span>গ্রাহক সহায়তা<br>২৪/৭</span>
                 </div>
-                <div class="text-center text-[10px] font-semibold leading-tight text-slate-700">
-                    <i class="fas fa-layer-group mb-1.5 block text-xl text-blue-700"></i>
-                    আপনার সংযোগ,<br>আপনার নিয়ন্ত্রণ
+                <div class="flex flex-col items-center text-center text-[10px] font-semibold leading-tight text-slate-700">
+                    <i class="fas fa-layer-group mb-1.5 text-2xl text-blue-700"></i>
+                    <span>আপনার সংযোগ,<br>আপনার নিয়ন্ত্রণ</span>
                 </div>
             </div>
         </div>
