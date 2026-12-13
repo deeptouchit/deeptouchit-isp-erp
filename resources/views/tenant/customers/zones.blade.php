@@ -242,7 +242,7 @@
                             $activeSubs = (int) $metrics['active_subscribers'];
                             $mrrAmount = (float) $metrics['mrr'];
 
-                            $assignedStaffName = $z->assignedStaff?->name ?: ($z->in_charge_name ?: '');
+                            $assignedStaffName = $z->assignedStaffMembers->pluck('name')->join(', ') ?: ($z->assignedStaff?->name ?: ($z->in_charge_name ?: ''));
                             $assignedStaffPhone = $z->assignedStaff?->phone ?: ($z->in_charge_phone ?: '');
                             $assignedStaffRole = $z->assignedStaff?->role_badge['label'] ?? '';
 
