@@ -6,6 +6,7 @@
             request('mikrotik_status'),
             request('connection_type'),
             request('billing_type'),
+            request('expiry_date'),
             request('router_id'),
             request('olt_id'),
             request('pon_port'),
@@ -96,6 +97,10 @@
                 <option value="prepaid" {{ request('billing_type') === 'prepaid' ? 'selected' : '' }}>{{ __('Prepaid') }}</option>
                 <option value="postpaid" {{ request('billing_type') === 'postpaid' ? 'selected' : '' }}>{{ __('Postpaid') }}</option>
             </select>
+            <label class="w-full sm:w-40">
+                <span class="sr-only">{{ __('Filter by Expiry Date') }}</span>
+                <input type="date" name="expiry_date" value="{{ request('expiry_date', '') }}" aria-label="{{ __('Filter by Expiry Date') }}" onchange="this.form.submit()" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+            </label>
             @if(!empty($allRouters) && $allRouters->count() > 0)
                 <select name="router_id" aria-label="{{ __('Filter by Router') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
                     <option value="">{{ __('All Routers') }}</option>

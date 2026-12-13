@@ -106,6 +106,7 @@ class TenantCustomerController extends Controller
         $onlineFilter = $fixedDefaults['online_status'] ?? ($request->input('online_status') ?: $request->route('online_status'));
         $mikrotikStatusFilter = $request->input('mikrotik_status');
         $billingTypeFilter = $request->input('billing_type');
+        $expiryDateFilter = $request->input('expiry_date');
         $connectionType = $request->input('connection_type');
         $routerFilter = $request->input('router_id');
         $oltFilter = $request->input('olt_id');
@@ -260,6 +261,10 @@ class TenantCustomerController extends Controller
 
         if (in_array($billingTypeFilter, ['prepaid', 'postpaid'], true)) {
             $query->where('billing_type', $billingTypeFilter);
+        }
+
+        if ($expiryDateFilter && preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiryDateFilter)) {
+            $query->whereDate('expiry_date', $expiryDateFilter);
         }
 
         if ($connectionType) {
