@@ -771,7 +771,7 @@ class OltApiService
     /**
      * Sync OLT State & Discover/Update all ONUs (with accurate active pruning)
      */
-    public function syncOlt(TenantOlt $olt): array
+    public function syncOlt(TenantOlt $olt, string $trigger = 'manual'): array
     {
         $lock = Cache::lock('olt-sync:' . $olt->id, 660);
         if (!$lock->get()) {
@@ -782,7 +782,7 @@ class OltApiService
             'tenant_id' => $olt->tenant_id,
             'olt_id' => $olt->id,
             'operation_uuid' => (string) Str::uuid(),
-            'trigger' => app()->runningInConsole() ? 'scheduled' : 'manual',
+            'trigger' => $trigger,
             'status' => 'running',
             'started_at' => $startedAt,
         ]);

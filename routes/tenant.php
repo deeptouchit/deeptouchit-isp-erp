@@ -184,6 +184,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::put('/olt/{olt}', 'update')->middleware('permission:network.olt_edit,network.edit')->name('olt.update');
             Route::delete('/olt/{olt}', 'destroy')->middleware('permission:network.olt_delete,network.delete')->name('olt.destroy');
             Route::post('/olt/{olt}/sync', 'sync')->middleware('permission:network.olt_configure,network.configure')->name('olt.sync');
+            Route::post('/olt/{olt}/sync/retry', 'retrySync')->middleware('permission:network.olt_configure,network.configure')->name('olt.sync.retry');
             Route::post('/olt/{olt}/reboot-onu', 'rebootOnu')->middleware('permission:network.olt_reboot,network.reboot')->name('olt.reboot-onu');
             Route::get('/olt/{olt}/autofind', 'autofind')->name('olt.autofind');
             Route::get('/olt/{olt}/telemetry', 'telemetry')->name('olt.telemetry');

@@ -41,7 +41,7 @@ class SyncNetworkOltsCommand extends Command
         foreach ($olts as $olt) {
             $this->line(">>> Syncing OLT [ID: {$olt->id}] {$olt->name} ({$olt->ip_address}:{$olt->web_port})...");
             try {
-                $res = $oltApiService->syncOlt($olt);
+                $res = $oltApiService->syncOlt($olt, 'scheduled');
                 if ($res['success']) {
                     $this->info("  [SUCCESS] " . $res['message']);
                 } else {

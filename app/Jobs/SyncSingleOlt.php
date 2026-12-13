@@ -19,7 +19,7 @@ class SyncSingleOlt implements ShouldQueue
     public int $timeout = 660;
     public int $tries = 1;
 
-    public function __construct(public int $oltId)
+    public function __construct(public int $oltId, public string $trigger = 'manual_retry')
     {
         $this->onConnection('network')->onQueue('network');
     }
@@ -31,7 +31,7 @@ class SyncSingleOlt implements ShouldQueue
             return;
         }
 
-        $result = $api->syncOlt($olt);
+        $result = $api->syncOlt($olt, $this->trigger);
         if (empty($result['success'])) {
             Log::warning('Queued OLT sync failed', [
                 'olt_id' => $olt->id,

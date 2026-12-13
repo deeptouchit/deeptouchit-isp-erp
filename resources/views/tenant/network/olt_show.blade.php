@@ -31,9 +31,9 @@
                     <i class="fas fa-network-wired text-xs sm:text-base"></i>
                 </div>
                 <h1 class="text-xs sm:text-base font-extrabold text-slate-900 tracking-tight truncate flex-1">{{ $olt->name }}</h1>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-extrabold flex-shrink-0 {{ $olt->status === 'online' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $olt->status === 'online' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
-                    <span>{{ $olt->status === 'online' ? __('ONLINE') : __('OFFLINE') }}</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-extrabold flex-shrink-0 {{ $olt->status === 'online' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($olt->status === 'error' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $olt->status === 'online' ? 'bg-emerald-500 animate-pulse' : ($olt->status === 'error' ? 'bg-amber-500' : 'bg-rose-500') }}"></span>
+                    <span>{{ $olt->status === 'online' ? __('ONLINE') : ($olt->status === 'error' ? __('SYNC ERROR') : __('OFFLINE')) }}</span>
                 </span>
             </div>
 
@@ -254,6 +254,53 @@
         </div>
     </div>
 
+    <!-- Sync History & Retry -->
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <i class="fas fa-clock-rotate-left text-cyan-600"></i>
+                <span>{{ __('Recent Sync History') }}</span>
+            </div>
+            <span class="text-[10px] text-slate-500">{{ __('Last 10 runs') }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="saas-table">
+                <thead><tr>
+                    <th class="text-center">{{ __('Started') }}</th>
+                    <th class="text-center">{{ __('Trigger') }}</th>
+                    <th class="text-center">{{ __('Source') }}</th>
+                    <th class="text-center">{{ __('Result') }}</th>
+                    <th class="text-center">{{ __('ONUs') }}</th>
+                    <th class="text-center">{{ __('Router MACs') }}</th>
+                    <th class="text-center no-sort">{{ __('Action') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse($syncRuns as $run)
+                        <tr>
+                            <td class="text-center whitespace-nowrap text-xs">{{ $run->started_at?->diffForHumans() ?? __('Unknown') }}</td>
+                            <td class="text-center whitespace-nowrap text-xs">{{ __(ucwords(str_replace('_', ' ', $run->trigger))) }}</td>
+                            <td class="text-center whitespace-nowrap font-mono text-xs">{{ $run->source ?: '--' }}</td>
+                            <td class="text-center whitespace-nowrap">
+                                <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium {{ $run->status === 'completed' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($run->status === 'running' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}" title="{{ $run->error_summary }}">{{ __(ucfirst($run->status)) }}</span>
+                            </td>
+                            <td class="text-center font-mono text-xs">{{ number_format($run->onus_seen) }} / {{ number_format($run->onus_online) }}</td>
+                            <td class="text-center font-mono text-xs">{{ number_format($run->router_macs_seen) }}</td>
+                            <td class="text-center">
+                                @if(in_array($run->status, ['failed', 'partial'], true))
+                                    <button type="button" @click="retrySync({{ $olt->id }})" class="text-[10px] text-cyan-700 hover:text-cyan-900 font-semibold cursor-pointer">{{ __('Retry') }}</button>
+                                @else
+                                    <span class="text-slate-300">--</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="py-5 text-center text-xs text-slate-400">{{ __('No sync history available yet.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -268,6 +315,7 @@ function oltShowManager() {
             syncSuccess: @js(__('OLT synchronized successfully!')),
             syncFailed: @js(__('Failed to sync OLT.')),
             syncNetworkError: @js(__('Network error while syncing OLT.')),
+            retryQueued: @js(__('OLT synchronization retry queued.')),
         },
         toast: { show: false, message: '', type: 'success' },
 
@@ -304,6 +352,19 @@ function oltShowManager() {
                 self.showToast(self.i18n.syncNetworkError, 'error');
             } finally {
                 self.syncing = false;
+            }
+        },
+        retrySync: async function(oltId) {
+            try {
+                var response = await fetch('/admin/network/olt/' + oltId + '/sync/retry', {
+                    method: 'POST',
+                    headers: {'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'}
+                });
+                var data = await response.json();
+                this.showToast(data.message || this.i18n.retryQueued, data.success ? 'success' : 'error');
+                if (data.success) setTimeout(function() { window.location.reload(); }, 900);
+            } catch (e) {
+                this.showToast(this.i18n.syncNetworkError, 'error');
             }
         }
     };

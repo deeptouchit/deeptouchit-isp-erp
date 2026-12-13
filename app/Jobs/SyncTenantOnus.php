@@ -44,7 +44,7 @@ class SyncTenantOnus implements ShouldQueue
             if (! $this->linkOnly) {
                 foreach (TenantOlt::where('tenant_id', $this->tenantId)->get() as $olt) {
                     try {
-                        $result = $api->syncOlt($olt);
+                        $result = $api->syncOlt($olt, 'bulk');
                         if (empty($result['success'])) {
                             $failed++;
                             $failedDevices[] = [

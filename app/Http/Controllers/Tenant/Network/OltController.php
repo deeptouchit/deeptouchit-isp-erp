@@ -282,6 +282,7 @@ class OltController extends Controller
         $olt = TenantOlt::where('tenant_id', $tenant->id)
             ->withCount('onus')
             ->findOrFail($id);
+        $syncRuns = $olt->syncRuns()->latest('id')->limit(10)->get();
 
         $selectedPon = $request->query('pon', 'all');
         $statusFilter = $request->query('status', 'all');
@@ -397,7 +398,8 @@ class OltController extends Controller
             'onlinePortsCount',
             'totalOnus',
             'onlineOnus',
-            'offlineOnus'
+            'offlineOnus',
+            'syncRuns'
         ));
     }
 
@@ -548,7 +550,7 @@ class OltController extends Controller
         $tenant = Auth::user()?->tenant;
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
 
-        $res = $this->oltApiService->syncOlt($olt);
+        $res = $this->oltApiService->syncOlt($olt, 'manual');
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json($res);
@@ -559,6 +561,20 @@ class OltController extends Controller
         }
 
         return back()->with('error', $res['message'] ?? __('OLT synchronization failed.'));
+    }
+
+    /** Queue a retry without blocking the browser request. */
+    public function retrySync(Request $request, $id)
+    {
+        $tenant = Auth::user()?->tenant;
+        $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
+        \App\Jobs\SyncSingleOlt::dispatch($olt->id, 'manual_retry');
+
+        return response()->json([
+            'success' => true,
+            'state' => 'queued',
+            'message' => __('OLT synchronization retry queued.'),
+        ], 202);
     }
 
     /**
