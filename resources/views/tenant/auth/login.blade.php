@@ -6,14 +6,9 @@
 <div class="min-h-screen flex items-center justify-center bg-slate-100/70 p-4 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
     
     <div class="w-full max-w-md" x-data="{
-        email: '{{ old('email', 'admin@speednet.com') }}',
-        password: 'password',
+        email: '{{ old('email', '') }}',
+        password: '',
         showPass: false,
-        activeTab: 'isp',
-        fillDemo(uEmail, uPass = 'password') {
-            this.email = uEmail;
-            this.password = uPass;
-        }
     }">
         
         <!-- Brand Header Logo & Title -->
@@ -43,7 +38,7 @@
         </div>
 
         <!-- Login Card -->
-        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="rounded-lg bg-white border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
             
             <!-- Success / Flash Messages -->
             @if(session('success'))
@@ -84,6 +79,7 @@
                                id="email" 
                                name="email" 
                                x-model="email"
+                               autocomplete="username"
                                required 
                                autofocus
                                placeholder="user@example.com or 017xxxxxxxx" 
@@ -102,6 +98,7 @@
                                id="password" 
                                name="password" 
                                x-model="password"
+                               autocomplete="current-password"
                                required 
                                placeholder="••••••••" 
                                class="w-full pl-8 pr-8 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400 shadow-2xs">
@@ -127,7 +124,8 @@
 
             </form>
 
-            <!-- Quick Demo Accounts Selector (1-Click Fill) -->
+            @if(false)
+            <!-- Development-only demo accounts are intentionally disabled in production. -->
             <div class="pt-3 border-t border-slate-100 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
@@ -232,6 +230,7 @@
                     </button>
                 </div>
             </div>
+            @endif
 
             <!-- Footer Links -->
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[10.5px] text-slate-400">
@@ -239,7 +238,6 @@
                     <i class="fas fa-crown text-[9px] text-amber-500"></i>
                     <span>SaaS Admin Console</span>
                 </a>
-                <span class="text-slate-400 font-mono text-[10px]">Pass: password</span>
             </div>
 
         </div>

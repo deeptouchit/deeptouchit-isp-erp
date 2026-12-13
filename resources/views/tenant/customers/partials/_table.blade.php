@@ -41,6 +41,7 @@
                             $packageName = $c->package_display_name;
                             $dueAmountVal = (float)($c->due_amount > 0 ? $c->due_amount : ($c->monthly_bill ?: 0));
                             $expiryBadge = $c->expiry_days_badge;
+                            $isCustomerExpired = $c->is_expired || $c->effective_status === 'expired' || ($c->expiry_date && $c->expiry_date->endOfDay()->isPast());
                             $rawCustomerData = [
                                 'id' => $c->id,
                                 'customer_id' => $c->customer_id,
@@ -53,6 +54,7 @@
                                 'expiry_raw' => $c->expiry_date ? $c->expiry_date->format('Y-m-d') : '',
                                 'status' => $c->status,
                                 'effective_status' => $c->effective_status,
+                                'is_expired' => $isCustomerExpired,
                                 'status_label' => $statusBadge['label'],
                                 'online_status' => $c->online_status,
                                 'phone' => $c->phone,
@@ -85,7 +87,7 @@
                                         $initialMikrotik = $c->mikrotik_status ?: 'enabled';
                                         $isMktEnabled = ($initialMikrotik === 'enabled');
                                     @endphp
-                                    @if(!($isDisconnectedRoute ?? false) && $authUser && $authUser->hasPermission('customers.status_toggle'))
+                                    @if(!($isDisconnectedRoute ?? false) && $authUser && $authUser->hasPermission('customers.status_toggle') && (!$isCustomerExpired || in_array($authUser->role, ['isp_admin', 'isp_manager'], true)))
                                     <button type="button" 
                                             @click="toggleMikrotikState({{ $c->id }}, '{{ addslashes($c->username) }}', '{{ $initialMikrotik }}', $event)" 
                                             data-mikrotik-state="{{ $initialMikrotik }}"

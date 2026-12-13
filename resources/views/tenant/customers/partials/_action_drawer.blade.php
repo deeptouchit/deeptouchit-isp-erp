@@ -92,6 +92,7 @@
             @if($canToggleStatus && !$isOnlineView)
             <!-- Enable / Disable Subscriber -->
             <button type="button"
+                    x-show="!activeMenu?.is_expired || ['isp_admin', 'isp_manager'].includes(@js($authUser?->role))"
                     @click="const item = activeMenu; activeMenu = null; toggleStatus(item.id)"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2 transition text-left cursor-pointer"
                     :class="activeMenu?.status === 'active' ? 'text-rose-700 hover:text-rose-800' : 'text-emerald-700 hover:text-emerald-800'">

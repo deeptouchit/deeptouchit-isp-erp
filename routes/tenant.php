@@ -80,7 +80,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/reseller-portal/setup/{user}', [ResellerDirectoryController::class, 'completePortalSetup'])->middleware(['signed', 'throttle:10,1']);
     Route::controller(TenantAuthController::class)->group(function () {
         Route::get('/admin/login', 'showLoginForm')->name('tenant.login');
-        Route::post('/admin/login', 'login')->name('tenant.login.submit');
+        Route::post('/admin/login', 'login')->middleware('throttle:5,1')->name('tenant.login.submit');
         Route::get('/t/{slug}/login', 'showLoginForm')->name('tenant.slug.login');
     });
 });

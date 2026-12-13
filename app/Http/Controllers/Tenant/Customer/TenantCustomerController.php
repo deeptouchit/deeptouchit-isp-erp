@@ -43,6 +43,22 @@ class TenantCustomerController extends Controller
     use ResolvesActiveTenant;
     use HandlesResellerCustomerPortal;
 
+    protected function canManageExpiredCustomerActions(?User $user = null): bool
+    {
+        $user ??= Auth::user();
+
+        return in_array($user?->role, ['isp_admin', 'isp_manager'], true);
+    }
+
+    protected function authorizeExpiredCustomerAction(TenantCustomer $customer): void
+    {
+        $isExpired = $customer->is_expired
+            || $customer->effective_status === 'expired'
+            || ($customer->expiry_date && $customer->expiry_date->endOfDay()->isPast());
+
+        abort_if($isExpired && !$this->canManageExpiredCustomerActions(), 403, __('Only ISP Admin or ISP Manager can enable or disable expired customers.'));
+    }
+
     /**
      * Display All Customers (Master Database — Direct + All Reseller Customers).
      */
@@ -1288,6 +1304,7 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
+        $this->authorizeExpiredCustomerAction($customer);
 
         $newStatus = ($customer->status === 'active') ? 'suspended' : 'active';
         $updateData = ['status' => $newStatus];
@@ -1388,6 +1405,7 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
+        $this->authorizeExpiredCustomerAction($customer);
 
         $currentMikrotik = $customer->mikrotik_status ?: 'enabled';
         $newMikrotik = ($currentMikrotik === 'enabled') ? 'disabled' : 'enabled';
@@ -2459,6 +2477,7 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
+        $this->authorizeExpiredCustomerAction($customer);
 
         $validated = $request->validate([
             'status' => 'required|string|in:active,suspended,disabled,expired,due,disconnected',
