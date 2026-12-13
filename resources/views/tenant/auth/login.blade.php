@@ -53,20 +53,10 @@
 
         <section class="flex flex-col items-center justify-start pt-0 px-3 pb-3 sm:p-6 lg:items-center lg:justify-center lg:p-10 lg:pr-16">
         <div class="w-full max-w-md">
-            <div class="text-center mb-3 lg:hidden">
-                @if($loginLogo)
-                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-20 max-w-[260px] object-contain">
-                @else
-                <div class="inline-flex items-center justify-center w-14 h-14 overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
-                @endif
-                <h1 class="mt-2 text-base font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
-                <p class="text-[10px] text-slate-500 mt-1">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
-            </div>
-
         <!-- Login Card -->
         <div class="w-full rounded-[24px] bg-transparent border border-transparent shadow-none lg:bg-white/95 lg:border-white lg:shadow-xl p-4 sm:p-8 space-y-4 sm:space-y-5">
             <div class="text-center">
-                <div class="mx-auto flex h-20 w-full items-center justify-center overflow-hidden lg:hidden"><img src="{{ asset('images/glossy-laptop-wi-fi-router.png') }}" alt="Wi-Fi router" class="h-full w-full object-contain"></div>
+                <div class="mx-auto flex h-16 w-full items-center justify-center overflow-hidden lg:hidden"><img src="{{ asset('images/glossy-laptop-wi-fi-router.png') }}" alt="Wi-Fi router" class="h-full w-full object-contain"></div>
                 <div class="mx-auto hidden h-24 w-32 items-center justify-center overflow-hidden lg:flex"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900"><span class="lg:hidden">অ্যাকাউন্ট লগইন করুন</span><span class="hidden lg:inline">সিস্টেমে লগইন করুন</span></h2>
                 <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
@@ -171,12 +161,6 @@
                 </div>
             </div>
         </div>
-
-        @if(($globalSettings['show_developer_credit'] ?? '1') === '1')
-            <a href="{{ $globalSettings['footer_developer_url'] ?? 'https://somitysoft.com' }}" target="_blank" rel="noopener noreferrer" class="mt-4 block text-center text-[10.5px] text-slate-400 hover:text-blue-600 transition">
-                {{ $globalSettings['footer_developed_by'] ?? 'Developed with care by SomitySoft Technologies' }}
-            </a>
-        @endif
 
     </div>
         </section>
