@@ -570,6 +570,7 @@ class TenantCoverageZoneController extends Controller
         DB::transaction(fn () => $zones->each(fn (TenantCoverageZone $zone) => $zone->update([
             'staff_id' => $staff?->id, 'in_charge_name' => $staff?->name, 'in_charge_phone' => $staff?->phone,
         ])));
+        $zones->each(fn (TenantCoverageZone $zone) => $zone->assignedStaffMembers()->sync($staff ? [$staff->id] : []));
         $message = $staff ? __(':count area(s) assigned to :staff.', ['count' => $zones->count(), 'staff' => $staff->name]) : __(':count area(s) unassigned successfully.', ['count' => $zones->count()]);
         return response()->json(['success' => true, 'message' => $message]);
     }
