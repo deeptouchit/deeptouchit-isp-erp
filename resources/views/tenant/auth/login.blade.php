@@ -68,7 +68,7 @@
             <div class="text-center">
                 <div class="mx-auto flex h-12 w-full items-center justify-center overflow-hidden lg:hidden"><img src="{{ asset('images/glossy-laptop-wi-fi-router.png') }}" alt="Wi-Fi router" class="h-full w-full object-contain"></div>
                 <div class="mx-auto hidden h-24 w-32 items-center justify-center overflow-hidden lg:flex"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
-                <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900"><span class="lg:hidden">অ্যাকাউন্ট লগইন করুন</span><span class="hidden lg:inline">সিস্টেমে লগইন করুন</span></h2>
+                <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900"><span class="lg:hidden">সিস্টেমে লগইন করুন</span><span class="hidden lg:inline">সিস্টেমে লগইন করুন</span></h2>
                 <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
             </div>
             
@@ -102,7 +102,7 @@
 
                 <!-- Email, Phone, Mobile or Username -->
                 <div>
-                    <label for="email" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                    <label for="email" class="hidden lg:block text-[11px] font-semibold text-slate-700 mb-1">
                         ব্যবহারকারীর নাম (ইউজারনেম)
                     </label>
                     <div class="relative">
@@ -121,7 +121,7 @@
 
                 <!-- Password with Show/Hide Eye Toggle -->
                 <div>
-                    <label for="password" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                    <label for="password" class="hidden lg:block text-[11px] font-semibold text-slate-700 mb-1">
                         পাসওয়ার্ড
                     </label>
                     <div class="relative">
