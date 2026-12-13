@@ -26,18 +26,27 @@ class NetworkDiagramController extends Controller
         }
         $olts = DB::table('tenant_olts')->where('tenant_id', $tenantId)
             ->orderBy('name')->get($oltColumns);
-        $onus = DB::table('tenant_onus as o')->where('o.tenant_id', $tenantId)
+        $zoneColumn = Schema::hasColumn('tenant_customers', 'coverage_zone_id')
+            ? 'coverage_zone_id'
+            : (Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : null);
+
+        $onusQuery = DB::table('tenant_onus as o')->where('o.tenant_id', $tenantId)
             ->whereIn('o.olt_id', $olts->pluck('id'))
             ->leftJoin('tenant_customers as c', function ($join) use ($tenantId) {
                 $join->on('c.id', '=', 'o.customer_id')->where('c.tenant_id', '=', $tenantId);
-            })
-            ->leftJoin('tenant_coverage_zones as z', function ($join) use ($tenantId) {
-                $join->on('z.id', '=', 'c.coverage_zone_id')->where('z.tenant_id', '=', $tenantId);
-            })->orderBy('o.onu_id')->get([
+            })->orderBy('o.onu_id');
+
+        if ($zoneColumn !== null) {
+            $onusQuery->leftJoin('tenant_coverage_zones as z', function ($join) use ($tenantId, $zoneColumn) {
+                $join->on('z.id', '=', 'c.' . $zoneColumn)->where('z.tenant_id', '=', $tenantId);
+            });
+        }
+
+        $onus = $onusQuery->get([
                 'o.id', 'o.olt_id', 'o.pon_port', 'o.onu_id', 'o.status', 'o.mac_address',
                 'o.rx_power_dbm', 'o.distance_m', 'o.pppoe_username', 'o.last_seen_at as last_sync_at',
                 'c.id as bound_customer_id', 'c.name as customer_name', 'c.customer_id as customer_code',
-                'z.name as customer_area',
+                ...($zoneColumn !== null ? ['z.name as customer_area'] : [DB::raw('NULL as customer_area')]),
             ]);
 
         $byOlt = $onus->groupBy('olt_id');
