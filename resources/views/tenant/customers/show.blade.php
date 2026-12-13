@@ -1272,17 +1272,13 @@
                                             @currency($invoice->due_amount)
                                         </td>
                                         <td class="text-center">
-                                            @php
-                                                $badge = match(strtolower((string)$invoice->status)) {
-                                                    'paid' => ['class' => 'bg-emerald-50 text-emerald-700 border border-emerald-200', 'dot' => 'bg-emerald-500', 'label' => __('Paid')],
-                                                    'partial' => ['class' => 'bg-amber-50 text-amber-700 border border-amber-200', 'dot' => 'bg-amber-500', 'label' => __('Partial')],
-                                                    default => ['class' => 'bg-rose-50 text-rose-700 border border-rose-200', 'dot' => 'bg-rose-500', 'label' => __('Due')],
-                                                };
-                                            @endphp
-                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase {{ $badge['class'] ?? 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
-                                                <span class="w-1.5 h-1.5 rounded-full {{ $badge['dot'] ?? 'bg-emerald-500' }}"></span>
-                                                <span>{{ $badge['label'] }}</span>
-                                            </span>
+                                            @if(strtolower((string) $invoice->status) === 'paid')
+                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>{{ __('Paid') }}</span></span>
+                                            @elseif(strtolower((string) $invoice->status) === 'partial')
+                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>{{ __('Partial') }}</span></span>
+                                            @else
+                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>{{ __('Due') }}</span></span>
+                                            @endif
                                         </td>
                                         <td class="text-center">
                                             <div class="flex items-center justify-center gap-1">
