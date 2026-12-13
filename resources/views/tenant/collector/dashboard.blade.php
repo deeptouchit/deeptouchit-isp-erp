@@ -284,10 +284,10 @@
                     <a href="{{ $dueListUrl }}" class="text-xs font-semibold text-pink-700 hover:underline">{{ __('View All') }}</a>
                 </div>
 
-                <form method="GET" action="{{ route('tenant.dashboard') }}" @submit.prevent="applyFilter($event)" class="p-3 border-b border-slate-100 flex items-center gap-2">
+                <form method="GET" action="{{ route('tenant.dashboard') }}" @submit.prevent="applyFilter()" class="p-3 border-b border-slate-100 flex items-center gap-2">
                     <div class="relative flex-1">
                         <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" name="search" x-model="searchQuery" value="{{ request('search') }}"
+                        <input type="text" name="search" x-model="searchQuery" @input.debounce.350ms="applyFilter()" value="{{ request('search') }}"
                                placeholder="{{ __('Name, ID or mobile') }}"
                                class="w-full h-[34px] pl-8 pr-3 rounded-md border border-slate-200 text-xs focus:border-pink-500 focus:ring-1 focus:ring-pink-500">
                     </div>
@@ -298,9 +298,6 @@
                             <option value="{{ $zoneName }}" @selected(request('zone') === $zoneName)>{{ $zoneName }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="h-[34px] px-3 rounded-md bg-pink-700 hover:bg-pink-800 text-white text-xs font-semibold cursor-pointer">
-                        {{ __('Filter') }}
-                    </button>
                 </form>
 
                 <div id="collectorDueTableWrap" class="relative" :class="{ 'opacity-60 pointer-events-none': loadingDue }">
