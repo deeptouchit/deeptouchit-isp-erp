@@ -1587,7 +1587,10 @@ function onuManager() {
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     }
                 });
-                const data = await response.json();
+                let data = await response.json();
+                if (data.state === 'queued' || data.state === 'running') {
+                    data = await this.waitForOperation(data.status_url);
+                }
                 if (data.success) {
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
@@ -1733,7 +1736,10 @@ function onuManager() {
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     }
                 });
-                const data = await response.json();
+                let data = await response.json();
+                if (data.state === 'queued' || data.state === 'running') {
+                    data = await this.waitForOperation(data.status_url);
+                }
                 if (data.success) {
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
