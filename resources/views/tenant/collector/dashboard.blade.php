@@ -60,8 +60,8 @@
         </div>
 
         {{-- Magenta Hero Collection Card --}}
-        <div class="rounded-lg p-3.5 text-white shadow-sm relative overflow-hidden"
-             style="background: linear-gradient(135deg, #9d0a4e 0%, #c80e62 60%, #a20c52 100%);">
+        <div class="rounded-lg p-3.5 text-white shadow-sm relative overflow-hidden bg-cover bg-center"
+             style="background-image: linear-gradient(135deg, rgba(157,10,78,0.88) 0%, rgba(200,14,98,0.78) 60%, rgba(162,12,82,0.88) 100%), url('{{ asset('images/collector-hero-bg.jpg') }}');">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-pink-100" x-text="period === 'today' ? '{{ __('Today\'s Collection') }}' : '{{ __('This Month') }}'"></span>
                 <button type="button"
@@ -94,7 +94,7 @@
                 {{ __('Target') }}: @currency($stats['today_target'] ?? 0)
             </div>
 
-            <div class="mt-3 pt-2.5 border-t border-white/20 grid grid-cols-2 gap-2">
+            <div class="mt-3 pt-2.5 border-t border-white/20 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <div class="w-7 h-7 rounded-md bg-white/15 flex items-center justify-center flex-shrink-0">
                         <i class="fas fa-money-bill-wave text-xs"></i>
@@ -108,18 +108,10 @@
                         <div class="text-xs font-bold font-mono" x-show="hideAmounts" x-cloak>••••</div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 min-w-0 border-l border-white/20 pl-2.5">
-                    <div class="w-7 h-7 rounded-md bg-white/15 flex items-center justify-center flex-shrink-0">
-                        <i class="fas fa-mobile-screen-button text-xs"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-[10px] text-pink-100">{{ __('Online') }}</div>
-                        <div class="text-xs font-bold font-mono truncate" x-show="!hideAmounts">
-                            <span x-show="period === 'today'">@currency($stats['today_online'] ?? 0)</span>
-                            <span x-show="period === 'month'" x-cloak>@currency($stats['month_online'] ?? 0)</span>
-                        </div>
-                        <div class="text-xs font-bold font-mono" x-show="hideAmounts" x-cloak>••••</div>
-                    </div>
+                <div class="text-right">
+                    <div class="text-[10px] text-pink-100">{{ __('This Month') }}</div>
+                    <div class="text-xs font-bold font-mono" x-show="!hideAmounts">@currency($stats['this_month'] ?? 0)</div>
+                    <div class="text-xs font-bold font-mono" x-show="hideAmounts" x-cloak>••••</div>
                 </div>
             </div>
         </div>
@@ -233,8 +225,8 @@
          ========================================================= --}}
     <div class="hidden lg:block space-y-3">
         {{-- Top Magenta Hero Banner --}}
-        <div class="rounded-lg p-4 text-white shadow-sm grid grid-cols-4 gap-4 items-center"
-             style="background: linear-gradient(135deg, #9d0a4e 0%, #c80e62 55%, #960a4a 100%);">
+        <div class="rounded-lg p-4 text-white shadow-sm grid grid-cols-3 gap-4 items-center bg-cover bg-center"
+             style="background-image: linear-gradient(135deg, rgba(157,10,78,0.88) 0%, rgba(200,14,98,0.75) 55%, rgba(150,10,74,0.88) 100%), url('{{ asset('images/collector-hero-bg.jpg') }}');">
             <div class="pr-4 border-r border-white/20">
                 <div class="text-xs font-semibold text-pink-100">{{ __('Today\'s Collection') }}</div>
                 <div class="text-2xl font-extrabold font-mono mt-0.5">@currency($stats['today'] ?? 0)</div>
@@ -249,13 +241,7 @@
             <div class="pr-4 border-r border-white/20">
                 <div class="text-xs font-semibold text-pink-100">{{ __('Cash') }}</div>
                 <div class="text-2xl font-extrabold font-mono mt-0.5">@currency($stats['today_cash'] ?? 0)</div>
-                <div class="text-[11px] text-pink-100/90 mt-1">{{ $stats['receipts'] ?? 0 }} {{ __('Receipts Today') }}</div>
-            </div>
-
-            <div class="pr-4 border-r border-white/20">
-                <div class="text-xs font-semibold text-pink-100">{{ __('Online') }}</div>
-                <div class="text-2xl font-extrabold font-mono mt-0.5">@currency($stats['today_online'] ?? 0)</div>
-                <div class="text-[11px] text-pink-100/90 mt-1">{{ __('This Month') }}: @currency($stats['this_month'] ?? 0)</div>
+                <div class="text-[11px] text-pink-100/90 mt-1">{{ $stats['receipts'] ?? 0 }} {{ __('Receipts Today') }} &bull; {{ __('This Month') }}: @currency($stats['this_month'] ?? 0)</div>
             </div>
 
             <div class="flex items-center justify-between gap-3">
