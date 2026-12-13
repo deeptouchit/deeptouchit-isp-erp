@@ -26,7 +26,7 @@
 @php
     $zoneName = $customer?->zone?->name
         ?? (is_string($customer?->getRawOriginal('zone')) && $customer?->getRawOriginal('zone') !== '' ? $customer->getRawOriginal('zone') : '—');
-    $packagePrice = $customer?->monthly_bill ?? ($customer?->package?->price ?? $invoice->subtotal ?? $invoice->total_amount ?? $intent->amount);
+    $packagePrice = $customer?->monthly_bill ?? ($customer?->package?->price ?? $invoice->total_payable ?? $invoice->amount ?? $intent->amount);
 @endphp
 
 <section>
@@ -95,11 +95,11 @@
                 </div>
                 <div class="flex items-center justify-between gap-3 py-1.5">
                     <dt class="text-slate-500">{{ __('Subtotal') }}</dt>
-                    <dd class="font-bold font-mono text-slate-800">@currency($invoice->subtotal ?? $invoice->total_amount ?? $intent->amount)</dd>
+                    <dd class="font-bold font-mono text-slate-800">@currency($invoice->amount ?? $invoice->total_payable ?? $intent->amount)</dd>
                 </div>
                 <div class="flex items-center justify-between gap-3 pt-2">
                     <dt class="font-extrabold text-slate-900">{{ __('Total Amount') }}</dt>
-                    <dd class="font-extrabold font-mono text-[#c20d65] text-sm">@currency($invoice->total_amount ?? $intent->amount)</dd>
+                    <dd class="font-extrabold font-mono text-[#c20d65] text-sm">@currency($invoice->total_payable ?? $intent->amount)</dd>
                 </div>
             </dl>
         </div>
