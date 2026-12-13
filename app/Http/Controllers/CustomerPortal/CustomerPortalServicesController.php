@@ -504,7 +504,7 @@ class CustomerPortalServicesController extends Controller
     {
         abort_unless((int) $payment->tenant_id === (int) $tenant->id, 404);
         abort_unless((int) $payment->customer_id === (int) $this->account()->customer_id, 404);
-        $payment->load(['invoice', 'customer']);
+        $payment->load(['invoice.payments', 'customer']);
 
         return view('customer-portal.services.payment', compact('tenant', 'payment'));
     }
