@@ -103,7 +103,8 @@ class IspCustomerAutomationService
         $startTime = microtime(true);
         $timezone = $tenant->timezone ?: config('app.timezone');
         $today = Carbon::now($timezone)->startOfDay();
-        $leadDays = (int) ($settings->billing_generation_day ?: 3);
+        // A configured zero means generate only for customers expiring today.
+        $leadDays = (int) ($settings->billing_generation_day ?? 3);
         $targetExpiryDate = $today->copy()->addDays($leadDays);
         $billingMonth = $targetExpiryDate->format('Y-m');
 
