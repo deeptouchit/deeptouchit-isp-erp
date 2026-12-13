@@ -1552,10 +1552,12 @@ class OltApiService
             $totalCount = $reportedTotalCount ?: $syncedCount;
             $offlineCount = max(0, $totalCount - $onlineCount);
             $olt->update([
+                'status' => $inventoryComplete ? 'online' : 'error',
                 'total_onus_count' => $totalCount,
                 'online_onus_count' => $onlineCount,
                 'offline_onus_count' => $offlineCount,
                 'last_sync_at' => now(),
+                'last_error' => $inventoryComplete ? null : __('ONU inventory response was incomplete; existing inventory was preserved.'),
             ]);
 
             $latency = round((microtime(true) - $start) * 1000, 1);
@@ -1785,10 +1787,12 @@ class OltApiService
 
         $offlineCount = max(0, $syncedCount - $onlineCount);
         $olt->update([
+            'status' => $inventoryComplete ? 'online' : 'error',
             'total_onus_count' => $syncedCount,
             'online_onus_count' => $onlineCount,
             'offline_onus_count' => $offlineCount,
             'last_sync_at' => now(),
+            'last_error' => $inventoryComplete ? null : __('One or more PON ONU inventory responses were incomplete; existing inventory was preserved.'),
         ]);
 
         $latency = round((microtime(true) - $start) * 1000, 1);
