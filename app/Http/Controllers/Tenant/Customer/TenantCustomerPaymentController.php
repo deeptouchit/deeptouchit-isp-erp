@@ -177,7 +177,10 @@ class TenantCustomerPaymentController extends Controller
         if ($isResellerUser) {
             $scopeQuery->where('reseller_id', $resellerId);
         } elseif ($isIspCollector) {
-            $scopeQuery->whereNull('reseller_id')->where('assigned_collector_id', $authUser->id);
+            $scopeQuery->whereNull('reseller_id')->where(function ($q) use ($authUser) {
+                $q->where('assigned_collector_id', $authUser->id)
+                    ->orWhereHas('coverageZone.assignedStaffMembers', fn ($staff) => $staff->whereKey($authUser->id));
+            });
         }
 
         $zones = (clone $scopeQuery)
@@ -446,7 +449,12 @@ class TenantCustomerPaymentController extends Controller
             Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             $customers = TenantCustomer::where('tenant_id', $tenant->id)
                 ->whereIn('id', $customerIds)
-                ->when(Auth::user()?->isCollector() && Auth::user()?->reseller_id === null, fn ($q) => $q->whereNull('reseller_id')->where('assigned_collector_id', Auth::id()))
+                ->when(Auth::user()?->isCollector() && Auth::user()?->reseller_id === null, function ($q) {
+                    $q->whereNull('reseller_id')->where(function ($scope) {
+                        $scope->where('assigned_collector_id', Auth::id())
+                            ->orWhereHas('coverageZone.assignedStaffMembers', fn ($staff) => $staff->whereKey(Auth::id()));
+                    });
+                })
                 ->with(['package', 'reseller'])
                 ->orderBy('id')
                 ->lockForUpdate()
