@@ -39,23 +39,26 @@
     {{-- =========================================================
          MOBILE VIEW (< lg)
          ========================================================= --}}
-    <div class="lg:hidden space-y-2.5">
+    <div class="lg:hidden space-y-3">
         {{-- Compact Collector Profile Row --}}
-        <div class="flex items-center justify-between bg-white p-[5px] rounded-md border border-slate-200 shadow-2xs">
-            <div class="flex items-center gap-2 min-w-0">
+        <div class="flex items-center justify-between px-0.5 py-1">
+            <div class="flex items-center gap-2.5 min-w-0">
                 <div class="relative flex-shrink-0">
-                    <div class="w-9 h-9 rounded-full bg-pink-100 text-pink-700 font-bold text-xs flex items-center justify-center border border-pink-200">
+                    <div class="w-11 h-11 rounded-full bg-pink-100 text-pink-700 font-bold text-sm flex items-center justify-center border-2 border-white shadow-xs">
                         {{ mb_strtoupper(mb_substr($authUser->name ?? 'C', 0, 2)) }}
                     </div>
-                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+                    <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white"></span>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-xs font-bold text-slate-900 truncate">{{ $authUser->name ?? __('Collector') }}</div>
-                    <div class="text-[11px] text-slate-500 truncate">{{ __('Collector') }} &bull; {{ $tenant->company_name ?? $tenant->name }}</div>
+                    <div class="text-sm font-bold text-slate-900 truncate">{{ $authUser->name ?? __('Collector') }}</div>
+                    <div class="text-xs text-slate-500 truncate">{{ __('Collector') }} &bull; {{ $tenant->company_name ?? $tenant->name }}</div>
                 </div>
             </div>
-            <a href="{{ $dueListUrl }}" class="text-[11px] font-semibold text-pink-700 px-2 py-1 rounded-md bg-pink-50 border border-pink-100 whitespace-nowrap">
-                {{ __('Due') }}: {{ $stats['due'] ?? 0 }}
+            <a href="{{ $dueListUrl }}" class="relative w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-700 flex items-center justify-center shadow-2xs flex-shrink-0" aria-label="{{ __('Due Customers') }}">
+                <i class="far fa-bell text-base"></i>
+                @if(($stats['due'] ?? 0) > 0)
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-pink-600"></span>
+                @endif
             </a>
         </div>
 
