@@ -487,6 +487,14 @@ class RadiusService
             $nasSecret = $nas?->secret ?: ($customer->router?->decrypted_radius_secret ?: 'radiussecret');
             $coaRes = $this->disconnectUser($username, $nasIp, $nasSecret, 3799);
             if (!empty($coaRes['success'])) {
+                if ($customer->router && $customer->router->is_active) {
+                    $api = $mikrotikApi ?? app(MikrotikApiService::class);
+                    $apiRes = $api->terminateActiveSession($customer->router, $username);
+                    if (!empty($apiRes['success'])) {
+                        return ['success' => true, 'method' => 'coa+mikrotik_api', 'message' => $apiRes['message']];
+                    }
+                }
+
                 return ['success' => true, 'method' => 'coa', 'message' => $coaRes['message']];
             }
         }
