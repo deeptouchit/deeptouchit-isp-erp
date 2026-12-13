@@ -192,12 +192,12 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/olt/{olt}/port-stats/reset', 'resetPortStats')->middleware('permission:network.olt_configure,network.configure')->name('olt.port-stats.reset');
         });
         Route::controller(OnuController::class)->group(function () {
-            Route::get('/onu', 'index')->middleware('permission:network.onu_access,network.onu_view')->name('onu');
-            Route::get('/onu/operations/{operation}', 'operationStatus')->middleware('permission:network.onu_access,network.onu_view')->name('onu.operation-status');
+            Route::get('/onu', 'index')->middleware('permission:network.onu_access,network.onu_view,network.olt_access,network.olts_onus')->name('onu');
+            Route::get('/onu/operations/{operation}', 'operationStatus')->middleware('permission:network.onu_access,network.onu_view,network.olt_access,network.olts_onus')->name('onu.operation-status');
             Route::post('/onu/sync-all', 'syncAll')->middleware(['permission:network.onu_access,network.onu_view', 'permission:network.onu_configure,network.configure'])->name('onu.sync-all');
             Route::post('/onu/auto-link', 'autoLink')->middleware(['permission:network.onu_access,network.onu_view', 'permission:network.onu_configure,network.configure'])->name('onu.auto-link');
             Route::delete('/onu/bulk-delete-offline', 'bulkDeleteOffline')->middleware(['permission:network.onu_access,network.onu_view', 'permission:network.onu_delete,network.delete'])->name('onu.bulk-delete-offline');
-            Route::get('/onu/{onu}', 'show')->middleware('permission:network.onu_access,network.onu_view')->name('onu.show');
+            Route::get('/onu/{onu}', 'show')->middleware('permission:network.onu_access,network.onu_view,network.olt_access,network.olts_onus')->name('onu.show');
         });
         Route::controller(OnuController::class)->middleware('permission:network.onu_access,network.onu_view')->group(function () {
             Route::put('/onu/{onu}', 'update')->middleware(['permission:network.onu_edit,network.edit', 'throttle:20,1'])->name('onu.update');
