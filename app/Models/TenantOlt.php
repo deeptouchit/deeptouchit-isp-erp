@@ -133,4 +133,9 @@ class TenantOlt extends Model
     {
         return $this->hasMany(TenantOnu::class, 'olt_id');
     }
+
+    public function syncRuns(): HasMany
+    {
+        return $this->hasMany(TenantOltSyncRun::class, 'olt_id');
+    }
 }

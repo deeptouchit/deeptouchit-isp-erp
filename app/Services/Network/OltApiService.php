@@ -5,9 +5,11 @@ namespace App\Services\Network;
 use App\Models\TenantOlt;
 use App\Models\TenantOnu;
 use App\Models\TenantCustomer;
+use App\Models\TenantOltSyncRun;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Exception;
 
 class OltApiService
@@ -775,13 +777,67 @@ class OltApiService
         if (!$lock->get()) {
             return ['success' => false, 'message' => __('OLT synchronization is already running.')];
         }
+        $startedAt = now();
+        $run = TenantOltSyncRun::create([
+            'tenant_id' => $olt->tenant_id,
+            'olt_id' => $olt->id,
+            'operation_uuid' => (string) Str::uuid(),
+            'trigger' => app()->runningInConsole() ? 'scheduled' : 'manual',
+            'status' => 'running',
+            'started_at' => $startedAt,
+        ]);
         try {
             $result = $this->performSyncOlt($olt);
+            $runStatus = !empty($result['success']) ? 'completed' : 'partial';
+            $source = $this->syncSource($olt);
+            $updatedOnus = TenantOnu::where('olt_id', $olt->id)
+                ->where('updated_at', '>=', $startedAt)
+                ->get();
+            if ($updatedOnus->isNotEmpty()) {
+                $updatedOnus->each(function (TenantOnu $onu) use ($run, $source): void {
+                    $onu->sync_run_id = $run->id;
+                    $onu->data_source = $source;
+                    $onu->data_confidence = $onu->status === 'unknown' ? 'low' : 'normal';
+                    if (!empty($onu->router_mac)) {
+                        $onu->router_mac_source = 'olt_fdb';
+                        $onu->router_mac_observed_at = now();
+                    }
+                    $onu->last_seen_at = now();
+                    $onu->saveQuietly();
+                });
+            }
+            $run->update([
+                'status' => $runStatus,
+                'source' => $source,
+                'inventory_complete' => (bool) ($result['success'] ?? false),
+                'onus_seen' => (int) ($result['total_onus'] ?? $updatedOnus->count()),
+                'onus_online' => (int) ($result['online_onus'] ?? 0),
+                'router_macs_seen' => $updatedOnus->whereNotNull('router_mac')->count(),
+                'duration_ms' => (int) round($startedAt->diffInMilliseconds(now())),
+                'completed_at' => now(),
+                'error_summary' => empty($result['success']) ? ($result['message'] ?? __('Synchronization failed.')) : null,
+                'metadata' => ['synced_onus' => $updatedOnus->count()],
+            ]);
             if (!empty($result['success'])) app(OnuLinkService::class)->linkTenant($olt->tenant_id);
             return $result;
+        } catch (\Throwable $e) {
+            $run->update([
+                'status' => 'failed',
+                'source' => $this->syncSource($olt),
+                'duration_ms' => (int) round($startedAt->diffInMilliseconds(now())),
+                'completed_at' => now(),
+                'error_summary' => __('Unexpected synchronization error.'),
+                'metadata' => ['exception' => get_class($e)],
+            ]);
+            throw $e;
         } finally {
             $lock->release();
         }
+    }
+
+    protected function syncSource(TenantOlt $olt): string
+    {
+        return (string) (Cache::get("olt_driver_{$olt->ip_address}_{$olt->web_port}") ?: strtolower((string) ($olt->vendor ?: 'unknown')));
     }
 
     protected function performSyncOlt(TenantOlt $olt): array

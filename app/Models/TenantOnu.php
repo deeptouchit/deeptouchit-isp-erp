@@ -24,6 +24,8 @@ class TenantOnu extends Model
         'last_online_at' => 'datetime',
         'last_offline_at' => 'datetime',
         'optical_observed_at' => 'datetime',
+        'router_mac_observed_at' => 'datetime',
+        'last_seen_at' => 'datetime',
         'pppoe_password' => 'encrypted',
         'wifi_password' => 'encrypted',
         'latitude' => 'float',
