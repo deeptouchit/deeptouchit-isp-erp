@@ -63,27 +63,29 @@
 
     {{-- Filter Toolbar --}}
     <x-owner.filter-toolbar :action="route('tenant.customers.area-assignments')" :search-value="request('search')" :search-placeholder="__('Search area, code or staff...')">
-        @if(!$isResellerUser)
-            <select name="reseller_id" class="h-[34px] rounded-md border border-slate-200 text-xs px-2.5 bg-white text-slate-700">
-                <option value="all">{{ __('All Scopes') }}</option>
-                <option value="direct" @selected(request('reseller_id') === 'direct')>{{ __('ISP Direct') }}</option>
-                @foreach($allResellers as $reseller)
-                    <option value="{{ $reseller->id }}" @selected((string) request('reseller_id') === (string) $reseller->id)>{{ $reseller->name }}</option>
+        <x-slot:primary>
+            @if(!$isResellerUser)
+                <select name="reseller_id" class="h-[34px] rounded-md border border-slate-200 text-xs px-2.5 bg-white text-slate-700">
+                    <option value="all">{{ __('All Scopes') }}</option>
+                    <option value="direct" @selected(request('reseller_id') === 'direct')>{{ __('ISP Direct') }}</option>
+                    @foreach($allResellers as $reseller)
+                        <option value="{{ $reseller->id }}" @selected((string) request('reseller_id') === (string) $reseller->id)>{{ $reseller->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="staff_id" class="h-[34px] rounded-md border border-slate-200 text-xs px-2.5 bg-white text-slate-700">
+                <option value="all">{{ __('All Staff') }}</option>
+                <option value="unassigned" @selected(request('staff_id') === 'unassigned')>{{ __('Unassigned') }}</option>
+                @foreach($staffMembers as $staff)
+                    <option value="{{ $staff->id }}" @selected((string) request('staff_id') === (string) $staff->id)>{{ $staff->name }}</option>
                 @endforeach
             </select>
-        @endif
-        <select name="staff_id" class="h-[34px] rounded-md border border-slate-200 text-xs px-2.5 bg-white text-slate-700">
-            <option value="all">{{ __('All Staff') }}</option>
-            <option value="unassigned" @selected(request('staff_id') === 'unassigned')>{{ __('Unassigned') }}</option>
-            @foreach($staffMembers as $staff)
-                <option value="{{ $staff->id }}" @selected((string) request('staff_id') === (string) $staff->id)>{{ $staff->name }}</option>
-            @endforeach
-        </select>
-        <select name="per_page" class="h-[34px] rounded-md border border-slate-200 text-xs px-2.5 bg-white text-slate-700">
-            @foreach([15, 25, 50, 100] as $size)
-                <option value="{{ $size }}" @selected((int) request('per_page', 25) === $size)>{{ $size }} / {{ __('page') }}</option>
-            @endforeach
-        </select>
+            <select name="per_page" class="h-[34px] rounded-md border border-slate-200 text-xs px-2.5 bg-white text-slate-700">
+                @foreach([15, 25, 50, 100] as $size)
+                    <option value="{{ $size }}" @selected((int) request('per_page', 25) === $size)>{{ $size }} / {{ __('page') }}</option>
+                @endforeach
+            </select>
+        </x-slot:primary>
     </x-owner.filter-toolbar>
 
     {{-- Table Card --}}
