@@ -5,7 +5,8 @@
 @section('body')
 <div class="min-h-screen bg-[#eef8ff] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
     <div class="min-h-screen flex items-center justify-center p-3 sm:p-6 lg:p-8 relative overflow-hidden">
-        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('images/login-hero-reference.png.png') }}');"></div>
+        <div class="absolute inset-0 hidden bg-cover bg-center lg:block" style="background-image: url('{{ asset('images/login-hero-reference.png.png') }}');"></div>
+        <div class="absolute inset-0 bg-cover bg-center lg:hidden" style="background-image: url('{{ asset('images/mobile-login.png') }}');"></div>
         <div class="absolute inset-0 bg-white/10"></div>
 
     <div class="relative w-full max-w-[1500px] min-h-[680px] grid lg:grid-cols-[1.08fr_0.92fr]" x-data="{
