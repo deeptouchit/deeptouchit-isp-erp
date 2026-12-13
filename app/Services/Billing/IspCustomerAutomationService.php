@@ -284,6 +284,9 @@ class IspCustomerAutomationService
                 // 1. FreeRADIUS AAA Sync: Reject Authentication (radcheck Auth-Type := Reject)
                 try {
                     $this->radiusService->syncCustomerSubscriber($customer);
+                    if ($settings->auto_cut_action === 'disable_secret' && $customer->router?->is_active) {
+                        $this->mikrotikService->togglePppSecret($customer->router, $customer->username, true);
+                    }
                 } catch (\Throwable $rError) {
                     Log::warning("IspAutomation: RADIUS sync warning for {$customer->username}: " . $rError->getMessage());
                 }
@@ -720,6 +723,9 @@ class IspCustomerAutomationService
 
                 if ($needsRepair) {
                     $this->radiusService->syncCustomerSubscriber($customer);
+                    if ($shouldUseReject && $customer->router?->is_active) {
+                        $this->mikrotikService->togglePppSecret($customer->router, $customer->username, true);
+                    }
                     $repairedCount++;
                 }
             } catch (\Throwable $e) {
