@@ -69,6 +69,17 @@ class HardeningIntegrationTest extends TestCase
             ->assertDontSee('value="password"');
     }
 
+    public function test_active_owner_with_empty_capabilities_can_view_dashboard(): void
+    {
+        $owner = User::factory()->create([
+            'role' => 'owner',
+            'status' => 'active',
+            'owner_capabilities' => [],
+        ]);
+
+        $this->actingAs($owner)->get(route('owner.dashboard'))->assertOk();
+    }
+
     public function test_owner_cannot_upload_script_as_branding(): void
     {
         $owner = User::factory()->create(['role' => 'owner', 'status' => 'active']);
