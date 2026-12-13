@@ -51,7 +51,7 @@ class TenantAuthController extends Controller
     /**
      * Handle an incoming Single Unified Portal authentication request.
      */
-    public function login(Request $request)
+    public function login(Request $request, ?string $slug = null)
     {
         $credentials = $request->validate([
             'email' => ['required', 'string'],
@@ -63,6 +63,19 @@ class TenantAuthController extends Controller
         $loginInput = trim($credentials['email']);
         $password = $credentials['password'];
         $remember = $request->boolean('remember');
+        $tenantScope = null;
+
+        if ($slug !== null) {
+            $tenantScope = Tenant::where('slug', strtolower($slug))->firstOrFail();
+        }
+
+        $credential = static function (string $field) use ($loginInput, $password, $tenantScope): array {
+            return array_filter([
+                $field => $loginInput,
+                'password' => $password,
+                'tenant_id' => $tenantScope?->id,
+            ], static fn ($value) => $value !== null);
+        };
 
         // Multi-field credential checking (email, phone, mobile, staff_id, name)
         $authPassed = false;
@@ -70,25 +83,25 @@ class TenantAuthController extends Controller
 
         if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
             $loginField = 'email';
-            $authPassed = Auth::attempt(['email' => $loginInput, 'password' => $password], $remember);
+            $authPassed = Auth::attempt($credential('email'), $remember);
         } else {
             // Try Phone
-            if (Auth::attempt(['phone' => $loginInput, 'password' => $password], $remember)) {
+            if (Auth::attempt($credential('phone'), $remember)) {
                 $authPassed = true;
                 $loginField = 'phone';
             }
             // Try Mobile
-            elseif (Auth::attempt(['mobile' => $loginInput, 'password' => $password], $remember)) {
+            elseif (Auth::attempt($credential('mobile'), $remember)) {
                 $authPassed = true;
                 $loginField = 'mobile';
             }
             // Try Name/Username
-            elseif (Auth::attempt(['name' => $loginInput, 'password' => $password], $remember)) {
+            elseif (Auth::attempt($credential('name'), $remember)) {
                 $authPassed = true;
                 $loginField = 'name';
             }
             // Try Staff ID
-            elseif (Auth::attempt(['staff_id' => $loginInput, 'password' => $password], $remember)) {
+            elseif (Auth::attempt($credential('staff_id'), $remember)) {
                 $authPassed = true;
                 $loginField = 'staff_id';
             }
@@ -103,6 +116,13 @@ class TenantAuthController extends Controller
         }
 
         $user = Auth::user();
+
+        if ($tenantScope && (int) $user->tenant_id !== (int) $tenantScope->id) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'email' => 'এই ISP-এর জন্য লগইন তথ্য সঠিক নয়।',
+            ]);
+        }
 
         // Check if user account itself is inactive
         if ($user->status !== 'active') {

@@ -95,6 +95,34 @@ class TenantAuthTest extends TestCase
         $this->assertAuthenticatedAs($this->tenantAdmin);
     }
 
+    public function test_branded_login_is_scoped_to_the_requested_tenant(): void
+    {
+        $otherTenant = Tenant::create([
+            'name' => 'Other ISP',
+            'company_name' => 'Other ISP Ltd.',
+            'slug' => 'other-isp',
+            'status' => 'active',
+            'saas_plan_id' => $this->plan->id,
+            'subscription_expires_at' => now()->addDays(30),
+        ]);
+        $otherUser = User::create([
+            'tenant_id' => $otherTenant->id,
+            'name' => 'Other Admin',
+            'email' => 'admin@other-isp.com',
+            'password' => bcrypt('password123'),
+            'role' => 'isp_admin',
+            'status' => 'active',
+        ]);
+
+        $response = $this->post(route('tenant.slug.login.submit', ['slug' => $this->tenant->slug]), [
+            'email' => $otherUser->email,
+            'password' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
     public function test_cannot_login_with_invalid_credentials(): void
     {
         $response = $this->post(route('tenant.login.submit'), [

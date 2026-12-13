@@ -82,6 +82,7 @@ Route::middleware('guest')->group(function () {
         Route::get('/admin/login', 'showLoginForm')->name('tenant.login');
         Route::post('/admin/login', 'login')->middleware('throttle:5,1')->name('tenant.login.submit');
         Route::get('/t/{slug}/login', 'showLoginForm')->name('tenant.slug.login');
+        Route::post('/t/{slug}/login', 'login')->middleware('throttle:5,1')->name('tenant.slug.login.submit');
     });
 });
 

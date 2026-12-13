@@ -97,7 +97,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('tenant.login.submit') }}" method="POST" class="space-y-3.5">
+            <form action="{{ ($isTenantSpecific ?? false) && $tenant?->slug ? route('tenant.slug.login.submit', ['slug' => $tenant->slug]) : route('tenant.login.submit') }}" method="POST" class="space-y-3.5">
                 @csrf
 
                 <!-- Email, Phone, Mobile or Username -->
