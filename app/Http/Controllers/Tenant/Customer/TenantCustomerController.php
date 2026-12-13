@@ -1777,6 +1777,17 @@ class TenantCustomerController extends Controller
                 ->update(['online_status' => 'offline']);
         }
 
+        // Active MikroTik caller-id values are now available on customers;
+        // immediately reconcile them with the latest OLT Router MAC data.
+        try {
+            app(\App\Services\Network\OnuLinkService::class)->linkTenant($tenant->id);
+        } catch (\Throwable $e) {
+            Log::warning('Customer-ONU reconciliation after active session sync failed.', [
+                'tenant_id' => $tenant->id,
+                'exception' => get_class($e),
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => __("Two-Way Smart Sync completed! [:imported imported from router, :pushed provisioned to network, :live live online sessions updated]", [
