@@ -4,7 +4,10 @@ namespace App\Jobs;
 
 use App\Models\TenantOlt;
 use App\Models\TenantOnu;
+use App\Models\TenantCustomer;
+use App\Models\TenantRouter;
 use App\Services\Network\OltApiService;
+use App\Services\Network\MikrotikApiService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Artisan;
@@ -25,7 +28,7 @@ class SyncTenantOnus implements ShouldQueue
         $this->onConnection('network')->onQueue('network');
     }
 
-    public function handle(OltApiService $api): void
+    public function handle(OltApiService $api, MikrotikApiService $mikrotik): void
     {
         if (Cache::get('onu-operation-pending:'.$this->tenantId) !== $this->operationId) {
             $this->failed(new \RuntimeException('This queued operation has expired.'));
@@ -41,6 +44,7 @@ class SyncTenantOnus implements ShouldQueue
             $this->status(['state' => 'running', 'success' => true]);
             $failed = 0;
             $failedDevices = [];
+            $this->refreshActiveCallerIds($mikrotik);
             if (! $this->linkOnly) {
                 foreach (TenantOlt::where('tenant_id', $this->tenantId)->get() as $olt) {
                     try {
@@ -98,6 +102,36 @@ class SyncTenantOnus implements ShouldQueue
         if (Cache::get($key) === $this->operationId) {
             Cache::forget($key);
         }
+    }
+
+    /** Refresh only live caller-id values before deterministic ONU linking. */
+    private function refreshActiveCallerIds(MikrotikApiService $mikrotik): int
+    {
+        $updated = 0;
+        foreach (TenantRouter::where('tenant_id', $this->tenantId)->where('is_active', true)->get() as $router) {
+            try {
+                $result = $mikrotik->getActivePppoe($router);
+                foreach (($result['data'] ?? []) as $session) {
+                    $username = trim((string) ($session['name'] ?? ''));
+                    $callerId = trim((string) ($session['caller_id'] ?? ''));
+                    if ($username === '' || $callerId === '') continue;
+                    $updated += TenantCustomer::where('tenant_id', $this->tenantId)
+                        ->where('username', $username)
+                        ->update([
+                            'mac_address' => $callerId,
+                            'online_status' => 'online',
+                            'ip_address' => !empty($session['address']) ? $session['address'] : \Illuminate\Database\Query\Expression::raw('ip_address'),
+                        ]);
+                }
+            } catch (Throwable $e) {
+                Log::warning('Active caller-id refresh failed during ONU operation.', [
+                    'tenant_id' => $this->tenantId,
+                    'router_id' => $router->id,
+                    'exception' => get_class($e),
+                ]);
+            }
+        }
+        return $updated;
     }
 
     private function status(array $status): void
