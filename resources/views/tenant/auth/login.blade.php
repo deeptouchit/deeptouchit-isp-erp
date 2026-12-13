@@ -115,7 +115,7 @@
                                required 
                                autofocus
                                placeholder="ইউজারনেম, ইমেইল বা মোবাইল"
-                               class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400 shadow-2xs">
+                               class="w-full h-10 pl-8 pr-3 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400 shadow-2xs">
                     </div>
                 </div>
 
@@ -133,7 +133,7 @@
                                autocomplete="current-password"
                                required 
                                placeholder="আপনার পাসওয়ার্ড লিখুন"
-                               class="w-full pl-8 pr-8 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400 shadow-2xs">
+                               class="w-full h-10 pl-8 pr-8 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition placeholder:text-slate-400 shadow-2xs">
                         <button type="button" @click="showPass = !showPass" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition cursor-pointer">
                             <i class="fas text-[11px]" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
                         </button>
