@@ -154,8 +154,38 @@ class TenantCustomer extends Model
      */
     public function getOnuDeviceAttribute(): ?TenantOnu
     {
-        return TenantOnu::where('tenant_id', $this->tenant_id)
-            ->where('customer_id', $this->id)->first();
+        $base = TenantOnu::where('tenant_id', $this->tenant_id);
+        $onu = (clone $base)->where('customer_id', $this->id)->first();
+        if ($onu) {
+            return $onu;
+        }
+
+        $mac = strtoupper(trim((string) ($this->onu_mac_sn ?? '')));
+        if ($mac !== '') {
+            $normalizedMac = preg_replace('/[^A-F0-9]/', '', $mac);
+            $onu = (clone $base)->where(function ($query) use ($mac, $normalizedMac) {
+                $query->whereRaw('UPPER(mac_address) = ?', [$mac]);
+                if ($normalizedMac !== '') {
+                    $query->orWhereRaw("REPLACE(REPLACE(REPLACE(UPPER(mac_address), ':', ''), '-', ''), '.', '') = ?", [$normalizedMac]);
+                }
+            })->first();
+            if ($onu) {
+                return $onu;
+            }
+        }
+
+        if (!empty($this->username)) {
+            $onu = (clone $base)->where('pppoe_username', $this->username)->first();
+            if ($onu) {
+                return $onu;
+            }
+        }
+
+        if (!empty($this->olt_id) && !empty($this->pon_port)) {
+            return (clone $base)->where('olt_id', $this->olt_id)->where('pon_port', $this->pon_port)->first();
+        }
+
+        return null;
     }
 
     public function collector(): BelongsTo
