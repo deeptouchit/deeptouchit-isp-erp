@@ -33,27 +33,6 @@
 @endphp
 
 <section class="space-y-3 pb-6">
-    {{-- Top Action Bar --}}
-    <div class="flex items-center justify-between gap-2 print:hidden">
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
-           class="inline-flex items-center gap-1.5 rounded-xl border border-pink-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#c20d65] shadow-2xs transition hover:bg-pink-50">
-            <i class="fas fa-arrow-left text-[11px]"></i>
-            <span>{{ __('Back to bills') }}</span>
-        </a>
-        <div class="flex items-center gap-2">
-            <a href="{{ route('customer.portal.invoice.receipt', [$tenant, $invoice, 'download' => 1]) }}"
-               class="inline-flex items-center gap-1.5 rounded-xl border border-pink-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#c20d65] shadow-2xs transition hover:bg-pink-50">
-                <i class="fas fa-download text-[11px]"></i>
-                <span>{{ __('Download receipt') }}</span>
-            </a>
-            <button type="button" onclick="window.print()"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#c20d65] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#a30954] cursor-pointer">
-                <i class="fas fa-print text-[11px]"></i>
-                <span>{{ __('Print') }}</span>
-            </button>
-        </div>
-    </div>
-
     {{-- Invoice Card --}}
     <article class="overflow-hidden rounded-2xl border border-pink-100/80 bg-white shadow-md print:border-0 print:shadow-none">
 
