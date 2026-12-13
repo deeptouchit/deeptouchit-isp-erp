@@ -3,16 +3,21 @@
 @section('title', (($isTenantSpecific ?? false) && $tenant?->company_name ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System')) . ' | Portal Login')
 
 @section('body')
-<div class="min-h-screen flex items-center justify-center bg-slate-100/70 p-4 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
-    
-    <div class="w-full max-w-md" x-data="{
+<div class="min-h-screen bg-[#eef8ff] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+    <div class="min-h-screen flex items-center justify-center p-3 sm:p-6 lg:p-8 relative overflow-hidden">
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('images/dashboard/network-overview-bg.jpg') }}');"></div>
+        <div class="absolute inset-0 bg-gradient-to-br from-white/85 via-white/55 to-cyan-100/75"></div>
+        <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-blue-700/80 to-transparent"></div>
+
+    <div class="relative w-full max-w-6xl min-h-[620px] lg:min-h-[680px] grid lg:grid-cols-[1.08fr_0.92fr] overflow-hidden rounded-[28px] bg-white/35 shadow-2xl ring-1 ring-white/70 backdrop-blur-sm" x-data="{
         email: '{{ old('email', '') }}',
         password: '',
         showPass: false,
     }">
         
         <!-- Brand Header Logo & Title -->
-        <div class="text-center mb-5">
+        <section class="hidden lg:flex flex-col justify-between p-10 xl:p-14 text-slate-900">
+            <div>
             @php
                 $loginLogo = (($isTenantSpecific ?? false) && $tenant?->logo) ? $tenant->logo : ($globalSettings['app_logo'] ?? null);
                 if ($loginLogo && !str_starts_with($loginLogo, '/') && !str_starts_with($loginLogo, 'http://') && !str_starts_with($loginLogo, 'https://')) {
@@ -20,25 +25,44 @@
                 }
             @endphp
             @if($loginLogo)
-                <div class="mb-2 flex justify-center">
-                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="h-10 max-w-[180px] object-contain" onerror="this.closest('div').replaceChildren(Object.assign(document.createElement('i'), {className: 'fas fa-network-wired text-cyan-600 text-2xl'}));">
+                <div class="mb-4 flex justify-start">
+                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="h-16 max-w-[260px] object-contain object-left" onerror="this.closest('div').replaceChildren(Object.assign(document.createElement('i'), {className: 'fas fa-network-wired text-cyan-600 text-4xl'}));">
                 </div>
             @else
-                <div class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-cyan-600 shadow-xs mb-2 text-white">
-                    <i class="fas fa-network-wired text-white text-base"></i>
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-cyan-600 shadow-lg mb-4 text-white">
+                    <i class="fas fa-network-wired text-white text-2xl"></i>
                 </div>
             @endif
 
-            <h1 class="text-lg font-bold text-slate-900 tracking-tight">
+            <h1 class="text-3xl xl:text-4xl font-black text-slate-950 tracking-tight leading-tight">
                 {{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}
             </h1>
-            <p class="text-[11px] text-slate-500 mt-0.5">
+            <div class="mt-4 h-1 w-20 rounded-full bg-cyan-500"></div>
+            <p class="text-base xl:text-lg text-slate-600 mt-5 max-w-lg leading-relaxed">
                 {{ $globalSettings['login_screen_subtitle'] ?? $globalSettings['app_tagline'] ?? 'Single Unified Portal Login (ISP Admin, Reseller & Staff)' }}
             </p>
-        </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 max-w-xl">
+                <div class="rounded-2xl bg-white/75 border border-white p-4 text-center shadow-sm"><i class="fas fa-users text-2xl text-cyan-600"></i><span class="mt-2 block text-xs font-bold text-slate-700">Customer Care</span></div>
+                <div class="rounded-2xl bg-white/75 border border-white p-4 text-center shadow-sm"><i class="fas fa-network-wired text-2xl text-indigo-600"></i><span class="mt-2 block text-xs font-bold text-slate-700">Network Control</span></div>
+                <div class="rounded-2xl bg-white/75 border border-white p-4 text-center shadow-sm"><i class="fas fa-chart-line text-2xl text-pink-600"></i><span class="mt-2 block text-xs font-bold text-slate-700">Smart Reports</span></div>
+            </div>
+        </section>
+
+        <section class="flex items-center justify-center p-3 sm:p-6 lg:p-10">
+        <div class="w-full max-w-md">
+            <div class="text-center mb-5 lg:hidden">
+                @if($loginLogo)
+                    <img src="{{ $loginLogo }}" alt="{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}" class="mx-auto h-14 max-w-[210px] object-contain">
+                @else
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-600 shadow-lg text-white"><i class="fas fa-network-wired text-xl"></i></div>
+                @endif
+                <h1 class="mt-3 text-xl font-black text-slate-950">{{ (($isTenantSpecific ?? false) && $tenant?->company_name) ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System') }}</h1>
+                <p class="text-[11px] text-slate-500 mt-1">{{ $globalSettings['login_screen_subtitle'] ?? $globalSettings['app_tagline'] ?? 'Single Unified Portal Login (ISP Admin, Reseller & Staff)' }}</p>
+            </div>
 
         <!-- Login Card -->
-        <div class="rounded-lg bg-white border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="rounded-2xl bg-white/95 border border-white shadow-xl p-5 sm:p-7 space-y-4">
             
             <!-- Success / Flash Messages -->
             @if(session('success'))
@@ -248,6 +272,8 @@
             </a>
         @endif
 
+    </div>
+        </section>
     </div>
 
 </div>
