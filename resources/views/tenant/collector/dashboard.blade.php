@@ -309,6 +309,7 @@
                             <tr>
                                 <th class="text-center">{{ __('ID') }}</th>
                                 <th class="text-left">{{ __('Customer') }}</th>
+                                <th class="text-center">{{ __('Mobile') }}</th>
                                 <th class="text-left">{{ __('Area') }}</th>
                                 <th class="text-center">{{ __('Package') }}</th>
                                 <th class="text-right">{{ __('Due') }}</th>
@@ -322,6 +323,7 @@
                                     :class="selectedId === {{ $c->id }} ? 'bg-pink-50/80 border-l-2 border-l-pink-600' : 'hover:bg-slate-50'">
                                     <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $c->customer_id ?? $c->id }}</td>
                                     <td class="whitespace-nowrap font-bold text-slate-900">{{ $c->name }}</td>
+                                    <td class="whitespace-nowrap text-center font-mono text-slate-600">{{ $c->phone ?: '-' }}</td>
                                     <td class="whitespace-nowrap text-slate-600">{{ $c->zone ?? ($c->coverageZone->name ?? __('General')) }}</td>
                                     <td class="whitespace-nowrap text-center text-slate-700">{{ $c->package->name ?? '-' }}</td>
                                     <td class="whitespace-nowrap text-right font-mono font-bold text-slate-900">@currency($c->due_amount ?? 0)</td>
@@ -331,7 +333,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="py-6 text-center text-slate-500">{{ __('No due customers found.') }}</td>
+                                    <td colspan="7" class="py-6 text-center text-slate-500">{{ __('No due customers found.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
