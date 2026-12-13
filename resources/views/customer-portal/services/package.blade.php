@@ -60,9 +60,9 @@
             </div>
             <div class="flex items-start gap-1.5 text-slate-600">
                 <i class="far fa-clock text-[11px] text-purple-600 mt-0.5 flex-shrink-0"></i>
-                <div class="min-w-0 leading-tight">
-                    <p class="text-[9px] text-slate-500">{{ __('Connected since') }}</p>
-                    <p id="live-connected-since" class="text-[10.5px] font-bold text-slate-900 truncate max-w-full">{{ $connectedSince }}</p>
+                <div class="min-w-0 leading-tight flex items-center gap-1.5">
+                    <span class="text-[9px] text-slate-500 whitespace-nowrap">{{ __('Connected since') }}:</span>
+                    <span id="live-connected-since" class="text-[10.5px] font-bold text-slate-900 truncate">{{ $connectedSince }}</span>
                 </div>
             </div>
         </div>
