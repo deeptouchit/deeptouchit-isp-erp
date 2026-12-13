@@ -96,8 +96,12 @@ class TenantCollectorDashboardController extends Controller
         $monthQuery = (clone $validPayments)->whereDate(DB::raw('COALESCE(paid_at, created_at)'), '>=', now()->startOfMonth()->toDateString());
 
         $todayCollections = (float) (clone $todayQuery)->sum('amount');
+        $todayCashCollections = (float) (clone $todayQuery)->where('payment_method', 'cash')->sum('amount');
+        $todayOnlineCollections = (float) (clone $todayQuery)->where('payment_method', '!=', 'cash')->sum('amount');
         $todayReceiptsCount = (int) (clone $todayQuery)->count();
         $thisMonthCollections = (float) (clone $monthQuery)->sum('amount');
+        $monthCashCollections = (float) (clone $monthQuery)->where('payment_method', 'cash')->sum('amount');
+        $monthOnlineCollections = (float) (clone $monthQuery)->where('payment_method', '!=', 'cash')->sum('amount');
 
         // 3. Un-handed cash in hand & pending cash handovers
         $hasHandoverCol = Schema::hasColumn('tenant_customer_payments', 'handover_id');
@@ -111,13 +115,36 @@ class TenantCollectorDashboardController extends Controller
             ->where('status', 'pending')
             ->count();
 
-        // 4. Priority due customers (with package & zone eager-loaded) & latest receipts
-        $customers = (clone $dueQuery)
-            ->with(['package', 'zone'])
+        // 4. Priority due customers (with package & zone eager-loaded, searchable & paginated)
+        $search = trim((string) $request->input('search', ''));
+        $zoneFilter = trim((string) $request->input('zone', ''));
+
+        $dueZones = (clone $dueQuery)
+            ->whereNotNull('zone')
+            ->where('zone', '!=', '')
+            ->distinct()
+            ->orderBy('zone')
+            ->pluck('zone')
+            ->values();
+
+        $filteredDueQuery = (clone $dueQuery)->with(['package', 'zone']);
+        if ($search !== '') {
+            $filteredDueQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('customer_id', 'like', "%{$search}%")
+                    ->orWhere('username', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+        if ($zoneFilter !== '' && $zoneFilter !== 'all') {
+            $filteredDueQuery->where('zone', $zoneFilter);
+        }
+
+        $customers = $filteredDueQuery
             ->orderByDesc('due_amount')
             ->orderBy('id')
-            ->limit(6)
-            ->get();
+            ->paginate(7)
+            ->withQueryString();
 
         $recentPayments = TenantCustomerPayment::with(['customer.package'])
             ->where('tenant_id', $tenantId)
@@ -127,15 +154,24 @@ class TenantCollectorDashboardController extends Controller
             ->limit(6)
             ->get();
 
+        $collectionTarget = max($todayCollections + $totalDueAmount, $todayCollections, 1);
+        $todayProgress = $collectionTarget > 0 ? min(100, (int) round(($todayCollections / $collectionTarget) * 100)) : 0;
+
         $stats = [
             'customers' => $totalCustomers,
             'due' => $dueCustomers,
             'online' => $onlineCustomers,
             'today' => $todayCollections,
+            'today_cash' => $todayCashCollections,
+            'today_online' => $todayOnlineCollections,
+            'today_target' => $collectionTarget,
+            'today_progress' => $todayProgress,
             'receipts' => $todayReceiptsCount,
             'cash' => $cashInHand,
             'handovers' => $pendingHandovers,
             'this_month' => $thisMonthCollections,
+            'month_cash' => $monthCashCollections,
+            'month_online' => $monthOnlineCollections,
             'total_due_amount' => $totalDueAmount,
             'active_customers' => $activeCustomers,
         ];
@@ -148,6 +184,7 @@ class TenantCollectorDashboardController extends Controller
             'authUser',
             'stats',
             'customers',
+            'dueZones',
             'recentPayments',
             'currencySymbol',
             'isResellerCollector'
