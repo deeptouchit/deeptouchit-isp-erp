@@ -970,11 +970,11 @@
 <script>
 function onuManager() {
     return {
-        canConfigure: @js(auth()->user()->hasPermission('network.configure')),
-        canDelete: @js(auth()->user()->hasPermission('network.delete')),
+        canConfigure: @js(auth()->user()->hasPermission('network.onu_configure') || auth()->user()->hasPermission('network.onu_edit') || auth()->user()->hasPermission('network.configure')),
+        canDelete: @js(auth()->user()->hasPermission('network.onu_delete') || auth()->user()->hasPermission('network.delete')),
         selectedIds: [],
         offlineIds: @js($onus->getCollection()->where('status', '!=', 'online')->pluck('id')->values()),
-        canReboot: @js(auth()->user()->hasPermission('network.reboot')),
+        canReboot: @js(auth()->user()->hasPermission('network.onu_reboot') || auth()->user()->hasPermission('network.reboot')),
         i18n: {
             syncingOlts: @js(__('Syncing OLTs...')),
             syncFromOlts: @js(__('Sync from OLTs')),

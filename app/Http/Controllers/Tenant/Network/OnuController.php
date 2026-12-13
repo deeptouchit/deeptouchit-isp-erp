@@ -17,6 +17,25 @@ class OnuController extends Controller
         protected OltApiService $oltApiService
     ) {}
 
+    private function applyOnuScope($query, int $tenantId)
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isResellerUser() && !empty($user->reseller_id)) {
+            $resellerId = (int) $user->reseller_id;
+            return $query->whereHas('customer', fn ($q) => $q->where('tenant_id', $tenantId)->where('reseller_id', $resellerId));
+        }
+
+        if ($user->isCollector()) {
+            return $query->whereHas('customer', fn ($q) => $q->where('tenant_id', $tenantId)->whereNull('reseller_id'));
+        }
+
+        return $query;
+    }
+
     /**
      * Display a listing of ONU / ONT Terminals across all OLTs.
      */
@@ -42,6 +61,7 @@ class OnuController extends Controller
             'olt' => fn ($q) => $q->where('tenant_id', $tenant->id),
             'customer' => fn ($q) => $q->where('tenant_id', $tenant->id)->with('coverageZone'),
         ]);
+        $this->applyOnuScope($query, (int) $tenant->id);
 
         if ($oltId = $request->input('olt_id')) {
             $query->where('olt_id', $oltId);
@@ -152,7 +172,7 @@ class OnuController extends Controller
             ->where('rx_power_dbm', '<', config('onu.signal.good_min_dbm'))
             ->count();
 
-        $distinctPonPorts = TenantOnu::where('tenant_id', $tenant->id)
+        $distinctPonPorts = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
             ->when($oltId, fn($q) => $q->where('olt_id', $oltId))
             ->distinct()
             ->orderBy('pon_port')
@@ -160,7 +180,7 @@ class OnuController extends Controller
             ->filter()
             ->values();
 
-        $distinctVendors = TenantOnu::where('tenant_id', $tenant->id)
+        $distinctVendors = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
             ->distinct()
             ->orderBy('vendor')
             ->pluck('vendor')
@@ -200,6 +220,9 @@ class OnuController extends Controller
 
     private function queueOperation(bool $linkOnly)
     {
+        if (Auth::user()?->isResellerUser()) {
+            return response()->json(['success' => false, 'message' => __('Unauthorized')], 403);
+        }
         $tenant = Auth::user()->tenant;
         if (!$linkOnly && !TenantOlt::where('tenant_id', $tenant->id)->exists()) {
             return response()->json(['success' => false, 'message' => __('No OLT devices configured.')], 422);
@@ -251,7 +274,9 @@ class OnuController extends Controller
             return response()->json(['success' => false, 'message' => __('Unauthorized')], 401);
         }
 
-        $onu = TenantOnu::where('tenant_id', $tenant->id)->with(['olt', 'customer'])->findOrFail($id);
+        $onu = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
+            ->with(['olt', 'customer'])
+            ->findOrFail($id);
         $onu->unsetRelations();
         $onu->append(['signal_quality', 'display_router_mac']);
 
@@ -271,7 +296,9 @@ class OnuController extends Controller
             return response()->json(['success' => false, 'message' => __('Unauthorized')], 401);
         }
 
-        $onu = TenantOnu::where('tenant_id', $tenant->id)->with('olt')->findOrFail($id);
+        $onu = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
+            ->with('olt')
+            ->findOrFail($id);
 
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
@@ -354,7 +381,9 @@ class OnuController extends Controller
             return response()->json(['success' => false, 'message' => __('Unauthorized')], 401);
         }
 
-        $onu = TenantOnu::where('tenant_id', $tenant->id)->with('olt')->findOrFail($id);
+        $onu = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
+            ->with('olt')
+            ->findOrFail($id);
         $olt = $onu->olt;
 
         if (!$olt || $olt->tenant_id != $tenant->id) {
@@ -394,7 +423,9 @@ class OnuController extends Controller
             return response()->json(['success' => false, 'message' => __('Unauthorized')], 401);
         }
 
-        $onu = TenantOnu::where('tenant_id', $tenant->id)->with('olt')->findOrFail($id);
+        $onu = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
+            ->with('olt')
+            ->findOrFail($id);
         $olt = $onu->olt;
 
         if (!$olt || $olt->tenant_id != $tenant->id) {
@@ -430,7 +461,9 @@ class OnuController extends Controller
             return response()->json(['success' => false, 'message' => __('Unauthorized')], 401);
         }
 
-        $onu = TenantOnu::where('tenant_id', $tenant->id)->with('olt')->findOrFail($id);
+        $onu = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
+            ->with('olt')
+            ->findOrFail($id);
         $olt = $onu->olt;
 
         if (!$olt || $olt->tenant_id != $tenant->id) {
@@ -478,6 +511,9 @@ class OnuController extends Controller
      */
     public function bulkDeleteOffline(Request $request)
     {
+        if (Auth::user()?->isResellerUser()) {
+            return response()->json(['success' => false, 'message' => __('Unauthorized')], 403);
+        }
         $tenant = Auth::user()?->tenant;
         if (!$tenant) {
             return response()->json(['success' => false, 'message' => __('Unauthorized')], 401);
@@ -489,7 +525,7 @@ class OnuController extends Controller
         ]);
 
         $deleted = \Illuminate\Support\Facades\DB::transaction(function () use ($tenant, $validated, $request) {
-            $query = TenantOnu::where('tenant_id', $tenant->id)
+            $query = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
                 ->whereIn('id', $validated['ids'])
                 ->where('status', '!=', 'online')
                 ->whereNull('customer_id');
