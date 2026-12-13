@@ -1745,7 +1745,9 @@ class OltApiService
         $portIndices = implode(',', array_filter(array_values($portMap), 'is_numeric'));
         try {
             $macRes = $portIndices ? $this->getModule($ip, $port, $username, $password, "epon_mac_address_get&PortIndex={$portIndices}&PageNumber=1&PageSize=500") : null;
-            $macArray = $macRes['MacArray'] ?? ($macRes['data']['MacArray'] ?? ($macRes['list'] ?? []));
+            $macArray = is_array($macRes) && array_is_list($macRes)
+                ? $macRes
+                : ($macRes['MacArray'] ?? ($macRes['data']['MacArray'] ?? ($macRes['data'] ?? ($macRes['list'] ?? []))));
             // The DN Web UI requests the complete ONU MAC table without a PortIndex
             // filter. Some firmware builds reject the numeric filter even though the
             // same endpoint works from /onu/mac.
@@ -1754,7 +1756,9 @@ class OltApiService
                 if (is_array($fallbackRes) && !empty($fallbackRes['description'])) {
                     $cdataDiagnostic = trim((string) $fallbackRes['description']);
                 }
-                $fallbackArray = $fallbackRes['MacArray'] ?? ($fallbackRes['data']['MacArray'] ?? ($fallbackRes['list'] ?? []));
+                $fallbackArray = is_array($fallbackRes) && array_is_list($fallbackRes)
+                    ? $fallbackRes
+                    : ($fallbackRes['MacArray'] ?? ($fallbackRes['data']['MacArray'] ?? ($fallbackRes['data'] ?? ($fallbackRes['list'] ?? []))));
                 if (is_array($fallbackArray) && count($fallbackArray) > 0) {
                     $macRes = $fallbackRes;
                     $macArray = $fallbackArray;
