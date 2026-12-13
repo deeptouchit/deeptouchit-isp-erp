@@ -343,8 +343,8 @@
                 </div>
 
                 @if($customers instanceof \Illuminate\Pagination\AbstractPaginator && $customers->hasPages())
-                    <div class="px-3.5 py-2.5 border-t border-slate-100" @click="handlePaginationClick($event)">
-                        {{ $customers->links() }}
+                    <div class="px-3.5 py-2.5 border-t border-slate-100 [&>nav>div.hidden>div:first-child]:hidden [&>nav>div.hidden]:justify-center" @click="handlePaginationClick($event)">
+                        {{ $customers->onEachSide(1)->links() }}
                     </div>
                 @endif
                 </div>
@@ -363,7 +363,7 @@
                     <form method="POST" action="{{ route('tenant.collector.collect') }}" @submit.prevent="confirmCollect($event)" class="mt-3 space-y-3">
                         @csrf
                         <input type="hidden" name="customer_id" :value="selected.id">
-                        <input type="hidden" name="payment_method" :value="method">
+                        <input type="hidden" name="payment_method" value="cash">
 
                         {{-- Customer Identity Card --}}
                         <div class="rounded-md border border-slate-200 bg-slate-50/70 p-3 space-y-2">
@@ -396,39 +396,6 @@
                                 <span>{{ $currentMonthLabel }}</span>
                             </div>
                             <div class="text-sm font-extrabold font-mono text-pink-900" x-text="formatMoney(selected.due_amount)"></div>
-                        </div>
-
-                        {{-- Payment Method --}}
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ __('Payment Method') }}</label>
-                            <div class="grid grid-cols-3 gap-2">
-                                <button type="button" @click="method = 'cash'"
-                                        class="h-[34px] rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
-                                        :class="method === 'cash' ? 'bg-pink-50 border-pink-600 text-pink-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                    <i class="fas fa-check-circle text-emerald-600" x-show="method === 'cash'"></i>
-                                    <span>{{ __('Cash') }}</span>
-                                </button>
-                                <button type="button" @click="method = 'bkash'"
-                                        class="h-[34px] rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
-                                        :class="method === 'bkash' ? 'bg-pink-50 border-pink-600 text-pink-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                    <i class="fas fa-paper-plane text-pink-600"></i>
-                                    <span>bKash</span>
-                                </button>
-                                <button type="button" @click="method = 'nagad'"
-                                        class="h-[34px] rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
-                                        :class="method === 'nagad' ? 'bg-pink-50 border-pink-600 text-pink-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                    <i class="fas fa-mobile-alt text-rose-600"></i>
-                                    <span>Nagad</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        {{-- Transaction ID for Digital Payments --}}
-                        <div x-show="method !== 'cash'" x-cloak>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">{{ __('Transaction ID / Reference') }}</label>
-                            <input type="text" name="transaction_id" x-model="transactionId"
-                                   placeholder="{{ __('e.g. TRX8A9B2C') }}"
-                                   class="w-full h-[34px] px-3 rounded-md border border-slate-200 text-xs font-mono focus:border-pink-600 focus:ring-1 focus:ring-pink-600">
                         </div>
 
                         {{-- Locked Payable Amount (Collector cannot edit) --}}
