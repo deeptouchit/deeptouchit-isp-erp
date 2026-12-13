@@ -41,7 +41,11 @@ class SyncTenantOnus implements ShouldQueue
             return;
         }
         try {
-            $this->status(['state' => 'running', 'success' => true]);
+            $this->status([
+                'state' => 'running',
+                'success' => true,
+                'started_at' => now()->toIso8601String(),
+            ]);
             $failed = 0;
             $failedDevices = [];
             $this->refreshActiveCallerIds($mikrotik);

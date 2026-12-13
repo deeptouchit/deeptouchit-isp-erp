@@ -247,8 +247,10 @@ class OnuController extends Controller
         if ($existingOperation) {
             $existingStatus = \Illuminate\Support\Facades\Cache::get('onu-operation-status:' . $tenant->id . ':' . $existingOperation);
             $existingState = is_array($existingStatus) ? ($existingStatus['state'] ?? null) : null;
-            $queuedAt = is_array($existingStatus) ? ($existingStatus['queued_at'] ?? null) : null;
-            $isStale = $queuedAt && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($queuedAt)) >= 20;
+            $startedAt = is_array($existingStatus)
+                ? ($existingStatus['started_at'] ?? ($existingStatus['queued_at'] ?? null))
+                : null;
+            $isStale = $startedAt && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($startedAt)) >= 20;
             if (!$existingStatus || in_array($existingState, ['completed', 'failed', 'partial'], true) || $isStale) {
                 \Illuminate\Support\Facades\Cache::forget($pendingKey);
             }
