@@ -265,13 +265,6 @@
             @endif
 
             <!-- Footer Links -->
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[10.5px] text-slate-400">
-                <a href="{{ route('owner.login') }}" class="hover:text-slate-600 transition flex items-center gap-1 font-medium">
-                    <i class="fas fa-crown text-[9px] text-amber-500"></i>
-                    <span>SaaS Admin Console</span>
-                </a>
-            </div>
-
         </div>
 
         @if(($globalSettings['show_developer_credit'] ?? '1') === '1')
