@@ -60,6 +60,15 @@ class HardeningIntegrationTest extends TestCase
         $this->postJson(route('owner.login.submit'), ['email' => $email, 'password' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('email');
     }
 
+    public function test_owner_login_page_does_not_expose_demo_credentials(): void
+    {
+        $response = $this->get(route('owner.login'));
+
+        $response->assertOk()
+            ->assertDontSee('owner@somitysoft.com')
+            ->assertDontSee('value="password"');
+    }
+
     public function test_owner_cannot_upload_script_as_branding(): void
     {
         $owner = User::factory()->create(['role' => 'owner', 'status' => 'active']);

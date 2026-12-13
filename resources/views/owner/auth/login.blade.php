@@ -36,7 +36,7 @@
                         <input type="email" 
                                 id="email" 
                                 name="email" 
-                                value="{{ old('email', 'owner@somitysoft.com') }}" 
+                                value="{{ old('email') }}"
                                 required 
                                 autofocus
                                 placeholder="owner@somitysoft.com" 
@@ -55,7 +55,6 @@
                         <input :type="showPass ? 'text' : 'password'" 
                                 id="password" 
                                 name="password" 
-                                value="password"
                                 required 
                                 placeholder="••••••••" 
                                 class="w-full pl-8 pr-8 py-1.5 rounded-lg border border-slate-200 bg-slate-50/50 text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition placeholder:text-slate-400">

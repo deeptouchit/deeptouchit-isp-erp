@@ -42,7 +42,7 @@ Route::prefix('owner')->name('owner.')->group(function () {
     // Guest Owner Authentication Routes
     Route::middleware('guest')->group(function () {
         Route::get('/login', [OwnerAuthController::class, 'showLoginForm'])->name('login');
-        Route::post('/login', [OwnerAuthController::class, 'login'])->name('login.submit');
+        Route::post('/login', [OwnerAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
     });
 
     // Authenticated Owner Routes
