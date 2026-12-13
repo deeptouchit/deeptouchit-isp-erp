@@ -66,8 +66,9 @@
         <!-- Login Card -->
         <div class="w-full rounded-[24px] bg-white/95 border border-white shadow-xl p-4 sm:p-8 space-y-4 sm:space-y-5">
             <div class="text-center">
-                <div class="mx-auto flex h-24 w-32 items-center justify-center overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
-                <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900">সিস্টেমে লগইন করুন</h2>
+                <div class="mx-auto flex h-28 w-full items-center justify-center overflow-hidden lg:hidden"><img src="{{ asset('images/glossy-laptop-wi-fi-router.png') }}" alt="Wi-Fi router" class="h-full w-full object-contain"></div>
+                <div class="mx-auto hidden h-24 w-32 items-center justify-center overflow-hidden lg:flex"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
+                <h2 class="mt-2 text-xl sm:text-2xl font-black text-slate-900"><span class="lg:hidden">অ্যাকাউন্ট লগইন করুন</span><span class="hidden lg:inline">সিস্টেমে লগইন করুন</span></h2>
                 <p class="mt-1 text-sm text-slate-500">আইএসপি ম্যানেজমেন্ট সিস্টেমে প্রবেশের জন্য আপনার তথ্য দিন</p>
             </div>
             
