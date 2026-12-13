@@ -60,6 +60,7 @@
                 <div class="inline-flex items-center justify-center w-14 h-14 overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 @endif
                 <h1 class="mt-2 text-base font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
+                <p class="mt-1 text-xs font-medium text-slate-700">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
             </div>
 
         <!-- Login Card -->
