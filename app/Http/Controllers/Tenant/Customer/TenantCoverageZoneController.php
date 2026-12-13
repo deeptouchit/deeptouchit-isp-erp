@@ -290,6 +290,15 @@ class TenantCoverageZoneController extends Controller
 
         $topZoneName = $topZoneData ? ($topZoneData->zone . ' (' . $topZoneData->total . ')') : __('None');
 
+        $activeMoreCount = 0;
+        if (!$isResellerUser && $selectedResellerId !== 'all') $activeMoreCount++;
+        if ($statusFilter !== '' && $statusFilter !== 'all') $activeMoreCount++;
+        if ($cityFilter !== '') $activeMoreCount++;
+        if ($staffFilter !== '') $activeMoreCount++;
+        if ($subAreasFilter !== '') $activeMoreCount++;
+        if ($occupancyFilter !== '') $activeMoreCount++;
+        $isMoreOpen = $activeMoreCount > 0;
+
         $zoneRoute = $this->indexRoute();
         $resellerPortal = $isResellerUser;
         $canCreateZones = $user && ($user->hasPermission('customers.zones_create') || $user->hasPermission('customers.zones'));
@@ -329,6 +338,7 @@ class TenantCoverageZoneController extends Controller
             'subAreasFilter',
             'occupancyFilter',
             'perPage'
+            , 'activeMoreCount', 'isMoreOpen'
         ));
     }
 

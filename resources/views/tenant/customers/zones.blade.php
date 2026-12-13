@@ -184,6 +184,15 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            @if(!$isResellerUser)
+                <select name="reseller_id" aria-label="{{ __('Filter by Reseller Area') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-48">
+                    <option value="all" {{ ($selectedResellerId ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Reseller Areas') }}</option>
+                    <option value="isp" {{ ($selectedResellerId ?? 'all') === 'isp' ? 'selected' : '' }}>{{ __('ISP Scope Only') }}</option>
+                    @foreach($allResellers as $reseller)
+                        <option value="{{ $reseller->id }}" {{ (string)($selectedResellerId ?? 'all') === (string)$reseller->id ? 'selected' : '' }}>{{ $reseller->name }}</option>
+                    @endforeach
+                </select>
+            @endif
             <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
                 <option value="">{{ __('All Statuses') }}</option>
                 <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
