@@ -101,6 +101,19 @@ class CustomerPortalServicesController extends Controller
             }
         }
 
+        // Monthly persisted telemetry is the authoritative dashboard summary
+        // when the collector has produced an aggregate for this billing cycle.
+        if (Schema::hasTable('tenant_customer_traffic_monthly')) {
+            $monthly = TenantCustomerTrafficMonthly::where('tenant_id', $tenant->id)
+                ->where('customer_id', $customer->id)
+                ->where('billing_month', $monthStart->toDateString())
+                ->first();
+            if ($monthly) {
+                $closedDownloadBytes = (int) $monthly->tx_bytes;
+                $closedUploadBytes = (int) $monthly->rx_bytes;
+            }
+        }
+
         $liveDownloadBytes = 0;
         $liveUploadBytes = 0;
         $liveRxMbps = 0.0;
