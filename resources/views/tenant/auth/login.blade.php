@@ -60,11 +60,10 @@
                 <div class="inline-flex items-center justify-center w-14 h-14 overflow-hidden"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
                 @endif
                 <h1 class="mt-2 text-base font-black text-slate-950">আইএসপি ম্যানেজমেন্ট সফটওয়্যার</h1>
-                <p class="text-[10px] text-slate-500 mt-1">আপনার ইন্টারনেট সেবা পরিচালনার সম্পূর্ণ সমাধান</p>
             </div>
 
         <!-- Login Card -->
-        <div class="w-full rounded-[24px] bg-transparent border border-transparent shadow-none lg:bg-white/95 lg:border-white lg:shadow-xl p-4 sm:p-8 space-y-4 sm:space-y-5">
+        <div class="w-full rounded-[24px] bg-white/95 border border-white shadow-xl p-4 sm:p-8 space-y-4 sm:space-y-5">
             <div class="text-center">
                 <div class="mx-auto flex h-20 w-full items-center justify-center overflow-hidden lg:hidden"><img src="{{ asset('images/glossy-laptop-wi-fi-router.png') }}" alt="Wi-Fi router" class="h-full w-full object-contain"></div>
                 <div class="mx-auto hidden h-24 w-32 items-center justify-center overflow-hidden lg:flex"><img src="{{ asset('images/blue-network-globe-logo.png') }}" alt="ISP Management" class="h-full w-full object-contain"></div>
