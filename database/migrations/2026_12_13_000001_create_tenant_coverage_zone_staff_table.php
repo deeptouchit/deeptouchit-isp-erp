@@ -9,14 +9,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('tenant_coverage_zone_staff', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('tenant_coverage_zone_id')->constrained('tenant_coverage_zones')->cascadeOnDelete();
-            $table->foreignId('staff_id')->constrained('users')->cascadeOnDelete();
-            $table->timestamps();
-            $table->unique(['tenant_coverage_zone_id', 'staff_id']);
-            $table->index(['staff_id', 'tenant_coverage_zone_id']);
-        });
+        if (!Schema::hasTable('tenant_coverage_zone_staff')) {
+            Schema::create('tenant_coverage_zone_staff', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('tenant_coverage_zone_id')->constrained('tenant_coverage_zones')->cascadeOnDelete();
+                $table->foreignId('staff_id')->constrained('users')->cascadeOnDelete();
+                $table->timestamps();
+                $table->unique(['tenant_coverage_zone_id', 'staff_id']);
+                $table->index(['staff_id', 'tenant_coverage_zone_id']);
+            });
+        } else {
+            $indexes = collect(Schema::getIndexes('tenant_coverage_zone_staff'))->pluck('name');
+            if (!$indexes->contains('tenant_coverage_zone_staff_tenant_coverage_zone_id_staff_id_unique')) {
+                Schema::table('tenant_coverage_zone_staff', fn (Blueprint $table) => $table->unique(['tenant_coverage_zone_id', 'staff_id']));
+            }
+        }
 
         DB::table('tenant_coverage_zones')->whereNotNull('staff_id')->orderBy('id')->eachById(function ($zone) {
             DB::table('tenant_coverage_zone_staff')->insertOrIgnore([
