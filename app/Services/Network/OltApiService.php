@@ -1711,7 +1711,9 @@ class OltApiService
             if ($configuredPortCount > 0) {
                 $portMap = [];
                 for ($portNumber = 1; $portNumber <= $configuredPortCount; $portNumber++) {
-                    $portMap["0/{$portNumber}"] = $portNumber;
+                    $slot = (int) ceil($portNumber / 4);
+                    $subPort = (($portNumber - 1) % 4) + 1;
+                    $portMap["0/{$slot}/{$subPort}"] = $portNumber;
                 }
                 $olt->forceFill(['pon_port_map' => $portMap])->saveQuietly();
             }
