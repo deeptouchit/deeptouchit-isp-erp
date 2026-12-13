@@ -40,12 +40,12 @@
             <p class="text-sm xl:text-base text-slate-600 mt-3 max-w-lg leading-relaxed">
                 আপনার ইন্টারনেট সেবার গ্রাহক, নেটওয়ার্ক, বিলিং ও অপারেশন পরিচালনার জন্য একটি সম্পূর্ণ সমাধান।
             </p>
-            <div class="mt-5 grid grid-cols-3 gap-2 max-w-[680px]">
-                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-users text-xl text-blue-600"></i><span class="mt-1 block text-xs font-bold leading-tight">গ্রাহক ব্যবস্থাপনা</span></div>
-                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-diagram-project text-xl text-violet-600"></i><span class="mt-1 block text-xs font-bold leading-tight">নেটওয়ার্ক মনিটরিং</span></div>
-                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-file-invoice-dollar text-xl text-emerald-600"></i><span class="mt-1 block text-xs font-bold leading-tight">বিলিং ও পেমেন্ট</span></div>
-                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-headset text-xl text-orange-500"></i><span class="mt-1 block text-xs font-bold leading-tight">সাপোর্ট ব্যবস্থাপনা</span></div>
-                <div class="rounded-xl bg-white/80 border border-white px-3 py-2.5 shadow-sm min-h-[78px]"><i class="fas fa-chart-column text-xl text-pink-600"></i><span class="mt-1 block text-xs font-bold leading-tight">রিপোর্ট ও বিশ্লেষণ</span></div>
+            <div class="mt-5 grid grid-cols-5 gap-2 max-w-[680px]">
+                <div class="rounded-xl bg-white/80 border border-white px-2.5 py-2 shadow-sm min-h-[72px]"><i class="fas fa-users text-xl text-blue-600"></i><span class="mt-1 block text-[11px] font-bold leading-tight">গ্রাহক ব্যবস্থাপনা</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-2.5 py-2 shadow-sm min-h-[72px]"><i class="fas fa-diagram-project text-xl text-violet-600"></i><span class="mt-1 block text-[11px] font-bold leading-tight">নেটওয়ার্ক মনিটরিং</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-2.5 py-2 shadow-sm min-h-[72px]"><i class="fas fa-file-invoice-dollar text-xl text-emerald-600"></i><span class="mt-1 block text-[11px] font-bold leading-tight">বিলিং ও পেমেন্ট</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-2.5 py-2 shadow-sm min-h-[72px]"><i class="fas fa-headset text-xl text-orange-500"></i><span class="mt-1 block text-[11px] font-bold leading-tight">সাপোর্ট ব্যবস্থাপনা</span></div>
+                <div class="rounded-xl bg-white/80 border border-white px-2.5 py-2 shadow-sm min-h-[72px]"><i class="fas fa-chart-column text-xl text-pink-600"></i><span class="mt-1 block text-[11px] font-bold leading-tight">রিপোর্ট ও বিশ্লেষণ</span></div>
             </div>
             </div>
         </section>
