@@ -164,7 +164,7 @@ class TenantAutomationController extends Controller
                 'day_of_month_name' => null,
                 'day_of_month_value' => 1,
                 'days_before_name' => 'billing_generation_day',
-                'days_before_value' => $settings->billing_generation_day ?: 3,
+                'days_before_value' => $settings->billing_generation_day ?? 3,
                 'toggle_name' => 'auto_billing_enabled',
                 'enabled' => (bool) $settings->auto_billing_enabled,
                 'run_task' => 'billing',
