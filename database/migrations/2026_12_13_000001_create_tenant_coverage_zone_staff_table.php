@@ -15,13 +15,13 @@ return new class extends Migration
                 $table->foreignId('tenant_coverage_zone_id')->constrained('tenant_coverage_zones')->cascadeOnDelete();
                 $table->foreignId('staff_id')->constrained('users')->cascadeOnDelete();
                 $table->timestamps();
-                $table->unique(['tenant_coverage_zone_id', 'staff_id']);
-                $table->index(['staff_id', 'tenant_coverage_zone_id']);
+                $table->unique(['tenant_coverage_zone_id', 'staff_id'], 'zone_staff_unique');
+                $table->index(['staff_id', 'tenant_coverage_zone_id'], 'zone_staff_lookup');
             });
         } else {
             $indexes = collect(Schema::getIndexes('tenant_coverage_zone_staff'))->pluck('name');
-            if (!$indexes->contains('tenant_coverage_zone_staff_tenant_coverage_zone_id_staff_id_unique')) {
-                Schema::table('tenant_coverage_zone_staff', fn (Blueprint $table) => $table->unique(['tenant_coverage_zone_id', 'staff_id']));
+            if (!$indexes->contains('zone_staff_unique')) {
+                Schema::table('tenant_coverage_zone_staff', fn (Blueprint $table) => $table->unique(['tenant_coverage_zone_id', 'staff_id'], 'zone_staff_unique'));
             }
         }
 
