@@ -527,7 +527,6 @@ function collectorDashboard() {
                             this.selectCustomer(this.customers[0].id);
                         }
                     }
-                    window.history.replaceState({}, '', url);
                 }
             } catch (e) {
                 window.location.href = url;
