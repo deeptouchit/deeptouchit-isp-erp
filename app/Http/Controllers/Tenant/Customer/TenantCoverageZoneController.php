@@ -398,6 +398,8 @@ class TenantCoverageZoneController extends Controller
             }
         } else {
             $validated['staff_id'] = null;
+            $validated['in_charge_name'] = null;
+            $validated['in_charge_phone'] = null;
         }
 
         return $validated;

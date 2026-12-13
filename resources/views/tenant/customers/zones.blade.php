@@ -574,30 +574,6 @@
                         </select>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Contact Phone') }}
-                            </label>
-                            <input type="text"
-                                   x-model="modal.form.in_charge_phone"
-                                   :readonly="{{ $resellerPortal ? 'true' : 'false' }}"
-                                   placeholder="{{ __('01712-345678') }}"
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 font-mono focus:bg-white focus:border-cyan-500 transition {{ $resellerPortal ? 'cursor-not-allowed opacity-80' : '' }}">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-slate-700 font-semibold text-[11px]">
-                                {{ __('Area In-Charge Name') }} <span class="text-slate-400 font-normal">({{ __('Optional') }})</span>
-                            </label>
-                            <input type="text"
-                                   x-model="modal.form.in_charge_name"
-                                   :readonly="{{ $resellerPortal ? 'true' : 'false' }}"
-                                   placeholder="{{ __('Md. Rafiqul Islam') }}"
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 text-slate-800 focus:bg-white focus:border-cyan-500 transition {{ $resellerPortal ? 'cursor-not-allowed opacity-80' : '' }}">
-                        </div>
-                    </div>
-
                     <div class="space-y-1">
                         <label class="block text-slate-700 font-semibold text-[11px]">
                             {{ __('Sub Areas (Comma separated)') }}
