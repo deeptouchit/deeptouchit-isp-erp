@@ -18,7 +18,14 @@
                 -webkit-text-size-adjust: 100%;
             }
         }
+        @media (max-width: 639px) {
+            .customer-mobile-select-native { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+        }
     </style>
+@endpush
+
+@push('scripts')
+    @include('tenant.customers.partials.mobile-selects')
 @endpush
 
 @section('content')
