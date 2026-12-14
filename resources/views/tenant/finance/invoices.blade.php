@@ -215,7 +215,7 @@
         :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
-            <div class="relative flex-1 min-w-[200px]">
+            <div class="relative flex-1 min-w-[130px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
                 <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search invoice #, customer, mobile...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs">
                 <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="{{ __('Clear Search') }}" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40">
@@ -226,7 +226,7 @@
                 <input type="hidden" name="status" value="{{ request('status') }}">
             @endif
             @if(!empty($allResellers) && $allResellers->count() > 0)
-                <select name="reseller_id" aria-label="{{ __('Filter by Owner / Reseller') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <select name="reseller_id" aria-label="{{ __('Filter by Owner / Reseller') }}" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-36 xl:w-40 flex-shrink-0">
                     <option value="all">{{ __('All Owners (ISP + Reseller)') }}</option>
                     <option value="isp" {{ request('reseller_id') === 'isp' ? 'selected' : '' }}>{{ __('ISP Own Customers') }}</option>
                     @foreach($allResellers as $res)
@@ -235,7 +235,7 @@
                 </select>
             @endif
             @if(!empty($availableMonths) && count($availableMonths) > 0)
-                <select name="month" aria-label="{{ __('Filter by Billing Month') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <select name="month" aria-label="{{ __('Filter by Billing Month') }}" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-28 xl:w-32 flex-shrink-0">
                     <option value="all">{{ __('All Months') }}</option>
                     @foreach($availableMonths as $m)
                         @php
@@ -249,7 +249,7 @@
                     @endforeach
                 </select>
             @endif
-            <select name="period" aria-label="{{ __('Filter by Period') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-32 flex-shrink-0">
+            <select name="period" aria-label="{{ __('Filter by Period') }}" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="all" {{ request('period', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Time') }}</option>
                 <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>
                 <option value="yesterday" {{ request('period') === 'yesterday' ? 'selected' : '' }}>{{ __('Yesterday') }}</option>
@@ -257,7 +257,7 @@
                 <option value="this_month" {{ request('period') === 'this_month' ? 'selected' : '' }}>{{ __('This Month') }}</option>
                 <option value="last_month" {{ request('period') === 'last_month' ? 'selected' : '' }}>{{ __('Last Month') }}</option>
             </select>
-            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-28 flex-shrink-0">
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-24 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
