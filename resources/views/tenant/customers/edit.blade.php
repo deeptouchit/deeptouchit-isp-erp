@@ -4,12 +4,18 @@
 @section('full_width', true)
 
 @push('styles')
-    {{-- Page-specific CSS --}}
+    <style>
+        .customer-form select,
+        .customer-form select option {
+            font-size: 12px;
+            line-height: 1.25rem;
+        }
+    </style>
 @endpush
 
 @section('content')
 @php($isScopedReseller = (int) (auth()->user()?->reseller_id ?? 0) > 0)
-<div class="w-full space-y-3 sm:space-y-4" x-data="customerEditManager()">
+<div class="customer-form w-full space-y-3 sm:space-y-4" x-data="customerEditManager()">
     
     <!-- Top Header (Strictly Back Arrow + Title ONLY - No Subtitle) -->
     <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-xs">
