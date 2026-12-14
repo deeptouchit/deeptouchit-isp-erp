@@ -11,6 +11,7 @@ use App\Models\TenantGatewayTransaction;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerWalletTransaction;
 use App\Jobs\SendPaymentSmsJob;
+use App\Jobs\SyncCustomerNetworkJob;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
 use App\Services\Network\MikrotikApiService;
@@ -1250,6 +1251,15 @@ class CustomerPaymentService
                 'payment_id' => $paymentId,
                 'error' => $e->getMessage(),
             ]);
+        }
+
+        if (! $mikrotikSynced || ! $radiusSynced) {
+            SyncCustomerNetworkJob::dispatch(
+                tenantId: $tenantId,
+                customerId: (int) $customer->id,
+                paymentId: $paymentId > 0 ? $paymentId : null,
+                reason: 'payment_network_sync',
+            )->afterCommit();
         }
 
         return [$mikrotikSynced, $radiusSynced];

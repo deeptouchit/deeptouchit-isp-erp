@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Customer;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Http\Controllers\Tenant\Customer\Concerns\HandlesResellerCustomerPortal;
+use App\Jobs\SyncCustomerNetworkJob;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantCoverageZone;
@@ -827,21 +828,53 @@ class TenantCustomerController extends Controller
 
         // Auto Provision to MikroTik Router & FreeRADIUS AAA
         $mikrotikSynced = false;
+        $radiusSynced = false;
+        $networkSyncErrors = [];
         try {
             $mikrotikApi = new MikrotikApiService();
             $syncRes = $mikrotikApi->syncCustomerToMikrotik($customer);
-            if ($syncRes['success']) {
+            if (! empty($syncRes['success'])) {
                 $mikrotikSynced = true;
+            } else {
+                $networkSyncErrors[] = 'mikrotik';
             }
-        } catch (\Exception $e) {
-            // Non-blocking MikroTik error
+        } catch (\Throwable $e) {
+            $networkSyncErrors[] = 'mikrotik';
+            Log::warning('Customer creation MikroTik provisioning requires retry.', [
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         try {
             $radiusService = new RadiusService();
-            $radiusService->syncCustomerSubscriber($customer);
-        } catch (\Exception $e) {
-            // Non-blocking RADIUS error
+            $radiusResult = $radiusService->syncCustomerSubscriber($customer);
+            $radiusSynced = ! empty($radiusResult['success']);
+            if (! $radiusSynced) {
+                $networkSyncErrors[] = 'radius';
+            }
+        } catch (\Throwable $e) {
+            $networkSyncErrors[] = 'radius';
+            Log::warning('Customer creation FreeRADIUS provisioning requires retry.', [
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        if ($networkSyncErrors !== []) {
+            SyncCustomerNetworkJob::dispatch(
+                tenantId: (int) $tenant->id,
+                customerId: (int) $customer->id,
+                reason: 'customer_creation_network_sync',
+            );
+
+            Log::warning('Customer created with network provisioning queued for retry.', [
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'failed_services' => $networkSyncErrors,
+            ]);
         }
 
         $formattedBill = $currency . number_format($monthlyBill, 2);
