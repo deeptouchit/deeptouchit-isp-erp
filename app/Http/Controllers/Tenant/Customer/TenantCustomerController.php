@@ -681,15 +681,15 @@ class TenantCustomerController extends Controller
             'phone' => 'required|string|max:50',
             'alt_phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:191',
-            'national_id' => 'nullable|string|max:50',
-            'father_name' => 'nullable|string|max:191',
-            'address' => 'nullable|string|max:500',
-            'zone_id' => 'nullable|exists:tenant_coverage_zones,id',
-            'sub_area' => 'required|string|max:191',
+            'national_id' => 'required|string|max:50',
+            'father_name' => 'required|string|max:191',
+            'address' => 'required|string|max:500',
+            'zone_id' => 'required|exists:tenant_coverage_zones,id',
+            'sub_area' => 'nullable|string|max:191',
             'zone' => 'nullable|string|max:100',
             'reseller_id' => 'nullable|exists:tenant_resellers,id',
             'connection_type' => 'required|string|in:pppoe,static_ip,hotspot,dhcp',
-            'package_id' => 'nullable|exists:tenant_internet_packages,id',
+            'package_id' => 'required|exists:tenant_internet_packages,id',
             'monthly_bill' => 'nullable|numeric|min:0',
             'router_id' => 'nullable|exists:tenant_routers,id',
             'ip_address' => 'nullable|string|max:45',
@@ -708,7 +708,7 @@ class TenantCustomerController extends Controller
         $customerId = !empty($validated['customer_id']) ? $validated['customer_id'] : TenantCustomer::generateNextCustomerId($tenant->id);
 
         $package = !empty($validated['package_id']) ? TenantInternetPackage::where('tenant_id', $tenant->id)->find($validated['package_id']) : null;
-        $monthlyBill = $validated['monthly_bill'] ?? ($package?->price ?? 0.00);
+        $monthlyBill = (float) ($package?->price ?? 0.00);
 
         $currency = $tenant->currency_symbol ?? '৳';
 
@@ -1228,15 +1228,15 @@ class TenantCustomerController extends Controller
             'phone' => 'required|string|max:50',
             'alt_phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:191',
-            'national_id' => 'nullable|string|max:50',
-            'father_name' => 'nullable|string|max:191',
-            'address' => 'nullable|string|max:500',
-            'zone_id' => 'nullable|exists:tenant_coverage_zones,id',
-            'sub_area' => 'required|string|max:191',
+            'national_id' => 'required|string|max:50',
+            'father_name' => 'required|string|max:191',
+            'address' => 'required|string|max:500',
+            'zone_id' => 'required|exists:tenant_coverage_zones,id',
+            'sub_area' => 'nullable|string|max:191',
             'zone' => 'nullable|string|max:100',
             'reseller_id' => 'nullable|exists:tenant_resellers,id',
             'connection_type' => 'required|string|in:pppoe,static_ip,hotspot,dhcp',
-            'package_id' => 'nullable|exists:tenant_internet_packages,id',
+            'package_id' => 'required|exists:tenant_internet_packages,id',
             'monthly_bill' => 'nullable|numeric|min:0',
             'router_id' => 'nullable|exists:tenant_routers,id',
             'ip_address' => 'nullable|string|max:45',
@@ -1291,7 +1291,7 @@ class TenantCustomerController extends Controller
         $customer->connection_type = $validated['connection_type'];
         $customer->package_id = $package?->id;
         $customer->package_name = $package ? ($package->package_name ?: $package->name) : $customer->package_name;
-        $customer->monthly_bill = $validated['monthly_bill'] ?? $customer->monthly_bill;
+        $customer->monthly_bill = (float) ($package?->price ?? 0.00);
         $customer->router_id = $validated['router_id'] ?? $customer->router_id;
         $customer->ip_address = $validated['ip_address'] ?? $customer->ip_address;
         $customer->mac_address = $validated['mac_address'] ?? $customer->mac_address;

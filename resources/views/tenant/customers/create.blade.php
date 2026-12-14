@@ -214,7 +214,7 @@
                 <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('National ID (NID / Smart Card)') }}</label>
                     <input type="text" 
-                           name="national_id" 
+                           name="national_id" required
                            value="{{ old('national_id') }}"
                            placeholder="{{ __('10, 13 or 17 digit NID') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-mono transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('national_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
@@ -224,7 +224,7 @@
                 <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __("Father's / Guardian's Name") }}</label>
                     <input type="text" 
-                           name="father_name" 
+                           name="father_name" required
                            value="{{ old('father_name') }}"
                            placeholder="{{ __('Guardian name') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('father_name') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
@@ -242,8 +242,8 @@
                             </option>
                         @endforeach
                     </select>
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1 mt-2">{{ __('Sub-area') }} <span class="text-rose-500">*</span></label>
-                    <select name="sub_area" required class="w-full h-[36px] px-3 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800">
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1 mt-2">{{ __('Sub-area') }}</label>
+                    <select name="sub_area" class="w-full h-[36px] px-3 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800">
                         <option value="">{{ __('Select Sub-area') }}</option>
                         @foreach($coverageZones as $cz)
                             @foreach($cz->sub_areas_list as $subArea)
@@ -255,9 +255,9 @@
 
                 <!-- Physical Installation Address (Spans remaining columns) -->
                 <div class="sm:col-span-2 md:col-span-2 xl:col-span-3">
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Physical Installation Address') }}</label>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Physical Installation Address') }} <span class="text-rose-500">*</span></label>
                     <input type="text" 
-                           name="address" 
+                           name="address" required
                            value="{{ old('address') }}"
                            placeholder="{{ __('House, Road, Block, Flat / Floor details...') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('address') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
@@ -462,8 +462,8 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-3.5">
                 <!-- Package Selector -->
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Internet Package') }}</label>
-                    <select name="package_id" 
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Internet Package') }} <span class="text-rose-500">*</span></label>
+                    <select name="package_id" required
                             x-model="selectedPackageId"
                             @change="onPackageChange($event); clearError('monthly_bill')"
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('package_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
@@ -484,7 +484,7 @@
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Monthly Bill (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span></label>
                     <input type="number" 
                            step="0.01" 
-                           name="monthly_bill" 
+                           name="monthly_bill" readonly
                            x-model="monthlyBill"
                            @input="clearError('monthly_bill')"
                            placeholder="800.00" 
@@ -655,6 +655,12 @@ function customerCreateManager() {
 
         validateForm() {
             this.errors = {};
+            const valueOf = (name) => document.querySelector(\`[name="\${name}"]\`)?.value?.trim() || '';
+            if (!valueOf('national_id')) this.errors.national_id = @json(__('National ID is required.'));
+            if (!valueOf('father_name')) this.errors.father_name = @json(__('Father / Guardian name is required.'));
+            if (!valueOf('zone_id')) this.errors.zone_id = @json(__('Area selection is required.'));
+            if (!valueOf('address')) this.errors.address = @json(__('Installation address is required.'));
+            if (!valueOf('package_id')) this.errors.package_id = @json(__('Package selection is required.'));
 
             // 1. Validate Name
             if (!this.fullName || !this.fullName.trim()) {
