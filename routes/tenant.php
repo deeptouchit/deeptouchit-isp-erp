@@ -889,25 +889,14 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::delete('/faqs/{faq}', [TenantFaqController::class, 'destroy'])->name('faqs.destroy');
         });
 
-        // 2. SMS & Notification Templates, Gateways & Delivery Logs
+        // 2. SMS & Notification Templates
         Route::middleware('permission:settings.sms_gateway')->group(function () {
-            Route::controller(TenantSmsGatewayController::class)->group(function () {
-                Route::get('/sms-gateway', 'index')->name('sms-gateway');
-                Route::get('/sms-gateway/export', 'exportCsv')->name('sms-gateway.export');
-                Route::get('/sms-gateway/print', 'printReport')->name('sms-gateway.print');
-            });
+            Route::get('/sms-gateway', [TenantSmsGatewayController::class, 'index'])->name('sms-gateway');
         });
         Route::middleware('permission:settings.sms_manage')->group(function () {
             Route::controller(TenantSmsGatewayController::class)->group(function () {
-                Route::post('/sms-gateway/gateways', 'storeGateway')->name('sms-gateway.gateways.store');
-                Route::put('/sms-gateway/gateways/{id}', 'updateGateway')->whereNumber('id')->name('sms-gateway.gateways.update');
-                Route::post('/sms-gateway/gateways/{id}/toggle-status', 'toggleGatewayStatus')->whereNumber('id')->name('sms-gateway.gateways.toggle-status');
-                Route::delete('/sms-gateway/gateways/{id}', 'destroyGateway')->whereNumber('id')->name('sms-gateway.gateways.delete');
                 Route::put('/sms-gateway/templates/{id}', 'updateTemplate')->whereNumber('id')->name('sms-gateway.templates.update');
                 Route::post('/sms-gateway/templates/{id}/toggle-status', 'toggleTemplateStatus')->whereNumber('id')->name('sms-gateway.templates.toggle-status');
-                Route::post('/sms-gateway/test', 'testDispatch')->name('sms-gateway.test');
-                Route::delete('/sms-gateway/logs/clear', 'clearLogs')->name('sms-gateway.logs.clear');
-                Route::delete('/sms-gateway/logs/{id}', 'deleteLog')->whereNumber('id')->name('sms-gateway.logs.delete');
             });
         });
 
