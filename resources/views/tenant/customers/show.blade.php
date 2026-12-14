@@ -1233,7 +1233,7 @@
                                     <tr>
                                         <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $idx + 1 }}</td>
                                         <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            <a href="{{ route('tenant.invoices.print', $invoice->id) }}" target="_blank" class="hover:text-teal-700 hover:underline">
+                                            <a href="{{ route('tenant.finance.invoices.print', $invoice->id) }}" target="_blank" class="hover:text-teal-700 hover:underline">
                                                 {{ $invoice->invoice_no }}
                                             </a>
                                         </td>
