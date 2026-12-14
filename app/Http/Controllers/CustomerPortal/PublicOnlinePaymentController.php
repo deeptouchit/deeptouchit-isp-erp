@@ -87,6 +87,20 @@ class PublicOnlinePaymentController extends Controller
 
         $smsResult = SmsService::send($customer->phone, $message, tenantId: $tenant->id);
         $smsStatus = (string) ($smsResult['status'] ?? '');
+
+        // If tenant has an active SMS-enabled subscription whose next billing cycle starts in the future,
+        // allow verification OTP dispatch without blocking on future cycle dates.
+        if (
+            empty($smsResult['success'])
+            && $smsStatus === 'blocked'
+            && $tenant->platform_sms_enabled
+            && in_array($tenant->activeSubscription?->status, ['active', 'trial'], true)
+            && (int) ($tenant->plan?->sms_parts_per_cycle ?? 0) > 0
+        ) {
+            $smsResult = SmsService::send($customer->phone, $message, tenantId: $tenant->id, platform: true);
+            $smsStatus = (string) ($smsResult['status'] ?? '');
+        }
+
         if (empty($smsResult['success']) && $smsStatus !== 'pending') {
             return response()->json([
                 'success' => false,
