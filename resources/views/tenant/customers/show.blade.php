@@ -353,7 +353,7 @@
                                     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
                                         {{ __('ID:') }} {{ $customer->customer_id ?? ('CUS-' . $customer->id) }}
                                     </span>
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase border whitespace-nowrap {{ $customer->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($customer->status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200') }}"
+                                    <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase border whitespace-nowrap {{ $customer->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($customer->status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200') }}"
                                           :class="statusForm.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (statusForm.status === 'expired' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
                                           x-text="getStatusLabel(statusForm.status)">
                                         {{ __(ucfirst($customer->status ?? 'active')) }}
@@ -373,6 +373,20 @@
 
                             <!-- Single-Column Attributes List (Profile + Subscription) -->
                             <div class="flex-1 flex flex-col justify-between divide-y divide-slate-100 [&>div]:flex-1 [&>div]:py-1 text-[11px]">
+                                <!-- Status -->
+                                <div class="flex items-center leading-tight whitespace-nowrap sm:hidden">
+                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <i class="fas fa-circle-half-stroke text-emerald-500 w-3.5 text-center text-[10px]"></i>
+                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Status') }}</span>
+                                    </div>
+                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                    <span class="font-semibold text-right flex-1 truncate text-[10px] pl-1"
+                                          :class="statusForm.status === 'active' ? 'text-emerald-700' : (statusForm.status === 'expired' ? 'text-amber-700' : 'text-rose-700')"
+                                          x-text="getStatusLabel(statusForm.status)">
+                                        {{ __(ucfirst($customer->status ?? 'active')) }}
+                                    </span>
+                                </div>
+
                                 <!-- Guardian -->
                                 <div class="flex items-center leading-tight whitespace-nowrap">
                                     <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
@@ -679,6 +693,9 @@
                             <span class="font-bold text-slate-800 text-right flex-1 truncate text-[11px] pl-1 font-mono">
                                 {{ $customer->username ?: __('N/A') }}
                             </span>
+                                    <button type="button" @click="copyToClipboard(pppoeForm.username, i18n.pppoeUsernameCopied)" class="shrink-0 text-slate-400 hover:text-cyan-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 rounded" title="{{ __('Copy PPPoE username') }}" aria-label="{{ __('Copy PPPoE username') }}">
+                                        <i class="fas fa-copy text-[10px]"></i>
+                                    </button>
                         </div>
 
                         <!-- Password -->
@@ -698,6 +715,9 @@
                                         class="text-slate-400 hover:text-slate-700 text-[10px] focus:outline-none cursor-pointer"
                                         :title="showPassword ? i18n.hidePassword : i18n.showPassword">
                                     <i class="fas" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                </button>
+                                <button type="button" @click="copyToClipboard(pppoeForm.password, i18n.passwordCopied)" class="shrink-0 text-slate-400 hover:text-cyan-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 rounded" title="{{ __('Copy password') }}" aria-label="{{ __('Copy password') }}">
+                                    <i class="fas fa-copy text-[10px]"></i>
                                 </button>
                             </div>
                         </div>
@@ -1405,6 +1425,8 @@ function customerActionBarManager(config) {
             offline: @json(__('Offline')),
             hidePassword: @json(__('Hide password')),
             showPassword: @json(__('Show password')),
+            pppoeUsernameCopied: @json(__('PPPoE username copied')),
+            passwordCopied: @json(__('Password copied')),
             openRemoteAccess: @json(__('Open remote access')),
             dynamicAuto: @json(__('Dynamic (Auto)')),
             statuses: {
@@ -2473,6 +2495,19 @@ function customerActionBarManager(config) {
                 pass += chars.charAt(Math.floor(Math.random() * chars.length));
             }
             this.pppoeForm.password = pass;
+        },
+
+        async copyToClipboard(value, message) {
+            if (!value) {
+                this.showToast(this.i18n.na, 'error');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(String(value));
+                this.showToast(message);
+            } catch (error) {
+                this.showToast(this.i18n.validationOrNetworkError, 'error');
+            }
         },
 
         async submitPppoeUpdate() {
