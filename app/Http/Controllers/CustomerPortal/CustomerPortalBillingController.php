@@ -206,7 +206,7 @@ class CustomerPortalBillingController extends Controller
         return back()->with('error', __('Online checkout for :gateway is not configured yet.', ['gateway' => strtoupper($chosenGateway)]));
     }
 
-    public function paymentCallback(Request $request, Tenant $tenant, CustomerPaymentIntent $intent)
+    public function paymentCallback(Request $request, Tenant $tenant, CustomerPaymentIntent $intent, \App\Services\Billing\CustomerPaymentService $paymentService)
     {
         $account = Auth::guard('customer')->user();
         abort_unless((int) $intent->tenant_id === (int) $tenant->id && (int) $intent->customer_id === (int) $account->customer_id, 404);
@@ -232,100 +232,35 @@ class CustomerPortalBillingController extends Controller
                 ->with('error', $exec['message'] ?? __('Payment verification failed.'));
         }
 
+        $executedAmount = (float) ($exec['amount'] ?? 0);
+        if ($executedAmount > 0 && abs($executedAmount - (float) $intent->amount) > 0.01) {
+            return redirect()->route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
+                ->with('error', __('Payment amount mismatch detected.'));
+        }
+
         $txId = (string) ($exec['trx_id'] ?? $paymentId);
 
-        $invoice = DB::transaction(function () use ($tenant, $intent, $account, $txId) {
-            $lockedIntent = CustomerPaymentIntent::whereKey($intent->id)->lockForUpdate()->firstOrFail();
-            $lockedInvoice = TenantCustomerInvoice::whereKey($lockedIntent->invoice_id)->lockForUpdate()->firstOrFail();
-
-            if ($lockedIntent->status === 'completed' || $lockedInvoice->status === 'paid') {
-                return $lockedInvoice;
-            }
-
-            $payAmount = min((float) $lockedIntent->amount, (float) $lockedInvoice->due_amount);
-            if ($payAmount > 0) {
-                $customer = $account->customer()->lockForUpdate()->first();
-                $commissionSplit = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit($tenant, $customer, $payAmount);
-
-                $payment = TenantCustomerPayment::create([
-                    'tenant_id' => $tenant->id,
-                    'customer_id' => $account->customer_id,
-                    'reseller_id' => $customer?->reseller_id,
-                    'invoice_id' => $lockedInvoice->id,
-                    'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
-                    'amount' => $payAmount,
-                    'commission_rate' => $commissionSplit['commission_rate'],
-                    'reseller_commission' => $commissionSplit['reseller_commission'],
-                    'isp_net_amount' => $commissionSplit['isp_net_amount'],
-                    'payment_method' => $lockedIntent->gateway,
-                    'transaction_id' => $txId,
-                    'status' => 'completed',
-                    'paid_at' => now(),
-                ]);
-
-                $newPaid = (float) ($lockedInvoice->paid_amount ?? 0) + $payAmount;
-                $newDue = max(0, (float) $lockedInvoice->due_amount - $payAmount);
-
-                $lockedInvoice->update([
-                    'paid_amount' => $newPaid,
-                    'reseller_commission' => round((float) ($lockedInvoice->reseller_commission ?? 0) + $commissionSplit['reseller_commission'], 2),
-                    'isp_net_amount' => round((float) ($lockedInvoice->isp_net_amount ?? 0) + $commissionSplit['isp_net_amount'], 2),
-                    'due_amount' => $newDue,
-                    'status' => $newDue <= 0 ? 'paid' : 'partially_paid',
-                    'paid_at' => $newDue <= 0 ? now() : $lockedInvoice->paid_at,
-                ]);
-
-                if ($customer) {
-                    $customerUpdates = [
-                        'due_amount' => max(0, (float) ($customer->due_amount ?? 0) - $payAmount),
-                    ];
-                    if ($newDue <= 0 && in_array($customer->status, ['due', 'suspended', 'expired'], true)) {
-                        $customerUpdates['status'] = 'active';
-                    }
-                    if ($newDue <= 0 && (! $customer->expiry_date || $customer->expiry_date->isPast())) {
-                        $customerUpdates['expiry_date'] = now()->addMonth()->toDateString();
-                    }
-                    $customer->update($customerUpdates);
-
-                    if (! empty($customer->reseller_id)) {
-                        $reseller = \App\Models\TenantReseller::where('tenant_id', $tenant->id)
-                            ->lockForUpdate()
-                            ->find($customer->reseller_id);
-
-                        if ($reseller) {
-                            $vatPolicy = $reseller->vatPolicyFor($tenant, $customer);
-                            $breakdown = $reseller->calculateCommissionBreakdown($payAmount, $vatPolicy['excluded'], $vatPolicy['vat_rate']);
-                            $commission = round((float) ($breakdown['commission_amount'] ?? 0), 2);
-
-                            if ($commission > 0) {
-                                $balanceBefore = (float) ($reseller->wallet_balance ?? 0);
-                                $balanceAfter = round($balanceBefore + $commission, 2);
-                                $reseller->update(['wallet_balance' => $balanceAfter]);
-
-                                \App\Models\TenantResellerWalletTransaction::create([
-                                    'tenant_id' => $tenant->id,
-                                    'reseller_id' => $reseller->id,
-                                    'type' => 'credit',
-                                    'amount' => $commission,
-                                    'balance_before' => $balanceBefore,
-                                    'balance_after' => $balanceAfter,
-                                    'reference_type' => TenantCustomerPayment::class,
-                                    'reference_id' => $payment->id,
-                                    'description' => 'Online payment commission for Invoice #' . $lockedInvoice->invoice_no,
-                                ]);
-                            }
-                        }
-                    }
+        $settled = $paymentService->settleOnlinePayment(
+            tenant: $tenant,
+            invoiceId: (int) $intent->invoice_id,
+            requestedAmount: (float) $intent->amount,
+            gateway: (string) $intent->gateway,
+            trxId: $txId,
+            requestKey: 'intent:' . $intent->id,
+            request: $request,
+            afterInvoiceLocked: function () use ($intent): bool {
+                $lockedIntent = CustomerPaymentIntent::whereKey($intent->id)->lockForUpdate()->firstOrFail();
+                if ($lockedIntent->status === 'completed') {
+                    return true;
                 }
-            }
+                $lockedIntent->update(['status' => 'completed']);
 
-            $lockedIntent->update(['status' => 'completed']);
-
-            return $lockedInvoice;
-        });
+                return false;
+            },
+        );
 
         return redirect()
             ->route('customer.portal.invoices', ['tenant' => $tenant->slug])
-            ->with('success', __('Payment completed successfully for Invoice #:no.', ['no' => $invoice->invoice_no]));
+            ->with('success', __('Payment completed successfully for Invoice #:no.', ['no' => $settled['invoice']->invoice_no]));
     }
 }

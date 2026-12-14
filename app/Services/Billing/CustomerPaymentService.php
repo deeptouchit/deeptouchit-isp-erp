@@ -1099,28 +1099,64 @@ class CustomerPaymentService
         }
 
         // ISP admin/staff collected directly from a reseller's subscriber: credit reseller commission without debiting wallet.
-        $commission = $breakdown['commission_amount'];
-        if ($commission > 0) {
-            $balanceBefore = (float) $reseller->wallet_balance;
-            $reseller->increment('wallet_balance', $commission);
-            $reseller->refresh();
+        $this->creditResellerCommission(
+            tenant: $tenant,
+            reseller: $reseller,
+            customer: $customer,
+            payment: $payment,
+            breakdown: $breakdown,
+            amount: $amount,
+            method: $method,
+            receiptNo: $receiptNo,
+            vatSuffix: $vatSuffix,
+            descriptionPrefix: "Direct ISP collection commission for '{$customer->username}' ({$customer->name}) collected by {$actor->name}.",
+            actorId: $actor->id,
+        );
+    }
 
-            TenantResellerWalletTransaction::create([
-                'tenant_id' => $tenant->id,
-                'reseller_id' => $reseller->id,
-                'trx_id' => 'TRX-' . strtoupper(Str::random(12)),
-                'type' => 'CREDIT',
-                'amount' => $commission,
-                'balance_before' => $balanceBefore,
-                'balance_after' => $reseller->wallet_balance,
-                'payment_method' => strtoupper($method),
-                'reference_no' => $receiptNo,
-                'reference_id' => $payment->id,
-                'reference_type' => TenantCustomerPayment::class,
-                'description' => "Direct ISP collection commission for '{$customer->username}' ({$customer->name}) collected by {$actor->name}. Bill: {$currency}" . number_format($amount, 2) . ", Commission ({$breakdown['commission_rate']}%): {$currency}" . number_format($commission, 2) . "{$vatSuffix}.",
-                'created_by' => $actor->id,
-            ]);
+    /**
+     * Credit reseller wallet with VAT-excluded commission and record an audit ledger entry.
+     *
+     * @param  array<string, mixed>  $breakdown
+     */
+    private function creditResellerCommission(
+        Tenant $tenant,
+        TenantReseller $reseller,
+        TenantCustomer $customer,
+        TenantCustomerPayment $payment,
+        array $breakdown,
+        float $amount,
+        string $method,
+        string $receiptNo,
+        string $vatSuffix,
+        string $descriptionPrefix,
+        ?int $actorId = null,
+    ): void {
+        $commission = (float) ($breakdown['commission_amount'] ?? 0);
+        if ($commission <= 0) {
+            return;
         }
+
+        $currency = $tenant->currency_symbol ?: '৳';
+        $balanceBefore = (float) $reseller->wallet_balance;
+        $reseller->increment('wallet_balance', $commission);
+        $reseller->refresh();
+
+        TenantResellerWalletTransaction::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'trx_id' => 'TRX-' . strtoupper(Str::random(12)),
+            'type' => 'CREDIT',
+            'amount' => $commission,
+            'balance_before' => $balanceBefore,
+            'balance_after' => $reseller->wallet_balance,
+            'payment_method' => strtoupper($method),
+            'reference_no' => $receiptNo,
+            'reference_id' => $payment->id,
+            'reference_type' => TenantCustomerPayment::class,
+            'description' => "{$descriptionPrefix} Bill: {$currency}" . number_format($amount, 2) . ", Commission ({$breakdown['commission_rate']}%): {$currency}" . number_format($commission, 2) . "{$vatSuffix}.",
+            'created_by' => $actorId,
+        ]);
     }
 
     private function recordGatewayTransaction(
@@ -1226,5 +1262,267 @@ class CustomerPaymentService
         }
 
         SendPaymentSmsJob::dispatch((int) $payment->id)->afterCommit();
+    }
+
+    /**
+     * Atomically settle a verified online gateway payment (portal or public QR checkout),
+     * including reseller commission credit, policy-based expiry extension, MikroTik/RADIUS sync,
+     * gateway transaction logging, and payment confirmation SMS.
+     *
+     * @return array{already_processed: bool, invoice: TenantCustomerInvoice, customer: TenantCustomer, payment: ?TenantCustomerPayment, reactivated: bool, mikrotik_synced: bool, radius_synced: bool}
+     */
+    public function settleOnlinePayment(
+        Tenant $tenant,
+        int $invoiceId,
+        float $requestedAmount,
+        string $gateway,
+        string $trxId,
+        ?string $requestKey = null,
+        ?Request $request = null,
+        ?callable $afterInvoiceLocked = null,
+    ): array {
+        $method = $this->normalizeMethod($gateway);
+        $paidAt = Carbon::now();
+        $currency = $tenant->currency_symbol ?: '৳';
+
+        $result = DB::transaction(function () use (
+            $tenant, $invoiceId, $requestedAmount, $method, $trxId, $requestKey, $request, $afterInvoiceLocked, $paidAt, $currency
+        ): array {
+            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+
+            $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                ->whereKey($invoiceId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $customer = TenantCustomer::where('tenant_id', $tenant->id)
+                ->whereKey($invoice->customer_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($afterInvoiceLocked !== null) {
+                $shouldSkip = $afterInvoiceLocked($invoice, $customer);
+                if ($shouldSkip === true) {
+                    $existingPayment = TenantCustomerPayment::where('tenant_id', $tenant->id)
+                        ->where('invoice_id', $invoice->id)
+                        ->where('status', 'completed')
+                        ->latest('id')
+                        ->first();
+
+                    return [
+                        'already_processed' => true,
+                        'invoice' => $invoice,
+                        'customer' => $customer,
+                        'payment' => $existingPayment,
+                        'reactivated' => false,
+                    ];
+                }
+            }
+
+            if ($requestKey !== null && $requestKey !== '' && Schema::hasColumn('tenant_customer_payments', 'request_key')) {
+                $existing = TenantCustomerPayment::where('tenant_id', $tenant->id)
+                    ->where('request_key', $requestKey)
+                    ->first();
+                if ($existing) {
+                    return [
+                        'already_processed' => true,
+                        'invoice' => $invoice,
+                        'customer' => $customer,
+                        'payment' => $existing,
+                        'reactivated' => false,
+                    ];
+                }
+            }
+
+            if ($invoice->status === 'paid' || (float) $invoice->due_amount <= 0) {
+                $existingPayment = TenantCustomerPayment::where('tenant_id', $tenant->id)
+                    ->where('invoice_id', $invoice->id)
+                    ->where('status', 'completed')
+                    ->latest('id')
+                    ->first();
+
+                return [
+                    'already_processed' => true,
+                    'invoice' => $invoice,
+                    'customer' => $customer,
+                    'payment' => $existingPayment,
+                    'reactivated' => false,
+                ];
+            }
+
+            $payAmount = round(min(max(0.0, $requestedAmount), (float) $invoice->due_amount), 2);
+            if ($payAmount <= 0) {
+                return [
+                    'already_processed' => true,
+                    'invoice' => $invoice,
+                    'customer' => $customer,
+                    'payment' => null,
+                    'reactivated' => false,
+                ];
+            }
+
+            $commissionSplit = self::computeCommissionSplit($tenant, $customer, $payAmount);
+
+            $newPaid = round((float) ($invoice->paid_amount ?? 0) + $payAmount, 2);
+            $newDue = max(0.0, round((float) $invoice->due_amount - $payAmount, 2));
+
+            $invoice->paid_amount = $newPaid;
+            $invoice->due_amount = $newDue;
+            $invoice->payment_method = $method;
+            $invoice->status = $newDue <= 0 ? 'paid' : 'partially_paid';
+            $invoice->paid_at = $newDue <= 0 ? $paidAt : $invoice->paid_at;
+            if (Schema::hasColumn('tenant_customer_invoices', 'reseller_commission')) {
+                $invoice->reseller_commission = round((float) ($invoice->reseller_commission ?? 0) + $commissionSplit['reseller_commission'], 2);
+                $invoice->isp_net_amount = round((float) ($invoice->isp_net_amount ?? 0) + $commissionSplit['isp_net_amount'], 2);
+            }
+            $invoice->save();
+
+            $oldDue = (float) ($customer->due_amount ?? 0);
+            $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
+            $monthlyBill = (float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : $invoice->amount);
+
+            $policyResult = $this->policy->calculate(
+                oldDue: $oldDue,
+                oldExpiry: $oldExpiry,
+                monthlyBill: $monthlyBill,
+                mode: 'due',
+                amountPaid: $payAmount,
+                discount: 0.0,
+                months: 1,
+                extendValidity: true,
+                reactivateRequested: true,
+                now: $paidAt,
+                useOriginalExpiry: true,
+            );
+
+            $customer->due_amount = $policyResult['new_due'];
+            if ($policyResult['new_expiry']) {
+                $customer->expiry_date = $policyResult['new_expiry'];
+            }
+
+            $reactivated = false;
+            if ($policyResult['can_reactivate'] && in_array($customer->status, ['due', 'expired', 'suspended'], true)) {
+                $customer->status = 'active';
+                $customer->online_status = 'offline';
+                $reactivated = true;
+            }
+            $customer->save();
+
+            $receiptNo = TenantCustomerPayment::generateInvoiceNo($tenant->id);
+            $billingMonth = $this->normalizeBillingMonth($invoice->billing_month, $paidAt);
+
+            $paymentData = [
+                'tenant_id' => $tenant->id,
+                'reseller_id' => $customer->reseller_id,
+                'customer_id' => $customer->id,
+                'invoice_id' => $invoice->id,
+                'invoice_no' => $receiptNo,
+                'billing_month' => $billingMonth,
+                'amount' => $payAmount,
+                'discount' => 0.00,
+                'payment_method' => $method,
+                'transaction_id' => $trxId,
+                'collected_by' => null,
+                'status' => 'completed',
+                'notes' => __('Online payment for Invoice #:invoice via :gateway.', [
+                    'invoice' => $invoice->invoice_no,
+                    'gateway' => strtoupper($method),
+                ]),
+                'paid_at' => $paidAt,
+            ];
+            if (Schema::hasColumn('tenant_customer_payments', 'reseller_commission')) {
+                $paymentData['commission_rate'] = $commissionSplit['commission_rate'];
+                $paymentData['reseller_commission'] = $commissionSplit['reseller_commission'];
+                $paymentData['isp_net_amount'] = $commissionSplit['isp_net_amount'];
+            }
+            if ($requestKey !== null && $requestKey !== '' && Schema::hasColumn('tenant_customer_payments', 'request_key')) {
+                $paymentData['request_key'] = $requestKey;
+            }
+
+            $payment = TenantCustomerPayment::create($paymentData);
+
+            $this->recordAllocation($tenant->id, $payment->id, $invoice->id, $payAmount, 0.0);
+
+            if (! empty($customer->reseller_id)) {
+                $reseller = TenantReseller::where('tenant_id', $tenant->id)
+                    ->lockForUpdate()
+                    ->find($customer->reseller_id);
+
+                if ($reseller) {
+                    $freshTenant = Tenant::find($tenant->id) ?? $tenant;
+                    $vatPolicy = $reseller->vatPolicyFor($freshTenant, $customer);
+                    $breakdown = $reseller->calculateCommissionBreakdown($payAmount, $vatPolicy['excluded'], $vatPolicy['vat_rate']);
+                    $vatSuffix = $breakdown['vat_excluded']
+                        ? " ({$breakdown['vat_rate']}% VAT excluded: {$currency}" . number_format($breakdown['vat_amount'], 2) . ", Commissionable: {$currency}" . number_format($breakdown['commissionable_amount'], 2) . ')'
+                        : '';
+
+                    $this->creditResellerCommission(
+                        tenant: $tenant,
+                        reseller: $reseller,
+                        customer: $customer,
+                        payment: $payment,
+                        breakdown: $breakdown,
+                        amount: $payAmount,
+                        method: $method,
+                        receiptNo: $receiptNo,
+                        vatSuffix: $vatSuffix,
+                        descriptionPrefix: "Online payment commission for '{$customer->username}' ({$customer->name}) on Invoice #{$invoice->invoice_no}.",
+                        actorId: null,
+                    );
+                }
+            }
+
+            $this->recordGatewayTransaction($tenant, $customer, $payment, $method, 'CUSTOMER_ONLINE_BILL', $request);
+
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => TenantCustomer::class,
+                'actor_id' => $customer->id,
+                'actor_name' => ($customer->name ?: $customer->customer_id) . ' (Online)',
+                'event_type' => 'ONLINE_PAYMENT_COLLECTED',
+                'description' => __("Online payment of :currency:amount for invoice ':invoice' from :customer via :gateway.", [
+                    'currency' => $currency,
+                    'amount' => $payAmount,
+                    'invoice' => $invoice->invoice_no,
+                    'customer' => $customer->name,
+                    'gateway' => strtoupper($method),
+                ]),
+                'ip_address' => $request?->ip(),
+                'user_agent' => $request?->userAgent(),
+                'metadata' => [
+                    'invoice_id' => $invoice->id,
+                    'invoice_no' => $invoice->invoice_no,
+                    'amount' => $payAmount,
+                    'payment_method' => $method,
+                    'transaction_id' => $trxId,
+                    'receipt_no' => $receiptNo,
+                ],
+            ]);
+
+            return [
+                'already_processed' => false,
+                'invoice' => $invoice,
+                'customer' => $customer,
+                'payment' => $payment,
+                'reactivated' => $reactivated,
+            ];
+        });
+
+        $mikrotikSynced = false;
+        $radiusSynced = false;
+
+        if (! $result['already_processed'] && $result['payment']) {
+            if ($result['reactivated']) {
+                [$mikrotikSynced, $radiusSynced] = $this->syncCustomerNetwork($tenant->id, $result['customer'], $result['payment']->id);
+            }
+
+            $this->dispatchPaymentSms($tenant, $result['customer'], $result['payment'], (float) $result['payment']->amount);
+        }
+
+        return [
+            ...$result,
+            'mikrotik_synced' => $mikrotikSynced,
+            'radius_synced' => $radiusSynced,
+        ];
     }
 }
