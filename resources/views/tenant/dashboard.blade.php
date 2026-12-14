@@ -182,7 +182,7 @@
         $mobileActionCount = 1 + ($canViewCustomers ? 1 : 0) + ($canViewBilling ? 1 : 0);
         $mobileActionGridClass = $mobileActionCount === 3 ? 'grid-cols-3' : ($mobileActionCount === 2 ? 'grid-cols-2' : 'grid-cols-1');
     @endphp
-    <div x-data="dashboardCustomerSearch({ endpoint: @js(route('tenant.customers.quick-search')), indexUrl: @js($customersDashUrl) })" class="dash-top-backdrop relative overflow-hidden rounded-lg p-[5px] sm:px-3 sm:pt-4 sm:pb-3 space-y-2 sm:space-y-3">
+    <div class="dash-top-backdrop relative overflow-hidden rounded-lg p-[5px] sm:px-3 sm:pt-4 sm:pb-3 space-y-2 sm:space-y-3">
         {{-- Compact Floating Header Controls (center left open for hill & telecom tower) --}}
         <div class="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
             <div class="flex w-full items-center justify-between gap-2 sm:w-auto">
@@ -192,21 +192,7 @@
                 </div>
                 <h1 class="truncate text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight whitespace-nowrap">{{ $dashUser?->role_badge['label'] ?? __('Dashboard') }}</h1>
                 </div>
-                @if($isReseller && $canViewCustomers)
-                    <button type="button" @click="toggleSearch()" :aria-expanded="searchOpen.toString()" aria-controls="dashboardCustomerSearch" aria-label="{{ __('Search customers') }}" class="h-[32px] w-[32px] sm:h-[34px] sm:w-[34px] inline-flex items-center justify-center rounded-lg border border-slate-200/80 bg-white/95 text-slate-700 shadow-xs transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200">
-                        <i class="fas fa-search text-[11px]" aria-hidden="true"></i>
-                    </button>
-                @endif
             </div>
-            @if($isReseller && $canViewCustomers)
-                <form id="dashboardCustomerSearch" method="GET" action="{{ $customersDashUrl }}" @submit.prevent="submitSearch()" x-show="searchOpen" x-cloak class="relative z-20 order-3 flex w-full items-center rounded-lg border border-slate-200/80 bg-white/95 p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900/95 sm:order-none sm:mt-0 sm:max-w-[300px]">
-                    <label for="dashboard-customer-search" class="sr-only">{{ __('Search customers') }}</label>
-                    <i class="fas fa-search px-1 text-[10px] text-slate-400" :class="loading ? 'fa-circle-notch fa-spin text-cyan-600' : ''" aria-hidden="true"></i>
-                    <input x-ref="customerSearch" id="dashboard-customer-search" type="search" name="search" x-model="query" @input="onInput()" @keydown.escape.prevent="closeSearch()" autocomplete="off" placeholder="{{ __('Search customer...') }}" aria-label="{{ __('Search customers') }}" class="h-[30px] min-w-0 w-full rounded-md border-0 bg-transparent px-1 text-[11px] text-slate-800 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-cyan-500/30 dark:text-slate-100">
-                    <button type="button" x-show="query" x-cloak @click="clearSearch()" aria-label="{{ __('Clear customer search') }}" class="grid h-[30px] w-[24px] shrink-0 place-items-center text-slate-400 hover:text-rose-500"><i class="fas fa-times text-[10px]" aria-hidden="true"></i></button>
-                </form>
-                <div x-show="searchOpen && query.trim()" x-cloak class="relative z-30 order-4 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:absolute sm:right-0 sm:top-[42px] sm:w-[360px]"><div class="max-h-64 overflow-y-auto"><template x-if="loading && results.length === 0"><div class="p-4 text-center text-xs text-slate-400">{{ __('Searching...') }}</div></template><template x-if="!loading && results.length === 0 && query.trim()"><div class="p-4 text-center text-xs text-slate-400">{{ __('No matching customers found') }}</div></template><template x-for="result in results" :key="result.id"><a :href="result.url" class="flex items-center justify-between gap-3 border-b border-slate-100 px-3 py-2.5 text-xs transition hover:bg-cyan-50 dark:border-slate-800 dark:hover:bg-slate-800"><span class="min-w-0"><span class="block truncate font-semibold text-slate-700 dark:text-slate-200" x-text="result.name"></span><span class="block truncate text-[10px] text-slate-400" x-text="result.customer_id + ' · ' + (result.phone || '')"></span></span><span class="shrink-0 text-[10px] font-semibold text-cyan-600" x-text="result.status"></span></a></template></div></div>
-            @endif
             <div class="grid {{ $mobileActionGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
                 <span class="hidden md:inline-flex h-[34px] px-3 items-center gap-1.5 rounded-lg bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
                     <i class="far fa-calendar text-slate-500 dark:text-slate-400 text-[11px]"></i>
@@ -656,54 +642,6 @@
 @endsection
 
 @push('scripts')
-<script>
-    window.dashboardCustomerSearch = function (config) {
-        return {
-            searchOpen: false,
-            query: '',
-            results: [],
-            loading: false,
-            timer: null,
-            abortController: null,
-            endpoint: config.endpoint,
-            indexUrl: config.indexUrl,
-            toggleSearch() {
-                this.searchOpen = !this.searchOpen;
-                if (this.searchOpen) this.$nextTick(() => this.$refs.customerSearch?.focus());
-            },
-            onInput() {
-                clearTimeout(this.timer);
-                const query = this.query.trim();
-                if (!query) { this.results = []; this.loading = false; return; }
-                this.loading = true;
-                this.timer = setTimeout(() => this.fetchResults(), 220);
-            },
-            async fetchResults() {
-                if (this.abortController) this.abortController.abort();
-                this.abortController = new AbortController();
-                try {
-                    const response = await fetch(this.endpoint + '?q=' + encodeURIComponent(this.query.trim()), { headers: { Accept: 'application/json' }, signal: this.abortController.signal });
-                    if (!response.ok) throw new Error('Search request failed');
-                    const payload = await response.json();
-                    this.results = payload.results || [];
-                } catch (error) {
-                    if (error.name !== 'AbortError') this.results = [];
-                } finally { this.loading = false; }
-            },
-            submitSearch() {
-                if (this.query.trim()) window.location.href = this.indexUrl + '?search=' + encodeURIComponent(this.query.trim());
-            },
-            clearSearch() {
-                this.query = '';
-                this.results = [];
-                this.$nextTick(() => this.$refs.customerSearch?.focus());
-            },
-            closeSearch() { this.searchOpen = false; this.query = ''; this.results = []; }
-        };
-    };
-</script>
-@endpush
-
 @push('scripts')
 <script>
 (() => {
