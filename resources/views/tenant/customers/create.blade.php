@@ -655,7 +655,7 @@ function customerCreateManager() {
 
         validateForm() {
             this.errors = {};
-            const valueOf = (name) => document.querySelector(\`[name="\${name}"]\`)?.value?.trim() || '';
+            const valueOf = (name) => document.querySelector(`[name="${name}"]`)?.value?.trim() || '';
             if (!valueOf('national_id')) this.errors.national_id = @json(__('National ID is required.'));
             if (!valueOf('father_name')) this.errors.father_name = @json(__('Father / Guardian name is required.'));
             if (!valueOf('zone_id')) this.errors.zone_id = @json(__('Area selection is required.'));
