@@ -523,28 +523,31 @@
                     {{-- Compact Automation Toggles --}}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                         <input type="hidden" name="use_original_expiry" value="0">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 sm:col-span-2 rounded-md border border-cyan-200 bg-cyan-50 px-2.5 py-2">
-                            <input type="checkbox" name="use_original_expiry" value="1" checked class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-cyan-300 flex-shrink-0">
-                            <span><span class="block font-bold text-cyan-800">{{ __('Continue billing from original expiry date') }}</span><span class="block text-[10px] text-cyan-700">{{ __('Default: selected. Late payment will not move the billing cycle to the payment date.') }}</span></span>
+                        <label class="flex min-h-[42px] items-center gap-2 cursor-pointer rounded-md border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-xs text-slate-700 sm:col-span-2">
+                            <input type="checkbox" name="use_original_expiry" value="1" checked class="h-4 w-4 shrink-0 rounded border-cyan-300 text-cyan-600 focus:ring-cyan-500">
+                            <span class="min-w-0 leading-tight">
+                                <span class="block font-bold text-cyan-800">{{ __('Continue billing from original expiry date') }}</span>
+                                <span class="mt-0.5 block text-[10px] text-cyan-700">{{ __('Default: selected. Late payment will not move the billing cycle to the payment date.') }}</span>
+                            </span>
                         </label>
                         <input type="hidden" name="reactivate_line" value="0">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+                        <label class="flex min-h-[42px] items-center gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700">
                             <input type="checkbox"
                                    name="reactivate_line"
                                    value="1"
                                    checked
                                    class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-slate-300 flex-shrink-0">
-                            <span class="font-semibold">{{ __('Auto-Reactivate MikroTik Line') }}</span>
+                            <span class="font-semibold leading-tight">{{ __('Auto-Reactivate MikroTik Line') }}</span>
                         </label>
 
                         <input type="hidden" name="send_sms" value="0">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+                        <label class="flex min-h-[42px] items-center gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700">
                             <input type="checkbox"
                                    name="send_sms"
                                    value="1"
                                    checked
                                    class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-slate-300 flex-shrink-0">
-                            <span class="font-semibold">{{ __('Send Instant SMS Receipt') }}</span>
+                            <span class="font-semibold leading-tight">{{ __('Send Instant SMS Receipt') }}</span>
                         </label>
                     </div>
 
