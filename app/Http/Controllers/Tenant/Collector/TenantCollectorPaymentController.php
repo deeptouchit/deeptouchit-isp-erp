@@ -33,6 +33,7 @@ class TenantCollectorPaymentController extends Controller
         $tenant = $this->getTenant();
         $tenantId = $tenant?->id;
         $canSetCustomPaymentDate = $user?->isSuperAdmin() === true;
+        $canEditCollectionAmount = $user?->isIspAdmin() === true || in_array($user?->role, ['isp_manager'], true);
 
         $request->validate([
             'customer_id' => 'required|exists:tenant_customers,id',
@@ -45,6 +46,7 @@ class TenantCollectorPaymentController extends Controller
             'discount' => 'nullable|numeric|min:0',
             'months' => 'nullable|integer|min:1|max:36',
             'payment_mode' => 'nullable|string|in:due,monthly,partial,advance,custom',
+            'use_original_expiry' => 'nullable',
             'extend_validity' => 'nullable',
             'reactivate_line' => 'nullable',
             'send_sms' => 'nullable',
@@ -61,6 +63,17 @@ class TenantCollectorPaymentController extends Controller
         $months = (int) ($request->months ?: 1);
         $requestKey = trim((string) ($request->request_key ?? ''));
         $invoiceId = $request->integer('invoice_id');
+        $useOriginalExpiry = $request->has('use_original_expiry')
+            ? filter_var($request->use_original_expiry, FILTER_VALIDATE_BOOLEAN)
+            : true;
+        if (! $canEditCollectionAmount) {
+            $amountQuery = TenantCustomer::where('tenant_id', $tenant->id)->whereKey((int) $request->customer_id);
+            $amountCustomer = $amountQuery->firstOrFail();
+            $amount = $invoiceId > 0
+                ? (float) (TenantCustomerInvoice::where('tenant_id', $tenant->id)->where('customer_id', $amountCustomer->id)->whereKey($invoiceId)->value('due_amount') ?? 0)
+                : (float) ($amountCustomer->due_amount > 0 ? $amountCustomer->due_amount : ($amountCustomer->monthly_bill ?: ($amountCustomer->package?->price ?? 0)));
+            abort_if($amount <= 0, 422, __('No payable amount is available for this customer.'));
+        }
         $returnTo = trim((string) ($request->input('return_to') ?? ''));
         $shouldExtendValidity = $request->has('extend_validity') ? filter_var($request->extend_validity, FILTER_VALIDATE_BOOLEAN) : true;
         $shouldReactivate = $request->has('reactivate_line') ? filter_var($request->reactivate_line, FILTER_VALIDATE_BOOLEAN) : true;
@@ -86,6 +99,7 @@ class TenantCollectorPaymentController extends Controller
                         'notes' => $request->notes ?: null,
                         'send_sms' => $shouldSendSms,
                         'paid_at' => $customPaymentDate,
+                        'use_original_expiry' => $useOriginalExpiry,
                     ],
                     request: $request,
                     invoiceScope: function ($q) use ($user, $request): void {
@@ -110,6 +124,7 @@ class TenantCollectorPaymentController extends Controller
                         'request_key' => $requestKey,
                         'notes' => $request->notes ?: "Field collection by {$user->name}",
                         'extend_validity' => $shouldExtendValidity,
+                        'use_original_expiry' => $useOriginalExpiry,
                         'reactivate_line' => $shouldReactivate,
                         'send_sms' => $shouldSendSms,
                         'create_cycle_invoice_on_zero_due' => true,

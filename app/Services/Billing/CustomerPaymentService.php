@@ -100,11 +100,12 @@ class CustomerPaymentService
         $method = $this->normalizeMethod((string) $input['payment_method']);
         $requestKey = trim((string) ($input['request_key'] ?? ''));
         $paidAt = ! empty($input['paid_at']) ? Carbon::parse($input['paid_at']) : Carbon::now();
+        $useOriginalExpiry = array_key_exists('use_original_expiry', $input) ? (bool) $input['use_original_expiry'] : true;
         $currency = $tenant->currency_symbol ?? '৳';
 
         $result = DB::transaction(function () use (
             $tenant, $actor, $invoiceId, $amount, $discount, $method,
-            $requestKey, $paidAt, $input, $request, $invoiceScope, $currency
+            $requestKey, $paidAt, $input, $request, $invoiceScope, $currency, $useOriginalExpiry
         ): array {
             Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
 
@@ -197,6 +198,7 @@ class CustomerPaymentService
                 extendValidity: true,
                 reactivateRequested: true,
                 now: $paidAt,
+                useOriginalExpiry: $useOriginalExpiry,
             );
 
             $customer->due_amount = $policyResult['new_due'];
@@ -619,13 +621,14 @@ class CustomerPaymentService
         $extendValidity = array_key_exists('extend_validity', $input) ? (bool) $input['extend_validity'] : true;
         $reactivateRequested = array_key_exists('reactivate_line', $input) ? (bool) $input['reactivate_line'] : true;
         $createCycleOnZeroDue = (bool) ($input['create_cycle_invoice_on_zero_due'] ?? false);
+        $useOriginalExpiry = array_key_exists('use_original_expiry', $input) ? (bool) $input['use_original_expiry'] : true;
         $syncNetworkAlways = (bool) ($input['sync_network_always'] ?? false);
         $currency = $tenant->currency_symbol ?? '৳';
 
         $result = DB::transaction(function () use (
             $tenant, $actor, $customerId, $amount, $discount, $method, $mode, $months,
             $requestKey, $paidAt, $billingMonth, $extendValidity, $reactivateRequested,
-            $createCycleOnZeroDue, $input, $request, $customerScope, $currency
+            $createCycleOnZeroDue, $input, $request, $customerScope, $currency, $useOriginalExpiry
         ): array {
             Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
 
@@ -769,7 +772,9 @@ class CustomerPaymentService
                     $this->creditAdvanceBalance($customer, $overpayment);
                 }
 
-                $baseExpiry = ($oldExpiry && $oldExpiry->isFuture()) ? $oldExpiry->copy() : $paidAt->copy()->startOfDay();
+                $baseExpiry = ($useOriginalExpiry && $oldExpiry)
+                    ? $oldExpiry->copy()
+                    : (($oldExpiry && $oldExpiry->isFuture()) ? $oldExpiry->copy() : $paidAt->copy()->startOfDay());
                 $customer->expiry_date = $baseExpiry->addMonths($months)->endOfDay();
 
                 if ($reactivateRequested || $remainingDue <= 0) {
@@ -792,6 +797,7 @@ class CustomerPaymentService
                     extendValidity: $extendValidity,
                     reactivateRequested: $reactivateRequested,
                     now: $paidAt,
+                    useOriginalExpiry: $useOriginalExpiry,
                 );
 
                 $customer->due_amount = $policyResult['new_due'];

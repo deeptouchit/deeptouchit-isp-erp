@@ -23,6 +23,7 @@ class CustomerPaymentPolicy
         bool $extendValidity,
         bool $reactivateRequested,
         ?Carbon $now = null,
+        bool $useOriginalExpiry = true,
     ): array {
         $now ??= Carbon::now();
         $oldDue = max(0, round($oldDue, 2));
@@ -36,9 +37,11 @@ class CustomerPaymentPolicy
         $validityExtended = false;
 
         if ($extendValidity && $monthlyBill > 0) {
-            $baseExpiry = $oldExpiry && $oldExpiry->greaterThan($now)
+            $baseExpiry = $useOriginalExpiry && $oldExpiry
                 ? $oldExpiry->copy()
-                : $now->copy();
+                : ($oldExpiry && $oldExpiry->greaterThan($now)
+                ? $oldExpiry->copy()
+                : $now->copy());
 
             if ($mode === 'due' && $amountPaid >= max($oldDue, $monthlyBill)) {
                 $newExpiry = $baseExpiry->addMonth()->endOfDay();
