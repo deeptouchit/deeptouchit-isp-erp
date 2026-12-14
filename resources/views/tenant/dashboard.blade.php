@@ -184,23 +184,32 @@
     @endphp
     <div x-data="{ searchOpen: false }" class="dash-top-backdrop relative overflow-hidden rounded-lg p-[5px] sm:px-3 sm:pt-4 sm:pb-3 space-y-2 sm:space-y-3">
         {{-- Compact Floating Header Controls (center left open for hill & telecom tower) --}}
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
-            <div class="inline-flex min-w-0 items-center gap-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-white/90 dark:border-slate-800 shadow-xs w-fit max-w-full">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
+            <div class="flex w-full items-center justify-between gap-2 sm:w-auto">
+                <div class="inline-flex min-w-0 items-center gap-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-white/90 dark:border-slate-800 shadow-xs w-fit max-w-full">
                 <div class="w-6 h-6 rounded-md bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 flex items-center justify-center text-xs flex-shrink-0">
                     <i class="fas fa-tower-broadcast"></i>
                 </div>
                 <h1 class="truncate text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight whitespace-nowrap">{{ $dashUser?->role_badge['label'] ?? __('Dashboard') }}</h1>
-            </div>
-            <div class="flex items-center gap-1.5 sm:gap-2">
-                <span class="hidden md:inline-flex h-[34px] px-3 items-center gap-1.5 rounded-lg bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                    <i class="far fa-calendar text-slate-500 dark:text-slate-400 text-[11px]"></i>
-                    <span>{{ now()->format('D, d M Y') }}</span>
-                </span>
+                </div>
                 @if($isReseller && $canViewCustomers)
                     <button type="button" @click="searchOpen = !searchOpen; if (searchOpen) $nextTick(() => $refs.customerSearch?.focus())" :aria-expanded="searchOpen.toString()" aria-controls="dashboardCustomerSearch" aria-label="{{ __('Search customers') }}" class="h-[32px] w-[32px] sm:h-[34px] sm:w-[34px] inline-flex items-center justify-center rounded-lg border border-slate-200/80 bg-white/95 text-slate-700 shadow-xs transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200">
                         <i class="fas fa-search text-[11px]" aria-hidden="true"></i>
                     </button>
                 @endif
+            </div>
+            @if($isReseller && $canViewCustomers)
+                <form id="dashboardCustomerSearch" method="GET" action="{{ $customersDashUrl }}" x-show="searchOpen" x-cloak class="relative z-20 order-3 flex w-full items-center rounded-lg border border-slate-200/80 bg-white/95 p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900/95 sm:order-none sm:mt-0 sm:max-w-[300px]">
+                    <label for="dashboard-customer-search" class="sr-only">{{ __('Search customers') }}</label>
+                    <input x-ref="customerSearch" id="dashboard-customer-search" type="search" name="search" value="{{ request('search') }}" autocomplete="off" placeholder="{{ __('Search customer...') }}" aria-label="{{ __('Search customers') }}" class="h-[30px] min-w-0 w-full rounded-md border-0 bg-transparent px-2 text-[11px] text-slate-800 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-cyan-500/30 dark:text-slate-100">
+                    <button type="submit" aria-label="{{ __('Submit customer search') }}" class="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-md bg-cyan-600 text-white transition hover:bg-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"><i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i></button>
+                </form>
+            @endif
+            <div class="grid {{ $mobileActionGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                <span class="hidden md:inline-flex h-[34px] px-3 items-center gap-1.5 rounded-lg bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                    <i class="far fa-calendar text-slate-500 dark:text-slate-400 text-[11px]"></i>
+                    <span>{{ now()->format('D, d M Y') }}</span>
+                </span>
             </div>
             <div class="grid {{ $mobileActionGridClass }} sm:flex sm:items-center gap-1.5 sm:gap-2">
                 <form method="GET" action="{{ route('tenant.dashboard') }}" class="inline-flex w-full sm:w-auto">
@@ -224,14 +233,6 @@
                 @endif
             </div>
         </div>
-        @if($isReseller && $canViewCustomers)
-            <form id="dashboardCustomerSearch" method="GET" action="{{ $customersDashUrl }}" x-show="searchOpen" x-cloak class="relative z-20 flex w-full items-center rounded-lg border border-slate-200/80 bg-white/95 p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900/95 sm:max-w-[300px]">
-                <label for="dashboard-customer-search" class="sr-only">{{ __('Search customers') }}</label>
-                <input x-ref="customerSearch" id="dashboard-customer-search" type="search" name="search" value="{{ request('search') }}" autocomplete="off" placeholder="{{ __('Search customer...') }}" aria-label="{{ __('Search customers') }}" class="h-[30px] min-w-0 w-full rounded-md border-0 bg-transparent px-2 text-[11px] text-slate-800 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-cyan-500/30 dark:text-slate-100">
-                <button type="submit" aria-label="{{ __('Submit customer search') }}" class="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-md bg-cyan-600 text-white transition hover:bg-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"><i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i></button>
-            </form>
-        @endif
-
     @if(!$hasAnyDashboardModule)
         <div class="relative z-10 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-6 text-center space-y-2">
             <div class="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-300 mx-auto flex items-center justify-center">
