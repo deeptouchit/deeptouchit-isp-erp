@@ -670,6 +670,7 @@ function customerCreateManager() {
             element.classList.toggle('!ring-rose-200', invalid);
             element.classList.toggle('!bg-rose-50/40', invalid);
             element.classList.toggle('!text-rose-900', invalid);
+            element.dispatchEvent(new CustomEvent('validation-state', { detail: { invalid } }));
         },
 
         syncValidationState() {

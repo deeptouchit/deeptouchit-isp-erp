@@ -30,8 +30,18 @@
             icon.className = 'fas fa-chevron-down text-[10px] text-slate-400 shrink-0';
             trigger.append(label, icon);
             const sync = () => { label.textContent = select.options[select.selectedIndex]?.textContent?.trim() || ''; };
+            const syncValidationState = () => {
+                const invalid = select.classList.contains('!border-rose-400');
+                trigger.classList.toggle('!border-rose-400', invalid);
+                trigger.classList.toggle('!ring-1', invalid);
+                trigger.classList.toggle('!ring-rose-200', invalid);
+                trigger.classList.toggle('!bg-rose-50\/40', invalid);
+                trigger.classList.toggle('!text-rose-900', invalid);
+            };
             sync();
-            select.addEventListener('change', sync);
+            syncValidationState();
+            select.addEventListener('change', () => { sync(); syncValidationState(); });
+            select.addEventListener('validation-state', syncValidationState);
             trigger.addEventListener('click', () => {
                 activeSelect = select;
                 modal.querySelector('span').textContent = select.getAttribute('aria-label') || select.name || 'Select';
