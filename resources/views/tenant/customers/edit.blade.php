@@ -517,6 +517,24 @@ function customerEditManager() {
             if (this.errors[field]) {
                 delete this.errors[field];
             }
+            this.setValidationState(field, false);
+        },
+
+        setValidationState(field, invalid) {
+            const element = document.querySelector(`[name="${field}"]`);
+            if (!element) return;
+            element.classList.toggle('!border-rose-400', invalid);
+            element.classList.toggle('!ring-1', invalid);
+            element.classList.toggle('!ring-rose-200', invalid);
+            element.classList.toggle('!bg-rose-50/40', invalid);
+            element.classList.toggle('!text-rose-900', invalid);
+        },
+
+        syncValidationState() {
+            ['name', 'phone', 'username', 'national_id', 'father_name', 'zone_id', 'address', 'connection_type', 'package_id'].forEach((field) => {
+                this.setValidationState(field, Boolean(this.errors[field]));
+            });
+        },
         },
 
         validateForm() {
@@ -547,6 +565,7 @@ function customerEditManager() {
             }
 
             // 4. Validate Monthly Bill
+            this.syncValidationState();
             return Object.keys(this.errors).length === 0;
         },
 
