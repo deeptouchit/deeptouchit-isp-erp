@@ -8364,5 +8364,6 @@
     "This invoice has no collected payment to reverse.": "এই ইনভয়েসে রিভার্স করার মতো কোনো পেমেন্ট নেই।",
     "Payment of :currency:amount for invoice ':invoice' has been reversed and marked unpaid.": "ইনভয়েস ':invoice'-এর :currency:amount পেমেন্ট রিভার্স করে আনপেইড করা হয়েছে।",
     "REVERSED: :reason": "রিভার্সড: :reason",
-    "Reversed: :reason": "রিভার্সড: :reason"
+    "Reversed: :reason": "রিভার্সড: :reason",
+    "Filter by Expiry Date": "মেয়াদ শেষের তারিখ অনুযায়ী ফিল্টার"
 }

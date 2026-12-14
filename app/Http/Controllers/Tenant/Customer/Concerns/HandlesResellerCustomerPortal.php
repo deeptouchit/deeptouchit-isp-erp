@@ -2805,6 +2805,7 @@ trait HandlesResellerCustomerPortal
 
         $zone = $request->get('zone');
         $packageId = $request->get('package_id');
+        $expiryDate = trim((string) $request->get('expiry_date', ''));
         $status = $request->get('status', 'all_due'); // 'all_due', 'all', 'active', 'expired', 'suspended', 'due'
         $search = trim($request->get('search', ''));
         $perPage = $request->get('per_page', '50');
@@ -2832,6 +2833,9 @@ trait HandlesResellerCustomerPortal
         }
         if ($packageId && $packageId !== 'all') {
             $query->where('package_id', $packageId);
+        }
+        if ($expiryDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiryDate)) {
+            $query->whereDate('expiry_date', $expiryDate);
         }
 
         // Status Filter

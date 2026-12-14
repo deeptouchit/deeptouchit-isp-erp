@@ -8345,5 +8345,6 @@
     "This invoice has no collected payment to reverse.": "This invoice has no collected payment to reverse.",
     "Payment of :currency:amount for invoice ':invoice' has been reversed and marked unpaid.": "Payment of :currency:amount for invoice ':invoice' has been reversed and marked unpaid.",
     "REVERSED: :reason": "REVERSED: :reason",
-    "Reversed: :reason": "Reversed: :reason"
+    "Reversed: :reason": "Reversed: :reason",
+    "Filter by Expiry Date": "Filter by Expiry Date"
 }

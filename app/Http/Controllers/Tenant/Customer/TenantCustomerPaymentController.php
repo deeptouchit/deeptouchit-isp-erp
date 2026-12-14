@@ -159,6 +159,7 @@ class TenantCustomerPaymentController extends Controller
         $resellerId = $isResellerUser ? $authUser->reseller_id : $request->get('reseller_id');
         $zone = $request->get('zone');
         $packageId = $request->get('package_id');
+        $expiryDate = trim((string) $request->get('expiry_date', ''));
         $status = $request->get('status', 'all_due'); // 'all_due', 'due', 'expired'
         $search = trim($request->get('search', ''));
         $perPage = $request->get('per_page', '50');
@@ -214,6 +215,9 @@ class TenantCustomerPaymentController extends Controller
         }
         if ($packageId) {
             $query->where('package_id', $packageId);
+        }
+        if ($expiryDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiryDate)) {
+            $query->whereDate('expiry_date', $expiryDate);
         }
 
         // Status Filter: only due and expired customers
@@ -296,6 +300,7 @@ class TenantCustomerPaymentController extends Controller
             'resellerId',
             'zone',
             'packageId',
+            'expiryDate',
             'status',
             'search',
             'perPage'
@@ -319,6 +324,7 @@ class TenantCustomerPaymentController extends Controller
         $resellerId = $request->get('reseller_id');
         $zone = $request->get('zone');
         $packageId = $request->get('package_id');
+        $expiryDate = trim((string) $request->get('expiry_date', ''));
         $status = $request->get('status', 'all_due');
         $search = trim($request->get('search', ''));
         $selectedIds = $request->get('ids');
@@ -358,6 +364,9 @@ class TenantCustomerPaymentController extends Controller
             }
             if ($packageId) {
                 $query->where('package_id', $packageId);
+            }
+            if ($expiryDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiryDate)) {
+                $query->whereDate('expiry_date', $expiryDate);
             }
 
             if ($status === 'all_due') {

@@ -700,31 +700,24 @@
 
     <!-- 3. Scope Mode Switcher & Filter Toolbar -->
     @php
-        $activeMoreCount = collect([$zone, $packageId])->filter()->count();
-        $isMoreOpen = $activeMoreCount > 0;
-    @endphp
-    @php
         $isResellerUser = auth()->user()?->isResellerUser() || auth()->user()?->reseller_id !== null;
-        $activeMoreCount = (request('zone') ? 1 : 0) + (request('package_id') ? 1 : 0);
-        $isMoreOpen = $activeMoreCount > 0;
     @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.customers.bulk-payments')"
         :reset-url="route('tenant.customers.bulk-payments')"
         form-id="bulk-payments-filter-form"
-        :show-more-open="$isMoreOpen"
-        :active-more-count="$activeMoreCount"
+        :show-more-button="false"
         :search-value="request('search', '')">
         <x-slot:primary>
-            <div class="relative flex-1 min-w-[200px]">
+            <div class="relative flex-1 min-w-[140px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer name, ID, mobile, invoice...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
-                    <i class="fas fa-times-circle"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer name, ID, mobile, invoice...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs">
+                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="{{ __('Clear Search') }}" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40">
+                    <i class="fas fa-times-circle" aria-hidden="true"></i>
                 </button>
             </div>
             @if(!$isResellerUser && !($isIspCollector ?? false))
-            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+            <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-36 flex-shrink-0">
                 <option value="">{{ __('All Resellers') }}</option>
                 <option value="direct" {{ (string) request('reseller_id') === 'direct' ? 'selected' : '' }}>{{ __('ISP Direct Customers') }}</option>
                 @foreach(($resellers ?? []) as $res)
@@ -732,12 +725,13 @@
                 @endforeach
             </select>
             @endif
-            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-32 flex-shrink-0">
                 <option value="all_due" {{ request('status', 'all_due') === 'all_due' ? 'selected' : '' }}>{{ __('Due & Expired') }}</option>
                 <option value="due" {{ request('status') === 'due' ? 'selected' : '' }}>{{ __('Due Only') }}</option>
                 <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>{{ __('Expired Only') }}</option>
             </select>
-            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+            <input type="date" name="expiry_date" value="{{ request('expiry_date', '') }}" aria-label="{{ __('Filter by Expiry Date') }}" title="{{ __('Filter by Expiry Date') }}" onchange="this.form.submit()" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs w-full md:w-24 flex-shrink-0">
                 <option value="20" {{ request('per_page', 50) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ request('per_page', 50) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                 <option value="100" {{ request('per_page', 50) == 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
