@@ -97,12 +97,32 @@
                         </template>
                         <template x-for="(item, idx) in results" :key="item.id">
                             <a :href="item.url"
-                               class="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-cyan-50/60 transition">
-                                <div class="min-w-0">
-                                    <div class="font-semibold text-slate-800 truncate" x-text="item.name"></div>
-                                    <div class="text-[10px] text-slate-500 font-mono truncate" x-text="item.username || item.phone || ''"></div>
+                               class="flex items-center justify-between gap-2.5 px-3 py-2.5 text-xs hover:bg-cyan-50/60 transition">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <div class="relative w-8 h-8 rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80 flex items-center justify-center font-bold text-[11px] flex-shrink-0">
+                                        <span x-text="(item.name || 'C').charAt(0).toUpperCase()"></span>
+                                        <span class="w-2 h-2 rounded-full ring-2 ring-white absolute -bottom-0.5 -right-0.5"
+                                              :class="item.is_online ? 'bg-emerald-500' : 'bg-slate-300'"></span>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5 min-w-0">
+                                            <span class="font-bold text-slate-900 text-[11.5px] truncate" x-text="item.name"></span>
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-mono font-semibold text-[9.5px] flex-shrink-0" x-text="item.customer_id"></span>
+                                        </div>
+                                        <div class="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5 truncate">
+                                            <span x-show="item.username" class="font-mono text-cyan-700" x-text="item.username"></span>
+                                            <span x-show="item.phone" class="font-mono" x-text="item.phone"></span>
+                                            <span x-show="item.package" class="truncate" x-text="item.package"></span>
+                                            <span x-show="item.zone" class="text-slate-400 truncate" x-text="item.zone"></span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <span class="text-[10px] font-mono text-cyan-700 whitespace-nowrap" x-text="item.customer_id || ''"></span>
+                                <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold border"
+                                          :class="item.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (item.status === 'due' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
+                                          x-text="item.status_label"></span>
+                                    <span x-show="item.due_amount > 0" class="text-[10px] font-mono font-bold text-rose-600" x-text="item.due_formatted"></span>
+                                </div>
                             </a>
                         </template>
                         <template x-if="!loading && results.length === 0 && query.trim().length > 0">
