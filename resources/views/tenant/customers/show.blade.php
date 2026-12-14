@@ -358,7 +358,7 @@
                                           x-text="getStatusLabel(statusForm.status)">
                                         {{ __(ucfirst($customer->status ?? 'active')) }}
                                     </span>
-                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 border border-blue-200 text-blue-700 whitespace-nowrap">
+                                    <span class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 border border-blue-200 text-blue-700 whitespace-nowrap">
                                         <i class="fas fa-cube text-[8.5px] text-blue-600"></i>
                                         <span class="truncate max-w-[85px]"
                                               x-text="packageData.currentPackageName || i18n.defaultPackageName"
@@ -673,7 +673,7 @@
                                 <span class="w-1.5 h-1.5 rounded-full" :class="traffic.is_online ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'"></span>
                                 <span x-text="traffic.is_online ? i18n.onlineUpper : i18n.offlineUpper">{{ ($customer->is_online ?? false) ? __('ONLINE') : __('OFFLINE') }}</span>
                             </span>
-                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">
+                            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">
                                 {{ __('FTTH / CPE') }}
                             </span>
                         </div>
