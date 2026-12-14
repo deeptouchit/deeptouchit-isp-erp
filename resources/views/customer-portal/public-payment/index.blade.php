@@ -12,6 +12,9 @@
     $lookupUrl = $isSlugRoute
         ? route('public.payment.slug.lookup', ['tenant' => $tenant->slug])
         : route('public.payment.lookup');
+    $verifyOtpUrl = $isSlugRoute
+        ? route('public.payment.slug.verify-otp', ['tenant' => $tenant->slug])
+        : route('public.payment.verify-otp');
     $checkoutUrl = $isSlugRoute
         ? route('public.payment.slug.checkout', ['tenant' => $tenant->slug])
         : route('public.payment.checkout');
@@ -215,7 +218,45 @@
                         </button>
                     </form>
 
-                    {{-- Dynamic Bill Lookup Result --}}
+                    {{-- OTP Verification Step (Revealed after lookup) --}}
+                    <div id="otp-verify-box" class="hidden pt-4 border-t border-slate-200 space-y-3">
+                        <div class="rounded-md bg-blue-50 border border-blue-200 px-3.5 py-2.5 text-xs font-semibold text-[#084ca1]" id="otp-sent-msg"></div>
+                        <form id="public-otp-form" class="space-y-2.5">
+                            <input type="hidden" id="otp-token-input" value="">
+                            <div>
+                                <label for="otp-code-input" class="block text-xs font-bold text-slate-800 mb-1">
+                                    {{ __('৬ সংখ্যার OTP কোড দিন') }} <span class="text-rose-600">*</span>
+                                </label>
+                                <div class="flex gap-2">
+                                    <input
+                                        id="otp-code-input"
+                                        type="text"
+                                        inputmode="numeric"
+                                        pattern="[0-9]{6}"
+                                        maxlength="6"
+                                        required
+                                        autocomplete="one-time-code"
+                                        placeholder="123456"
+                                        class="flex-1 min-w-0 h-11 px-3.5 rounded-md border border-slate-300 bg-slate-50/70 text-center font-mono tracking-widest text-base font-bold text-slate-900 focus:bg-white focus:border-[#0b66c3] focus:outline-none focus:ring-2 focus:ring-[#0b66c3]/20"
+                                    >
+                                    <button
+                                        id="otp-submit-btn"
+                                        type="submit"
+                                        class="h-11 px-4 rounded-md bg-[#0b66c3] hover:bg-[#084ca1] text-white text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer disabled:opacity-60"
+                                    >
+                                        {{ __('OTP যাচাই করুন') }}
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="otp-error" role="alert" class="hidden text-xs font-semibold text-rose-600"></p>
+                            <div class="flex items-center justify-between text-[11px] text-slate-500">
+                                <span>{{ __('OTP ৫ মিনিট পর্যন্ত কার্যকর থাকবে।') }}</span>
+                                <button type="button" id="otp-resend-btn" class="text-[#0b66c3] font-bold hover:underline cursor-pointer">{{ __('পুনরায় OTP পাঠান') }}</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    {{-- Dynamic Bill Lookup Result (Revealed after OTP verification) --}}
                     <div id="bill-result-card" class="hidden pt-4 border-t border-slate-200 space-y-4">
                         <div class="rounded-md bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-3">
                             <div class="min-w-0">
@@ -236,6 +277,7 @@
 
                         <form id="public-checkout-form" method="POST" action="{{ $checkoutUrl }}" class="hidden space-y-3.5">
                             @csrf
+                            <input type="hidden" name="verified_token" id="checkout-verified-token" value="">
                             <input type="hidden" name="customer_id" id="checkout-customer-id" value="">
                             <input type="hidden" name="invoice_id" id="checkout-invoice-id" value="">
                             <input type="hidden" name="gateway" id="checkout-gateway" value="">
@@ -519,6 +561,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const lookupBtn = document.getElementById('lookup-submit-btn');
     const lookupBtnLabel = document.getElementById('lookup-btn-label');
     const lookupError = document.getElementById('lookup-error');
+    const otpBox = document.getElementById('otp-verify-box');
+    const otpSentMsg = document.getElementById('otp-sent-msg');
+    const otpForm = document.getElementById('public-otp-form');
+    const otpTokenInput = document.getElementById('otp-token-input');
+    const otpCodeInput = document.getElementById('otp-code-input');
+    const otpSubmitBtn = document.getElementById('otp-submit-btn');
+    const otpError = document.getElementById('otp-error');
+    const otpResendBtn = document.getElementById('otp-resend-btn');
     const resultCard = document.getElementById('bill-result-card');
     const noDueBox = document.getElementById('no-due-box');
     const checkoutForm = document.getElementById('public-checkout-form');
@@ -527,6 +577,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const noGatewayMsg = document.getElementById('no-gateway-msg');
     const payNowBtn = document.getElementById('pay-now-btn');
 
+    const checkoutVerifiedToken = document.getElementById('checkout-verified-token');
     const checkoutCustomerId = document.getElementById('checkout-customer-id');
     const checkoutInvoiceId = document.getElementById('checkout-invoice-id');
     const checkoutGateway = document.getElementById('checkout-gateway');
@@ -549,15 +600,16 @@ document.addEventListener('DOMContentLoaded', function () {
             .replace(/'/g, '&#039;');
     }
 
-    lookupForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
+    async function requestLookupOtp() {
         const identifier = identifierInput.value.trim();
         if (!identifier) return;
 
         lookupError.classList.add('hidden');
         lookupError.textContent = '';
+        otpError.classList.add('hidden');
+        otpError.textContent = '';
         lookupBtn.disabled = true;
-        lookupBtnLabel.textContent = @json(__('খোঁজা হচ্ছে...'));
+        lookupBtnLabel.textContent = @json(__('OTP পাঠানো হচ্ছে...'));
 
         try {
             const response = await fetch(@json($lookupUrl), {
@@ -572,18 +624,80 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const data = await response.json();
             if (!response.ok || !data.success) {
+                otpBox.classList.add('hidden');
                 resultCard.classList.add('hidden');
-                lookupError.textContent = data.message || @json(__('কোনো গ্রাহক বা বকেয়া বিল পাওয়া যায়নি।'));
+                lookupError.textContent = data.message || @json(__('কোনো গ্রাহক বা মোবাইল নম্বর পাওয়া যায়নি।'));
                 lookupError.classList.remove('hidden');
                 return;
             }
 
-            document.getElementById('res-customer-name').textContent = data.customer.masked_name;
+            resultCard.classList.add('hidden');
+            otpTokenInput.value = data.otp_token || '';
+            otpCodeInput.value = '';
+            otpSentMsg.textContent = data.message || '';
+            otpBox.classList.remove('hidden');
+            otpCodeInput.focus();
+        } catch (err) {
+            lookupError.textContent = @json(__('নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+            lookupError.classList.remove('hidden');
+        } finally {
+            lookupBtn.disabled = false;
+            lookupBtnLabel.textContent = @json(__('বিল খুঁজুন'));
+        }
+    }
+
+    lookupForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        requestLookupOtp();
+    });
+
+    if (otpResendBtn) {
+        otpResendBtn.addEventListener('click', function () {
+            requestLookupOtp();
+        });
+    }
+
+    otpForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const otpToken = otpTokenInput.value.trim();
+        const otp = otpCodeInput.value.trim();
+        if (!otpToken || otp.length !== 6) {
+            otpError.textContent = @json(__('অনুগ্রহ করে ৬ সংখ্যার সঠিক OTP কোড দিন।'));
+            otpError.classList.remove('hidden');
+            return;
+        }
+
+        otpError.classList.add('hidden');
+        otpError.textContent = '';
+        otpSubmitBtn.disabled = true;
+        otpSubmitBtn.textContent = @json(__('যাচাই হচ্ছে...'));
+
+        try {
+            const response = await fetch(@json($verifyOtpUrl), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ otp_token: otpToken, otp }),
+            });
+
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                otpError.textContent = data.message || @json(__('OTP যাচাই করা যায়নি।'));
+                otpError.classList.remove('hidden');
+                return;
+            }
+
+            otpBox.classList.add('hidden');
+            document.getElementById('res-customer-name').textContent = data.customer.name;
             document.getElementById('res-customer-id').textContent = data.customer.customer_id;
-            document.getElementById('res-customer-phone').textContent = data.customer.masked_phone;
+            document.getElementById('res-customer-phone').textContent = data.customer.phone;
             document.getElementById('res-customer-status').textContent = data.customer.status;
             document.getElementById('res-package-name').textContent = data.customer.package_name;
 
+            checkoutVerifiedToken.value = data.verified_token || '';
             checkoutCustomerId.value = data.customer.id;
             resultCard.classList.remove('hidden');
 
@@ -651,11 +765,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             checkoutIdemKey.value = generateKey();
         } catch (err) {
-            lookupError.textContent = @json(__('নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
-            lookupError.classList.remove('hidden');
+            otpError.textContent = @json(__('নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+            otpError.classList.remove('hidden');
         } finally {
-            lookupBtn.disabled = false;
-            lookupBtnLabel.textContent = @json(__('বিল খুঁজুন'));
+            otpSubmitBtn.disabled = false;
+            otpSubmitBtn.textContent = @json(__('OTP যাচাই করুন'));
         }
     });
 

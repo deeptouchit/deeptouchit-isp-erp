@@ -12,10 +12,13 @@ use App\Models\TenantInternetPackage;
 use App\Services\Billing\CustomerPaymentService;
 use App\Services\Payment\BkashPaymentService;
 use App\Services\Payment\CustomerPortalGatewayCatalog;
+use App\Services\SmsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -45,7 +48,7 @@ class PublicOnlinePaymentController extends Controller
         ]);
     }
 
-    public function lookup(Request $request, CustomerPortalGatewayCatalog $catalog, ?Tenant $tenant = null): JsonResponse
+    public function lookup(Request $request, ?Tenant $tenant = null): JsonResponse
     {
         $tenant = $this->resolveTenant($request, $tenant);
         $data = $request->validate([
@@ -58,9 +61,115 @@ class PublicOnlinePaymentController extends Controller
         if (! $customer) {
             return response()->json([
                 'success' => false,
-                'message' => __('No customer found with this ID, Username, Mobile, or Invoice No.'),
+                'message' => __('এই গ্রাহক আইডি বা মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি।'),
             ], 404);
         }
+
+        if (trim((string) $customer->phone) === '') {
+            return response()->json([
+                'success' => false,
+                'message' => __('এই অ্যাকাউন্টের সাথে কোনো মোবাইল নম্বর যুক্ত নেই। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।'),
+            ], 422);
+        }
+
+        $cooldownKey = "pub_pay_otp_cd:{$tenant->id}:{$customer->id}";
+        if (Cache::has($cooldownKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => __('অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করে পুনরায় OTP পাঠান।'),
+            ], 429);
+        }
+
+        $otp = (string) random_int(100000, 999999);
+        $otpToken = Str::random(40);
+        $brandName = $tenant->company_name ?: $tenant->name;
+        $message = "Your {$brandName} bill payment verification OTP is {$otp}. Valid for 5 minutes.";
+
+        $smsResult = SmsService::send($customer->phone, $message, tenantId: $tenant->id);
+        $smsStatus = (string) ($smsResult['status'] ?? '');
+        if (empty($smsResult['success']) && $smsStatus !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => __('OTP SMS পাঠানো যায়নি। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'),
+            ], 503);
+        }
+
+        Cache::put("pub_pay_otp:{$tenant->id}:{$otpToken}", [
+            'customer_id' => $customer->id,
+            'otp_hash' => Hash::make($otp),
+            'attempts' => 0,
+        ], now()->addMinutes(5));
+        Cache::put($cooldownKey, true, now()->addSeconds(30));
+
+        $maskedPhone = $this->maskPhone((string) $customer->phone);
+
+        return response()->json([
+            'success' => true,
+            'otp_required' => true,
+            'otp_token' => $otpToken,
+            'masked_phone' => $maskedPhone,
+            'expires_in' => 300,
+            'message' => __('আপনার নিবন্ধিত মোবাইল নম্বরে (:phone) একটি ৬ সংখ্যার OTP পাঠানো হয়েছে।', ['phone' => $maskedPhone]),
+        ]);
+    }
+
+    public function verifyOtp(Request $request, CustomerPortalGatewayCatalog $catalog, ?Tenant $tenant = null): JsonResponse
+    {
+        $tenant = $this->resolveTenant($request, $tenant);
+        $data = $request->validate([
+            'otp_token' => ['required', 'string', 'max:80'],
+            'otp' => ['required', 'string', 'size:6'],
+        ]);
+
+        $cacheKey = "pub_pay_otp:{$tenant->id}:{$data['otp_token']}";
+        $payload = Cache::get($cacheKey);
+
+        if (! is_array($payload) || empty($payload['customer_id']) || empty($payload['otp_hash'])) {
+            return response()->json([
+                'success' => false,
+                'message' => __('OTP-এর মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে আবার বিল খুঁজুন।'),
+            ], 422);
+        }
+
+        $attempts = (int) ($payload['attempts'] ?? 0) + 1;
+        if ($attempts > 5) {
+            Cache::forget($cacheKey);
+
+            return response()->json([
+                'success' => false,
+                'message' => __('অনেকবার ভুল OTP দেওয়া হয়েছে। অনুগ্রহ করে নতুন OTP নিন।'),
+            ], 429);
+        }
+
+        if (! Hash::check(trim($data['otp']), (string) $payload['otp_hash'])) {
+            $payload['attempts'] = $attempts;
+            Cache::put($cacheKey, $payload, now()->addMinutes(5));
+
+            return response()->json([
+                'success' => false,
+                'message' => __('ভুল OTP দিয়েছেন। অনুগ্রহ করে সঠিক OTP দিন।'),
+            ], 422);
+        }
+
+        Cache::forget($cacheKey);
+
+        $customer = TenantCustomer::query()
+            ->with('package:id,name,package_name')
+            ->where('tenant_id', $tenant->id)
+            ->where('status', '!=', 'archived')
+            ->find((int) $payload['customer_id']);
+
+        if (! $customer) {
+            return response()->json([
+                'success' => false,
+                'message' => __('গ্রাহকের তথ্য পাওয়া যায়নি।'),
+            ], 404);
+        }
+
+        $verifiedToken = Str::random(40);
+        Cache::put("pub_pay_verified:{$tenant->id}:{$verifiedToken}", [
+            'customer_id' => $customer->id,
+        ], now()->addMinutes(15));
 
         $invoices = TenantCustomerInvoice::query()
             ->where('tenant_id', $tenant->id)
@@ -93,12 +202,13 @@ class PublicOnlinePaymentController extends Controller
 
         return response()->json([
             'success' => true,
+            'verified_token' => $verifiedToken,
             'customer' => [
                 'id' => $customer->id,
                 'customer_id' => $customer->customer_id,
-                'masked_name' => $this->maskName((string) $customer->name),
-                'masked_phone' => $this->maskPhone((string) $customer->phone),
-                'package_name' => $customer->package?->name ?? '—',
+                'name' => $customer->name,
+                'phone' => $this->maskPhone((string) $customer->phone),
+                'package_name' => $customer->package?->package_name ?: ($customer->package?->name ?? '—'),
                 'status' => ucfirst((string) $customer->status),
             ],
             'invoices' => $invoices,
@@ -112,11 +222,17 @@ class PublicOnlinePaymentController extends Controller
         $isSlugRoute = $request->route('tenant') !== null;
 
         $data = $request->validate([
+            'verified_token' => ['required', 'string', 'max:80'],
             'customer_id' => ['required', 'integer'],
             'invoice_id' => ['required', 'integer'],
             'gateway' => ['required', Rule::in(['bkash', 'nagad', 'rocket', 'card', 'bank_qr', 'sslcommerz', 'aamarpay', 'stripe'])],
             'idempotency_key' => ['required', 'string', 'max:255'],
         ]);
+
+        $verified = Cache::get("pub_pay_verified:{$tenant->id}:{$data['verified_token']}");
+        if (! is_array($verified) || (int) ($verified['customer_id'] ?? 0) !== (int) $data['customer_id']) {
+            return back()->with('error', __('OTP যাচাইয়ের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার OTP যাচাই করুন।'));
+        }
 
         if (! $catalog->enabledForTenant($tenant, $data['gateway'])) {
             return back()->with('error', __('The selected payment gateway is unavailable for this ISP.'));

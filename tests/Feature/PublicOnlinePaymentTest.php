@@ -4,14 +4,16 @@ namespace Tests\Feature;
 
 use App\Jobs\SendPaymentSmsJob;
 use App\Models\CustomerPaymentIntent;
+use App\Models\SaasPlan;
 use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantReseller;
-use App\Models\TenantResellerWalletTransaction;
+use App\Models\TenantSubscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
@@ -43,10 +45,25 @@ class PublicOnlinePaymentTest extends TestCase
         $this->get($baseUrl . '/payment/online')->assertNotFound();
     }
 
-    public function test_lookup_is_tenant_isolated_and_masks_sensitive_customer_info(): void
+    public function test_lookup_requires_otp_and_is_tenant_isolated(): void
     {
-        $tenantA = $this->createVerifiedCustomDomainTenant('tithidigital.com', 'Tithi Digital');
-        $tenantB = $this->createVerifiedCustomDomainTenant('otherisp.com', 'Other ISP');
+        $tenantA = $this->createVerifiedCustomDomainTenant('tithidigital.com', 'Tithi Digital', withSmsQuota: true);
+        $tenantB = $this->createVerifiedCustomDomainTenant('otherisp.com', 'Other ISP', withSmsQuota: true);
+
+        Setting::set('sms_provider', 'greenweb');
+        Setting::set('sms_api_key', 'test_token');
+
+        $sentOtp = null;
+        Http::fake([
+            'https://api.greenweb.com.bd/*' => function ($request) use (&$sentOtp) {
+                $body = (string) ($request->data()['message'] ?? '');
+                if (preg_match('/\b(\d{6})\b/', $body, $m)) {
+                    $sentOtp = $m[1];
+                }
+
+                return Http::response('Ok: SMS Sent', 200);
+            },
+        ]);
 
         $customerA = TenantCustomer::create([
             'tenant_id' => $tenantA->id,
@@ -84,16 +101,38 @@ class PublicOnlinePaymentTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->postJson('http://tithidigital.com/payment/online/lookup', [
+        $lookupResponse = $this->postJson('http://tithidigital.com/payment/online/lookup', [
             'identifier' => '01711223344',
         ]);
 
-        $response->assertOk()
+        $lookupResponse->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('customer.customer_id', 'TD-1001')
-            ->assertJsonPath('invoices.0.invoice_no', 'INV-TD-001')
+            ->assertJsonPath('otp_required', true)
+            ->assertDontSee('INV-TD-001')
             ->assertDontSee('Rahim Uddin')
             ->assertDontSee('01711223344');
+
+        $this->assertNotNull($sentOtp);
+        $otpToken = (string) $lookupResponse->json('otp_token');
+
+        // Wrong OTP must fail
+        $this->postJson('http://tithidigital.com/payment/online/verify-otp', [
+            'otp_token' => $otpToken,
+            'otp' => '000000',
+        ])->assertStatus(422);
+
+        // Correct OTP reveals customer & payable invoice with verified_token
+        $verifyResponse = $this->postJson('http://tithidigital.com/payment/online/verify-otp', [
+            'otp_token' => $otpToken,
+            'otp' => $sentOtp,
+        ]);
+
+        $verifyResponse->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('customer.customer_id', 'TD-1001')
+            ->assertJsonPath('invoices.0.invoice_no', 'INV-TD-001');
+
+        $this->assertNotEmpty($verifyResponse->json('verified_token'));
 
         // Cross-tenant customer must not be found on tithidigital.com
         $this->postJson('http://tithidigital.com/payment/online/lookup', [
@@ -169,7 +208,22 @@ class PublicOnlinePaymentTest extends TestCase
             ], 200),
         ]);
 
+        $verifiedToken = 'verified-tok-2002';
+        Cache::put("pub_pay_verified:{$tenant->id}:{$verifiedToken}", [
+            'customer_id' => $customer->id,
+        ], now()->addMinutes(15));
+
+        // Checkout without valid verified_token must be blocked
+        $this->post('http://tithidigital.com/payment/online/checkout', [
+            'verified_token' => 'invalid-token',
+            'customer_id' => $customer->id,
+            'invoice_id' => $invoice->id,
+            'gateway' => 'bkash',
+            'idempotency_key' => 'pub-idem-bad',
+        ])->assertSessionHas('error');
+
         $checkoutResponse = $this->post('http://tithidigital.com/payment/online/checkout', [
+            'verified_token' => $verifiedToken,
             'customer_id' => $customer->id,
             'invoice_id' => $invoice->id,
             'gateway' => 'bkash',
@@ -220,15 +274,41 @@ class PublicOnlinePaymentTest extends TestCase
         Queue::assertPushed(SendPaymentSmsJob::class);
     }
 
-    private function createVerifiedCustomDomainTenant(string $domain, string $name): Tenant
+    private function createVerifiedCustomDomainTenant(string $domain, string $name, bool $withSmsQuota = false): Tenant
     {
-        return Tenant::create([
+        $planId = null;
+        if ($withSmsQuota) {
+            $plan = SaasPlan::create([
+                'name' => 'SMS Plan ' . $name,
+                'slug' => 'sms-plan-' . str($domain)->before('.')->slug()->value(),
+                'monthly_price' => 1000,
+                'sms_parts_per_cycle' => 100,
+                'is_active' => true,
+            ]);
+            $planId = $plan->id;
+        }
+
+        $tenant = Tenant::create([
             'name' => $name,
             'company_name' => $name,
             'slug' => str($domain)->before('.')->slug()->value(),
             'custom_domain' => $domain,
             'domain_status' => 'verified',
             'status' => 'active',
+            'saas_plan_id' => $planId,
+            'platform_sms_enabled' => $withSmsQuota,
         ]);
+
+        if ($withSmsQuota && $planId) {
+            TenantSubscription::create([
+                'tenant_id' => $tenant->id,
+                'plan_id' => $planId,
+                'status' => 'active',
+                'current_period_start' => now()->subDay()->toDateString(),
+                'current_period_end' => now()->addDays(29)->toDateString(),
+            ]);
+        }
+
+        return $tenant;
     }
 }
