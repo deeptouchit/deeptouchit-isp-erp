@@ -14,6 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class SendNotificationSmsJob implements ShouldQueue
 {
@@ -36,9 +37,9 @@ class SendNotificationSmsJob implements ShouldQueue
         }
 
         $invoice = $this->invoiceId ? TenantCustomerInvoice::where('tenant_id', $this->tenantId)->find($this->invoiceId) : null;
+        $eventColumn = Schema::hasColumn('tenant_notification_templates', 'event_type') ? 'event_type' : 'event_trigger';
         $template = TenantNotificationTemplate::where('tenant_id', $this->tenantId)
-            ->where('event_type', $this->eventType)
-            ->where('channel', 'sms')
+            ->where($eventColumn, $this->eventType)
             ->where('is_active', true)
             ->first();
 

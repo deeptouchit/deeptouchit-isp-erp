@@ -15,7 +15,7 @@ return new class extends Migration
 
         Schema::table('tenant_notification_templates', function (Blueprint $table): void {
             if (! Schema::hasColumn('tenant_notification_templates', 'title')) {
-                $table->string('title')->nullable()->after('event_type');
+                $table->string('title')->nullable()->after(Schema::hasColumn('tenant_notification_templates', 'event_trigger') ? 'event_trigger' : 'event_type');
             }
             if (! Schema::hasColumn('tenant_notification_templates', 'sms_body')) {
                 $table->text('sms_body')->nullable()->after('template_content');
@@ -31,7 +31,9 @@ return new class extends Migration
             }
         });
 
-        DB::table('tenants')->select('id')->orderBy('id')->each(function (object $tenant): void {
+        $eventColumn = Schema::hasColumn('tenant_notification_templates', 'event_type') ? 'event_type' : 'event_trigger';
+
+        DB::table('tenants')->select('id')->orderBy('id')->each(function (object $tenant) use ($eventColumn): void {
             $defaults = [
                 'invoice_generated' => [
                     'title' => 'Invoice Generated',
@@ -46,24 +48,25 @@ return new class extends Migration
             foreach ($defaults as $eventType => $default) {
                 $exists = DB::table('tenant_notification_templates')
                     ->where('tenant_id', $tenant->id)
-                    ->where('event_type', $eventType)
-                    ->where('channel', 'sms')
+                    ->where($eventColumn, $eventType)
                     ->exists();
 
                 if (! $exists) {
-                    DB::table('tenant_notification_templates')->insert([
+                    $row = [
                         'tenant_id' => $tenant->id,
-                        'event_type' => $eventType,
+                        $eventColumn => $eventType,
                         'title' => $default['title'],
-                        'channel' => 'sms',
-                        'template_content' => $default['body'],
                         'sms_body' => $default['body'],
                         'is_active' => true,
                         'send_sms' => true,
                         'send_whatsapp' => false,
                         'created_at' => now(),
                         'updated_at' => now(),
-                    ]);
+                    ];
+                    if (Schema::hasColumn('tenant_notification_templates', 'template_content')) {
+                        $row['template_content'] = $default['body'];
+                    }
+                    DB::table('tenant_notification_templates')->insert($row);
                 }
             }
         });
