@@ -83,7 +83,7 @@ class PublicOnlinePaymentController extends Controller
         $otp = (string) random_int(100000, 999999);
         $otpToken = Str::random(40);
         $brandName = $tenant->company_name ?: $tenant->name;
-        $message = "Your {$brandName} bill payment verification OTP is {$otp}. Valid for 5 minutes.";
+        $message = "Your {$brandName} OTP is {$otp}";
 
         $smsResult = SmsService::send($customer->phone, $message, tenantId: $tenant->id);
         $smsStatus = (string) ($smsResult['status'] ?? '');
