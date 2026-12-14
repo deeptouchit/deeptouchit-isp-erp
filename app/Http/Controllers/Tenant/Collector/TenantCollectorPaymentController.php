@@ -34,6 +34,7 @@ class TenantCollectorPaymentController extends Controller
         $tenantId = $tenant?->id;
         $canSetCustomPaymentDate = $user?->isSuperAdmin() === true;
         $canEditCollectionAmount = $user?->isIspAdmin() === true || in_array($user?->role, ['isp_manager'], true);
+        $canEditDiscount = $canEditCollectionAmount;
 
         $request->validate([
             'customer_id' => 'required|exists:tenant_customers,id',
@@ -60,6 +61,9 @@ class TenantCollectorPaymentController extends Controller
 
         $amount = round((float) $request->amount, 2);
         $discount = round((float) ($request->discount ?? 0), 2);
+        if (! $canEditDiscount) {
+            $discount = 0.0;
+        }
         $months = (int) ($request->months ?: 1);
         $requestKey = trim((string) ($request->request_key ?? ''));
         $invoiceId = $request->integer('invoice_id');

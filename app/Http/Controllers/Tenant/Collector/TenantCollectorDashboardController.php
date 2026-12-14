@@ -1292,6 +1292,7 @@ class TenantCollectorDashboardController extends Controller
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
         $canSetCustomPaymentDate = $authUser?->isSuperAdmin() === true;
         $canEditCollectionAmount = $authUser?->isIspAdmin() === true || in_array($authUser?->role, ['isp_manager'], true);
+        $canEditDiscount = $canEditCollectionAmount;
         $returnInfo = $this->resolveCollectReturnInfo($request, $customer->id);
 
         $resellerSummary = null;
@@ -1329,6 +1330,7 @@ class TenantCollectorDashboardController extends Controller
             'currencySymbol',
             'canSetCustomPaymentDate',
             'canEditCollectionAmount',
+            'canEditDiscount',
             'returnInfo',
             'resellerSummary'
         ));

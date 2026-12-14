@@ -324,7 +324,7 @@
         <div class="lg:col-span-7 lg:order-2 order-1">
             <form action="{{ route('tenant.collector.collect-bill') }}"
                   method="POST"
-                  @submit="submitting = true"
+                  @submit.prevent="confirmCollection($event)"
                   class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
                 @csrf
                 <input type="hidden" name="customer_id" value="{{ $customer->id }}">
@@ -489,7 +489,11 @@
                                    step="0.01"
                                    min="0"
                                    placeholder="0.00"
-                                   class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                   @readonly(!($canEditDiscount ?? false))
+                                   class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition read-only:cursor-not-allowed read-only:opacity-70">
+                            @if(!($canEditDiscount ?? false))
+                                <p class="mt-1 text-[10px] font-medium text-slate-500">{{ __('Only ISP Admin and ISP Manager can edit the discount or waiver.') }}</p>
+                            @endif
                         </div>
 
                         <div>
@@ -503,21 +507,6 @@
                                    placeholder="e.g. 9J83KL41N"
                                    class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         </div>
-
-                        @if($canSetCustomPaymentDate ?? false)
-                            <div>
-                                <label for="collect_payment_date" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                    {{ __('Payment Date') }}
-                                </label>
-                                <input id="collect_payment_date"
-                                       type="date"
-                                       name="payment_date"
-                                       value="{{ old('payment_date', now()->format('Y-m-d')) }}"
-                                       max="{{ now()->format('Y-m-d') }}"
-                                       class="w-full h-[36px] px-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                                <p class="mt-1 text-[10px] text-amber-700">{{ __('Admin only. Future dates are not allowed.') }}</p>
-                            </div>
-                        @endif
 
                         <div class="sm:col-span-2 md:col-span-1">
                             <label for="collect_notes" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
@@ -944,6 +933,36 @@ function billingTerminal() {
         resellerVatRate: @js((float) ($resellerSummary['vat_rate'] ?? 5.0)),
         resellerActorIsReseller: @js((bool) ($resellerSummary['actor_is_reseller'] ?? false)),
         submitting: false,
+
+        async confirmCollection(event) {
+            if (this.submitting) return;
+            if (typeof Swal === 'undefined') {
+                this.submitting = true;
+                event.target.submit();
+                return;
+            }
+
+            const result = await Swal.fire({
+                title: @js(__('Confirm Collection')),
+                text: @js(__('Are you sure you want to record this payment?')),
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: @js(__('Confirm & Collect')),
+                cancelButtonText: @js(__('Cancel')),
+                reverseButtons: true,
+                focusCancel: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'px-3 py-2 rounded-md bg-cyan-600 text-white text-xs font-semibold ml-2',
+                    cancelButton: 'px-3 py-2 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold'
+                }
+            });
+
+            if (result.isConfirmed) {
+                this.submitting = true;
+                event.target.submit();
+            }
+        },
 
         formatMoney(val) {
             const num = Number(val || 0);
