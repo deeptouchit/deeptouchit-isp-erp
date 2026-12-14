@@ -34,6 +34,7 @@
     $canCreateInvoice = $authUser && ($authUser->hasPermission('billing.invoices_create') || $authUser->hasPermission('billing.invoices'));
     $canCollectPayment = $authUser && ($authUser->hasPermission('billing.collect') || $authUser->hasPermission('billing.collect_access'));
     $canDeleteInvoice = $authUser && ($authUser->hasPermission('billing.invoices_delete') || $authUser->hasPermission('billing.invoices'));
+    $canReversePayment = $authUser && ($authUser->isOwner() || $authUser->isIspAdmin() || $authUser->isResellerAdmin() || $authUser->hasPermission('billing.payments_approve'));
     $showCatchUpBtn = auth()->user()?->canAny(['billing.catchup_access', 'billing.catchup']) && isset($uninvoicedQueueCount) && $uninvoicedQueueCount > 0;
 @endphp
 <div class="space-y-3"
@@ -544,6 +545,17 @@
             @endif
         </div>
 
+        @if($canReversePayment)
+        <div class="py-1" x-show="activeMenu && Number(activeMenu.paid_amount) > 0 && activeMenu.status !== 'cancelled'">
+            <button type="button"
+                    @click="const item = activeMenu; activeMenu = null; reverseInvoicePayment(item)"
+                    class="w-full px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 transition text-left cursor-pointer">
+                <i class="fas fa-rotate-left text-rose-500 w-3.5 text-center text-[11px]"></i>
+                <span>{{ __('Reverse / Unpay Payment') }}</span>
+            </button>
+        </div>
+        @endif
+
         @if($canDeleteInvoice)
         <div class="py-1" x-show="activeMenu && activeMenu.paid_amount == 0">
             <!-- Cancel Invoice -->
@@ -776,8 +788,19 @@ function invoiceManager() {
             cancelBtn: @json(__('Cancel')),
             invoiceDeletedTitle: @json(__('Invoice Deleted')),
             failedDeleteInvoice: @json(__('Failed to delete invoice.')),
-            networkErrorDeleting: @json(__('Network error deleting invoice.'))
+            networkErrorDeleting: @json(__('Network error deleting invoice.')),
+            reversePaymentTitle: @json(__('Reverse Payment & Mark Unpaid?')),
+            reversePaymentText: @json(__('This will void collected payment(s) for invoice #:invoice (:amount), restore customer due, revert reseller wallet/commission, and record an audit log.')),
+            reverseReasonLabel: @json(__('Reason for reversal (required)')),
+            reverseReasonPlaceholder: @json(__('e.g., Accidental payment recorded yesterday')),
+            reverseReasonRequired: @json(__('Please enter a reason (at least 3 characters).')),
+            yesReversePayment: @json(__('Yes, Reverse Payment')),
+            paymentReversedTitle: @json(__('Payment Reversed')),
+            failedReversePayment: @json(__('Failed to reverse payment.')),
+            networkErrorReversing: @json(__('Network error reversing payment.'))
         },
+
+        isReversing: false,
 
         showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }},
         searchQuery: @json($search ?? ''),
@@ -1023,6 +1046,77 @@ function invoiceManager() {
                 }
             } catch (err) {
                 this.showToast(this.i18n.networkErrorDeleting, 'error');
+            }
+        },
+
+        async reverseInvoicePayment(item) {
+            if (!item || this.isReversing) return;
+
+            const formattedAmount = `${this.currencySymbol}${Number(item.paid_amount || 0).toFixed(2)}`;
+            const result = await Swal.fire({
+                title: this.i18n.reversePaymentTitle,
+                text: this.i18n.reversePaymentText
+                    .replace(':invoice', item.invoice_no)
+                    .replace(':amount', formattedAmount),
+                icon: 'warning',
+                input: 'textarea',
+                inputLabel: this.i18n.reverseReasonLabel,
+                inputPlaceholder: this.i18n.reverseReasonPlaceholder,
+                inputAttributes: {
+                    'aria-label': this.i18n.reverseReasonLabel,
+                    maxlength: 500
+                },
+                inputValidator: (value) => {
+                    if (!value || value.trim().length < 3) {
+                        return this.i18n.reverseReasonRequired;
+                    }
+                },
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: this.i18n.yesReversePayment,
+                cancelButtonText: this.i18n.cancelBtn,
+                reverseButtons: true,
+                customClass: {
+                    popup: 'rounded-2xl text-xs font-sans shadow-2xl border border-slate-200',
+                    title: 'text-sm font-bold text-slate-800',
+                    confirmButton: 'px-4 py-2 text-xs font-medium rounded-lg shadow-xs cursor-pointer',
+                    cancelButton: 'px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 cursor-pointer'
+                }
+            });
+
+            if (!result.isConfirmed) return;
+
+            this.isReversing = true;
+            try {
+                const res = await fetch(`{{ url('admin/finance/invoices') }}/${item.id}/reverse-payment`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        reason: (result.value || '').trim()
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: this.i18n.paymentReversedTitle,
+                        text: data.message,
+                        timer: 1600,
+                        showConfirmButton: false
+                    });
+                    setTimeout(() => window.location.reload(), 1200);
+                } else {
+                    this.showToast(data.message || this.i18n.failedReversePayment, 'error');
+                }
+            } catch (err) {
+                this.showToast(this.i18n.networkErrorReversing, 'error');
+            } finally {
+                this.isReversing = false;
             }
         },
 

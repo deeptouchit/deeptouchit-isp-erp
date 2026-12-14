@@ -935,4 +935,121 @@ class CustomerBillingProductionTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_admin_can_reverse_paid_invoice_and_restore_all_related_records(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-14 10:00:00'));
+
+        $tenant = $this->createTenant('rev-pay');
+        $admin = $this->createAdmin($tenant, 'rev-admin@example.test');
+        $collector = User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Field Collector',
+            'email' => 'rev-collector@example.test',
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_collector',
+            'status' => 'active',
+        ]);
+
+        $reseller = \App\Models\TenantReseller::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Partner One',
+            'code' => 'P1',
+            'commission_rate' => 20,
+            'wallet_balance' => 1000,
+            'status' => 'active',
+        ]);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'customer_id' => 'REV100',
+            'name' => 'Reverse Test Customer',
+            'username' => 'rev100',
+            'password' => 'secret123',
+            'phone' => '01700001001',
+            'monthly_bill' => 500,
+            'due_amount' => 500,
+            'expiry_date' => '2026-12-10 23:59:59',
+            'status' => 'due',
+        ]);
+
+        $invoice = TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'customer_id' => $customer->id,
+            'invoice_no' => 'INV-REV-100',
+            'billing_month' => '2026-12',
+            'amount' => 500,
+            'discount' => 0,
+            'late_fee' => 0,
+            'total_payable' => 500,
+            'paid_amount' => 0,
+            'due_amount' => 500,
+            'status' => 'unpaid',
+            'issue_date' => '2026-12-01',
+            'due_date' => '2026-12-15',
+            'created_by' => $admin->id,
+        ]);
+
+        // Collect payment first
+        $this->actingAs($admin)
+            ->postJson(route('tenant.finance.invoices.pay', $invoice->id), [
+                'amount_paying' => 500,
+                'discount' => 0,
+                'payment_method' => 'cash',
+                'request_key' => 'rev-test-key-1',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $invoice->refresh();
+        $customer->refresh();
+        $reseller->refresh();
+
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame(500.0, (float) $invoice->paid_amount);
+        $this->assertSame(0.0, (float) $customer->due_amount);
+        $this->assertSame(1100.0, (float) $reseller->wallet_balance); // 20% of 500 = 100 credited
+
+        // Non-admin collector cannot reverse
+        $this->actingAs($collector)
+            ->postJson(route('tenant.finance.invoices.reverse-payment', $invoice->id), [
+                'reason' => 'Unauthorized attempt',
+            ])
+            ->assertForbidden();
+
+        // Admin reverses payment
+        $this->actingAs($admin)
+            ->postJson(route('tenant.finance.invoices.reverse-payment', $invoice->id), [
+                'reason' => 'Accidental payment recorded yesterday',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('reversed_amount', 500);
+
+        $invoice->refresh();
+        $customer->refresh();
+        $reseller->refresh();
+
+        $this->assertSame('unpaid', $invoice->status);
+        $this->assertSame(0.0, (float) $invoice->paid_amount);
+        $this->assertSame(500.0, (float) $invoice->due_amount);
+        $this->assertNull($invoice->paid_at);
+        $this->assertSame(0.0, (float) ($invoice->reseller_commission ?? 0));
+        $this->assertSame(0.0, (float) ($invoice->isp_net_amount ?? 0));
+        $this->assertSame(500.0, (float) $customer->due_amount);
+        $this->assertSame(1000.0, (float) $reseller->wallet_balance);
+
+        $this->assertDatabaseHas('tenant_customer_payments', [
+            'invoice_id' => $invoice->id,
+            'status' => 'void',
+        ]);
+        $this->assertDatabaseHas('tenant_activity_logs', [
+            'tenant_id' => $tenant->id,
+            'event_type' => 'INVOICE_PAYMENT_REVERSED',
+        ]);
+
+        Carbon::setTestNow();
+    }
 }

@@ -300,6 +300,277 @@ class CustomerPaymentService
     }
 
     /**
+     * Atomically reverse all collected payments on a specific invoice,
+     * restoring invoice due/status, customer due/expiry, reseller wallet,
+     * gateway transaction state, and recording full financial & activity audits.
+     *
+     * @param  callable|null  $invoiceScope  Optional closure(Builder $query) for actor/reseller isolation
+     * @return array{invoice: TenantCustomerInvoice, customer: TenantCustomer, reversed_amount: float, reversed_discount: float, reversed_payment_ids: array<int, int>, wallet_reversed: bool}
+     */
+    public function reverseInvoicePayments(
+        Tenant $tenant,
+        User $actor,
+        int $invoiceId,
+        string $reason,
+        ?Request $request = null,
+        ?callable $invoiceScope = null,
+    ): array {
+        $reason = trim($reason) !== '' ? trim($reason) : __('Payment reversed by admin');
+        $currency = $tenant->currency_symbol ?? '৳';
+
+        $result = DB::transaction(function () use (
+            $tenant, $actor, $invoiceId, $reason, $request, $invoiceScope, $currency
+        ): array {
+            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+
+            $invoiceQuery = TenantCustomerInvoice::where('tenant_id', $tenant->id);
+            if ($invoiceScope !== null) {
+                $invoiceScope($invoiceQuery);
+            }
+            $invoice = $invoiceQuery->whereKey($invoiceId)->lockForUpdate()->firstOrFail();
+
+            abort_if(
+                $invoice->status === 'cancelled',
+                422,
+                __('Cancelled invoices cannot have payments reversed.')
+            );
+
+            $activePayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
+                ->where('invoice_id', $invoice->id)
+                ->whereNotIn('status', ['void', 'refunded', 'reversed'])
+                ->lockForUpdate()
+                ->get();
+
+            $reversedPaid = round((float) $invoice->paid_amount, 2);
+            $reversedDiscount = round((float) $invoice->discount, 2);
+
+            abort_if(
+                $reversedPaid <= 0 && $activePayments->isEmpty() && ! in_array($invoice->status, ['paid', 'partially_paid'], true),
+                422,
+                __('This invoice has no collected payment to reverse.')
+            );
+
+            $customer = TenantCustomer::where('tenant_id', $tenant->id)
+                ->whereKey($invoice->customer_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $reversedPaymentIds = [];
+            $walletReversed = false;
+
+            foreach ($activePayments as $payment) {
+                $reversedPaymentIds[] = (int) $payment->id;
+
+                if ($this->reverseResellerWalletForPayment($tenant, $actor, $customer, $payment, $invoice, $reason)) {
+                    $walletReversed = true;
+                }
+
+                if (class_exists(TenantGatewayTransaction::class) && Schema::hasTable('tenant_gateway_transactions')) {
+                    TenantGatewayTransaction::where('tenant_id', $tenant->id)
+                        ->where('transaction_id', 'PGW-CUST-' . $payment->id)
+                        ->update([
+                            'status' => 'REVERSED',
+                            'status_message' => Str::limit(__('Reversed: :reason', ['reason' => $reason]), 250),
+                        ]);
+                }
+
+                if (Schema::hasTable('tenant_customer_payment_allocations')) {
+                    DB::table('tenant_customer_payment_allocations')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('payment_id', $payment->id)
+                        ->where('invoice_id', $invoice->id)
+                        ->delete();
+                }
+
+                $payment->status = 'void';
+                $payment->notes = trim(($payment->notes ? $payment->notes . ' | ' : '') . __('REVERSED: :reason', ['reason' => $reason]));
+                $payment->save();
+            }
+
+            if ($reversedPaid <= 0 && $activePayments->isNotEmpty()) {
+                $reversedPaid = round((float) $activePayments->sum('amount'), 2);
+                $reversedDiscount = round((float) $activePayments->sum('discount'), 2);
+            }
+
+            $oldInvoiceStatus = $invoice->status;
+            $invoice->total_payable = round((float) $invoice->total_payable + $reversedDiscount, 2);
+            $invoice->paid_amount = 0.00;
+            $invoice->discount = 0.00;
+            $invoice->due_amount = max(0.0, round((float) $invoice->total_payable, 2));
+            if (Schema::hasColumn('tenant_customer_invoices', 'reseller_commission')) {
+                $invoice->reseller_commission = 0.00;
+                $invoice->isp_net_amount = 0.00;
+            }
+            $invoice->paid_at = null;
+            $invoice->payment_method = null;
+            $invoice->status = ($invoice->due_date && Carbon::parse($invoice->due_date)->lt(Carbon::today()))
+                ? 'overdue'
+                : 'unpaid';
+            $invoice->save();
+
+            $oldCustomerDue = round((float) ($customer->due_amount ?? 0), 2);
+            $oldCustomerStatus = $customer->status;
+            $oldCustomerExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date)->toDateString() : null;
+
+            $customer->due_amount = round($oldCustomerDue + $reversedPaid + $reversedDiscount, 2);
+            $monthlyBill = (float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : $invoice->amount);
+            $statusDeactivated = false;
+
+            if ($monthlyBill > 0 && $reversedPaid >= $monthlyBill && $customer->expiry_date) {
+                $currentExpiry = Carbon::parse($customer->expiry_date);
+                if ($currentExpiry->gt(Carbon::now())) {
+                    $revertedExpiry = $currentExpiry->copy()->subMonth()->endOfDay();
+                    $customer->expiry_date = $revertedExpiry;
+                    if ($revertedExpiry->lte(Carbon::now()) && $customer->status === 'active') {
+                        $customer->status = 'due';
+                        $statusDeactivated = true;
+                    }
+                }
+            } elseif ($customer->due_amount > 0 && $customer->status === 'active' && $customer->expiry_date && Carbon::parse($customer->expiry_date)->lte(Carbon::now())) {
+                $customer->status = 'due';
+                $statusDeactivated = true;
+            }
+
+            $customer->save();
+
+            $auditDescription = __("Reversed payment of :currency:amount for invoice ':invoice' (:customer). Reason: :reason", [
+                'currency' => $currency,
+                'amount' => number_format($reversedPaid, 2),
+                'invoice' => $invoice->invoice_no,
+                'customer' => $customer->name,
+                'reason' => $reason,
+            ]);
+
+            $auditMeta = [
+                'invoice_id' => $invoice->id,
+                'invoice_no' => $invoice->invoice_no,
+                'customer_id' => $customer->id,
+                'reversed_amount' => $reversedPaid,
+                'reversed_discount' => $reversedDiscount,
+                'reversed_payment_ids' => $reversedPaymentIds,
+                'old_invoice_status' => $oldInvoiceStatus,
+                'new_invoice_status' => $invoice->status,
+                'old_customer_due' => $oldCustomerDue,
+                'new_customer_due' => (float) $customer->due_amount,
+                'old_customer_status' => $oldCustomerStatus,
+                'new_customer_status' => $customer->status,
+                'old_customer_expiry' => $oldCustomerExpiry,
+                'new_customer_expiry' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->toDateString() : null,
+                'wallet_reversed' => $walletReversed,
+                'reason' => $reason,
+            ];
+
+            $this->audit->record($tenant, 'INVOICE_PAYMENT_REVERSED', $auditDescription, $auditMeta, $request);
+
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => User::class,
+                'actor_id' => $actor->id,
+                'actor_name' => $actor->name ?: __('Admin'),
+                'event_type' => 'INVOICE_PAYMENT_REVERSED',
+                'description' => $auditDescription,
+                'ip_address' => $request?->ip(),
+                'user_agent' => $request?->userAgent(),
+                'metadata' => $auditMeta,
+            ]);
+
+            return [
+                'invoice' => $invoice,
+                'customer' => $customer,
+                'reversed_amount' => $reversedPaid,
+                'reversed_discount' => $reversedDiscount,
+                'reversed_payment_ids' => $reversedPaymentIds,
+                'wallet_reversed' => $walletReversed,
+                'status_deactivated' => $statusDeactivated,
+            ];
+        });
+
+        if (! empty($result['status_deactivated'])) {
+            $this->syncCustomerNetwork($tenant->id, $result['customer'], 0);
+        }
+
+        return [
+            'invoice' => $result['invoice'],
+            'customer' => $result['customer'],
+            'reversed_amount' => $result['reversed_amount'],
+            'reversed_discount' => $result['reversed_discount'],
+            'reversed_payment_ids' => $result['reversed_payment_ids'],
+            'wallet_reversed' => $result['wallet_reversed'],
+        ];
+    }
+
+    private function reverseResellerWalletForPayment(
+        Tenant $tenant,
+        User $actor,
+        TenantCustomer $customer,
+        TenantCustomerPayment $payment,
+        TenantCustomerInvoice $invoice,
+        string $reason,
+    ): bool {
+        if (! Schema::hasTable('tenant_reseller_wallet_transactions')) {
+            return false;
+        }
+
+        $walletTxs = TenantResellerWalletTransaction::where('tenant_id', $tenant->id)
+            ->where('reference_type', TenantCustomerPayment::class)
+            ->where('reference_id', $payment->id)
+            ->lockForUpdate()
+            ->get();
+
+        if ($walletTxs->isEmpty()) {
+            return false;
+        }
+
+        $currency = $tenant->currency_symbol ?: '৳';
+        $reversedAny = false;
+
+        foreach ($walletTxs as $tx) {
+            $amount = round((float) $tx->amount, 2);
+            if ($amount <= 0) {
+                continue;
+            }
+
+            $reseller = TenantReseller::where('tenant_id', $tenant->id)
+                ->lockForUpdate()
+                ->find($tx->reseller_id);
+
+            if (! $reseller) {
+                continue;
+            }
+
+            $balanceBefore = (float) $reseller->wallet_balance;
+            $reverseType = strtoupper((string) $tx->type) === 'DEBIT' ? 'CREDIT' : 'DEBIT';
+
+            if ($reverseType === 'CREDIT') {
+                $reseller->increment('wallet_balance', $amount);
+            } else {
+                $reseller->decrement('wallet_balance', $amount);
+            }
+            $reseller->refresh();
+
+            TenantResellerWalletTransaction::create([
+                'tenant_id' => $tenant->id,
+                'reseller_id' => $reseller->id,
+                'trx_id' => 'TRX-' . strtoupper(Str::random(12)),
+                'type' => $reverseType,
+                'amount' => $amount,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $reseller->wallet_balance,
+                'payment_method' => strtoupper((string) ($payment->payment_method ?: 'REVERSAL')),
+                'reference_no' => $payment->invoice_no,
+                'reference_id' => $payment->id,
+                'reference_type' => TenantCustomerPayment::class,
+                'description' => "Payment reversal for '{$customer->username}' ({$customer->name}), Invoice #{$invoice->invoice_no}, Receipt {$payment->invoice_no}: {$currency}" . number_format($amount, 2) . ". Reason: {$reason}",
+                'created_by' => $actor->id,
+            ]);
+
+            $reversedAny = true;
+        }
+
+        return $reversedAny;
+    }
+
+    /**
      * Record an atomic, idempotent payment against a customer's account across all channels
      * (Finance Receipts, Customer Quick Pay, Collector POS Terminal).
      *

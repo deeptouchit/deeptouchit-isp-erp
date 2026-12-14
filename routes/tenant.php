@@ -609,6 +609,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/invoices/generate-monthly', [TenantCustomerInvoiceController::class, 'generateMonthlyInvoices'])->name('invoices.generate-monthly');
         });
         Route::post('/invoices/{id}/pay', [TenantCustomerInvoiceController::class, 'recordPayment'])->middleware('permission:billing.collect_access,billing.collect')->whereNumber('id')->name('invoices.pay');
+        Route::post('/invoices/{id}/reverse-payment', [TenantCustomerInvoiceController::class, 'reversePayment'])->middleware('permission:billing.payments_approve,billing.invoices')->whereNumber('id')->name('invoices.reverse-payment');
         Route::middleware('permission:billing.invoices_delete,billing.invoices')->group(function () {
             Route::post('/invoices/{id}/cancel', [TenantCustomerInvoiceController::class, 'cancel'])->whereNumber('id')->name('invoices.cancel');
             Route::delete('/invoices/{id}', [TenantCustomerInvoiceController::class, 'destroy'])->whereNumber('id')->name('invoices.destroy');

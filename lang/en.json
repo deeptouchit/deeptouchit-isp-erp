@@ -8329,5 +8329,21 @@
     "Payment exceeds the outstanding balance or the invoice is closed.": "Payment exceeds the outstanding balance or the invoice is closed.",
     "Invoice total must be greater than zero.": "Invoice total must be greater than zero.",
     "Wholesale Bandwidth Invoice": "Wholesale Bandwidth Invoice",
-    "WHOLESALE BANDWIDTH INVOICE": "WHOLESALE BANDWIDTH INVOICE"
+    "WHOLESALE BANDWIDTH INVOICE": "WHOLESALE BANDWIDTH INVOICE",
+    "Reverse / Unpay Payment": "Reverse / Unpay Payment",
+    "Reverse Payment & Mark Unpaid?": "Reverse Payment & Mark Unpaid?",
+    "This will void collected payment(s) for invoice #:invoice (:amount), restore customer due, revert reseller wallet/commission, and record an audit log.": "This will void collected payment(s) for invoice #:invoice (:amount), restore customer due, revert reseller wallet/commission, and record an audit log.",
+    "Reason for reversal (required)": "Reason for reversal (required)",
+    "e.g., Accidental payment recorded yesterday": "e.g., Accidental payment recorded yesterday",
+    "Please enter a reason (at least 3 characters).": "Please enter a reason (at least 3 characters).",
+    "Yes, Reverse Payment": "Yes, Reverse Payment",
+    "Payment Reversed": "Payment Reversed",
+    "Failed to reverse payment.": "Failed to reverse payment.",
+    "Network error reversing payment.": "Network error reversing payment.",
+    "Only authorized administrators can reverse collected payments.": "Only authorized administrators can reverse collected payments.",
+    "Cancelled invoices cannot have payments reversed.": "Cancelled invoices cannot have payments reversed.",
+    "This invoice has no collected payment to reverse.": "This invoice has no collected payment to reverse.",
+    "Payment of :currency:amount for invoice ':invoice' has been reversed and marked unpaid.": "Payment of :currency:amount for invoice ':invoice' has been reversed and marked unpaid.",
+    "REVERSED: :reason": "REVERSED: :reason",
+    "Reversed: :reason": "Reversed: :reason"
 }

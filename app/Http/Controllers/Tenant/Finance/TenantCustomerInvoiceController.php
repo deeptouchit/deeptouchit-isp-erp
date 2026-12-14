@@ -619,6 +619,55 @@ class TenantCustomerInvoiceController extends Controller
     }
 
     /**
+     * Reverse all collected payments for an Invoice and mark it unpaid/overdue.
+     */
+    public function reversePayment(Request $request, int $id, CustomerPaymentService $paymentService): JsonResponse|RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $user = Auth::user();
+
+        if (! $this->canReverseInvoicePayment($user)) {
+            $errMsg = __('Only authorized administrators can reverse collected payments.');
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $errMsg], 403);
+            }
+            abort(403, $errMsg);
+        }
+
+        $validated = $request->validate([
+            'reason' => 'required|string|min:3|max:500',
+        ]);
+
+        $result = $paymentService->reverseInvoicePayments(
+            tenant: $tenant,
+            actor: $user,
+            invoiceId: $id,
+            reason: $validated['reason'],
+            request: $request,
+            invoiceScope: fn ($q) => $this->applyActorInvoiceScope($q, $user, (int) $tenant->id),
+        );
+
+        $invoice = $result['invoice'];
+        $currency = $tenant->currency_symbol ?? '৳';
+        $msg = __("Payment of :currency:amount for invoice ':invoice' has been reversed and marked unpaid.", [
+            'currency' => $currency,
+            'amount' => number_format($result['reversed_amount'], 2),
+            'invoice' => $invoice->invoice_no,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'invoice' => $invoice,
+                'reversed_amount' => $result['reversed_amount'],
+            ]);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
      * Cancel an Invoice
      */
     public function cancel(Request $request, int $id): JsonResponse|RedirectResponse
@@ -1102,6 +1151,18 @@ class TenantCustomerInvoiceController extends Controller
     /**
      * Scope invoice queries by both reseller ownership and collector assignment.
      */
+    private function canReverseInvoicePayment(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $user->isOwner()
+            || $user->isIspAdmin()
+            || $user->isResellerAdmin()
+            || $user->hasPermission('billing.payments_approve');
+    }
+
     /**
      * Determine whether user is an Admin or Manager who can inspect all collected invoices
      * (within their tenant or assigned reseller boundary).

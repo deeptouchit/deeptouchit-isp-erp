@@ -8348,5 +8348,21 @@
     "Payment and discount exceed the outstanding balance.": "পেমেন্ট ও ছাড়ের যোগফল বকেয়ার বেশি।",
     "Payment exceeds the outstanding balance or the invoice is closed.": "পেমেন্ট বকেয়ার বেশি অথবা ইনভয়েস বন্ধ।",
     "Invoice total must be greater than zero.": "ইনভয়েসের মোট টাকা শূন্যের বেশি হতে হবে।",
-    "WHOLESALE BANDWIDTH INVOICE": "হোলসেল ব্যান্ডউইথ ইনভয়েস"
+    "WHOLESALE BANDWIDTH INVOICE": "হোলসেল ব্যান্ডউইথ ইনভয়েস",
+    "Reverse / Unpay Payment": "পেমেন্ট রিভার্স / আনপেইড করুন",
+    "Reverse Payment & Mark Unpaid?": "পেমেন্ট রিভার্স করে আনপেইড করবেন?",
+    "This will void collected payment(s) for invoice #:invoice (:amount), restore customer due, revert reseller wallet/commission, and record an audit log.": "এতে ইনভয়েস #:invoice (:amount)-এর পেমেন্ট void হবে, গ্রাহকের বকেয়া ও রিসেলার ওয়ালেট/কমিশন রিভার্স হবে এবং অডিট লগ সংরক্ষিত হবে।",
+    "Reason for reversal (required)": "রিভার্স করার কারণ (আবশ্যক)",
+    "e.g., Accidental payment recorded yesterday": "যেমন: গতকাল ভুল করে পেমেন্ট এন্ট্রি হয়েছিল",
+    "Please enter a reason (at least 3 characters).": "অনুগ্রহ করে কমপক্ষে ৩ অক্ষরের কারণ লিখুন।",
+    "Yes, Reverse Payment": "হ্যাঁ, পেমেন্ট রিভার্স করুন",
+    "Payment Reversed": "পেমেন্ট রিভার্স হয়েছে",
+    "Failed to reverse payment.": "পেমেন্ট রিভার্স করা যায়নি।",
+    "Network error reversing payment.": "পেমেন্ট রিভার্স করার সময় নেটওয়ার্ক ত্রুটি হয়েছে।",
+    "Only authorized administrators can reverse collected payments.": "শুধুমাত্র অনুমোদিত অ্যাডমিনিস্ট্রেটর সংগৃহীত পেমেন্ট রিভার্স করতে পারবেন।",
+    "Cancelled invoices cannot have payments reversed.": "বাতিলকৃত ইনভয়েসের পেমেন্ট রিভার্স করা যায় না।",
+    "This invoice has no collected payment to reverse.": "এই ইনভয়েসে রিভার্স করার মতো কোনো পেমেন্ট নেই।",
+    "Payment of :currency:amount for invoice ':invoice' has been reversed and marked unpaid.": "ইনভয়েস ':invoice'-এর :currency:amount পেমেন্ট রিভার্স করে আনপেইড করা হয়েছে।",
+    "REVERSED: :reason": "রিভার্সড: :reason",
+    "Reversed: :reason": "রিভার্সড: :reason"
 }
