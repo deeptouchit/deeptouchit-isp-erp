@@ -686,11 +686,6 @@ function customerCreateManager() {
                 this.errors.password = this.i18n.errPasswordMin;
             }
 
-            // 5. Validate Monthly Bill
-            if (this.monthlyBill === '' || this.monthlyBill === null || isNaN(this.monthlyBill) || Number(this.monthlyBill) < 0) {
-                this.errors.monthly_bill = this.i18n.errMonthlyBillRequired;
-            }
-
             return Object.keys(this.errors).length === 0;
         },
 
