@@ -1,117 +1,25 @@
 @extends('layouts.app')
 
-@section('title', 'SomitySoft ISP Automation Platform')
+@section('title', ($globalSettings['app_name'] ?? 'SomitySoft').' ISP Management Software')
 
 @section('content')
-<div class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-800 selection:bg-blue-600 selection:text-white"
-     x-data="{ 
-        mobileMenu: false,
-        demoCounter: 1
-     }">
-    
-    <!-- Navigation Header -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-black text-xl shadow-md text-white">
-                    <i class="fas fa-network-wired text-lg"></i>
-                </div>
-                <div>
-                    <span class="font-extrabold text-base tracking-tight text-slate-900 block">SomitySoft ISP</span>
-                    <span class="text-[10px] font-semibold text-blue-600 tracking-wider uppercase block -mt-1">Next-Gen Automation</span>
-                </div>
-            </div>
-
-            <!-- Desktop Nav Items -->
-            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-                <a href="#features" class="hover:text-slate-900 transition">বৈশিষ্ট্যসমূহ</a>
-                <a href="#architecture" class="hover:text-slate-900 transition">পোর্টাল আর্কিটেকচার</a>
-                <a href="#mikrotik" class="hover:text-slate-900 transition">মাইক্রোটিক অটোমেশন</a>
-            </nav>
-
-            <div class="flex items-center gap-3">
-                <a href="{{ route('owner.login') }}" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-2">
-                    <i class="fas fa-crown text-amber-300"></i>
-                    <span>ওনার লগইন</span>
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <!-- Hero Section -->
-    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-16 flex flex-col justify-center items-center text-center">
-        
-        <!-- Live Stack Pill Badge -->
-        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-semibold mb-6 shadow-2xs">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-            <span>Tailwind CSS + Alpine.js + Blade Powered</span>
-        </div>
-
-        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 max-w-3xl leading-tight">
-            আধুনিক ও সম্পূর্ণ অটোমেটেড <span class="bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 bg-clip-text text-transparent">ISP ম্যানেজমেন্ট ও বিলিং</span> প্ল্যাটফর্ম
-        </h1>
-
-        <p class="mt-4 text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-            MikroTik Realtime Sync, OLT/FTTH Monitoring, Reseller/Collector Mobile POS, এবং Customer Self-Care সহ ক্লাউড-নেটিভ মাল্টি-টেন্যান্ট সলিউশন।
-        </p>
-
-        <!-- Interactive Grid (Natural White Cards) -->
-        <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full max-w-5xl text-left">
-            
-            <!-- Card 1 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:shadow-app-lg hover:border-blue-500/40 transition group">
-                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-crown text-amber-500"></i>
-                </div>
-                <h3 class="font-bold text-slate-900 text-sm mb-1.5">সুপার এডমিন (Owner)</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">ক্লাউড ল্যান্ডলর্ড ড্যাশবোর্ড, টেন্যান্ট ম্যানেজমেন্ট, সাবস্ক্রিপশন প্ল্যান ও ইনভয়েস।</p>
-            </div>
-
-            <!-- Card 2 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:shadow-app-lg hover:border-emerald-500/40 transition group">
-                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-user-shield"></i>
-                </div>
-                <h3 class="font-bold text-slate-900 text-sm mb-1.5">সেন্ট্রাল ISP এডমিন</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">গ্রাহক, বিলিং, অটো-লক/আনলক, ব্রাঞ্চ ও একাউন্টিং সম্পূর্ণ নিয়ন্ত্রণ।</p>
-            </div>
-
-            <!-- Card 3 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:shadow-app-lg hover:border-amber-500/40 transition group">
-                <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-mobile-alt"></i>
-                </div>
-                <h3 class="font-bold text-slate-900 text-sm mb-1.5">রিসেলার ও কালেক্টর POS</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">মোবাইলে তাৎক্ষণিক বিল কালেকশন, ব্লুটুথ প্রিন্ট ও ব্যালেন্স রিচার্জ।</p>
-            </div>
-
-            <!-- Card 4 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:shadow-app-lg hover:border-purple-500/40 transition group">
-                <div class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-users-cog"></i>
-                </div>
-                <h3 class="font-bold text-slate-900 text-sm mb-1.5">কাস্টমার সেলফ-কেয়ার</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">গ্রাহকের নিজস্ব মোবাইল পোর্টাল, ১-ক্লিকে বিকাশ/নগদে বিল পরিশোধ ও টিকিট।</p>
-            </div>
-
-        </div>
-
-        <!-- Alpine.js Live Interactive Test Widget (Clean White) -->
-        <div class="mt-8 p-4 rounded-2xl bg-white border border-slate-200/80 max-w-md w-full flex items-center justify-between text-xs shadow-xs">
-            <span class="text-slate-600 font-medium">Alpine.js ইন্টারঅ্যাক্টিভ কাউন্টার:</span>
-            <div class="flex items-center gap-2">
-                <button @click="demoCounter--" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition">-</button>
-                <span class="font-bold px-3 py-1 bg-slate-50 border border-slate-200 rounded-lg text-blue-600" x-text="'কাউন্টার: ' + demoCounter"></span>
-                <button @click="demoCounter++" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition">+</button>
-            </div>
-        </div>
-
+@php
+    $brandName = trim((string) ($globalSettings['app_name'] ?? 'SomitySoft')) ?: 'SomitySoft';
+    $shortName = trim((string) ($globalSettings['app_short_name'] ?? 'ISP Management Software')) ?: 'ISP Management Software';
+    $tagline = trim((string) ($globalSettings['app_tagline'] ?? 'Complete ISP management, billing and network automation.')) ?: 'Complete ISP management, billing and network automation.';
+    $supportEmail = trim((string) ($globalSettings['support_email'] ?? 'support@somitysoft.com')) ?: 'support@somitysoft.com';
+    $footerText = trim((string) ($globalSettings['footer_copyright_text'] ?? 'ISP Management Software.')) ?: 'ISP Management Software.';
+@endphp
+<div class="min-h-screen overflow-hidden bg-slate-950 text-white selection:bg-cyan-400 selection:text-slate-950">
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true"><div class="absolute -right-40 -top-48 h-[520px] w-[520px] rounded-full bg-cyan-500/20 blur-3xl"></div><div class="absolute -bottom-56 -left-40 h-[520px] w-[520px] rounded-full bg-blue-600/20 blur-3xl"></div></div>
+    <header class="relative z-10 border-b border-white/10 bg-slate-950/75 backdrop-blur-xl"><div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8"><a href="{{ url('/') }}" class="flex items-center gap-3" aria-label="{{ $brandName }} home"><span class="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-lg font-black">{{ mb_substr($brandName, 0, 1) }}</span><span><span class="block text-base font-extrabold tracking-tight">{{ $brandName }}</span><span class="block text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">{{ $shortName }}</span></span></a><nav class="hidden items-center gap-7 text-sm font-medium text-slate-300 md:flex" aria-label="Primary navigation"><a href="#platform" class="transition hover:text-white">{{ __('Platform') }}</a><a href="#capabilities" class="transition hover:text-white">{{ __('Capabilities') }}</a><a href="#operations" class="transition hover:text-white">{{ __('Operations') }}</a></nav><a href="mailto:{{ $supportEmail }}" class="rounded-lg border border-cyan-300/40 bg-cyan-300/10 px-4 py-2.5 text-xs font-bold text-cyan-100 transition hover:bg-cyan-300/20">{{ __('Talk to us') }}</a></div></header>
+    <main class="relative z-10">
+        <section id="platform" class="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-20 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:pb-28 lg:pt-28"><div><div class="mb-7 inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3.5 py-2 text-xs font-bold text-cyan-200"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>{{ __('Built for modern ISP operations') }}</div><h1 class="max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.05em] sm:text-6xl lg:text-7xl">{{ $brandName }} <span class="bg-gradient-to-r from-cyan-300 via-sky-400 to-blue-500 bg-clip-text text-transparent">{{ $shortName }}</span></h1><p class="mt-7 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">{{ $tagline }}</p><div class="mt-9 flex flex-col gap-3 sm:flex-row"><a href="#capabilities" class="inline-flex items-center justify-center rounded-lg bg-cyan-400 px-5 py-3.5 text-sm font-extrabold text-slate-950 transition hover:bg-cyan-300">{{ __('Explore the platform') }} &rarr;</a><a href="#operations" class="inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">{{ __('See how it works') }}</a></div><div class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-slate-400"><span>&check; {{ __('Multi-tenant ready') }}</span><span>&check; {{ __('MikroTik automation') }}</span><span>&check; {{ __('Billing and payments') }}</span></div></div>
+            <div class="relative mx-auto w-full max-w-lg" aria-label="ISP operations preview"><div class="absolute -inset-6 rounded-[2rem] bg-gradient-to-br from-cyan-400/20 to-blue-600/20 blur-2xl"></div><div class="relative rounded-2xl border border-white/15 bg-white/[0.08] p-3 shadow-2xl backdrop-blur-xl"><div class="rounded-xl border border-white/10 bg-slate-900/90 p-5"><div class="flex items-center justify-between border-b border-white/10 pb-5"><div><p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{{ __('Operations overview') }}</p><p class="mt-1 text-lg font-extrabold">{{ __('Network command center') }}</p></div><span class="rounded-md bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-300">{{ __('Connected') }}</span></div><div class="mt-5 space-y-3">@foreach([__('Billing and payments'), __('Customer operations'), __('Network automation'), __('Reports and audit')] as $item)<div class="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.05] p-3 text-xs"><span class="font-semibold text-slate-200">{{ $item }}</span><span class="text-emerald-300">&check; {{ __('Ready') }}</span></div>@endforeach</div></div></div></div>
+        </section>
+        <section id="capabilities" class="border-y border-white/10 bg-white/[0.03]"><div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24"><div class="max-w-2xl"><p class="text-xs font-bold uppercase tracking-[0.22em] text-cyan-300">{{ __('One connected platform') }}</p><h2 class="mt-4 text-3xl font-black tracking-tight sm:text-4xl">{{ __('Everything your ISP team needs to operate better.') }}</h2></div><div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">@foreach([['icon' => 'fa-chart-line', 'title' => __('Billing intelligence'), 'text' => __('Automated invoices, collections, receipts, wallets and financial visibility.')], ['icon' => 'fa-network-wired', 'title' => __('Network automation'), 'text' => __('MikroTik, FreeRADIUS and service lifecycle workflows connected to customers.')], ['icon' => 'fa-users', 'title' => __('Customer operations'), 'text' => __('Customer profiles, packages, tickets, communication and self-care in one place.')], ['icon' => 'fa-shield-halved', 'title' => __('Secure control'), 'text' => __('Role-based access, audit trails, tenant isolation and production-grade workflows.')]] as $feature)<article class="rounded-xl border border-white/10 bg-slate-900/70 p-5 transition hover:-translate-y-1 hover:border-cyan-300/40"><span class="grid h-11 w-11 place-items-center rounded-lg bg-cyan-300/10 text-lg text-cyan-300"><i class="fas {{ $feature['icon'] }}" aria-hidden="true"></i></span><h3 class="mt-5 text-sm font-extrabold">{{ $feature['title'] }}</h3><p class="mt-2 text-xs leading-6 text-slate-400">{{ $feature['text'] }}</p></article>@endforeach</div></div></section>
+        <section id="operations" class="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center lg:py-24"><div><p class="text-xs font-bold uppercase tracking-[0.22em] text-cyan-300">{{ __('Designed for real operations') }}</p><h2 class="mt-4 text-3xl font-black tracking-tight sm:text-4xl">{{ __('From first connection to monthly payment, every workflow stays visible.') }}</h2><p class="mt-5 max-w-xl leading-7 text-slate-400">{{ __('Give your teams a single source of truth for customers, network status, revenue and service quality without disconnected tools.') }}</p></div><div class="grid gap-3 sm:grid-cols-2">@foreach([__('Automated billing cycles'), __('Payment and receipt tracking'), __('Collector and reseller workflows'), __('Network health visibility'), __('SMS and notification queues'), __('Audit-ready activity logs')] as $item)<div class="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.04] p-4 text-sm font-semibold text-slate-200"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-emerald-400/10 text-emerald-300">&check;</span>{{ $item }}</div>@endforeach</div></section>
     </main>
-
-    <!-- Footer -->
-    <footer class="border-t border-slate-200/80 bg-white py-6 text-center text-xs text-slate-500">
-        &copy; {{ date('Y') }} SomitySoft ISP Automation Platform. All Rights Reserved.
-    </footer>
-
+    <footer class="relative z-10 border-t border-white/10 bg-slate-950/80"><div class="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8"><span>&copy; {{ date('Y') }} {{ $brandName }}. {{ $footerText }}</span><a href="mailto:{{ $supportEmail }}" class="font-semibold text-slate-300 transition hover:text-cyan-300">{{ $supportEmail }}</a></div></footer>
 </div>
 @endsection
