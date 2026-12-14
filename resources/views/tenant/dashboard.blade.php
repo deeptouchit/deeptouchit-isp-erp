@@ -215,6 +215,18 @@
                         <span>{{ __('Billing') }}</span>
                     </a>
                 @endif
+                @if($isReseller && $canViewCustomers)
+                    <div x-data="{ searchOpen: false }" class="relative flex items-center gap-1.5">
+                        <button type="button" @click="searchOpen = !searchOpen; if (searchOpen) $nextTick(() => $refs.customerSearch?.focus())" :aria-expanded="searchOpen.toString()" aria-controls="dashboardCustomerSearch" aria-label="{{ __('Search customers') }}" class="h-[32px] w-[32px] sm:hidden inline-flex items-center justify-center rounded-lg border border-slate-200/80 bg-white/95 text-slate-700 shadow-xs transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200">
+                            <i class="fas fa-search text-[11px]" aria-hidden="true"></i>
+                        </button>
+                        <form id="dashboardCustomerSearch" method="GET" action="{{ $customersDashUrl }}" x-show="searchOpen" x-cloak class="absolute right-0 top-[38px] z-30 w-[min(78vw,260px)] sm:static sm:!flex sm:w-[210px] items-center rounded-lg border border-slate-200/80 bg-white/95 p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900/95">
+                            <label for="dashboard-customer-search" class="sr-only">{{ __('Search customers') }}</label>
+                            <input x-ref="customerSearch" id="dashboard-customer-search" type="search" name="search" value="{{ request('search') }}" autocomplete="off" placeholder="{{ __('Search customer...') }}" aria-label="{{ __('Search customers') }}" class="h-[30px] min-w-0 w-full rounded-md border-0 bg-transparent px-2 text-[11px] text-slate-800 outline-none ring-0 placeholder:text-slate-400 focus:ring-2 focus:ring-cyan-500/30 dark:text-slate-100">
+                            <button type="submit" aria-label="{{ __('Submit customer search') }}" class="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-md bg-cyan-600 text-white transition hover:bg-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"><i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i></button>
+                        </form>
+                    </div>
+                @endif
             </div>
         </div>
 
