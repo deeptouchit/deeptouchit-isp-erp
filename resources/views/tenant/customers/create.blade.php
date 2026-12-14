@@ -579,7 +579,7 @@
         </div>
 
         <!-- 5. Submit Bar (Centralized Clean Action Bar with Responsive Mobile Stack) -->
-        <div class="sticky bottom-16 z-30 flex flex-col-reverse sm:static sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white/95 p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-lg backdrop-blur-sm">
+        <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs">
             <a href="{{ route('tenant.customers.index') }}" 
                class="text-center border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-4 py-2 rounded-lg transition cursor-pointer">
                 {{ __('Cancel') }}
@@ -590,7 +590,7 @@
                     class="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-6 py-2.5 rounded-lg shadow-xs transition inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
                 <i class="fas fa-spinner fa-spin text-xs" x-show="isSubmitting" style="display: none;"></i>
                 <i class="fas fa-check text-xs" x-show="!isSubmitting"></i>
-                <span x-text="isSubmitting ? i18n.savingProvisioning : i18n.saveProvisionSubscriber"></span>
+                <span x-text="isSubmitting ? (i18n.savingProvisioning || '{{ __('Saving & Provisioning...') }}') : (i18n.saveProvisionSubscriber || '{{ __('Save & Provision Subscriber') }}')">{{ __('Save & Provision Subscriber') }}</span>
             </button>
         </div>
 
