@@ -244,6 +244,7 @@
                             </option>
                         @endforeach
                     </select>
+                    <p x-show="errors.zone_id" x-text="errors.zone_id" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1 mt-2">{{ __('Sub-area') }}</label>
                     <select name="sub_area" class="w-full h-[36px] px-3 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800">
                         <option value="">{{ __('Select Sub-area') }}</option>
@@ -286,13 +287,15 @@
                 <!-- Connection Protocol -->
                 <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Connection Protocol') }} <span class="text-rose-500">*</span></label>
-                    <select name="connection_type" 
+                    <select name="connection_type" required
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('connection_type') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
-                        <option value="pppoe" {{ old('connection_type', 'pppoe') === 'pppoe' ? 'selected' : '' }}>{{ __('PPPoE (Point-to-Point Protocol)') }}</option>
+                        <option value="">-- {{ __('Select Connection Protocol') }} --</option>
+                        <option value="pppoe" {{ old('connection_type') === 'pppoe' ? 'selected' : '' }}>{{ __('PPPoE (Point-to-Point Protocol)') }}</option>
                         <option value="static_ip" {{ old('connection_type') === 'static_ip' ? 'selected' : '' }}>{{ __('Static IP Routing') }}</option>
                         <option value="dhcp" {{ old('connection_type') === 'dhcp' ? 'selected' : '' }}>{{ __('DHCP Auto-bind') }}</option>
                         <option value="hotspot" {{ old('connection_type') === 'hotspot' ? 'selected' : '' }}>{{ __('Hotspot Voucher') }}</option>
                     </select>
+                    <p x-show="errors.connection_type" x-text="errors.connection_type" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                 </div>
 
                 <!-- PPPoE Username -->
@@ -343,7 +346,7 @@
                                name="password" 
                                x-model="pppoePassword"
                                @input="clearError('password')"
-                               value="{{ old('password', '123456') }}"
+                               value="{{ old('password') }}"
                                placeholder="{{ __('Secret Key') }}" 
                                :class="errors.password ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
                                class="w-full h-[36px] pl-3 pr-8 rounded-lg text-xs font-mono font-semibold border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
@@ -609,7 +612,7 @@ function customerCreateManager() {
     return {
         fullName: @json(old('name', '')),
         pppoeUsername: @json(old('username', '')),
-        pppoePassword: @json(old('password', '123456')),
+        pppoePassword: @json(old('password', '')),
         mobilePhone: @json(old('phone', '')),
         monthlyBill: @json(old('monthly_bill', '')),
         selectedPackageId: @json(old('package_id', '')),
@@ -631,6 +634,7 @@ function customerCreateManager() {
             errPhoneRequired: @json(__('Primary mobile phone number is required.')),
             errPhoneInvalid: @json(__('Please enter a valid mobile phone number.')),
             errUsernameRequired: @json(__('PPPoE username is required.')),
+            errConnectionTypeRequired: @json(__('Connection protocol is required.')),
             errPasswordRequired: @json(__('PPPoE password is required.')),
             errPasswordMin: @json(__('Password must be at least 4 characters.')),
             errMonthlyBillRequired: @json(__('Monthly bill amount is required.'))
@@ -665,6 +669,7 @@ function customerCreateManager() {
             if (!valueOf('zone_id')) this.errors.zone_id = @json(__('Area selection is required.'));
             if (!valueOf('address')) this.errors.address = @json(__('Installation address is required.'));
             if (!valueOf('package_id')) this.errors.package_id = @json(__('Package selection is required.'));
+            if (!valueOf('connection_type')) this.errors.connection_type = this.i18n.errConnectionTypeRequired;
 
             // 1. Validate Name
             if (!this.fullName || !this.fullName.trim()) {

@@ -199,6 +199,7 @@
                             </option>
                         @endforeach
                     </select>
+                    <p x-show="errors.zone_id" x-text="errors.zone_id" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1 mt-2">{{ __('Sub-area') }}</label>
                     <select name="sub_area" class="w-full h-[36px] px-3 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800">
                         <option value="">{{ __('Select Sub-area') }}</option>
@@ -243,6 +244,7 @@
                         <option value="dhcp" {{ old('connection_type', $customer->connection_type) === 'dhcp' ? 'selected' : '' }}>{{ __('DHCP Auto-bind') }}</option>
                         <option value="hotspot" {{ old('connection_type', $customer->connection_type) === 'hotspot' ? 'selected' : '' }}>{{ __('Hotspot Voucher') }}</option>
                     </select>
+                    <p x-show="errors.connection_type" x-text="errors.connection_type" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                 </div>
 
                 <!-- PPPoE Username -->
@@ -287,6 +289,7 @@
                             </option>
                         @endforeach
                     </select>
+                    <p x-show="errors.zone_id" x-text="errors.zone_id" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                 </div>
 
                 <!-- Framed IP Address -->
@@ -524,6 +527,7 @@ function customerEditManager() {
             if (!valueOf('zone_id')) this.errors.zone_id = @json(__('Area selection is required.'));
             if (!valueOf('address')) this.errors.address = @json(__('Installation address is required.'));
             if (!valueOf('package_id')) this.errors.package_id = @json(__('Package selection is required.'));
+            if (!valueOf('connection_type')) this.errors.connection_type = @json(__('Connection protocol is required.'));
 
             // 1. Validate Name
             if (!this.fullName || !this.fullName.trim()) {
