@@ -616,6 +616,7 @@
                         <textarea id="templateSmsBody" 
                                   name="sms_body" 
                                   rows="3" 
+                                  maxlength="160"
                                   x-model="activeTemplate.sms_body" 
                                   @input="calculateSmsParts()"
                                   required 
@@ -1010,7 +1011,8 @@
                     const start = textarea.selectionStart;
                     const end = textarea.selectionEnd;
                     const text = this.activeTemplate.sms_body || '';
-                    this.activeTemplate.sms_body = text.substring(0, start) + tag + text.substring(end);
+                    const updated = text.substring(0, start) + tag + text.substring(end);
+                    this.activeTemplate.sms_body = updated.slice(0, 160);
                     this.calculateSmsParts();
                 }
             },
