@@ -10,6 +10,14 @@
             font-size: 12px;
             line-height: 1.25rem;
         }
+        @media (max-width: 639px) {
+            .customer-form select,
+            .customer-form select option {
+                font-size: 11px !important;
+                line-height: 1.125rem;
+                -webkit-text-size-adjust: 100%;
+            }
+        }
     </style>
 @endpush
 
