@@ -8,6 +8,7 @@
 @endpush
 
 @section('content')
+@php($isScopedReseller = (int) (auth()->user()?->reseller_id ?? 0) > 0)
 <div class="w-full space-y-3 sm:space-y-4" x-data="customerCreateManager()">
     
     <!-- 1. Top Header Bar (Strictly Back Arrow + Title + Info Badges ONLY - No Subtitles/Descriptions) -->
@@ -88,7 +89,8 @@
                 <!-- Scope / Reseller Affiliation -->
                 <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Affiliation Scope / Partner') }}</label>
-                    <select name="reseller_id" 
+                    @if($isScopedReseller)<input type="hidden" name="reseller_id" value="{{ auth()->user()->reseller_id }}">@endif
+                    <select name="reseller_id" @disabled($isScopedReseller)
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('reseller_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
                         <option value="">{{ __('ISP Direct Retail (Headquarters)') }}</option>
                         @foreach($allResellers as $r)

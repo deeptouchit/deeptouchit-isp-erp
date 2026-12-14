@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TenantCustomerController extends Controller
@@ -57,6 +58,53 @@ class TenantCustomerController extends Controller
             || ($customer->expiry_date && $customer->expiry_date->endOfDay()->isPast());
 
         abort_if($isExpired && !$this->canManageExpiredCustomerActions(), 403, __('Only ISP Admin or ISP Manager can enable or disable expired customers.'));
+    }
+
+    /**
+     * Enforce tenant and reseller scope for customer create/update payloads.
+     */
+    protected function enforceCustomerFormScope(array $validated, Tenant $tenant, ?User $user): array
+    {
+        $resellerId = !empty($user?->reseller_id) ? (int) $user->reseller_id : null;
+
+        if ($resellerId !== null) {
+            $validated['reseller_id'] = $resellerId;
+        } elseif (!empty($validated['reseller_id'])) {
+            $valid = TenantReseller::where('tenant_id', $tenant->id)
+                ->where('status', 'active')
+                ->whereKey((int) $validated['reseller_id'])
+                ->exists();
+            if (!$valid) {
+                throw ValidationException::withMessages(['reseller_id' => __('The selected reseller is outside your tenant scope.')]);
+            }
+        }
+
+        $scopedChecks = [
+            'package_id' => [TenantInternetPackage::class, fn ($q) => $q->where('is_active', true)],
+            'router_id' => [TenantRouter::class, fn ($q) => $q],
+            'olt_id' => [TenantOlt::class, fn ($q) => $q],
+        ];
+        foreach ($scopedChecks as $field => [$model, $extra]) {
+            if (!empty($validated[$field])) {
+                $query = $model::where('tenant_id', $tenant->id);
+                $extra($query);
+                if (!$query->whereKey((int) $validated[$field])->exists()) {
+                    throw ValidationException::withMessages([$field => __('The selected value is outside your tenant scope.')]);
+                }
+            }
+        }
+
+        if (!empty($validated['zone_id'])) {
+            $zoneQuery = TenantCoverageZone::where('tenant_id', $tenant->id)->whereKey((int) $validated['zone_id']);
+            if ($resellerId !== null) {
+                $zoneQuery->where('reseller_id', $resellerId);
+            }
+            if (!$zoneQuery->exists()) {
+                throw ValidationException::withMessages(['zone_id' => __('The selected coverage zone is outside your scope.')]);
+            }
+        }
+
+        return $validated;
     }
 
     /**
@@ -654,6 +702,7 @@ class TenantCustomerController extends Controller
             'status' => 'required|string|in:active,due,expired,suspended,disabled,disconnected,archived',
             'remarks' => 'nullable|string|max:500',
         ]);
+        $validated = $this->enforceCustomerFormScope($validated, $tenant, Auth::user());
 
         $customerId = !empty($validated['customer_id']) ? $validated['customer_id'] : TenantCustomer::generateNextCustomerId($tenant->id);
 
@@ -1199,6 +1248,7 @@ class TenantCustomerController extends Controller
             'due_amount' => 'nullable|numeric|min:0',
             'remarks' => 'nullable|string|max:500',
         ]);
+        $validated = $this->enforceCustomerFormScope($validated, $tenant, Auth::user());
 
         $package = !empty($validated['package_id']) ? TenantInternetPackage::where('tenant_id', $tenant->id)->find($validated['package_id']) : null;
 
