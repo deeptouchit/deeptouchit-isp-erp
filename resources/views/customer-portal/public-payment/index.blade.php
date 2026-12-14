@@ -72,12 +72,12 @@
 
         {{-- Right Action + Mobile Menu Toggle --}}
         <div class="flex items-center gap-2 flex-shrink-0">
-            <a href="{{ $loginUrl }}" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-[#0b58b3] to-[#063b87] hover:opacity-95 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+            <a href="{{ $loginUrl }}" class="hidden lg:flex px-4 py-2 rounded-full bg-gradient-to-r from-[#0b58b3] to-[#063b87] hover:opacity-95 text-white text-sm font-semibold shadow-sm items-center gap-1.5 whitespace-nowrap">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
                 <span>{{ __('গ্রাহক পোর্টাল') }}</span>
             </a>
-            <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" class="lg:hidden p-2 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="{{ __('Menu') }}" class="lg:hidden p-2 rounded-md text-slate-800 hover:bg-slate-100">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
         </div>
     </div>
@@ -88,31 +88,32 @@
         <button type="button" data-open-modal="packages-modal" class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50">{{ __('প্যাকেজ') }}</button>
         <a href="#bill-pay-section" class="block px-3 py-2 rounded-md bg-blue-50 text-[#0b66c3]">{{ __('বিল পরিশোধ') }}</a>
         <button type="button" data-open-modal="contact-modal" class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50">{{ __('সাপোর্ট ও যোগাযোগ') }}</button>
+        <a href="{{ $loginUrl }}" class="block px-3 py-2 rounded-md bg-gradient-to-r from-[#0b58b3] to-[#063b87] text-white text-center">{{ __('গ্রাহক পোর্টাল') }}</a>
     </div>
 </header>
 
 {{-- Hero Wave Banner --}}
-<section class="relative overflow-hidden bg-gradient-to-r from-[#042d6c] via-[#0a5cc0] to-[#1d8be6] text-white pt-7 pb-14 sm:pt-10 sm:pb-20">
+<section class="relative overflow-hidden bg-gradient-to-r from-[#042d6c] via-[#0a5cc0] to-[#1d8be6] text-white pt-5 pb-12 sm:pt-10 sm:pb-20">
     {{-- Subtle Wave Glow --}}
     <div class="pointer-events-none absolute inset-0 opacity-25" style="background: radial-gradient(circle at 78% 35%, #60a5fa, transparent 52%);"></div>
 
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div class="w-full md:w-3/5 flex items-start gap-3 sm:gap-4">
-            <div class="w-1.5 h-14 sm:h-16 bg-amber-400 rounded-full flex-shrink-0 mt-1"></div>
-            <div>
-                <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-snug">
+    <div class="relative max-w-6xl mx-auto px-3.5 sm:px-6 flex flex-row items-center justify-between gap-2 sm:gap-6">
+        <div class="flex-1 min-w-0 flex items-start gap-2.5 sm:gap-4">
+            <div class="hidden sm:block w-1.5 h-16 bg-amber-400 rounded-full flex-shrink-0 mt-1"></div>
+            <div class="min-w-0">
+                <h1 class="text-xl sm:text-4xl font-extrabold tracking-tight leading-snug">
                     <span>{{ __('অনলাইন বিল') }}</span>
                     <span class="text-amber-400">{{ __('পরিশোধ') }}</span>
                 </h1>
-                <p class="mt-1.5 text-xs sm:text-base text-blue-100 font-medium">
+                <p class="mt-1 text-[11px] sm:text-base text-blue-100 font-medium leading-snug">
                     {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
                 </p>
             </div>
         </div>
 
-        {{-- Laptop + Wi-Fi Router Illustration --}}
-        <div class="hidden sm:flex md:w-2/5 justify-center md:justify-end">
-            <svg class="w-60 sm:w-72 h-auto drop-shadow-xl" viewBox="0 0 320 175" fill="none" aria-hidden="true">
+        {{-- Laptop + Wi-Fi Router Illustration (Visible on both Mobile & Desktop) --}}
+        <div class="flex justify-end flex-shrink-0">
+            <svg class="w-28 sm:w-56 md:w-72 h-auto drop-shadow-xl" viewBox="0 0 320 175" fill="none" aria-hidden="true">
                 {{-- Leaf accent --}}
                 <path d="M58 140c-22-18-26-44-12-64 16 14 26 36 22 64H58Z" fill="#22c55e" opacity=".85"/>
                 <path d="M44 140c-18-10-28-28-24-48 16 8 28 24 28 48h-4Z" fill="#4ade80" opacity=".85"/>
@@ -265,73 +266,105 @@
 
             {{-- Dynamic Payment Gateways Strip --}}
             <section class="space-y-2.5">
-                <h3 class="text-sm sm:text-base font-bold text-slate-800 px-0.5">{{ __('যে মাধ্যমে বিল পরিশোধ করতে পারবেন') }}</h3>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 text-center lg:text-left px-0.5">{{ __('যে মাধ্যমে বিল পরিশোধ করতে পারবেন') }}</h3>
                 @if(count($gateways) > 0)
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="grid grid-cols-4 gap-2 sm:gap-2.5">
                         @foreach($gateways as $gw)
-                            <div class="bg-white rounded-lg border border-slate-200/90 shadow-xs h-14 px-3 flex items-center justify-center gap-2">
+                            <div class="bg-white rounded-lg border border-slate-200/90 shadow-xs py-2 sm:py-0 sm:h-14 px-1.5 sm:px-3 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-center">
                                 @if(!empty($gw['logo_url']))
-                                    <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="h-7 w-auto max-w-full object-contain">
+                                    <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="h-6 sm:h-7 w-auto max-w-full object-contain">
                                 @elseif($gw['slug'] === 'bkash')
-                                    <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#e2136e]">
-                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 9l5 3-3 10 10-8-4-2 6-10z"/></svg>
-                                        <span>{{ $gw['name'] }}</span>
-                                    </span>
+                                    <svg class="w-6 h-6 text-[#e2136e]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 9l5 3-3 10 10-8-4-2 6-10z"/></svg>
+                                    <span class="text-[11px] sm:text-sm font-extrabold text-[#e2136e]">{{ $gw['name'] }}</span>
                                 @elseif($gw['slug'] === 'nagad')
-                                    <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#f26522]">
-                                        <span class="w-5 h-5 rounded-full bg-[#f26522] text-white text-[11px] flex items-center justify-center font-bold">ন</span>
-                                        <span>{{ $gw['name'] }}</span>
-                                    </span>
+                                    <span class="w-6 h-6 rounded-full bg-[#f26522] text-white text-xs flex items-center justify-center font-bold">ন</span>
+                                    <span class="text-[11px] sm:text-sm font-extrabold text-[#f26522]">{{ $gw['name'] }}</span>
                                 @elseif($gw['slug'] === 'rocket')
-                                    <span class="px-2.5 py-1 rounded bg-[#8c3494] text-white text-xs font-extrabold">{{ $gw['name'] }}</span>
+                                    <span class="px-2 py-1 rounded bg-[#8c3494] text-white text-[10px] sm:text-xs font-extrabold leading-tight">{{ $gw['name'] }}</span>
                                 @elseif($gw['slug'] === 'card')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#083b7a] text-white text-xs font-bold">
-                                        <span class="flex -space-x-1"><span class="w-3 h-3 rounded-full bg-rose-500"></span><span class="w-3 h-3 rounded-full bg-amber-400"></span></span>
+                                    <span class="inline-flex flex-col sm:flex-row items-center gap-1 px-2 py-1 rounded bg-[#083b7a] text-white text-[10px] sm:text-xs font-bold leading-tight">
+                                        <span class="flex -space-x-1"><span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-rose-500"></span><span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-400"></span></span>
                                         <span>{{ $gw['name'] }}</span>
                                     </span>
                                 @else
-                                    <span class="text-xs font-bold text-slate-700">{{ $gw['name'] }}</span>
+                                    <span class="text-[11px] sm:text-xs font-bold text-slate-700">{{ $gw['name'] }}</span>
                                 @endif
                             </div>
                         @endforeach
                     </div>
                 @else
-                    <div class="bg-white rounded-lg border border-slate-200 p-3 text-xs text-slate-500">
+                    <div class="bg-white rounded-lg border border-slate-200 p-3 text-xs text-slate-500 text-center lg:text-left">
                         {{ __('অনলাইন পেমেন্ট গেটওয়ে কনফিগার করা হয়নি।') }}
                     </div>
                 @endif
             </section>
         </div>
 
-        {{-- Right Column: Steps Card --}}
+        {{-- Right Column: Steps Card (Horizontal 4-step on Mobile, Vertical + Bill SVG on Desktop) --}}
         <aside class="lg:col-span-5">
-            <div class="bg-white rounded-lg border border-slate-200/90 shadow-md p-4 sm:p-6 space-y-4">
-                <h2 class="text-base sm:text-lg font-extrabold text-[#0b3b78]">{{ __('বিল পরিশোধের ধাপ') }}</h2>
+            <div class="bg-white rounded-lg border border-slate-200/90 shadow-md p-3.5 sm:p-6 space-y-3.5 sm:space-y-4">
+                <h2 class="text-sm sm:text-lg font-extrabold text-[#0b3b78] text-center lg:text-left">{{ __('বিল পরিশোধের ধাপ') }}</h2>
 
-                <div class="flex items-center justify-between gap-4">
+                {{-- Mobile Horizontal 4-Step Flow (< lg) --}}
+                <div class="lg:hidden grid grid-cols-7 items-start text-center gap-0.5">
+                    <div class="flex flex-col items-center">
+                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+                        </div>
+                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">১</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('গ্রাহক আইডি দিন') }}</span>
+                    </div>
+                    <div class="flex items-center justify-center pt-2.5 text-[#0b66c3] font-bold text-sm">&rsaquo;</div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>
+                        </div>
+                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">২</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('বিলের তথ্য দেখুন') }}</span>
+                    </div>
+                    <div class="flex items-center justify-center pt-2.5 text-[#0b66c3] font-bold text-sm">&rsaquo;</div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                        </div>
+                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">৩</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('পেমেন্ট করুন') }}</span>
+                    </div>
+                    <div class="flex items-center justify-center pt-2.5 text-[#0b66c3] font-bold text-sm">&rsaquo;</div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 13 4 4L19 7"/></svg>
+                        </div>
+                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">৪</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('বিল পরিশোধ সম্পন্ন') }}</span>
+                    </div>
+                </div>
+
+                {{-- Desktop Vertical 4-Step Flow (lg+) --}}
+                <div class="hidden lg:flex items-center justify-between gap-4">
                     <ol class="relative space-y-5 flex-1">
                         <div class="absolute left-3.5 top-3 bottom-3 w-0.5 bg-blue-200" aria-hidden="true"></div>
 
                         <li class="relative flex items-center gap-3">
                             <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">1</span>
-                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('গ্রাহক আইডি/অ্যাকাউন্ট নম্বর দিন') }}</span>
+                            <span class="text-sm font-semibold text-slate-700">{{ __('গ্রাহক আইডি/অ্যাকাউন্ট নম্বর দিন') }}</span>
                         </li>
                         <li class="relative flex items-center gap-3">
                             <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">2</span>
-                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('আপনার বিলের তথ্য দেখুন') }}</span>
+                            <span class="text-sm font-semibold text-slate-700">{{ __('আপনার বিলের তথ্য দেখুন') }}</span>
                         </li>
                         <li class="relative flex items-center gap-3">
                             <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">3</span>
-                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('পেমেন্ট মাধ্যম নির্বাচন করুন') }}</span>
+                            <span class="text-sm font-semibold text-slate-700">{{ __('পেমেন্ট মাধ্যম নির্বাচন করুন') }}</span>
                         </li>
                         <li class="relative flex items-center gap-3">
                             <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">4</span>
-                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('নিরাপদে বিল পরিশোধ সম্পন্ন করুন') }}</span>
+                            <span class="text-sm font-semibold text-slate-700">{{ __('নিরাপদে বিল পরিশোধ সম্পন্ন করুন') }}</span>
                         </li>
                     </ol>
 
                     {{-- Tilted Bill Receipt SVG --}}
-                    <div class="hidden sm:block flex-shrink-0">
+                    <div class="flex-shrink-0">
                         <svg class="w-28 h-auto drop-shadow-md" viewBox="0 0 120 145" fill="none" aria-hidden="true">
                             <g transform="rotate(8 60 70)">
                                 <rect x="18" y="10" width="80" height="118" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
@@ -353,43 +386,43 @@
     </div>
 </main>
 
-{{-- Bottom 4-Column Trust Feature Bar --}}
-<footer class="bg-white border-t border-slate-200/80 py-5 px-3 sm:px-6 mt-auto">
-    <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+{{-- Bottom 4-Column Trust Feature Bar (Compact 4-col with dividers on Mobile, Icon+Text on Desktop) --}}
+<footer class="bg-white border-t border-slate-200/80 py-3.5 sm:py-5 px-2 sm:px-6 mt-auto">
+    <div class="max-w-6xl mx-auto grid grid-cols-4 divide-x divide-slate-200 lg:divide-x-0 lg:gap-4">
+        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
+            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
             <div>
-                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('নিরাপদ পেমেন্ট') }}</p>
-                <p class="text-[11px] text-slate-500">{{ __('এনক্রিপ্টেড ও সুরক্ষিত লেনদেন') }}</p>
+                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('নিরাপদ পেমেন্ট') }}</p>
+                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('এনক্রিপ্টেড ও সুরক্ষিত লেনদেন') }}</p>
             </div>
         </div>
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
+            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
             </div>
             <div>
-                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('দ্রুত পরিশোধ') }}</p>
-                <p class="text-[11px] text-slate-500">{{ __('কয়েক মিনিটেই সম্পন্ন') }}</p>
+                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('দ্রুত পরিশোধ') }}</p>
+                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('কয়েক মিনিটেই সম্পন্ন') }}</p>
             </div>
         </div>
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
+            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             </div>
             <div>
-                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('বিল রিমাইন্ডার') }}</p>
-                <p class="text-[11px] text-slate-500">{{ __('বিলের সময় নোটিফিকেশন') }}</p>
+                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('বিল রিমাইন্ডার') }}</p>
+                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('বিলের সময় নোটিফিকেশন') }}</p>
             </div>
         </div>
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
+            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
             </div>
             <div>
-                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('সাপোর্ট') }}</p>
-                <p class="text-[11px] text-slate-500">{{ $tenant->phone ?: __('যেকোনো সময় সহায়তা') }}</p>
+                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('২৪/৭ সাপোর্ট') }}</p>
+                <p class="hidden lg:block text-[11px] text-slate-500">{{ $tenant->phone ?: __('যেকোনো সময় সহায়তা') }}</p>
             </div>
         </div>
     </div>
