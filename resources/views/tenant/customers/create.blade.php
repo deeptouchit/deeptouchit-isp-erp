@@ -590,8 +590,7 @@
                     class="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-6 py-2.5 rounded-lg shadow-xs transition inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
                 <i class="fas fa-spinner fa-spin text-xs" x-show="isSubmitting" style="display: none;"></i>
                 <i class="fas fa-check text-xs" x-show="!isSubmitting"></i>
-                <span x-show="!isSubmitting">{{ __('Save & Provision Subscriber') }}</span>
-                <span x-show="isSubmitting">{{ __('Saving & Provisioning...') }}</span>
+                <span>{{ __('Save & Provision Subscriber') }}</span>
             </button>
         </div>
 
