@@ -55,10 +55,30 @@ class PublicOnlinePaymentController extends Controller
             'identifier' => ['required', 'string', 'max:100'],
         ]);
 
+        $ip = sha1((string) ($request->ip() ?? '0.0.0.0'));
+        $notFoundKey = "pub_pay_nf_ip:{$tenant->id}:{$ip}";
+        if ((int) Cache::get($notFoundKey, 0) >= 10) {
+            return response()->json([
+                'success' => false,
+                'message' => __('অনেকবার ভুল তথ্য দিয়ে চেষ্টা করা হয়েছে। অনুগ্রহ করে ১৫ মিনিট পর আবার চেষ্টা করুন।'),
+            ], 429);
+        }
+
+        $ipOtpKey = "pub_pay_otp_ip:{$tenant->id}:{$ip}";
+        if ((int) Cache::get($ipOtpKey, 0) >= 8) {
+            return response()->json([
+                'success' => false,
+                'message' => __('OTP পাঠানোর সীমা অতিক্রম করেছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'),
+            ], 429);
+        }
+
         $raw = trim($data['identifier']);
         $customer = $this->findCustomerForLookup($tenant, $raw);
 
         if (! $customer) {
+            $nfCount = (int) Cache::get($notFoundKey, 0) + 1;
+            Cache::put($notFoundKey, $nfCount, now()->addMinutes(15));
+
             return response()->json([
                 'success' => false,
                 'message' => __('এই গ্রাহক আইডি বা মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি।'),
@@ -73,10 +93,22 @@ class PublicOnlinePaymentController extends Controller
         }
 
         $cooldownKey = "pub_pay_otp_cd:{$tenant->id}:{$customer->id}";
-        if (Cache::has($cooldownKey)) {
+        $cooldownUntil = (int) Cache::get($cooldownKey, 0);
+        if ($cooldownUntil > time()) {
+            $wait = $cooldownUntil - time();
+
             return response()->json([
                 'success' => false,
-                'message' => __('অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করে পুনরায় OTP পাঠান।'),
+                'retry_after' => $wait,
+                'message' => __('পুনরায় OTP পাঠাতে অনুগ্রহ করে :sec সেকেন্ড অপেক্ষা করুন।', ['sec' => $wait]),
+            ], 429);
+        }
+
+        $customerCapKey = "pub_pay_otp_cnt:{$tenant->id}:{$customer->id}";
+        if ((int) Cache::get($customerCapKey, 0) >= 3) {
+            return response()->json([
+                'success' => false,
+                'message' => __('এই অ্যাকাউন্টে একাধিক OTP পাঠানো হয়েছে। অনুগ্রহ করে ৩০ মিনিট পর আবার চেষ্টা করুন।'),
             ], 429);
         }
 
@@ -108,12 +140,15 @@ class PublicOnlinePaymentController extends Controller
             ], 503);
         }
 
+        $cooldownSeconds = 90;
         Cache::put("pub_pay_otp:{$tenant->id}:{$otpToken}", [
             'customer_id' => $customer->id,
             'otp_hash' => Hash::make($otp),
             'attempts' => 0,
         ], now()->addMinutes(5));
-        Cache::put($cooldownKey, true, now()->addSeconds(30));
+        Cache::put($cooldownKey, time() + $cooldownSeconds, now()->addSeconds($cooldownSeconds));
+        Cache::put($customerCapKey, (int) Cache::get($customerCapKey, 0) + 1, now()->addMinutes(30));
+        Cache::put($ipOtpKey, (int) Cache::get($ipOtpKey, 0) + 1, now()->addMinutes(60));
 
         $maskedPhone = $this->maskPhone((string) $customer->phone);
 
@@ -123,6 +158,7 @@ class PublicOnlinePaymentController extends Controller
             'otp_token' => $otpToken,
             'masked_phone' => $maskedPhone,
             'expires_in' => 300,
+            'retry_after' => $cooldownSeconds,
             'message' => __('আপনার নিবন্ধিত মোবাইল নম্বরে (:phone) একটি ৬ সংখ্যার OTP পাঠানো হয়েছে।', ['phone' => $maskedPhone]),
         ]);
     }

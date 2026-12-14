@@ -45,7 +45,7 @@
             @endif
             <div class="min-w-0">
                 <p class="text-sm sm:text-base font-extrabold text-[#0b3b78] leading-tight truncate">{{ $brandName }}</p>
-                <p class="text-[11px] font-medium text-slate-500 leading-tight truncate">{{ __('ISP Management & Billing') }}</p>
+                <p class="text-[11px] font-medium text-slate-500 leading-tight truncate">{{ __('অনলাইন বিলিং ও গ্রাহক সেবা') }}</p>
             </div>
         </a>
 
@@ -188,7 +188,7 @@
                     <form id="public-lookup-form" class="space-y-3">
                         <div>
                             <label for="lookup-identifier" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
-                                {{ __('আপনার গ্রাহক আইডি/অ্যাকাউন্ট নম্বর দিন') }} <span class="text-rose-600">*</span>
+                                {{ __('আপনার গ্রাহক আইডি বা মোবাইল নম্বর দিন') }} <span class="text-rose-600">*</span>
                             </label>
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
@@ -200,7 +200,7 @@
                                     name="identifier"
                                     required
                                     autocomplete="off"
-                                    placeholder="{{ __('যেমন: 100234 বা ABC123') }}"
+                                    placeholder="{{ __('যেমন: CUS-1001 বা 017XXXXXXXX') }}"
                                     class="w-full h-11 pl-10 pr-3.5 rounded-md border border-slate-300 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0b66c3] focus:outline-none focus:ring-2 focus:ring-[#0b66c3]/20"
                                 >
                             </div>
@@ -251,7 +251,7 @@
                             <p id="otp-error" role="alert" class="hidden text-xs font-semibold text-rose-600"></p>
                             <div class="flex items-center justify-between text-[11px] text-slate-500">
                                 <span>{{ __('OTP ৫ মিনিট পর্যন্ত কার্যকর থাকবে।') }}</span>
-                                <button type="button" id="otp-resend-btn" class="text-[#0b66c3] font-bold hover:underline cursor-pointer">{{ __('পুনরায় OTP পাঠান') }}</button>
+                                <button type="button" id="otp-resend-btn" class="text-[#0b66c3] font-bold hover:underline cursor-pointer disabled:text-slate-400 disabled:no-underline disabled:cursor-not-allowed">{{ __('পুনরায় OTP পাঠান') }}</button>
                             </div>
                         </form>
                     </div>
@@ -307,10 +307,19 @@
             </section>
 
             {{-- Dynamic Payment Gateways Strip --}}
+            @php
+                $gwCount = count($gateways);
+                $gwGridClass = match (true) {
+                    $gwCount <= 1 => 'grid-cols-1 max-w-[180px] mx-auto lg:mx-0',
+                    $gwCount === 2 => 'grid-cols-2',
+                    $gwCount === 3 => 'grid-cols-3',
+                    default => 'grid-cols-4',
+                };
+            @endphp
             <section class="space-y-2.5">
                 <h3 class="text-sm sm:text-base font-extrabold text-slate-900 text-center lg:text-left px-0.5">{{ __('যে মাধ্যমে বিল পরিশোধ করতে পারবেন') }}</h3>
-                @if(count($gateways) > 0)
-                    <div class="grid grid-cols-4 gap-2 sm:gap-2.5">
+                @if($gwCount > 0)
+                    <div class="grid {{ $gwGridClass }} gap-2 sm:gap-2.5">
                         @foreach($gateways as $gw)
                             <div class="bg-white rounded-lg border border-slate-200/90 shadow-xs py-2 sm:py-0 sm:h-14 px-1.5 sm:px-3 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-center">
                                 @if(!empty($gw['logo_url']))
@@ -354,31 +363,31 @@
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
                         </div>
                         <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">১</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('গ্রাহক আইডি দিন') }}</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('গ্রাহক আইডি দিন') }}</span>
                     </div>
-                    <div class="flex items-center justify-center pt-2.5 text-[#0b66c3] font-bold text-sm">&rsaquo;</div>
+                    <div class="h-9 flex items-center justify-center text-[#0b66c3] font-bold text-base">&rsaquo;</div>
                     <div class="flex flex-col items-center">
                         <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>
                         </div>
                         <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">২</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('বিলের তথ্য দেখুন') }}</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('OTP ও বিল দেখুন') }}</span>
                     </div>
-                    <div class="flex items-center justify-center pt-2.5 text-[#0b66c3] font-bold text-sm">&rsaquo;</div>
+                    <div class="h-9 flex items-center justify-center text-[#0b66c3] font-bold text-base">&rsaquo;</div>
                     <div class="flex flex-col items-center">
                         <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
                         </div>
                         <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">৩</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('পেমেন্ট করুন') }}</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('পেমেন্ট করুন') }}</span>
                     </div>
-                    <div class="flex items-center justify-center pt-2.5 text-[#0b66c3] font-bold text-sm">&rsaquo;</div>
+                    <div class="h-9 flex items-center justify-center text-[#0b66c3] font-bold text-base">&rsaquo;</div>
                     <div class="flex flex-col items-center">
                         <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 13 4 4L19 7"/></svg>
                         </div>
                         <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">৪</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-tight">{{ __('বিল পরিশোধ সম্পন্ন') }}</span>
+                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('পরিশোধ সম্পন্ন') }}</span>
                     </div>
                 </div>
 
@@ -600,6 +609,39 @@ document.addEventListener('DOMContentLoaded', function () {
             .replace(/'/g, '&#039;');
     }
 
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('[role="dialog"]').forEach(function (modal) {
+                modal.classList.add('hidden');
+            });
+        }
+    });
+
+    let resendTimer = null;
+    function startResendCountdown(seconds) {
+        if (!otpResendBtn) return;
+        if (resendTimer) clearInterval(resendTimer);
+        let remaining = Math.max(0, parseInt(seconds, 10) || 0);
+        if (remaining <= 0) {
+            otpResendBtn.disabled = false;
+            otpResendBtn.textContent = @json(__('পুনরায় OTP পাঠান'));
+            return;
+        }
+        otpResendBtn.disabled = true;
+        otpResendBtn.textContent = @json(__('পুনরায় OTP পাঠান')) + ` (${remaining}s)`;
+        resendTimer = setInterval(function () {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(resendTimer);
+                resendTimer = null;
+                otpResendBtn.disabled = false;
+                otpResendBtn.textContent = @json(__('পুনরায় OTP পাঠান'));
+            } else {
+                otpResendBtn.textContent = @json(__('পুনরায় OTP পাঠান')) + ` (${remaining}s)`;
+            }
+        }, 1000);
+    }
+
     async function requestLookupOtp() {
         const identifier = identifierInput.value.trim();
         if (!identifier) return;
@@ -624,6 +666,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const data = await response.json();
             if (!response.ok || !data.success) {
+                if (data.retry_after) {
+                    startResendCountdown(data.retry_after);
+                }
+                if (response.status === 429 && !otpBox.classList.contains('hidden')) {
+                    otpError.textContent = data.message || @json(__('অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।'));
+                    otpError.classList.remove('hidden');
+                    return;
+                }
                 otpBox.classList.add('hidden');
                 resultCard.classList.add('hidden');
                 lookupError.textContent = data.message || @json(__('কোনো গ্রাহক বা মোবাইল নম্বর পাওয়া যায়নি।'));
@@ -636,6 +686,7 @@ document.addEventListener('DOMContentLoaded', function () {
             otpCodeInput.value = '';
             otpSentMsg.textContent = data.message || '';
             otpBox.classList.remove('hidden');
+            startResendCountdown(data.retry_after || 90);
             otpCodeInput.focus();
         } catch (err) {
             lookupError.textContent = @json(__('নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));

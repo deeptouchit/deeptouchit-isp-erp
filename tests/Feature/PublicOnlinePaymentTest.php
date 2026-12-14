@@ -108,9 +108,15 @@ class PublicOnlinePaymentTest extends TestCase
         $lookupResponse->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('otp_required', true)
+            ->assertJsonPath('retry_after', 90)
             ->assertDontSee('INV-TD-001')
             ->assertDontSee('Rahim Uddin')
             ->assertDontSee('01711223344');
+
+        // Immediate repeat OTP request for same customer must be rate-limited (429)
+        $this->postJson('http://tithidigital.com/payment/online/lookup', [
+            'identifier' => '01711223344',
+        ])->assertStatus(429);
 
         $this->assertNotNull($sentOtp);
         $otpToken = (string) $lookupResponse->json('otp_token');
