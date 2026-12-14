@@ -321,7 +321,7 @@
             <div class="border-t border-slate-100 my-1"></div>
 
             @if($canManage)
-                <button type="button" x-show="['PAYMENT_SMS_FAILED', 'CUSTOMER_NETWORK_SYNC_FAILED'].includes(activeMenu?.event_type)"
+                <button type="button" x-show="['PAYMENT_SMS_FAILED', 'NOTIFICATION_SMS_FAILED', 'CUSTOMER_NETWORK_SYNC_FAILED'].includes(activeMenu?.event_type)"
                         @click="retryLogAction(activeMenu); activeMenu = null;"
                         class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 hover:text-emerald-700 text-emerald-700 font-medium flex items-center gap-2 transition cursor-pointer">
                     <i class="fas fa-rotate text-emerald-600 text-[11px] w-4 text-center"></i>

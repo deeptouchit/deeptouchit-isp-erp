@@ -14,6 +14,7 @@ use App\Services\Backup\TenantBackupService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use App\Services\SmsService;
+use App\Jobs\SendNotificationSmsJob;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -193,30 +194,17 @@ class IspCustomerAutomationService
                     }
 
                     if ($settings->auto_send_bill_sms && !empty($customer->phone)) {
-                        $billMessage = __('Dear :name, your internet bill of BDT :amount is generated. Due date: :date. Please pay before the due date.', [
-                            'name' => $customer->name,
-                            'amount' => number_format((float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : ($customer->package?->price ?? 0)), 2),
-                            'date' => $customer->expiry_date?->format('d-m-Y'),
-                        ]);
-
-                        DB::afterCommit(function () use ($customer, $billMessage, $tenant): void {
-                            try {
-                                $smsResult = SmsService::send($customer->phone, $billMessage, tenantId: $tenant->id);
-                                if (empty($smsResult['success'])) {
-                                    Log::warning('IspAutomation: Bill SMS was not sent.', [
-                                        'tenant_id' => $tenant->id,
-                                        'customer_id' => $customer->id,
-                                        'status' => $smsResult['status'] ?? 'unknown',
-                                    ]);
-                                }
-                            } catch (\Throwable $smsError) {
-                                Log::warning('IspAutomation: Bill SMS failed.', [
-                                    'tenant_id' => $tenant->id,
-                                    'customer_id' => $customer->id,
-                                    'error' => $smsError->getMessage(),
-                                ]);
-                            }
-                        });
+                        $generatedInvoiceId = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                            ->where('customer_id', $customer->id)
+                            ->where('cycle_key', 'expiry:' . Carbon::parse($customer->expiry_date)->toDateString())
+                            ->latest('id')
+                            ->value('id');
+                        SendNotificationSmsJob::dispatch(
+                            (int) $tenant->id,
+                            (int) $customer->id,
+                            'invoice_generated',
+                            $generatedInvoiceId ? (int) $generatedInvoiceId : null,
+                        )->afterCommit();
                     }
 
                     $invoicesGenerated++;
@@ -402,26 +390,13 @@ class IspCustomerAutomationService
                 $dueFormatted = number_format((float)$invoice->due_amount, 2);
                 $dueDateFormatted = $invoice->due_date ? $invoice->due_date->format('d M Y') : 'soon';
                 
-                $smsMessage = "Dear {$customer->name}, your {$companyName} internet bill of BDT {$dueFormatted} is due on {$dueDateFormatted}. Please pay to avoid line suspension. Thank you.";
-
-                $smsResult = SmsService::send($customer->phone, $smsMessage, tenantId: $tenant->id);
-
-                if (!empty($smsResult['success'])) {
-                    $smsSent++;
-
-                    TenantActivityLog::create([
-                        'tenant_id' => $tenant->id,
-                        'user_id' => null,
-                        'action' => 'sms.expiry_reminder',
-                        'event_type' => 'sms.expiry_reminder',
-                        'module' => 'sms',
-                        'entity_type' => TenantCustomer::class,
-                        'entity_id' => $customer->id,
-                        'description' => "Reminder SMS dispatched to {$customer->phone} for invoice {$invoice->invoice_no}.",
-                        'ip_address' => '127.0.0.1',
-                        'user_agent' => 'Pre-Expiry Reminder Dispatcher',
-                    ]);
-                }
+                SendNotificationSmsJob::dispatch(
+                    (int) $tenant->id,
+                    (int) $customer->id,
+                    'billing_reminder',
+                    (int) $invoice->id,
+                );
+                $smsSent++;
             } catch (\Throwable $e) {
                 $errors[] = "SMS Error for {$customer->phone}: " . $e->getMessage();
             }

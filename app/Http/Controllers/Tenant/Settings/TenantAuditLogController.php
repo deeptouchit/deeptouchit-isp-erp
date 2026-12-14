@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantCustomerPayment;
 use App\Jobs\SendPaymentSmsJob;
+use App\Jobs\SendNotificationSmsJob;
 use App\Jobs\SyncCustomerNetworkJob;
 use App\Models\User;
 use Carbon\Carbon;
@@ -257,6 +258,14 @@ class TenantAuditLogController extends Controller
             $payment = TenantCustomerPayment::where('tenant_id', $tenant->id)->findOrFail((int) $metadata['payment_id']);
             SendPaymentSmsJob::dispatch((int) $payment->id);
             $message = __('Payment SMS retry queued.');
+        } elseif ($log->event_type === 'NOTIFICATION_SMS_FAILED' && ! empty($metadata['customer_id']) && ! empty($metadata['notification_event'])) {
+            SendNotificationSmsJob::dispatch(
+                tenantId: (int) $tenant->id,
+                customerId: (int) $metadata['customer_id'],
+                eventType: (string) $metadata['notification_event'],
+                invoiceId: ! empty($metadata['invoice_id']) ? (int) $metadata['invoice_id'] : null,
+            );
+            $message = __('Notification SMS retry queued.');
         } elseif ($log->event_type === 'CUSTOMER_NETWORK_SYNC_FAILED' && ! empty($metadata['customer_id'])) {
             SyncCustomerNetworkJob::dispatch(
                 tenantId: (int) $tenant->id,
