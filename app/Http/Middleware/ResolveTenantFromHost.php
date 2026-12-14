@@ -30,7 +30,13 @@ class ResolveTenantFromHost
                 })->first();
 
             if (!$tenant) {
-                return response()->view('errors.404', [], 404);
+                return response()->view('errors.maintenance', [
+                    'maintenanceMessage' => __('This domain is being connected to its service. Please try again shortly.'),
+                    'companyName' => config('app.name', 'SomitySoft SaaS'),
+                    'supportEmail' => config('mail.from.address', 'support@somitysoft.com'),
+                    'supportPhone' => '',
+                    'appLogo' => '',
+                ], 503);
             }
         }
 

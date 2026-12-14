@@ -10,6 +10,7 @@ use App\Models\TenantCustomerPayment;
 use App\Models\TenantGatewayTransaction;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerWalletTransaction;
+use App\Jobs\SendPaymentSmsJob;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
 use App\Services\Network\MikrotikApiService;
@@ -149,20 +150,24 @@ class CustomerPaymentService
                 }
             }
 
-            abort_if(
-                in_array($invoice->status, ['paid', 'cancelled'], true) || (float) $invoice->due_amount <= 0,
-                422,
-                __('This invoice is already paid or unavailable for payment.')
-            );
+            abort_if(in_array($invoice->status, ['paid', 'cancelled'], true), 422, __('This invoice is already paid or unavailable for payment.'));
 
-            $currentDue = round((float) $invoice->due_amount, 2);
+            $recordedPaid = round((float) TenantCustomerPayment::where('tenant_id', $tenant->id)
+                ->where('invoice_id', $invoice->id)->where('status', 'completed')->sum('amount'), 2);
+            $recordedDiscount = round((float) TenantCustomerPayment::where('tenant_id', $tenant->id)
+                ->where('invoice_id', $invoice->id)->where('status', 'completed')->sum('discount'), 2);
+            $invoiceAmount = round((float) $invoice->amount, 2);
+            $currentDue = $invoiceAmount > 0
+                ? max(0, round($invoiceAmount - $recordedPaid - $recordedDiscount, 2))
+                : round((float) $invoice->due_amount, 2);
+            abort_if($currentDue <= 0, 422, __('This invoice is already paid or unavailable for payment.'));
             $coverage = round($amount + $discount, 2);
             abort_if($coverage > $currentDue, 422, __('Payment and discount cannot exceed the invoice due amount.'));
 
             $commissionSplit = self::computeCommissionSplit($tenant, $customer, $amount);
 
-            $invoice->paid_amount = round((float) $invoice->paid_amount + $amount, 2);
-            $invoice->discount = round((float) $invoice->discount + $discount, 2);
+            $invoice->paid_amount = round($recordedPaid + $amount, 2);
+            $invoice->discount = round($recordedDiscount + $discount, 2);
             $invoice->total_payable = max(
                 (float) $invoice->paid_amount,
                 round((float) $invoice->total_payable - $discount, 2)
@@ -1214,22 +1219,6 @@ class CustomerPaymentService
             return;
         }
 
-        $payment->sms_sent = true;
-        $payment->sms_sent_at = Carbon::now();
-        $payment->save();
-
-        if (! class_exists(SmsService::class)) {
-            return;
-        }
-
-        $companyName = $tenant->company_name ?? $tenant->name ?? 'ISP Network';
-        $expiryStr = $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('d M Y') : 'N/A';
-        $smsMsg = "Dear {$customer->name}, Tk ".number_format($amount, 2).' received for bill. Rem Due: Tk '.number_format((float) $customer->due_amount, 2).". Expiry: {$expiryStr}. Thank you, {$companyName}";
-
-        try {
-            SmsService::send($customer->phone, $smsMsg, tenantId: $tenant->id);
-        } catch (\Throwable $e) {
-            Log::warning('Payment SMS dispatch failed: '.$e->getMessage());
-        }
+        SendPaymentSmsJob::dispatch((int) $payment->id)->afterCommit();
     }
 }

@@ -1290,6 +1290,7 @@ class TenantCollectorDashboardController extends Controller
         } catch (\Throwable $e) {}
 
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
+        $canSetCustomPaymentDate = $authUser?->isSuperAdmin() === true;
         $returnInfo = $this->resolveCollectReturnInfo($request, $customer->id);
 
         $resellerSummary = null;
@@ -1325,6 +1326,7 @@ class TenantCollectorDashboardController extends Controller
             'targetInvoice',
             'isOnline',
             'currencySymbol',
+            'canSetCustomPaymentDate',
             'returnInfo',
             'resellerSummary'
         ));

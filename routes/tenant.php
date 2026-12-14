@@ -576,6 +576,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
         Route::controller(TenantCustomerPaymentController::class)->group(function () {
             Route::get('/bulk-payments', 'bulkPaymentPage')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments')->name('bulk-payments');
+            Route::get('/bulk-payments/search', 'bulkPaymentSearch')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments')->name('bulk-payments.search');
             Route::get('/bulk-payments/print', 'printBulkPayments')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments,billing.export')->name('bulk-payments.print');
             Route::post('/bulk-payments/process', 'processBulkPayment')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments')->name('bulk-payments.process');
             Route::post('/bulk-pay-bills', 'processBulkPayment')->middleware('permission:customers.bulk_payments_access,customers.bulk_payments')->name('bulk-pay-bills');

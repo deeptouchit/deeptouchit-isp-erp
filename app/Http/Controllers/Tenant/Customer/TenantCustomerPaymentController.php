@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Tenant\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
+use App\Jobs\SendPaymentSmsJob;
+use App\Jobs\SyncBulkPaymentCustomerJob;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantCustomer;
@@ -308,6 +310,21 @@ class TenantCustomerPaymentController extends Controller
         ));
     }
 
+    public function bulkPaymentSearch(Request $request): JsonResponse
+    {
+        $view = $this->bulkPaymentPage($request);
+        $data = $view->getData();
+        $subscribers = $data['subscribers'];
+
+        return response()->json([
+            'ids' => collect($subscribers->items())->map(fn (TenantCustomer $customer): int => (int) $customer->id)->values(),
+            'total' => $subscribers->total(),
+            'current_page' => $subscribers->currentPage(),
+            'last_page' => $subscribers->lastPage(),
+            'kpis' => $data['kpis'],
+        ]);
+    }
+
     /**
      * Printable Sheet for Bulk Bill & Due Payments
      */
@@ -450,6 +467,13 @@ class TenantCustomerPaymentController extends Controller
         $shouldReactivate = $request->boolean('reactivate_line', true);
         $resellerId = isset($validated['reseller_id']) ? (int) $validated['reseller_id'] : null;
         $batchKey = trim($validated['request_key']);
+        if ($validated['billing_month'] ?? null) {
+            try {
+                $billingMonth = Carbon::createFromFormat('F Y', trim($validated['billing_month']))->format('F Y');
+            } catch (\Throwable) {
+                abort(422, __('Billing month must use the format Month YYYY.'));
+            }
+        }
 
         $result = DB::transaction(function () use (
             $tenant, $currency, $customerIds, $method, $billingMonth, $notes,
@@ -584,6 +608,7 @@ class TenantCustomerPaymentController extends Controller
             $processedCount = 0;
             $totalAmountCollected = 0.00;
             $reactivatedIds = [];
+            $paymentIds = [];
 
             foreach ($payableCustomers as $customer) {
                 $oldDue = (float) ($customer->due_amount ?? 0);
@@ -630,6 +655,7 @@ class TenantCustomerPaymentController extends Controller
                         ? __('Bulk payment clearance for :month (Reseller: :reseller)', ['month' => $billingMonth, 'reseller' => $reseller->name])
                         : __('Bulk payment clearance for :month', ['month' => $billingMonth])),
                 ]);
+                $paymentIds[] = (int) $payment->id;
 
                 $remaining = $amountToPay;
                 $firstInvoiceId = null;
@@ -642,7 +668,12 @@ class TenantCustomerPaymentController extends Controller
                     if ($remaining <= 0) {
                         break;
                     }
-                    $currentDue = max(0, (float) $invoice->due_amount);
+                    $recordedPaid = (float) TenantCustomerPayment::where('tenant_id', $tenant->id)
+                        ->where('invoice_id', $invoice->id)->where('status', 'completed')->sum('amount');
+                    $recordedDiscount = (float) TenantCustomerPayment::where('tenant_id', $tenant->id)
+                        ->where('invoice_id', $invoice->id)->where('status', 'completed')->sum('discount');
+                    $effectiveDue = max(0, round((float) $invoice->amount - $recordedPaid - $recordedDiscount, 2));
+                    $currentDue = min(max(0, (float) $invoice->due_amount), $effectiveDue);
                     $applied = min($remaining, $currentDue);
                     if ($applied <= 0) {
                         continue;
@@ -709,23 +740,20 @@ class TenantCustomerPaymentController extends Controller
                 'reseller_commission' => $resellerCommission,
                 'reseller_wallet_balance' => $reseller?->wallet_balance,
                 'reactivated_ids' => $reactivatedIds,
+                'payment_ids' => $paymentIds,
             ];
         });
 
-        if (!$result['already_processed'] && !empty($result['reactivated_ids'])) {
-            $reactivatedCustomers = TenantCustomer::where('tenant_id', $tenant->id)
-                ->whereIn('id', $result['reactivated_ids'])->get();
-            foreach ($reactivatedCustomers as $customer) {
-                try {
-                    (new RadiusService())->syncCustomerSubscriber($customer);
-                } catch (\Throwable $e) {
-                    \Log::warning('Bulk payment RADIUS sync failed.', ['customer_id' => $customer->id, 'error' => $e->getMessage()]);
-                }
-                try {
-                    (new MikrotikApiService())->syncCustomerToMikrotik($customer);
-                } catch (\Throwable $e) {
-                    \Log::warning('Bulk payment MikroTik sync failed.', ['customer_id' => $customer->id, 'error' => $e->getMessage()]);
-                }
+        if (!$result['already_processed']) {
+            foreach ($result['payment_ids'] as $paymentId) {
+                SendPaymentSmsJob::dispatch((int) $paymentId)->afterCommit();
+            }
+            foreach ($result['reactivated_ids'] as $index => $customerId) {
+                SyncBulkPaymentCustomerJob::dispatch(
+                    (int) $customerId,
+                    (int) $tenant->id,
+                    (int) ($result['payment_ids'][$index] ?? 0)
+                );
             }
         }
 

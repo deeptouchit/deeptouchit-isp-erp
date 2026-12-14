@@ -32,6 +32,7 @@ class TenantCollectorPaymentController extends Controller
         $user = Auth::user();
         $tenant = $this->getTenant();
         $tenantId = $tenant?->id;
+        $canSetCustomPaymentDate = $user?->isSuperAdmin() === true;
 
         $request->validate([
             'customer_id' => 'required|exists:tenant_customers,id',
@@ -48,7 +49,12 @@ class TenantCollectorPaymentController extends Controller
             'reactivate_line' => 'nullable',
             'send_sms' => 'nullable',
             'notes' => 'nullable|string|max:500',
+            'payment_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
         ]);
+
+        if ($request->filled('payment_date') && ! $canSetCustomPaymentDate) {
+            abort(403, __('Only an administrator can set a custom payment date.'));
+        }
 
         $amount = round((float) $request->amount, 2);
         $discount = round((float) ($request->discount ?? 0), 2);
@@ -59,6 +65,9 @@ class TenantCollectorPaymentController extends Controller
         $shouldExtendValidity = $request->has('extend_validity') ? filter_var($request->extend_validity, FILTER_VALIDATE_BOOLEAN) : true;
         $shouldReactivate = $request->has('reactivate_line') ? filter_var($request->reactivate_line, FILTER_VALIDATE_BOOLEAN) : true;
         $shouldSendSms = $request->has('send_sms') ? filter_var($request->send_sms, FILTER_VALIDATE_BOOLEAN) : true;
+        $customPaymentDate = $request->filled('payment_date')
+            ? $request->input('payment_date') . ' ' . now()->format('H:i:s')
+            : null;
         $rawMode = (string) ($request->payment_mode ?? 'due');
         $policyMode = in_array($rawMode, ['due', 'advance', 'custom'], true) ? $rawMode : 'due';
 
@@ -76,6 +85,7 @@ class TenantCollectorPaymentController extends Controller
                         'request_key' => $requestKey,
                         'notes' => $request->notes ?: null,
                         'send_sms' => $shouldSendSms,
+                        'paid_at' => $customPaymentDate,
                     ],
                     request: $request,
                     invoiceScope: function ($q) use ($user, $request): void {
@@ -150,11 +160,11 @@ class TenantCollectorPaymentController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to process payment: ' . $e->getMessage(),
+                    'message' => __('Unable to process the payment right now. Please try again or contact an administrator.'),
                 ], 500);
             }
 
-            return back()->with('error', 'Failed to process payment: ' . $e->getMessage());
+            return back()->with('error', __('Unable to process the payment right now. Please try again or contact an administrator.'));
         }
     }
 }

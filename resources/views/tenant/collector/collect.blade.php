@@ -500,6 +500,21 @@
                                    class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         </div>
 
+                        @if($canSetCustomPaymentDate ?? false)
+                            <div>
+                                <label for="collect_payment_date" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                    {{ __('Payment Date') }}
+                                </label>
+                                <input id="collect_payment_date"
+                                       type="date"
+                                       name="payment_date"
+                                       value="{{ old('payment_date', now()->format('Y-m-d')) }}"
+                                       max="{{ now()->format('Y-m-d') }}"
+                                       class="w-full h-[36px] px-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                                <p class="mt-1 text-[10px] text-amber-700">{{ __('Admin only. Future dates are not allowed.') }}</p>
+                            </div>
+                        @endif
+
                         <div class="sm:col-span-2 md:col-span-1">
                             <label for="collect_notes" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                                 {{ __('Collection Note') }}

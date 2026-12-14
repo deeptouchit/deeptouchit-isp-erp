@@ -711,7 +711,7 @@
         <x-slot:primary>
             <div class="relative flex-1 min-w-[140px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer name, ID, mobile, invoice...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs">
+                <input type="search" name="search" x-model="searchQuery" @input.debounce.350ms="liveSearch($event.target.value)" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer name, ID, mobile, invoice...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition shadow-2xs">
                 <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="{{ __('Clear Search') }}" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40">
                     <i class="fas fa-times-circle" aria-hidden="true"></i>
                 </button>
@@ -780,7 +780,7 @@
                             $packageName = $c->mikrotik_profile_name ?: ($c->package ? ($c->package->mikrotik_profile ?: ($c->package->name ?: $c->package->package_name)) : ($c->package_name ?: 'default'));
                             $dueVal = (float)($c->due_amount > 0 ? $c->due_amount : ($c->monthly_bill ?: 0));
                         @endphp
-                        <tr :class="{'is-selected': selectedIds.includes({{ $c->id }})}">
+                        <tr data-customer-id="{{ $c->id }}" :class="{'is-selected': selectedIds.includes({{ $c->id }})}">
                             <!-- 0. Selection Checkbox -->
                             <td class="text-center">
                                 <input type="checkbox" 
@@ -1385,6 +1385,28 @@ function bulkPaymentManager() {
                 const input = form.querySelector('input[name="search"]');
                 if (input) input.value = '';
                 form.submit();
+            }
+        },
+
+        async liveSearch(value) {
+            const url = new URL(@js(route('tenant.customers.bulk-payments.search')), window.location.origin);
+            const params = new URLSearchParams(window.location.search);
+            params.set('search', value || '');
+            params.delete('page');
+            url.search = params.toString();
+            try {
+                const response = await fetch(url, {headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
+                if (!response.ok) throw new Error('Search request failed');
+                const payload = await response.json();
+                const allowedIds = new Set(payload.ids.map(id => String(id)));
+                document.querySelectorAll('.saas-table tbody tr[data-customer-id]').forEach(row => {
+                    row.hidden = !allowedIds.has(row.dataset.customerId);
+                });
+                this.tableRows = this.tableRows.filter(row => allowedIds.has(String(row.id)));
+                this.selectedIds = this.selectedIds.filter(id => allowedIds.has(String(id)));
+                this.selectAll = this.tableRows.length > 0 && this.selectedIds.length === this.tableRows.length;
+            } catch (error) {
+                this.showToast('Live search failed. Please use Filter.', 'error');
             }
         },
 
