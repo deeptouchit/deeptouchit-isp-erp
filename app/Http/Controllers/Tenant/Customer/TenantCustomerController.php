@@ -685,6 +685,7 @@ class TenantCustomerController extends Controller
             'father_name' => 'nullable|string|max:191',
             'address' => 'nullable|string|max:500',
             'zone_id' => 'nullable|exists:tenant_coverage_zones,id',
+            'sub_area' => 'required|string|max:191',
             'zone' => 'nullable|string|max:100',
             'reseller_id' => 'nullable|exists:tenant_resellers,id',
             'connection_type' => 'required|string|in:pppoe,static_ip,hotspot,dhcp',
@@ -741,6 +742,7 @@ class TenantCustomerController extends Controller
             'address' => $validated['address'] ?? null,
             'zone_id' => $zoneId,
             'zone' => $zoneName,
+            'sub_area' => $validated['sub_area'],
             'connection_type' => $validated['connection_type'],
             'package_id' => $package?->id,
             'package_name' => $package?->package_name ?: ($package?->name ?? __('Custom Plan')),
@@ -1230,6 +1232,7 @@ class TenantCustomerController extends Controller
             'father_name' => 'nullable|string|max:191',
             'address' => 'nullable|string|max:500',
             'zone_id' => 'nullable|exists:tenant_coverage_zones,id',
+            'sub_area' => 'required|string|max:191',
             'zone' => 'nullable|string|max:100',
             'reseller_id' => 'nullable|exists:tenant_resellers,id',
             'connection_type' => 'required|string|in:pppoe,static_ip,hotspot,dhcp',
@@ -1282,6 +1285,7 @@ class TenantCustomerController extends Controller
             $customer->zone_id = $cz?->id;
             $customer->zone = $zoneName;
         }
+        $customer->sub_area = $validated['sub_area'];
 
         $customer->reseller_id = $validated['reseller_id'] ?? null;
         $customer->connection_type = $validated['connection_type'];
