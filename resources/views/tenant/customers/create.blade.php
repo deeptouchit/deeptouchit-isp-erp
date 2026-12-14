@@ -212,27 +212,29 @@
 
                 <!-- National ID -->
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('National ID (NID / Smart Card)') }}</label>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('National ID (NID / Smart Card)') }} <span class="text-rose-500">*</span></label>
                     <input type="text" 
                            name="national_id" required
                            value="{{ old('national_id') }}"
                            placeholder="{{ __('10, 13 or 17 digit NID') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-mono transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('national_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
+                    <p x-show="errors.national_id" x-text="errors.national_id" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                 </div>
 
                 <!-- Father / Guardian Name -->
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __("Father's / Guardian's Name") }}</label>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __("Father's / Guardian's Name") }} <span class="text-rose-500">*</span></label>
                     <input type="text" 
                            name="father_name" required
                            value="{{ old('father_name') }}"
                            placeholder="{{ __('Guardian name') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('father_name') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
+                    <p x-show="errors.father_name" x-text="errors.father_name" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                 </div>
 
                 <!-- Zone / Area Selection -->
                 <div x-data="{ zoneId: @js(old('zone_id', '')) }">
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Coverage Zone / Area') }}</label>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Coverage Zone / Area') }} <span class="text-rose-500">*</span></label>
                     <select name="zone_id" x-model="zoneId" required
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('zone_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
                         <option value="">-- {{ __('Select Area') }} --</option>
@@ -261,6 +263,7 @@
                            value="{{ old('address') }}"
                            placeholder="{{ __('House, Road, Block, Flat / Floor details...') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('address') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
+                    <p x-show="errors.address" x-text="errors.address" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                 </div>
             </div>
         </div>
@@ -477,6 +480,7 @@
                             </option>
                         @endforeach
                     </select>
+                    <p x-show="errors.package_id" x-text="errors.package_id" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                 </div>
 
                 <!-- Monthly Rate (Customizable) -->
