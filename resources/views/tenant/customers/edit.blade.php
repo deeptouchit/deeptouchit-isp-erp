@@ -183,7 +183,7 @@
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Coverage Zone / Area') }}</label>
                     <select name="zone_id" x-model="zoneId" required
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('zone_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
-                        <option value="">-- {{ __('Select Coverage Zone') }} --</option>
+                        <option value="">-- {{ __('Select Area') }} --</option>
                         @foreach($coverageZones ?? [] as $cz)
                             <option value="{{ $cz->id }}" {{ (old('zone_id', $customer->zone_id) == $cz->id || old('zone', $customer->zone) == $cz->name) ? 'selected' : '' }}>
                                 {{ $cz->code }} - {{ $cz->name }}{{ $cz->city_upazila ? " ({$cz->city_upazila})" : '' }}
