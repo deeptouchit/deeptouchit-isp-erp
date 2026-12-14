@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantInternetPackage;
 use App\Services\Billing\CustomerPaymentService;
 use App\Services\Payment\BkashPaymentService;
 use App\Services\Payment\CustomerPortalGatewayCatalog;
@@ -30,9 +31,16 @@ class PublicOnlinePaymentController extends Controller
             fn (array $gw): bool => $gw['enabled']
         ));
 
+        $packages = TenantInternetPackage::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->orderBy('price')
+            ->get(['id', 'name', 'package_name', 'download_speed', 'upload_speed', 'price']);
+
         return view('customer-portal.public-payment.index', [
             'tenant' => $tenant,
             'gateways' => $gateways,
+            'packages' => $packages,
             'isSlugRoute' => $request->route('tenant') !== null,
         ]);
     }

@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ __('Online Bill Payment') }} - {{ $tenant->company_name ?? $tenant->name }}</title>
+    <title>{{ __('অনলাইন বিল পরিশোধ') }} - {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-800 antialiased flex flex-col items-center justify-center p-3 sm:p-6">
+<body class="min-h-screen bg-[#f0f6fc] text-slate-800 antialiased flex flex-col">
 @php
     $lookupUrl = $isSlugRoute
         ? route('public.payment.slug.lookup', ['tenant' => $tenant->slug])
@@ -15,135 +15,476 @@
     $checkoutUrl = $isSlugRoute
         ? route('public.payment.slug.checkout', ['tenant' => $tenant->slug])
         : route('public.payment.checkout');
+    $homeUrl = $isSlugRoute
+        ? route('public.payment.slug.index', ['tenant' => $tenant->slug])
+        : route('public.payment.index');
     $loginUrl = route('customer.portal.clean.login', ['tenant' => $tenant->slug]);
-    $logoPath = trim((string) ($tenant->logo ?? $tenant->logo_path ?? ''));
+    $brandName = $tenant->company_name ?: $tenant->name;
+    $logoPath = trim((string) ($tenant->logo ?? $tenant->logo_path ?? $tenant->company_logo ?? ''));
     $logoUrl = $logoPath !== '' ? asset('storage/' . ltrim($logoPath, '/')) : null;
 @endphp
 
-<main class="w-full max-w-md space-y-3">
-    {{-- Brand Header Card --}}
-    <header class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex items-center gap-3">
-        @if($logoUrl)
-            <img src="{{ $logoUrl }}" alt="{{ $tenant->company_name ?? $tenant->name }}" class="w-10 h-10 rounded-md object-contain border border-slate-100 bg-white flex-shrink-0">
-        @else
-            <div class="w-10 h-10 rounded-md bg-cyan-600 text-white flex items-center justify-center font-bold text-base flex-shrink-0">
-                {{ mb_strtoupper(mb_substr($tenant->company_name ?? $tenant->name, 0, 1)) }}
+{{-- Top Navigation Bar --}}
+<header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+        {{-- Brand Logo & Name --}}
+        <a href="{{ $homeUrl }}" class="flex items-center gap-2.5 min-w-0">
+            @if($logoUrl)
+                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-10 w-10 rounded-lg object-contain border border-slate-100 bg-white flex-shrink-0">
+            @else
+                <div class="h-10 w-10 rounded-lg bg-gradient-to-br from-[#0b66c3] to-[#063b87] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M3.6 9h16.8M3.6 15h16.8"/>
+                        <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+                    </svg>
+                </div>
+            @endif
+            <div class="min-w-0">
+                <p class="text-sm sm:text-base font-extrabold text-[#0b3b78] leading-tight truncate">{{ $brandName }}</p>
+                <p class="text-[11px] font-medium text-slate-500 leading-tight truncate">{{ __('ISP Management & Billing') }}</p>
             </div>
-        @endif
-        <div class="min-w-0 flex-1">
-            <h1 class="text-base font-bold text-slate-900 truncate">{{ $tenant->company_name ?? $tenant->name }}</h1>
-            <p class="text-xs text-slate-500 truncate">{{ __('Quick Online Bill Payment') }}</p>
-        </div>
-    </header>
+        </a>
 
-    {{-- Flash Messages --}}
+        {{-- Desktop Navigation --}}
+        <nav class="hidden lg:flex items-center gap-1.5 text-sm font-semibold text-slate-700" aria-label="{{ __('Main Navigation') }}">
+            <a href="{{ $homeUrl }}" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition">
+                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                <span>{{ __('হোম') }}</span>
+            </a>
+            <button type="button" data-open-modal="packages-modal" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition cursor-pointer">
+                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                <span>{{ __('প্যাকেজ') }}</span>
+            </button>
+            <a href="#bill-pay-section" class="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#0d6efd] to-[#084ca1] text-white shadow-sm flex items-center gap-1.5">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+                <span>{{ __('বিল পরিশোধ') }}</span>
+            </a>
+            <button type="button" data-open-modal="contact-modal" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition cursor-pointer">
+                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                <span>{{ __('সাপোর্ট') }}</span>
+            </button>
+            <button type="button" data-open-modal="contact-modal" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition cursor-pointer">
+                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>{{ __('যোগাযোগ') }}</span>
+            </button>
+        </nav>
+
+        {{-- Right Action + Mobile Menu Toggle --}}
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <a href="{{ $loginUrl }}" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-[#0b58b3] to-[#063b87] hover:opacity-95 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+                <span>{{ __('গ্রাহক পোর্টাল') }}</span>
+            </a>
+            <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" class="lg:hidden p-2 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+    </div>
+
+    {{-- Mobile Navigation Drawer --}}
+    <div id="mobile-nav-drawer" class="hidden lg:hidden border-t border-slate-100 bg-white px-4 py-3 space-y-1.5 text-sm font-semibold text-slate-700">
+        <a href="{{ $homeUrl }}" class="block px-3 py-2 rounded-md hover:bg-slate-50">{{ __('হোম') }}</a>
+        <button type="button" data-open-modal="packages-modal" class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50">{{ __('প্যাকেজ') }}</button>
+        <a href="#bill-pay-section" class="block px-3 py-2 rounded-md bg-blue-50 text-[#0b66c3]">{{ __('বিল পরিশোধ') }}</a>
+        <button type="button" data-open-modal="contact-modal" class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50">{{ __('সাপোর্ট ও যোগাযোগ') }}</button>
+    </div>
+</header>
+
+{{-- Hero Wave Banner --}}
+<section class="relative overflow-hidden bg-gradient-to-r from-[#042d6c] via-[#0a5cc0] to-[#1d8be6] text-white pt-7 pb-14 sm:pt-10 sm:pb-20">
+    {{-- Subtle Wave Glow --}}
+    <div class="pointer-events-none absolute inset-0 opacity-25" style="background: radial-gradient(circle at 78% 35%, #60a5fa, transparent 52%);"></div>
+
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="w-full md:w-3/5 flex items-start gap-3 sm:gap-4">
+            <div class="w-1.5 h-14 sm:h-16 bg-amber-400 rounded-full flex-shrink-0 mt-1"></div>
+            <div>
+                <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-snug">
+                    <span>{{ __('অনলাইন বিল') }}</span>
+                    <span class="text-amber-400">{{ __('পরিশোধ') }}</span>
+                </h1>
+                <p class="mt-1.5 text-xs sm:text-base text-blue-100 font-medium">
+                    {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
+                </p>
+            </div>
+        </div>
+
+        {{-- Laptop + Wi-Fi Router Illustration --}}
+        <div class="hidden sm:flex md:w-2/5 justify-center md:justify-end">
+            <svg class="w-60 sm:w-72 h-auto drop-shadow-xl" viewBox="0 0 320 175" fill="none" aria-hidden="true">
+                {{-- Leaf accent --}}
+                <path d="M58 140c-22-18-26-44-12-64 16 14 26 36 22 64H58Z" fill="#22c55e" opacity=".85"/>
+                <path d="M44 140c-18-10-28-28-24-48 16 8 28 24 28 48h-4Z" fill="#4ade80" opacity=".85"/>
+                {{-- Laptop screen --}}
+                <rect x="78" y="18" width="164" height="106" rx="10" fill="#e2e8f0"/>
+                <rect x="85" y="25" width="150" height="92" rx="6" fill="url(#laptopGrad)"/>
+                {{-- Laptop Wi-Fi + ISP --}}
+                <path d="M135 58a35 35 0 0 1 50 0" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+                <path d="M144 68a22 22 0 0 1 32 0" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="160" cy="77" r="3.5" fill="#ffffff"/>
+                <text x="160" y="102" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800" font-family="sans-serif">ISP</text>
+                {{-- Laptop base --}}
+                <path d="M62 124h196l12 14H50l12-14Z" fill="#cbd5e1"/>
+                <rect x="142" y="128" width="36" height="4" rx="2" fill="#94a3b8"/>
+                {{-- Router --}}
+                <path d="M212 120V82M276 120V74" stroke="#1e3a8a" stroke-width="6" stroke-linecap="round"/>
+                <rect x="196" y="118" width="96" height="32" rx="7" fill="#0f2957"/>
+                <rect x="200" y="121" width="88" height="8" rx="4" fill="#1d4ed8" opacity=".45"/>
+                <circle cx="214" cy="136" r="3" fill="#4ade80"/>
+                <circle cx="228" cy="136" r="3" fill="#4ade80"/>
+                <circle cx="242" cy="136" r="3" fill="#4ade80"/>
+                <circle cx="256" cy="136" r="3" fill="#38bdf8"/>
+                <defs>
+                    <linearGradient id="laptopGrad" x1="85" y1="25" x2="235" y2="117" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#38bdf8"/>
+                        <stop offset="1" stop-color="#0369a1"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+    </div>
+
+    {{-- Bottom Curved Wave --}}
+    <svg class="absolute bottom-0 left-0 w-full h-7 sm:h-11 text-[#f0f6fc]" viewBox="0 0 1440 60" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
+        <path d="M0,25 C360,65 1080,-10 1440,35 L1440,60 L0,60 Z"/>
+    </svg>
+</section>
+
+{{-- Main Content --}}
+<main id="bill-pay-section" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 -mt-5 sm:-mt-8 pb-8 relative z-10 space-y-5">
+    {{-- Flash Alerts --}}
     @if(session('success'))
-        <div role="status" class="rounded-md bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+        <div role="status" class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-800 shadow-xs">
             {{ session('success') }}
         </div>
     @endif
     @if(session('error'))
-        <div role="alert" class="rounded-md bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+        <div role="alert" class="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm font-semibold text-rose-800 shadow-xs">
             {{ session('error') }}
         </div>
     @endif
     @if($errors->any())
-        <div role="alert" class="rounded-md bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+        <div role="alert" class="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm font-semibold text-rose-800 shadow-xs">
             {{ $errors->first() }}
         </div>
     @endif
 
-    {{-- Customer Lookup Card --}}
-    <section class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 space-y-3">
-        <form id="public-lookup-form" class="space-y-2.5">
-            <div>
-                <label for="lookup-identifier" class="block text-xs font-semibold text-slate-700 mb-1">
-                    {{ __('Customer ID, Username, Mobile, or Invoice No') }}
-                </label>
-                <div class="flex gap-2">
-                    <input
-                        id="lookup-identifier"
-                        type="text"
-                        name="identifier"
-                        required
-                        autocomplete="off"
-                        placeholder="{{ __('e.g. CUS-1001 or 017XXXXXXXX') }}"
-                        class="flex-1 min-w-0 h-[38px] px-3 rounded-md border border-slate-300 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
-                    >
-                    <button
-                        id="lookup-submit-btn"
-                        type="submit"
-                        class="h-[38px] px-4 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap transition focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-1 disabled:opacity-60"
-                    >
-                        {{ __('Check Bill') }}
-                    </button>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {{-- Left Column: Bill Lookup + Payment Methods --}}
+        <div class="lg:col-span-7 space-y-5">
+            {{-- Bill Payment Card --}}
+            <section class="bg-white rounded-lg border border-slate-200/90 shadow-md overflow-hidden">
+                <div class="bg-gradient-to-r from-[#0d6efd] to-[#084ca1] px-4 sm:px-5 py-3 flex items-center gap-2.5 text-white">
+                    <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+                    <h2 class="text-base sm:text-lg font-bold tracking-tight">{{ __('বিল পরিশোধ করুন') }}</h2>
+                </div>
+
+                <div class="p-4 sm:p-5 space-y-4">
+                    <form id="public-lookup-form" class="space-y-3">
+                        <div>
+                            <label for="lookup-identifier" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+                                {{ __('আপনার গ্রাহক আইডি/অ্যাকাউন্ট নম্বর দিন') }} <span class="text-rose-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+                                </span>
+                                <input
+                                    id="lookup-identifier"
+                                    type="text"
+                                    name="identifier"
+                                    required
+                                    autocomplete="off"
+                                    placeholder="{{ __('যেমন: 100234 বা ABC123') }}"
+                                    class="w-full h-11 pl-10 pr-3.5 rounded-md border border-slate-300 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0b66c3] focus:outline-none focus:ring-2 focus:ring-[#0b66c3]/20"
+                                >
+                            </div>
+                        </div>
+
+                        <p id="lookup-error" role="alert" class="hidden text-xs font-semibold text-rose-600"></p>
+
+                        <button
+                            id="lookup-submit-btn"
+                            type="submit"
+                            class="w-full h-11 rounded-md bg-gradient-to-r from-[#0d6efd] to-[#084ca1] hover:opacity-95 text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                        >
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                            <span id="lookup-btn-label">{{ __('বিল খুঁজুন') }}</span>
+                        </button>
+                    </form>
+
+                    {{-- Dynamic Bill Lookup Result --}}
+                    <div id="bill-result-card" class="hidden pt-4 border-t border-slate-200 space-y-4">
+                        <div class="rounded-md bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p id="res-customer-name" class="text-sm font-bold text-slate-900 truncate"></p>
+                                <p class="text-xs text-slate-500 font-mono truncate">
+                                    <span id="res-customer-id"></span> &middot; <span id="res-customer-phone"></span>
+                                </p>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <span id="res-customer-status" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-[#084ca1]"></span>
+                                <p id="res-package-name" class="text-[11px] text-slate-600 font-semibold mt-0.5"></p>
+                            </div>
+                        </div>
+
+                        <div id="no-due-box" class="hidden rounded-md bg-emerald-50 border border-emerald-200 p-3 text-center text-xs sm:text-sm font-semibold text-emerald-800">
+                            {{ __('আপনার অ্যাকাউন্টে কোনো বকেয়া বিল নেই।') }}
+                        </div>
+
+                        <form id="public-checkout-form" method="POST" action="{{ $checkoutUrl }}" class="hidden space-y-3.5">
+                            @csrf
+                            <input type="hidden" name="customer_id" id="checkout-customer-id" value="">
+                            <input type="hidden" name="invoice_id" id="checkout-invoice-id" value="">
+                            <input type="hidden" name="gateway" id="checkout-gateway" value="">
+                            <input type="hidden" name="idempotency_key" id="checkout-idempotency-key" value="">
+
+                            <div class="space-y-1.5">
+                                <p class="text-xs font-bold text-slate-700">{{ __('বকেয়া ইনভয়েস নির্বাচন করুন') }}</p>
+                                <div id="invoice-list" class="space-y-2"></div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <p class="text-xs font-bold text-slate-700">{{ __('পেমেন্ট মাধ্যম নির্বাচন করুন') }}</p>
+                                <div id="gateway-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                                <p id="no-gateway-msg" class="hidden text-xs font-semibold text-rose-600">{{ __('বর্তমানে কোনো অনলাইন পেমেন্ট গেটওয়ে সক্রিয় নেই।') }}</p>
+                            </div>
+
+                            <button
+                                id="pay-now-btn"
+                                type="submit"
+                                class="w-full h-11 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer disabled:opacity-60"
+                            >
+                                {{ __('নিরাপদে বিল পরিশোধ করুন') }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Dynamic Payment Gateways Strip --}}
+            <section class="space-y-2.5">
+                <h3 class="text-sm sm:text-base font-bold text-slate-800 px-0.5">{{ __('যে মাধ্যমে বিল পরিশোধ করতে পারবেন') }}</h3>
+                @if(count($gateways) > 0)
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        @foreach($gateways as $gw)
+                            <div class="bg-white rounded-lg border border-slate-200/90 shadow-xs h-14 px-3 flex items-center justify-center gap-2">
+                                @if(!empty($gw['logo_url']))
+                                    <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="h-7 w-auto max-w-full object-contain">
+                                @elseif($gw['slug'] === 'bkash')
+                                    <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#e2136e]">
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 9l5 3-3 10 10-8-4-2 6-10z"/></svg>
+                                        <span>{{ $gw['name'] }}</span>
+                                    </span>
+                                @elseif($gw['slug'] === 'nagad')
+                                    <span class="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#f26522]">
+                                        <span class="w-5 h-5 rounded-full bg-[#f26522] text-white text-[11px] flex items-center justify-center font-bold">ন</span>
+                                        <span>{{ $gw['name'] }}</span>
+                                    </span>
+                                @elseif($gw['slug'] === 'rocket')
+                                    <span class="px-2.5 py-1 rounded bg-[#8c3494] text-white text-xs font-extrabold">{{ $gw['name'] }}</span>
+                                @elseif($gw['slug'] === 'card')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#083b7a] text-white text-xs font-bold">
+                                        <span class="flex -space-x-1"><span class="w-3 h-3 rounded-full bg-rose-500"></span><span class="w-3 h-3 rounded-full bg-amber-400"></span></span>
+                                        <span>{{ $gw['name'] }}</span>
+                                    </span>
+                                @else
+                                    <span class="text-xs font-bold text-slate-700">{{ $gw['name'] }}</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="bg-white rounded-lg border border-slate-200 p-3 text-xs text-slate-500">
+                        {{ __('অনলাইন পেমেন্ট গেটওয়ে কনফিগার করা হয়নি।') }}
+                    </div>
+                @endif
+            </section>
+        </div>
+
+        {{-- Right Column: Steps Card --}}
+        <aside class="lg:col-span-5">
+            <div class="bg-white rounded-lg border border-slate-200/90 shadow-md p-4 sm:p-6 space-y-4">
+                <h2 class="text-base sm:text-lg font-extrabold text-[#0b3b78]">{{ __('বিল পরিশোধের ধাপ') }}</h2>
+
+                <div class="flex items-center justify-between gap-4">
+                    <ol class="relative space-y-5 flex-1">
+                        <div class="absolute left-3.5 top-3 bottom-3 w-0.5 bg-blue-200" aria-hidden="true"></div>
+
+                        <li class="relative flex items-center gap-3">
+                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">1</span>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('গ্রাহক আইডি/অ্যাকাউন্ট নম্বর দিন') }}</span>
+                        </li>
+                        <li class="relative flex items-center gap-3">
+                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">2</span>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('আপনার বিলের তথ্য দেখুন') }}</span>
+                        </li>
+                        <li class="relative flex items-center gap-3">
+                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">3</span>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('পেমেন্ট মাধ্যম নির্বাচন করুন') }}</span>
+                        </li>
+                        <li class="relative flex items-center gap-3">
+                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">4</span>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-700">{{ __('নিরাপদে বিল পরিশোধ সম্পন্ন করুন') }}</span>
+                        </li>
+                    </ol>
+
+                    {{-- Tilted Bill Receipt SVG --}}
+                    <div class="hidden sm:block flex-shrink-0">
+                        <svg class="w-28 h-auto drop-shadow-md" viewBox="0 0 120 145" fill="none" aria-hidden="true">
+                            <g transform="rotate(8 60 70)">
+                                <rect x="18" y="10" width="80" height="118" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                                <text x="58" y="34" text-anchor="middle" fill="#1e3a8a" font-size="14" font-weight="800" font-family="sans-serif">BILL</text>
+                                <path d="M40 50a24 24 0 0 1 36 0" stroke="#0b66c3" stroke-width="3.5" stroke-linecap="round"/>
+                                <path d="M46 57a15 15 0 0 1 24 0" stroke="#0b66c3" stroke-width="3.5" stroke-linecap="round"/>
+                                <circle cx="58" cy="64" r="2.5" fill="#0b66c3"/>
+                                <rect x="30" y="78" width="56" height="4" rx="2" fill="#cbd5e1"/>
+                                <rect x="30" y="90" width="42" height="4" rx="2" fill="#cbd5e1"/>
+                                <rect x="30" y="102" width="48" height="4" rx="2" fill="#cbd5e1"/>
+                            </g>
+                            <circle cx="90" cy="112" r="18" fill="#22c55e" stroke="#ffffff" stroke-width="3"/>
+                            <path d="m82 112 5 5 11-11" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
                 </div>
             </div>
-            <p id="lookup-error" role="alert" class="hidden text-xs text-rose-700 font-medium"></p>
-        </form>
-    </section>
-
-    {{-- Bill Summary & Checkout Card (Revealed after lookup) --}}
-    <section id="bill-result-card" class="hidden bg-white rounded-lg border border-slate-200 shadow-sm p-4 space-y-4">
-        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div class="min-w-0">
-                <p id="res-customer-name" class="text-sm font-bold text-slate-900 truncate"></p>
-                <p class="text-xs text-slate-500 font-mono truncate">
-                    <span id="res-customer-id"></span> &middot; <span id="res-customer-phone"></span>
-                </p>
-            </div>
-            <span id="res-customer-status" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 flex-shrink-0"></span>
-        </div>
-
-        <div class="flex items-center justify-between text-xs text-slate-600">
-            <span>{{ __('Package') }}</span>
-            <span id="res-package-name" class="font-semibold text-slate-800"></span>
-        </div>
-
-        <div id="no-due-box" class="hidden rounded-md bg-emerald-50 border border-emerald-200 p-3 text-center text-xs font-medium text-emerald-800">
-            {{ __('No unpaid or due invoice found for this account.') }}
-        </div>
-
-        <form id="public-checkout-form" method="POST" action="{{ $checkoutUrl }}" class="hidden space-y-3.5">
-            @csrf
-            <input type="hidden" name="customer_id" id="checkout-customer-id" value="">
-            <input type="hidden" name="invoice_id" id="checkout-invoice-id" value="">
-            <input type="hidden" name="gateway" id="checkout-gateway" value="">
-            <input type="hidden" name="idempotency_key" id="checkout-idempotency-key" value="">
-
-            <div class="space-y-1.5">
-                <p class="text-xs font-semibold text-slate-700">{{ __('Select Due Invoice') }}</p>
-                <div id="invoice-list" class="space-y-2"></div>
-            </div>
-
-            <div class="space-y-1.5">
-                <p class="text-xs font-semibold text-slate-700">{{ __('Payment Method') }}</p>
-                <div id="gateway-list" class="grid grid-cols-2 gap-2"></div>
-                <p id="no-gateway-msg" class="hidden text-xs text-rose-700">{{ __('No online payment gateway is currently active.') }}</p>
-            </div>
-
-            <button
-                id="pay-now-btn"
-                type="submit"
-                class="w-full h-10 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-1 disabled:opacity-60"
-            >
-                {{ __('Pay Now') }}
-            </button>
-        </form>
-    </section>
-
-    <footer class="text-center text-xs text-slate-500 pt-1">
-        <a href="{{ $loginUrl }}" class="text-cyan-700 hover:underline font-medium">
-            {{ __('Sign in to Customer Portal') }}
-        </a>
-    </footer>
+        </aside>
+    </div>
 </main>
+
+{{-- Bottom 4-Column Trust Feature Bar --}}
+<footer class="bg-white border-t border-slate-200/80 py-5 px-3 sm:px-6 mt-auto">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div>
+                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('নিরাপদ পেমেন্ট') }}</p>
+                <p class="text-[11px] text-slate-500">{{ __('এনক্রিপ্টেড ও সুরক্ষিত লেনদেন') }}</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <div>
+                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('দ্রুত পরিশোধ') }}</p>
+                <p class="text-[11px] text-slate-500">{{ __('কয়েক মিনিটেই সম্পন্ন') }}</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            <div>
+                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('বিল রিমাইন্ডার') }}</p>
+                <p class="text-[11px] text-slate-500">{{ __('বিলের সময় নোটিফিকেশন') }}</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+            </div>
+            <div>
+                <p class="text-xs sm:text-sm font-bold text-[#0b3b78]">{{ __('সাপোর্ট') }}</p>
+                <p class="text-[11px] text-slate-500">{{ $tenant->phone ?: __('যেকোনো সময় সহায়তা') }}</p>
+            </div>
+        </div>
+    </div>
+</footer>
+
+{{-- Dynamic Packages Modal --}}
+<div id="packages-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">{{ __('ইন্টারনেট প্যাকেজসমূহ') }} - {{ $brandName }}</h3>
+            <button type="button" data-close-modal class="text-slate-400 hover:text-slate-700 text-lg leading-none px-1">&times;</button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-2.5">
+            @forelse($packages as $pkg)
+                <div class="rounded-md border border-slate-200 p-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-slate-900 truncate">{{ $pkg->package_name ?: $pkg->name }}</p>
+                        @if($pkg->download_speed || $pkg->upload_speed)
+                            <p class="text-xs text-slate-500">{{ $pkg->download_speed ?: '—' }} / {{ $pkg->upload_speed ?: '—' }}</p>
+                        @endif
+                    </div>
+                    <span class="text-sm font-extrabold font-mono text-[#0b66c3] whitespace-nowrap">@currency($pkg->price)</span>
+                </div>
+            @empty
+                <p class="text-xs text-slate-500 text-center py-4">{{ __('কোনো সক্রিয় প্যাকেজ পাওয়া যায়নি।') }}</p>
+            @endforelse
+        </div>
+    </div>
+</div>
+
+{{-- Dynamic Support & Contact Modal --}}
+<div id="contact-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">{{ __('সাপোর্ট ও যোগাযোগ') }}</h3>
+            <button type="button" data-close-modal class="text-slate-400 hover:text-slate-700 text-lg leading-none px-1">&times;</button>
+        </div>
+        <dl class="p-4 divide-y divide-slate-100 text-xs sm:text-sm">
+            <div class="py-2 flex justify-between gap-3">
+                <dt class="text-slate-500">{{ __('প্রতিষ্ঠান') }}</dt>
+                <dd class="font-bold text-slate-900 text-right">{{ $brandName }}</dd>
+            </div>
+            <div class="py-2 flex justify-between gap-3">
+                <dt class="text-slate-500">{{ __('হেল্পলাইন') }}</dt>
+                <dd class="font-bold font-mono text-slate-900 text-right">{{ $tenant->phone ?: '—' }}</dd>
+            </div>
+            <div class="py-2 flex justify-between gap-3">
+                <dt class="text-slate-500">{{ __('ইমেইল') }}</dt>
+                <dd class="font-semibold text-slate-800 text-right">{{ $tenant->email ?: '—' }}</dd>
+            </div>
+            <div class="py-2 flex justify-between gap-3">
+                <dt class="text-slate-500">{{ __('ঠিকানা') }}</dt>
+                <dd class="text-slate-700 text-right">{{ $tenant->address ?: '—' }}</dd>
+            </div>
+        </dl>
+    </div>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileDrawer = document.getElementById('mobile-nav-drawer');
+    if (mobileBtn && mobileDrawer) {
+        mobileBtn.addEventListener('click', function () {
+            const isHidden = mobileDrawer.classList.toggle('hidden');
+            mobileBtn.setAttribute('aria-expanded', (!isHidden).toString());
+        });
+    }
+
+    document.querySelectorAll('[data-open-modal]').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+            const modal = document.getElementById(trigger.getAttribute('data-open-modal'));
+            if (modal) {
+                modal.classList.remove('hidden');
+                if (mobileDrawer) mobileDrawer.classList.add('hidden');
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            btn.closest('[role="dialog"]').classList.add('hidden');
+        });
+    });
+
+    document.querySelectorAll('[role="dialog"]').forEach(function (modal) {
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) modal.classList.add('hidden');
+        });
+    });
+
     const lookupForm = document.getElementById('public-lookup-form');
     const identifierInput = document.getElementById('lookup-identifier');
     const lookupBtn = document.getElementById('lookup-submit-btn');
+    const lookupBtnLabel = document.getElementById('lookup-btn-label');
     const lookupError = document.getElementById('lookup-error');
     const resultCard = document.getElementById('bill-result-card');
     const noDueBox = document.getElementById('no-due-box');
@@ -157,7 +498,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const checkoutInvoiceId = document.getElementById('checkout-invoice-id');
     const checkoutGateway = document.getElementById('checkout-gateway');
     const checkoutIdemKey = document.getElementById('checkout-idempotency-key');
-
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
     function generateKey() {
@@ -184,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
         lookupError.classList.add('hidden');
         lookupError.textContent = '';
         lookupBtn.disabled = true;
-        lookupBtn.textContent = @json(__('Checking...'));
+        lookupBtnLabel.textContent = @json(__('খোঁজা হচ্ছে...'));
 
         try {
             const response = await fetch(@json($lookupUrl), {
@@ -200,7 +540,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await response.json();
             if (!response.ok || !data.success) {
                 resultCard.classList.add('hidden');
-                lookupError.textContent = data.message || @json(__('Unable to find customer details.'));
+                lookupError.textContent = data.message || @json(__('কোনো গ্রাহক বা বকেয়া বিল পাওয়া যায়নি।'));
                 lookupError.classList.remove('hidden');
                 return;
             }
@@ -226,16 +566,16 @@ document.addEventListener('DOMContentLoaded', function () {
             invoiceList.innerHTML = '';
             data.invoices.forEach(function (inv, idx) {
                 const label = document.createElement('label');
-                label.className = 'flex items-center justify-between gap-2 p-2.5 rounded-md border border-slate-200 cursor-pointer hover:border-cyan-500 transition';
+                label.className = 'flex items-center justify-between gap-2 p-2.5 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition';
                 label.innerHTML = `
                     <div class="flex items-center gap-2 min-w-0">
-                        <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-cyan-600 focus:ring-cyan-500">
+                        <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]">
                         <div class="min-w-0">
                             <p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p>
                             <p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.due_date)}</p>
                         </div>
                     </div>
-                    <span class="text-xs font-bold font-mono text-slate-900 whitespace-nowrap">${escapeHtml(inv.formatted_due)}</span>
+                    <span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] whitespace-nowrap">${escapeHtml(inv.formatted_due)}</span>
                 `;
                 label.querySelector('input').addEventListener('change', function () {
                     checkoutInvoiceId.value = inv.id;
@@ -260,17 +600,17 @@ document.addEventListener('DOMContentLoaded', function () {
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     const isSelected = gw.slug === checkoutGateway.value;
-                    btn.className = 'gw-btn h-10 px-3 rounded-md border text-xs font-semibold flex items-center justify-center gap-2 transition '
-                        + (isSelected ? 'border-cyan-600 bg-cyan-50 text-cyan-800' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300');
+                    btn.className = 'gw-btn h-10 px-3 rounded-md border text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer '
+                        + (isSelected ? 'border-[#0b66c3] bg-blue-50 text-[#084ca1]' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300');
                     btn.innerHTML = gw.logo_url
                         ? `<img src="${escapeHtml(gw.logo_url)}" alt="${escapeHtml(gw.name)}" class="h-5 w-auto object-contain"><span>${escapeHtml(gw.name)}</span>`
                         : `<span>${escapeHtml(gw.name)}</span>`;
                     btn.addEventListener('click', function () {
                         checkoutGateway.value = gw.slug;
                         gatewayList.querySelectorAll('.gw-btn').forEach(function (el) {
-                            el.className = 'gw-btn h-10 px-3 rounded-md border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-semibold flex items-center justify-center gap-2 transition';
+                            el.className = 'gw-btn h-10 px-3 rounded-md border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer';
                         });
-                        btn.className = 'gw-btn h-10 px-3 rounded-md border border-cyan-600 bg-cyan-50 text-cyan-800 text-xs font-semibold flex items-center justify-center gap-2 transition';
+                        btn.className = 'gw-btn h-10 px-3 rounded-md border border-[#0b66c3] bg-blue-50 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer';
                     });
                     gatewayList.appendChild(btn);
                 });
@@ -278,11 +618,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             checkoutIdemKey.value = generateKey();
         } catch (err) {
-            lookupError.textContent = @json(__('Network error. Please try again.'));
+            lookupError.textContent = @json(__('নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
             lookupError.classList.remove('hidden');
         } finally {
             lookupBtn.disabled = false;
-            lookupBtn.textContent = @json(__('Check Bill'));
+            lookupBtnLabel.textContent = @json(__('বিল খুঁজুন'));
         }
     });
 
@@ -291,7 +631,7 @@ document.addEventListener('DOMContentLoaded', function () {
             checkoutIdemKey.value = generateKey();
         }
         payNowBtn.disabled = true;
-        payNowBtn.textContent = @json(__('Redirecting...'));
+        payNowBtn.textContent = @json(__('পেমেন্ট পেজে নেওয়া হচ্ছে...'));
     });
 });
 </script>

@@ -37,7 +37,8 @@ class PublicOnlinePaymentTest extends TestCase
         $this->get('http://tithidigital.com/payment/online')
             ->assertOk()
             ->assertSee('Tithi Digital')
-            ->assertSee('Check Bill');
+            ->assertSee('বিল খুঁজুন')
+            ->assertSee('বিল পরিশোধের ধাপ');
 
         $this->get($baseUrl . '/payment/online')->assertNotFound();
     }
