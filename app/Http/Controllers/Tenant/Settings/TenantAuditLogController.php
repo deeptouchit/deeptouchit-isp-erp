@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Tenant\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
+use App\Models\TenantCustomerPayment;
+use App\Jobs\SendPaymentSmsJob;
+use App\Jobs\SyncCustomerNetworkJob;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -241,6 +244,44 @@ class TenantAuditLogController extends Controller
                 'relative_time' => $log->relative_time,
             ]
         ]);
+    }
+
+    /** Queue a safe retry for a failed payment SMS or customer network sync. */
+    public function retry($id): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $log = TenantActivityLog::where('tenant_id', $tenant->id)->findOrFail($id);
+        $metadata = is_array($log->metadata) ? $log->metadata : [];
+
+        if ($log->event_type === 'PAYMENT_SMS_FAILED' && ! empty($metadata['payment_id'])) {
+            $payment = TenantCustomerPayment::where('tenant_id', $tenant->id)->findOrFail((int) $metadata['payment_id']);
+            SendPaymentSmsJob::dispatch((int) $payment->id);
+            $message = __('Payment SMS retry queued.');
+        } elseif ($log->event_type === 'CUSTOMER_NETWORK_SYNC_FAILED' && ! empty($metadata['customer_id'])) {
+            SyncCustomerNetworkJob::dispatch(
+                tenantId: (int) $tenant->id,
+                customerId: (int) $metadata['customer_id'],
+                paymentId: ! empty($metadata['payment_id']) ? (int) $metadata['payment_id'] : null,
+                reason: 'manual_admin_retry',
+            );
+            $message = __('Customer network sync retry queued.');
+        } else {
+            return response()->json(['success' => false, 'message' => __('This audit record cannot be retried.')], 422);
+        }
+
+        TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => 'tenant',
+            'actor_id' => Auth::id(),
+            'actor_name' => Auth::user()?->name ?? __('ISP Administrator'),
+            'event_type' => 'RETRY_QUEUED',
+            'description' => $message,
+            'metadata' => ['source_log_id' => $log->id, 'source_event_type' => $log->event_type, ...$metadata],
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => $message]);
     }
 
     /**

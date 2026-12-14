@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Tenant;
 use App\Models\TenantCustomerPayment;
+use App\Models\TenantActivityLog;
 use App\Services\SmsService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -62,5 +63,17 @@ class SendPaymentSmsJob implements ShouldQueue
             'payment_id' => $this->paymentId,
             'error' => $exception->getMessage(),
         ]);
+
+        $payment = TenantCustomerPayment::find($this->paymentId);
+        if ($payment) {
+            TenantActivityLog::create([
+                'tenant_id' => $payment->tenant_id,
+                'actor_type' => self::class,
+                'actor_name' => 'SMS Retry Worker',
+                'event_type' => 'PAYMENT_SMS_FAILED',
+                'description' => "Payment SMS failed permanently for payment {$payment->id}.",
+                'metadata' => ['payment_id' => $payment->id, 'customer_id' => $payment->customer_id, 'error' => $exception->getMessage()],
+            ]);
+        }
     }
 }

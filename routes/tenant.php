@@ -985,6 +985,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:settings.audit_manage')->group(function () {
             Route::delete('/audit-logs/{id}', [TenantAuditLogController::class, 'destroy'])->whereNumber('id')->name('audit-logs.destroy');
             Route::post('/audit-logs/purge', [TenantAuditLogController::class, 'purge'])->name('audit-logs.purge');
+            Route::post('/audit-logs/{id}/retry', [TenantAuditLogController::class, 'retry'])->whereNumber('id')->name('audit-logs.retry');
         });
 
         // 7. Payment Gateways (bKash & Nagad Merchant API)

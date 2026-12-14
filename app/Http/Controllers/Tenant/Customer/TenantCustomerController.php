@@ -1350,18 +1350,25 @@ class TenantCustomerController extends Controller
         $this->syncCustomerPortalAccount($tenant, $customer);
 
         // Sync updated attributes to MikroTik & FreeRADIUS
+        $editNetworkSyncFailed = false;
         try {
             $mikrotikApi = new MikrotikApiService();
-            $mikrotikApi->syncCustomerToMikrotik($customer);
-        } catch (\Exception $e) {
-            // Non-blocking
+            $editNetworkSyncFailed = empty($mikrotikApi->syncCustomerToMikrotik($customer)['success']);
+        } catch (\Throwable $e) {
+            $editNetworkSyncFailed = true;
+            Log::warning('Customer edit MikroTik provisioning requires retry.', ['tenant_id' => $tenant->id, 'customer_id' => $customer->id, 'error' => $e->getMessage()]);
         }
 
         try {
             $radiusService = new RadiusService();
-            $radiusService->syncCustomerSubscriber($customer);
-        } catch (\Exception $e) {
-            // Non-blocking
+            $editNetworkSyncFailed = empty($radiusService->syncCustomerSubscriber($customer)['success']) || $editNetworkSyncFailed;
+        } catch (\Throwable $e) {
+            $editNetworkSyncFailed = true;
+            Log::warning('Customer edit FreeRADIUS provisioning requires retry.', ['tenant_id' => $tenant->id, 'customer_id' => $customer->id, 'error' => $e->getMessage()]);
+        }
+
+        if ($editNetworkSyncFailed) {
+            SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $customer->id, null, 'customer_edit_network_sync');
         }
 
         $msg = __("Customer ':name' (:id) updated & synchronized successfully!", [
@@ -4219,9 +4226,13 @@ class TenantCustomerController extends Controller
 
                         if ($shouldSyncMikrotik && $mikrotikApi && $existing->router) {
                             try {
-                                $mikrotikApi->syncCustomerToMikrotik($existing);
+                                $syncResult = $mikrotikApi->syncCustomerToMikrotik($existing);
+                                if (empty($syncResult['success'])) {
+                                    throw new \RuntimeException('MikroTik synchronization was not confirmed.');
+                                }
                                 $logs[] = __("[Row :row] Updated & Synced to MikroTik: ':username' (:name)", ['row' => $rowNumber, 'username' => $username, 'name' => $name]);
-                            } catch (\Exception $e) {
+                            } catch (\Throwable $e) {
+                                SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $existing->id, null, 'customer_import_update_network_sync');
                                 $logs[] = __("[Row :row] Updated in DB (MikroTik sync warning: :error): ':username'", ['row' => $rowNumber, 'error' => $e->getMessage(), 'username' => $username]);
                             }
                         } else {
@@ -4280,9 +4291,13 @@ class TenantCustomerController extends Controller
 
                 if ($shouldSyncMikrotik && $mikrotikApi && $newCustomer->router) {
                     try {
-                        $mikrotikApi->syncCustomerToMikrotik($newCustomer);
+                        $syncResult = $mikrotikApi->syncCustomerToMikrotik($newCustomer);
+                        if (empty($syncResult['success'])) {
+                            throw new \RuntimeException('MikroTik synchronization was not confirmed.');
+                        }
                         $logs[] = __("[Row :row] Imported & Provisioned MikroTik: ':username' (ID: :id)", ['row' => $rowNumber, 'username' => $username, 'id' => $finalCustomerId]);
-                    } catch (\Exception $e) {
+                    } catch (\Throwable $e) {
+                        SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $newCustomer->id, null, 'customer_import_network_sync');
                         $logs[] = __("[Row :row] Imported in DB (MikroTik sync error: :error): ':username'", ['row' => $rowNumber, 'error' => $e->getMessage(), 'username' => $username]);
                     }
                 } else {

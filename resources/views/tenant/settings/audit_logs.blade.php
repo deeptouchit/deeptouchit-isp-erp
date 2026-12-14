@@ -320,6 +320,15 @@
 
             <div class="border-t border-slate-100 my-1"></div>
 
+            @if($canManage)
+                <button type="button" x-show="['PAYMENT_SMS_FAILED', 'CUSTOMER_NETWORK_SYNC_FAILED'].includes(activeMenu?.event_type)"
+                        @click="retryLogAction(activeMenu); activeMenu = null;"
+                        class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 hover:text-emerald-700 text-emerald-700 font-medium flex items-center gap-2 transition cursor-pointer">
+                    <i class="fas fa-rotate text-emerald-600 text-[11px] w-4 text-center"></i>
+                    <span>{{ __('Retry Operation') }}</span>
+                </button>
+            @endif
+
             {{-- Delete Log Entry --}}
             @if($canManage)<button type="button"
                     @click="deleteLogAction(activeMenu); activeMenu = null;" 
@@ -582,6 +591,15 @@ function auditTrailManager() {
                     }
                 }
             });
+        },
+
+        async retryLogAction(log) {
+            const response = await fetch(@js(route('tenant.settings.audit-logs.retry', ['id' => '__LOG_ID__'])).replace('__LOG_ID__', encodeURIComponent(log.id)), {
+                method: 'POST',
+                headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', 'Accept': 'application/json'},
+            });
+            const data = await response.json();
+            await Swal.fire(data.success ? @js(__('Queued')) : @js(__('Error')), data.message || @js(__('Retry could not be queued.')), data.success ? 'success' : 'error');
         },
 
         // Execute Purge Logs
