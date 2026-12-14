@@ -23,15 +23,22 @@ class PublicOnlinePaymentTest extends TestCase
 
     public function test_custom_domain_resolves_tenant_on_public_payment_online_page(): void
     {
-        $tenant = $this->createVerifiedCustomDomainTenant('tithidigital.com', 'Tithi Digital');
+        $this->createVerifiedCustomDomainTenant('tithidigital.com', 'Tithi Digital');
+
+        // Single-tenant primary APP_URL host resolves the sole active tenant
+        $baseUrl = rtrim((string) config('app.url', 'http://localhost'), '/');
+        $this->get($baseUrl . '/payment/online')
+            ->assertOk()
+            ->assertSee('Tithi Digital');
+
+        // Multi-tenant SaaS: base app host without resolved tenant returns 404, while custom domain resolves
+        $this->createVerifiedCustomDomainTenant('secondisp.com', 'Second ISP');
 
         $this->get('http://tithidigital.com/payment/online')
             ->assertOk()
             ->assertSee('Tithi Digital')
             ->assertSee('Check Bill');
 
-        // Base app host without resolved tenant should return 404 for /payment/online
-        $baseUrl = rtrim((string) config('app.url', 'http://localhost'), '/');
         $this->get($baseUrl . '/payment/online')->assertNotFound();
     }
 

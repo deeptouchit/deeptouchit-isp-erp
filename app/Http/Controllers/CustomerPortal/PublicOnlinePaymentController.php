@@ -275,6 +275,19 @@ class PublicOnlinePaymentController extends Controller
     private function resolveTenant(Request $request, ?Tenant $routeTenant = null): Tenant
     {
         $tenant = $routeTenant ?: $request->attributes->get('resolved_tenant');
+
+        if (! $tenant instanceof Tenant) {
+            $host = Str::lower(trim((string) $request->getHost()));
+            $baseHost = Str::lower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+
+            if ($host !== '' && ($host === $baseHost || $host === 'www.' . $baseHost)) {
+                $activeTenants = Tenant::query()->where('status', 'active')->limit(2)->get();
+                if ($activeTenants->count() === 1) {
+                    $tenant = $activeTenants->first();
+                }
+            }
+        }
+
         abort_unless($tenant instanceof Tenant && $tenant->status === 'active', 404);
 
         return $tenant;
