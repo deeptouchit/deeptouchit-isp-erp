@@ -1221,12 +1221,10 @@
                                 <tr>
                                     <th class="w-8 text-center">#</th>
                                     <th class="text-center">{{ __('Invoice') }}</th>
-                                    <th class="text-center">{{ __('Issue Date') }}</th>
-                                    <th class="text-center">{{ __('Due Date') }}</th>
-                                    <th class="text-center">{{ __('Total') }}</th>
-                                    <th class="text-center">{{ __('Due') }}</th>
-                                    <th class="text-center no-sort">{{ __('Status') }}</th>
-                                    <th class="text-center w-20 no-sort">{{ __('Action') }}</th>
+                                    <th class="text-center">{{ __('Payment Date & Time') }}</th>
+                                    <th class="text-center">{{ __('Amount') }}</th>
+                                    <th class="text-center">{{ __('Collector') }}</th>
+                                    <th class="text-center w-20 no-sort">{{ __('Receipt') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1235,53 +1233,28 @@
                                     <tr>
                                         <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $idx + 1 }}</td>
                                         <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            {{ $invoice->invoice_no }}
+                                            <a href="{{ route('tenant.invoices.print', $invoice->id) }}" target="_blank" class="hover:text-teal-700 hover:underline">
+                                                {{ $invoice->invoice_no }}
+                                            </a>
                                         </td>
-                                        <td class="font-medium text-slate-700 whitespace-nowrap">
-                                            {{ $invoice->billing_month ?: __('Regular') }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
-                                            {{ $invoice->issue_date?->format('d M Y') ?? '--' }}
-                                        </td>
-                                        <td class="font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
-                                            {{ $invoice->due_date?->format('d M Y') ?? '--' }}
+                                        <td class="text-center font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
+                                            {{ $invoicePayment?->paid_at?->format('d M Y, h:i A') ?? '--' }}
                                         </td>
                                         <td class="text-right font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            @currency($invoice->total_payable)
+                                            @currency($invoicePayment?->amount ?? 0)
                                         </td>
-                                        <td class="text-right font-mono font-bold {{ (float)$invoice->due_amount > 0 ? 'text-rose-700' : 'text-emerald-700' }} whitespace-nowrap">
-                                            @currency($invoice->due_amount)
-                                        </td>
-                                        <td class="text-center">
-                                            @if(strtolower((string) $invoice->status) === 'paid')
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>{{ __('Paid') }}</span></span>
-                                            @elseif(strtolower((string) $invoice->status) === 'partial')
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>{{ __('Partial') }}</span></span>
-                                            @else
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono uppercase bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>{{ __('Due') }}</span></span>
-                                            @endif
+                                        <td class="text-center text-slate-700 whitespace-nowrap">
+                                            {{ $invoicePayment?->collector_display_name ?? '--' }}
                                         </td>
                                         <td class="text-center">
-                                            <div class="flex items-center justify-center gap-1">
-                                                @if($invoicePayment && strtolower($invoicePayment->status) === 'pending' && $canApprovePayments)
-                                                    <button type="button" 
-                                                            @click="approvePayment({{ $invoicePayment->id }}, '{{ $invoice->invoice_no }}')"
-                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] transition shadow-2xs cursor-pointer"
-                                                            title="{{ __('Approve Payment & Activate Line') }}">
-                                                        <i class="fas fa-check-circle text-[9px]"></i>
-                                                        <span>{{ __('Approve') }}</span>
-                                                    </button>
-                                                @endif
-                                                @if($invoicePayment)
-                                                <a href="{{ route('tenant.customers.payments.receipt', $invoicePayment->id) }}"
-                                                   target="_blank"
-                                                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 text-slate-700 font-semibold text-[10px] transition shadow-2xs cursor-pointer"
-                                                   title="{{ __('View & Print Money Receipt') }}">
+                                            @if($invoicePayment)
+                                                <a href="{{ route('tenant.customers.payments.receipt', $invoicePayment->id) }}" target="_blank" class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 text-slate-700 font-semibold text-[10px] transition shadow-2xs cursor-pointer" title="{{ __('View & Print Money Receipt') }}">
                                                     <i class="fas fa-print text-[9px]"></i>
                                                     <span>{{ __('Receipt') }}</span>
                                                 </a>
-                                                @endif
-                                            </div>
+                                            @else
+                                                <span class="text-slate-400">--</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach
