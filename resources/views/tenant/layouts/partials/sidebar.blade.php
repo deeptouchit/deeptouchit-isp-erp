@@ -2,6 +2,11 @@
     $authUser = auth()->user();
     $sidebarMenus = \App\Services\SidebarMenuService::resolveForUser($authUser);
     $consoleRoleLabel = $authUser?->role_badge['label'] ?? __('ISP Console');
+    $sidebarReseller = $authUser && $authUser->isResellerUser()
+        ? ($reseller ?? ($authUser->reseller ?: \App\Models\TenantReseller::find($authUser->reseller_id)))
+        : null;
+    $sidebarResellerBalance = (float) ($sidebarReseller?->total_available_balance ?? ($sidebarReseller?->wallet_balance ?? 0));
+    $canRechargeSidebarWallet = $authUser && ($authUser->hasPermission('resellers.recharge') || $authUser->hasPermission('resellers.wallet'));
     $roleAccent = match (true) {
         $authUser && $authUser->isOwner() || ($authUser && $authUser->isIspAdmin()) => ['dot' => 'bg-purple-600', 'text' => 'text-purple-700'],
         $authUser && $authUser->isCollector() => ['dot' => 'bg-amber-500', 'text' => 'text-amber-700'],
@@ -174,6 +179,28 @@
             </button>
         </div>
     </div>
+
+    @if($sidebarReseller)
+        <div class="px-2.5 py-2 border-b border-slate-100 bg-white">
+            @if($canRechargeSidebarWallet)
+                <a href="{{ route('tenant.resellers.recharge') }}" class="flex items-center gap-2 rounded-md border border-purple-200 bg-purple-50 px-2.5 py-2 hover:bg-purple-100 transition" title="{{ __('Wallet Balance') }} - {{ __('Balance Recharge') }}">
+            @else
+                <div class="flex items-center gap-2 rounded-md border border-purple-200 bg-purple-50 px-2.5 py-2" title="{{ __('Wallet Balance') }}">
+            @endif
+                    <div class="w-7 h-7 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center text-xs shrink-0">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div class="min-w-0 leading-tight">
+                        <span class="sidebar-user-text block text-[9px] font-semibold uppercase text-purple-700 truncate">{{ __('Wallet Balance') }}</span>
+                        <span class="sidebar-user-text block text-xs font-bold font-mono text-purple-900 truncate">@currency($sidebarResellerBalance)</span>
+                    </div>
+            @if($canRechargeSidebarWallet)
+                </a>
+            @else
+                </div>
+            @endif
+        </div>
+    @endif
 
     <!-- Config-Driven Navigation Menu (Loaded from config/menus/*.php via SidebarMenuService) -->
     <div class="sidebar-nav-container flex-1 overflow-y-auto p-2 space-y-1"
