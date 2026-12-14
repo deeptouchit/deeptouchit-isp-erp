@@ -97,7 +97,7 @@ class PublicOnlinePaymentController extends Controller
             && in_array($tenant->activeSubscription?->status, ['active', 'trial'], true)
             && (int) ($tenant->plan?->sms_parts_per_cycle ?? 0) > 0
         ) {
-            $smsResult = SmsService::send($customer->phone, $message, tenantId: $tenant->id, platform: true);
+            $smsResult = SmsService::send($customer->phone, $message, platform: true);
             $smsStatus = (string) ($smsResult['status'] ?? '');
         }
 
