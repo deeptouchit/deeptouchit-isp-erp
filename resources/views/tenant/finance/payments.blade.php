@@ -367,7 +367,6 @@
                         <th class="w-8 text-center no-sort">{{ __('#') }}</th>
                         <th class="w-40 text-center">{{ __('Paid At') }}</th>
                         <th class="w-24 text-center">{{ __('Billing Month') }}</th>
-                        <th class="w-36 text-center">{{ __('Receipt / MR No') }}</th>
                         <th class="text-center">{{ __('Subscriber') }}</th>
                         <th class="text-center">{{ __('Partner') }}</th>
                         <th class="text-center">{{ __('Package') }}</th>
@@ -412,22 +411,10 @@
 
                             <!-- 2. Billing Month -->
                             <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                {{ $p->formatted_month }}
+                                {{ \Carbon\Carbon::parse($p->billing_month)->format('M Y') }}
                             </td>
 
-                            <!-- 3. Receipt / MR No (Click to open Unified Money Receipt in New Tab) -->
-                            <td class="font-mono text-cyan-800 font-bold whitespace-nowrap">
-                                <a href="{{ route('tenant.finance.payments.show', $p->id) }}"
-                                   target="_blank"
-                                   rel="noopener"
-                                   class="hover:underline hover:text-cyan-600 cursor-pointer flex items-center gap-1.5"
-                                   title="{{ __('Open & print unified Money Receipt') }}">
-                                    <i class="fas fa-file-invoice text-[10px] text-cyan-600"></i>
-                                    <span>{{ $p->invoice_no }}</span>
-                                </a>
-                            </td>
-
-                            <!-- 4. Subscriber Name (Strict Single Data per Cell) -->
+                            <!-- 3. Subscriber Name (Strict Single Data per Cell) -->
                             <td class="font-medium text-slate-900 whitespace-nowrap">
                                 @if($p->customer)
                                     <a href="{{ route('tenant.customers.show', $p->customer->id) }}" class="hover:underline hover:text-cyan-600">
@@ -445,37 +432,37 @@
                                 $ispNetAmount = (float) ($p->isp_net_amount ?? $p->invoice?->isp_net_amount ?? max(0, $paidAmount - $commissionAmount));
                             @endphp
 
-                            <!-- 5. Partner -->
+                            <!-- 4. Partner -->
                             <td class="whitespace-nowrap text-slate-700 text-xs">
                                 {{ $p->reseller?->name ?? __('Direct') }}
                             </td>
 
-                            <!-- 6. Package -->
+                            <!-- 5. Package -->
                             <td class="whitespace-nowrap text-slate-700 text-xs">
                                 {{ $p->customer?->package?->name ?? '—' }}
                             </td>
 
-                            <!-- 7. Bill -->
+                            <!-- 6. Bill -->
                             <td class="text-right font-mono text-slate-800 whitespace-nowrap">
                                 @currency($billAmount)
                             </td>
 
-                            <!-- 8. Paid -->
+                            <!-- 7. Paid -->
                             <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
                                 @currency($paidAmount)
                             </td>
 
-                            <!-- 9. Commission -->
+                            <!-- 8. Commission -->
                             <td class="text-right font-mono text-slate-700 whitespace-nowrap">
                                 @currency($commissionAmount)
                             </td>
 
-                            <!-- 10. ISP Net -->
+                            <!-- 9. ISP Net -->
                             <td class="text-right font-mono font-bold text-cyan-800 whitespace-nowrap">
                                 @currency($ispNetAmount)
                             </td>
 
-                            <!-- 11. Collected By -->
+                            <!-- 10. Collected By -->
                             <td class="whitespace-nowrap text-slate-700">
                                 <div class="flex items-center gap-1.5">
                                     <i class="fas fa-user-check text-[10px] text-slate-400"></i>
@@ -483,7 +470,7 @@
                                 </div>
                             </td>
 
-                            <!-- 12. Payment Method -->
+                            <!-- 11. Payment Method -->
                             <td class="whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5 text-slate-700 text-xs">
                                     <i class="{{ $p->method_icon }} text-[11px] text-slate-500"></i>
@@ -491,7 +478,7 @@
                                 </span>
                             </td>
 
-                            <!-- 13. 3-Dot Action Button (Strictly Single Button in Row) -->
+                            <!-- 12. 3-Dot Action Button (Strictly Single Button in Row) -->
                             <td class="text-center whitespace-nowrap">
                                 <button type="button" 
                                         @click="toggleMenu(@js($paymentJson), $event)" 
@@ -503,7 +490,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="14" class="text-center py-10 text-slate-400">
+                            <td colspan="13" class="text-center py-10 text-slate-400">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-base">
                                         <i class="fas fa-receipt"></i>
