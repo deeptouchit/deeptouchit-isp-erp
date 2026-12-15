@@ -9,11 +9,18 @@ use App\Models\TenantReseller;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class CustomerBulkPaymentProductionTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Queue::fake();
+    }
 
     public function test_bulk_payment_rejects_mixed_reseller_customers_without_mutation(): void
     {

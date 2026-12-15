@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\TenantCustomerPayment;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -341,8 +342,8 @@ class SyncBillingFromIsptdc extends Command
 
         if (!$dryRun && !empty($paymentRows)) {
             DB::transaction(function () use ($paymentRows) {
-                foreach (array_chunk($paymentRows, 500) as $chunk) {
-                    DB::table('tenant_customer_payments')->insert($chunk);
+                foreach ($paymentRows as $paymentRow) {
+                    TenantCustomerPayment::create($paymentRow);
                 }
             });
         }

@@ -37,11 +37,11 @@ class CustomerPaymentPolicy
         $validityExtended = false;
 
         if ($extendValidity && $monthlyBill > 0) {
-            $baseExpiry = $useOriginalExpiry && $oldExpiry
+            // Expired service validity must restart from the payment date.
+            // Only a still-future expiry can be carried forward.
+            $baseExpiry = $oldExpiry && $oldExpiry->greaterThan($now)
                 ? $oldExpiry->copy()
-                : ($oldExpiry && $oldExpiry->greaterThan($now)
-                ? $oldExpiry->copy()
-                : $now->copy());
+                : $now->copy();
 
             if ($mode === 'due' && $amountPaid >= max($oldDue, $monthlyBill)) {
                 $newExpiry = $baseExpiry->addMonth()->endOfDay();

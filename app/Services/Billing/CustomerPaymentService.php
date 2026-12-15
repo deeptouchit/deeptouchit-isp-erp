@@ -35,6 +35,8 @@ class CustomerPaymentService
         string $method,
         ?string $transactionId = null,
         ?string $notes = null,
+        ?string $requestKey = null,
+        ?int $collectedBy = null,
     ): TenantCustomerPayment {
         $amount = round(max(0.0, $amount), 2);
         abort_if($amount <= 0, 422, __('Payment amount must be greater than zero.'));
@@ -48,11 +50,15 @@ class CustomerPaymentService
             'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
             'amount' => $amount,
             'payment_method' => $this->normalizeMethod($method),
+            'collected_by' => $collectedBy,
             'transaction_id' => $transactionId,
             'status' => 'completed',
             'paid_at' => now(),
             'notes' => $notes,
         ];
+        if ($requestKey !== null && $requestKey !== '' && Schema::hasColumn('tenant_customer_payments', 'request_key')) {
+            $data['request_key'] = $requestKey;
+        }
         if (Schema::hasColumn('tenant_customer_payments', 'commission_rate')) {
             $data['commission_rate'] = $split['commission_rate'];
             $data['reseller_commission'] = $split['reseller_commission'];
@@ -408,12 +414,13 @@ class CustomerPaymentService
                 }
 
                 if (class_exists(TenantGatewayTransaction::class) && Schema::hasTable('tenant_gateway_transactions')) {
+                    $gatewayUpdate = ['status' => 'REVERSED'];
+                    if (Schema::hasColumn('tenant_gateway_transactions', 'status_message')) {
+                        $gatewayUpdate['status_message'] = Str::limit(__('Reversed: :reason', ['reason' => $reason]), 250);
+                    }
                     TenantGatewayTransaction::where('tenant_id', $tenant->id)
                         ->where('transaction_id', 'PGW-CUST-' . $payment->id)
-                        ->update([
-                            'status' => 'REVERSED',
-                            'status_message' => Str::limit(__('Reversed: :reason', ['reason' => $reason]), 250),
-                        ]);
+                        ->update($gatewayUpdate);
                 }
 
                 if (Schema::hasTable('tenant_customer_payment_allocations')) {

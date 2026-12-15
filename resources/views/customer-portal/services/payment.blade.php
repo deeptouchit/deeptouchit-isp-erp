@@ -6,7 +6,7 @@
 @php
     $status = strtolower((string) $payment->status);
     $isPending = in_array($status, ['pending', 'initiated'], true);
-    $receiptNo = $payment->receipt_no ?: ($payment->reference_no ?: 'PAY-' . str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT));
+    $receiptNo = $payment->invoice_no ?: ($payment->receipt_no ?: ($payment->reference_no ?: 'PAY-' . str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT)));
 @endphp
 <div class="flex items-center justify-between gap-3 pb-4">
     <div class="flex items-center gap-3 min-w-0">

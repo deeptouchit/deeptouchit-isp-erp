@@ -638,24 +638,18 @@ class TenantCustomerPaymentController extends Controller
                 }
                 $customer->save();
 
-                $invoiceNo = TenantCustomerPayment::generateInvoiceNo($tenant->id);
-                $payment = TenantCustomerPayment::create([
-                    'tenant_id' => $tenant->id,
-                    'customer_id' => $customer->id,
-                    'invoice_no' => $invoiceNo,
-                    'billing_month' => $billingMonth,
-                    'amount' => $amountToPay,
-                    'discount' => 0.00,
-                    'payment_method' => $method,
-                    'collected_by' => Auth::id() ?: 1,
-                    'status' => 'completed',
-                    'paid_at' => Carbon::now(),
-                    'transaction_id' => 'BULK-' . strtoupper(substr(md5(uniqid() . $customer->id), 0, 8)),
-                    'request_key' => $paymentKeys->get($customer->id),
-                    'notes' => $notes ?: ($reseller
+                $payment = app(CustomerPaymentService::class)->recordStandalonePayment(
+                    tenant: $tenant,
+                    customer: $customer,
+                    amount: $amountToPay,
+                    method: $method,
+                    transactionId: 'BULK-' . strtoupper(substr(md5(uniqid() . $customer->id), 0, 8)),
+                    notes: $notes ?: ($reseller
                         ? __('Bulk payment clearance for :month (Reseller: :reseller)', ['month' => $billingMonth, 'reseller' => $reseller->name])
                         : __('Bulk payment clearance for :month', ['month' => $billingMonth])),
-                ]);
+                    requestKey: $paymentKeys->get($customer->id),
+                    collectedBy: Auth::id(),
+                );
                 $paymentIds[] = (int) $payment->id;
 
                 $remaining = $amountToPay;

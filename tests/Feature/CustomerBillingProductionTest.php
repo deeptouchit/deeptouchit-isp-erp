@@ -13,11 +13,41 @@ use App\Services\Billing\CustomerPaymentPolicy;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class CustomerBillingProductionTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Queue::fake();
+    }
+
+    private function createTenant(string $slug): Tenant
+    {
+        return Tenant::create([
+            'name' => strtoupper($slug),
+            'company_name' => strtoupper($slug) . ' Communications',
+            'slug' => $slug,
+            'status' => 'active',
+        ]);
+    }
+
+    private function createAdmin(Tenant $tenant, string $email): User
+    {
+        return User::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test Admin',
+            'email' => $email,
+            'password' => bcrypt('test-password'),
+            'role' => 'isp_admin',
+            'is_staff' => true,
+            'status' => 'active',
+        ]);
+    }
 
     public function test_customer_billing_schema_supports_atomic_payment_workflow(): void
     {
