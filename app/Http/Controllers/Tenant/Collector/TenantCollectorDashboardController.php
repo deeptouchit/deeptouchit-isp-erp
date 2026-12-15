@@ -1583,7 +1583,11 @@ class TenantCollectorDashboardController extends Controller
                     );
                 }
 
-                $invoice->update($invoiceData);
+                // Use the query builder here so the invoice-level financial split
+                // cannot be dropped by model-level guards/casts in collector flows.
+                DB::table('tenant_customer_invoices')
+                    ->where('id', $invoice->id)
+                    ->update($invoiceData);
                 $remaining = round($remaining - $applied, 2);
             }
 
