@@ -28,6 +28,40 @@ use Illuminate\Validation\ValidationException;
 
 class CustomerPaymentService
 {
+    public function recordStandalonePayment(
+        Tenant $tenant,
+        TenantCustomer $customer,
+        float $amount,
+        string $method,
+        ?string $transactionId = null,
+        ?string $notes = null,
+    ): TenantCustomerPayment {
+        $amount = round(max(0.0, $amount), 2);
+        abort_if($amount <= 0, 422, __('Payment amount must be greater than zero.'));
+        $split = self::computeCommissionSplit($tenant, $customer, $amount);
+
+        $data = [
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'reseller_id' => $customer->reseller_id,
+            'invoice_id' => null,
+            'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
+            'amount' => $amount,
+            'payment_method' => $this->normalizeMethod($method),
+            'transaction_id' => $transactionId,
+            'status' => 'completed',
+            'paid_at' => now(),
+            'notes' => $notes,
+        ];
+        if (Schema::hasColumn('tenant_customer_payments', 'commission_rate')) {
+            $data['commission_rate'] = $split['commission_rate'];
+            $data['reseller_commission'] = $split['reseller_commission'];
+            $data['isp_net_amount'] = $split['isp_net_amount'];
+        }
+
+        return TenantCustomerPayment::create($data);
+    }
+
     public const ALLOWED_METHODS = [
         'cash',
         'bkash',

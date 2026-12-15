@@ -9,6 +9,7 @@ use App\Models\TenantInternetPackage;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerWalletTransaction;
 use App\Services\Network\MikrotikApiService;
+use App\Services\Billing\CustomerPaymentService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -120,23 +121,14 @@ class CustomerPackageChangeService
             $lockedCustomer->update($updates);
 
             if ($paidAmount > 0) {
-                $commissionSplit = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit($tenant, $lockedCustomer, $paidAmount);
-
-                $payment = TenantCustomerPayment::create([
-                    'tenant_id' => $tenant->id,
-                    'customer_id' => $lockedCustomer->id,
-                    'reseller_id' => $lockedCustomer->reseller_id,
-                    'invoice_id' => null,
-                    'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
-                    'amount' => $paidAmount,
-                    'commission_rate' => $commissionSplit['commission_rate'],
-                    'reseller_commission' => $commissionSplit['reseller_commission'],
-                    'isp_net_amount' => $commissionSplit['isp_net_amount'],
-                    'payment_method' => $gateway ?: 'bkash',
-                    'transaction_id' => $txId ?: ('PKG-' . strtoupper(Str::random(8))),
-                    'status' => 'completed',
-                    'paid_at' => now(),
-                ]);
+                $payment = app(CustomerPaymentService::class)->recordStandalonePayment(
+                    tenant: $tenant,
+                    customer: $lockedCustomer,
+                    amount: $paidAmount,
+                    method: $gateway ?: 'bkash',
+                    transactionId: $txId ?: ('PKG-' . strtoupper(Str::random(8))),
+                    notes: __('Package change payment for :package', ['package' => $newPackage->name]),
+                );
 
                 if (! empty($lockedCustomer->reseller_id)) {
                     $reseller = TenantReseller::where('tenant_id', $tenant->id)
