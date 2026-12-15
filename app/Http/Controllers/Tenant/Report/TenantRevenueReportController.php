@@ -66,6 +66,7 @@ class TenantRevenueReportController extends Controller
     {
         $tenant = $this->getTenant();
         $resellerId = $this->resolveResellerScope($tenant);
+        $resellerPortalUser = $resellerId !== null;
         if ($resellerId === null && $request->filled('reseller_id')) {
             $resellerId = TenantReseller::where('tenant_id', $tenant->id)
                 ->whereKey((int) $request->input('reseller_id'))
@@ -344,6 +345,7 @@ class TenantRevenueReportController extends Controller
         return view('tenant.reports.revenue', compact(
             'tenant',
             'resellerPortal',
+            'resellerPortalUser',
             'preset',
             'startDate',
             'endDate',
@@ -389,6 +391,11 @@ class TenantRevenueReportController extends Controller
     {
         $tenant = $this->getTenant();
         $resellerId = $this->resolveResellerScope($tenant);
+        if ($resellerId === null && $request->filled('reseller_id')) {
+            $resellerId = TenantReseller::where('tenant_id', $tenant->id)
+                ->whereKey((int) $request->input('reseller_id'))
+                ->value('id');
+        }
         $resellerPortal = $resellerId !== null;
         $preset = $request->get('preset', 'last_12_months');
         $startDate = $request->get('start_date') ?: $request->get('date_from');
@@ -450,6 +457,11 @@ class TenantRevenueReportController extends Controller
     {
         $tenant = $this->getTenant();
         $resellerId = $this->resolveResellerScope($tenant);
+        if ($resellerId === null && $request->filled('reseller_id')) {
+            $resellerId = TenantReseller::where('tenant_id', $tenant->id)
+                ->whereKey((int) $request->input('reseller_id'))
+                ->value('id');
+        }
         $matrix = $this->build12MonthMatrix($tenant->id, $resellerId);
         $filename = 'isp_revenue_growth_analytics_' . date('Y_m_d_His') . '.csv';
 

@@ -190,7 +190,7 @@
                     <option value="{{ $pkg->id }}" @selected((string)$packageId === (string)$pkg->id)>{{ $pkg->package_name ?: $pkg->name }}</option>
                 @endforeach
             </select>
-             @if(empty($resellerPortal))
+             @if(empty($resellerPortalUser))
                  <select name="reseller_id" aria-label="{{ __('Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
                      <option value="">{{ __('All Resellers') }}</option>
                      @foreach($allResellers as $reseller)
