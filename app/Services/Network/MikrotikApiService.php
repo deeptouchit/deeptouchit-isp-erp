@@ -139,7 +139,7 @@ class MikrotikApiService
                 return ['success' => false, 'message' => $this->routerErrorMessage($aaaResult)];
             }
 
-            $this->writeCommand('/radius/print', ['=.proplist=service,accounting-port']);
+            $this->writeCommand('/radius/print', ['=.proplist=service,address,authentication-port,accounting-port,disabled']);
             $radiusVerification = $this->extractReRows($this->readAll(), 50);
             $this->writeCommand('/ppp/aaa/print', ['=.proplist=use-radius,accounting,interim-update']);
             $aaaVerification = $this->extractReRows($this->readAll(), 10);
