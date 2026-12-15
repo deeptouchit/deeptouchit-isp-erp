@@ -551,11 +551,21 @@ class ResellerLedgerController extends Controller
                 abort(404, __('Tenant record not found.'));
             }
             $selectedResellerId = (string) $request->input('reseller_id', '');
+            if ($selectedResellerId !== '' && !ctype_digit($selectedResellerId)) {
+                $selectedResellerId = '';
+            }
         }
 
         $currentYear = (int) now()->format('Y');
         $selectedYear = (string) $request->input('year', (string) $currentYear);
+        $selectedYear = ($selectedYear === 'all' || preg_match('/^\d{4}$/', $selectedYear)) ? $selectedYear : (string) $currentYear;
         $selectedMonth = (string) $request->input('month', '');
+        if ($selectedMonth !== '') {
+            $selectedMonth = str_pad($selectedMonth, 2, '0', STR_PAD_LEFT);
+            if (!preg_match('/^(0[1-9]|1[0-2])$/', $selectedMonth)) {
+                $selectedMonth = '';
+            }
+        }
         $search = trim((string) $request->input('search', ''));
         $perPage = (int) $request->input('per_page', 20);
         if (!in_array($perPage, [10, 15, 20, 30, 50, 100], true)) {
