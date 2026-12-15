@@ -4,6 +4,7 @@ namespace App\Services\Network;
 
 use App\Models\TenantRouter;
 use Exception;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class MikrotikApiService
@@ -2129,6 +2130,17 @@ class MikrotikApiService
         }
 
         return ['success' => true, 'updated' => $updated, 'message' => __('RADIUS customer local secrets disabled.')];
+    }
+
+    public function disableRadiusTenantSecrets(TenantRouter $router, int $tenantId): array
+    {
+        $usernames = \App\Models\TenantCustomer::where('tenant_id', $tenantId)
+            ->where('router_id', $router->id)
+            ->whereIn('username', DB::table('radcheck')->pluck('username'))
+            ->pluck('username')
+            ->all();
+
+        return $this->disableLocalPppSecrets($router, $usernames);
     }
 
     /**
