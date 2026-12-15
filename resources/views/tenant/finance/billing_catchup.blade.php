@@ -203,14 +203,14 @@
         :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
-            <div class="relative flex-1 min-w-[200px]">
+            <div class="relative flex-1 min-w-[160px] md:min-w-0">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
                 <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search customer, ID, mobile, username...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
                 <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
-            <select name="target_date_type" aria-label="{{ __('Target Expiry') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+            <select name="target_date_type" aria-label="{{ __('Target Expiry') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
                 <option value="all" {{ request('target_date_type', 'all') === 'all' ? 'selected' : '' }}>{{ __('All Uninvoiced') }}</option>
                 <option value="today" {{ request('target_date_type') === 'today' ? 'selected' : '' }}>{{ __('Expires Today') }}</option>
                 <option value="tomorrow" {{ request('target_date_type') === 'tomorrow' ? 'selected' : '' }}>{{ __('Expires Tomorrow') }}</option>
@@ -218,7 +218,7 @@
                 <option value="overdue" {{ request('target_date_type') === 'overdue' ? 'selected' : '' }}>{{ __('Overdue Only') }}</option>
                 <option value="custom" {{ request('target_date_type') === 'custom' ? 'selected' : '' }}>{{ __('Custom Date') }}</option>
             </select>
-            <select name="partner_id" aria-label="{{ __('Filter by Owner / Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+            <select name="partner_id" aria-label="{{ __('Filter by Owner / Partner') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
                 <option value="all">{{ __('All Owners (ISP + Reseller)') }}</option>
                 <option value="direct" {{ request('partner_id') === 'direct' ? 'selected' : '' }}>{{ __('ISP Own Customers') }}</option>
                 @foreach($resellers ?? [] as $res)
@@ -226,14 +226,14 @@
                 @endforeach
             </select>
             @if(!empty($zones) && $zones->count() > 0)
-                <select name="zone_id" aria-label="{{ __('Filter by Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <select name="zone_id" aria-label="{{ __('Filter by Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
                     <option value="all">{{ __('All Zones') }}</option>
                     @foreach($zones as $z)
                         <option value="{{ $z->id }}" {{ (string) request('zone_id') === (string) $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
                     @endforeach
                 </select>
             @endif
-            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
+            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-24 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ request('per_page', 20) == 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
                 <option value="50" {{ request('per_page', 20) == 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
