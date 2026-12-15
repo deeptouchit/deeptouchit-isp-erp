@@ -57,6 +57,12 @@
                             <option value="{{ $t->id }}" {{ $tenantId == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>
                         @endforeach
             </select>
+             <select name="reseller_id" aria-label="Reseller" class="h-[34px] w-full md:w-36 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                         <option value="">All Resellers</option>
+                         @foreach($resellersList as $reseller)
+                             <option value="{{ $reseller->id }}" {{ request('reseller_id') == $reseller->id ? 'selected' : '' }}>{{ $reseller->name }}</option>
+                         @endforeach
+             </select>
             <select name="payment_method" aria-label="Payment channel" class="h-[34px] w-full md:w-32 px-2.5 py-0 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs">
                         <option value="">All Methods</option>
                         <option value="bkash" {{ $method === 'bkash' ? 'selected' : '' }}>bKash Online</option>

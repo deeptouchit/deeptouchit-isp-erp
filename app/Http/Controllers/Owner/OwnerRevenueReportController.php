@@ -7,6 +7,7 @@ use App\Models\PaymentTransaction;
 use App\Models\SaasInvoice;
 use App\Models\SaasPlan;
 use App\Models\Tenant;
+use App\Models\TenantReseller;
 use App\Models\TenantWalletTransaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class OwnerRevenueReportController extends Controller
         $startDate = $request->get('start_date');
         $endDate = $request->get('end_date');
         $tenantId = $request->get('tenant_id');
+        $resellerId = $request->get('reseller_id');
         $method = $request->get('payment_method');
         $status = $request->get('status', 'paid');
 
@@ -51,6 +53,11 @@ class OwnerRevenueReportController extends Controller
 
         if ($tenantId) {
             $invoiceQuery->where('tenant_id', $tenantId);
+        }
+
+        if ($resellerId) {
+            $resellerTenantId = TenantReseller::whereKey($resellerId)->value('tenant_id');
+            $invoiceQuery->where('tenant_id', $resellerTenantId ?: 0);
         }
 
         if ($method) {
@@ -133,6 +140,7 @@ class OwnerRevenueReportController extends Controller
         $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 20;
         $invoices = $invoiceQuery->latest('created_at')->paginate($perPage)->withQueryString();
         $tenantsList = Tenant::select('id', 'name')->orderBy('name')->get();
+        $resellersList = TenantReseller::select('id', 'tenant_id', 'name')->orderBy('name')->get();
 
         return view('owner.reports.revenue', compact(
             'invoices',
@@ -141,6 +149,8 @@ class OwnerRevenueReportController extends Controller
             'from',
             'to',
             'tenantId',
+            'resellerId',
+            'resellersList',
             'method',
             'status',
             'totalInvoicesCount',
@@ -167,6 +177,7 @@ class OwnerRevenueReportController extends Controller
         $startDate = $request->get('start_date');
         $endDate = $request->get('end_date');
         $tenantId = $request->get('tenant_id');
+        $resellerId = $request->get('reseller_id');
         $method = $request->get('payment_method');
         $status = $request->get('status', 'paid');
 
@@ -179,6 +190,10 @@ class OwnerRevenueReportController extends Controller
         }
         if ($tenantId) {
             $query->where('tenant_id', $tenantId);
+        }
+        if ($resellerId) {
+            $resellerTenantId = TenantReseller::whereKey($resellerId)->value('tenant_id');
+            $query->where('tenant_id', $resellerTenantId ?: 0);
         }
         if ($method) {
             $query->where('payment_method', $method);
