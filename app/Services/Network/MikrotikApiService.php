@@ -2361,28 +2361,29 @@ class MikrotikApiService
             ];
         }
 
-        // RADIUS-backed routers must not keep a local PPP secret: RouterOS
-        // prefers local secrets and will then skip RADIUS accounting.
-        if (in_array(strtolower((string) $router->connection_type), ['radius', 'hybrid'], true)) {
-            $removed = $this->removePppSecret($router, $username);
-
-            return [
-                'success' => true,
-                'message' => $removed
-                    ? 'Local PPP secret removed; RADIUS authentication and accounting are now enforced.'
-                    : 'RADIUS authentication and accounting are enforced; no local PPP secret was present.',
-                'radius_mode' => true,
-            ];
-        }
-
-        // Determine profile
         $profileName = 'default';
         if ($customer->package) {
             $profileName = $customer->package->mikrotik_profile ?: ($customer->package->name ?: 'default');
         }
-
-        // Customer ID as comment in MikroTik (Strict AGENTS.md rule)
         $comment = (string) ($customer->customer_id ?: 'CUST-' . $customer->id);
+
+        // Keep a disabled local secret on RADIUS-backed routers so local
+        // authentication cannot bypass RADIUS, while preserving the record.
+        if (in_array(strtolower((string) $router->connection_type), ['radius', 'hybrid'], true)) {
+            $password = $customer->password ?: $customer->pppoe_password;
+            $res = $this->pushPppSecret($router, [
+                'username' => $username,
+                'password' => $password,
+                'service' => 'pppoe',
+                'profile' => $profileName ?? 'default',
+                'remote_address' => null,
+                'caller_id' => null,
+                'comment' => $comment,
+                'disabled' => true,
+            ]);
+
+            return array_merge($res, ['radius_mode' => true]);
+        }
 
         // In MikroTik PPP Secret, disabled is true ONLY if status is NOT active
         $isDisabled = ($customer->status !== 'active');
