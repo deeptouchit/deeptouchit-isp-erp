@@ -128,11 +128,9 @@
             </div>
             <select name="gateway" aria-label="{{ __('Filter by Gateway') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
                 <option value="all">{{ __('All Gateways') }}</option>
-                <option value="bkash" {{ request('gateway') === 'bkash' ? 'selected' : '' }}>bKash</option>
-                <option value="nagad" {{ request('gateway') === 'nagad' ? 'selected' : '' }}>Nagad</option>
-                <option value="sslcommerz" {{ request('gateway') === 'sslcommerz' ? 'selected' : '' }}>SSLCommerz</option>
-                <option value="aamarpay" {{ request('gateway') === 'aamarpay' ? 'selected' : '' }}>Aamarpay</option>
-                <option value="shurjopay" {{ request('gateway') === 'shurjopay' ? 'selected' : '' }}>ShurjoPay</option>
+                @foreach($gatewayOptions as $gateway)
+                    <option value="{{ $gateway }}" {{ strtolower((string) request('gateway')) === strtolower((string) $gateway) ? 'selected' : '' }}>{{ strtoupper($gateway) }}</option>
+                @endforeach
             </select>
             <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-32 flex-shrink-0">
                 <option value="all">{{ __('All Statuses') }}</option>

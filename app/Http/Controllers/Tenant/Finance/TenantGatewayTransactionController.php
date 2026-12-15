@@ -69,11 +69,13 @@ class TenantGatewayTransactionController extends Controller
         // Auto-sync gateway payments across Retail Customers, Reseller Topups & Wholesale Invoices
         $resellerPortal = $this->resellerPortal();
 
-        // Base Query
-        $query = $this->transactions($tenant)->with(['customer', 'reseller', 'user']);
         if (!$resellerPortal) {
             $this->syncFromAllSections($tenant->id);
         }
+
+        // Build the query after synchronization so the current request includes
+        // newly indexed gateway records without requiring a second page refresh.
+        $query = $this->transactions($tenant)->with(['customer', 'reseller', 'user']);
 
         [$selectedGateway, $selectedPurpose, $selectedStatus, $period, $dateFrom, $dateTo, $selectedMonth, $selectedDate, $search] = $this->applyTransactionFilters($query, $request);
 
@@ -90,7 +92,7 @@ class TenantGatewayTransactionController extends Controller
 
         // 8. Pagination
         $perPage = (int) $request->input('per_page', 20);
-        if (!in_array($perPage, [10, 20, 50, 100])) {
+        if (!in_array($perPage, [15, 20, 50, 100, 250, 500], true)) {
             $perPage = 20;
         }
         $transactions = $query->orderBy('id', 'desc')->paginate($perPage)->withQueryString();
@@ -103,6 +105,11 @@ class TenantGatewayTransactionController extends Controller
         } catch (\Throwable $e) {
             $allGateways = collect();
         }
+        $gatewayOptions = TenantGatewayTransaction::where('tenant_id', $tenant->id)
+            ->whereNotNull('gateway')
+            ->distinct()
+            ->orderBy('gateway')
+            ->pluck('gateway');
 
         // 9. Active Secondary Filters Count (AGENTS.md Rule 2.C)
         $activeMoreCount = 0;
@@ -122,6 +129,7 @@ class TenantGatewayTransactionController extends Controller
             'currencySymbol',
             'transactions',
             'allGateways',
+            'gatewayOptions',
             'isResellerUser',
             'userResellerId',
             'selectedGateway',
