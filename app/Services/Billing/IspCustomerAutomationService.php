@@ -252,21 +252,12 @@ class IspCustomerAutomationService
         $errors = [];
 
         $expiredQuery = TenantCustomer::where('tenant_id', $tenant->id)
-            // A sync process may mark a customer expired before Auto-Cut runs. Re-process
-            // that state only while a live accounting session still exists, preventing
-            // repeated RADIUS/MikroTik calls for already-disconnected customers.
+            // Process every billable status whose expiry has passed. The RADIUS reject
+            // rule and session termination are idempotent, so an already disconnected
+            // subscriber is safe to re-check while an active subscriber cannot bypass
+            // Auto-Cut because another process has not yet changed its status.
             ->where(function ($query) use ($tenant) {
-                $query->whereIn('status', ['active', 'due'])
-                    ->orWhere(function ($expiredQuery) use ($tenant) {
-                        $expiredQuery->where('status', 'expired')
-                            ->whereExists(function ($sessionQuery) use ($tenant) {
-                                $sessionQuery->selectRaw('1')
-                                    ->from('radacct')
-                                    ->whereColumn('radacct.username', 'tenant_customers.username')
-                                    ->where('radacct.tenant_id', $tenant->id)
-                                    ->whereNull('radacct.acctstoptime');
-                            });
-                    });
+                $query->whereIn('status', ['active', 'due', 'suspended', 'expired']);
             })
             ->whereNotNull('expiry_date')
             ->whereDate('expiry_date', '<=', $cutDateThreshold->toDateString());
