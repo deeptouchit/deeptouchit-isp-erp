@@ -178,7 +178,7 @@ class TenantCustomerController extends Controller
             'router_id' => ['nullable', 'integer', 'min:1'],
             'olt_id' => ['nullable', 'integer', 'min:1'],
             'pon_port' => ['nullable', 'string', 'max:20'],
-            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500,1000,2000,5000,10000'],
+            'per_page' => ['nullable', 'integer', 'in:20,50,100,200,500,1000'],
         ]);
 
         $search = $request->input('search');
@@ -415,13 +415,9 @@ class TenantCustomerController extends Controller
         }
 
         $perPageInput = $request->input('per_page', 20);
-        if ($perPageInput === 'all') {
-            $perPage = 10000;
-        } else {
-            $perPage = (int)$perPageInput;
-            if (!in_array($perPage, [15, 20, 30, 50, 100, 250, 500, 1000, 2000, 5000, 10000])) {
-                $perPage = 20;
-            }
+        $perPage = (int) $perPageInput;
+        if (!in_array($perPage, [20, 50, 100, 200, 500, 1000], true)) {
+            $perPage = 20;
         }
 
         $customers = $query->orderByDesc('id')->paginate($perPage)->withQueryString();
