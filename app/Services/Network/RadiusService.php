@@ -372,7 +372,10 @@ class RadiusService
             : null;
         $autoCutEnabled = $settings ? (bool) $settings->auto_cut_enabled : true;
         $autoCutAction = $settings?->auto_cut_action ?: 'radius_pool';
-        $useReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutEnabled && $autoCutAction === 'disable_secret');
+        // Expired/suspended subscribers must not be able to authenticate. A pool or
+        // disabled-secret action may control traffic policy, but it must never allow
+        // a fresh PPP session to be established after Auto-Cut.
+        $useReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutEnabled);
         $useExpireProfile = $isExpiredOrSuspended && $autoCutEnabled && !$useReject;
 
         try {
