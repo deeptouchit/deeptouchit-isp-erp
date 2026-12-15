@@ -2361,6 +2361,20 @@ class MikrotikApiService
             ];
         }
 
+        // RADIUS-backed routers must not keep a local PPP secret: RouterOS
+        // prefers local secrets and will then skip RADIUS accounting.
+        if (in_array(strtolower((string) $router->connection_type), ['radius', 'hybrid'], true)) {
+            $removed = $this->removePppSecret($router, $username);
+
+            return [
+                'success' => true,
+                'message' => $removed
+                    ? 'Local PPP secret removed; RADIUS authentication and accounting are now enforced.'
+                    : 'RADIUS authentication and accounting are enforced; no local PPP secret was present.',
+                'radius_mode' => true,
+            ];
+        }
+
         // Determine profile
         $profileName = 'default';
         if ($customer->package) {
