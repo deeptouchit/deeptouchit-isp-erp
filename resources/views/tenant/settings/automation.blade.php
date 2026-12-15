@@ -121,12 +121,12 @@
                                             'monthly' => __('Monthly'),
                                             'disabled' => __('Disabled'),
                                         ] as $fVal => $fLbl)
-                                            <option value="{{ $fVal }}" {{ strtolower($task['frequency'] ?? 'daily') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
+                                            <option value="{{ $fVal }}" {{ strtolower($task['frequency'] ?? '') === $fVal ? 'selected' : '' }}>{{ $fLbl }}</option>
                                         @endforeach
                                     </select>
                                 </td>
                                 <td class="text-center whitespace-nowrap">
-                                    <input type="time" @if(!empty($task['time_name'])) name="{{ $task['time_name'] }}" @endif value="{{ old($task['time_name'] ?? '', $task['time_value']) }}" required class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                    <input type="time" @if(!empty($task['time_name'])) name="{{ $task['time_name'] }}" @endif value="{{ old($task['time_name'] ?? '', $task['time_value']) }}" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
                                 </td>
                                 <td class="text-center whitespace-nowrap">
                                     <input type="number" @if(!empty($task['day_of_month_name'])) name="{{ $task['day_of_month_name'] }}" @endif value="{{ old($task['day_of_month_name'] ?? '', $task['day_of_month_value']) }}" min="1" max="28" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
@@ -235,7 +235,7 @@
                 <input type="hidden" name="expiry_reminders_enabled" value="{{ $settings->expiry_reminders_enabled ? 1 : 0 }}">
                 <input type="hidden" name="reminder_1_days_before" value="{{ $settings->reminder_1_days_before ?: 2 }}">
                 <input type="hidden" name="reminder_2_days_before" value="{{ $settings->reminder_2_days_before ?: 0 }}">
-                <input type="hidden" name="reminder_dispatch_time" value="{{ $settings->reminder_dispatch_time ?: '09:00' }}">
+                <input type="hidden" name="reminder_dispatch_time" value="{{ $settings->reminder_dispatch_time ?: '' }}">
                 <input type="hidden" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}">
             </div>
         </form>
