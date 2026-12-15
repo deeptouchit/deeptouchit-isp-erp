@@ -60,6 +60,14 @@ class IspSubscriberAutomationCommand extends Command
             $this->line("⏳ Running Daytime Reminders Batch (SMS Dispatcher)...");
             $result = $service->runDaytimeReminders($tenantId);
             $this->info("✅ " . $result['summary']);
+        } elseif ($mode === 'autocut') {
+            $this->line('Running Auto-Cut Batch (Line Disconnection)...');
+            $tenants = $tenantId ? Tenant::where('id', $tenantId)->get() : Tenant::all();
+            foreach ($tenants as $tenant) {
+                $settings = \App\Models\TenantAutomationSetting::firstOrCreate(['tenant_id' => $tenant->id]);
+                $result = $service->enforceAutoCutForTenant($tenant, $settings, 'manual_command');
+                $this->info("[Tenant: {$tenant->name}] " . $result['summary']);
+            }
         } elseif ($mode === 'audit' || $mode === 'radius-audit') {
             $this->line("🔍 Running FreeRADIUS AAA Integrity Audit & Self-Healing...");
             $tenants = $tenantId ? Tenant::where('id', $tenantId)->get() : Tenant::all();

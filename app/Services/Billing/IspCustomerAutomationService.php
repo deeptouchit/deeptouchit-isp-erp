@@ -252,7 +252,9 @@ class IspCustomerAutomationService
         $errors = [];
 
         $expiredQuery = TenantCustomer::where('tenant_id', $tenant->id)
-            ->whereIn('status', ['active', 'due'])
+            // A separate sync process may mark a customer expired before Auto-Cut runs.
+            // Keep expired records eligible so any existing live session is still terminated.
+            ->whereIn('status', ['active', 'due', 'expired'])
             ->whereNotNull('expiry_date')
             ->whereDate('expiry_date', '<=', $cutDateThreshold->toDateString());
 
