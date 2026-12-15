@@ -251,16 +251,17 @@
 
             {{-- Pagination Limit Selector --}}
             <div class="w-full md:w-28 flex-shrink-0">
-                @php $perPageVal = (int)request('per_page', 30); @endphp
+                @php $perPageVal = (int)request('per_page', 20); @endphp
                 <select name="per_page"
                         aria-label="{{ __('Items per page') }}"
                         onchange="this.form.submit()"
                         class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-mono">
-                    <option value="15" {{ $perPageVal === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                     <option value="20" {{ $perPageVal === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                    <option value="30" {{ $perPageVal === 30 ? 'selected' : '' }}>30 / {{ __('page') }}</option>
                     <option value="50" {{ $perPageVal === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
                     <option value="100" {{ $perPageVal === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+                    <option value="200" {{ $perPageVal === 200 ? 'selected' : '' }}>200 / {{ __('page') }}</option>
+                    <option value="500" {{ $perPageVal === 500 ? 'selected' : '' }}>500 / {{ __('page') }}</option>
+                    <option value="1000" {{ $perPageVal === 1000 ? 'selected' : '' }}>1000 / {{ __('page') }}</option>
                 </select>
             </div>
         </x-slot:primary>

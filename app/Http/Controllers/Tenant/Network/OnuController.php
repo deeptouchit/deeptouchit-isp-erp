@@ -48,7 +48,7 @@ class OnuController extends Controller
             'vendor' => 'nullable|string|max:100', 'binding' => 'nullable|in:linked,unlinked',
             'distance_range' => 'nullable|in:under_500,500_1000,1000_2000,over_2000',
             'sync_freshness' => 'nullable|in:fresh,stale,never',
-            'per_page' => 'nullable|integer|min:1|max:100',
+            'per_page' => 'nullable|integer|in:20,50,100,200,500,1000',
         ]);
         $tenant = Auth::user()?->tenant;
         if (!$tenant) {
@@ -163,9 +163,9 @@ class OnuController extends Controller
             });
         }
 
-        $perPage = (int)$request->input('per_page', 30);
-        if ($perPage <= 0 || $perPage > 500) {
-            $perPage = 30;
+        $perPage = (int)$request->input('per_page', 20);
+        if (!in_array($perPage, [20, 50, 100, 200, 500, 1000], true)) {
+            $perPage = 20;
         }
 
         $metricBase = clone $query;
