@@ -2605,6 +2605,7 @@ class TenantCustomerController extends Controller
 
         $oldStatus = $customer->status;
         $newStatus = $validated['status'];
+        $networkUsername = $customer->username ?: $customer->pppoe_username;
         $updateData = ['status' => $newStatus];
 
         if (in_array($newStatus, ['suspended', 'disabled', 'disconnected', 'expired'])) {
@@ -2623,10 +2624,10 @@ class TenantCustomerController extends Controller
 
             if ($router) {
                 $mikrotikApi = new MikrotikApiService();
-                $mikrotikApi->togglePppSecret($router, $customer->username, $newStatus !== 'active');
+                $mikrotikApi->togglePppSecret($router, $networkUsername, $newStatus !== 'active');
                 $mRes = $mikrotikApi->syncCustomerToMikrotik($customer);
                 if ($newStatus !== 'active') {
-                    $mikrotikApi->terminateActiveSession($router, $customer->username);
+                    $mikrotikApi->terminateActiveSession($router, $networkUsername);
                 }
                 if (!empty($mRes['message'])) {
                     $mikrotikDetail = $mRes['message'];
@@ -2645,7 +2646,7 @@ class TenantCustomerController extends Controller
                 $router = $customer->router ?: TenantRouter::where('tenant_id', $tenant->id)->first();
                 if ($router) {
                     $radiusSecret = $router->decrypted_radius_secret ?: ($router->decrypted_password ?: 'radiussecret');
-                    $radiusService->disconnectUser($customer->username, $router->ip_address, $radiusSecret);
+                    $radiusService->disconnectUser($networkUsername, $router->ip_address, $radiusSecret);
                 }
             }
         } catch (\Exception $e) {}

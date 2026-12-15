@@ -2555,6 +2555,7 @@ function customerActionBarManager(config) {
                     this.statusForm.status = res.status;
                     this.showToast(res.message || this.i18n.statusUpdated);
                     this.statusModal = false;
+                    setTimeout(() => window.location.reload(), 600);
                 } else {
                     this.showToast(res.message || this.i18n.statusFailed, 'error');
                 }
