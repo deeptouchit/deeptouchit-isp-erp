@@ -53,16 +53,6 @@ class RadiusService
                 // 2. Insert radgroupreply attributes
                 $replies = [];
 
-                // MikroTik-Rate-Limit (e.g. 15M/15M or with burst)
-                $rateLimit = $package->rate_limit_formatted ?: '10M/10M';
-                $replies[] = [
-                    'groupname' => $groupName,
-                    'attribute' => 'Mikrotik-Rate-Limit',
-                    'op' => ':=',
-                    'value' => $rateLimit,
-                    'tenant_id' => $tenantId,
-                ];
-
                 // Framed-Pool (Dynamic IP Assignment from MikroTik IP Pool)
                 if ($package->ipPool) {
                     $replies[] = [
@@ -278,11 +268,10 @@ class RadiusService
         try {
             $settings ??= TenantAutomationSetting::where('tenant_id', $tenantId)->first();
             $groupName = $this->getExpiredGroupName($tenantId, $settings);
-            $rateLimit = trim((string) ($settings?->expire_rate_limit ?: '64k/64k'));
             $ipPool = trim((string) ($settings?->expire_ip_pool ?? ''));
             $addressList = trim((string) ($settings?->expire_address_list ?: 'expired_users'));
 
-            DB::transaction(function () use ($tenantId, $groupName, $rateLimit, $ipPool, $addressList) {
+            DB::transaction(function () use ($tenantId, $groupName, $ipPool, $addressList) {
                 DB::table('radgroupreply')
                     ->where('tenant_id', $tenantId)
                     ->where('groupname', $groupName)
@@ -294,13 +283,6 @@ class RadiusService
                     ->delete();
 
                 $replies = [
-                    [
-                        'groupname' => $groupName,
-                        'attribute' => 'Mikrotik-Rate-Limit',
-                        'op' => ':=',
-                        'value' => $rateLimit !== '' ? $rateLimit : '64k/64k',
-                        'tenant_id' => $tenantId,
-                    ],
                     [
                         'groupname' => $groupName,
                         'attribute' => 'Port-Limit',
