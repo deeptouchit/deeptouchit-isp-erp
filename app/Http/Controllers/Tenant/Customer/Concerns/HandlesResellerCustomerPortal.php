@@ -1496,15 +1496,17 @@ trait HandlesResellerCustomerPortal
                     ->first();
 
                 if ($invoice) {
-                    if ($amount >= $invoice->total_payable) {
-                        $invoice->paid_amount = $invoice->total_payable;
-                        $invoice->due_amount = 0.00;
-                        $invoice->status = 'paid';
-                    } else {
-                        $invoice->paid_amount = (float)$invoice->paid_amount + (float)$amount;
-                        $invoice->due_amount = max(0, (float)$invoice->total_payable - (float)$invoice->paid_amount);
-                        $invoice->status = 'partial';
-                    }
+                    $applied = min((float) $amount, max(0, (float) $invoice->total_payable - (float) $invoice->paid_amount));
+                    $invoice->paid_amount = round((float) $invoice->paid_amount + $applied, 2);
+                    $invoice->due_amount = max(0, round((float) $invoice->total_payable - (float) $invoice->paid_amount, 2));
+                    $invoice->status = $invoice->due_amount > 0 ? 'partial' : 'paid';
+                    $split = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit(
+                        $tenant,
+                        $customer,
+                        $applied,
+                    );
+                    $invoice->reseller_commission = round((float) ($invoice->reseller_commission ?? 0) + $split['reseller_commission'], 2);
+                    $invoice->isp_net_amount = round((float) ($invoice->isp_net_amount ?? 0) + $split['isp_net_amount'], 2);
                     $invoice->paid_at = Carbon::now();
                     $invoice->payment_method = $validated['payment_method'];
                     $invoice->save();
@@ -1727,15 +1729,17 @@ trait HandlesResellerCustomerPortal
                     ->first();
 
                 if ($invoice) {
-                    if ($amount >= $invoice->total_payable) {
-                        $invoice->paid_amount = $invoice->total_payable;
-                        $invoice->due_amount = 0.00;
-                        $invoice->status = 'paid';
-                    } else {
-                        $invoice->paid_amount = (float) $invoice->paid_amount + (float) $amount;
-                        $invoice->due_amount = max(0, (float) $invoice->total_payable - (float) $invoice->paid_amount);
-                        $invoice->status = 'partial';
-                    }
+                    $applied = min((float) $amount, max(0, (float) $invoice->total_payable - (float) $invoice->paid_amount));
+                    $invoice->paid_amount = round((float) $invoice->paid_amount + $applied, 2);
+                    $invoice->due_amount = max(0, round((float) $invoice->total_payable - (float) $invoice->paid_amount, 2));
+                    $invoice->status = $invoice->due_amount > 0 ? 'partial' : 'paid';
+                    $split = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit(
+                        $tenant,
+                        $customer,
+                        $applied,
+                    );
+                    $invoice->reseller_commission = round((float) ($invoice->reseller_commission ?? 0) + $split['reseller_commission'], 2);
+                    $invoice->isp_net_amount = round((float) ($invoice->isp_net_amount ?? 0) + $split['isp_net_amount'], 2);
                     $invoice->paid_at = Carbon::now();
                     $invoice->payment_method = 'bkash';
                     $invoice->save();
