@@ -2038,7 +2038,7 @@ function customerActionBarManager(config) {
             if (days) parts.push(`${days}d`);
             if (hours || days) parts.push(`${hours}h`);
             parts.push(`${minutes}m`);
-            return `${this.i18n.offlineSince} ${date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} (${parts.join(' ')})`;
+            return `${this.i18n.offline} (${parts.join(' ')})`;
         },
 
         togglePolling() {
