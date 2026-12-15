@@ -17,6 +17,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\BanglaQrPaymentPendingNotification;
 use App\Services\Billing\PlanQuotaService;
+use App\Services\Billing\CustomerPaymentService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use App\Services\Payment\BkashPaymentService;
@@ -973,53 +974,31 @@ trait HandlesResellerCustomerPortal
             ->where('reseller_id', $resellerId)
             ->findOrFail($id);
 
-        $months = (int) $request->input('months', 1);
+        $months = max(1, (int) $request->input('months', 1));
         $amountPaid = (float) $request->input('amount_paid', $customer->monthly_bill * $months);
+        abort_if($amountPaid <= 0, 422, __('The renewal amount must be greater than zero.'));
 
-        $currentExpiry = ($customer->expiry_date && Carbon::parse($customer->expiry_date)->isFuture())
-            ? Carbon::parse($customer->expiry_date)
-            : Carbon::now();
-
-        $newExpiry = $currentExpiry->copy()->addMonths($months);
-
-        $customer->expiry_date = $newExpiry;
-        $customer->status = 'active';
-        $customer->mikrotik_status = 'enabled';
-        if ($customer->due_amount > 0) {
-            $customer->due_amount = max(0, $customer->due_amount - $amountPaid);
-        }
-        $customer->save();
-
-        // Create Payment / Ledger record
-        $invoiceNo = TenantCustomerPayment::generateInvoiceNo($tenantId);
-        TenantCustomerPayment::create([
-            'tenant_id' => $tenantId,
-            'reseller_id' => $resellerId,
-            'customer_id' => $customer->id,
-            'invoice_no' => $invoiceNo,
-            'billing_month' => Carbon::now()->format('F Y'),
-            'amount' => $amountPaid,
-            'payment_method' => 'cash',
-            'collected_by' => $authUser->id,
-            'status' => 'paid',
-            'paid_at' => Carbon::now(),
-            'notes' => "Quick renewal for {$months} month(s)",
-        ]);
-
-        // Reactivate in MikroTik & FreeRADIUS
-        try {
-            $mikrotikApi = new MikrotikApiService();
-            $mikrotikApi->syncCustomerToMikrotik($customer);
-        } catch (\Exception $e) {
-            // Non-blocking
-        }
-
-        try {
-            $radiusService = new RadiusService();
-            $radiusService->syncCustomerSubscriber($customer);
-        } catch (\Exception $e) {
-            // Non-blocking
-        }
+        $result = app(CustomerPaymentService::class)->collectForCustomer(
+            tenant: $tenant,
+            actor: $authUser,
+            customerId: $customer->id,
+            input: [
+                'amount' => $amountPaid,
+                'discount' => 0,
+                'payment_method' => 'cash',
+                'months' => $months,
+                'mode' => ((float) ($customer->due_amount ?? 0) > 0) ? 'due' : 'advance',
+                'extend_validity' => true,
+                'reactivate_line' => true,
+                'create_cycle_invoice_on_zero_due' => true,
+                'notes' => "Quick renewal for {$months} month(s)",
+                'audit_event' => 'CUSTOMER_RENEW',
+            ],
+            request: $request,
+            customerScope: fn ($query) => $query->where('reseller_id', $resellerId),
+        );
+        $customer = $result['customer'];
+        $newExpiry = $customer->expiry_date;
 
         return response()->json([
             'success' => true,

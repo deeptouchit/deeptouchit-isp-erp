@@ -26,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -683,6 +684,19 @@ class TenantCustomerPaymentController extends Controller
                     $invoice->status = $invoice->due_amount <= 0 ? 'paid' : 'partially_paid';
                     $invoice->paid_at = $invoice->due_amount <= 0 ? Carbon::now() : null;
                     $invoice->payment_method = $method;
+                    $invoiceSplit = CustomerPaymentService::computeCommissionSplit($tenant, $customer, $applied);
+                    if (Schema::hasColumn('tenant_customer_invoices', 'reseller_commission')) {
+                        $invoice->reseller_commission = round(
+                            (float) ($invoice->reseller_commission ?? 0) + $invoiceSplit['reseller_commission'],
+                            2,
+                        );
+                    }
+                    if (Schema::hasColumn('tenant_customer_invoices', 'isp_net_amount')) {
+                        $invoice->isp_net_amount = round(
+                            (float) ($invoice->isp_net_amount ?? 0) + $invoiceSplit['isp_net_amount'],
+                            2,
+                        );
+                    }
                     $invoice->save();
                     DB::table('tenant_customer_payment_allocations')->insert([
                         'tenant_id' => $tenant->id,

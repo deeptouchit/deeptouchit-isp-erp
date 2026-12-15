@@ -1597,98 +1597,46 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
+        $actor = Auth::user();
+        abort_unless($actor instanceof User, 403, __('Authenticated user is required.'));
 
-        $months = (int) $request->input('months', 1);
+        $months = max(1, (int) $request->input('months', 1));
         $amountPaid = (float) $request->input('amount_paid', $customer->monthly_bill * $months);
+        abort_if($amountPaid <= 0, 422, __('The renewal amount must be greater than zero.'));
 
-        $currentExpiry = ($customer->expiry_date && $customer->expiry_date->isFuture()) 
-            ? $customer->expiry_date 
-            : Carbon::now();
+        $result = app(CustomerPaymentService::class)->collectForCustomer(
+            tenant: $tenant,
+            actor: $actor,
+            customerId: $customer->id,
+            input: [
+                'amount' => $amountPaid,
+                'discount' => 0,
+                'payment_method' => (string) $request->input('payment_method', 'cash'),
+                'months' => $months,
+                'mode' => ((float) ($customer->due_amount ?? 0) > 0) ? 'due' : 'advance',
+                'extend_validity' => true,
+                'reactivate_line' => true,
+                'create_cycle_invoice_on_zero_due' => true,
+                'notes' => $months === 1
+                    ? __("Recharge & Renewal for :months month", ['months' => $months])
+                    : __("Recharge & Renewal for :months months", ['months' => $months]),
+                'audit_event' => 'CUSTOMER_RENEW',
+            ],
+            request: $request,
+        );
 
-        $newExpiry = $currentExpiry->copy()->addMonths($months);
-
-        $customer->expiry_date = $newExpiry;
-        $customer->status = 'active';
-        if ($customer->due_amount > 0) {
-            $customer->due_amount = max(0, $customer->due_amount - $amountPaid);
-        }
-        $customer->save();
-
-        // Reactivate in MikroTik & FreeRADIUS
-        try {
-            $mikrotikApi = new MikrotikApiService();
-            $mikrotikApi->syncCustomerToMikrotik($customer);
-        } catch (\Exception $e) {
-            // Non-blocking
-        }
-
-        try {
-            $radiusService = new RadiusService();
-            $radiusService->syncCustomerSubscriber($customer);
-        } catch (\Exception $e) {
-            // Non-blocking
-        }
-
-        // Create Persistent Customer Payment Record
-        TenantCustomerPayment::create([
-            'tenant_id' => $tenant->id,
-            'customer_id' => $customer->id,
-            'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
-            'billing_month' => Carbon::now()->format('F-Y'),
-            'amount' => $amountPaid,
-            'payment_method' => $request->input('payment_method', 'cash'),
-            'collected_by' => Auth::id() ?: 1,
-            'status' => 'paid',
-            'paid_at' => Carbon::now(),
-            'notes' => $months === 1
-                ? __("Recharge & Renewal for :months month", ['months' => $months])
-                : __("Recharge & Renewal for :months months", ['months' => $months]),
-        ]);
-
-        // Settle matching or open TenantCustomerInvoice
-        try {
-            $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-                ->where('customer_id', $customer->id)
-                ->whereIn('status', ['unpaid', 'partial', 'overdue'])
-                ->orderBy('due_date', 'asc')
-                ->first();
-
-            if ($invoice) {
-                $invoice->paid_amount = $invoice->total_payable;
-                $invoice->due_amount = 0.00;
-                $invoice->status = 'paid';
-                $invoice->paid_at = Carbon::now();
-                $invoice->payment_method = $request->input('payment_method', 'cash');
-                $invoice->save();
-            }
-        } catch (\Exception $e) {
-            // Non-blocking invoice sync
-        }
-
-        // Audit Log
-        TenantActivityLog::create([
-            'tenant_id' => $tenant->id,
-            'actor_type' => 'App\Models\User',
-            'actor_id' => Auth::id() ?: 1,
-            'actor_name' => Auth::user()?->name ?: __('Admin'),
-            'event_type' => 'CUSTOMER_RENEW',
-            'description' => $months === 1
-                ? __("Renewed subscription for ':name' for :months month. New expiry: :expiry.", ['name' => $customer->name, 'months' => $months, 'expiry' => $newExpiry->format('d M Y')])
-                : __("Renewed subscription for ':name' for :months months. New expiry: :expiry.", ['name' => $customer->name, 'months' => $months, 'expiry' => $newExpiry->format('d M Y')]),
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'metadata' => ['customer_id' => $customer->id, 'months' => $months, 'amount' => $amountPaid],
-        ]);
+        $renewedCustomer = $result['customer'];
+        $newExpiry = $renewedCustomer->expiry_date;
 
         return response()->json([
             'success' => true,
             'message' => __("Subscription renewed for :name until :expiry (MikroTik & FreeRADIUS Active)!", [
                 'name' => $customer->name,
-                'expiry' => $newExpiry->format('d M Y'),
+                'expiry' => optional($newExpiry)->format('d M Y'),
             ]),
-            'expiry_date' => $newExpiry->format('d M Y'),
-            'status' => 'active',
-            'badge' => $customer->status_badge,
+            'expiry_date' => optional($newExpiry)->format('d M Y'),
+            'status' => $renewedCustomer->status,
+            'badge' => $renewedCustomer->status_badge,
         ]);
     }
 
