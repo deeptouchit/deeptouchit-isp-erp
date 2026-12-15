@@ -128,7 +128,9 @@
     $customerIsExpired = $customer->is_expired || $customer->effective_status === 'expired' || ($customer->expiry_date && $customer->expiry_date->endOfDay()->isPast());
     $canManageExpiredCustomerActions = in_array($authUser?->role, ['isp_admin', 'isp_manager'], true);
     $canEditCustomer = $authUser && $authUser->hasPermission('customers.edit');
-    $canToggleStatus = $authUser && $authUser->hasPermission('customers.status_toggle') && (!$customerIsExpired || $canManageExpiredCustomerActions);
+    $canToggleStatus = $authUser
+        && $authUser->hasPermission('customers.status_toggle')
+        && (!$customerIsExpired || $canManageExpiredCustomerActions);
     $canEditPppoe = $authUser && $authUser->hasPermission('customers.pppoe_edit');
     $canEditPackage = $authUser && $authUser->hasPermission('customers.package_edit');
     $canEditMonthlyBill = $authUser && $authUser->hasPermission('customers.bill_edit');
