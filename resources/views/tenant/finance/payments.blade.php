@@ -365,6 +365,7 @@
                 <thead>
                     <tr>
                         <th class="w-8 text-center no-sort">{{ __('#') }}</th>
+                        <th class="w-40 text-center">{{ __('Paid At') }}</th>
                         <th class="w-24 text-center">{{ __('Billing Month') }}</th>
                         <th class="w-36 text-center">{{ __('Receipt / MR No') }}</th>
                         <th class="text-center">{{ __('Subscriber') }}</th>
@@ -376,7 +377,6 @@
                         <th class="text-center">{{ __('ISP Net') }}</th>
                         <th class="w-36 text-center">{{ __('Collected By') }}</th>
                         <th class="w-32 text-center">{{ __('Payment Method') }}</th>
-                        <th class="w-40 text-center">{{ __('Paid At') }}</th>
                         <th class="no-sort text-center w-8">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -405,12 +405,17 @@
                             <!-- 0. Row Index -->
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $payments->firstItem() + $index }}</td>
 
-                            <!-- 1. Billing Month -->
+                            <!-- 1. Paid At -->
+                            <td class="text-center whitespace-nowrap text-xs text-slate-600 font-mono">
+                                {{ $p->paid_at ? $p->paid_at->format('d M Y, h:i A') : ($p->created_at ? $p->created_at->format('d M Y, h:i A') : '-') }}
+                            </td>
+
+                            <!-- 2. Billing Month -->
                             <td class="text-center font-mono text-slate-700 whitespace-nowrap">
                                 {{ $p->formatted_month }}
                             </td>
 
-                            <!-- 2. Receipt / MR No (Click to open Unified Money Receipt in New Tab) -->
+                            <!-- 3. Receipt / MR No (Click to open Unified Money Receipt in New Tab) -->
                             <td class="font-mono text-cyan-800 font-bold whitespace-nowrap">
                                 <a href="{{ route('tenant.finance.payments.show', $p->id) }}"
                                    target="_blank"
@@ -422,7 +427,7 @@
                                 </a>
                             </td>
 
-                            <!-- 2. Subscriber Name (Strict Single Data per Cell) -->
+                            <!-- 4. Subscriber Name (Strict Single Data per Cell) -->
                             <td class="font-medium text-slate-900 whitespace-nowrap">
                                 @if($p->customer)
                                     <a href="{{ route('tenant.customers.show', $p->customer->id) }}" class="hover:underline hover:text-cyan-600">
@@ -440,37 +445,37 @@
                                 $ispNetAmount = (float) ($p->isp_net_amount ?? $p->invoice?->isp_net_amount ?? max(0, $paidAmount - $commissionAmount));
                             @endphp
 
-                            <!-- 4. Partner -->
+                            <!-- 5. Partner -->
                             <td class="whitespace-nowrap text-slate-700 text-xs">
                                 {{ $p->reseller?->name ?? __('Direct') }}
                             </td>
 
-                            <!-- 5. Package -->
+                            <!-- 6. Package -->
                             <td class="whitespace-nowrap text-slate-700 text-xs">
                                 {{ $p->customer?->package?->name ?? '—' }}
                             </td>
 
-                            <!-- 6. Bill -->
+                            <!-- 7. Bill -->
                             <td class="text-right font-mono text-slate-800 whitespace-nowrap">
                                 @currency($billAmount)
                             </td>
 
-                            <!-- 7. Paid -->
+                            <!-- 8. Paid -->
                             <td class="text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
                                 @currency($paidAmount)
                             </td>
 
-                            <!-- 8. Commission -->
+                            <!-- 9. Commission -->
                             <td class="text-right font-mono text-slate-700 whitespace-nowrap">
                                 @currency($commissionAmount)
                             </td>
 
-                            <!-- 9. ISP Net -->
+                            <!-- 10. ISP Net -->
                             <td class="text-right font-mono font-bold text-cyan-800 whitespace-nowrap">
                                 @currency($ispNetAmount)
                             </td>
 
-                            <!-- 10. Collected By -->
+                            <!-- 11. Collected By -->
                             <td class="whitespace-nowrap text-slate-700">
                                 <div class="flex items-center gap-1.5">
                                     <i class="fas fa-user-check text-[10px] text-slate-400"></i>
@@ -478,7 +483,7 @@
                                 </div>
                             </td>
 
-                            <!-- 11. Payment Method -->
+                            <!-- 12. Payment Method -->
                             <td class="whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5 text-slate-700 text-xs">
                                     <i class="{{ $p->method_icon }} text-[11px] text-slate-500"></i>
@@ -486,12 +491,7 @@
                                 </span>
                             </td>
 
-                            <!-- 12. Paid At -->
-                            <td class="text-center whitespace-nowrap text-xs text-slate-600 font-mono">
-                                {{ $p->paid_at ? $p->paid_at->format('d M Y, h:i A') : ($p->created_at ? $p->created_at->format('d M Y, h:i A') : '-') }}
-                            </td>
-
-                            <!-- 8. 3-Dot Action Button (Strictly Single Button in Row) -->
+                            <!-- 13. 3-Dot Action Button (Strictly Single Button in Row) -->
                             <td class="text-center whitespace-nowrap">
                                 <button type="button" 
                                         @click="toggleMenu(@js($paymentJson), $event)" 
