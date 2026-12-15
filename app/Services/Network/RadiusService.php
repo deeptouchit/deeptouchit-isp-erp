@@ -13,6 +13,24 @@ use Illuminate\Support\Facades\Log;
 
 class RadiusService
 {
+    /** Repair active RADIUS-backed subscribers whose local-secret state was mistaken for a RADIUS reject. */
+    public function repairActiveRadiusSubscribers(): array
+    {
+        $fixed = 0;
+        $failed = 0;
+        \App\Models\TenantCustomer::where('status', 'active')
+            ->where('mikrotik_status', 'disabled')
+            ->whereHas('router', fn ($query) => $query->whereIn('connection_type', ['radius', 'hybrid']))
+            ->chunkById(100, function ($customers) use (&$fixed, &$failed): void {
+                foreach ($customers as $customer) {
+                    $result = $this->syncCustomerSubscriber($customer);
+                    $result['success'] ? $fixed++ : $failed++;
+                }
+            });
+
+        return ['fixed' => $fixed, 'failed' => $failed];
+    }
+
     /**
      * Get sanitized, unique RADIUS Group Name for a package.
      * Format: pkg_{tenant_id}_{sanitized_code_or_id}
