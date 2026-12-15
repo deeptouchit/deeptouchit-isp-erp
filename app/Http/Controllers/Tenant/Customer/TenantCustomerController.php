@@ -1140,11 +1140,14 @@ class TenantCustomerController extends Controller
             ->get();
         
         $recentSessions = collect();
-        $radiusUsername = $customer->username ?: $customer->pppoe_username;
-        if (!empty($radiusUsername)) {
+        $radiusUsernames = array_values(array_unique(array_filter([
+            trim((string) $customer->username),
+            trim((string) $customer->pppoe_username),
+        ])));
+        if (!empty($radiusUsernames)) {
             try {
                 $recentSessions = DB::table('radacct')
-                    ->where('username', $radiusUsername)
+                    ->whereIn('username', $radiusUsernames)
                     ->orderByDesc('radacctid')
                     ->take(12)
                     ->get();
