@@ -119,7 +119,7 @@ class MikrotikApiService
                 }
 
                 $this->writeCommand('/radius/set', [
-                    '=.id=' . ($row['.id'] ?? ''),
+                    '?service=ppp',
                     '=accounting-port=1813',
                 ]);
                 $result = $this->readAll();
@@ -129,11 +129,7 @@ class MikrotikApiService
                 $radiusUpdated++;
             }
 
-            $this->writeCommand('/ppp/aaa/print', ['=.proplist=.id']);
-            $aaaRows = $this->extractReRows($this->readAll(), 10);
-            $aaaId = $aaaRows[0]['.id'] ?? '*0';
             $this->writeCommand('/ppp/aaa/set', [
-                '=.id=' . $aaaId,
                 '=use-radius=yes',
                 '=accounting=yes',
                 '=interim-update=5m',
