@@ -118,8 +118,13 @@ class TenantCollectionReportController extends Controller
             ->orderBy('name')
             ->get();
         $collectorIdsWithPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$from, $to])
-            ->where('status', '!=', 'void')
+            ->where(function ($q) use ($from, $to): void {
+                $q->whereBetween('paid_at', [$from, $to])
+                    ->orWhere(function ($fallback) use ($from, $to): void {
+                        $fallback->whereNull('paid_at')->whereBetween('created_at', [$from, $to]);
+                    });
+            })
+            ->whereNotIn('status', $this->excludedPaymentStatuses())
             ->whereNotNull('collected_by')
             ->distinct()
             ->pluck('collected_by');
@@ -170,8 +175,13 @@ class TenantCollectionReportController extends Controller
 
         // Retail Payments
         $retailPaymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$from, $to])
-            ->where('status', '!=', 'void');
+            ->where(function ($q) use ($from, $to): void {
+                $q->whereBetween('paid_at', [$from, $to])
+                    ->orWhere(function ($fallback) use ($from, $to): void {
+                        $fallback->whereNull('paid_at')->whereBetween('created_at', [$from, $to]);
+                    });
+            })
+            ->whereNotIn('status', $this->excludedPaymentStatuses());
         if ($resellerId !== null || ($zoneId !== 'all' && !empty($zoneId)) || ($packageId !== 'all' && !empty($packageId))) {
             $retailPaymentQuery->whereHas('customer', function ($q) use ($resellerId, $zoneId, $packageId): void {
                 if ($resellerId !== null) {
@@ -241,7 +251,7 @@ class TenantCollectionReportController extends Controller
         $directIncome = $collectorScopeId !== null
             ? 0.0
             : (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
-                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
                 ->where('type', 'INCOME')
                 ->where('status', 'APPROVED')
                 ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
@@ -823,7 +833,7 @@ class TenantCollectionReportController extends Controller
             $totalCollected = $periodCollected + $periodRecharges;
             $outstandingDue = (float) TenantResellerInvoice::where('tenant_id', $tenantId)
                 ->where('reseller_id', $reseller->id)
-                ->where('payment_status', '!=', 'PAID')
+                ->whereNotIn('payment_status', ['PAID', 'CANCELLED'])
                 ->sum('due_amount');
 
             $receivable = $totalCollected + $outstandingDue;
@@ -955,6 +965,11 @@ class TenantCollectionReportController extends Controller
     /**
      * Resolve Period Range with all quick presets
      */
+    protected function excludedPaymentStatuses(): array
+    {
+        return ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING'];
+    }
+
     protected function resolveDateRanges(string $preset, ?string $customStart, ?string $customEnd): array
     {
         $now = Carbon::now();
