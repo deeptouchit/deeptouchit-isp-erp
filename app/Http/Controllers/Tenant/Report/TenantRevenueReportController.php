@@ -8,6 +8,7 @@ use App\Models\TenantCustomer;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantResellerInvoice;
+use App\Models\TenantReseller;
 use App\Models\TenantExpenseTransaction;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantCoverageZone;
@@ -65,6 +66,11 @@ class TenantRevenueReportController extends Controller
     {
         $tenant = $this->getTenant();
         $resellerId = $this->resolveResellerScope($tenant);
+        if ($resellerId === null && $request->filled('reseller_id')) {
+            $resellerId = TenantReseller::where('tenant_id', $tenant->id)
+                ->whereKey((int) $request->input('reseller_id'))
+                ->value('id');
+        }
         $resellerPortal = $resellerId !== null;
 
         $preset = $request->get('preset', 'this_month');
@@ -90,6 +96,9 @@ class TenantRevenueReportController extends Controller
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         $scopeCustomerFilter = function ($query) use ($tenant, $resellerId, $zoneId, $packageId): void {
             if ($resellerId !== null) {
@@ -345,6 +354,7 @@ class TenantRevenueReportController extends Controller
             'to',
             'allZones',
             'allPackages',
+            'allResellers',
             'totalRevenue',
             'periodRetailRevenue',
             'periodWholesaleRevenue',

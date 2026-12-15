@@ -134,6 +134,7 @@
         if (!empty($packageId) && $packageId !== 'all') $activeMoreCount++;
         if ($preset === 'custom' || request()->filled('date_from')) $activeMoreCount++;
         if (request()->filled('date_to')) $activeMoreCount++;
+        if (request()->filled('reseller_id')) $activeMoreCount++;
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
 
@@ -189,6 +190,14 @@
                     <option value="{{ $pkg->id }}" @selected((string)$packageId === (string)$pkg->id)>{{ $pkg->package_name ?: $pkg->name }}</option>
                 @endforeach
             </select>
+             @if(empty($resellerPortal))
+                 <select name="reseller_id" aria-label="{{ __('Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                     <option value="">{{ __('All Resellers') }}</option>
+                     @foreach($allResellers as $reseller)
+                         <option value="{{ $reseller->id }}" @selected((string)request('reseller_id') === (string)$reseller->id)>{{ $reseller->name }}</option>
+                     @endforeach
+                 </select>
+             @endif
             <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from', request('start_date')) }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
             <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to', request('end_date')) }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
         </x-slot:secondary>
