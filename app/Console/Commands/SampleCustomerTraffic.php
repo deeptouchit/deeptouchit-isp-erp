@@ -35,6 +35,22 @@ class SampleCustomerTraffic extends Command
 
                 try {
                     $live = $api->getLivePppoeTraffic($router, $username);
+                    $rxBytes = max(0, (int) ($live['total_rx_bytes'] ?? 0));
+                    $txBytes = max(0, (int) ($live['total_tx_bytes'] ?? 0));
+                    $previous = TenantCustomerTrafficSample::query()
+                        ->where('customer_id', $customer->id)
+                        ->where('router_id', $router->id)
+                        ->where('sampled_at', '<', $sampledAt)
+                        ->latest('sampled_at')
+                        ->first();
+
+                    $rxDelta = $previous && $rxBytes >= (int) $previous->rx_bytes
+                        ? $rxBytes - (int) $previous->rx_bytes
+                        : $rxBytes;
+                    $txDelta = $previous && $txBytes >= (int) $previous->tx_bytes
+                        ? $txBytes - (int) $previous->tx_bytes
+                        : $txBytes;
+
                     TenantCustomerTrafficSample::updateOrCreate(
                         ['customer_id' => $customer->id, 'sampled_at' => $sampledAt],
                         [
@@ -43,8 +59,10 @@ class SampleCustomerTraffic extends Command
                             'billing_month' => $billingMonth,
                             'rx_bps' => max(0, (int) ($live['rx_bps'] ?? 0)),
                             'tx_bps' => max(0, (int) ($live['tx_bps'] ?? 0)),
-                            'rx_bytes' => max(0, (int) ($live['total_rx_bytes'] ?? 0)),
-                            'tx_bytes' => max(0, (int) ($live['total_tx_bytes'] ?? 0)),
+                            'rx_bytes' => $rxBytes,
+                            'tx_bytes' => $txBytes,
+                            'rx_delta_bytes' => $rxDelta,
+                            'tx_delta_bytes' => $txDelta,
                             'source' => 'mikrotik',
                             'status' => !empty($live['is_online']) ? 'online' : 'offline',
                         ]

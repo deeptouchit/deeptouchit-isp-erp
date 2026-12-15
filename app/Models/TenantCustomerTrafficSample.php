@@ -16,6 +16,8 @@ class TenantCustomerTrafficSample extends Model
         'tx_bps' => 'integer',
         'rx_bytes' => 'integer',
         'tx_bytes' => 'integer',
+        'rx_delta_bytes' => 'integer',
+        'tx_delta_bytes' => 'integer',
     ];
 
     public function tenant(): BelongsTo
