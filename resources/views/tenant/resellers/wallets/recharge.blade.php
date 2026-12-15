@@ -129,9 +129,9 @@
             </div>
             <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
                 <option value="">{{ __('All Statuses') }}</option>
-                <option value="PENDING" {{ request('status') === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                <option value="APPROVED" {{ request('status') === 'APPROVED' ? 'selected' : '' }}>{{ __('Approved') }}</option>
-                <option value="REJECTED" {{ request('status') === 'REJECTED' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
+                <option value="PENDING" @selected($statusFilter === 'PENDING')>{{ __('Pending') }}</option>
+                <option value="APPROVED" @selected($statusFilter === 'APPROVED')>{{ __('Approved') }}</option>
+                <option value="REJECTED" @selected($statusFilter === 'REJECTED')>{{ __('Rejected') }}</option>
             </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
@@ -141,8 +141,22 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            @if(!$isResellerPortal)
+                <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                    <option value="">{{ __('All Resellers') }}</option>
+                    @foreach($allResellers as $reseller)
+                        <option value="{{ $reseller->id }}" @selected((string) $selectedResellerId === (string) $reseller->id)>{{ $reseller->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="payment_method" aria-label="{{ __('Filter by Payment Method') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <option value="">{{ __('All Methods') }}</option>
+                @foreach($availableMethods as $availableMethod)
+                    <option value="{{ $availableMethod }}" @selected($methodFilter === strtoupper((string) $availableMethod))>{{ $availableMethod }}</option>
+                @endforeach
+            </select>
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ $dateFrom?->format('Y-m-d') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ $dateTo?->format('Y-m-d') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
