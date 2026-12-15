@@ -1144,7 +1144,6 @@ class TenantCustomerController extends Controller
         if (!empty($radiusUsername)) {
             try {
                 $recentSessions = DB::table('radacct')
-                    ->where('tenant_id', $tenant->id)
                     ->where('username', $radiusUsername)
                     ->orderByDesc('radacctid')
                     ->take(12)
