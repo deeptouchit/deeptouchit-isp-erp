@@ -347,8 +347,9 @@ class RadiusService
         $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended'], true)
             || in_array($rawStatus, ['expired', 'suspended'], true);
         $hasTemporaryAccess = $customer->temporary_access_until?->isFuture() === true;
+        $isRadiusBacked = in_array(strtolower((string) $customer->router?->connection_type), ['radius', 'hybrid'], true);
         $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
-            || (!$isExpiredOrSuspended && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
+            || (!$isExpiredOrSuspended && ! $isRadiusBacked && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
 
         $settings = $isExpiredOrSuspended
             ? TenantAutomationSetting::where('tenant_id', $tenantId)->first()
