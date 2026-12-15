@@ -2,8 +2,8 @@
 # Root-owned server runner. Allow only this no-argument entry in sudoers.
 # Set APP_DIR and DEPLOY_USER for the target installation during provisioning.
 set -eu
-APP_DIR="/var/www/vhosts/somitysoft/somitysoft.com/public_html"
-DEPLOY_USER="somitysoft"
+APP_DIR="/var/www/vhosts/tithidigital.com/public_html"
+DEPLOY_USER="deeptouch"
 WEB_GROUP="www-data"
 PHP_FPM_SERVICE="php8.4-fpm"
 

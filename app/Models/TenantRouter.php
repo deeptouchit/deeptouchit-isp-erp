@@ -75,7 +75,7 @@ class TenantRouter extends Model
     public function generateMikrotikRadiusScript(?string $serverIp = null): string
     {
         $serverIp = $serverIp ?: ($this->radius_host ?: (config('app.radius_server_ip') ?: '103.59.177.138'));
-        if (empty($serverIp) || in_array($serverIp, ['127.0.0.1', 'localhost', '10.70.0.1', '10.70.0.2', 'somitysoft.com'])) {
+        if (empty($serverIp) || in_array($serverIp, ['127.0.0.1', 'localhost', '10.70.0.1', '10.70.0.2'])) {
             $serverIp = '103.59.177.138';
         }
         $secret = $this->decrypted_radius_secret ?: $this->decrypted_password;
@@ -87,11 +87,11 @@ class TenantRouter extends Model
         return <<<SCRIPT
 # ====================================================================
 # FreeRADIUS Client Setup for MikroTik Router: {$name}
-# Platform: SomitySoft SaaS ISP AAA Engine
+# Platform: Dynamic ISP AAA Engine
 # ====================================================================
 
 # 1. Add FreeRADIUS Server
-/radius add service=ppp,hotspot,login address={$serverIp} secret="{$secret}" authentication-port=1812 accounting-port=1813 timeout=3000ms comment="SomitySoft FreeRADIUS Server"
+/radius add service=ppp,hotspot,login address={$serverIp} secret="{$secret}" authentication-port=1812 accounting-port=1813 timeout=3000ms comment="Dynamic FreeRADIUS Server"
 
 # 2. Enable RADIUS Incoming CoA / Disconnect (Port 3799)
 /radius incoming set accept=yes port=3799

@@ -23,11 +23,11 @@ class NetworkVaultService
         string $rosVersion = 'v7'
     ): string {
         $radiusServerIp = Setting::get('network_radius_master_host', '10.50.0.1');
-        $wireguardServerEndpoint = Setting::get('network_wireguard_endpoint', 'vpn.somitysoft.com:51820');
+        $wireguardServerEndpoint = Setting::get('network_wireguard_endpoint', '');
         $wireguardServerPubKey = Setting::get('network_wireguard_server_pubkey', 'SS_SERVER_PUBKEY_PLACEHOLDER');
 
         $script = "# ==========================================================\n";
-        $script .= "# SomitySoft Carrier-Grade ISP Platform - MikroTik Bootstrap\n";
+        $script .= "# Dynamic ISP Platform - MikroTik Bootstrap\n";
         $script .= "# Tenant: {$tenantSlug} | Router: {$routerName}\n";
         $script .= "# Generated at: " . now()->toIso8601String() . "\n";
         $script .= "# ==========================================================\n\n";
@@ -44,7 +44,7 @@ class NetworkVaultService
         // 3. RADIUS Configuration (if enabled)
         if (!empty($radiusSecret)) {
             $script .= "# 3. AAA Engine - FreeRADIUS Client Configuration\n";
-            $script .= "/radius add service=ppp,hotspot address={$radiusServerIp} secret=\"{$radiusSecret}\" authentication-port=1812 accounting-port=1813 timeout=3000ms comment=\"SomitySoft AAA Cluster\"\n";
+        $script .= "/radius add service=ppp,hotspot address={$radiusServerIp} secret=\"{$radiusSecret}\" authentication-port=1812 accounting-port=1813 timeout=3000ms comment=\"Dynamic AAA Cluster\"\n";
             $script .= "/radius incoming set accept=yes port=3799\n";
             $script .= "/ppp aaa set use-radius=yes accounting=yes interim-update=5m\n\n";
         }
@@ -52,13 +52,13 @@ class NetworkVaultService
         // 4. Secure Connectivity Engine - WireGuard Setup (RouterOS v7)
         if ($rosVersion === 'v7' && !empty($wireguardIp) && !empty($wireguardPrivateKey)) {
             $script .= "# 4. Secure Connectivity Engine - WireGuard NAT Traversal (ROS v7)\n";
-            $script .= "/interface wireguard add name=\"wg-somitysoft\" listen-port=13231 private-key=\"{$wireguardPrivateKey}\" comment=\"SomitySoft Encrypted Management Tunnel\"\n";
-            $script .= "/ip address add address=\"{$wireguardIp}/30\" interface=\"wg-somitysoft\" network=\"" . substr($wireguardIp, 0, strrpos($wireguardIp, '.')) . ".0\"\n";
-            $script .= "/interface wireguard peers add interface=\"wg-somitysoft\" public-key=\"{$wireguardServerPubKey}\" endpoint-address=\"" . explode(':', $wireguardServerEndpoint)[0] . "\" endpoint-port=" . (explode(':', $wireguardServerEndpoint)[1] ?? '51820') . " allowed-address=10.50.0.0/16 persistent-keepalive=25s comment=\"SomitySoft SaaS Gateway\"\n";
-            $script .= "/ip firewall filter add chain=input in-interface=wg-somitysoft action=accept comment=\"Allow Management via SomitySoft Tunnel\"\n\n";
+        $script .= "/interface wireguard add name=\"wg-management\" listen-port=13231 private-key=\"{$wireguardPrivateKey}\" comment=\"Encrypted Management Tunnel\"\n";
+            $script .= "/ip address add address=\"{$wireguardIp}/30\" interface=\"wg-management\" network=\"" . substr($wireguardIp, 0, strrpos($wireguardIp, '.')) . ".0\"\n";
+            $script .= "/interface wireguard peers add interface=\"wg-management\" public-key=\"{$wireguardServerPubKey}\" endpoint-address=\"" . explode(':', $wireguardServerEndpoint)[0] . "\" endpoint-port=" . (explode(':', $wireguardServerEndpoint)[1] ?? '51820') . " allowed-address=10.50.0.0/16 persistent-keepalive=25s comment=\"Encrypted Management Gateway\"\n";
+            $script .= "/ip firewall filter add chain=input in-interface=wg-management action=accept comment=\"Allow Management Tunnel\"\n\n";
         }
 
-        $script .= "# System Bootstrap Complete! Test connection from SomitySoft Console.\n";
+        $script .= "# System Bootstrap Complete! Test connection from the management console.\n";
 
         return $script;
     }
