@@ -751,7 +751,7 @@
                         <div class="flex items-center leading-tight whitespace-nowrap">
                             <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
                                 <i class="fas fa-stopwatch text-emerald-500 w-3.5 text-center text-[10px]"></i>
-                                <span class="text-[10px] font-medium text-slate-600">{{ __('Uptime') }}</span>
+                                <span class="text-[10px] font-medium text-slate-600" x-text="traffic.is_online ? i18n.uptime : i18n.offTime">{{ __('Uptime') }}</span>
                             </div>
                             <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                             <div class="flex items-center justify-end flex-1 truncate pl-1">
@@ -1427,6 +1427,8 @@ function customerActionBarManager(config) {
             offlineUpper: @json(__('OFFLINE')),
             online: @json(__('Online')),
             offline: @json(__('Offline')),
+            uptime: @json(__('Uptime')),
+            offTime: @json(__('Off Time')),
             offlineSince: @json(__('Offline since')),
             hidePassword: @json(__('Hide password')),
             showPassword: @json(__('Show password')),
@@ -2038,7 +2040,7 @@ function customerActionBarManager(config) {
             if (days) parts.push(`${days}d`);
             if (hours || days) parts.push(`${hours}h`);
             parts.push(`${minutes}m`);
-            return `${this.i18n.offline} (${parts.join(' ')})`;
+            return parts.join(' ');
         },
 
         togglePolling() {
