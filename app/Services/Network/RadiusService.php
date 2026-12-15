@@ -346,6 +346,7 @@ class RadiusService
         $rawStatus = strtolower((string) ($customer->status ?? 'active'));
         $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended'], true)
             || in_array($rawStatus, ['expired', 'suspended'], true);
+        $hasTemporaryAccess = $customer->temporary_access_until?->isFuture() === true;
         $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
             || (!$isExpiredOrSuspended && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
 
@@ -356,7 +357,7 @@ class RadiusService
         // Expired/suspended subscribers must not be able to authenticate. A pool or
         // disabled-secret action may control traffic policy, but it must never allow
         // a fresh PPP session to be established after Auto-Cut.
-        $useReject = $isHardDisabled || $isExpiredOrSuspended;
+        $useReject = $isHardDisabled || ($isExpiredOrSuspended && ! $hasTemporaryAccess);
         $useExpireProfile = $isExpiredOrSuspended && $autoCutEnabled && !$useReject;
 
         try {

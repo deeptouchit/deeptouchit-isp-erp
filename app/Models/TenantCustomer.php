@@ -38,6 +38,8 @@ class TenantCustomer extends Model
         'expiry_date' => 'date',
         'last_online_at' => 'datetime',
         'last_sync_at' => 'datetime',
+        'temporary_access_until' => 'datetime',
+        'temporary_access_granted_by' => 'integer',
     ];
 
     public function getPppoeUsernameAttribute(): ?string
