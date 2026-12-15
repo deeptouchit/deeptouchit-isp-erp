@@ -110,7 +110,16 @@ class ReconcileInvoiceCommissionData extends Command
                         continue;
                     }
 
-                    if ($agg && (int) $agg->cnt > 0 && abs($paySum - $targetPaid) <= 0.05) {
+                    // Legacy/system payment rows may contain zero commission/net even
+                    // though the customer belongs to a reseller. In that case the
+                    // ledger aggregate is not authoritative; recalculate from the
+                    // current reseller/VAT policy instead of persisting the zeros.
+                    $paymentSplitIsUsable = $agg
+                        && (int) $agg->cnt > 0
+                        && abs($paySum - $targetPaid) <= 0.05
+                        && abs(((float) $agg->sum_comm + (float) $agg->sum_net) - $targetPaid) <= 0.05;
+
+                    if ($paymentSplitIsUsable) {
                         $newComm = round((float) $agg->sum_comm, 2);
                         $newNet = round((float) $agg->sum_net, 2);
                     } else {
@@ -131,6 +140,30 @@ class ReconcileInvoiceCommissionData extends Command
                     }
 
                     if ($apply) {
+                        if (! $paymentSplitIsUsable && $agg && (int) $agg->cnt > 0) {
+                            DB::table('tenant_customer_payments')
+                                ->where('invoice_id', $inv->id)
+                                ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
+                                ->orderBy('id')
+                                ->get(['id', 'amount'])
+                                ->each(function ($payment) use ($tenants, $resellers, $customers, $inv) {
+                                    $split = $this->computeSplit(
+                                        $tenants->get($inv->tenant_id),
+                                        $resellers->get($inv->reseller_id),
+                                        $customers->get($inv->customer_id),
+                                        (float) $payment->amount
+                                    );
+
+                                    DB::table('tenant_customer_payments')
+                                        ->where('id', $payment->id)
+                                        ->update([
+                                            'commission_rate' => $resellers->get($inv->reseller_id)?->commission_rate ?? 0,
+                                            'reseller_commission' => $split['reseller_commission'],
+                                            'isp_net_amount' => $split['isp_net_amount'],
+                                        ]);
+                                });
+                        }
+
                         DB::table('tenant_customer_invoices')
                             ->where('id', $inv->id)
                             ->update([
