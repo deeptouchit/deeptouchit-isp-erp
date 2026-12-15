@@ -166,7 +166,18 @@ class TenantCustomerController extends Controller
         $request->validate([
             'search' => ['nullable', 'string', 'max:200'],
             'scope' => ['nullable', 'in:all,isp,reseller'],
-            'reseller_id' => ['nullable', 'integer', 'min:1'],
+            'reseller_id' => [
+                'nullable',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (in_array((string) $value, ['isp', 'reseller'], true)) {
+                        return;
+                    }
+
+                    if (!ctype_digit((string) $value) || (int) $value < 1) {
+                        $fail(__('The reseller id field must be a valid reseller or owner scope.'));
+                    }
+                },
+            ],
             'status' => ['nullable', 'in:active,due,expired,suspended,disconnected,archived,disabled,inactive,expired_60,expired-60'],
             'zone' => ['nullable', 'string', 'max:100'],
             'package_id' => ['nullable', 'integer', 'min:1'],
