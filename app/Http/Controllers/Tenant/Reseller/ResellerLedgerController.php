@@ -14,6 +14,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ResellerLedgerController extends Controller
 {
+    private function normaliseDate(mixed $value): ?Carbon
+    {
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::createFromFormat('Y-m-d', $value)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function isResellerPortal(): bool
     {
         abort_if(Auth::user()?->isResellerCollector(), 403, __('Unauthorized.'));
@@ -51,14 +64,21 @@ class ResellerLedgerController extends Controller
             $scopedResellerId = null;
         }
 
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
         $selectedResellerId = $isResellerPortal ? (string) $scopedResellerId : $request->input('reseller_id');
-        $type = $request->input('type'); // CREDIT or DEBIT
-        $paymentMethod = $request->input('payment_method');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
+        if (!$isResellerPortal && $selectedResellerId !== null && $selectedResellerId !== '' && !ctype_digit((string) $selectedResellerId)) {
+            $selectedResellerId = null;
+        }
+        $type = strtoupper((string) $request->input('type', ''));
+        $type = in_array($type, ['CREDIT', 'DEBIT'], true) ? $type : '';
+        $paymentMethod = strtoupper(trim((string) $request->input('payment_method', '')));
+        $dateFrom = $this->normaliseDate($request->input('date_from'));
+        $dateTo = $this->normaliseDate($request->input('date_to'));
+        if ($dateFrom && $dateTo && $dateFrom->gt($dateTo)) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
         $perPage = (int) $request->input('per_page', 20);
-        if ($perPage <= 0 || $perPage > 500) {
+        if (!in_array($perPage, [15, 20, 50, 100], true)) {
             $perPage = 20;
         }
 
@@ -73,7 +93,7 @@ class ResellerLedgerController extends Controller
             ->when($isResellerPortal, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->with(['reseller', 'creator']);
 
-        if ($search) {
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('trx_id', 'like', "%{$search}%")
                   ->orWhere('reference_no', 'like', "%{$search}%")
@@ -99,11 +119,11 @@ class ResellerLedgerController extends Controller
         }
 
         if ($dateFrom) {
-            $query->whereDate('created_at', '>=', Carbon::parse($dateFrom)->startOfDay());
+            $query->where('created_at', '>=', $dateFrom->startOfDay());
         }
 
         if ($dateTo) {
-            $query->whereDate('created_at', '<=', Carbon::parse($dateTo)->endOfDay());
+            $query->where('created_at', '<=', $dateTo->endOfDay());
         }
 
         $transactions = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
@@ -111,8 +131,8 @@ class ResellerLedgerController extends Controller
         // 2-Tier Filter State
         $activeMoreCount = 0;
         if (!empty($paymentMethod)) $activeMoreCount++;
-        if (!empty($dateFrom)) $activeMoreCount++;
-        if (!empty($dateTo)) $activeMoreCount++;
+        if ($dateFrom) $activeMoreCount++;
+        if ($dateTo) $activeMoreCount++;
         $isMoreOpen = $activeMoreCount > 0;
 
         // 6 KPI Metric Calculations

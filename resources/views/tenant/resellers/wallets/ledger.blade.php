@@ -122,14 +122,14 @@
             <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="">{{ __('All Resellers') }}</option>
                 @foreach(($allResellers ?? []) as $r)
-                    <option value="{{ $r->id }}" {{ (string)request('reseller_id') === (string)$r->id ? 'selected' : '' }}>{{ $r->name }} ({{ $r->code }})</option>
+                    <option value="{{ $r->id }}" @selected((string) $selectedResellerId === (string) $r->id)>{{ $r->name }} ({{ $r->code }})</option>
                 @endforeach
             </select>
             @endif
             <select name="type" aria-label="{{ __('Filter by Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
                 <option value="">{{ __('All Types') }}</option>
-                <option value="credit" {{ request('type') === 'credit' ? 'selected' : '' }}>{{ __('Credit (+)') }}</option>
-                <option value="debit" {{ request('type') === 'debit' ? 'selected' : '' }}>{{ __('Debit (-)') }}</option>
+                    <option value="credit" @selected($type === 'CREDIT')>{{ __('Credit (+)') }}</option>
+                    <option value="debit" @selected($type === 'DEBIT')>{{ __('Debit (-)') }}</option>
             </select>
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
@@ -142,11 +142,11 @@
             <select name="payment_method" aria-label="{{ __('Filter by Method') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
                 <option value="">{{ __('All Methods') }}</option>
                 @foreach(($availableMethods ?? []) as $m)
-                    <option value="{{ $m }}" {{ request('payment_method') === $m ? 'selected' : '' }}>{{ $m }}</option>
+                    <option value="{{ $m }}" @selected($paymentMethod === strtoupper((string) $m))>{{ $m }}</option>
                 @endforeach
             </select>
-            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ request('date_from') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
-            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ request('date_to') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <input type="date" name="date_from" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" value="{{ $dateFrom?->format('Y-m-d') }}" class="h-[34px] px-2.5 py-0 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+            <input type="date" name="date_to" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" value="{{ $dateTo?->format('Y-m-d') }}" class="h-[34px] px-2.5 py-0 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 
