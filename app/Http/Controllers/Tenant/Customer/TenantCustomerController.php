@@ -1140,10 +1140,12 @@ class TenantCustomerController extends Controller
             ->get();
         
         $recentSessions = collect();
-        if (!empty($customer->username)) {
+        $radiusUsername = $customer->username ?: $customer->pppoe_username;
+        if (!empty($radiusUsername)) {
             try {
                 $recentSessions = DB::table('radacct')
-                    ->where('username', $customer->username)
+                    ->where('tenant_id', $tenant->id)
+                    ->where('username', $radiusUsername)
                     ->orderByDesc('radacctid')
                     ->take(12)
                     ->get();
