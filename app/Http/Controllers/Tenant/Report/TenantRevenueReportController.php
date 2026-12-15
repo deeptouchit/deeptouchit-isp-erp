@@ -67,10 +67,17 @@ class TenantRevenueReportController extends Controller
         $tenant = $this->getTenant();
         $resellerId = $this->resolveResellerScope($tenant);
         $resellerPortalUser = $resellerId !== null;
+        $sourceFilter = $resellerPortalUser ? (string) $resellerId : (string) $request->get('reseller_id', 'all');
+        $directSource = !$resellerPortalUser && $sourceFilter === 'direct';
         if ($resellerId === null && $request->filled('reseller_id')) {
-            $resellerId = TenantReseller::where('tenant_id', $tenant->id)
-                ->whereKey((int) $request->input('reseller_id'))
-                ->value('id');
+            if (is_numeric($sourceFilter)) {
+                $resellerId = TenantReseller::where('tenant_id', $tenant->id)
+                    ->whereKey((int) $sourceFilter)
+                    ->value('id');
+            }
+        }
+        if ($resellerId === null && !$directSource) {
+            $sourceFilter = 'all';
         }
         $resellerPortal = $resellerId !== null;
 
@@ -101,7 +108,7 @@ class TenantRevenueReportController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $scopeCustomerFilter = function ($query) use ($tenant, $resellerId, $zoneId, $packageId): void {
+        $scopeCustomerFilter = function ($query) use ($tenant, $resellerId, $directSource, $zoneId, $packageId): void {
             if ($resellerId !== null) {
                 $query->whereHas('customer', function ($q) use ($tenant, $resellerId, $zoneId, $packageId): void {
                     $q->where('tenant_id', $tenant->id)->where('reseller_id', $resellerId);
@@ -113,6 +120,15 @@ class TenantRevenueReportController extends Controller
                     }
                 });
 
+                return;
+            }
+
+            if ($directSource) {
+                $query->whereHas('customer', function ($q) use ($tenant, $zoneId, $packageId): void {
+                    $q->where('tenant_id', $tenant->id)->whereNull('reseller_id');
+                    if ($zoneId !== 'all' && !empty($zoneId)) $q->where('zone_id', (int) $zoneId);
+                    if ($packageId !== 'all' && !empty($packageId)) $q->where('package_id', (int) $packageId);
+                });
                 return;
             }
 
@@ -162,7 +178,7 @@ class TenantRevenueReportController extends Controller
 
         // E. Direct Revenues / Incomes
         $directIncomeQuery = TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $directSource ? $q->whereNull('reseller_id') : $q)
             ->where('type', 'INCOME')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
@@ -185,7 +201,7 @@ class TenantRevenueReportController extends Controller
 
         // 4. Calculate Operating OPEX / Expenses in Period (General OPEX + Carrier Bandwidth COGS)
         $expenseQuery = TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $directSource ? $q->whereNull('reseller_id') : $q)
             ->where('type', 'EXPENSE')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
@@ -230,6 +246,7 @@ class TenantRevenueReportController extends Controller
         // 6. Contracted MRR & ARPU
         $customerBaseQuery = fn () => TenantCustomer::where('tenant_id', $tenant->id)
             ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->when($directSource, fn ($q) => $q->whereNull('reseller_id'))
             ->when($zoneId !== 'all' && !empty($zoneId), fn ($q) => $q->where('zone_id', (int) $zoneId))
             ->when($packageId !== 'all' && !empty($packageId), fn ($q) => $q->where('package_id', (int) $packageId));
 
@@ -346,6 +363,7 @@ class TenantRevenueReportController extends Controller
             'tenant',
             'resellerPortal',
             'resellerPortalUser',
+            'sourceFilter',
             'preset',
             'startDate',
             'endDate',

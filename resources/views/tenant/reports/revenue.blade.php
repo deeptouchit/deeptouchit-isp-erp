@@ -192,9 +192,10 @@
             </select>
              @if(empty($resellerPortalUser))
                  <select name="reseller_id" aria-label="{{ __('Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
-                     <option value="">{{ __('All Resellers') }}</option>
+                     <option value="all" @selected(($sourceFilter ?? 'all') === 'all')>{{ __('All Sources') }}</option>
+                     <option value="direct" @selected(($sourceFilter ?? '') === 'direct')>{{ __('ISP Direct') }}</option>
                      @foreach($allResellers as $reseller)
-                         <option value="{{ $reseller->id }}" @selected((string)request('reseller_id') === (string)$reseller->id)>{{ $reseller->name }}</option>
+                         <option value="{{ $reseller->id }}" @selected((string)($sourceFilter ?? '') === (string)$reseller->id)>{{ $reseller->name }}</option>
                      @endforeach
                  </select>
              @endif
