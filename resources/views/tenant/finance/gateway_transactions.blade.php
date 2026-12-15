@@ -154,6 +154,16 @@
                 <option value="RESELLER_TOPUP" {{ strtoupper((string) request('purpose')) === 'RESELLER_TOPUP' ? 'selected' : '' }}>{{ __('Reseller Topup') }}</option>
                 <option value="WHOLESALE_BILL" {{ strtoupper((string) request('purpose')) === 'WHOLESALE_BILL' ? 'selected' : '' }}>{{ __('Wholesale Bill') }}</option>
             </select>
+            @if(!$resellerPortal)
+                <select name="reseller_id" aria-label="{{ __('Filter by Reseller') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-44">
+                    <option value="all">{{ __('All Resellers') }}</option>
+                    @foreach($resellerOptions as $resellerOption)
+                        <option value="{{ $resellerOption->id }}" {{ (string) request('reseller_id', 'all') === (string) $resellerOption->id ? 'selected' : '' }}>
+                            {{ $resellerOption->code }} — {{ $resellerOption->name }}
+                        </option>
+                    @endforeach
+                </select>
+            @endif
             <select name="period" aria-label="{{ __('Filter by Period') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
                 <option value="all">{{ __('All Time') }}</option>
                 <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>{{ __('Today') }}</option>

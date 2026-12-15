@@ -110,6 +110,10 @@ class TenantGatewayTransactionController extends Controller
             ->distinct()
             ->orderBy('gateway')
             ->pluck('gateway');
+        $resellerOptions = TenantReseller::where('tenant_id', $tenant->id)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
 
         // 9. Active Secondary Filters Count (AGENTS.md Rule 2.C)
         $activeMoreCount = 0;
@@ -119,6 +123,7 @@ class TenantGatewayTransactionController extends Controller
         if (!empty($dateTo)) $activeMoreCount++;
         if (!empty($selectedMonth) && $selectedMonth !== 'all') $activeMoreCount++;
         if (!empty($selectedDate)) $activeMoreCount++;
+        if (!$resellerPortal && $request->filled('reseller_id') && $request->input('reseller_id') !== 'all') $activeMoreCount++;
         $isMoreOpen = $activeMoreCount > 0;
 
         $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -130,6 +135,7 @@ class TenantGatewayTransactionController extends Controller
             'transactions',
             'allGateways',
             'gatewayOptions',
+            'resellerOptions',
             'isResellerUser',
             'userResellerId',
             'selectedGateway',
@@ -424,6 +430,13 @@ class TenantGatewayTransactionController extends Controller
         $selectedPurpose = $request->input('purpose', 'all');
         if (!empty($selectedPurpose) && $selectedPurpose !== 'all') {
             $query->where('purpose', $selectedPurpose);
+        }
+
+        $selectedReseller = $request->input('reseller_id', 'all');
+        if ($this->resellerPortal()) {
+            $selectedReseller = (string) Auth::user()->reseller_id;
+        } elseif ($selectedReseller !== 'all' && filter_var($selectedReseller, FILTER_VALIDATE_INT) !== false) {
+            $query->where('reseller_id', (int) $selectedReseller);
         }
 
         $selectedStatus = $request->input('status', 'all');
