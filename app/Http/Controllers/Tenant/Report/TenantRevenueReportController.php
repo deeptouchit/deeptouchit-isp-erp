@@ -15,6 +15,7 @@ use App\Models\TenantCoverageZone;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -147,9 +148,18 @@ class TenantRevenueReportController extends Controller
         // 3. Calculate Period Revenue Streams
         // A. Retail Subscriber Payments
         $retailQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$from, $to]);
+            ->where(function ($q) use ($from, $to): void {
+                $q->whereBetween('paid_at', [$from, $to])
+                    ->orWhere(function ($fallback) use ($from, $to): void {
+                        $fallback->whereNull('paid_at')->whereBetween('created_at', [$from, $to]);
+                    });
+            })
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
         $scopeCustomerFilter($retailQuery);
         $periodRetailRevenue = (float) $retailQuery->sum('amount');
+        $periodResellerCommission = Schema::hasColumn('tenant_customer_payments', 'reseller_commission')
+            ? (float) (clone $retailQuery)->sum('reseller_commission')
+            : 0.0;
 
         // B. Wholesale Sub-ISP Invoices Paid (ISP HQ only)
         $periodWholesaleRevenue = $resellerPortal
@@ -216,7 +226,7 @@ class TenantRevenueReportController extends Controller
                 ->sum('amount');
         }
 
-        $periodExpenses = $periodGeneralExpenses + $periodCarrierCost;
+        $periodExpenses = $periodGeneralExpenses + $periodCarrierCost + $periodResellerCommission;
 
         // Net Operating Profit
         $netProfit = $totalRevenue - $periodExpenses;
@@ -234,7 +244,7 @@ class TenantRevenueReportController extends Controller
                 ->whereBetween('paid_at', [$prevFrom, $prevTo])
                 ->sum('paid_amount');
         $prevDirect = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $directSource ? $q->whereNull('reseller_id') : $q)
             ->where('type', 'INCOME')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$prevFrom->toDateString(), $prevTo->toDateString()])
@@ -377,6 +387,7 @@ class TenantRevenueReportController extends Controller
             'allResellers',
             'totalRevenue',
             'periodRetailRevenue',
+            'periodResellerCommission',
             'periodWholesaleRevenue',
             'periodRechargeRevenue',
             'periodGatewayRevenue',
@@ -422,11 +433,20 @@ class TenantRevenueReportController extends Controller
         [$from, $to] = $this->resolveDateRanges($preset, $startDate, $endDate);
 
         $periodRetailQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$from, $to]);
+            ->where(function ($q) use ($from, $to): void {
+                $q->whereBetween('paid_at', [$from, $to])
+                    ->orWhere(function ($fallback) use ($from, $to): void {
+                        $fallback->whereNull('paid_at')->whereBetween('created_at', [$from, $to]);
+                    });
+            })
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
         if ($resellerId !== null) {
             $periodRetailQuery->whereHas('customer', fn ($q) => $q->where('tenant_id', $tenant->id)->where('reseller_id', $resellerId));
         }
         $periodRetailRevenue = (float) $periodRetailQuery->sum('amount');
+        $periodResellerCommission = Schema::hasColumn('tenant_customer_payments', 'reseller_commission')
+            ? (float) (clone $periodRetailQuery)->sum('reseller_commission')
+            : 0.0;
         $periodWholesaleRevenue = $resellerPortal
             ? 0.0
             : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
@@ -447,6 +467,7 @@ class TenantRevenueReportController extends Controller
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
             ->sum('amount');
+        $periodExpenses += $periodResellerCommission;
 
         $netProfit = $totalRevenue - $periodExpenses;
         $monthlyMatrix = $this->build12MonthMatrix($tenant->id, $resellerId);
@@ -462,6 +483,7 @@ class TenantRevenueReportController extends Controller
             'periodWholesaleRevenue',
             'periodDirectIncome',
             'periodExpenses',
+            'periodResellerCommission',
             'netProfit',
             'monthlyMatrix',
             'currencySymbol'
@@ -552,11 +574,20 @@ class TenantRevenueReportController extends Controller
 
             // Retail Revenue in Month
             $retailQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
-                ->whereBetween('paid_at', [$monthStart, $monthEnd]);
+                ->where(function ($q) use ($monthStart, $monthEnd): void {
+                    $q->whereBetween('paid_at', [$monthStart, $monthEnd])
+                        ->orWhere(function ($fallback) use ($monthStart, $monthEnd): void {
+                            $fallback->whereNull('paid_at')->whereBetween('created_at', [$monthStart, $monthEnd]);
+                        });
+                })
+                ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
             if ($resellerId !== null) {
                 $retailQuery->whereHas('customer', fn ($q) => $q->where('tenant_id', $tenantId)->where('reseller_id', $resellerId));
             }
             $retail = (float) $retailQuery->sum('amount');
+            $commission = Schema::hasColumn('tenant_customer_payments', 'reseller_commission')
+                ? (float) (clone $retailQuery)->sum('reseller_commission')
+                : 0.0;
 
             // Wholesale Revenue in Month (ISP HQ only)
             $wholesale = $resellerId !== null
@@ -568,7 +599,7 @@ class TenantRevenueReportController extends Controller
 
             // Direct Revenue in Month
             $direct = (float) TenantExpenseTransaction::where('tenant_id', $tenantId)
-                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
                 ->where('type', 'INCOME')
                 ->where('status', 'APPROVED')
                 ->whereBetween('transaction_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
@@ -583,6 +614,7 @@ class TenantRevenueReportController extends Controller
                 ->where('status', 'APPROVED')
                 ->whereBetween('transaction_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->sum('amount');
+            $expenses += $commission;
 
             if ($resellerId === null && DB::getSchemaBuilder()->hasTable('tenant_carrier_payments')) {
                 $expenses += (float) DB::table('tenant_carrier_payments')
@@ -619,6 +651,7 @@ class TenantRevenueReportController extends Controller
                 'direct_revenue' => $direct,
                 'total_revenue' => $totalRev,
                 'total_expenses' => $expenses,
+                'reseller_commission' => $commission,
                 'net_profit' => $netProf,
                 'profit_margin_pct' => $marginPct,
                 'growth_rate_pct' => 0.0, // calculated next

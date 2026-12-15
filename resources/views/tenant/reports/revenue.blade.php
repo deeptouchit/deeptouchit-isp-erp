@@ -68,6 +68,7 @@
                 <span class="text-[13px] font-bold font-mono text-rose-700 leading-tight block">
                     @currency($periodExpenses)
                 </span>
+                <span class="text-[9px] text-slate-400 block truncate">{{ __('Commission included:') }} @currency($periodResellerCommission)</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
                 <i class="fas fa-receipt"></i>
@@ -488,6 +489,10 @@
                     <div class="flex items-center justify-between text-xs py-0.5">
                         <span class="text-slate-500">{{ __('Direct / Other Income:') }}</span>
                         <span class="font-mono font-semibold text-slate-800" x-text="formatCurrency(selectedMonthModal?.direct_revenue)"></span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs py-0.5">
+                        <span class="text-amber-600">{{ __('Reseller Commission:') }}</span>
+                        <span class="font-mono font-semibold text-amber-700" x-text="formatCurrency(selectedMonthModal?.reseller_commission)"></span>
                     </div>
                     <div class="flex items-center justify-between text-xs py-0.5 border-t border-slate-200 pt-1">
                         <span class="text-rose-600 font-semibold">{{ __('Operating OPEX Expenses:') }}</span>
