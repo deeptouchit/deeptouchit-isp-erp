@@ -65,16 +65,6 @@ class TenantExpenseAccountController extends Controller
         $resellerPortal = $this->resellerAccountPortal();
         $expenseRoute = $this->expenseRoute();
 
-        // Ensure default categories exist for this account.
-        if ($this->accountQuery(TenantExpenseCategory::class, $tenant->id)->count() === 0) {
-            DB::transaction(function () use ($tenant, $resellerPortal) {
-                Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
-                if (!$this->accountQuery(TenantExpenseCategory::class, $tenant->id)->exists()) {
-                    TenantExpenseCategory::seedDefaultCategories($tenant->id, $resellerPortal ? $this->accountReseller($tenant) : null);
-                }
-            });
-        }
-
         $allCategories = $this->accountQuery(TenantExpenseCategory::class, $tenant->id)
             ->where('is_active', true)
             ->orderBy('type')
@@ -82,20 +72,37 @@ class TenantExpenseAccountController extends Controller
             ->get();
 
         // 1. Transaction Type Filter
-        $selectedType = $request->input('type', 'all');
+        $selectedType = strtoupper((string) $request->input('type', 'all'));
+        if (! in_array($selectedType, ['ALL', 'EXPENSE', 'INCOME', 'DIRECT_INCOME', 'CUSTOMER_COLLECTION', 'WHOLESALE'], true)) {
+            $selectedType = 'ALL';
+        }
+        $selectedType = $selectedType === 'ALL' ? 'all' : $selectedType;
 
         // 2. Category Filter
         $selectedCategory = $request->input('category_id', 'all');
+        if ($selectedCategory !== 'all' && (! ctype_digit((string) $selectedCategory)
+            || ! $allCategories->contains('id', (int) $selectedCategory))) {
+            $selectedCategory = 'all';
+        }
 
         // 3. Payment Method Filter
-        $selectedMethod = $request->input('method', $request->input('payment_method', 'all'));
+        $selectedMethod = strtolower((string) $request->input('method', $request->input('payment_method', 'all')));
 
         // 4. Status Filter
-        $selectedStatus = $request->input('status', 'all');
+        $selectedStatus = strtoupper((string) $request->input('status', 'all'));
+        if (! in_array($selectedStatus, ['ALL', 'DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'PAID', 'CANCELLED'], true)) {
+            $selectedStatus = 'ALL';
+        }
+        $selectedStatus = $selectedStatus === 'ALL' ? 'all' : $selectedStatus;
         $selectedResellerId = $request->input('reseller_id', 'all');
         $allResellers = $resellerPortal
             ? collect()
             : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code']);
+        if (! $resellerPortal && $selectedResellerId !== 'all' && $selectedResellerId !== 'direct'
+            && (! ctype_digit((string) $selectedResellerId)
+                || ! $allResellers->contains('id', (int) $selectedResellerId))) {
+            $selectedResellerId = 'all';
+        }
 
         // 5. Period, Month, Year & Date Range Filter (defaults to current month & year)
         $period = $request->input('period', '');
@@ -106,7 +113,9 @@ class TenantExpenseAccountController extends Controller
         $selectedMonthNum = $request->has('month') ? (string) $request->input('month') : $currentMonthNum;
         $selectedYear = $request->has('year') ? (string) $request->input('year') : $currentYearNum;
         $selectedMonth = $selectedMonthNum;
-        $availableYears = range((int) $currentYearNum, max(2022, (int) $currentYearNum - 5));
+        $minExpenseYear = (int) (TenantExpenseTransaction::where('tenant_id', $tenant->id)
+            ->min(DB::raw('YEAR(transaction_date)')) ?: $currentYearNum);
+        $availableYears = range((int) $currentYearNum, min($minExpenseYear, (int) $currentYearNum));
 
         if (!empty($dateFrom) || !empty($dateTo)) {
             // Explicit custom date_from / date_to takes priority
@@ -152,7 +161,7 @@ class TenantExpenseAccountController extends Controller
 
         // 7. Build Unified Stream for the Master Table (KPI cards computed dynamically from filtered entries below)
         $perPage = (int) $request->input('per_page', 20);
-        if (!in_array($perPage, [10, 20, 50, 100])) {
+        if (!in_array($perPage, [15, 20, 50, 100, 250, 500], true)) {
             $perPage = 20;
         }
         $page = (int) $request->input('page', 1);

@@ -32,7 +32,7 @@ trait ScopesResellerAccounts
         $isVoucherSource = in_array($model, [TenantExpenseCategory::class, TenantExpenseTransaction::class], true);
 
         if (!$this->resellerAccountPortal()) {
-            return $isVoucherSource ? $query->whereNull('reseller_id') : $query;
+            return $query;
         }
 
         $resellerId = (int) request()->user()->reseller_id;
