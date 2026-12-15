@@ -262,7 +262,7 @@ class TenantGatewayTransactionController extends Controller
                     ]);
 
                     // Create TenantCustomerPayment record if not already created
-                    TenantCustomerPayment::create([
+                    $payment = TenantCustomerPayment::create([
                         'tenant_id' => $tenant->id,
                         'customer_id' => $customer->id,
                         'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
@@ -279,6 +279,25 @@ class TenantGatewayTransactionController extends Controller
                             'gateway_trx_id' => $gatewayTrxId,
                         ]),
                     ]);
+
+                    $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                        ->where('customer_id', $customer->id)
+                        ->whereIn('status', ['unpaid', 'partial', 'overdue'])
+                        ->orderBy('due_date')
+                        ->first();
+                    if ($invoice) {
+                        $applied = min($amount, max(0, (float) $invoice->total_payable - (float) $invoice->paid_amount));
+                        $split = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit($tenant, $customer, $applied);
+                        $invoice->update([
+                            'paid_amount' => round((float) $invoice->paid_amount + $applied, 2),
+                            'due_amount' => max(0, round((float) $invoice->total_payable - (float) $invoice->paid_amount - $applied, 2)),
+                            'status' => ((float) $invoice->total_payable - (float) $invoice->paid_amount - $applied) > 0 ? 'partial' : 'paid',
+                            'reseller_commission' => round((float) ($invoice->reseller_commission ?? 0) + $split['reseller_commission'], 2),
+                            'isp_net_amount' => round((float) ($invoice->isp_net_amount ?? 0) + $split['isp_net_amount'], 2),
+                            'paid_at' => now(),
+                            'payment_method' => $trx->gateway,
+                        ]);
+                    }
                 }
             } elseif ($trx->purpose === 'RESELLER_TOPUP' && $trx->reseller_id) {
                 // If Sub-ISP recharge, increment wallet
