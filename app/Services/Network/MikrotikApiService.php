@@ -139,10 +139,17 @@ class MikrotikApiService
                 return ['success' => false, 'message' => $this->routerErrorMessage($aaaResult)];
             }
 
+            $this->writeCommand('/radius/print', ['=.proplist=service,accounting-port']);
+            $radiusVerification = $this->extractReRows($this->readAll(), 50);
+            $this->writeCommand('/ppp/aaa/print', ['=.proplist=use-radius,accounting,interim-update']);
+            $aaaVerification = $this->extractReRows($this->readAll(), 10);
+
             return [
                 'success' => true,
                 'message' => __('RADIUS PPP accounting enabled on RouterOS.'),
                 'radius_entries_updated' => $radiusUpdated,
+                'radius_verification' => $radiusVerification,
+                'aaa_verification' => $aaaVerification,
             ];
         } finally {
             $this->disconnect();
