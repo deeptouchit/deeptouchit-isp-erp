@@ -119,7 +119,7 @@ class MikrotikApiService
                 }
 
                 $this->writeCommand('/radius/set', [
-                    '?service=ppp',
+                    '=.id=' . ($row['.id'] ?? $row['id'] ?? '*1'),
                     '=accounting-port=1813',
                 ]);
                 $result = $this->readAll();
