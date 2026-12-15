@@ -163,7 +163,16 @@ class MikrotikApiService
         }
 
         try {
-            $this->writeCommand('/radius/monitor', ['?service=ppp', '=once=']);
+            $this->writeCommand('/radius/print', ['=.proplist=.id,service']);
+            $radiusRows = $this->extractReRows($this->readAll(), 50);
+            $radiusId = '*1';
+            foreach ($radiusRows as $row) {
+                if (str_contains(strtolower((string) ($row['service'] ?? '')), 'ppp')) {
+                    $radiusId = (string) ($row['.id'] ?? $row['id'] ?? '*1');
+                    break;
+                }
+            }
+            $this->writeCommand('/radius/monitor', ['=.id=' . $radiusId, '=once=']);
             $radius = $this->readAll();
             $this->writeCommand('/ppp/aaa/print', ['=.proplist=use-radius,accounting,interim-update']);
             $aaa = $this->readAll();
