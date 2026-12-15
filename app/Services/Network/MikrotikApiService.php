@@ -99,6 +99,61 @@ class MikrotikApiService
     }
 
     /**
+     * Apply the RouterOS settings required for FreeRADIUS PPP accounting.
+     */
+    public function syncRadiusAccounting(TenantRouter $router): array
+    {
+        if (! $this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: __('RouterOS API connection unavailable.')];
+        }
+
+        try {
+            $this->writeCommand('/radius/print', ['=.proplist=.id,service']);
+            $radiusRows = $this->extractReRows($this->readAll(), 50);
+            $radiusUpdated = 0;
+
+            foreach ($radiusRows as $row) {
+                $service = strtolower((string) ($row['service'] ?? ''));
+                if ($service === '' || ! str_contains($service, 'ppp')) {
+                    continue;
+                }
+
+                $this->writeCommand('/radius/set', [
+                    '=.id=' . ($row['.id'] ?? ''),
+                    '=accounting-port=1813',
+                ]);
+                $result = $this->readAll();
+                if ($this->hasRouterError($result)) {
+                    return ['success' => false, 'message' => $this->routerErrorMessage($result)];
+                }
+                $radiusUpdated++;
+            }
+
+            $this->writeCommand('/ppp/aaa/print', ['=.proplist=.id']);
+            $aaaRows = $this->extractReRows($this->readAll(), 10);
+            $aaaId = $aaaRows[0]['.id'] ?? '*0';
+            $this->writeCommand('/ppp/aaa/set', [
+                '=.id=' . $aaaId,
+                '=use-radius=yes',
+                '=accounting=yes',
+                '=interim-update=5m',
+            ]);
+            $aaaResult = $this->readAll();
+            if ($this->hasRouterError($aaaResult)) {
+                return ['success' => false, 'message' => $this->routerErrorMessage($aaaResult)];
+            }
+
+            return [
+                'success' => true,
+                'message' => __('RADIUS PPP accounting enabled on RouterOS.'),
+                'radius_entries_updated' => $radiusUpdated,
+            ];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
+    /**
      * Read complete sentences until !done or !trap is received.
      */
     public function readAll(): array
@@ -244,6 +299,31 @@ class MikrotikApiService
     public function getLastError(): string
     {
         return $this->error;
+    }
+
+    protected function hasRouterError(array $results): bool
+    {
+        foreach ($results as $result) {
+            if (isset($result['!trap']) || isset($result['!fatal'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function routerErrorMessage(array $results): string
+    {
+        foreach ($results as $result) {
+            if (isset($result['!trap']['message'])) {
+                return (string) $result['!trap']['message'];
+            }
+            if (isset($result['!fatal']['message'])) {
+                return (string) $result['!fatal']['message'];
+            }
+        }
+
+        return __('RouterOS rejected the accounting configuration.');
     }
 
     // =========================================================================
