@@ -15,6 +15,7 @@
                         @endif
                         <th class="text-center">{{ __('Status') }}</th>
                         <th>{{ __('Name') }}</th>
+                        <th>{{ __('Guardian Name') }}</th>
                         <th>{{ __('Mobile') }}</th>
                         <th>{{ __('PPPoE') }}</th>
                         <th>{{ __('Zone') }}</th>
@@ -23,8 +24,6 @@
                         @if($isOnlineRoute)
                             <th class="text-right">{{ __('Download (RX)') }}</th>
                             <th class="text-right">{{ __('Upload (TX)') }}</th>
-                        @else
-                            <th>{{ __('Bill') }}</th>
                         @endif
                         @if($isDueRoute)
                             <th class="text-right">{{ __('Due Amount') }}</th>
@@ -120,6 +119,11 @@
                                 </a>
                             </td>
 
+                            <!-- 5. Guardian Name -->
+                            <td class="text-slate-700">
+                                {{ $c->father_name ?: '--' }}
+                            </td>
+
                             <!-- 5. Mobile -->
                             <td class="font-mono text-slate-700">
                                 {{ $c->phone }}
@@ -190,11 +194,6 @@
                                         <i class="fas fa-arrow-up text-[8px]" :class="{'fa-spin': loadingTrafficMap['{{ $c->id }}']}"></i>
                                         <span x-text="loadingTrafficMap['{{ $c->id }}'] ? '...' : '0.00 Mbps'">0.00 Mbps</span>
                                     </button>
-                                </td>
-                            @else
-                                <!-- 9. Monthly Bill -->
-                                <td class="text-right font-mono text-slate-800">
-                                    @currency($c->monthly_bill)
                                 </td>
                             @endif
 
