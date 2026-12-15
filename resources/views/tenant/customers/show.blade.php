@@ -757,7 +757,7 @@
                             <div class="flex items-center justify-end flex-1 truncate pl-1">
                                 <span class="font-bold font-mono text-[11px] truncate"
                                       :class="traffic.is_online ? 'text-emerald-700' : 'text-slate-400'"
-                                      x-text="formatUptime(traffic.uptime)">
+                                      x-text="traffic.is_online ? formatUptime(traffic.uptime) : formatOfflineSince(traffic.offline_since)">
                                     {{ __('Offline') }}
                                 </span>
                             </div>
@@ -1427,6 +1427,7 @@ function customerActionBarManager(config) {
             offlineUpper: @json(__('OFFLINE')),
             online: @json(__('Online')),
             offline: @json(__('Offline')),
+            offlineSince: @json(__('Offline since')),
             hidePassword: @json(__('Hide password')),
             showPassword: @json(__('Show password')),
             pppoeUsernameCopied: @json(__('PPPoE username copied')),
@@ -1647,6 +1648,7 @@ function customerActionBarManager(config) {
             rx_human: '0.00 Mbps',
             tx_human: '0.00 Mbps',
             uptime: config.isOnline ? @json(__('Online')) : @json(__('Offline')),
+            offline_since: @json($customer->last_online_at?->toIso8601String()),
             ip: config.ipAddress || '',
             mac: '',
             total_rx_human: '0 B',
@@ -2022,6 +2024,21 @@ function customerActionBarManager(config) {
             if (totalDays === 0 && hours === 0 && mins === 0) parts.push(`${secs}s`);
 
             return parts.length > 0 ? parts.join(' ') : this.i18n.offline;
+        },
+
+        formatOfflineSince(value) {
+            if (!value) return this.i18n.offline;
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return this.i18n.offline;
+            const elapsed = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+            const days = Math.floor(elapsed / 86400);
+            const hours = Math.floor((elapsed % 86400) / 3600);
+            const minutes = Math.floor((elapsed % 3600) / 60);
+            const parts = [];
+            if (days) parts.push(`${days}d`);
+            if (hours || days) parts.push(`${hours}h`);
+            parts.push(`${minutes}m`);
+            return `${this.i18n.offlineSince} ${date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} (${parts.join(' ')})`;
         },
 
         togglePolling() {

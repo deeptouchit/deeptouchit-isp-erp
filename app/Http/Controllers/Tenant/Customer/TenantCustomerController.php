@@ -3667,6 +3667,7 @@ class TenantCustomerController extends Controller
             'rx_human' => '0.00 Mbps',
             'tx_human' => '0.00 Mbps',
             'uptime' => 'Offline',
+            'offline_since' => $customer->last_online_at?->toIso8601String(),
             'ip' => $customer->ip_address ?: __('N/A'),
             'mac' => $customer->mac_address ?: __('N/A'),
             'router_brand' => $customer->router_brand_name ?: __('N/A'),
