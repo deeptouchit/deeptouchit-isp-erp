@@ -21,6 +21,36 @@ class TenantCustomerPayment extends Model
         'sms_sent_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (self $payment): void {
+            if ((float) ($payment->amount ?? 0) <= 0 || empty($payment->customer_id)) {
+                return;
+            }
+
+            $customer = TenantCustomer::find($payment->customer_id);
+            if (! $customer || empty($customer->reseller_id)) {
+                return;
+            }
+
+            $tenant = Tenant::find($payment->tenant_id ?: $customer->tenant_id);
+            if (! $tenant) {
+                return;
+            }
+
+            $split = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit(
+                $tenant,
+                $customer,
+                (float) $payment->amount,
+            );
+
+            $payment->reseller_id = $customer->reseller_id;
+            $payment->commission_rate = $split['commission_rate'];
+            $payment->reseller_commission = $split['reseller_commission'];
+            $payment->isp_net_amount = $split['isp_net_amount'];
+        });
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
