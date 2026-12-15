@@ -44,14 +44,14 @@ class CheckSaasMaintenanceMode
 
             // Fetch maintenance customization
             $maintenanceMessage = Setting::get('maintenance_message', 'We are currently performing scheduled platform upgrades. We will be back online shortly.');
-            $companyName = Setting::get('company_name') ?: Setting::get('app_name', 'SomitySoft SaaS');
-            $supportEmail = Setting::get('support_email', 'support@somitysoft.com');
+            $companyName = Setting::get('company_name') ?: Setting::get('app_name', config('app.name', 'ISP Management'));
+            $supportEmail = Setting::get('support_email', config('mail.from.address', ''));
             $supportPhone = Setting::get('support_phone', '+880 1700-000000');
             $appLogo = Setting::get('app_logo', '');
         } catch (\Throwable $e) {
             $maintenanceMessage = 'We are currently performing scheduled platform upgrades. We will be back online shortly.';
-            $companyName = 'SomitySoft SaaS';
-            $supportEmail = 'support@somitysoft.com';
+            $companyName = config('app.name', 'ISP Management');
+            $supportEmail = config('mail.from.address', '');
             $supportPhone = '+880 1700-000000';
             $appLogo = '';
         }

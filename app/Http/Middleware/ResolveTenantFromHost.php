@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use App\Models\Tenant;
 use Closure;
 use Illuminate\Http\Request;
@@ -32,8 +33,8 @@ class ResolveTenantFromHost
             if (!$tenant) {
                 return response()->view('errors.maintenance', [
                     'maintenanceMessage' => __('This domain is being connected to its service. Please try again shortly.'),
-                    'companyName' => config('app.name', 'SomitySoft SaaS'),
-                    'supportEmail' => config('mail.from.address', 'support@somitysoft.com'),
+                    'companyName' => Setting::get('company_name') ?: Setting::get('app_name', config('app.name', 'ISP Management')),
+                    'supportEmail' => Setting::get('support_email', config('mail.from.address', '')),
                     'supportPhone' => '',
                     'appLogo' => '',
                 ], 503);
