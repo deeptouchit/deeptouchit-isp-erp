@@ -2446,22 +2446,41 @@ class TenantCustomerController extends Controller
         $username = $customer->username;
         $router = $customer->router ?: TenantRouter::where('tenant_id', $tenant->id)->first();
 
-        // Remove from MikroTik Router
-        if ($router && $username) {
+        // Complete network cleanup before deleting the local customer record.
+        // This prevents an orphaned RouterOS secret or FreeRADIUS credential.
+        if ($username && $router) {
             try {
                 $mikrotikApi = new MikrotikApiService();
-                $mikrotikApi->removePppSecret($router, $username);
-            } catch (\Exception $e) {
-                // Non-blocking
+                if (! $mikrotikApi->removePppSecret($router, $username)) {
+                    throw new \RuntimeException(__('MikroTik cleanup failed.'));
+                }
+            } catch (\Throwable $e) {
+                \Log::error('Customer deletion stopped: MikroTik cleanup failed.', [
+                    'customer_id' => $customer->id,
+                    'router_id' => $router->id,
+                    'exception' => get_class($e),
+                ]);
+                $message = __('Customer was not deleted because MikroTik cleanup failed.');
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => $message], 502)
+                    : redirect()->back()->with('error', $message);
             }
         }
 
-        // Remove from FreeRADIUS AAA
         try {
             $radiusService = new RadiusService();
-            $radiusService->removeCustomerSubscriber($customer);
-        } catch (\Exception $e) {
-            // Non-blocking
+            if (! $radiusService->removeCustomerSubscriber($customer)) {
+                throw new \RuntimeException(__('FreeRADIUS cleanup failed.'));
+            }
+        } catch (\Throwable $e) {
+            \Log::error('Customer deletion stopped: FreeRADIUS cleanup failed.', [
+                'customer_id' => $customer->id,
+                'exception' => get_class($e),
+            ]);
+            $message = __('Customer was not deleted because FreeRADIUS cleanup failed.');
+            return $request->wantsJson()
+                ? response()->json(['success' => false, 'message' => $message], 502)
+                : redirect()->back()->with('error', $message);
         }
 
         $customer->delete();
