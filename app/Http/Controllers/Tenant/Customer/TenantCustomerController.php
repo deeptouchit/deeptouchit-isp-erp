@@ -49,7 +49,7 @@ class TenantCustomerController extends Controller
     {
         $user ??= Auth::user();
 
-        return in_array(strtolower((string) ($user?->role ?? '')), ['isp_admin', 'isp_manager'], true);
+        return in_array(strtolower((string) ($user?->role ?? '')), ['isp_admin', 'isp_manager', 'admin', 'manager'], true);
     }
 
     protected function authorizeExpiredCustomerAction(TenantCustomer $customer): void
