@@ -264,53 +264,25 @@ class TenantGatewayTransactionController extends Controller
                 'completed_at' => now(),
             ]);
 
-            // If this was a Customer Bill Payment, mark Customer Payment / Invoice Paid
+            // If this was a Customer Bill Payment, settle through the central
+            // online payment service so invoice, payment and commission stay atomic.
             if ($trx->purpose === 'CUSTOMER_BILL' && $trx->customer_id) {
                 $customer = TenantCustomer::find($trx->customer_id);
                 if ($customer) {
-                    // Update Customer due balance
-                    $newDue = max(0, (float)$customer->due_amount - $amount);
-                    $customer->update([
-                        'due_amount' => $newDue,
-                        'payment_status' => ($newDue <= 0) ? 'PAID' : 'DUE',
-                    ]);
-
-                    // Create TenantCustomerPayment record if not already created
-                    $payment = TenantCustomerPayment::create([
-                        'tenant_id' => $tenant->id,
-                        'customer_id' => $customer->id,
-                        'invoice_no' => TenantCustomerPayment::generateInvoiceNo($tenant->id),
-                        'billing_month' => now()->format('F-Y'),
-                        'amount' => $amount,
-                        'discount' => 0.00,
-                        'payment_method' => $trx->gateway,
-                        'collected_by' => Auth::id(),
-                        'status' => 'paid',
-                        'paid_at' => now(),
-                        'transaction_id' => $trx->transaction_id,
-                        'notes' => __('Online PGW clearance (:gateway) TrxID: :gateway_trx_id', [
-                            'gateway' => $trx->gateway,
-                            'gateway_trx_id' => $gatewayTrxId,
-                        ]),
-                    ]);
-
                     $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
                         ->where('customer_id', $customer->id)
                         ->whereIn('status', ['unpaid', 'partial', 'overdue'])
                         ->orderBy('due_date')
                         ->first();
                     if ($invoice) {
-                        $applied = min($amount, max(0, (float) $invoice->total_payable - (float) $invoice->paid_amount));
-                        $split = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit($tenant, $customer, $applied);
-                        $invoice->update([
-                            'paid_amount' => round((float) $invoice->paid_amount + $applied, 2),
-                            'due_amount' => max(0, round((float) $invoice->total_payable - (float) $invoice->paid_amount - $applied, 2)),
-                            'status' => ((float) $invoice->total_payable - (float) $invoice->paid_amount - $applied) > 0 ? 'partial' : 'paid',
-                            'reseller_commission' => round((float) ($invoice->reseller_commission ?? 0) + $split['reseller_commission'], 2),
-                            'isp_net_amount' => round((float) ($invoice->isp_net_amount ?? 0) + $split['isp_net_amount'], 2),
-                            'paid_at' => now(),
-                            'payment_method' => $trx->gateway,
-                        ]);
+                        app(\App\Services\Billing\CustomerPaymentService::class)->settleOnlinePayment(
+                            tenant: $tenant,
+                            invoiceId: (int) $invoice->id,
+                            requestedAmount: $amount,
+                            gateway: (string) $trx->gateway,
+                            trxId: (string) ($trx->transaction_id ?: $gatewayTrxId),
+                            requestKey: 'gateway-sync:'.$trx->id,
+                        );
                     }
                 }
             } elseif ($trx->purpose === 'RESELLER_TOPUP' && $trx->reseller_id) {
