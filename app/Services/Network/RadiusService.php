@@ -374,7 +374,7 @@ class RadiusService
         // Expired/suspended subscribers must not be able to authenticate. A pool or
         // disabled-secret action may control traffic policy, but it must never allow
         // a fresh PPP session to be established after Auto-Cut.
-        $useReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutEnabled);
+        $useReject = $isHardDisabled || $isExpiredOrSuspended;
         $useExpireProfile = $isExpiredOrSuspended && $autoCutEnabled && !$useReject;
 
         try {
