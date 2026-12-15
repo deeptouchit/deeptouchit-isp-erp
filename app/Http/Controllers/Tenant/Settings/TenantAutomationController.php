@@ -287,6 +287,28 @@ class TenantAutomationController extends Controller
         $tenant = $this->getTenant();
         $settings = TenantAutomationSetting::firstOrCreate(['tenant_id' => $tenant->id]);
 
+        // HTML time inputs may submit H:i while legacy TIME values can arrive as H:i:s.
+        // Normalize both formats before strict validation; never accept a localized label.
+        foreach ([
+            'billing_generation_time',
+            'auto_cut_time',
+            'reminder_dispatch_time',
+            'reseller_invoice_time',
+            'wholesale_billing_time',
+            'backup_time',
+        ] as $timeField) {
+            $value = $request->input($timeField);
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            try {
+                $request->merge([$timeField => Carbon::parse((string) $value)->format('H:i')]);
+            } catch (\Throwable) {
+                // Let the field-specific validator return the normal validation error.
+            }
+        }
+
         $request->validate([
             'billing_generation_day' => 'nullable|integer',
             'billing_generation_time' => 'nullable|date_format:H:i',
