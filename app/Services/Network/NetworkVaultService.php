@@ -34,8 +34,8 @@ class NetworkVaultService
 
         // 1. Least-Privilege API Group & User Setup
         $script .= "# 1. Least-Privilege API Security Group & User\n";
-        $script .= "/user group add name=\"somitysoft_api\" policy=\"api,read,write,test,!password,!policy,!sensitive\" comment=\"Least-Privilege Group for SomitySoft SaaS\"\n";
-        $script .= "/user add name=\"{$apiUsername}\" group=\"somitysoft_api\" password=\"{$apiPassword}\" comment=\"SomitySoft Automation Controller\"\n\n";
+        $script .= "/user group add name=\"tithidigital_api\" policy=\"api,read,write,test,!password,!policy,!sensitive\" comment=\"Least-Privilege group for TithiDigital\"\n";
+        $script .= "/user add name=\"{$apiUsername}\" group=\"tithidigital_api\" password=\"{$apiPassword}\" comment=\"TithiDigital automation controller\"\n\n";
 
         // 2. Enable API Service on customized port
         $script .= "# 2. RouterOS API Service Configuration\n";

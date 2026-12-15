@@ -5,7 +5,7 @@ return [
         'network_default_api_port' => 8728,
         'network_default_ssl_api_port' => 8729,
         'network_api_timeout_seconds' => 5,
-        'network_api_least_privilege_group' => 'somitysoft_api',
+        'network_api_least_privilege_group' => 'tithidigital_api',
         'network_routeros_v7_rest_enabled' => '1',
         'network_routeros_keepalive_interval' => 30,
         'network_radius_master_host' => '',
