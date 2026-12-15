@@ -881,6 +881,10 @@ class OltApiService
         $driverKey = "olt_driver_{$ip}_{$port}";
         $driver = Cache::get($driverKey);
         $syncedOnuDbIds = [];
+        // Shared diagnostic state used by VSOL/C-Data inventory normalization.
+        // Keep it initialized for every driver so one vendor branch cannot leak an
+        // undefined variable into another branch's ONU persistence path.
+        $cdataDiagnostic = null;
 
         if ($driver === 'legacy_cgi') {
             $cookieToken = $this->getToken($ip, $port, $username, $password);
