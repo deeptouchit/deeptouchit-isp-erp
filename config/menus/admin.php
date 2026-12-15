@@ -248,7 +248,7 @@ return [
                 'keywords'           => 'wholesale invoices billing receipts money receipts bills payments dues collection',
             ],
             [
-                'title'              => 'Recharge History',
+                'title'              => 'Reseller Recharge',
                 'route'              => 'tenant.resellers.recharge',
                 'active'             => ['tenant.resellers.recharge*'],
                 'permission'         => 'resellers.recharge_access',
