@@ -2100,6 +2100,37 @@ class MikrotikApiService
         return true;
     }
 
+    /** Disable local PPP secrets for a batch of RADIUS-backed usernames in one API session. */
+    public function disableLocalPppSecrets(TenantRouter $router, array $usernames): array
+    {
+        $password = $router->decrypted_password ?: '';
+        if (! $this->connect($router->ip_address, (int) ($router->api_port ?: 8728), $router->username ?: 'admin', $password, (bool) $router->use_ssl, 5)) {
+            return ['success' => false, 'updated' => 0, 'message' => $this->getLastError() ?: __('RouterOS API connection unavailable.')];
+        }
+
+        $targets = array_fill_keys(array_filter(array_map('trim', $usernames)), true);
+        $updated = 0;
+        try {
+            $this->writeCommand('/ppp/secret/print', ['=.proplist=.id,name,disabled']);
+            foreach ($this->extractReRows($this->readAll(), 10000) as $secret) {
+                $username = (string) ($secret['name'] ?? '');
+                if ($username === '' || ! isset($targets[$username]) || ($secret['disabled'] ?? 'false') === 'true') {
+                    continue;
+                }
+                $this->writeCommand('/ppp/secret/set', ['=.id=' . ($secret['.id'] ?? ''), '=disabled=yes']);
+                $result = $this->readAll();
+                if ($this->hasRouterError($result)) {
+                    continue;
+                }
+                $updated++;
+            }
+        } finally {
+            $this->disconnect();
+        }
+
+        return ['success' => true, 'updated' => $updated, 'message' => __('RADIUS customer local secrets disabled.')];
+    }
+
     /**
      * Terminate / Kick single active PPPoE session from MikroTik.
      */
