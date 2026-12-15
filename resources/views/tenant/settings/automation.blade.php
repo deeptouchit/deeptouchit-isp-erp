@@ -108,6 +108,7 @@
                                 <td class="text-center whitespace-nowrap">
                                     <select @if(!empty($task['frequency_name'])) name="{{ $task['frequency_name'] }}" @endif class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-medium">
                                         @foreach([
+                                            'instant' => __('Instant'),
                                             'every_1m' => __('Every 1m'),
                                             'every_2m' => __('Every 2m'),
                                             'every_5m' => __('Every 5m'),
@@ -126,13 +127,13 @@
                                     </select>
                                 </td>
                                 <td class="text-center whitespace-nowrap">
-                                    <input type="time" @if(!empty($task['time_name'])) name="{{ $task['time_name'] }}" @endif value="{{ old($task['time_name'] ?? '', $task['time_value']) }}" class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold">
+                                    <input type="time" @if(!empty($task['time_name'])) name="{{ $task['time_name'] }}" @endif value="{{ old($task['time_name'] ?? '', $task['time_value']) }}" @disabled(empty($task['time_name'])) class="w-28 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono font-semibold disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
                                 </td>
                                 <td class="text-center whitespace-nowrap">
-                                    <input type="number" @if(!empty($task['day_of_month_name'])) name="{{ $task['day_of_month_name'] }}" @endif value="{{ old($task['day_of_month_name'] ?? '', $task['day_of_month_value']) }}" min="1" max="28" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
+                                    <input type="number" @if(!empty($task['day_of_month_name'])) name="{{ $task['day_of_month_name'] }}" @endif value="{{ old($task['day_of_month_name'] ?? '', $task['day_of_month_value']) }}" @if(!empty($task['day_of_month_name'])) min="1" max="28" required @else disabled @endif class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
                                 </td>
                                 <td class="text-center whitespace-nowrap">
-                                    <input type="number" @if(!empty($task['days_before_name'])) name="{{ $task['days_before_name'] }}" @endif value="{{ old($task['days_before_name'] ?? '', $task['days_before_value']) }}" min="0" max="365" required class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center">
+                                    <input type="number" @if(!empty($task['days_before_name'])) name="{{ $task['days_before_name'] }}" @endif value="{{ old($task['days_before_name'] ?? '', $task['days_before_value']) }}" @if(!empty($task['days_before_name'])) min="0" max="365" required @else disabled @endif class="w-16 h-[30px] px-2 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-center disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
                                 </td>
                                 <td class="text-center whitespace-nowrap" x-data="{ active: {{ !empty($task['enabled']) ? 'true' : 'false' }} }">
                                     <input type="checkbox" name="{{ $task['toggle_name'] }}" value="1" :checked="active" class="hidden">

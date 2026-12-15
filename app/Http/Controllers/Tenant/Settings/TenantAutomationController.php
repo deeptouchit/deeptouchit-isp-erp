@@ -166,7 +166,7 @@ class TenantAutomationController extends Controller
                 'time_name' => null,
                 'time_value' => '00:00',
                 'day_of_month_name' => null,
-                'day_of_month_value' => 1,
+                'day_of_month_value' => null,
                 'days_before_name' => null,
                 'days_before_value' => 0,
                 'toggle_name' => 'auto_reconnect_enabled',
