@@ -1557,11 +1557,33 @@ class TenantCollectorDashboardController extends Controller
                 }
                 $applied = min($remaining, (float) $invoice->due_amount);
                 $left = round((float) $invoice->due_amount - $applied, 2);
-                $invoice->update([
+                $invoiceData = [
                     'paid_amount' => round((float) $invoice->paid_amount + $applied, 2),
                     'due_amount' => $left, 'status' => $left > 0 ? 'partial' : 'paid',
                     'paid_at' => now(), 'payment_method' => 'cash',
-                ]);
+                ];
+
+                // Keep invoice-level commission/net figures synchronized with the
+                // payment record, including partial and multi-invoice collections.
+                $invoiceSplit = \App\Services\Billing\CustomerPaymentService::computeCommissionSplit(
+                    $tenantModel,
+                    $customer,
+                    (float) $applied,
+                );
+                if (Schema::hasColumn('tenant_customer_invoices', 'reseller_commission')) {
+                    $invoiceData['reseller_commission'] = round(
+                        (float) ($invoice->reseller_commission ?? 0) + $invoiceSplit['reseller_commission'],
+                        2,
+                    );
+                }
+                if (Schema::hasColumn('tenant_customer_invoices', 'isp_net_amount')) {
+                    $invoiceData['isp_net_amount'] = round(
+                        (float) ($invoice->isp_net_amount ?? 0) + $invoiceSplit['isp_net_amount'],
+                        2,
+                    );
+                }
+
+                $invoice->update($invoiceData);
                 $remaining = round($remaining - $applied, 2);
             }
 
