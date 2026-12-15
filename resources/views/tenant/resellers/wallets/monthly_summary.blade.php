@@ -121,12 +121,17 @@
     <!-- 3. Search & Multi-Filter Toolbar (AGENTS.md Rule 5) -->
     @php
         $summaryRoute = route('tenant.resellers.monthly-summary');
+        $summaryActiveMoreCount = (!$resellerPortal && !empty($selectedResellerId) ? 1 : 0)
+            + ($selectedYear !== 'all' && $selectedYear !== (string) now()->year ? 1 : 0)
+            + (!empty($selectedMonth) ? 1 : 0);
     @endphp
     <x-owner.filter-toolbar
         :action="$summaryRoute"
         :reset-url="$summaryRoute"
         form-id="reseller-monthly-summary-form"
-        :show-more-button="false"
+        :show-more-button="true"
+        :show-more-open="$summaryActiveMoreCount > 0"
+        :active-more-count="$summaryActiveMoreCount"
         :search-value="$search">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[180px]">
@@ -189,6 +194,9 @@
                 @endforeach
             </select>
         </x-slot:primary>
+        <x-slot:secondary>
+            <span class="hidden" aria-hidden="true"></span>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     <!-- 4. Master Table (<table class="saas-table"> - AGENTS.md Rule 6) -->
