@@ -10,14 +10,10 @@
                     <tr>
                         <th>{{ __('ID') }}</th>
                         <th class="w-20 text-center">{{ __('Live') }}</th>
-                        @if(!$isOnlineRoute)
-                            <th class="w-20 text-center">{{ __('MikroTik') }}</th>
-                        @endif
                         <th class="text-center">{{ __('Status') }}</th>
                         <th>{{ __('Name') }}</th>
                         <th>{{ __('Guardian Name') }}</th>
                         <th>{{ __('Mobile') }}</th>
-                        <th>{{ __('PPPoE') }}</th>
                         <th>{{ __('Zone') }}</th>
                         <th>{{ __('Partner') }}</th>
                         <th>{{ __('Package') }}</th>
@@ -79,31 +75,6 @@
                                 </span>
                             </td>
 
-                            <!-- 3. MikroTik (Direct Real-time MikroTik /ppp/secret State) -->
-                            @if(!$isOnlineRoute)
-                                <td class="text-center whitespace-nowrap">
-                                    @php
-                                        $initialMikrotik = $c->mikrotik_status ?: 'enabled';
-                                        $isMktEnabled = ($initialMikrotik === 'enabled');
-                                    @endphp
-                                    @if(!($isDisconnectedRoute ?? false) && $authUser && $authUser->hasPermission('customers.status_toggle') && (!$isCustomerExpired || in_array($authUser->role, ['isp_admin', 'isp_manager'], true)))
-                                    <button type="button" 
-                                            @click="toggleMikrotikState({{ $c->id }}, '{{ addslashes($c->username) }}', '{{ $initialMikrotik }}', $event)" 
-                                            data-mikrotik-state="{{ $initialMikrotik }}"
-                                            title="{{ $isMktEnabled ? __('MikroTik Secret: ENABLED (Click to Disable)') : __('MikroTik Secret: DISABLED (Click to Enable)') }}"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border transition cursor-pointer shadow-2xs whitespace-nowrap {{ $isMktEnabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }}">
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $isMktEnabled ? 'bg-emerald-500 ring-2 ring-emerald-300' : 'bg-rose-500' }}"></span>
-                                        <span>{{ $isMktEnabled ? __('Enabled') : __('Disabled') }}</span>
-                                    </button>
-                                    @else
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border shadow-2xs whitespace-nowrap {{ $isMktEnabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $isMktEnabled ? 'bg-emerald-500 ring-2 ring-emerald-300' : 'bg-rose-500' }}"></span>
-                                        <span>{{ __(ucfirst($initialMikrotik)) }}</span>
-                                    </span>
-                                    @endif
-                                </td>
-                            @endif
-
                             <!-- Status (Active / Expired / Suspended / Due) -->
                             <td class="text-center">
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border {{ $statusBadge['class'] }} shadow-2xs">
@@ -127,11 +98,6 @@
                             <!-- 5. Mobile -->
                             <td class="font-mono text-slate-700">
                                 {{ $c->phone }}
-                            </td>
-
-                            <!-- 6. PPPoE Username -->
-                            <td class="font-mono text-cyan-900 font-semibold">
-                                {{ $c->username }}
                             </td>
 
                             <!-- Zone -->
