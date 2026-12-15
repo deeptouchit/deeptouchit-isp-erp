@@ -156,6 +156,28 @@ class MikrotikApiService
         }
     }
 
+    public function getRadiusAccountingRuntime(TenantRouter $router): array
+    {
+        if (! $this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: __('RouterOS API connection unavailable.')];
+        }
+
+        try {
+            $this->writeCommand('/radius/monitor', ['?service=ppp', '=once=']);
+            $radius = $this->readAll();
+            $this->writeCommand('/ppp/aaa/print', ['=.proplist=use-radius,accounting,interim-update']);
+            $aaa = $this->readAll();
+
+            return [
+                'success' => true,
+                'radius_monitor' => $radius,
+                'ppp_aaa' => $aaa,
+            ];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
     /**
      * Read complete sentences until !done or !trap is received.
      */
