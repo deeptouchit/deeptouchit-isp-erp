@@ -78,6 +78,15 @@
                 </div>
             </div>
 
+            <!-- MAC Lock -->
+            <label class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer">
+                <span class="min-w-0">
+                    <span class="block text-[11px] font-bold text-slate-700">{{ __('MAC Lock') }}</span>
+                    <span class="block text-[10px] text-slate-500">{{ __('Allow only this MAC address to authenticate') }}</span>
+                </span>
+                <input type="checkbox" x-model="pppoeForm.mac_lock_enabled" class="h-4 w-4 accent-sky-600">
+            </label>
+
             <!-- Modal Footer -->
             <div class="pt-2.5 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
                 <button type="button" 

@@ -161,6 +161,7 @@
         'pppoePassword' => auth()->user()?->isResellerCollector() ? '' : (string)($customer->password ?? ''),
         'ipAddress' => (string)($customer->ip_address ?? ''),
         'macAddress' => (string)$resolvedRouterMac,
+        'macLockEnabled' => (bool)($customer->mac_lock_enabled ?? true),
         'routerBrand' => (string)($resolvedRouterBrand ?? ''),
         'packageId' => (string)($currentPackage?->id ?? ($customer->package_id ?? '')),
         'packageName' => (string)($customer->package_display_name ?? __('Custom Plan')),
@@ -1548,7 +1549,8 @@ function customerActionBarManager(config) {
         },
         pppoeForm: {
             username: config.pppoeUsername,
-            password: config.pppoePassword
+            password: config.pppoePassword,
+            mac_lock_enabled: config.macLockEnabled
         },
         statusForm: {
             status: config.customerStatus

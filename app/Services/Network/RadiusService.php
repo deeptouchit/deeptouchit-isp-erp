@@ -409,7 +409,7 @@ class RadiusService
                     ]);
 
                     // MAC Lock / Calling-Station-Id if provided
-                    if (!empty($customer->mac_address)) {
+                    if ($customer->mac_lock_enabled && !empty($customer->mac_address)) {
                         DB::table('radcheck')->insert([
                             'username' => $username,
                             'attribute' => 'Calling-Station-Id',

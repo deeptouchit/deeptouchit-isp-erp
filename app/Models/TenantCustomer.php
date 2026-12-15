@@ -40,6 +40,7 @@ class TenantCustomer extends Model
         'last_sync_at' => 'datetime',
         'temporary_access_until' => 'datetime',
         'temporary_access_granted_by' => 'integer',
+        'mac_lock_enabled' => 'boolean',
     ];
 
     public function getPppoeUsernameAttribute(): ?string

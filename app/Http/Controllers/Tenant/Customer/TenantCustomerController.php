@@ -2509,6 +2509,7 @@ class TenantCustomerController extends Controller
                 Rule::unique('tenant_customers', 'username')->where('tenant_id', $tenant->id)->ignore($customer->id),
             ],
             'password' => 'required|string|min:3|max:100',
+            'mac_lock_enabled' => 'sometimes|boolean',
         ]);
 
         $oldUsername = $customer->username;
@@ -2518,6 +2519,7 @@ class TenantCustomerController extends Controller
         // 1. Update Database Record
         $customer->username = $newUsername;
         $customer->password = $newPassword;
+        $customer->mac_lock_enabled = $request->boolean('mac_lock_enabled');
         $customer->save();
 
         // 2. If username changed, cleanup old PPPoE secret & sessions
