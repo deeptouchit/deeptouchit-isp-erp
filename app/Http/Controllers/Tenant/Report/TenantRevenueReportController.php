@@ -635,12 +635,6 @@ class TenantRevenueReportController extends Controller
                       ->orWhere('updated_at', '>', $monthEnd);
                 })
                 ->count();
-            if ($activeSubs === 0) {
-                $activeSubs = TenantCustomer::where('tenant_id', $tenantId)
-                    ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
-                    ->count();
-            }
-
             $arpuVal = $activeSubs > 0 ? round($retail / $activeSubs, 2) : 0;
 
             $matrix[$monthKey] = [
