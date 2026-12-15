@@ -371,7 +371,6 @@ class RadiusService
             ? TenantAutomationSetting::where('tenant_id', $tenantId)->first()
             : null;
         $autoCutEnabled = $settings ? (bool) $settings->auto_cut_enabled : true;
-        $autoCutAction = $settings?->auto_cut_action ?: 'radius_pool';
         // Expired/suspended subscribers must not be able to authenticate. A pool or
         // disabled-secret action may control traffic policy, but it must never allow
         // a fresh PPP session to be established after Auto-Cut.
