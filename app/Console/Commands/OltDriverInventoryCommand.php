@@ -29,7 +29,7 @@ class OltDriverInventoryCommand extends Command
             $query->where('tenant_id', (int) $this->option('tenant'));
         }
 
-        $rows = $query->get()->map(function (TenantOlt $olt) use ($manager): array {
+        $rows = $query->get()->map(function (TenantOlt $olt) use ($manager, $api): array {
             $row = [
                 'id' => $olt->id,
                 'tenant_id' => $olt->tenant_id,
