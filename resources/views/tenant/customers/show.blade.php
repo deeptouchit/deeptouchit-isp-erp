@@ -464,7 +464,7 @@
                                     </div>
                                     <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
                                     <span class="font-semibold text-slate-800 text-right flex-1 truncate text-[11px] pl-1">
-                                        {{ $customer->thana ?: ($customer->sub_zone ?: __('N/A')) }}
+                                        {{ $customer->sub_area ?: ($customer->thana ?: ($customer->sub_zone ?: __('N/A'))) }}
                                     </span>
                                 </div>
 
