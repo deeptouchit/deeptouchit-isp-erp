@@ -1648,11 +1648,33 @@ class TenantCustomerController extends Controller
         $tenant = $this->getTenant();
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
         $onu = $customer->onu_device;
+        $api = app(\App\Services\Network\OltApiService::class);
+
+        if (!$onu && $customer->olt) {
+            $discovered = $api->findCustomerOnu($customer->olt, $customer);
+            if ($discovered && !empty($discovered['pon_port']) && (int) ($discovered['onu_id'] ?? 0) > 0) {
+                $onu = \App\Models\TenantOnu::updateOrCreate(
+                    ['olt_id' => $customer->olt->id, 'pon_port' => $discovered['pon_port'], 'onu_id' => (int) $discovered['onu_id']],
+                    [
+                        'tenant_id' => $tenant->id,
+                        'customer_id' => $customer->id,
+                        'name' => $discovered['name'] ?: "ONU {$discovered['pon_port']}:{$discovered['onu_id']}",
+                        'mac_address' => $discovered['mac_address'],
+                        'router_mac' => $discovered['router_mac'],
+                        'pppoe_username' => $customer->username,
+                        'status' => $discovered['status'],
+                        'running_state' => $discovered['running_state'],
+                        'vendor' => $discovered['vendor'],
+                        'model' => $discovered['model'],
+                    ]
+                );
+            }
+        }
 
         if (!$onu) {
             return response()->json([
                 'success' => false,
-                'message' => __('No ONU is associated with this customer.'),
+                'message' => __('No matching ONU was found on the customer\'s configured OLT.'),
             ], 404);
         }
 
@@ -1664,7 +1686,7 @@ class TenantCustomerController extends Controller
             ], 404);
         }
 
-        $telemetry = app(\App\Services\Network\OltApiService::class)
+        $telemetry = $api
             ->getOnuOpticalTelemetry($onu->olt, (string) $onu->pon_port, (int) $onu->onu_id);
 
         if (!$telemetry || ($telemetry['source'] ?? 'live') !== 'live') {

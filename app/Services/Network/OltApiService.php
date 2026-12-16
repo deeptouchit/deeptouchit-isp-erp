@@ -2109,8 +2109,66 @@ class OltApiService
     }
 
     /**
-     * Get live optical telemetry for a specific ONU
+     * Discover one subscriber ONU from the configured OLT without importing
+     * the complete inventory. Each protocol keeps its own endpoint and field
+     * matching rules so the customer action remains safe across vendors.
      */
+    public function findCustomerOnu(TenantOlt $olt, \App\Models\TenantCustomer $customer): ?array
+    {
+        $driver = $this->pinVerifiedDriver($olt);
+        $ip = $olt->ip_address;
+        $port = (int) ($olt->web_port ?: 80);
+        $username = $olt->web_username ?: 'root';
+        $password = $olt->decrypted_web_password ?: 'admin';
+
+        $normalizeMac = static fn ($value): string => strtoupper(preg_replace('/[^a-f0-9]/i', '', (string) $value));
+        $customerMacs = array_values(array_filter([
+            $normalizeMac($customer->onu_mac_sn ?? null),
+            $normalizeMac($customer->mac_address ?? null),
+        ]));
+        $usernameNeedle = strtolower(trim((string) $customer->username));
+        $matches = static function (array $raw) use ($normalizeMac, $customerMacs, $usernameNeedle): bool {
+            $macs = [];
+            foreach (['mac_address', 'MacAddress', 'Mac', 'MacAddr', 'macaddr', 'onu_mac', 'sn'] as $key) {
+                if (!empty($raw[$key])) $macs[] = $normalizeMac($raw[$key]);
+            }
+            if (array_intersect($customerMacs, array_filter($macs))) return true;
+            if ($usernameNeedle !== '') {
+                foreach (['name', 'OnuName', 'onu_name', 'username', 'pppoe_username', 'description', 'remark'] as $key) {
+                    if (!empty($raw[$key]) && strtolower(trim((string) $raw[$key])) === $usernameNeedle) return true;
+                }
+            }
+            return false;
+        };
+
+        if ($driver === 'hsgq') {
+            $response = $this->getHsgqEndpoint($ip, $port, $username, $password, 'onumgmt?form=base-info');
+            foreach (($response['data'] ?? []) as $raw) {
+                if (is_array($raw) && $matches($raw)) {
+                    $portId = (int) ($raw['port_id'] ?? $raw['pon_id'] ?? $raw['port'] ?? 1);
+                    return NormalizedOnuRecord::from($raw, 'hsgq', ['pon_port' => "0/{$portId}"]);
+                }
+            }
+            return null;
+        }
+
+        if (in_array($driver, ['fastcgi', 'legacy_cgi'], true)) {
+            $portCount = max(1, (int) ($olt->total_pon_ports ?: $olt->pon_ports_count ?: 8));
+            for ($pon = 1; $pon <= $portCount; $pon++) {
+                $response = $this->getModule($ip, $port, $username, $password, "onu_list_get&PonId={$pon}");
+                $rows = $response['list'] ?? $response;
+                foreach (is_array($rows) ? $rows : [] as $raw) {
+                    if (is_array($raw) && $matches($raw)) {
+                        return NormalizedOnuRecord::from($raw, $driver, ['pon_port' => "0/{$pon}"]);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Get live optical telemetry for a specific ONU. */
     public function getOnuOpticalTelemetry(TenantOlt $olt, string $ponPort, int $onuId): ?array
     {
         $this->pinVerifiedDriver($olt);
