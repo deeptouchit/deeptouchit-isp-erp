@@ -20,7 +20,6 @@ use App\Models\TenantOnu;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerWalletTransaction;
 use App\Models\TenantRouter;
-use App\Models\TenantNas;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
 use App\Services\Billing\CustomerPaymentService;
@@ -1836,22 +1835,16 @@ class TenantCustomerController extends Controller
 
         // Accounting sessions from FreeRADIUS radacct
         try {
-            $radiusNasIps = TenantRouter::where('tenant_id', $tenant->id)
-                ->whereIn('connection_type', ['radius', 'hybrid'])
-                ->pluck('ip_address')
-                ->map(fn ($ip) => trim((string) $ip))
-                ->filter()
-                ->values();
-            $radiusNasIps = $radiusNasIps
-                ->merge(TenantNas::where('tenant_id', $tenant->id)->pluck('nasname'))
-                ->map(fn ($ip) => trim((string) $ip))
-                ->filter()
-                ->unique()
-                ->values();
+            $customerUsernames = TenantCustomer::where('tenant_id', $tenant->id)
+                ->whereNotNull('username')->where('username', '!=', '')
+                ->pluck('username')->map(fn ($username) => trim((string) $username))
+                ->filter()->unique()->values();
             $radiusSessions = DB::table('radacct')
-                ->when($radiusNasIps->isNotEmpty(), fn ($query) => $query->whereIn('nasipaddress', $radiusNasIps->all()))
-                ->when($radiusNasIps->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
-                ->whereNull('acctstoptime')
+                ->when($customerUsernames->isNotEmpty(), fn ($query) => $query->whereIn('username', $customerUsernames->all()))
+                ->when($customerUsernames->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
+                ->where(function ($query) {
+                    $query->whereNull('acctstoptime')->orWhere('acctstoptime', '');
+                })
                 ->get();
 
             foreach ($radiusSessions as $rs) {

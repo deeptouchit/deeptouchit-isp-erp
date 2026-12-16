@@ -5,7 +5,6 @@ namespace App\Services\Network;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantRouter;
-use App\Models\TenantNas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -65,24 +64,16 @@ class CustomerSessionStateService
         ));
         if ($hasRadiusSource) {
             try {
-                $radiusNasIps = $routers
-                    ->filter(fn (TenantRouter $router) => in_array(
-                        strtolower((string) ($router->connection_type ?: 'radius')), ['radius', 'hybrid'], true
-                    ))
-                    ->pluck('ip_address')
-                    ->map(fn ($ip) => trim((string) $ip))
-                    ->filter()
-                    ->values();
-                $radiusNasIps = $radiusNasIps
-                    ->merge(TenantNas::where('tenant_id', $tenant->id)->pluck('nasname'))
-                    ->map(fn ($ip) => trim((string) $ip))
-                    ->filter()
-                    ->unique()
-                    ->values();
+                $customerUsernames = TenantCustomer::where('tenant_id', $tenant->id)
+                    ->whereNotNull('username')->where('username', '!=', '')
+                    ->pluck('username')->map(fn ($username) => trim((string) $username))
+                    ->filter()->unique()->values();
                 $radiusSessions = DB::table('radacct')
-                    ->when($radiusNasIps->isNotEmpty(), fn ($query) => $query->whereIn('nasipaddress', $radiusNasIps->all()))
-                    ->when($radiusNasIps->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
-                    ->whereNull('acctstoptime')
+                    ->when($customerUsernames->isNotEmpty(), fn ($query) => $query->whereIn('username', $customerUsernames->all()))
+                    ->when($customerUsernames->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
+                    ->where(function ($query) {
+                        $query->whereNull('acctstoptime')->orWhere('acctstoptime', '');
+                    })
                     ->pluck('username');
                 $successfulSources++;
                 foreach ($radiusSessions as $username) {
