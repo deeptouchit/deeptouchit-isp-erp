@@ -362,9 +362,11 @@ class RadiusService
         $tenantId = (int) $customer->tenant_id;
         $effectiveStatus = $customer->effective_status;
         $rawStatus = strtolower((string) ($customer->status ?? 'active'));
+        $hasTemporaryAccess = $customer->temporary_access_until?->isFuture() === true;
         $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended'], true)
             || in_array($rawStatus, ['expired', 'suspended'], true);
-        $hasTemporaryAccess = $customer->temporary_access_until?->isFuture() === true;
+        // Temporary access overrides expiry routing until its own deadline.
+        $isExpiredOrSuspended = $isExpiredOrSuspended && !$hasTemporaryAccess;
         $isRadiusBacked = in_array(strtolower((string) $customer->router?->connection_type), ['radius', 'hybrid'], true);
         $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
             || (!$isExpiredOrSuspended && ! $isRadiusBacked && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
