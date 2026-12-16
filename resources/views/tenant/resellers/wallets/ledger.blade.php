@@ -225,7 +225,7 @@
 
                             <!-- 8. Current Balance -->
                             <td class="text-right font-mono font-semibold text-cyan-700 whitespace-nowrap">
-                                @currency($trx->balance_before ?? 0)
+                                @currency($trx->reseller?->wallet_balance ?? 0)
                             </td>
 
                             <!-- 8. Method -->
