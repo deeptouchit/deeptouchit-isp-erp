@@ -536,7 +536,6 @@ function customerEditManager() {
                 this.setValidationState(field, Boolean(this.errors[field]));
             });
         },
-        },
 
         validateForm() {
             this.errors = {};
