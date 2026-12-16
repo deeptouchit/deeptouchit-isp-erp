@@ -66,7 +66,7 @@
           method="POST" 
           class="space-y-3 sm:space-y-4"
           novalidate
-          @submit.prevent="submitForm($event)">
+          x-on:submit.prevent="submitForm($event)">
         @csrf
         @method('PUT')
 
