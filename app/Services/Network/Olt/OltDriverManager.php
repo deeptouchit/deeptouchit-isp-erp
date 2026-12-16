@@ -40,6 +40,14 @@ class OltDriverManager
             return $explicit;
         }
 
+        $port = (int) ($olt->web_port ?: 80);
+        if ($port === 8085) {
+            return 'legacy_cgi';
+        }
+        if ($port === 8081) {
+            return 'fastcgi';
+        }
+
         $identity = strtolower(trim(implode(' ', array_filter([
             $olt->vendor,
             $olt->model,
@@ -55,9 +63,13 @@ class OltDriverManager
             str_contains($identity, 'legacy'),
             str_contains($identity, 'cgi') => 'legacy_cgi',
             str_contains($identity, 'corelink'),
+            str_contains($identity, 'core link'),
             str_contains($identity, 'bdcom'),
             str_contains($identity, 'c-data'),
-            str_contains($identity, 'cdata') => 'fastcgi',
+            str_contains($identity, 'cdata'),
+            str_contains($identity, 'dn08ep'),
+            str_contains($identity, 'dn-10g'),
+            str_contains($identity, 'ha7302') => 'fastcgi',
             default => null,
         };
     }

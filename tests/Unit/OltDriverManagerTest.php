@@ -48,6 +48,19 @@ class OltDriverManagerTest extends TestCase
         $this->assertInstanceOf(HsgqDriver::class, $manager->resolve($olt));
     }
 
+    public function test_known_production_ports_and_models_resolve_deterministically(): void
+    {
+        $manager = new OltDriverManager($this->createMock(OltApiService::class));
+
+        $legacy = $this->olt(['vendor' => 'EPON OLT', 'model' => 'EPON OLT', 'web_port' => 8085]);
+        $coreLink = $this->olt(['vendor' => 'Core Link', 'model' => 'HA7302V', 'web_port' => 8084]);
+        $dn10g = $this->olt(['vendor' => 'EPON OLT', 'model' => 'DN08EP-EX-4S+', 'web_port' => 8081]);
+
+        $this->assertSame('legacy_cgi', $manager->driverKey($legacy));
+        $this->assertSame('fastcgi', $manager->driverKey($coreLink));
+        $this->assertSame('fastcgi', $manager->driverKey($dn10g));
+    }
+
     private function olt(array $attributes): TenantOlt
     {
         $olt = $this->getMockBuilder(TenantOlt::class)
