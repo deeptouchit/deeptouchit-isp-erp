@@ -368,7 +368,7 @@ class RadiusService
         // Temporary access overrides expiry routing until its own deadline.
         $isExpiredOrSuspended = $isExpiredOrSuspended && !$hasTemporaryAccess;
         $isRadiusBacked = in_array(strtolower((string) $customer->router?->connection_type), ['radius', 'hybrid'], true);
-        $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived'])
+        $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived', 'suspended'], true)
             || (!$isExpiredOrSuspended && ! $isRadiusBacked && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
 
         $settings = $isExpiredOrSuspended

@@ -2603,6 +2603,11 @@ class TenantCustomerController extends Controller
         if (in_array($newStatus, ['suspended', 'disabled', 'disconnected', 'expired'])) {
             $updateData['online_status'] = 'offline';
         }
+        if (in_array($newStatus, ['suspended', 'disabled', 'disconnected', 'archived'], true)) {
+            $updateData['temporary_access_until'] = null;
+            $updateData['temporary_access_reason'] = null;
+            $updateData['temporary_access_granted_by'] = null;
+        }
 
         $customer->update($updateData);
 
