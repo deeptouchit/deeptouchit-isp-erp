@@ -728,7 +728,7 @@ class OltApiService
         }
 
         // 3. HSGQ JSON-RPC
-        if ($driver === 'hsgq') {
+        if ($driver === 'hsgq' || str_starts_with((string) $driver, 'hsgq_')) {
             $boardRes = $this->getHsgqEndpoint($ip, $port, $username, $password, 'board?info=system');
             $latency = round((microtime(true) - $start) * 1000, 1);
             $sys = $boardRes['data'] ?? [];
