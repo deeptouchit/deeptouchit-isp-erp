@@ -789,6 +789,25 @@ class MikrotikApiService
     /**
      * Pull all Simple Queues from MikroTik router.
      */
+    /** Read-only inspection of NAT and forward rules. */
+    public function inspectNatRules(TenantRouter $router): array
+    {
+        if (! $this->connectRouter($router, 5)) {
+            return ['success' => false, 'message' => $this->getLastError() ?: __('RouterOS API connection unavailable.')];
+        }
+
+        try {
+            $this->writeCommand('/ip/firewall/nat/print', ['=.proplist=.id,chain,action,protocol,dst-address,dst-port,to-addresses,to-ports,in-interface,disabled,bytes,packets,comment']);
+            $nat = $this->extractReRows($this->readAll(), 500);
+            $this->writeCommand('/ip/firewall/filter/print', ['=.proplist=.id,chain,action,protocol,dst-address,dst-port,in-interface,disabled,bytes,packets,comment']);
+            $filter = $this->extractReRows($this->readAll(), 500);
+
+            return ['success' => true, 'nat' => $nat, 'filter' => $filter];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
     public function pullSimpleQueues(TenantRouter $router): array
     {
         if (!$this->connectRouter($router, 5)) {
