@@ -674,10 +674,8 @@ class IspCustomerAutomationService
                 $username = $customer->username;
                 $effectiveStatus = $customer->effective_status;
                 $rawStatus = strtolower((string) ($customer->status ?? 'active'));
-                $hasTemporaryAccess = $customer->temporary_access_until?->isFuture() === true;
                 $isExpiredOrSuspended = in_array($effectiveStatus, ['expired', 'suspended'], true)
                     || in_array($rawStatus, ['expired', 'suspended'], true);
-                $isExpiredOrSuspended = $isExpiredOrSuspended && !$hasTemporaryAccess;
                 $isHardDisabled = in_array($effectiveStatus, ['disabled', 'disconnected', 'archived', 'suspended'], true)
                     || (!$isExpiredOrSuspended && strtolower((string) ($customer->mikrotik_status ?? '')) === 'disabled');
                 $shouldUseReject = $isHardDisabled || ($isExpiredOrSuspended && $autoCutEnabled && $autoCutAction === 'disable_secret');

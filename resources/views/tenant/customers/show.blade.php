@@ -170,8 +170,6 @@
         'monthlyBill' => number_format((float)($customer->monthly_bill ?? ($currentPackage?->price ?? 0)), 2, '.', ''),
         'expiryDate' => $customer->expiry_date ? $customer->expiry_date->format('Y-m-d') : '',
         'expiryDateFormatted' => $customer->expiry_date ? $customer->expiry_date->format('d M Y') : __('N/A'),
-        'temporaryAccessUntil' => $customer->temporary_access_until?->format('Y-m-d\\TH:i') ?? '',
-        'temporaryAccessReason' => (string)($customer->temporary_access_reason ?? ''),
         'billingType' => strtolower((string)($customer->billing_type ?: 'prepaid')),
         'gracePeriodDays' => (int)($customer->grace_period_days ?? 0),
         'autoCutEnabled' => (bool)$customer->auto_cut_enabled,
@@ -1565,10 +1563,6 @@ function customerActionBarManager(config) {
         statusForm: {
             status: config.customerStatus
         },
-        temporaryAccessForm: {
-            until: config.temporaryAccessUntil || '',
-            reason: config.temporaryAccessReason || ''
-        },
         billForm: {
             monthly_bill: Number(config.monthlyBill || 0).toFixed(2),
             current_monthly_bill: Number(config.monthlyBill || 0).toFixed(2),
@@ -2643,41 +2637,6 @@ function customerActionBarManager(config) {
                 this.showToast(this.i18n.statusNetworkError, 'error');
             } finally {
                 this.isStatusLoading = false;
-            }
-        },
-
-        async submitTemporaryAccess() {
-            if (!this.temporaryAccessForm.until || !this.temporaryAccessForm.reason.trim()) {
-                this.showToast('{{ __('Temporary access time and reason are required.') }}', 'error');
-                return;
-            }
-            try {
-                const response = await fetch(`{{ url('admin/customers') }}/${this.customerId}/temporary-access`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-                    body: JSON.stringify({temporary_access_until: this.temporaryAccessForm.until, temporary_access_reason: this.temporaryAccessForm.reason})
-                });
-                const res = await response.json();
-                if (!response.ok || !res.success) throw new Error(res.message || 'Unable to grant temporary access.');
-                this.showToast(res.message || '{{ __('Temporary access updated.') }}');
-                setTimeout(() => window.location.reload(), 600);
-            } catch (error) {
-                this.showToast(error.message || '{{ __('Temporary access update failed.') }}', 'error');
-            }
-        },
-
-        async revokeTemporaryAccess() {
-            try {
-                const response = await fetch(`{{ url('admin/customers') }}/${this.customerId}/temporary-access`, {
-                    method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-                    body: JSON.stringify({temporary_access_until: null, temporary_access_reason: ''})
-                });
-                const res = await response.json();
-                if (!response.ok || !res.success) throw new Error(res.message || 'Unable to revoke temporary access.');
-                this.showToast(res.message || '{{ __('Temporary access revoked.') }}');
-                setTimeout(() => window.location.reload(), 600);
-            } catch (error) {
-                this.showToast(error.message || '{{ __('Temporary access revoke failed.') }}', 'error');
             }
         },
 

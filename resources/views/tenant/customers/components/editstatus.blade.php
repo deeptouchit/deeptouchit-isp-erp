@@ -73,24 +73,6 @@
                 </button>
             </div>
 
-            @if($customerIsExpired ?? false)
-                <div class="p-3 rounded-lg bg-cyan-50/70 border border-cyan-200 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <span class="text-xs font-bold text-cyan-900 block">{{ __('Temporary RADIUS Access') }}</span>
-                            <span class="text-[10.5px] text-cyan-700">{{ __('Expiry date stays unchanged; access ends automatically.') }}</span>
-                        </div>
-                        <i class="fas fa-clock text-cyan-600 text-sm"></i>
-                    </div>
-                    <input type="datetime-local" x-model="temporaryAccessForm.until" class="w-full h-[34px] rounded-md border border-cyan-200 bg-white px-2 text-xs">
-                    <input type="text" x-model="temporaryAccessForm.reason" maxlength="500" placeholder="{{ __('Reason / customer request') }}" class="w-full h-[34px] rounded-md border border-cyan-200 bg-white px-2 text-xs">
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" @click="submitTemporaryAccess()" class="h-[34px] rounded-md bg-cyan-600 text-white text-xs font-semibold">{{ __('Grant Access') }}</button>
-                        <button type="button" @click="revokeTemporaryAccess()" class="h-[34px] rounded-md border border-rose-200 bg-white text-rose-700 text-xs font-semibold">{{ __('Revoke Access') }}</button>
-                    </div>
-                </div>
-            @endif
-
             <!-- Modal Footer -->
             <div class="pt-2.5 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
                 <button type="button" 

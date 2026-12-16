@@ -2726,12 +2726,6 @@ class TenantCustomerController extends Controller
         if (in_array($newStatus, ['suspended', 'disabled', 'disconnected', 'expired'])) {
             $updateData['online_status'] = 'offline';
         }
-        if (in_array($newStatus, ['suspended', 'disabled', 'disconnected', 'archived'], true)) {
-            $updateData['temporary_access_until'] = null;
-            $updateData['temporary_access_reason'] = null;
-            $updateData['temporary_access_granted_by'] = null;
-        }
-
         $customer->update($updateData);
 
         // Sync status to MikroTik Router
@@ -2804,43 +2798,6 @@ class TenantCustomerController extends Controller
                 ? __("Status changed to ':status' and synced to MikroTik & FreeRADIUS. (MikroTik: :mikrotik)", ['status' => $newStatusLabel, 'mikrotik' => $mikrotikDetail])
                 : __("Status changed to ':status' and synced to MikroTik & FreeRADIUS.", ['status' => $newStatusLabel]),
         ]);
-    }
-
-    /** Grant or revoke temporary RADIUS access without changing expiry_date. */
-    public function updateTemporaryAccess(Request $request, int $id): JsonResponse
-    {
-        $tenant = $this->getTenant();
-        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
-        $this->authorizeExpiredCustomerAction($customer);
-
-        $validated = $request->validate([
-            'temporary_access_until' => 'nullable|date|after:now',
-            'temporary_access_reason' => 'required_with:temporary_access_until|string|max:500',
-        ]);
-
-        $customer->temporary_access_until = ! empty($validated['temporary_access_until'])
-            ? Carbon::parse($validated['temporary_access_until'])
-            : null;
-        $customer->temporary_access_reason = $validated['temporary_access_reason'] ?? null;
-        $customer->temporary_access_granted_by = $customer->temporary_access_until ? Auth::id() : null;
-        $customer->save();
-
-        $sync = app(RadiusService::class)->syncCustomerSubscriber($customer->fresh());
-        TenantActivityLog::create([
-            'tenant_id' => $tenant->id,
-            'actor_type' => 'App\\Models\\User',
-            'actor_id' => Auth::id() ?: 1,
-            'actor_name' => Auth::user()?->name ?: __('Admin'),
-            'event_type' => $customer->temporary_access_until ? 'CUSTOMER_TEMPORARY_ACCESS_GRANTED' : 'CUSTOMER_TEMPORARY_ACCESS_REVOKED',
-            'description' => $customer->temporary_access_until
-                ? __('Temporary RADIUS access granted to :username until :until.', ['username' => $customer->username, 'until' => $customer->temporary_access_until->format('d M Y, h:i A')])
-                : __('Temporary RADIUS access revoked for :username.', ['username' => $customer->username]),
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'metadata' => ['customer_id' => $customer->id, 'until' => $customer->temporary_access_until?->toIso8601String(), 'reason' => $customer->temporary_access_reason],
-        ]);
-
-        return response()->json(['success' => (bool) ($sync['success'] ?? false), 'message' => $sync['message'] ?? __('Temporary access updated.'), 'temporary_access_until' => $customer->temporary_access_until?->toIso8601String()]);
     }
 
     /**

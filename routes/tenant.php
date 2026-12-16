@@ -565,7 +565,6 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::post('/{customer}/toggle-status', 'toggleStatus')->whereNumber('customer')->name('toggle-status');
                 Route::post('/{customer}/toggle-mikrotik', 'toggleMikrotikSecret')->whereNumber('customer')->name('toggle-mikrotik');
                 Route::post('/{customer}/update-status', 'updateStatus')->whereNumber('customer')->name('update-status');
-                Route::post('/{customer}/temporary-access', 'updateTemporaryAccess')->whereNumber('customer')->name('temporary-access');
             });
         });
         Route::delete('/{customer}', [TenantCustomerController::class, 'destroy'])->middleware('permission:customers.delete')->whereNumber('customer')->name('destroy');

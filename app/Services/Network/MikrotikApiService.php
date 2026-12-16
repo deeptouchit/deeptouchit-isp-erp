@@ -2430,9 +2430,7 @@ class MikrotikApiService
 
         // Effective billing/network state is authoritative; raw status alone
         // can remain "active" after expiry or a hard administrative block.
-        $temporaryAccessActive = $customer->temporary_access_until?->isFuture() === true;
-        $isDisabled = in_array($customer->effective_status, ['disabled', 'disconnected', 'archived', 'suspended', 'expired', 'due'], true)
-            && !$temporaryAccessActive;
+        $isDisabled = in_array($customer->effective_status, ['disabled', 'disconnected', 'archived', 'suspended', 'expired', 'due'], true);
 
         // Remote address and Caller ID are kept blank in MikroTik (Profile IP Pool dynamically allocates IP, No MAC lock)
         $password = $customer->password ?: $customer->pppoe_password;
