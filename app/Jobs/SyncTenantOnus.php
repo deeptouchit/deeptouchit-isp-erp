@@ -28,8 +28,9 @@ class SyncTenantOnus implements ShouldQueue
         $this->onConnection('network')->onQueue('network');
     }
 
-    public function handle(OltApiService $api, MikrotikApiService $mikrotik): void
+    public function handle(OltApiService $api, ?MikrotikApiService $mikrotik = null): void
     {
+        $mikrotik ??= app(MikrotikApiService::class);
         if (Cache::get('onu-operation-pending:'.$this->tenantId) !== $this->operationId) {
             $this->failed(new \RuntimeException('This queued operation has expired.'));
             return;

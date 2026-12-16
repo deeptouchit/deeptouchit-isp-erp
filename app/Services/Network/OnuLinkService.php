@@ -64,6 +64,12 @@ class OnuLinkService
                 if ($onlyOnu && $onu->id !== $onlyOnu) {
                     continue;
                 }
+                // An explicitly bound ONU is authoritative. Do not re-link
+                // it from a later username/MAC proposal or count it as a new
+                // link during repeated sync operations.
+                if ($onu->customer_id) {
+                    continue;
+                }
                 $customerId = $onu->customer_id ?: ($proposals[$onu->id] ?? null);
                 $exactRouterCustomers = $onu->router_mac
                     ? $customers->filter(fn ($customer) => $customer->mac_address
