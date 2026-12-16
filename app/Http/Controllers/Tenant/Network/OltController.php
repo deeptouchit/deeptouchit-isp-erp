@@ -12,6 +12,7 @@ use App\Jobs\SyncSingleOlt;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class OltController extends Controller
 {
@@ -221,6 +222,7 @@ class OltController extends Controller
             'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'nullable|string|max:100',
             'model' => 'nullable|string|max:100',
+            'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi',
             'total_pon_ports' => 'nullable|integer|between:1,64',
             'pon_ports' => 'nullable|string|max:4000',
             'snmp_port' => 'nullable|integer|between:1,65535',
@@ -247,6 +249,7 @@ class OltController extends Controller
         $olt->connection_type = $validated['connection_type'] ?? 'web_api';
         $olt->vendor = $validated['vendor'] ?? 'EPON OLT';
         $olt->model = $validated['model'] ?? 'EPON OLT';
+        $olt->driver_key = $validated['driver_key'] ?? null;
         $olt->total_pon_ports = $validated['total_pon_ports'] ?? 4;
         $olt->pon_port_map = $this->parsePonPorts($validated['pon_ports'] ?? '');
         $olt->snmp_port = $validated['snmp_port'] ?? 161;
@@ -410,6 +413,8 @@ class OltController extends Controller
     {
         $tenant = Auth::user()?->tenant;
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
+        $previousIp = $olt->ip_address;
+        $previousPort = (int) ($olt->web_port ?: 80);
 
         $validated = $request->validate([
             'name' => 'required|string|max:120',
@@ -421,6 +426,7 @@ class OltController extends Controller
             'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'nullable|string|max:100',
             'model' => 'nullable|string|max:100',
+            'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi',
             'total_pon_ports' => 'nullable|integer|between:1,64',
             'pon_ports' => 'nullable|string|max:4000',
             'snmp_port' => 'nullable|integer|between:1,65535',
@@ -455,6 +461,9 @@ class OltController extends Controller
         if (array_key_exists('model', $validated) && $validated['model'] !== null) {
             $olt->model = $validated['model'];
         }
+        if (array_key_exists('driver_key', $validated)) {
+            $olt->driver_key = $validated['driver_key'] ?: null;
+        }
         if (array_key_exists('total_pon_ports', $validated) && $validated['total_pon_ports'] !== null) {
             $olt->total_pon_ports = $validated['total_pon_ports'];
         }
@@ -471,6 +480,16 @@ class OltController extends Controller
             $olt->notes = $validated['notes'];
         }
         $olt->save();
+
+        // A changed endpoint or model must never reuse the previous protocol
+        // detection result or authentication session.
+        foreach (array_unique([
+            [$previousIp, $previousPort],
+            [$olt->ip_address, (int) ($olt->web_port ?: 80)],
+        ], SORT_REGULAR) as [$cacheIp, $cachePort]) {
+            Cache::forget("olt_driver_{$cacheIp}_{$cachePort}");
+            Cache::forget("olt_proto_{$cacheIp}_{$cachePort}");
+        }
 
         SyncSingleOlt::dispatch($olt->id);
 
@@ -614,6 +633,8 @@ class OltController extends Controller
         $tenant = Auth::user()?->tenant;
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
 
+        $this->oltApiService->prepareDriver($olt);
+
         $list = $this->oltApiService->getAutoFindOnus(
             $olt->ip_address,
             $olt->web_port ?: 80,
@@ -635,6 +656,8 @@ class OltController extends Controller
     {
         $tenant = Auth::user()?->tenant;
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $this->oltApiService->prepareDriver($olt);
 
         $deviceStatus = $this->oltApiService->getDeviceStatus(
             $olt->ip_address,
@@ -670,6 +693,8 @@ class OltController extends Controller
     {
         $tenant = Auth::user()?->tenant;
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $this->oltApiService->prepareDriver($olt);
 
         $ports = $this->oltApiService->getPortInfo(
             $olt->ip_address,
@@ -725,6 +750,8 @@ class OltController extends Controller
     {
         $tenant = Auth::user()?->tenant;
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $this->oltApiService->prepareDriver($olt);
 
         $portIndex = $request->input('port_index');
         if (!$portIndex) {

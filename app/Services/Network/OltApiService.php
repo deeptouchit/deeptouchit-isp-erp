@@ -7,6 +7,7 @@ use App\Models\TenantOnu;
 use App\Models\TenantCustomer;
 use App\Models\TenantOltSyncRun;
 use App\Services\Network\Olt\NormalizedOnuRecord;
+use App\Services\Network\Olt\OltDriverManager;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -780,6 +781,7 @@ class OltApiService
      */
     public function syncOlt(TenantOlt $olt, string $trigger = 'manual'): array
     {
+        $this->pinVerifiedDriver($olt);
         $lock = Cache::lock('olt-sync:' . $olt->id, 660);
         if (!$lock->get()) {
             return ['success' => false, 'message' => __('OLT synchronization is already running.')];
@@ -846,6 +848,32 @@ class OltApiService
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Pin a known device to its explicit protocol before any sync request.
+     * Unknown devices retain the legacy detection path until they are verified.
+     */
+    protected function pinVerifiedDriver(TenantOlt $olt): void
+    {
+        $driver = (new OltDriverManager($this))->driverKey($olt);
+        if (!$driver) {
+            return;
+        }
+
+        $port = (int) ($olt->web_port ?: 80);
+
+        Cache::put(
+            "olt_driver_{$olt->ip_address}_{$port}",
+            $driver,
+            now()->addDays(7)
+        );
+    }
+
+    /** Prepare the verified protocol for operations outside a full sync. */
+    public function prepareDriver(TenantOlt $olt): void
+    {
+        $this->pinVerifiedDriver($olt);
     }
 
     protected function syncSource(TenantOlt $olt): string
@@ -2075,6 +2103,7 @@ class OltApiService
      */
     public function rebootOnu(TenantOlt $olt, string $ponPort, int $onuId): bool
     {
+        $this->pinVerifiedDriver($olt);
         return $this->sendOnuCommand($olt, $ponPort, $onuId, 'ont_reboot');
     }
 
@@ -2083,6 +2112,7 @@ class OltApiService
      */
     public function getOnuOpticalTelemetry(TenantOlt $olt, string $ponPort, int $onuId): ?array
     {
+        $this->pinVerifiedDriver($olt);
         $ip = $olt->ip_address;
         $port = (int) ($olt->web_port ?: 80);
         $username = $olt->web_username ?: 'admin';
@@ -2302,6 +2332,7 @@ class OltApiService
      */
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $config): array
     {
+        $this->pinVerifiedDriver($olt);
         $hardware = array_diff_key($config, array_flip(['name', 'desc', 'router_mac']));
         if ($hardware === []) {
             return ['success' => true, 'pushed_to_olt' => false];
@@ -2337,6 +2368,7 @@ class OltApiService
      */
     public function factoryResetOnu(TenantOlt $olt, string $ponPort, int $onuId): bool
     {
+        $this->pinVerifiedDriver($olt);
         return $this->sendOnuCommand($olt, $ponPort, $onuId, 'ont_restore_default');
     }
 
@@ -2346,12 +2378,14 @@ class OltApiService
      */
     public function onuCapabilities(TenantOlt $olt): array
     {
-        $driver = Cache::get("olt_driver_{$olt->ip_address}_{$olt->web_port}");
-        return [
-            'configure' => $driver === 'fastcgi' ? ['vlan_id', 'vlan_mode', 'lan1_state'] : [],
-            'reboot' => $driver === 'fastcgi',
-            'factory_reset' => $driver === 'fastcgi',
-        ];
+        $this->pinVerifiedDriver($olt);
+        $port = (int) ($olt->web_port ?: 80);
+        $driver = Cache::get("olt_driver_{$olt->ip_address}_{$port}");
+        try {
+            return (new OltDriverManager($this))->resolveKey($driver)->capabilities();
+        } catch (\RuntimeException) {
+            return ['configure' => [], 'reboot' => false, 'factory_reset' => false];
+        }
     }
 
     protected function sendOnuCommand(TenantOlt $olt, string $ponPort, int $onuId, string $module, array $parameters = []): bool

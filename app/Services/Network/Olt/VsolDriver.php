@@ -27,6 +27,11 @@ class VsolDriver implements OltDriverContract
         return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults);
     }
 
+    public function capabilities(): array
+    {
+        return ['configure' => [], 'reboot' => false, 'factory_reset' => false];
+    }
+
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array
     {
         return $this->api->configureOnu($olt, $onu, $payload);

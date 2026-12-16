@@ -28,6 +28,15 @@ class FastCgiDriver implements OltDriverContract
         return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults);
     }
 
+    public function capabilities(): array
+    {
+        return [
+            'configure' => ['vlan_id', 'vlan_mode', 'lan1_state'],
+            'reboot' => true,
+            'factory_reset' => true,
+        ];
+    }
+
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array
     {
         return $this->api->configureOnu($olt, $onu, $payload);

@@ -15,5 +15,8 @@ interface OltDriverContract
 
     public function normalizeOnu(array $raw, array $defaults = []): array;
 
+    /** @return array<string, bool|array<int, string>> */
+    public function capabilities(): array;
+
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array;
 }

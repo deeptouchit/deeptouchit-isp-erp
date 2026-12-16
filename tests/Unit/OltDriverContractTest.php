@@ -46,6 +46,16 @@ class OltDriverContractTest extends TestCase
         $this->assertTrue((new LegacyCgiDriver($api))->supports($olt));
     }
 
+    public function test_write_capabilities_are_explicit_per_driver(): void
+    {
+        $api = $this->createMock(OltApiService::class);
+
+        $this->assertSame(['vlan_id', 'vlan_mode', 'lan1_state'], (new FastCgiDriver($api))->capabilities()['configure']);
+        $this->assertFalse((new HsgqDriver($api))->capabilities()['reboot']);
+        $this->assertFalse((new VsolDriver($api))->capabilities()['factory_reset']);
+        $this->assertSame([], (new LegacyCgiDriver($api))->capabilities()['configure']);
+    }
+
     #[DataProvider('vendorOnuFixtures')]
     public function test_all_drivers_normalize_vendor_specific_fields(string $driverClass, string $source, array $raw): void
     {

@@ -238,6 +238,19 @@
                         @enderror
                     </div>
 
+                    <!-- Verified Driver -->
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Verified Driver') }}</label>
+                        <select name="driver_key" x-model="form.driver_key" class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
+                            <option value="">{{ __('Auto-detect (legacy)') }}</option>
+                            <option value="fastcgi">FastCGI / C-DATA / BDCOM</option>
+                            <option value="hsgq">HSGQ</option>
+                            <option value="vsol_https">VSOL HTTPS</option>
+                            <option value="legacy_cgi">Legacy CGI</option>
+                        </select>
+                        @error('driver_key')<p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
                     <!-- Model Name -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -361,6 +374,7 @@ function oltEditForm() {
         form: {
             vendor: @js(old('vendor', $olt->vendor ?: 'EPON OLT')),
             model: @js(old('model', $olt->model ?: '')),
+            driver_key: @js(old('driver_key', $olt->driver_key ?: '')),
             total_pon_ports: @js(old('total_pon_ports', $olt->total_pon_ports ?: '4')),
             connection_type: @js(old('connection_type', $olt->connection_type ?: 'web_api')),
             ip_address: @js(old('ip_address', $olt->ip_address)),

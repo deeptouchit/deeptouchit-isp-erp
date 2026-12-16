@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Services\Network\Olt;
+
+use App\Models\TenantOlt;
+use App\Services\Network\OltApiService;
+use RuntimeException;
+
+/**
+ * Resolves an OLT driver from explicit device identity.
+ *
+ * Network operations must not silently select a protocol by trying arbitrary
+ * endpoints. The resolver is intentionally strict: unknown devices remain
+ * unverified until an explicit driver is selected or registered.
+ */
+class OltDriverManager
+{
+    public function __construct(private OltApiService $api) {}
+
+    public function resolve(TenantOlt $olt): OltDriverContract
+    {
+        return $this->resolveKey($this->driverKey($olt));
+    }
+
+    public function resolveKey(?string $key): OltDriverContract
+    {
+        return match ($key) {
+            'fastcgi' => new FastCgiDriver($this->api),
+            'hsgq' => new HsgqDriver($this->api),
+            'vsol_https' => new VsolDriver($this->api),
+            'legacy_cgi' => new LegacyCgiDriver($this->api),
+            default => throw new RuntimeException('No verified OLT driver is registered for this device.'),
+        };
+    }
+
+    public function driverKey(TenantOlt $olt): ?string
+    {
+        $explicit = strtolower(trim((string) $olt->driver_key));
+        if (in_array($explicit, ['fastcgi', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
+            return $explicit;
+        }
+
+        $identity = strtolower(trim(implode(' ', array_filter([
+            $olt->vendor,
+            $olt->model,
+        ]))));
+
+        if ($identity === '') {
+            return null;
+        }
+
+        return match (true) {
+            str_contains($identity, 'hsgq') => 'hsgq',
+            str_contains($identity, 'vsol') => 'vsol_https',
+            str_contains($identity, 'legacy'),
+            str_contains($identity, 'cgi') => 'legacy_cgi',
+            str_contains($identity, 'corelink'),
+            str_contains($identity, 'bdcom'),
+            str_contains($identity, 'c-data'),
+            str_contains($identity, 'cdata') => 'fastcgi',
+            default => null,
+        };
+    }
+}
