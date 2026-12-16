@@ -704,9 +704,9 @@ class ResellerLedgerController extends Controller
                 'reseller_code' => $row->reseller_code,
                 'recharge' => $recharge,
                 'commission' => $commission,
-                'credit' => $credit,
+                'credit' => round($recharge + $commission, 2),
                 'debit' => $debit,
-                'balance' => round($recharge + $commission + $credit - $debit, 2),
+                'balance' => round($recharge + $commission - $debit, 2),
             ];
         }
 
@@ -725,7 +725,7 @@ class ResellerLedgerController extends Controller
                 'reseller_code' => $invRow->reseller_code,
                 'recharge' => 0.0,
                 'commission' => (float) $invRow->invoice_commission,
-                'credit' => 0.0,
+                'credit' => (float) $invRow->invoice_commission,
                 'debit' => 0.0,
                 'balance' => round((float) $invRow->invoice_commission, 2),
             ];
@@ -761,9 +761,9 @@ class ResellerLedgerController extends Controller
                     __('Reseller'),
                     __('Recharge'),
                     __('Commission'),
-                    __('Credit'),
-                    __('Debit'),
-                    __('Balance'),
+                    __('Total Capital'),
+                    __('Customer Recharge Expense'),
+                    __('Remaining Capital'),
                 ]);
                 foreach ($allRows as $idx => $r) {
                     fputcsv($file, [
