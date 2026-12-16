@@ -170,7 +170,7 @@
                         <input type="text" 
                                name="phone" 
                                x-model="mobilePhone"
-                               @input="clearError('phone'); suggestUsername()"
+                               @input="clearError('phone'); syncPasswordWithPhone(); suggestUsername()"
                                value="{{ old('phone') }}"
                                placeholder="{{ __('01711-XXXXXX') }}" 
                                :class="errors.phone ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
@@ -304,7 +304,7 @@
                         <label class="block text-[11px] font-medium text-slate-700">{{ __('PPPoE Username') }} <span class="text-rose-500">*</span></label>
                         <button type="button" 
                                 @click="suggestUsername(true)" 
-                                title="{{ __('Auto-generate clean username from Name') }}"
+                                title="{{ __('Generate username from name and Customer ID') }}"
                                 class="text-[10px] text-cyan-600 hover:text-cyan-800 font-semibold cursor-pointer inline-flex items-center gap-1">
                             <i class="fas fa-bolt text-[9px]"></i>
                             <span>{{ __('Auto') }}</span>
@@ -333,13 +333,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="block text-[11px] font-medium text-slate-700">{{ __('PPPoE Password / Secret') }} <span class="text-rose-500">*</span></label>
-                        <button type="button" 
-                                @click="generatePassword()" 
-                                title="{{ __('Generate random secure password') }}"
-                                class="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer inline-flex items-center gap-1">
-                            <i class="fas fa-key text-[9px]"></i>
-                            <span>{{ __('Random') }}</span>
-                        </button>
+                        <span class="text-[10px] text-indigo-600 font-semibold">{{ __('Uses primary phone') }}</span>
                     </div>
                     <div class="relative">
                         <input :type="showPassword ? 'text' : 'password'" 
@@ -347,7 +341,8 @@
                                x-model="pppoePassword"
                                @input="clearError('password')"
                                value="{{ old('password') }}"
-                               placeholder="{{ __('Secret Key') }}" 
+                               placeholder="{{ __('Primary phone number') }}"
+                               readonly
                                :class="errors.password ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
                                class="w-full h-[36px] pl-3 pr-8 rounded-lg text-xs font-mono font-semibold border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         <button type="button" 
@@ -519,35 +514,12 @@
                     <input type="date" 
                            name="expiry_date" 
                            x-model="expiryDate"
-                           value="{{ old('expiry_date', now()->addDays(30)->format('Y-m-d')) }}"
+                           value="{{ now()->format('Y-m-d') }}"
+                           readonly
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-mono font-semibold transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('expiry_date') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
                 </div>
             </div>
 
-            <!-- Expiry Quick Buttons (Wrap gracefully on mobile) -->
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1 border-t border-slate-50">
-                <span class="text-[10px] font-semibold text-slate-400 uppercase mr-0.5 sm:mr-1">{{ __('Quick Presets:') }}</span>
-                <button type="button" 
-                        @click="setExpiry(30)" 
-                        class="px-2.5 py-1 rounded-lg text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer">
-                    {{ __('+30 Days') }}
-                </button>
-                <button type="button" 
-                        @click="setExpiry('next_month_same_day')" 
-                        class="px-2.5 py-1 rounded-lg text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer">
-                    {{ __('+1 Month') }}
-                </button>
-                <button type="button" 
-                        @click="setExpiry('first_of_next_month')" 
-                        class="px-2.5 py-1 rounded-lg text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer">
-                    {{ __('1st of Next Month') }}
-                </button>
-                <button type="button" 
-                        @click="setExpiry(90)" 
-                        class="px-2.5 py-1 rounded-lg text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer">
-                    {{ __('Quarterly (+90d)') }}
-                </button>
-            </div>
         </div>
 
         <!-- SECTION 4: Initial Status & Administrative Remarks -->
@@ -565,11 +537,7 @@
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Initial Account Status') }}</label>
                     <select name="status" 
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('status') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
-                        <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>🟢 {{ __('Active Line (Provisioned)') }}</option>
-                        <option value="due" {{ old('status') === 'due' ? 'selected' : '' }}>🟡 {{ __('Bill Due') }}</option>
-                        <option value="expired" {{ old('status') === 'expired' ? 'selected' : '' }}>🔴 {{ __('Expired / Cutoff') }}</option>
-                        <option value="suspended" {{ old('status') === 'suspended' ? 'selected' : '' }}>⚪ {{ __('Suspended') }}</option>
-                        <option value="disabled" {{ old('status') === 'disabled' ? 'selected' : '' }}>⚫ {{ __('Disabled') }}</option>
+                        <option value="due" selected>🟡 {{ __('Bill Due — access activates after payment') }}</option>
                     </select>
                 </div>
 
@@ -612,13 +580,14 @@ function customerCreateManager() {
     return {
         fullName: @json(old('name', '')),
         pppoeUsername: @json(old('username', '')),
-        pppoePassword: @json(old('password', '')),
+        pppoePassword: @json(old('phone', '')),
+        customerId: @json(old('customer_id', $autoCustomerId)),
         mobilePhone: @json(old('phone', '')),
         monthlyBill: @json(old('monthly_bill', '')),
         selectedPackageId: @json(old('package_id', '')),
         selectedRouterId: @json(old('router_id', '')),
         selectedRouterName: '',
-        expiryDate: @json(old('expiry_date', now()->addDays(30)->format('Y-m-d'))),
+        expiryDate: @json(now()->format('Y-m-d')),
         showPassword: false,
         isSubmitting: false,
         errors: {},
@@ -737,27 +706,25 @@ function customerCreateManager() {
             if (!force && this.pppoeUsername !== '') return;
             if (!this.fullName) return;
 
-            // Generate clean lowercase alphanumeric username with suffix
-            const clean = this.fullName
-                .trim()
-                .toLowerCase()
-                .replace(/[^a-z0-9]/g, '_')
-                .replace(/_+/g, '_')
-                .replace(/^_|_$/g, '');
-
-            const phoneSuffix = this.mobilePhone ? this.mobilePhone.replace(/[^0-9]/g, '').slice(-4) : Math.floor(100 + Math.random() * 900);
-            this.pppoeUsername = (clean ? clean.split('_')[0] : 'user') + '_' + phoneSuffix;
+            const transliteration = {
+                'অ':'o','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou',
+                'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'n',
+                'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
+                'প':'p','ফ':'f','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h',
+                'ড়':'r','ঢ়':'rh','য়':'y','ং':'ng','ঃ':'h','ঁ':'n','্':'','া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou'
+            };
+            const clean = Array.from(this.fullName.trim().toLowerCase())
+                .map((char) => transliteration[char] ?? char)
+                .join('')
+                .replace(/[^a-z0-9]/g, '');
+            const prefix = (clean || 'user').padEnd(4, 'x').slice(0, 4);
+            const suffix = String(this.customerId).replace(/\D/g, '').slice(-3).padStart(3, '0');
+            this.pppoeUsername = prefix + suffix;
             this.clearError('username');
         },
 
-        generatePassword() {
-            const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-            let pass = '';
-            for (let i = 0; i < 6; i++) {
-                pass += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            this.pppoePassword = pass;
-            this.showPassword = true;
+        syncPasswordWithPhone() {
+            this.pppoePassword = this.mobilePhone;
             this.clearError('password');
         },
 
@@ -779,23 +746,6 @@ function customerCreateManager() {
             }
         },
 
-        setExpiry(preset) {
-            const now = new Date();
-            let targetDate = new Date();
-
-            if (preset === 'next_month_same_day') {
-                targetDate.setMonth(targetDate.getMonth() + 1);
-            } else if (preset === 'first_of_next_month') {
-                targetDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-            } else if (typeof preset === 'number') {
-                targetDate.setDate(targetDate.getDate() + preset);
-            }
-
-            const yyyy = targetDate.getFullYear();
-            const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
-            const dd = String(targetDate.getDate()).padStart(2, '0');
-            this.expiryDate = `${yyyy}-${mm}-${dd}`;
-        }
     };
 }
 </script>

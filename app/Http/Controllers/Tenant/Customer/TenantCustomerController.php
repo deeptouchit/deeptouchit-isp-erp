@@ -697,13 +697,8 @@ class TenantCustomerController extends Controller
                 Rule::unique('tenant_customers', 'customer_id')->where('tenant_id', $tenant->id),
             ],
             'name' => 'required|string|max:191',
-            'username' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('tenant_customers', 'username')->where('tenant_id', $tenant->id),
-            ],
-            'password' => 'required|string|min:4|max:100',
+            'username' => 'nullable|string|max:100',
+            'password' => 'nullable|string|min:4|max:100',
             'phone' => 'required|string|max:50',
             'alt_phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:191',
@@ -732,6 +727,12 @@ class TenantCustomerController extends Controller
         $validated = $this->enforceCustomerFormScope($validated, $tenant, Auth::user());
 
         $customerId = !empty($validated['customer_id']) ? $validated['customer_id'] : TenantCustomer::generateNextCustomerId($tenant->id);
+        $username = customer_username_prefix($validated['name']).substr(preg_replace('/\D+/', '', $customerId), -3);
+        if (TenantCustomer::where('tenant_id', $tenant->id)->where('username', $username)->exists()) {
+            return back()->withInput()->withErrors([
+                'name' => __('The generated username :username already exists. Please use a different Customer ID.', ['username' => $username]),
+            ]);
+        }
 
         $package = !empty($validated['package_id']) ? TenantInternetPackage::where('tenant_id', $tenant->id)->find($validated['package_id']) : null;
         $monthlyBill = (float) ($package?->price ?? 0.00);
@@ -758,8 +759,8 @@ class TenantCustomerController extends Controller
             'reseller_id' => $validated['reseller_id'] ?? null,
             'customer_id' => $customerId,
             'name' => $validated['name'],
-            'username' => $validated['username'],
-            'password' => $validated['password'],
+            'username' => $username,
+            'password' => $validated['phone'],
             'phone' => $validated['phone'],
             'alt_phone' => $validated['alt_phone'] ?? null,
             'email' => $validated['email'] ?? null,
@@ -782,8 +783,8 @@ class TenantCustomerController extends Controller
             'fiber_route_info' => $validated['fiber_route_info'] ?? null,
             'billing_type' => $validated['billing_type'],
             'billing_cycle_date' => Carbon::now()->startOfMonth(),
-            'expiry_date' => !empty($validated['expiry_date']) ? Carbon::parse($validated['expiry_date']) : Carbon::now()->addMonth(),
-            'status' => $validated['status'],
+            'expiry_date' => Carbon::today(),
+            'status' => 'due',
             'online_status' => 'offline',
             'remarks' => $validated['remarks'] ?? null,
         ]);
@@ -851,79 +852,16 @@ class TenantCustomerController extends Controller
             ],
         ]);
 
-        // Auto Provision to MikroTik Router & FreeRADIUS AAA
-        $mikrotikSynced = false;
-        $radiusSynced = false;
-        $networkSyncErrors = [];
-        try {
-            $mikrotikApi = new MikrotikApiService();
-            $syncRes = $mikrotikApi->syncCustomerToMikrotik($customer);
-            if (! empty($syncRes['success'])) {
-                $mikrotikSynced = true;
-            } else {
-                $networkSyncErrors[] = 'mikrotik';
-            }
-        } catch (\Throwable $e) {
-            $networkSyncErrors[] = 'mikrotik';
-            Log::warning('Customer creation MikroTik provisioning requires retry.', [
-                'tenant_id' => $tenant->id,
-                'customer_id' => $customer->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        try {
-            $radiusService = new RadiusService();
-            $radiusResult = $radiusService->syncCustomerSubscriber($customer);
-            $radiusSynced = ! empty($radiusResult['success']);
-            if (! $radiusSynced) {
-                $networkSyncErrors[] = 'radius';
-            }
-        } catch (\Throwable $e) {
-            $networkSyncErrors[] = 'radius';
-            Log::warning('Customer creation FreeRADIUS provisioning requires retry.', [
-                'tenant_id' => $tenant->id,
-                'customer_id' => $customer->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        if ($networkSyncErrors !== []) {
-            SyncCustomerNetworkJob::dispatch(
-                tenantId: (int) $tenant->id,
-                customerId: (int) $customer->id,
-                reason: 'customer_creation_network_sync',
-            );
-
-            Log::warning('Customer created with network provisioning queued for retry.', [
-                'tenant_id' => $tenant->id,
-                'customer_id' => $customer->id,
-                'failed_services' => $networkSyncErrors,
-            ]);
-        }
-
         $formattedBill = $currency . number_format($monthlyBill, 2);
-        if ($hasInvoice && $mikrotikSynced) {
-            $msg = __("Customer ':name' (:id) created with opening invoice :invoice (:amount) and synced to MikroTik RouterOS successfully!", [
+        if ($hasInvoice) {
+            $msg = __("Customer ':name' (:id) created with unpaid opening invoice :invoice (:amount). Network access will activate after payment.", [
                 'name' => $customer->name,
                 'id' => $customerId,
                 'invoice' => $invoiceNo,
                 'amount' => $formattedBill,
-            ]);
-        } elseif ($hasInvoice) {
-            $msg = __("Customer ':name' (:id) created with opening invoice :invoice (:amount) successfully!", [
-                'name' => $customer->name,
-                'id' => $customerId,
-                'invoice' => $invoiceNo,
-                'amount' => $formattedBill,
-            ]);
-        } elseif ($mikrotikSynced) {
-            $msg = __("Customer ':name' (:id) created and synced to MikroTik RouterOS successfully!", [
-                'name' => $customer->name,
-                'id' => $customerId,
             ]);
         } else {
-            $msg = __("Customer ':name' (:id) created successfully!", [
+            $msg = __("Customer ':name' (:id) created. Network access will activate after payment.", [
                 'name' => $customer->name,
                 'id' => $customerId,
             ]);
