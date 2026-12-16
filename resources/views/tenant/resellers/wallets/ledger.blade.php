@@ -162,7 +162,7 @@
                         <th class="text-center font-semibold">{{ __('Reseller Partner') }}</th>
                         <th class="text-center font-semibold">{{ __('Type') }}</th>
                         <th class="text-center font-semibold">{{ __('Amount') }}</th>
-                        <th class="text-center font-semibold">{{ __('After Balance') }}</th>
+                        <th class="text-center font-semibold">{{ __('Balance Before') }}</th>
                         <th class="text-center font-semibold">{{ __('Current Balance') }}</th>
                         <th class="text-center font-semibold">{{ __('Method') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
@@ -218,14 +218,14 @@
                                 </span>
                             </td>
 
-                            <!-- 7. After Balance -->
+                            <!-- 7. Balance Before -->
                             <td class="text-right font-mono font-semibold text-slate-800 whitespace-nowrap">
-                                @currency($trx->balance_after)
+                                @currency($trx->balance_before)
                             </td>
 
                             <!-- 8. Current Balance -->
                             <td class="text-right font-mono font-semibold text-cyan-700 whitespace-nowrap">
-                                @currency($trx->reseller?->wallet_balance ?? 0)
+                                @currency($trx->balance_after)
                             </td>
 
                             <!-- 8. Method -->
