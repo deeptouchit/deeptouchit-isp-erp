@@ -911,7 +911,7 @@
 
                 @if($canEditPppoe || $canDiagnoseOptical)
                 <!-- Dual Card Footer Buttons -->
-                <div class="{{ ($canEditPppoe && $canDiagnoseOptical) ? 'grid grid-cols-2' : 'grid grid-cols-1' }}">
+                <div class="grid grid-cols-1 sm:grid-cols-{{ ($canEditPppoe ? 2 : 1) }}">
                     @if($canEditPppoe)
                     <button type="button"
                             @click="openPppoeModal()"
@@ -926,6 +926,13 @@
                         <i class="fas fa-search-location text-[10px]"></i>
                         <span>{{ __('Diagnose Optical Line') }}</span>
                     </a>
+                    <button type="button"
+                            @click="syncCustomerOnu()"
+                            :disabled="isOnuSyncLoading"
+                            class="w-full py-1.5 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 disabled:cursor-wait text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
+                        <i class="fas" :class="isOnuSyncLoading ? 'fa-spinner fa-spin' : 'fa-sync-alt'"></i>
+                        <span x-text="isOnuSyncLoading ? @js(__('Syncing...')) : @js(__('ONU Sync'))"></span>
+                    </button>
                     @endif
                 </div>
                 @endif
@@ -1540,6 +1547,7 @@ function customerActionBarManager(config) {
         isDueLoading: false,
         isTransferLoading: false,
         isNoteLoading: false,
+        isOnuSyncLoading: false,
         isLivePolling: false,
         pollTimer: null,
         showPassword: false,
@@ -1768,6 +1776,27 @@ function customerActionBarManager(config) {
             this.toast.type = type;
             this.toast.show = true;
             setTimeout(() => { this.toast.show = false; }, 4000);
+        },
+
+        async syncCustomerOnu() {
+            if (this.isOnuSyncLoading) return;
+            this.isOnuSyncLoading = true;
+            try {
+                const response = await fetch(`{{ url('admin/customers') }}/${this.customerId}/sync-onu`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+                const result = await response.json();
+                this.showToast(result.message || @js(__('ONU synchronization failed.')), result.success ? 'success' : 'error');
+                if (result.success) window.setTimeout(() => window.location.reload(), 700);
+            } catch (error) {
+                this.showToast(@js(__('ONU synchronization failed.')), 'error');
+            } finally {
+                this.isOnuSyncLoading = false;
+            }
         },
 
         openPppoeModal() {

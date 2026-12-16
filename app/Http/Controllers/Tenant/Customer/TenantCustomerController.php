@@ -27,6 +27,7 @@ use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use App\Services\Network\CustomerSessionStateService;
+use App\Services\Network\OnuLinkService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -1663,6 +1664,34 @@ class TenantCustomerController extends Controller
         }
 
         return response()->json($res);
+    }
+
+    /**
+     * Reconcile only the ONU associated with this customer.
+     */
+    public function syncOnu(Request $request, int $id): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
+        $onu = $customer->onu_device;
+
+        if (!$onu) {
+            return response()->json([
+                'success' => false,
+                'message' => __('No ONU is associated with this customer.'),
+            ], 404);
+        }
+
+        $synced = app(OnuLinkService::class)->link($onu);
+
+        return response()->json([
+            'success' => $synced,
+            'message' => $synced
+                ? __('ONU synchronized successfully.')
+                : __('ONU synchronization did not make any changes.'),
+            'onu_id' => $onu->id,
+            'customer_id' => $customer->id,
+        ], $synced ? 200 : 422);
     }
 
     /**

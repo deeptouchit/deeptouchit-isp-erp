@@ -61,10 +61,10 @@ class OnuLinkService
             }
             $linked = 0;
             foreach ($onus as $onu) {
-                if ($onu->customer_id || ($onlyOnu && $onu->id !== $onlyOnu)) {
+                if ($onlyOnu && $onu->id !== $onlyOnu) {
                     continue;
                 }
-                $customerId = $proposals[$onu->id] ?? null;
+                $customerId = $onu->customer_id ?: ($proposals[$onu->id] ?? null);
                 $exactRouterCustomers = $onu->router_mac
                     ? $customers->filter(fn ($customer) => $customer->mac_address
                         && $this->normalize($customer->mac_address) === $this->normalize($onu->router_mac))
@@ -72,7 +72,7 @@ class OnuLinkService
                 if ($exactRouterCustomers->count() === 1) {
                     $customerId = $exactRouterCustomers->keys()->first();
                 }
-                if (! $customerId || count($claims[$customerId]) !== 1) {
+                if (! $customerId || (!$onu->customer_id && count($claims[$customerId]) !== 1)) {
                     if (!$customerId || $exactRouterCustomers->count() !== 1) {
                         continue;
                     }
