@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\TenantCustomer;
+use App\Models\TenantOnu;
 use Illuminate\Console\Command;
 
 class InspectCustomerNetworkCommand extends Command
@@ -20,6 +21,15 @@ class InspectCustomerNetworkCommand extends Command
 
         $onu = $customer->onu_device;
         $onu?->load('olt');
+        $candidates = TenantOnu::with('olt')->where('tenant_id', $customer->tenant_id)
+            ->where(function ($query) use ($customer): void {
+                $query->where('customer_id', $customer->id)
+                    ->orWhere('pppoe_username', $customer->username);
+                if ($customer->mac_address) {
+                    $query->orWhere('router_mac', $customer->mac_address)
+                        ->orWhere('mac_address', $customer->mac_address);
+                }
+            })->get();
 
         $this->table(['Field', 'Value'], [
             ['customer_id', $customer->id],
@@ -40,6 +50,11 @@ class InspectCustomerNetworkCommand extends Command
             ['olt_model', $onu?->olt?->model ?: $customer->olt?->model],
             ['olt_driver_key', $onu?->olt?->driver_key ?: $customer->olt?->driver_key],
         ]);
+
+        $this->table(['ONU ID', 'OLT', 'PON', 'ONU No', 'Customer ID', 'PPPoE', 'Router MAC', 'ONU MAC'], $candidates->map(fn (TenantOnu $candidate): array => [
+            $candidate->id, $candidate->olt?->name, $candidate->pon_port, $candidate->onu_id,
+            $candidate->customer_id, $candidate->pppoe_username, $candidate->router_mac, $candidate->mac_address,
+        ])->all());
 
         return self::SUCCESS;
     }
