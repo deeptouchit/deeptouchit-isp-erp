@@ -2144,13 +2144,20 @@ class OltApiService
         if ($driver === 'hsgq') {
             $response = $this->getHsgqEndpoint($ip, $port, $username, $password, 'onumgmt?form=base-info');
             $rows = is_array($response['data'] ?? null) ? $response['data'] : [];
-            $learned = $this->getHsgqEndpoint($ip, $port, $username, $password, 'sw_mac_table');
+            // HSGQ firmware families expose the learned MAC table under
+            // different names. The web UI for HSGQ-E04 uses pon_mac_table;
+            // older firmware commonly uses sw_mac_table.
+            $learned = $this->getHsgqEndpoint($ip, $port, $username, $password, 'pon_mac_table?t=' . round(microtime(true) * 1000));
+            if (!is_array($learned) || !is_array($learned['data'] ?? null)) {
+                $learned = $this->getHsgqEndpoint($ip, $port, $username, $password, 'sw_mac_table');
+            }
             $learnedByOnu = [];
             foreach (($learned['data'] ?? []) as $macRow) {
                 if (!is_array($macRow)) continue;
                 $portId = (int) ($macRow['port_id'] ?? $macRow['pon_id'] ?? $macRow['port'] ?? 0);
                 $onuId = (int) ($macRow['onu_id'] ?? $macRow['onu'] ?? $macRow['onu_index'] ?? 0);
-                $routerMac = $macRow['macaddr'] ?? $macRow['mac_address'] ?? $macRow['mac'] ?? null;
+                $routerMac = $macRow['macaddr'] ?? $macRow['mac_address'] ?? $macRow['mac']
+                    ?? $macRow['Mac'] ?? $macRow['MacAddress'] ?? $macRow['learned_mac'] ?? null;
                 if ($portId > 0 && $onuId > 0 && $routerMac) {
                     $learnedByOnu["{$portId}:{$onuId}"] = $routerMac;
                 }
