@@ -547,6 +547,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
         Route::controller(TenantCustomerController::class)->group(function () {
             Route::post('/{customer}/update-pppoe', 'updatePppoe')->middleware('permission:customers.pppoe_edit')->whereNumber('customer')->name('update-pppoe');
+            Route::post('/{customer}/sync-radius', 'syncRadius')->middleware('permission:customers.pppoe_edit')->whereNumber('customer')->name('sync-radius');
             Route::post('/{customer}/sync-onu', 'syncOnu')->middleware('permission:network.onu_access,network.onu_view')->whereNumber('customer')->name('sync-onu');
             Route::post('/{customer}/update-package', 'updatePackage')->middleware('permission:customers.package_edit')->whereNumber('customer')->name('update-package');
             Route::post('/{customer}/transfer-reseller', 'transferReseller')->middleware('permission:customers.transfer_reseller')->whereNumber('customer')->name('transfer-reseller');

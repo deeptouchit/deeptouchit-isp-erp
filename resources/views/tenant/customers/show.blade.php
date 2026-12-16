@@ -912,12 +912,13 @@
                 @if($canEditPppoe || $canDiagnoseOptical)
                 <!-- Dual Card Footer Buttons -->
                 <div class="grid grid-cols-3 gap-px">
-                    @if($canEditPppoe)
+                @if($canEditPppoe)
                     <button type="button"
-                            @click="openPppoeModal()"
-                            class="w-full min-w-0 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[9px] whitespace-nowrap flex items-center justify-center gap-1 transition shadow-2xs cursor-pointer">
-                        <i class="fas fa-key text-[10px]"></i>
-                        <span>{{ __('Change Credentials') }}</span>
+                            @click="syncCustomerRadius()"
+                            :disabled="isRadiusSyncLoading"
+                            class="w-full min-w-0 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-wait text-white font-semibold text-[9px] whitespace-nowrap flex items-center justify-center gap-1 transition shadow-2xs cursor-pointer">
+                        <i class="fas" :class="isRadiusSyncLoading ? 'fa-spinner fa-spin' : 'fa-sync-alt'"></i>
+                        <span x-text="isRadiusSyncLoading ? @js(__('Syncing...')) : @js(__('RADIUS Sync'))"></span>
                     </button>
                     @endif
                     @if($canDiagnoseOptical)
@@ -1548,6 +1549,7 @@ function customerActionBarManager(config) {
         isTransferLoading: false,
         isNoteLoading: false,
         isOnuSyncLoading: false,
+        isRadiusSyncLoading: false,
         isLivePolling: false,
         pollTimer: null,
         showPassword: false,
@@ -1796,6 +1798,26 @@ function customerActionBarManager(config) {
                 this.showToast(@js(__('ONU synchronization failed.')), 'error');
             } finally {
                 this.isOnuSyncLoading = false;
+            }
+        },
+
+        async syncCustomerRadius() {
+            if (this.isRadiusSyncLoading) return;
+            this.isRadiusSyncLoading = true;
+            try {
+                const response = await fetch(`{{ url('admin/customers') }}/${this.customerId}/sync-radius`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+                const result = await response.json();
+                this.showToast(result.message || @js(__('RADIUS synchronization failed.')), result.success ? 'success' : 'error');
+            } catch (error) {
+                this.showToast(@js(__('RADIUS synchronization failed.')), 'error');
+            } finally {
+                this.isRadiusSyncLoading = false;
             }
         },
 

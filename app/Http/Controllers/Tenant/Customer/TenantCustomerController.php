@@ -1666,6 +1666,32 @@ class TenantCustomerController extends Controller
     }
 
     /**
+     * Sync only one customer subscriber to FreeRADIUS.
+     */
+    public function syncRadius(Request $request, int $id): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
+
+        try {
+            app(RadiusService::class)->syncCustomerSubscriber($customer);
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'success' => false,
+                'message' => __('RADIUS synchronization failed.'),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Customer synchronized with RADIUS successfully.'),
+            'customer_id' => $customer->id,
+        ]);
+    }
+
+    /**
      * Fetch live telemetry for only the ONU associated with this customer.
      */
     public function syncOnu(Request $request, int $id): JsonResponse
