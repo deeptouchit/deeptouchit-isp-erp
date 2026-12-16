@@ -54,6 +54,25 @@ class SmsService
         $quota = app(TenantSmsQuota::class);
         $cycleStart = $tenantId && $parts > 0 ? $quota->reserve($tenantId, $parts) : null;
         if ($parts === 0 || ($cycleStart === null && ($tenantId || !$platform))) {
+            try {
+                app(SmsTrackerService::class)->recordSms(
+                    $tenantId,
+                    $formattedNumbers,
+                    $message,
+                    'system_sms',
+                    $gateway?->name ?: strtoupper(str_replace('_', ' ', $provider)),
+                    'failed',
+                    (float) ($gateway?->rate_per_part ?? ($settings['sms_rate_per_part'] ?? 0)),
+                    'SMS blocked before gateway request: no active quota or recipient.',
+                    'SMS blocked before gateway request: no active quota or recipient.',
+                    $senderId,
+                    'sms_service',
+                    app()->bound('request') ? request()->ip() : null
+                );
+            } catch (\Throwable $loggingException) {
+                Log::warning('Blocked SMS audit logging failed.', ['error' => $loggingException->getMessage()]);
+            }
+
             return [
                 'success' => false,
                 'status' => 'blocked',
