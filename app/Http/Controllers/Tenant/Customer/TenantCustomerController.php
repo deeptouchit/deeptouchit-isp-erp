@@ -27,7 +27,6 @@ use App\Services\Billing\PlanQuotaService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use App\Services\Network\CustomerSessionStateService;
-use App\Services\Network\OnuLinkService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -1667,7 +1666,7 @@ class TenantCustomerController extends Controller
     }
 
     /**
-     * Reconcile only the ONU associated with this customer.
+     * Fetch live telemetry for only the ONU associated with this customer.
      */
     public function syncOnu(Request $request, int $id): JsonResponse
     {
@@ -1682,16 +1681,39 @@ class TenantCustomerController extends Controller
             ], 404);
         }
 
-        $synced = app(OnuLinkService::class)->link($onu);
+        $onu->load('olt');
+        if (!$onu->olt || $onu->olt->tenant_id !== $tenant->id) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Associated OLT not found.'),
+            ], 404);
+        }
+
+        $telemetry = app(\App\Services\Network\OltApiService::class)
+            ->getOnuOpticalTelemetry($onu->olt, (string) $onu->pon_port, (int) $onu->onu_id);
+
+        if (!$telemetry || ($telemetry['source'] ?? 'live') !== 'live') {
+            return response()->json([
+                'success' => false,
+                'message' => __('Live ONU data could not be fetched from the OLT.'),
+            ], 422);
+        }
+
+        $onu->update([
+            'rx_power_dbm' => $telemetry['rx_power_dbm'] ?? null,
+            'tx_power_dbm' => $telemetry['tx_power_dbm'] ?? null,
+            'distance_m' => $telemetry['distance_m'] ?? $onu->distance_m,
+            'optical_observed_at' => $telemetry['updated_at'] ?? now(),
+        ]);
 
         return response()->json([
-            'success' => $synced,
-            'message' => $synced
-                ? __('ONU synchronized successfully.')
-                : __('ONU synchronization did not make any changes.'),
+            'success' => true,
+            'message' => __('Live ONU data synchronized from the OLT.'),
+            'source' => 'live',
             'onu_id' => $onu->id,
             'customer_id' => $customer->id,
-        ], $synced ? 200 : 422);
+            'telemetry' => $telemetry,
+        ]);
     }
 
     /**
