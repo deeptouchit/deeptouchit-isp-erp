@@ -129,13 +129,19 @@ function customerMasterManager() {
             if (!this.selectedCustomerIds.length || this.isBulkMacLocking) return;
             this.isBulkMacLocking = true;
             try {
-                const response = await fetch(`{{ route('tenant.customers.bulk-mac-lock') }}`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'},
-                    body: JSON.stringify({customer_ids: this.selectedCustomerIds, action}),
-                });
-                const data = await response.json();
-                if (!response.ok || !data.success) throw new Error(data.message || 'Bulk MAC update failed.');
+                const chunks = [];
+                for (let index = 0; index < this.selectedCustomerIds.length; index += 500) {
+                    chunks.push(this.selectedCustomerIds.slice(index, index + 500));
+                }
+                for (const customerIds of chunks) {
+                    const response = await fetch(`{{ route('tenant.customers.bulk-mac-lock') }}`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'},
+                        body: JSON.stringify({customer_ids: customerIds, action}),
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success) throw new Error(data.message || 'Bulk MAC update failed.');
+                }
                 this.selectedCustomerIds = [];
                 window.location.reload();
             } catch (error) {
