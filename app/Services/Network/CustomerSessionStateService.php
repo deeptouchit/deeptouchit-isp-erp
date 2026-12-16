@@ -7,6 +7,7 @@ use App\Models\TenantCustomer;
 use App\Models\TenantRouter;
 use App\Models\TenantNas;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class CustomerSessionStateService
 {
@@ -111,14 +112,21 @@ class CustomerSessionStateService
         }
 
         $syncedAt = now();
+        $customerUsernameColumns = ['username'];
+        if (Schema::hasColumn('tenant_customers', 'pppoe_username')) {
+            $customerUsernameColumns[] = 'pppoe_username';
+        }
         TenantCustomer::where('tenant_id', $tenant->id)->update([
             'online_status' => 'offline',
             'last_sync_at' => $syncedAt,
         ]);
         foreach (array_chunk(array_map('strval', $onlineList), 500) as $chunk) {
             TenantCustomer::where('tenant_id', $tenant->id)
-                ->where(function ($query) use ($chunk) {
-                    $query->whereIn('username', $chunk)->orWhereIn('pppoe_username', $chunk);
+                ->where(function ($query) use ($chunk, $customerUsernameColumns) {
+                    $query->whereIn('username', $chunk);
+                    if (in_array('pppoe_username', $customerUsernameColumns, true)) {
+                        $query->orWhereIn('pppoe_username', $chunk);
+                    }
                 })
                 ->update([
                     'online_status' => 'online',

@@ -1860,10 +1860,15 @@ class TenantCustomerController extends Controller
                         $activeUsernames[$rs->username] = true;
                         $liveCount++;
                     }
-                    TenantCustomer::where('tenant_id', $tenant->id)
-                        ->where(function ($query) use ($rs) {
-                            $query->where('username', $rs->username)->orWhere('pppoe_username', $rs->username);
-                        })
+                    $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
+                        ->where('username', $rs->username);
+                    if (Schema::hasColumn('tenant_customers', 'pppoe_username')) {
+                        $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
+                            ->where(function ($query) use ($rs) {
+                                $query->where('username', $rs->username)->orWhere('pppoe_username', $rs->username);
+                            });
+                    }
+                    $customerQuery
                         ->update([
                             'online_status' => 'online',
                             'ip_address' => !empty($rs->framedipaddress) ? $rs->framedipaddress : DB::raw('ip_address'),
@@ -1878,10 +1883,12 @@ class TenantCustomerController extends Controller
         // Set others to offline safely
         $onlineList = array_values(array_map('strval', array_keys($activeUsernames)));
         if (!empty($onlineList)) {
-            TenantCustomer::where('tenant_id', $tenant->id)
-                ->whereNotIn('username', $onlineList)
-                ->whereNotIn('pppoe_username', $onlineList)
-                ->update(['online_status' => 'offline']);
+            $offlineQuery = TenantCustomer::where('tenant_id', $tenant->id)
+                ->whereNotIn('username', $onlineList);
+            if (Schema::hasColumn('tenant_customers', 'pppoe_username')) {
+                $offlineQuery->whereNotIn('pppoe_username', $onlineList);
+            }
+            $offlineQuery->update(['online_status' => 'offline']);
         }
 
         // Active MikroTik caller-id values are now available on customers;
