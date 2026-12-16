@@ -403,8 +403,9 @@
                     <input type="number" 
                            step="0.01" 
                            name="monthly_bill" readonly
-                           x-model="monthlyBill"
-                           @input="clearError('monthly_bill')"
+                           x-ref="monthlyBillInput"
+                           x-on:input="monthlyBill = $event.target.value; clearError('monthly_bill')"
+                           value="{{ filled(old('monthly_bill')) ? old('monthly_bill') : $customer->monthly_bill }}"
                            placeholder="800.00" 
                            :class="errors.monthly_bill ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-900'"
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-mono font-bold border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
@@ -589,6 +590,9 @@ function customerEditManager() {
             const selectedOption = selectEl.options[selectEl.selectedIndex];
             if (selectedOption && selectedOption.dataset.price) {
                 this.monthlyBill = selectedOption.dataset.price;
+                if (this.$refs.monthlyBillInput) {
+                    this.$refs.monthlyBillInput.value = this.monthlyBill;
+                }
             }
         }
     };
