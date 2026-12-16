@@ -120,7 +120,7 @@
                            name="name" 
                            x-model="fullName"
                            @input="clearError('name')"
-                           value="{{ old('name', $customer->name) }}"
+                           value="{{ filled(old('name')) ? old('name') : $customer->name }}"
                            placeholder="{{ __('Subscriber Full Name') }}" 
                            :class="errors.name ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-medium border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
@@ -137,7 +137,7 @@
                            name="phone" 
                            x-model="mobilePhone"
                            @input="clearError('phone')"
-                           value="{{ old('phone', $customer->phone) }}"
+                           value="{{ filled(old('phone')) ? old('phone') : $customer->phone }}"
                            placeholder="{{ __('017XX-XXXXXX') }}" 
                            :class="errors.phone ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-mono border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
@@ -256,7 +256,7 @@
                            name="username" 
                            x-model="pppoeUsername"
                            @input="clearError('username')"
-                           value="{{ old('username', $customer->username) }}"
+                           value="{{ filled(old('username')) ? old('username') : $customer->username }}"
                            placeholder="{{ __('unique_username') }}" 
                            :class="errors.username ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-mono font-semibold border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
@@ -498,10 +498,10 @@
 <script>
 function customerEditManager() {
     return {
-        fullName: @json(old('name', $customer->name)),
-        mobilePhone: @json(old('phone', $customer->phone)),
-        pppoeUsername: @json(old('username', $customer->username)),
-        monthlyBill: @json(old('monthly_bill', $customer->monthly_bill)),
+        fullName: @json(filled(old('name')) ? old('name') : $customer->name),
+        mobilePhone: @json(filled(old('phone')) ? old('phone') : $customer->phone),
+        pppoeUsername: @json(filled(old('username')) ? old('username') : $customer->username),
+        monthlyBill: @json(filled(old('monthly_bill')) ? old('monthly_bill') : $customer->monthly_bill),
         isSubmitting: false,
         errors: {},
 
