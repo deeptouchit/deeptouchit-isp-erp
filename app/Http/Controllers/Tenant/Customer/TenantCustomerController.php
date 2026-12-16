@@ -20,6 +20,7 @@ use App\Models\TenantOnu;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerWalletTransaction;
 use App\Models\TenantRouter;
+use App\Models\TenantNas;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
 use App\Services\Billing\CustomerPaymentService;
@@ -1841,6 +1842,12 @@ class TenantCustomerController extends Controller
                 ->map(fn ($ip) => trim((string) $ip))
                 ->filter()
                 ->values();
+            $radiusNasIps = $radiusNasIps
+                ->merge(TenantNas::where('tenant_id', $tenant->id)->pluck('nasname'))
+                ->map(fn ($ip) => trim((string) $ip))
+                ->filter()
+                ->unique()
+                ->values();
             $radiusSessions = DB::table('radacct')
                 ->when($radiusNasIps->isNotEmpty(), fn ($query) => $query->whereIn('nasipaddress', $radiusNasIps->all()))
                 ->when($radiusNasIps->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
@@ -1854,7 +1861,9 @@ class TenantCustomerController extends Controller
                         $liveCount++;
                     }
                     TenantCustomer::where('tenant_id', $tenant->id)
-                        ->where('username', $rs->username)
+                        ->where(function ($query) use ($rs) {
+                            $query->where('username', $rs->username)->orWhere('pppoe_username', $rs->username);
+                        })
                         ->update([
                             'online_status' => 'online',
                             'ip_address' => !empty($rs->framedipaddress) ? $rs->framedipaddress : DB::raw('ip_address'),
@@ -1871,6 +1880,7 @@ class TenantCustomerController extends Controller
         if (!empty($onlineList)) {
             TenantCustomer::where('tenant_id', $tenant->id)
                 ->whereNotIn('username', $onlineList)
+                ->whereNotIn('pppoe_username', $onlineList)
                 ->update(['online_status' => 'offline']);
         }
 

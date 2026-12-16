@@ -5,6 +5,7 @@ namespace App\Services\Network;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantRouter;
+use App\Models\TenantNas;
 use Illuminate\Support\Facades\DB;
 
 class CustomerSessionStateService
@@ -71,6 +72,12 @@ class CustomerSessionStateService
                     ->map(fn ($ip) => trim((string) $ip))
                     ->filter()
                     ->values();
+                $radiusNasIps = $radiusNasIps
+                    ->merge(TenantNas::where('tenant_id', $tenant->id)->pluck('nasname'))
+                    ->map(fn ($ip) => trim((string) $ip))
+                    ->filter()
+                    ->unique()
+                    ->values();
                 $radiusSessions = DB::table('radacct')
                     ->when($radiusNasIps->isNotEmpty(), fn ($query) => $query->whereIn('nasipaddress', $radiusNasIps->all()))
                     ->when($radiusNasIps->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
@@ -110,7 +117,9 @@ class CustomerSessionStateService
         ]);
         foreach (array_chunk(array_map('strval', $onlineList), 500) as $chunk) {
             TenantCustomer::where('tenant_id', $tenant->id)
-                ->whereIn('username', $chunk)
+                ->where(function ($query) use ($chunk) {
+                    $query->whereIn('username', $chunk)->orWhereIn('pppoe_username', $chunk);
+                })
                 ->update([
                     'online_status' => 'online',
                     'last_online_at' => $syncedAt,
