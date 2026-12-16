@@ -2115,11 +2115,12 @@ class OltApiService
      */
     public function findCustomerOnu(TenantOlt $olt, \App\Models\TenantCustomer $customer): ?array
     {
-        $driver = $this->pinVerifiedDriver($olt);
+        $this->pinVerifiedDriver($olt);
         $ip = $olt->ip_address;
         $port = (int) ($olt->web_port ?: 80);
         $username = $olt->web_username ?: 'root';
         $password = $olt->decrypted_web_password ?: 'admin';
+        $driver = Cache::get("olt_driver_{$ip}_{$port}") ?: strtolower((string) ($olt->vendor ?: 'unknown'));
 
         $normalizeMac = static fn ($value): string => strtoupper(preg_replace('/[^a-f0-9]/i', '', (string) $value));
         $customerMacs = array_values(array_filter([
