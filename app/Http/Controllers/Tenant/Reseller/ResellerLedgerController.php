@@ -762,7 +762,7 @@ class ResellerLedgerController extends Controller
                     __('Recharge'),
                     __('Commission'),
                     __('Total Capital'),
-                    __('Customer Recharge Expense'),
+                    __('Expense'),
                     __('Remaining Capital'),
                 ]);
                 foreach ($allRows as $idx => $r) {

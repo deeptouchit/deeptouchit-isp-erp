@@ -89,7 +89,7 @@
 
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
             <div class="min-w-0">
-                <span class="text-[9px] font-medium text-slate-500 uppercase tracking-wider block truncate">{{ __('Customer Recharge Expense') }}</span>
+                <span class="text-[9px] font-medium text-slate-500 uppercase tracking-wider block truncate">{{ __('Expense') }}</span>
                 <span class="text-[13px] font-bold text-rose-600 font-mono leading-tight block truncate">@currency($kpis['total_debit'])</span>
             </div>
             <div class="w-6 h-6 rounded-md bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center text-[10px] flex-shrink-0">
@@ -211,7 +211,7 @@
                         <th class="text-center font-semibold">{{ __('Recharge') }}</th>
                         <th class="text-center font-semibold">{{ __('Commission') }}</th>
                         <th class="text-center font-semibold">{{ __('Total Capital') }}</th>
-                        <th class="text-center font-semibold">{{ __('Customer Recharge Expense') }}</th>
+                        <th class="text-center font-semibold">{{ __('Expense') }}</th>
                         <th class="text-center font-semibold">{{ __('Remaining Capital') }}</th>
                         <th class="w-14 text-center no-sort print:hidden">{{ __('Action') }}</th>
                     </tr>
