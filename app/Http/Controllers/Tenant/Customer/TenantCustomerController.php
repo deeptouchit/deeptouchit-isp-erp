@@ -2476,6 +2476,46 @@ class TenantCustomerController extends Controller
     /**
      * Update PPPoE Credentials.
      */
+    public function bulkMacLock(Request $request): JsonResponse
+    {
+        abort_unless(Schema::hasColumn('tenant_customers', 'mac_lock_enabled'), 409, __('MAC lock is not available in this database schema.'));
+
+        $validated = $request->validate([
+            'customer_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'customer_ids.*' => ['integer', 'distinct', 'min:1'],
+            'action' => ['required', 'in:lock,unlock'],
+        ]);
+
+        $tenant = $this->getTenant();
+        $customers = $this->scopedCustomerQuery($tenant->id)
+            ->whereIn('id', $validated['customer_ids'])
+            ->whereNotNull('mac_address')->where('mac_address', '!=', '')
+            ->get();
+        $enabled = $validated['action'] === 'lock';
+
+        foreach ($customers as $customer) {
+            $customer->forceFill(['mac_lock_enabled' => $enabled])->save();
+            app(RadiusService::class)->syncCustomerSubscriber($customer->fresh());
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => 'App\\Models\\User',
+                'actor_id' => Auth::id() ?: 1,
+                'actor_name' => Auth::user()?->name ?: __('Admin'),
+                'event_type' => 'CUSTOMER_BULK_MAC_LOCK_UPDATED',
+                'description' => ($enabled ? 'Locked' : 'Unlocked') . " MAC authentication for customer {$customer->customer_id}.",
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'updated' => $customers->count(),
+            'skipped' => count($validated['customer_ids']) - $customers->count(),
+            'message' => __($enabled ? 'Selected customers MAC lock enabled.' : 'Selected customers MAC lock disabled.'),
+        ]);
+    }
+
     public function updatePppoe(Request $request, int $id): JsonResponse
     {
         if ($this->isResellerPortal()) {

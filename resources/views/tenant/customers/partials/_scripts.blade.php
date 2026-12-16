@@ -86,6 +86,8 @@ function customerMasterManager() {
         },
         currencySymbol: @json($currencySymbol ?? '৳'),
         isSyncing: false,
+        selectedCustomerIds: [],
+        isBulkMacLocking: false,
         activeMenu: null,
         mikrotikImportModal: {
             open: false,
@@ -111,6 +113,37 @@ function customerMasterManager() {
         searchQuery: @json($search ?? ''),
         searchDebounceTimer: null,
         totalMatchingRows: null,
+
+        toggleCustomer(id, checked) {
+            id = Number(id);
+            this.selectedCustomerIds = checked
+                ? [...new Set([...this.selectedCustomerIds, id])]
+                : this.selectedCustomerIds.filter(selectedId => selectedId !== id);
+        },
+
+        toggleAllCustomers(checked) {
+            this.selectedCustomerIds = checked ? this.visibleCustomerIds.map(Number) : [];
+        },
+
+        async bulkMacLock(action) {
+            if (!this.selectedCustomerIds.length || this.isBulkMacLocking) return;
+            this.isBulkMacLocking = true;
+            try {
+                const response = await fetch(`{{ route('tenant.customers.bulk-mac-lock') }}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'},
+                    body: JSON.stringify({customer_ids: this.selectedCustomerIds, action}),
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || 'Bulk MAC update failed.');
+                this.selectedCustomerIds = [];
+                window.location.reload();
+            } catch (error) {
+                this.showToast(error.message || 'Bulk MAC update failed.', 'error');
+            } finally {
+                this.isBulkMacLocking = false;
+            }
+        },
 
         handleLiveSearch(val) {
             this.filterRowsOnly(val);

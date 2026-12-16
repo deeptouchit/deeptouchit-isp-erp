@@ -538,6 +538,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         // Edit / Status / Delete
         Route::middleware('permission:customers.edit')->group(function () {
             Route::controller(TenantCustomerController::class)->group(function () {
+                Route::post('/bulk-mac-lock', 'bulkMacLock')->name('bulk-mac-lock');
                 Route::get('/{customer}/edit', 'edit')->whereNumber('customer')->name('edit');
                 Route::put('/{customer}', 'update')->whereNumber('customer')->name('update');
                 Route::post('/{customer}/renew', 'renewSubscription')->whereNumber('customer')->name('renew');

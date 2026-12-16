@@ -8,6 +8,7 @@
             <table class="saas-table">
                 <thead>
                     <tr>
+                        <th class="w-8 text-center no-sort"><input type="checkbox" aria-label="{{ __('Select all customers') }}" @change="toggleAllCustomers($event.target.checked)" class="h-3.5 w-3.5 rounded border-slate-300 text-cyan-600"></th>
                         <th>{{ __('ID') }}</th>
                         <th class="w-20 text-center">{{ __('Live') }}</th>
                         <th class="text-center">{{ __('Status') }}</th>
@@ -59,6 +60,7 @@
                             ];
                         @endphp
                         <tr>
+                            <td class="text-center"><input type="checkbox" value="{{ $c->id }}" :checked="selectedCustomerIds.includes({{ $c->id }})" @change="toggleCustomer({{ $c->id }}, $event.target.checked)" aria-label="{{ __('Select customer') }}" class="h-3.5 w-3.5 rounded border-slate-300 text-cyan-600"></td>
                             <!-- 1. Customer ID -->
                             <td class="font-mono text-cyan-800 font-semibold">
                                 {{ $c->customer_id }}

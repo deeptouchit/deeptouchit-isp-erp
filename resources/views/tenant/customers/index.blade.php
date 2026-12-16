@@ -89,6 +89,14 @@
     </div>
 
     @include('tenant.customers.partials._kpi_strip')
+    @if($canEditCustomer)
+        <div x-show="selectedCustomerIds.length > 0" x-cloak class="flex flex-wrap items-center gap-2 bg-white rounded-md border border-cyan-200 px-2 py-1.5 shadow-2xs">
+            <span class="text-xs font-semibold text-slate-700"><span x-text="selectedCustomerIds.length"></span> {{ __('selected') }}</span>
+            <button type="button" @click="bulkMacLock('lock')" :disabled="isBulkMacLocking" class="h-[34px] rounded-md bg-amber-500 px-3 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50">{{ __('Lock MAC') }}</button>
+            <button type="button" @click="bulkMacLock('unlock')" :disabled="isBulkMacLocking" class="h-[34px] rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{{ __('Unlock MAC') }}</button>
+            <button type="button" @click="selectedCustomerIds = []" class="h-[34px] rounded-md border border-slate-200 px-3 text-xs font-semibold text-slate-600">{{ __('Clear') }}</button>
+        </div>
+    @endif
     @include('tenant.customers.partials._filter_toolbar', ['showStatusFilter' => true])
     @include('tenant.customers.partials._table', ['isOnlineRoute' => false, 'isDueRoute' => false])
     @include('tenant.customers.partials._action_drawer')
