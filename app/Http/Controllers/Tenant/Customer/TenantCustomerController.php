@@ -1710,13 +1710,6 @@ class TenantCustomerController extends Controller
         // STEP 1: PULL (MikroTik -> Software & FreeRADIUS)
         // ----------------------------------------------------
         foreach ($routers as $router) {
-            // RADIUS/Hybrid routers intentionally keep local PPP secrets
-            // disabled; FreeRADIUS is the authentication source of truth.
-            // Do not mirror that local implementation detail as a customer
-            // MikroTik-disabled state in the database.
-            if (in_array(strtolower((string) ($router->connection_type ?: 'api')), ['radius', 'hybrid'], true)) {
-                continue;
-            }
             try {
                 $secRes = $mikrotikApi->pullPppSecrets($router);
                 if (!empty($secRes['success']) && !empty($secRes['secrets'])) {
@@ -2239,6 +2232,11 @@ class TenantCustomerController extends Controller
         $disabledSecrets = [];
         $enabledSecrets = [];
         foreach ($routers as $router) {
+            // RADIUS/Hybrid routers intentionally keep local PPP secrets
+            // disabled; FreeRADIUS is the authentication source of truth.
+            if (in_array(strtolower((string) ($router->connection_type ?: 'api')), ['radius', 'hybrid'], true)) {
+                continue;
+            }
             try {
                 $secRes = $mikrotikApi->pullPppSecrets($router);
                 if (!empty($secRes['success']) && !empty($secRes['secrets'])) {
