@@ -5,6 +5,7 @@ namespace App\Services\Network;
 use App\Models\Tenant;
 use App\Models\TenantAutomationSetting;
 use App\Models\TenantInternetPackage;
+use App\Models\TenantIpPool;
 use App\Models\TenantNas;
 use App\Models\TenantRouter;
 use Exception;
@@ -72,12 +73,13 @@ class RadiusService
                 $replies = [];
 
                 // Framed-Pool (Dynamic IP Assignment from MikroTik IP Pool)
-                if ($package->ipPool) {
+                $pool = $this->resolvePackagePool($package);
+                if ($pool) {
                     $replies[] = [
                         'groupname' => $groupName,
                         'attribute' => 'Framed-Pool',
                         'op' => ':=',
-                        'value' => $package->ipPool->name,
+                        'value' => $pool->name,
                         'tenant_id' => $tenantId,
                     ];
                 }
@@ -132,6 +134,25 @@ class RadiusService
             Log::error("FreeRADIUS: Failed to sync package group #{$package->id}: " . $e->getMessage());
             return false;
         }
+    }
+
+    /** Resolve a package pool dynamically when the explicit relation is absent. */
+    protected function resolvePackagePool(TenantInternetPackage $package): ?TenantIpPool
+    {
+        if ($package->ipPool) {
+            return $package->ipPool;
+        }
+
+        $normalise = static fn (string $value): string => strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $value));
+        $packageName = $normalise((string) ($package->mikrotik_profile ?: $package->name));
+
+        return TenantIpPool::where('tenant_id', $package->tenant_id)
+            ->where('status', '!=', 'disabled')
+            ->get()
+            ->first(function (TenantIpPool $pool) use ($normalise, $packageName): bool {
+                $poolName = $normalise((string) $pool->name);
+                return $poolName !== '' && ($poolName === $packageName || str_starts_with($packageName, $poolName));
+            });
     }
 
     /**
