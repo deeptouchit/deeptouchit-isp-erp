@@ -574,7 +574,7 @@ class TenantStaffController extends Controller
             'role' => ['required', 'string', 'max:100', Rule::in($allowedRoles)],
             'reseller_id' => ['nullable', 'integer', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'designation' => 'nullable|string|max:100',
-            'department_id' => 'nullable|integer',
+            'department_id' => ['nullable', 'integer', Rule::exists('support_departments', 'id')],
             'shift' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
             'password' => 'required|string|min:8|max:100',
@@ -604,6 +604,22 @@ class TenantStaffController extends Controller
             'status' => 'active',
             'password' => Hash::make($validated['password']),
         ]);
+
+        try {
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => User::class,
+                'actor_id' => Auth::id(),
+                'actor_name' => Auth::user()?->name ?? __('Admin'),
+                'event_type' => 'STAFF_CREATED',
+                'description' => __('Created staff member :name (:staff_id).', ['name' => $user->name, 'staff_id' => $staffId]),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['staff_user_id' => $user->id, 'role' => $user->role, 'reseller_id' => $user->reseller_id],
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $msg = __("Employee ':name' (:role) onboarded successfully with ID :staff_id!", [
             'name' => $user->name,
@@ -712,10 +728,15 @@ class TenantStaffController extends Controller
             'role' => ['required', 'string', 'max:100', Rule::in($allowedRoles)],
             'reseller_id' => ['nullable', 'integer', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'designation' => 'nullable|string|max:100',
+            'department_id' => ['nullable', 'integer', Rule::exists('support_departments', 'id')],
             'shift' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
             'password' => 'nullable|string|min:8|max:100',
         ]);
+
+        if (str_starts_with($validated['role'], 'reseller_') && empty($validated['reseller_id'])) {
+            return back()->withErrors(['reseller_id' => __('Please select a Sub-ISP Partner for reseller staff role.')])->withInput();
+        }
 
         if ($user->role === 'isp_admin' && $validated['role'] !== 'isp_admin') {
             $activeAdminCount = User::where('tenant_id', $tenant->id)
@@ -740,6 +761,7 @@ class TenantStaffController extends Controller
         $user->role = $validated['role'];
         $user->reseller_id = $validated['reseller_id'] ?? null;
         $user->designation = $validated['designation'] ?: __(ucfirst(str_replace('_', ' ', $validated['role'])));
+        $user->department_id = $validated['department_id'] ?? $user->department_id;
         $user->shift = $validated['shift'] ?? $user->shift;
         $user->address = $validated['address'] ?? $user->address;
 
@@ -748,6 +770,22 @@ class TenantStaffController extends Controller
         }
 
         $user->save();
+
+        try {
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => User::class,
+                'actor_id' => Auth::id(),
+                'actor_name' => Auth::user()?->name ?? __('Admin'),
+                'event_type' => 'STAFF_UPDATED',
+                'description' => __('Updated staff member :name (:staff_id).', ['name' => $user->name, 'staff_id' => $user->staff_id]),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['staff_user_id' => $user->id, 'role' => $user->role, 'reseller_id' => $user->reseller_id],
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         if ($roleChanged || $passwordChanged) {
             $this->revokeUserSessions($user);
@@ -1056,7 +1094,7 @@ class TenantStaffController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->where('tenant_id', $tenant->id)],
             'phone' => ['required', 'string', 'max:25'],
             'role' => ['required', 'string', Rule::in(array_keys($this->assignableResellerRoles($authUser)))],
             'password' => ['required', 'string', 'min:6'],
