@@ -2141,7 +2141,7 @@ class OltApiService
             return false;
         };
 
-        if ($driver === 'hsgq' || str_starts_with((string) $driver, 'hsgq_')) {
+        if (str_starts_with((string) $driver, 'hsgq')) {
             $response = $this->getHsgqEndpoint($ip, $port, $username, $password, 'onumgmt?form=base-info');
             $rows = is_array($response['data'] ?? null) ? $response['data'] : [];
             // HSGQ firmware families expose the learned MAC table under
