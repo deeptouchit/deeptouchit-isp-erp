@@ -63,8 +63,17 @@ class CustomerSessionStateService
         ));
         if ($hasRadiusSource) {
             try {
+                $radiusNasIps = $routers
+                    ->filter(fn (TenantRouter $router) => in_array(
+                        strtolower((string) ($router->connection_type ?: 'radius')), ['radius', 'hybrid'], true
+                    ))
+                    ->pluck('ip_address')
+                    ->map(fn ($ip) => trim((string) $ip))
+                    ->filter()
+                    ->values();
                 $radiusSessions = DB::table('radacct')
-                    ->where('tenant_id', $tenant->id)
+                    ->when($radiusNasIps->isNotEmpty(), fn ($query) => $query->whereIn('nasipaddress', $radiusNasIps->all()))
+                    ->when($radiusNasIps->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
                     ->whereNull('acctstoptime')
                     ->pluck('username');
                 $successfulSources++;

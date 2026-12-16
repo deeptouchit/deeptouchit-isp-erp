@@ -1835,8 +1835,15 @@ class TenantCustomerController extends Controller
 
         // Accounting sessions from FreeRADIUS radacct
         try {
+            $radiusNasIps = TenantRouter::where('tenant_id', $tenant->id)
+                ->whereIn('connection_type', ['radius', 'hybrid'])
+                ->pluck('ip_address')
+                ->map(fn ($ip) => trim((string) $ip))
+                ->filter()
+                ->values();
             $radiusSessions = DB::table('radacct')
-                ->where('tenant_id', $tenant->id)
+                ->when($radiusNasIps->isNotEmpty(), fn ($query) => $query->whereIn('nasipaddress', $radiusNasIps->all()))
+                ->when($radiusNasIps->isEmpty(), fn ($query) => $query->whereRaw('1 = 0'))
                 ->whereNull('acctstoptime')
                 ->get();
 
