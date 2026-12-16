@@ -570,7 +570,8 @@ function customerEditManager() {
             return Object.keys(this.errors).length === 0;
         },
 
-        submitForm(event) {
+        async submitForm(event) {
+            if (this.isSubmitting) return;
             if (!this.validateForm()) {
                 const firstErrKey = Object.keys(this.errors)[0];
                 const inputEl = document.querySelector(`[name="${firstErrKey}"]`);
@@ -582,7 +583,49 @@ function customerEditManager() {
             }
 
             this.isSubmitting = true;
-            event.target.submit();
+            const form = event.currentTarget;
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: new FormData(form)
+                });
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    if (typeof Swal !== 'undefined') {
+                        await Swal.fire({
+                            icon: 'success',
+                            title: @js(__('Updated successfully')),
+                            text: result.message || @js(__('Customer updated successfully.')),
+                            confirmButtonColor: '#0891b2'
+                        });
+                    }
+                    window.location.href = @js(route('tenant.customers.show', $customer->id));
+                    return;
+                }
+
+                if (response.status === 422 && result.errors) {
+                    this.errors = Object.fromEntries(Object.entries(result.errors).map(([key, messages]) => [key, Array.isArray(messages) ? messages[0] : messages]));
+                    this.syncValidationState();
+                    const firstError = Object.keys(this.errors)[0];
+                    document.querySelector(`[name="${firstError}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    const message = result.message || @js(__('Customer update failed.'));
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: @js(__('Update failed')), text: message, confirmButtonColor: '#e11d48' });
+                    else alert(message);
+                }
+            } catch (error) {
+                const message = @js(__('Unable to complete the update. Please try again.'));
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: @js(__('Update failed')), text: message, confirmButtonColor: '#e11d48' });
+                else alert(message);
+            } finally {
+                this.isSubmitting = false;
+            }
         },
 
         onPackageChange(event) {
