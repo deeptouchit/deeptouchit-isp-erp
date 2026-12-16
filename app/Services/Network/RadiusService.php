@@ -466,8 +466,15 @@ class RadiusService
                     ]);
                 }
 
-                // 4. Subscriber Reply Attributes (Static IP Address only when active, so Expire Profile Framed-Pool applies)
-                if (!$useReject && !$useExpireProfile && !empty($customer->ip_address)) {
+                // 4. Subscriber Reply Attributes.
+                // A package-backed pool is authoritative for PPPoE subscribers. The
+                // customer ip_address field is also used for the last observed live
+                // session address, so emitting it here would turn a dynamic pool
+                // assignment into an unintended static Framed-IP-Address override.
+                $hasPackagePool = $customer->package
+                    && $this->resolvePackagePool($customer->package) !== null;
+
+                if (!$useReject && !$useExpireProfile && !$hasPackagePool && !empty($customer->ip_address)) {
                     DB::table('radreply')->insert([
                         'username' => $username,
                         'attribute' => 'Framed-IP-Address',
