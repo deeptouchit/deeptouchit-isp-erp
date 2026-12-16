@@ -363,7 +363,7 @@
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Fiber Core / TJ Box Info') }}</label>
                     <input type="text" 
                            name="fiber_route_info" 
-                           value="{{ old('fiber_route_info', $displayFiberRoute) }}"
+                           value="{{ old('fiber_route_info', $displayFiberRoute ?? $customer->fiber_route_info) }}"
                            placeholder="{{ __('TJ-4, Core 2, Splitter 1:8') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('fiber_route_info') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
                 </div>
