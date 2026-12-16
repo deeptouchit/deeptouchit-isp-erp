@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Reseller;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendResellerRechargeSmsJob;
 use App\Models\PaymentTransaction;
 use App\Models\Setting;
 use App\Models\Tenant;
@@ -314,6 +315,10 @@ class ResellerRechargeController extends Controller
 
             DB::commit();
 
+            if ($status === 'APPROVED') {
+                SendResellerRechargeSmsJob::dispatch((int) $tenant->id, (int) $recharge->id);
+            }
+
             $msg = $status === 'APPROVED'
                 ? __('Recharge #:recharge_no of :currency:amount successfully credited to :reseller!', [
                     'recharge_no' => $rechargeNo,
@@ -429,6 +434,8 @@ class ResellerRechargeController extends Controller
             ]);
 
             DB::commit();
+
+            SendResellerRechargeSmsJob::dispatch((int) $tenant->id, (int) $recharge->id);
 
             // Notify Reseller Users
             try {
@@ -1276,6 +1283,9 @@ class ResellerRechargeController extends Controller
             $trxId = $result['trx_id'] ?? $paymentId;
             $newBalance = number_format((float) ($result['new_balance'] ?? 0), 2);
             $rechargeNo = $result['recharge']->recharge_no ?? '';
+            if (empty($result['already_processed']) && !empty($result['recharge']?->id)) {
+                SendResellerRechargeSmsJob::dispatch((int) $tenant->id, (int) $result['recharge']->id);
+            }
             return redirect()->route('tenant.resellers.recharge')->with('success', "Payment successful! Wallet credited with ৳{$amount} via bKash. Voucher #{$rechargeNo} generated (TrxID: {$trxId}). Updated Balance: ৳{$newBalance}");
         }
 
