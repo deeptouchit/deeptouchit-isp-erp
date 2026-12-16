@@ -2143,10 +2143,28 @@ class OltApiService
 
         if ($driver === 'hsgq') {
             $response = $this->getHsgqEndpoint($ip, $port, $username, $password, 'onumgmt?form=base-info');
-            foreach (($response['data'] ?? []) as $raw) {
-                if (is_array($raw) && $matches($raw)) {
-                    $portId = (int) ($raw['port_id'] ?? $raw['pon_id'] ?? $raw['port'] ?? 1);
-                    return NormalizedOnuRecord::from($raw, 'hsgq', ['pon_port' => "0/{$portId}"]);
+            $rows = is_array($response['data'] ?? null) ? $response['data'] : [];
+            $learned = $this->getHsgqEndpoint($ip, $port, $username, $password, 'sw_mac_table');
+            $learnedByOnu = [];
+            foreach (($learned['data'] ?? []) as $macRow) {
+                if (!is_array($macRow)) continue;
+                $portId = (int) ($macRow['port_id'] ?? $macRow['pon_id'] ?? $macRow['port'] ?? 0);
+                $onuId = (int) ($macRow['onu_id'] ?? $macRow['onu'] ?? $macRow['onu_index'] ?? 0);
+                $routerMac = $macRow['macaddr'] ?? $macRow['mac_address'] ?? $macRow['mac'] ?? null;
+                if ($portId > 0 && $onuId > 0 && $routerMac) {
+                    $learnedByOnu["{$portId}:{$onuId}"] = $routerMac;
+                }
+            }
+            foreach ($rows as $raw) {
+                if (!is_array($raw)) continue;
+                $portId = (int) ($raw['port_id'] ?? $raw['pon_id'] ?? $raw['port'] ?? 1);
+                $onuId = (int) ($raw['onu_id'] ?? $raw['onu'] ?? $raw['onu_index'] ?? 0);
+                $candidate = $raw;
+                if (isset($learnedByOnu["{$portId}:{$onuId}"])) {
+                    $candidate['router_mac'] = $learnedByOnu["{$portId}:{$onuId}"];
+                }
+                if ($matches($candidate)) {
+                    return NormalizedOnuRecord::from($candidate, 'hsgq', ['pon_port' => "0/{$portId}"]);
                 }
             }
             return null;
