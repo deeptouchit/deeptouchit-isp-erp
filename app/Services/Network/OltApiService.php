@@ -2160,6 +2160,15 @@ class OltApiService
                     ?? $macRow['Mac'] ?? $macRow['MacAddress'] ?? $macRow['learned_mac'] ?? null;
                 if ($portId > 0 && $onuId > 0 && $routerMac) {
                     $learnedByOnu["{$portId}:{$onuId}"] = $routerMac;
+                    if (in_array($normalizeMac($routerMac), $customerMacs, true)) {
+                        return NormalizedOnuRecord::from([
+                            'pon_port' => "0/{$portId}",
+                            'onu_id' => $onuId,
+                            'name' => $macRow['onu_name'] ?? null,
+                            'router_mac' => $routerMac,
+                            'status' => 'online',
+                        ], 'hsgq');
+                    }
                 }
             }
             foreach ($rows as $raw) {
