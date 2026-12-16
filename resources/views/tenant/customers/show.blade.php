@@ -911,25 +911,25 @@
 
                 @if($canEditPppoe || $canDiagnoseOptical)
                 <!-- Dual Card Footer Buttons -->
-                <div class="grid grid-cols-1 sm:grid-cols-{{ ($canEditPppoe ? 2 : 1) }}">
+                <div class="grid grid-cols-3 gap-px">
                     @if($canEditPppoe)
                     <button type="button"
                             @click="openPppoeModal()"
-                            class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
+                            class="w-full min-w-0 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[9px] whitespace-nowrap flex items-center justify-center gap-1 transition shadow-2xs cursor-pointer">
                         <i class="fas fa-key text-[10px]"></i>
                         <span>{{ __('Change Credentials') }}</span>
                     </button>
                     @endif
                     @if($canDiagnoseOptical)
                     <a href="{{ Route::has('tenant.network.onu') ? route('tenant.network.onu') : (Route::has('tenant.network.olt') ? route('tenant.network.olt') : '#') }}"
-                       class="w-full py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs">
+                            class="w-full min-w-0 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[9px] whitespace-nowrap flex items-center justify-center gap-1 transition shadow-2xs">
                         <i class="fas fa-search-location text-[10px]"></i>
                         <span>{{ __('Diagnose Optical Line') }}</span>
                     </a>
                     <button type="button"
                             @click="syncCustomerOnu()"
                             :disabled="isOnuSyncLoading"
-                            class="w-full py-1.5 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 disabled:cursor-wait text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer">
+                            class="w-full min-w-0 py-1.5 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 disabled:cursor-wait text-white font-semibold text-[9px] whitespace-nowrap flex items-center justify-center gap-1 transition shadow-2xs cursor-pointer">
                         <i class="fas" :class="isOnuSyncLoading ? 'fa-spinner fa-spin' : 'fa-sync-alt'"></i>
                         <span x-text="isOnuSyncLoading ? @js(__('Syncing...')) : @js(__('ONU Sync'))"></span>
                     </button>
