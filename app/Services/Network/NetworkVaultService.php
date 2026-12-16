@@ -23,6 +23,8 @@ class NetworkVaultService
         string $rosVersion = 'v7'
     ): string {
         $radiusServerIp = Setting::get('network_radius_master_host', '10.50.0.1');
+        $apiGroup = Setting::get('network_api_least_privilege_group', $apiUsername);
+        $wireguardInterface = 'wg-' . Str::slug(Str::before($apiUsername, '_'));
         $wireguardServerEndpoint = Setting::get('network_wireguard_endpoint', '');
         $wireguardServerPubKey = Setting::get('network_wireguard_server_pubkey', 'SS_SERVER_PUBKEY_PLACEHOLDER');
 
@@ -34,8 +36,8 @@ class NetworkVaultService
 
         // 1. Least-Privilege API Group & User Setup
         $script .= "# 1. Least-Privilege API Security Group & User\n";
-        $script .= "/user group add name=\"tithidigital_api\" policy=\"api,read,write,test,!password,!policy,!sensitive\" comment=\"Least-Privilege group for TithiDigital\"\n";
-        $script .= "/user add name=\"{$apiUsername}\" group=\"tithidigital_api\" password=\"{$apiPassword}\" comment=\"TithiDigital automation controller\"\n\n";
+        $script .= "/user group add name=\"{$apiGroup}\" policy=\"api,read,write,test,!password,!policy,!sensitive\" comment=\"Least-Privilege group for TithiDigital\"\n";
+        $script .= "/user add name=\"{$apiUsername}\" group=\"{$apiGroup}\" password=\"{$apiPassword}\" comment=\"TithiDigital automation controller\"\n\n";
 
         // 2. Enable API Service on customized port
         $script .= "# 2. RouterOS API Service Configuration\n";
@@ -52,10 +54,10 @@ class NetworkVaultService
         // 4. Secure Connectivity Engine - WireGuard Setup (RouterOS v7)
         if ($rosVersion === 'v7' && !empty($wireguardIp) && !empty($wireguardPrivateKey)) {
             $script .= "# 4. Secure Connectivity Engine - WireGuard NAT Traversal (ROS v7)\n";
-        $script .= "/interface wireguard add name=\"wg-management\" listen-port=13231 private-key=\"{$wireguardPrivateKey}\" comment=\"Encrypted Management Tunnel\"\n";
-            $script .= "/ip address add address=\"{$wireguardIp}/30\" interface=\"wg-management\" network=\"" . substr($wireguardIp, 0, strrpos($wireguardIp, '.')) . ".0\"\n";
-            $script .= "/interface wireguard peers add interface=\"wg-management\" public-key=\"{$wireguardServerPubKey}\" endpoint-address=\"" . explode(':', $wireguardServerEndpoint)[0] . "\" endpoint-port=" . (explode(':', $wireguardServerEndpoint)[1] ?? '51820') . " allowed-address=10.50.0.0/16 persistent-keepalive=25s comment=\"Encrypted Management Gateway\"\n";
-            $script .= "/ip firewall filter add chain=input in-interface=wg-management action=accept comment=\"Allow Management Tunnel\"\n\n";
+        $script .= "/interface wireguard add name=\"{$wireguardInterface}\" listen-port=13231 private-key=\"{$wireguardPrivateKey}\" comment=\"Encrypted Management Tunnel\"\n";
+            $script .= "/ip address add address=\"{$wireguardIp}/30\" interface=\"{$wireguardInterface}\" network=\"" . substr($wireguardIp, 0, strrpos($wireguardIp, '.')) . ".0\"\n";
+            $script .= "/interface wireguard peers add interface=\"{$wireguardInterface}\" public-key=\"{$wireguardServerPubKey}\" endpoint-address=\"" . explode(':', $wireguardServerEndpoint)[0] . "\" endpoint-port=" . (explode(':', $wireguardServerEndpoint)[1] ?? '51820') . " allowed-address=10.50.0.0/16 persistent-keepalive=25s comment=\"Encrypted Management Gateway\"\n";
+            $script .= "/ip firewall filter add chain=input in-interface=\"{$wireguardInterface}\" action=accept comment=\"Allow Management Tunnel\"\n\n";
         }
 
         $script .= "# System Bootstrap Complete! Test connection from the management console.\n";
