@@ -140,7 +140,7 @@
                     <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1.5">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{{ __('Click Tag to Insert in Message:') }}</span>
                         <div class="flex flex-wrap gap-1">
-                            <template x-for="tag in ['{customer_name}', '{customer_id}', '{amount}', '{due_date}', '{billing_month}', '{receipt_no}', '{company_name}', '{portal_url}', '{helpline}']">
+                            <template x-for="tag in ['{customer_name}', '{customer_id}', '{username}', '{password}', '{amount}', '{due_amount}', '{due_date}', '{billing_month}', '{receipt_no}', '{company_name}', '{portal_url}', '{helpline}']">
                                 <button type="button"
                                         @click="insertTag(tag)"
                                         class="px-2 py-0.5 bg-white border border-slate-200 hover:border-cyan-400 text-cyan-700 font-mono text-[10px] rounded transition cursor-pointer"

@@ -52,7 +52,10 @@ class SendNotificationSmsJob implements ShouldQueue
         $tokens = [
             '{customer_name}' => $customer->name,
             '{customer_id}' => $customer->customer_id,
+            '{username}' => $customer->username ?? '',
+            '{password}' => $customer->password ?? '',
             '{amount}' => number_format((float) ($invoice?->due_amount ?? $customer->monthly_bill ?? 0), 2),
+            '{due_amount}' => number_format((float) ($invoice?->due_amount ?? $customer->due_amount ?? $customer->monthly_bill ?? 0), 2),
             '{due_date}' => $invoice?->due_date?->format('d-m-Y') ?? $customer->expiry_date?->format('d-m-Y') ?? '',
             '{billing_month}' => $invoice?->billing_month ?? Carbon::now()->format('F Y'),
             '{receipt_no}' => $invoice?->invoice_no ?? '',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Customer;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
 use App\Http\Controllers\Tenant\Customer\Concerns\HandlesResellerCustomerPortal;
+use App\Jobs\SendNotificationSmsJob;
 use App\Jobs\SyncCustomerNetworkJob;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
@@ -794,13 +795,14 @@ class TenantCustomerController extends Controller
         // Automated Opening Subscription Invoice Generation (Package Rate Only - No Hardware/Setup Surcharges)
         $hasInvoice = false;
         $invoiceNo = null;
+        $openingInvoiceId = null;
         if ($monthlyBill > 0) {
             $billingMonth = Carbon::now()->format('Y-m');
             $invoiceNo = TenantCustomerInvoice::generateInvoiceNo($tenant->id, $billingMonth);
             $issueDate = Carbon::today()->toDateString();
             $dueDate = !empty($validated['expiry_date']) ? Carbon::parse($validated['expiry_date'])->toDateString() : Carbon::today()->addDays(3)->toDateString();
 
-            TenantCustomerInvoice::create([
+            $openingInvoice = TenantCustomerInvoice::create([
                 'tenant_id' => $tenant->id,
                 'reseller_id' => $customer->reseller_id,
                 'customer_id' => $customer->id,
@@ -822,6 +824,7 @@ class TenantCustomerController extends Controller
                 'notes' => __('Opening Internet Package Subscription Invoice'),
                 'created_by' => Auth::id() ?: null,
             ]);
+            $openingInvoiceId = $openingInvoice->id;
 
             // Set customer's initial due_amount to match the opening monthly invoice
             $customer->due_amount = $monthlyBill;
@@ -851,6 +854,13 @@ class TenantCustomerController extends Controller
                 'monthly_bill' => $customer->monthly_bill,
             ],
         ]);
+
+        SendNotificationSmsJob::dispatch(
+            (int) $tenant->id,
+            (int) $customer->id,
+            'customer_welcome',
+            $openingInvoiceId,
+        );
 
         $formattedBill = $currency . number_format($monthlyBill, 2);
         if ($hasInvoice) {
