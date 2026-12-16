@@ -1347,7 +1347,8 @@ class TenantCustomerController extends Controller
             $customer->zone_id = $cz?->id;
             $customer->zone = $zoneName;
         }
-        $customer->sub_area = $validated['sub_area'];
+        $subArea = trim((string) $request->input('sub_area', ''));
+        $customer->sub_area = $subArea !== '' ? $subArea : null;
 
         $customer->reseller_id = $validated['reseller_id'] ?? null;
         $customer->connection_type = $validated['connection_type'];

@@ -188,7 +188,7 @@
                 </div>
 
                 <!-- Zone / Area -->
-                <div x-data="{ zoneId: @js(old('zone_id', $customer->zone_id)) }">
+                <div x-data="{ zoneId: @js(old('zone_id', $customer->zone_id)), subArea: @js(old('sub_area', $customer->sub_area)) }">
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Coverage Zone / Area') }} <span class="text-rose-500">*</span></label>
                     <select name="zone_id" x-model="zoneId" required
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('zone_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
@@ -201,11 +201,11 @@
                     </select>
                     <p x-show="errors.zone_id" x-text="errors.zone_id" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1 mt-2">{{ __('Sub-area') }}</label>
-                    <select name="sub_area" class="w-full h-[36px] px-3 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800">
+                    <select name="sub_area" x-model="subArea" class="w-full h-[36px] px-3 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800">
                         <option value="">{{ __('Select Sub-area') }}</option>
                         @foreach($coverageZones as $cz)
                             @foreach($cz->sub_areas_list as $subArea)
-                                <option value="{{ $subArea }}" x-show="zoneId == '{{ $cz->id }}'" @selected(old('sub_area', $customer->sub_area) === $subArea)>{{ $subArea }}</option>
+                                <option value="{{ $subArea }}" x-show="String(zoneId) === String('{{ $cz->id }}')" @selected((string) old('sub_area', $customer->sub_area) === (string) $subArea)>{{ $subArea }}</option>
                             @endforeach
                         @endforeach
                     </select>
