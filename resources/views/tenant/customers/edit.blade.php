@@ -29,7 +29,9 @@
 @endpush
 
 @section('content')
-@php($isScopedReseller = (int) (auth()->user()?->reseller_id ?? 0) > 0)
+@php
+    $isScopedReseller = (int) (auth()->user()?->reseller_id ?? 0) > 0;
+@endphp
 <div class="customer-form w-full space-y-3 sm:space-y-4" x-data="customerEditManager()">
     
     <!-- Top Header (Strictly Back Arrow + Title ONLY - No Subtitle) -->
