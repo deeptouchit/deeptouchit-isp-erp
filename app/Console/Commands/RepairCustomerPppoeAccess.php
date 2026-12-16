@@ -8,6 +8,7 @@ use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class RepairCustomerPppoeAccess extends Command
 {
@@ -29,8 +30,12 @@ class RepairCustomerPppoeAccess extends Command
             return self::INVALID;
         }
 
-        $customers = TenantCustomer::whereIn('customer_id', $ids->all())
-            ->get(['id', 'tenant_id', 'customer_id', 'name', 'phone', 'username', 'status', 'mac_lock_enabled']);
+        $hasMacLockColumn = Schema::hasColumn('tenant_customers', 'mac_lock_enabled');
+        $columns = ['id', 'tenant_id', 'customer_id', 'name', 'phone', 'username', 'status'];
+        if ($hasMacLockColumn) {
+            $columns[] = 'mac_lock_enabled';
+        }
+        $customers = TenantCustomer::whereIn('customer_id', $ids->all())->get($columns);
 
         $found = $customers->pluck('customer_id')->map(fn ($id) => (string) $id);
         foreach ($ids->diff($found) as $missing) {
@@ -48,10 +53,15 @@ class RepairCustomerPppoeAccess extends Command
                 $customer->customer_id,
                 $customer->username ?: '-',
                 $customer->phone ?: '-',
-                $customer->mac_lock_enabled ? 'locked -> unlock' : 'already unlocked',
+                $hasMacLockColumn ? ($customer->mac_lock_enabled ? 'locked -> unlock' : 'already unlocked') : 'column missing',
             ])->all());
             $this->info('Dry-run only. Use --apply to persist these changes and sync network access.');
             return self::SUCCESS;
+        }
+
+        if (!$hasMacLockColumn) {
+            $this->warn('mac_lock_enabled column is missing. Deploy/run migrations before applying MAC unlock.');
+            return self::FAILURE;
         }
 
         foreach ($customers as $customer) {
