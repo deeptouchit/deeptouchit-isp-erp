@@ -106,7 +106,7 @@
                 <span class="text-[10px] sm:text-[10.5px] text-slate-400 font-medium">{!! __('Fields marked with :asterisk are required', ['asterisk' => '<span class="text-rose-500 font-bold">*</span>']) !!}</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-3.5" x-data="{ zoneId: @js(old('zone_id', '')) }">
                 <!-- Scope / Reseller Affiliation -->
                 <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Affiliation Scope / Partner') }}</label>
@@ -233,7 +233,7 @@
                 </div>
 
                 <!-- Zone / Area Selection -->
-                <div x-data="{ zoneId: @js(old('zone_id', '')) }">
+                <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Coverage Zone / Area') }} <span class="text-rose-500">*</span></label>
                     <select name="zone_id" x-model="zoneId" required
                             class="w-full h-[36px] px-3 rounded-lg text-xs font-medium transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('zone_id') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
@@ -245,7 +245,11 @@
                         @endforeach
                     </select>
                     <p x-show="errors.zone_id" x-text="errors.zone_id" class="text-[10.5px] text-rose-600 font-medium mt-1"></p>
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1 mt-2">{{ __('Sub-area') }}</label>
+                </div>
+
+                <!-- Sub-area Selection -->
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Sub-area') }}</label>
                     <select name="sub_area" class="w-full h-[36px] px-3 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800">
                         <option value="">{{ __('Select Sub-area') }}</option>
                         @foreach($coverageZones as $cz)
@@ -257,7 +261,7 @@
                 </div>
 
                 <!-- Physical Installation Address (Spans remaining columns) -->
-                <div class="sm:col-span-2 md:col-span-2 xl:col-span-3">
+                <div class="sm:col-span-1 md:col-span-1 xl:col-span-2">
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Physical Installation Address') }} <span class="text-rose-500">*</span></label>
                     <input type="text" 
                            name="address" required
