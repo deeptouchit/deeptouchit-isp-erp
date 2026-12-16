@@ -1207,6 +1207,20 @@ function onuManager() {
                 .replace(/"/g, '&quot;');
         },
 
+        renderSyncFailureDetails(data) {
+            const failed = Array.isArray(data.failed_devices) ? data.failed_devices : [];
+            const rows = failed.map((device) => `
+                <div class="border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+                    <div class="font-semibold text-slate-800">${this.escapeHtml(device.name || 'OLT')}</div>
+                    <div class="text-[11px] text-rose-600">${this.escapeHtml(device.message || this.i18n.syncProblemsFallback)}</div>
+                </div>
+            `).join('');
+            return `<div class="text-xs text-slate-600 mt-2 text-left space-y-2">
+                <p class="font-semibold text-slate-800">${this.escapeHtml(data.message || this.i18n.syncProblemsFallback)}</p>
+                ${rows || `<p class="text-slate-500">${this.escapeHtml(this.i18n.syncProblemsFallback)}</p>`}
+            </div>`;
+        },
+
         toggleMenu(onuPayload, event) {
             if (this.activeMenuOnu && this.activeMenuOnu.id === onuPayload.id) {
                 this.activeMenuOnu = null;
@@ -1634,7 +1648,7 @@ function onuManager() {
                         Swal.fire({
                             icon: 'error',
                             title: this.i18n.syncProblemsTitle,
-                            text: data.message || this.i18n.syncProblemsFallback,
+                            html: this.renderSyncFailureDetails(data),
                             confirmButtonColor: '#e11d48',
                             customClass: {
                                 popup: 'rounded-2xl shadow-2xl border border-slate-200 p-5',

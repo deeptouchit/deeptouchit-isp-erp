@@ -1062,7 +1062,9 @@ class OltApiService
 
             return [
                 'success' => $inventoryComplete,
-                'message' => __('OLT and ONU synchronization completed successfully.'),
+                'message' => $inventoryComplete
+                    ? __('OLT and ONU synchronization completed successfully.')
+                    : __('ONU inventory response was incomplete; existing inventory was preserved.'),
                 'total_onus' => $syncedCount,
                 'online_onus' => $onlineCount,
                 'offline_onus' => max(0, $syncedCount - $onlineCount),

@@ -81,7 +81,9 @@ class SyncTenantOnus implements ShouldQueue
                 'state' => $failed || $exit ? 'partial' : 'completed',
                 'success' => ! $failed && ! $exit,
                 'message' => $failed || $exit
-                    ? __('Some devices could not be synchronized.')
+                    ? ($failed
+                        ? __('Some devices could not be synchronized.')
+                        : __('ONU auto-link operation failed.'))
                     : __('ONU operation completed.'),
                 'failed_devices' => $failedDevices,
                 'total_onus' => (clone $query)->count(),
