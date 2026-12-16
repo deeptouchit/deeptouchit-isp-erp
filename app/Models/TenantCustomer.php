@@ -222,6 +222,13 @@ class TenantCustomer extends Model
             return 'suspended';
         }
 
+        // A valid temporary access grant overrides billing expiry without
+        // changing the stored expiry date. It expires automatically at its
+        // own deadline, after which normal expiry routing resumes.
+        if ($this->temporary_access_until?->isFuture() === true) {
+            return 'active';
+        }
+
         // If expiry_date has passed, account is expired
         if ($this->expiry_date && $this->expiry_date->endOfDay()->isPast()) {
             return 'expired';
