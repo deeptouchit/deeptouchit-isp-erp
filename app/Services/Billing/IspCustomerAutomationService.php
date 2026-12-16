@@ -691,6 +691,7 @@ class IspCustomerAutomationService
                     ->where('tenant_id', $tenant->id)
                     ->where('username', $username)
                     ->value('groupname');
+                $wasOnExpiredProfile = $radgroup === $expiredGroup;
 
                 $needsRepair = false;
 
@@ -706,6 +707,9 @@ class IspCustomerAutomationService
 
                 if ($needsRepair) {
                     $this->radiusService->syncCustomerSubscriber($customer);
+                    if ($wasOnExpiredProfile && !$shouldUseReject && $customer->router?->is_active) {
+                        $this->mikrotikService->terminateActiveSession($customer->router, $username);
+                    }
                     if ($shouldUseReject && $customer->router?->is_active) {
                         $this->mikrotikService->togglePppSecret($customer->router, $customer->username, true);
                     }
