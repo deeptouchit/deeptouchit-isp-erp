@@ -1293,7 +1293,7 @@ class TenantCustomerController extends Controller
             'national_id' => 'required|string|max:50',
             'father_name' => 'required|string|max:191',
             'address' => 'required|string|max:500',
-            'zone_id' => 'required|exists:tenant_coverage_zones,id',
+            'zone_id' => 'nullable|exists:tenant_coverage_zones,id',
             'sub_area' => 'nullable|string|max:191',
             'zone' => 'nullable|string|max:100',
             'reseller_id' => 'nullable|exists:tenant_resellers,id',
