@@ -2092,6 +2092,14 @@ class OltApiService
         $driverKey = "olt_driver_{$ip}_{$port}";
         $driver = Cache::get($driverKey);
 
+        // A customer-level sync must resolve the OLT driver first. Without
+        // this, a newly added OLT could fall through to the wrong endpoint
+        // until a full inventory sync had populated the driver cache.
+        if (!$driver) {
+            $this->getToken($ip, $port, $username, $password);
+            $driver = Cache::get($driverKey);
+        }
+
         // Firmware's allow-list endpoint supplies actual per-ONU state and RX.
         if ($driver === 'hsgq') {
             $response = $this->getHsgqEndpoint($ip, $port, $username, $password, 'onu_allow_list?port_id=' . $ponNumber);
