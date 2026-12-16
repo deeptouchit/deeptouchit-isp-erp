@@ -143,7 +143,10 @@ function customerMasterManager() {
                     if (!response.ok || !data.success) throw new Error(data.message || 'Bulk MAC update failed.');
                 }
                 this.selectedCustomerIds = [];
-                window.location.reload();
+                this.showToast(action === 'lock'
+                    ? 'Selected customers MAC lock enabled successfully.'
+                    : 'Selected customers MAC lock disabled successfully.', 'success');
+                setTimeout(() => window.location.reload(), 900);
             } catch (error) {
                 this.showToast(error.message || 'Bulk MAC update failed.', 'error');
             } finally {
