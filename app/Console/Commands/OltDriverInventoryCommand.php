@@ -17,7 +17,7 @@ class OltDriverInventoryCommand extends Command
     public function handle(OltDriverManager $manager, OltApiService $api): int
     {
         $columns = array_values(array_filter([
-            'id', 'tenant_id', 'name', 'vendor', 'model',
+            'id', 'tenant_id', 'name', 'vendor', 'model', 'ip_address', 'web_username', 'web_password',
             Schema::hasColumn('tenant_olts', 'driver_key') ? 'driver_key' : null,
             Schema::hasColumn('tenant_olts', 'web_port') ? 'web_port' : null,
             Schema::hasColumn('tenant_olts', 'connection_type') ? 'connection_type' : null,
