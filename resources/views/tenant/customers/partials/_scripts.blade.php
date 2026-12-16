@@ -104,6 +104,7 @@ function customerMasterManager() {
         onlineMap: {},
         mikrotikMap: {},
         pollInterval: null,
+        liveSyncInFlight: false,
         liveTrafficMap: {},
         loadingTrafficMap: {},
         isTrafficBatchLoading: false,
@@ -230,6 +231,8 @@ function customerMasterManager() {
         },
 
         async pollLiveSessions(showNotification = false) {
+            if (this.liveSyncInFlight) return false;
+            this.liveSyncInFlight = true;
             try {
                 const res = await fetch(`{{ route('tenant.customers.sync-online') }}`, {
                     method: 'POST',
@@ -268,6 +271,8 @@ function customerMasterManager() {
                     this.showToast('Live session sources could not be reached. Existing status was preserved.', 'error');
                 }
                 return false;
+            } finally {
+                this.liveSyncInFlight = false;
             }
         },
 

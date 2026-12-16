@@ -2428,8 +2428,11 @@ class MikrotikApiService
             return array_merge($res, ['radius_mode' => true]);
         }
 
-        // In MikroTik PPP Secret, disabled is true ONLY if status is NOT active
-        $isDisabled = ($customer->status !== 'active');
+        // Effective billing/network state is authoritative; raw status alone
+        // can remain "active" after expiry or a hard administrative block.
+        $temporaryAccessActive = $customer->temporary_access_until?->isFuture() === true;
+        $isDisabled = in_array($customer->effective_status, ['disabled', 'disconnected', 'archived', 'suspended', 'expired', 'due'], true)
+            && !$temporaryAccessActive;
 
         // Remote address and Caller ID are kept blank in MikroTik (Profile IP Pool dynamically allocates IP, No MAC lock)
         $password = $customer->password ?: $customer->pppoe_password;
