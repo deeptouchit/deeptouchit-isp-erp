@@ -118,8 +118,7 @@
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Full Name') }} <span class="text-rose-500">*</span></label>
                     <input type="text" 
                            name="name" 
-                           x-model="fullName"
-                           @input="clearError('name')"
+                           x-on:input="fullName = $event.target.value; clearError('name')"
                            value="{{ filled(old('name')) ? old('name') : $customer->name }}"
                            placeholder="{{ __('Subscriber Full Name') }}" 
                            :class="errors.name ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
@@ -135,8 +134,7 @@
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Mobile Phone') }} <span class="text-rose-500">*</span></label>
                     <input type="text" 
                            name="phone" 
-                           x-model="mobilePhone"
-                           @input="clearError('phone')"
+                           x-on:input="mobilePhone = $event.target.value; clearError('phone')"
                            value="{{ filled(old('phone')) ? old('phone') : $customer->phone }}"
                            placeholder="{{ __('017XX-XXXXXX') }}" 
                            :class="errors.phone ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
@@ -254,8 +252,7 @@
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('PPPoE Username') }} <span class="text-rose-500">*</span></label>
                     <input type="text" 
                            name="username" 
-                           x-model="pppoeUsername"
-                           @input="clearError('username')"
+                           x-on:input="pppoeUsername = $event.target.value; clearError('username')"
                            value="{{ filled(old('username')) ? old('username') : $customer->username }}"
                            placeholder="{{ __('unique_username') }}" 
                            :class="errors.username ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
