@@ -548,19 +548,22 @@ function customerEditManager() {
             if (!valueOf('connection_type')) this.errors.connection_type = @json(__('Connection protocol is required.'));
 
             // 1. Validate Name
-            if (!this.fullName || !this.fullName.trim()) {
+            const nameValue = valueOf('name');
+            const phoneValue = valueOf('phone');
+            const usernameValue = valueOf('username');
+            if (!nameValue) {
                 this.errors.name = this.i18n.errNameRequired;
             }
 
             // 2. Validate Phone
-            if (!this.mobilePhone || !this.mobilePhone.trim()) {
+            if (!phoneValue) {
                 this.errors.phone = this.i18n.errPhoneRequired;
-            } else if (this.mobilePhone.trim().replace(/[^0-9]/g, '').length < 8) {
+            } else if (phoneValue.replace(/[^0-9]/g, '').length < 8) {
                 this.errors.phone = this.i18n.errPhoneInvalid;
             }
 
             // 3. Validate PPPoE Username
-            if (!this.pppoeUsername || !this.pppoeUsername.trim()) {
+            if (!usernameValue) {
                 this.errors.username = this.i18n.errUsernameRequired;
             }
 
