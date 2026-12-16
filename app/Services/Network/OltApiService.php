@@ -608,6 +608,7 @@ class OltApiService
     public function testConnection(string $ip, int $port, string $username, string $password, string $vendor = 'EPON OLT'): array
     {
         $start = microtime(true);
+        $inventoryComplete = true;
         $token = $this->getToken($ip, $port, $username, $password, true);
 
         if (!$token) {
