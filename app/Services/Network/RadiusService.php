@@ -136,23 +136,27 @@ class RadiusService
         }
     }
 
-    /** Resolve a package pool dynamically when the explicit relation is absent. */
+    /** Resolve the explicitly assigned pool for a RADIUS-backed package. */
     protected function resolvePackagePool(TenantInternetPackage $package): ?TenantIpPool
     {
-        if ($package->ipPool) {
-            return $package->ipPool;
+        if (!$package->ip_pool_id) {
+            throw new Exception("Package '{$package->name}' must have an IP pool assigned for RADIUS authentication.");
         }
 
-        $normalise = static fn (string $value): string => strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $value));
-        $packageName = $normalise((string) ($package->mikrotik_profile ?: $package->name));
+        $pool = TenantIpPool::where('tenant_id', $package->tenant_id)
+            ->whereKey($package->ip_pool_id)
+            ->where('status', 'active')
+            ->first();
 
-        return TenantIpPool::where('tenant_id', $package->tenant_id)
-            ->where('status', '!=', 'disabled')
-            ->get()
-            ->first(function (TenantIpPool $pool) use ($normalise, $packageName): bool {
-                $poolName = $normalise((string) $pool->name);
-                return $poolName !== '' && ($poolName === $packageName || str_starts_with($packageName, $poolName));
-            });
+        if (!$pool || trim((string) $pool->name) === '') {
+            throw new Exception("Package '{$package->name}' has an invalid or disabled IP pool assignment.");
+        }
+
+        if ($package->router_id && $pool->router_id && (int) $package->router_id !== (int) $pool->router_id) {
+            throw new Exception("Package '{$package->name}' and its IP pool belong to different MikroTik routers.");
+        }
+
+        return $pool;
     }
 
     /**
@@ -400,6 +404,10 @@ class RadiusService
         $useExpireProfile = $isExpiredOrSuspended && $autoCutEnabled && !$useReject;
 
         try {
+            if ($isRadiusBacked && !$useReject && !$useExpireProfile && !$customer->package) {
+                throw new Exception('RADIUS subscriber must have an active package with an explicit IP pool.');
+            }
+
             DB::transaction(function () use ($customer, $username, $tenantId, $useReject, $useExpireProfile, $settings) {
                 // 1. Clean previous check and reply entries
                 DB::table('radcheck')->where('tenant_id', $tenantId)->where('username', $username)->delete();
@@ -452,7 +460,9 @@ class RadiusService
                         'tenant_id' => $tenantId,
                     ]);
                 } elseif (!$useReject && $customer->package) {
-                    $this->syncPackageGroup($customer->package);
+                    if (!$this->syncPackageGroup($customer->package)) {
+                        throw new Exception('Package RADIUS policy could not be synchronized.');
+                    }
                     $groupName = self::getGroupName($customer->package);
 
                     DB::table('radusergroup')->insert([
@@ -468,17 +478,8 @@ class RadiusService
                 // customer ip_address field is also used for the last observed live
                 // session address, so emitting it here would turn a dynamic pool
                 // assignment into an unintended static Framed-IP-Address override.
-                $hasPackagePool = $customer->package
-                    && $this->resolvePackagePool($customer->package) !== null;
-
-                if (!$useReject && !$useExpireProfile && !$hasPackagePool && !empty($customer->ip_address)) {
-                    DB::table('radreply')->insert([
-                        'username' => $username,
-                        'attribute' => 'Framed-IP-Address',
-                        'op' => ':=',
-                        'value' => $customer->ip_address,
-                        'tenant_id' => $tenantId,
-                    ]);
+                if (!$useReject && !$useExpireProfile && $customer->package) {
+                    $this->resolvePackagePool($customer->package);
                 }
             });
 

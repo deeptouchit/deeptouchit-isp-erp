@@ -64,7 +64,7 @@ class TenantMikrotikTest extends TestCase
 
         $response = $this->get(route('tenant.network.mikrotik'));
         $response->assertStatus(200);
-        $response->assertSee('MikroTik Router Fleet');
+        $response->assertSee(__('MikroTik Routers'));
         $response->assertSee('Core-BNG-CCR2004');
         $response->assertSee('103.150.10.1');
         $response->assertSee('CCR2004-16G-2S+');
@@ -104,7 +104,7 @@ class TenantMikrotikTest extends TestCase
             'api_port' => 999999, // Invalid port
         ]);
 
-        $response->assertSessionHasErrors(['name', 'ip_address', 'api_port', 'username', 'password', 'connection_type']);
+        $response->assertSessionHasErrors(['name', 'ip_address', 'api_port', 'connection_type', 'radius_secret']);
     }
 
     public function test_tenant_admin_can_view_router_deep_dive_monitoring(): void
@@ -234,7 +234,7 @@ class TenantMikrotikTest extends TestCase
         // 2. Disabled router shows Disabled badge on index
         $indexResponse = $this->get(route('tenant.network.mikrotik'));
         $indexResponse->assertStatus(200);
-        $indexResponse->assertSee('Disabled');
+        $indexResponse->assertSee(__('Disabled'));
 
         // 3. Telemetry on disabled router returns disabled response
         $telemetryResponse = $this->get(route('tenant.network.mikrotik.telemetry', $this->router->id));

@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -158,7 +159,10 @@ class InternetPackageController extends Controller
             'validity_days' => 'required|string|max:50',
             'validity_unit' => 'nullable|string|max:20',
             'router_id' => 'nullable|exists:tenant_routers,id',
-            'ip_pool_id' => 'nullable|exists:tenant_ip_pools,id',
+            'ip_pool_id' => [
+                'required_if:service_type,pppoe',
+                Rule::exists('tenant_ip_pools', 'id')->where(fn ($query) => $query->where('tenant_id', $tenant->id)),
+            ],
             'local_address' => 'nullable|string|max:100',
             'remote_address' => 'nullable|string|max:100',
             'only_one' => 'nullable|in:default,yes,no',
@@ -285,7 +289,10 @@ class InternetPackageController extends Controller
             'validity_days' => 'required|string|max:50',
             'validity_unit' => 'nullable|string|max:20',
             'router_id' => 'nullable|exists:tenant_routers,id',
-            'ip_pool_id' => 'nullable|exists:tenant_ip_pools,id',
+            'ip_pool_id' => [
+                'required_if:service_type,pppoe',
+                Rule::exists('tenant_ip_pools', 'id')->where(fn ($query) => $query->where('tenant_id', $tenant->id)),
+            ],
             'local_address' => 'nullable|string|max:100',
             'remote_address' => 'nullable|string|max:100',
             'only_one' => 'nullable|in:default,yes,no',

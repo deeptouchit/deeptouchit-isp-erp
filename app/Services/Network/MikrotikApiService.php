@@ -2429,9 +2429,20 @@ class MikrotikApiService
         }
         $comment = (string) ($customer->customer_id ?: 'CUST-' . $customer->id);
 
-        // Keep a disabled local secret on RADIUS-backed routers so local
-        // authentication cannot bypass RADIUS, while preserving the record.
-        if (in_array(strtolower((string) $router->connection_type), ['radius', 'hybrid'], true)) {
+        // FreeRADIUS is the authentication source of truth for radius routers.
+        // Existing local secrets remain untouched; migration/import is handled
+        // separately and this sync must not create or update them.
+        if (strtolower((string) $router->connection_type) === 'radius') {
+            return [
+                'success' => true,
+                'message' => 'Local PPP secret sync skipped because FreeRADIUS is authoritative.',
+                'radius_mode' => true,
+            ];
+        }
+
+        // Hybrid routers retain the existing disabled local-secret behavior so
+        // their configured local fallback remains available.
+        if (strtolower((string) $router->connection_type) === 'hybrid') {
             $password = $customer->password ?: $customer->pppoe_password;
             $res = $this->pushPppSecret($router, [
                 'username' => $username,

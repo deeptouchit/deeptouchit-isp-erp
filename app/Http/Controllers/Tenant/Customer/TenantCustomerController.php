@@ -3008,41 +3008,70 @@ class TenantCustomerController extends Controller
             }
             $lockedCustomer->save();
 
-            return [$lockedCustomer, $reseller, $walletDeducted, $walletRefunded, $actionType, $resellerNotice];
+            $lockedCustomer->setRelation('package', $newPackage);
+            $lockedCustomer->load('router');
+            $routerMode = strtolower((string) $lockedCustomer->router?->connection_type);
+            $radiusSynced = false;
+            if (in_array($routerMode, ['radius', 'hybrid'], true)) {
+                $radiusResult = app(RadiusService::class)->syncCustomerSubscriber($lockedCustomer);
+                if (empty($radiusResult['success'])) {
+                    throw new \RuntimeException($radiusResult['message'] ?? __('FreeRADIUS synchronization failed.'));
+                }
+                $radiusSynced = true;
+            }
+
+            return [$lockedCustomer, $reseller, $walletDeducted, $walletRefunded, $actionType, $resellerNotice, $radiusSynced];
         });
 
-        [$customer, $reseller, $walletDeducted, $walletRefunded, $actionType, $resellerNotice] = $txResult;
+        [$customer, $reseller, $walletDeducted, $walletRefunded, $actionType, $resellerNotice, $radiusSynced] = $txResult;
         $resolvedPkgName = $hasPackageNameCol
             ? $customer->package_name
             : (($newPackage->package_name ?? null) ?: $newPackage->name);
 
-        // Sync to MikroTik Router
+        // Sync local PPP secrets only for local/hybrid router modes.
         $syncMikrotikSuccess = false;
-        try {
-            $mikrotikApi = new MikrotikApiService();
-            $resMt = $mikrotikApi->syncCustomerToMikrotik($customer);
-            $syncMikrotikSuccess = (bool) ($resMt['success'] ?? false);
-
-            // Disconnect active session so speed profile is applied immediately
-            if ($request->input('disconnect_session', true)) {
-                $router = $customer->router ?: (
-                    TenantRouter::where('tenant_id', $tenant->id)->where('status', 'online')->first()
-                    ?: TenantRouter::where('tenant_id', $tenant->id)->first()
-                );
-                if ($router && $customer->username) {
-                    $mikrotikApi->terminateActiveSession($router, $customer->username);
-                }
+        $routerMode = strtolower((string) $customer->router?->connection_type);
+        $mikrotikApi = app(MikrotikApiService::class);
+        $radiusSyncSuccess = $radiusSynced;
+        if ($routerMode !== 'radius') {
+            try {
+                $resMt = $mikrotikApi->syncCustomerToMikrotik($customer);
+                $syncMikrotikSuccess = (bool) ($resMt['success'] ?? false);
+            } catch (\Exception $e) {
+                \Log::warning("MikroTik sync package notice: " . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            \Log::warning("MikroTik sync package notice: " . $e->getMessage());
         }
 
-        // Sync to FreeRADIUS
-        try {
-            $radiusService = new RadiusService();
-            $radiusService->syncCustomerSubscriber($customer);
-        } catch (\Exception $e) {
-            \Log::warning("FreeRADIUS sync package notice: " . $e->getMessage());
+        // Local-mode customers retain the existing post-commit RADIUS sync path.
+        if (!$radiusSynced) {
+            try {
+                $radiusResult = app(RadiusService::class)->syncCustomerSubscriber($customer);
+                if (empty($radiusResult['success'])) {
+                    throw new \RuntimeException($radiusResult['message'] ?? __('FreeRADIUS synchronization failed.'));
+                }
+                $radiusSyncSuccess = true;
+            } catch (\Exception $e) {
+                \Log::warning("FreeRADIUS sync package notice: " . $e->getMessage());
+            }
+        }
+
+        // Disconnect only after the database and RADIUS policy have committed.
+        $disconnectResult = ['success' => true, 'skipped' => true];
+        if ($request->input('disconnect_session', true)) {
+            $router = $customer->router ?: (
+                TenantRouter::where('tenant_id', $tenant->id)->where('status', 'online')->first()
+                ?: TenantRouter::where('tenant_id', $tenant->id)->first()
+            );
+            if ($router && $customer->username) {
+                $disconnectResult = $mikrotikApi->terminateActiveSession($router, $customer->username);
+                if (empty($disconnectResult['success'])) {
+                    \Log::warning('MikroTik package-change disconnect pending.', [
+                        'customer_id' => $customer->id,
+                        'username' => $customer->username,
+                        'message' => $disconnectResult['message'] ?? 'Unknown disconnect failure.',
+                    ]);
+                }
+            }
         }
 
         TenantActivityLog::create([
@@ -3085,6 +3114,9 @@ class TenantCustomerController extends Controller
             'reseller_balance' => $reseller ? number_format((float) $reseller->wallet_balance, 2) : null,
             'action_type' => $actionType,
             'sync_mikrotik' => $syncMikrotikSuccess,
+            'sync_radius' => $radiusSyncSuccess,
+            'disconnect_session' => !empty($disconnectResult['success']),
+            'disconnect_message' => $disconnectResult['message'] ?? null,
         ]);
     }
 
