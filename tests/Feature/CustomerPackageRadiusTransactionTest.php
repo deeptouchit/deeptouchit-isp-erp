@@ -17,6 +17,48 @@ class CustomerPackageRadiusTransactionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_single_customer_radius_sync_reports_service_failure(): void
+    {
+        [$admin, $customer] = $this->fixture();
+
+        $this->mock(RadiusService::class, function ($mock): void {
+            $mock->shouldReceive('syncCustomerSubscriber')->once()->andReturn([
+                'success' => false,
+                'message' => 'Pool is not configured.',
+            ]);
+        });
+
+        $this->actingAs($admin)
+            ->postJson(route('tenant.customers.sync-radius', $customer->id))
+            ->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Pool is not configured.',
+                'customer_id' => $customer->id,
+            ]);
+    }
+
+    public function test_single_customer_radius_sync_reports_success_only_after_service_success(): void
+    {
+        [$admin, $customer] = $this->fixture();
+
+        $this->mock(RadiusService::class, function ($mock): void {
+            $mock->shouldReceive('syncCustomerSubscriber')->once()->andReturn([
+                'success' => true,
+                'message' => 'Subscriber synchronized.',
+            ]);
+        });
+
+        $this->actingAs($admin)
+            ->postJson(route('tenant.customers.sync-radius', $customer->id))
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'message' => 'Customer synchronized with RADIUS successfully.',
+                'customer_id' => $customer->id,
+            ]);
+    }
+
     public function test_package_change_commits_policy_before_disconnect_observes_new_state(): void
     {
         [$admin, $customer, $old, $new] = $this->fixture();

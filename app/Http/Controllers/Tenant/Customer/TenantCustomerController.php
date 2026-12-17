@@ -1623,7 +1623,15 @@ class TenantCustomerController extends Controller
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
 
         try {
-            app(RadiusService::class)->syncCustomerSubscriber($customer);
+            $result = app(RadiusService::class)->syncCustomerSubscriber($customer);
+
+            if (empty($result['success'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['message'] ?? __('RADIUS synchronization failed.'),
+                    'customer_id' => $customer->id,
+                ], 422);
+            }
         } catch (\Throwable $exception) {
             report($exception);
 
