@@ -32,4 +32,15 @@ class CustomerUsernameTest extends TestCase
     {
         $this->assertSame('salz952', customer_username_prefix('সালজার রহমান সাবু') . '952');
     }
+
+    public function test_create_page_username_preview_matches_backend_first_word_rule(): void
+    {
+        $source = file_get_contents(resource_path('views/tenant/customers/create.blade.php'));
+
+        $this->assertIsString($source);
+        $this->assertStringContainsString("const firstWord = this.fullName.trim().split(/\\s+/u)[0] || '';", $source);
+        $this->assertStringContainsString("'জ':'z'", $source);
+        $this->assertStringContainsString("const prefix = (clean || 'user').padEnd(4, 'x').slice(0, 4);", $source);
+        $this->assertStringContainsString("const suffix = String(this.customerId).replace(/\\D/g, '').slice(-3).padStart(3, '0');", $source);
+    }
 }
