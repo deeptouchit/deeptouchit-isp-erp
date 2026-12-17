@@ -280,6 +280,7 @@ class TenantCustomerController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search, $normalizedSearchPhone) {
                 $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('father_name', 'like', "%{$search}%")
                   ->orWhere('customer_id', 'like', "%{$search}%")
                   ->orWhere('username', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")

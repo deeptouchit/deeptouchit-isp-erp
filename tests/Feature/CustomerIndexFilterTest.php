@@ -22,7 +22,7 @@ class CustomerIndexFilterTest extends TestCase
         if (Schema::hasTable('tenant_internet_packages') && ! Schema::hasColumn('tenant_internet_packages', 'is_active')) {
             Schema::table('tenant_internet_packages', fn ($table) => $table->boolean('is_active')->default(true));
         }
-        foreach (['package_id', 'alt_phone'] as $column) {
+        foreach (['package_id', 'alt_phone', 'father_name'] as $column) {
             if (Schema::hasTable('tenant_customers') && ! Schema::hasColumn('tenant_customers', $column)) {
                 Schema::table('tenant_customers', fn ($table) => $column === 'package_id'
                     ? $table->unsignedBigInteger($column)->nullable()
@@ -35,7 +35,7 @@ class CustomerIndexFilterTest extends TestCase
     {
         [$admin, $customer] = $this->fixture();
 
-        foreach ([$customer->customer_id, $customer->username, $customer->name, $customer->phone, '+8801711123456'] as $term) {
+        foreach ([$customer->customer_id, $customer->username, $customer->name, $customer->phone, '+8801711123456', 'আকবর', 'আকব'] as $term) {
             $this->actingAs($admin)->get(route('tenant.customers.index', ['search' => $term]))
                 ->assertOk()
                 ->assertSee($customer->name);
@@ -60,11 +60,13 @@ class CustomerIndexFilterTest extends TestCase
         $foreignTenant = Tenant::create(['name' => 'Foreign ISP', 'company_name' => 'Foreign ISP', 'slug' => 'foreign-' . uniqid(), 'status' => 'active']);
         TenantCustomer::create([
             'tenant_id' => $foreignTenant->id, 'customer_id' => 'FOREIGN-1', 'name' => 'Foreign Customer',
-            'username' => 'foreign-user', 'password' => 'secret', 'phone' => '01700000000', 'status' => 'active',
+            'username' => 'foreign-user', 'password' => 'secret', 'phone' => '01700000000', 'father_name' => 'আকবর', 'status' => 'active',
         ]);
 
         $this->actingAs($admin)->get(route('tenant.customers.index', ['search' => 'Foreign Customer']))
             ->assertOk()->assertDontSee('>Foreign Customer<', false);
+        $this->actingAs($admin)->get(route('tenant.customers.index', ['search' => 'আকবর']))
+            ->assertOk()->assertDontSee('Foreign Customer');
         $this->assertDatabaseHas('tenant_customers', ['id' => $customer->id]);
     }
 
@@ -166,25 +168,25 @@ class CustomerIndexFilterTest extends TestCase
         TenantCustomer::create([
             'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
             'customer_id' => 'ONLINE-1', 'name' => 'Online Customer', 'username' => 'online-user',
-            'password' => 'secret', 'phone' => '01800000001', 'status' => 'active', 'online_status' => 'online',
+            'password' => 'secret', 'phone' => '01800000001', 'father_name' => 'আকবর', 'status' => 'active', 'online_status' => 'online',
             'connection_type' => 'pppoe', 'due_amount' => 0,
         ]);
         TenantCustomer::create([
             'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
             'customer_id' => 'EXPIRED-1', 'name' => 'Expired Customer', 'username' => 'expired-user',
-            'password' => 'secret', 'phone' => '01800000002', 'status' => 'expired', 'online_status' => 'offline',
+            'password' => 'secret', 'phone' => '01800000002', 'father_name' => 'আকবর', 'status' => 'expired', 'online_status' => 'offline',
             'connection_type' => 'pppoe', 'expiry_date' => now()->subDay(), 'due_amount' => 0,
         ]);
         TenantCustomer::create([
             'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
             'customer_id' => 'DUE-1', 'name' => 'Due Customer', 'username' => 'due-user',
-            'password' => 'secret', 'phone' => '01800000003', 'status' => 'due', 'online_status' => 'offline',
+            'password' => 'secret', 'phone' => '01800000003', 'father_name' => 'আকবর', 'status' => 'due', 'online_status' => 'offline',
             'connection_type' => 'pppoe', 'due_amount' => 100,
         ]);
         TenantCustomer::create([
             'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
             'customer_id' => 'DISC-1', 'name' => 'Disconnected Customer', 'username' => 'disc-user',
-            'password' => 'secret', 'phone' => '01800000004', 'status' => 'disconnected', 'online_status' => 'offline',
+            'password' => 'secret', 'phone' => '01800000004', 'father_name' => 'আকবর', 'status' => 'disconnected', 'online_status' => 'offline',
             'connection_type' => 'pppoe', 'due_amount' => 0,
         ]);
 
@@ -200,6 +202,9 @@ class CustomerIndexFilterTest extends TestCase
             $this->actingAs($admin)->withHeaders(['X-Customer-Results' => '1'])
                 ->get($url, ['search' => $included])
                 ->assertOk()->assertSee('data-customer-kpi-fragment')->assertSee('data-customer-results-fragment');
+            $this->actingAs($admin)->withHeaders(['X-Customer-Results' => '1'])
+                ->get($url, ['search' => 'আকব'])
+                ->assertOk()->assertSee($included)->assertSee('data-customer-kpi-fragment');
         }
 
         $this->actingAs($admin)->get(route('tenant.customers.online'))
@@ -216,7 +221,7 @@ class CustomerIndexFilterTest extends TestCase
         $customer = TenantCustomer::create([
             'tenant_id' => $tenant->id, 'router_id' => $router->id, 'package_id' => $package->id,
             'customer_id' => 'FILTER-1', 'name' => 'সালজার ফিল্টার', 'username' => 'salzfilter',
-            'password' => 'secret', 'phone' => '01711123456', 'alt_phone' => '01812345678',
+            'password' => 'secret', 'phone' => '01711123456', 'alt_phone' => '01812345678', 'father_name' => 'আকবর',
             'status' => 'active', 'online_status' => 'offline', 'billing_type' => 'prepaid',
             'connection_type' => 'pppoe', 'due_amount' => 0,
         ]);
