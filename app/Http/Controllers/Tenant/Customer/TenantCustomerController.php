@@ -31,6 +31,7 @@ use App\Services\Network\CustomerSessionStateService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -113,9 +114,15 @@ class TenantCustomerController extends Controller
     /**
      * Display All Customers (Master Database — Direct + All Reseller Customers).
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
-        return view('tenant.customers.index', $this->buildListingViewData($request));
+        $data = $this->buildListingViewData($request);
+
+        if ($request->header('X-Customer-Results') === '1') {
+            return response()->view('tenant.customers.partials._results', $data);
+        }
+
+        return view('tenant.customers.index', $data);
     }
 
     /**

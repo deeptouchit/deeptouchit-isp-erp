@@ -98,6 +98,35 @@ class CustomerIndexFilterTest extends TestCase
         $this->assertStringNotContainsString('filterRowsOnly', $html);
     }
 
+    public function test_ajax_results_return_only_server_rendered_customer_results_partial(): void
+    {
+        [$admin, $customer] = $this->fixture();
+
+        $response = $this->actingAs($admin)
+            ->withHeaders(['X-Customer-Results' => '1', 'X-Requested-With' => 'XMLHttpRequest'])
+            ->get(route('tenant.customers.index', ['search' => $customer->username]));
+
+        $response->assertOk()
+            ->assertSee($customer->name)
+            ->assertDontSee('customers-filter-form')
+            ->assertDontSee('customer-results');
+    }
+
+    public function test_rendered_customer_results_use_ajax_debounce_abort_and_pagination_handlers(): void
+    {
+        [$admin] = $this->fixture();
+
+        $html = $this->actingAs($admin)->get(route('tenant.customers.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="customer-results"', $html);
+        $this->assertStringContainsString('setTimeout(() => this.submitSearchNow(), 400)', $html);
+        $this->assertStringContainsString('new AbortController()', $html);
+        $this->assertStringContainsString("'X-Customer-Results': '1'", $html);
+        $this->assertStringContainsString('handleCustomerResultsClick($event)', $html);
+        $this->assertStringContainsString('params.delete(\'page\')', $html);
+        $this->assertStringNotContainsString('form.action = action.pathname', $html);
+    }
+
     private function fixture(): array
     {
         $tenant = Tenant::create(['name' => 'Filter ISP', 'company_name' => 'Filter ISP', 'slug' => 'filter-' . uniqid(), 'status' => 'active']);

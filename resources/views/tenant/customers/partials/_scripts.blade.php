@@ -112,6 +112,9 @@ function customerMasterManager() {
         tableLiveStreamTimer: null,
         visibleCustomerIds: @json($customers->pluck('id')),
         searchDebounceTimer: null,
+        customerResultsAbortController: null,
+        customerResultsRequestId: 0,
+        customerResultsLoading: false,
 
         toggleCustomer(id, checked) {
             id = Number(id);
@@ -164,19 +167,71 @@ function customerMasterManager() {
             if (form) {
                 const input = form.querySelector('input[name="search"]');
                 if (input) input.value = '';
-                this.submitSearchNow();
+                this.searchQuery = '';
+                this.loadCustomerResults(this.buildCustomerResultsUrl(form));
             }
+        },
+
+        buildCustomerResultsUrl(form) {
+            const url = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
+            const params = new URLSearchParams(new FormData(form));
+            params.delete('page');
+            url.search = params.toString();
+            return url;
         },
 
         submitSearchNow() {
             clearTimeout(this.searchDebounceTimer);
             const form = document.getElementById('customers-filter-form');
             if (form) {
-                const action = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
-                action.searchParams.delete('page');
-                form.action = action.pathname + action.search;
-                form.submit();
+                this.loadCustomerResults(this.buildCustomerResultsUrl(form));
             }
+        },
+
+        async loadCustomerResults(url) {
+            if (this.customerResultsAbortController) {
+                this.customerResultsAbortController.abort();
+            }
+
+            const requestId = ++this.customerResultsRequestId;
+            const controller = new AbortController();
+            this.customerResultsAbortController = controller;
+            const results = document.getElementById('customer-results');
+            this.customerResultsLoading = true;
+            results?.classList.add('opacity-60', 'pointer-events-none');
+
+            try {
+                const response = await fetch(url.toString(), {
+                    headers: {
+                        'Accept': 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Customer-Results': '1'
+                    },
+                    signal: controller.signal
+                });
+                if (!response.ok) throw new Error('Customer results request failed.');
+
+                const html = await response.text();
+                if (requestId !== this.customerResultsRequestId) return;
+                if (results) results.innerHTML = html;
+                window.history.replaceState({}, '', url.toString());
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    this.showToast('Unable to refresh customer results.', 'error');
+                }
+            } finally {
+                if (requestId === this.customerResultsRequestId) {
+                    this.customerResultsLoading = false;
+                    results?.classList.remove('opacity-60', 'pointer-events-none');
+                }
+            }
+        },
+
+        handleCustomerResultsClick(event) {
+            const link = event.target.closest('#customer-results .pagination a');
+            if (!link) return;
+            event.preventDefault();
+            this.loadCustomerResults(new URL(link.href, window.location.origin));
         },
 
         init() {
