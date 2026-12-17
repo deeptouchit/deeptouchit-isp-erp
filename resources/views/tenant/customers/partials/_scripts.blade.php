@@ -213,7 +213,12 @@ function customerMasterManager() {
 
                 const html = await response.text();
                 if (requestId !== this.customerResultsRequestId) return;
-                if (results) results.innerHTML = html;
+                const fragment = new DOMParser().parseFromString(html, 'text/html');
+                const kpi = fragment.querySelector('[data-customer-kpi-fragment]');
+                const result = fragment.querySelector('[data-customer-results-fragment]');
+                const summary = document.getElementById('customer-kpi-summary');
+                if (summary && kpi) summary.innerHTML = kpi.innerHTML;
+                if (results && result) results.innerHTML = result.innerHTML;
                 window.history.replaceState({}, '', url.toString());
             } catch (error) {
                 if (error.name !== 'AbortError') {

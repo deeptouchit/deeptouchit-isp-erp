@@ -119,7 +119,7 @@ class TenantCustomerController extends Controller
         $data = $this->buildListingViewData($request);
 
         if ($request->header('X-Customer-Results') === '1') {
-            return response()->view('tenant.customers.partials._results', $data);
+            return response()->view('tenant.customers.partials._ajax_results', $data);
         }
 
         return view('tenant.customers.index', $data);
@@ -448,16 +448,15 @@ class TenantCustomerController extends Controller
             $perPage = 20;
         }
 
+        $filteredKpiQuery = clone $query;
         $customers = $query->orderByDesc('id')->paginate($perPage)->withQueryString();
 
         // Compute 6 KPI Summary Metrics
-        $baseQuery = TenantCustomer::where('tenant_id', $tenant->id);
-        $this->applyCustomerActorScope($baseQuery, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
-        $totalCustomers = (clone $baseQuery)->count();
-        $onlineSessionsCount = (clone $baseQuery)->where('online_status', 'online')->count();
-        $ispDirectCount = (clone $baseQuery)->whereNull('reseller_id')->count();
-        $resellerCustomersCount = $isIspCollector ? 0 : (clone $baseQuery)->whereNotNull('reseller_id')->count();
-        $dueAccountsCount = (clone $baseQuery)->where(function ($q) {
+        $totalCustomers = (clone $filteredKpiQuery)->count();
+        $onlineSessionsCount = (clone $filteredKpiQuery)->where('online_status', 'online')->count();
+        $ispDirectCount = (clone $filteredKpiQuery)->whereNull('reseller_id')->count();
+        $resellerCustomersCount = $isIspCollector ? 0 : (clone $filteredKpiQuery)->whereNotNull('reseller_id')->count();
+        $dueAccountsCount = (clone $filteredKpiQuery)->where(function ($q) {
             $q->whereIn('status', ['due', 'expired'])
               ->orWhere('due_amount', '>', 0)
               ->orWhere(function ($eq) {
@@ -465,15 +464,15 @@ class TenantCustomerController extends Controller
                      ->whereDate('expiry_date', '<=', Carbon::today());
               });
         })->count();
-        $totalDueAmount = (clone $baseQuery)->sum('due_amount');
-        $expiredAccountsCount = (clone $baseQuery)->where(function ($q) {
+        $totalDueAmount = (clone $filteredKpiQuery)->sum('due_amount');
+        $expiredAccountsCount = (clone $filteredKpiQuery)->where(function ($q) {
             $q->whereIn('status', ['expired', 'suspended'])
               ->orWhere(function ($eq) {
                   $eq->whereNotNull('expiry_date')
                      ->whereDate('expiry_date', '<=', Carbon::today());
               });
         })->count();
-        $disconnectedCount = (clone $baseQuery)->where(function ($q) {
+        $disconnectedCount = (clone $filteredKpiQuery)->where(function ($q) {
             $q->whereIn('status', ['disconnected', 'archived'])
               ->orWhere(function ($sub) {
                   $sub->whereNotNull('expiry_date')

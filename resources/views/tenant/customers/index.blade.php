@@ -88,7 +88,9 @@
         </div>
     </div>
 
-    @include('tenant.customers.partials._kpi_strip')
+    <div id="customer-kpi-summary">
+        @include('tenant.customers.partials._kpi_strip')
+    </div>
     @if($canEditCustomer)
         <div x-show="selectedCustomerIds.length > 0" x-cloak class="flex flex-wrap items-center gap-2 bg-white rounded-md border border-cyan-200 px-2 py-1.5 shadow-2xs">
             <span class="text-xs font-semibold text-slate-700"><span x-text="selectedCustomerIds.length"></span> {{ __('selected') }}</span>

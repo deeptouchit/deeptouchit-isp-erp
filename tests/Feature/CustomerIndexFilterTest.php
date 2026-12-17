@@ -108,8 +108,10 @@ class CustomerIndexFilterTest extends TestCase
 
         $response->assertOk()
             ->assertSee($customer->name)
+            ->assertSee('data-customer-kpi-fragment')
+            ->assertSee('data-customer-results-fragment')
             ->assertDontSee('customers-filter-form')
-            ->assertDontSee('customer-results');
+            ->assertDontSee('id="customer-results"');
     }
 
     public function test_rendered_customer_results_use_ajax_debounce_abort_and_pagination_handlers(): void
@@ -119,12 +121,43 @@ class CustomerIndexFilterTest extends TestCase
         $html = $this->actingAs($admin)->get(route('tenant.customers.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString('id="customer-results"', $html);
+        $this->assertStringContainsString('id="customer-kpi-summary"', $html);
         $this->assertStringContainsString('setTimeout(() => this.submitSearchNow(), 400)', $html);
         $this->assertStringContainsString('new AbortController()', $html);
         $this->assertStringContainsString("'X-Customer-Results': '1'", $html);
+        $this->assertStringContainsString('DOMParser()', $html);
         $this->assertStringContainsString('handleCustomerResultsClick($event)', $html);
         $this->assertStringContainsString('params.delete(\'page\')', $html);
         $this->assertStringNotContainsString('form.action = action.pathname', $html);
+    }
+
+    public function test_kpi_counts_follow_search_package_online_due_and_expired_filters(): void
+    {
+        [$admin, $customer, $package, $router] = $this->fixture();
+        $secondPackage = TenantInternetPackage::create([
+            'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'name' => 'Second Package',
+            'mikrotik_profile' => 'Second', 'price' => 200, 'status' => 'active', 'is_active' => true,
+            'ip_pool_id' => $package->ip_pool_id,
+        ]);
+        TenantCustomer::create([
+            'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $secondPackage->id,
+            'customer_id' => 'FILTER-2', 'name' => 'Second Customer', 'username' => 'second-user',
+            'password' => 'secret', 'phone' => '01800000000', 'status' => 'due', 'online_status' => 'online',
+            'billing_type' => 'prepaid', 'connection_type' => 'pppoe', 'due_amount' => 100,
+            'expiry_date' => now()->subDay(),
+        ]);
+
+        $this->actingAs($admin)->get(route('tenant.customers.index'))
+            ->assertViewHas('totalCustomers', 2)
+            ->assertViewHas('onlineSessionsCount', 1)
+            ->assertViewHas('dueAccountsCount', 1)
+            ->assertViewHas('expiredAccountsCount', 1);
+        $this->actingAs($admin)->get(route('tenant.customers.index', ['search' => 'Second Customer']))
+            ->assertViewHas('totalCustomers', 1)
+            ->assertViewHas('onlineSessionsCount', 1);
+        $this->actingAs($admin)->get(route('tenant.customers.index', ['package_id' => $secondPackage->id]))
+            ->assertViewHas('totalCustomers', 1)
+            ->assertViewHas('dueAccountsCount', 1);
     }
 
     private function fixture(): array
