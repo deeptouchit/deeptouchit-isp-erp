@@ -276,31 +276,7 @@ class TenantCustomerController extends Controller
             ->with(['reseller', 'package', 'router', 'olt', 'collector']);
         $this->applyCustomerActorScope($query, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
 
-        $normalizedSearchPhone = $search ? normalize_bd_mobile($search) : null;
-        if ($search) {
-            $query->where(function ($q) use ($search, $normalizedSearchPhone) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('father_name', 'like', "%{$search}%")
-                  ->orWhere('customer_id', 'like', "%{$search}%")
-                  ->orWhere('username', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('alt_phone', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('national_id', 'like', "%{$search}%")
-                  ->orWhere('ip_address', 'like', "%{$search}%")
-                  ->orWhere('mac_address', 'like', "%{$search}%")
-                  ->orWhere('onu_mac_sn', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%")
-                  ->orWhereHas('reseller', function ($rq) use ($search) {
-                      $rq->where('name', 'like', "%{$search}%")
-                         ->orWhere('code', 'like', "%{$search}%");
-                  });
-                if ($normalizedSearchPhone && $normalizedSearchPhone !== $search) {
-                    $q->orWhere('phone', 'like', "%{$normalizedSearchPhone}%")
-                        ->orWhere('alt_phone', 'like', "%{$normalizedSearchPhone}%");
-                }
-            });
-        }
+        $this->applyCustomerSearch($query, $search);
 
         if ($isIspCollector) {
             $query->whereNull('reseller_id');
@@ -581,6 +557,41 @@ class TenantCustomerController extends Controller
     protected function findScopedCustomerOrFail(int $tenantId, int $id, array $with = []): TenantCustomer
     {
         return $this->scopedCustomerQuery($tenantId, $with)->findOrFail($id);
+    }
+
+    protected function applyCustomerSearch(\Illuminate\Database\Eloquent\Builder $query, ?string $search): void
+    {
+        $search = trim((string) $search);
+        if ($search === '') {
+            return;
+        }
+
+        $normalizedPhone = normalize_bd_mobile($search);
+        $query->where(function ($q) use ($search, $normalizedPhone) {
+            $like = "%{$search}%";
+            $q->where('customer_id', 'like', $like)
+                ->orWhere('name', 'like', $like)
+                ->orWhere('father_name', 'like', $like)
+                ->orWhere('username', 'like', $like)
+                ->orWhere('phone', 'like', $like)
+                ->orWhere('alt_phone', 'like', $like)
+                ->orWhere('email', 'like', $like)
+                ->orWhere('national_id', 'like', $like)
+                ->orWhere('ip_address', 'like', $like)
+                ->orWhere('mac_address', 'like', $like)
+                ->orWhere('onu_mac_sn', 'like', $like)
+                ->orWhere('address', 'like', $like)
+                ->orWhere('zone', 'like', $like)
+                ->orWhereHas('reseller', function ($rq) use ($like) {
+                    $rq->where('name', 'like', $like)
+                        ->orWhere('code', 'like', $like);
+                });
+
+            if ($normalizedPhone && $normalizedPhone !== $search) {
+                $q->orWhere('phone', 'like', "%{$normalizedPhone}%")
+                    ->orWhere('alt_phone', 'like', "%{$normalizedPhone}%");
+            }
+        });
     }
 
     protected function scopedCustomerQuery(int $tenantId, array $with = []): \Illuminate\Database\Eloquent\Builder
@@ -997,33 +1008,23 @@ class TenantCustomerController extends Controller
 
         $isResellerUser = $authUser && ($authUser->isResellerUser() || !empty($authUser->reseller_id));
         $isIspCollector = $authUser && $authUser->isCollector() && empty($authUser->reseller_id);
+        $isIspTechnician = $authUser && $authUser->isTechnician() && empty($authUser->reseller_id);
+        $isResellerCollector = $authUser && $authUser->isResellerCollector();
+        $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
 
         $baseQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->with(['package:id,name,mikrotik_profile,package_name', 'reseller:id,name,code']);
 
-        if ($isResellerUser) {
-            $baseQuery->where('reseller_id', $authUser->reseller_id);
-        } elseif ($isIspCollector) {
-            $baseQuery->whereNull('reseller_id');
-        }
-
-        $baseQuery->where(function ($sub) use ($q) {
-            $sub->where('customer_id', 'like', "%{$q}%")
-                ->orWhere('username', 'like', "%{$q}%")
-                ->orWhere('name', 'like', "%{$q}%")
-                ->orWhere('phone', 'like', "%{$q}%")
-                ->orWhere('ip_address', 'like', "%{$q}%")
-                ->orWhere('mac_address', 'like', "%{$q}%")
-                ->orWhere('onu_mac_sn', 'like', "%{$q}%")
-                ->orWhere('zone', 'like', "%{$q}%");
-        });
+        $this->applyCustomerActorScope($baseQuery, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
+        $this->applyCustomerSearch($baseQuery, $q);
+        $normalizedQ = normalize_bd_mobile($q) ?: $q;
 
         $total = (clone $baseQuery)->count();
 
         $customers = $baseQuery
             ->orderByRaw(
                 'CASE WHEN customer_id = ? OR username = ? OR phone = ? THEN 0 WHEN customer_id LIKE ? OR username LIKE ? OR name LIKE ? THEN 1 ELSE 2 END',
-                [$q, $q, $q, "{$q}%", "{$q}%", "{$q}%"]
+                [$q, $q, $normalizedQ, "{$q}%", "{$q}%", "{$q}%"]
             )
             ->orderByRaw("CASE WHEN online_status = 'online' THEN 0 ELSE 1 END")
             ->orderBy('name')

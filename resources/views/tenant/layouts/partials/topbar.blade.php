@@ -202,10 +202,15 @@
 
                     <template x-if="!loading && results.length === 0">
                         <div class="py-7 text-center text-slate-400 text-xs px-4">
+                            <template x-if="errorMessage">
+                                <p class="font-semibold text-rose-600 text-xs" x-text="errorMessage"></p>
+                            </template>
+                            <template x-if="!errorMessage">
                             <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2 text-sm">
                                 <i class="fas fa-user-slash"></i>
                             </div>
                             <p class="font-semibold text-slate-700 text-xs">{{ __('No matching customers found') }}</p>
+                            </template>
                         </div>
                     </template>
 
@@ -491,8 +496,11 @@
             indexUrl: @json(route('tenant.customers.index')),
             i18n: {
                 viewAllCount: @json(__('View all :count results')),
-                viewAll: @json(__('View all results'))
+                viewAll: @json(__('View all results')),
+                searchUnavailable: @json(__('Search unavailable. Please try again.'))
             },
+            requestSequence: 0,
+            errorMessage: '',
             onFocus() {
                 if (this.query.trim().length > 0) {
                     this.open = true;
@@ -505,6 +513,7 @@
                 this.selectedIndex = -1;
                 const trimmed = this.query.trim();
                 clearTimeout(this.debounceTimer);
+                this.errorMessage = '';
                 if (!trimmed) {
                     this.open = false;
                     this.results = [];
@@ -528,6 +537,7 @@
                 if (this.abortController) {
                     this.abortController.abort();
                 }
+                const requestId = ++this.requestSequence;
                 this.abortController = new AbortController();
                 this.loading = true;
 
@@ -537,17 +547,20 @@
                         signal: this.abortController.signal,
                         headers: { 'Accept': 'application/json' }
                     });
-                    if (res.ok) {
-                        const data = await res.json();
-                        this.results = data.results || [];
-                        this.totalCount = data.total || 0;
-                    }
+                    if (!res.ok) throw new Error('Search request failed.');
+                    const data = await res.json();
+                    if (requestId !== this.requestSequence) return;
+                    this.results = data.results || [];
+                    this.totalCount = data.total || 0;
                 } catch (e) {
-                    if (e.name !== 'AbortError') {
+                    if (e.name !== 'AbortError' && requestId === this.requestSequence) {
+                        this.results = [];
+                        this.totalCount = 0;
+                        this.errorMessage = this.i18n.searchUnavailable;
                         console.error('Quick search failed:', e);
                     }
                 } finally {
-                    this.loading = false;
+                    if (requestId === this.requestSequence) this.loading = false;
                 }
             },
             moveSelection(delta) {
@@ -571,8 +584,10 @@
                 this.results = [];
                 this.totalCount = 0;
                 this.selectedIndex = -1;
+                this.errorMessage = '';
                 this.open = false;
                 this.loading = false;
+                this.requestSequence++;
                 if (this.abortController) {
                     this.abortController.abort();
                 }
