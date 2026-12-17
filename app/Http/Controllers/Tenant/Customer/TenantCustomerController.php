@@ -258,12 +258,14 @@ class TenantCustomerController extends Controller
             ->with(['reseller', 'package', 'router', 'olt', 'collector']);
         $this->applyCustomerActorScope($query, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
 
+        $normalizedSearchPhone = $search ? normalize_bd_mobile($search) : null;
         if ($search) {
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search, $normalizedSearchPhone) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('customer_id', 'like', "%{$search}%")
                   ->orWhere('username', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('alt_phone', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('national_id', 'like', "%{$search}%")
                   ->orWhere('ip_address', 'like', "%{$search}%")
@@ -274,6 +276,10 @@ class TenantCustomerController extends Controller
                       $rq->where('name', 'like', "%{$search}%")
                          ->orWhere('code', 'like', "%{$search}%");
                   });
+                if ($normalizedSearchPhone && $normalizedSearchPhone !== $search) {
+                    $q->orWhere('phone', 'like', "%{$normalizedSearchPhone}%")
+                        ->orWhere('alt_phone', 'like', "%{$normalizedSearchPhone}%");
+                }
             });
         }
 
@@ -378,6 +384,7 @@ class TenantCustomerController extends Controller
                   ->orWhereIn('id', function ($sub) use ($oltFilter) {
                       $sub->select('customer_id')
                           ->from('tenant_onus')
+                          ->where('tenant_id', $tenant->id)
                           ->where('olt_id', $oltFilter)
                           ->whereNotNull('customer_id');
                   });
@@ -390,6 +397,7 @@ class TenantCustomerController extends Controller
                   ->orWhereIn('id', function ($sub) use ($ponFilter) {
                       $sub->select('customer_id')
                           ->from('tenant_onus')
+                          ->where('tenant_id', $tenant->id)
                           ->where('pon_port', $ponFilter)
                           ->whereNotNull('customer_id');
                   });

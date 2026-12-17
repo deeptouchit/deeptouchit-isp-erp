@@ -111,9 +111,7 @@ function customerMasterManager() {
         isTableLiveStreaming: false,
         tableLiveStreamTimer: null,
         visibleCustomerIds: @json($customers->pluck('id')),
-        searchQuery: @json($search ?? ''),
         searchDebounceTimer: null,
-        totalMatchingRows: null,
 
         toggleCustomer(id, checked) {
             id = Number(id);
@@ -156,52 +154,32 @@ function customerMasterManager() {
         },
 
         handleLiveSearch(val) {
-            this.filterRowsOnly(val);
-        },
-
-        filterRowsOnly(val) {
-            const term = (val || '').trim().toLowerCase();
-            const rows = document.querySelectorAll('.saas-table tbody tr:not(.no-record-row)');
-            let matchCount = 0;
-            rows.forEach(row => {
-                const text = row.innerText.toLowerCase();
-                const matches = !term || text.includes(term);
-                row.style.display = matches ? '' : 'none';
-                if (matches) matchCount++;
-            });
-            this.totalMatchingRows = term ? matchCount : null;
+            clearTimeout(this.searchDebounceTimer);
+            this.searchDebounceTimer = setTimeout(() => this.submitSearchNow(), 400);
         },
 
         clearLiveSearch() {
-            this.searchQuery = '';
             clearTimeout(this.searchDebounceTimer);
-            const rows = document.querySelectorAll('.saas-table tbody tr:not(.no-record-row)');
-            rows.forEach(row => {
-                row.style.display = '';
-            });
-            this.totalMatchingRows = null;
-            const form = document.getElementById('customerFilterForm');
+            const form = document.getElementById('customers-filter-form');
             if (form) {
                 const input = form.querySelector('input[name="search"]');
                 if (input) input.value = '';
-                form.submit();
+                this.submitSearchNow();
             }
         },
 
         submitSearchNow() {
             clearTimeout(this.searchDebounceTimer);
-            const form = document.getElementById('customerFilterForm');
+            const form = document.getElementById('customers-filter-form');
             if (form) {
+                const action = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
+                action.searchParams.delete('page');
+                form.action = action.pathname + action.search;
                 form.submit();
             }
         },
 
         init() {
-            if (this.searchQuery) {
-                this.$nextTick(() => {
-                    this.filterRowsOnly(this.searchQuery);
-                });
-            }
             // Real-time automatic session polling from MikroTik/FreeRADIUS in background
             this.pollLiveSessions(false);
             this.pollInterval = setInterval(() => {

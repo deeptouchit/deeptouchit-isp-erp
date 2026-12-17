@@ -206,14 +206,6 @@
                             </td>
                         </tr>
                     @endforelse
-                    <!-- Instant Live Search No Match Indicator -->
-                    <tr x-show="searchQuery && totalMatchingRows === 0" x-cloak class="no-record-row">
-                        <td colspan="{{ $isDueRoute ? 15 : 14 }}" class="px-4 py-8 text-center text-slate-400 text-xs bg-slate-50/50">
-                            <i class="fas fa-magnifying-glass text-xl text-slate-300 mb-2 block"></i>
-                            <span>{{ __('No subscribers matched your search on this page.') }}</span>
-                            <span class="block text-[11px] text-slate-400 mt-1">{{ __('Press Enter to query the entire database...') }}</span>
-                        </td>
-                    </tr>
                 </tbody>
             </table>
         </div>
