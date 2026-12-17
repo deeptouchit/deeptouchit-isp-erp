@@ -72,21 +72,6 @@ class RadiusService
                 // 2. Insert radgroupreply attributes
                 $replies = [];
 
-                // MikroTik applies PPPoE bandwidth for RADIUS-backed users from
-                // Mikrotik-Rate-Limit. The local PPP profile is not authoritative
-                // when authentication is delegated to FreeRADIUS, so keep the
-                // package speed policy in the RADIUS group as well.
-                $rateLimit = $package->rate_limit_formatted;
-                if ($rateLimit !== '') {
-                    $replies[] = [
-                        'groupname' => $groupName,
-                        'attribute' => 'Mikrotik-Rate-Limit',
-                        'op' => ':=',
-                        'value' => $rateLimit,
-                        'tenant_id' => $tenantId,
-                    ];
-                }
-
                 // Framed-Pool (Dynamic IP Assignment from MikroTik IP Pool)
                 $pool = $this->resolvePackagePool($package);
                 if ($pool) {
