@@ -17,10 +17,36 @@ if (! function_exists('customer_username_prefix')) {
             'প' => 'p', 'ফ' => 'f', 'ব' => 'b', 'ভ' => 'bh', 'ম' => 'm', 'য' => 'j', 'র' => 'r', 'ল' => 'l', 'শ' => 'sh', 'ষ' => 'sh', 'স' => 's', 'হ' => 'h',
             'ড়' => 'r', 'ঢ়' => 'rh', 'য়' => 'y', 'ং' => 'ng', 'ঃ' => 'h', 'ঁ' => 'n', '্' => '', 'া' => 'a', 'ি' => 'i', 'ী' => 'i', 'ু' => 'u', 'ূ' => 'u', 'ে' => 'e', 'ৈ' => 'oi', 'ো' => 'o', 'ৌ' => 'ou',
         ];
-        $latin = Str::lower(strtr(trim((string) $name), $transliteration));
+        $normalizedName = str_replace(["\u{099C}", "\u{099D}"], ['z', 'zh'], trim((string) $name));
+        $firstWord = preg_split('/\s+/u', $normalizedName, 2)[0] ?? '';
+        $latin = Str::lower(strtr($firstWord, $transliteration));
         $latin = preg_replace('/[^a-z0-9]+/', '', $latin) ?: 'user';
 
         return substr(str_pad($latin, 4, 'x'), 0, 4);
+    }
+}
+
+if (! function_exists('normalize_bd_mobile')) {
+    /**
+     * Normalize a Bangladesh mobile number to the canonical 01XXXXXXXXX form.
+     */
+    function normalize_bd_mobile(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D+/', '', trim((string) $phone)) ?: '';
+
+        if (str_starts_with($digits, '00880')) {
+            $digits = substr($digits, 2);
+        }
+
+        if (str_starts_with($digits, '880')) {
+            $digits = '0' . substr($digits, 3);
+        }
+
+        if (preg_match('/^01[3-9]\d{8}$/', $digits) !== 1) {
+            return null;
+        }
+
+        return $digits;
     }
 }
 

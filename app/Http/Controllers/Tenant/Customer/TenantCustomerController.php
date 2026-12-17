@@ -32,6 +32,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -727,13 +728,15 @@ class TenantCustomerController extends Controller
         ]);
         $validated = $this->enforceCustomerFormScope($validated, $tenant, Auth::user());
 
-        $customerId = !empty($validated['customer_id']) ? $validated['customer_id'] : TenantCustomer::generateNextCustomerId($tenant->id);
-        $username = customer_username_prefix($validated['name']).substr(preg_replace('/\D+/', '', $customerId), -3);
-        if (TenantCustomer::where('tenant_id', $tenant->id)->where('username', $username)->exists()) {
+        $normalizedPhone = normalize_bd_mobile($validated['phone']);
+        if ($normalizedPhone === null) {
             return back()->withInput()->withErrors([
-                'name' => __('The generated username :username already exists. Please use a different Customer ID.', ['username' => $username]),
+                'phone' => __('Enter a valid Bangladesh mobile number.'),
             ]);
         }
+
+        $explicitCustomerId = !empty($validated['customer_id']);
+        $usernamePrefix = customer_username_prefix($validated['name']);
 
         $package = !empty($validated['package_id']) ? TenantInternetPackage::where('tenant_id', $tenant->id)->find($validated['package_id']) : null;
         $monthlyBill = (float) ($package?->price ?? 0.00);
@@ -755,14 +758,27 @@ class TenantCustomerController extends Controller
             }
         }
 
-        $customer = TenantCustomer::create([
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $customerId = $explicitCustomerId
+                ? $validated['customer_id']
+                : TenantCustomer::generateNextCustomerId($tenant->id);
+            $username = $usernamePrefix . substr(preg_replace('/\D+/', '', $customerId), -3);
+
+            if (TenantCustomer::where('tenant_id', $tenant->id)->where('username', $username)->exists()) {
+                $suffix = preg_replace('/\D+/', '', $customerId);
+                $username = $usernamePrefix . substr($suffix, -3) . substr((string) $customerId, -1);
+            }
+
+            try {
+            $customer = DB::transaction(function () use ($tenant, $validated, $customerId, $username, $normalizedPhone, $zoneId, $zoneName, $package, $monthlyBill) {
+                $customer = TenantCustomer::create([
             'tenant_id' => $tenant->id,
             'reseller_id' => $validated['reseller_id'] ?? null,
             'customer_id' => $customerId,
             'name' => $validated['name'],
             'username' => $username,
-            'password' => $validated['phone'],
-            'phone' => $validated['phone'],
+            'password' => $normalizedPhone,
+            'phone' => $normalizedPhone,
             'alt_phone' => $validated['alt_phone'] ?? null,
             'email' => $validated['email'] ?? null,
             'national_id' => $validated['national_id'] ?? null,
@@ -788,9 +804,57 @@ class TenantCustomerController extends Controller
             'status' => 'due',
             'online_status' => 'offline',
             'remarks' => $validated['remarks'] ?? null,
-        ]);
+                ]);
+
+                $radiusResult = app(RadiusService::class)->syncCustomerSubscriber($customer);
+                if (empty($radiusResult['success'])) {
+                    throw new \RuntimeException($radiusResult['message'] ?? __('RADIUS synchronization failed.'));
+                }
+
+                return $customer;
+            });
+            break;
+        } catch (QueryException $e) {
+            $isCustomerIdCollision = (int) ($e->errorInfo[1] ?? 0) === 1062
+                && str_contains(strtolower($e->getMessage()), 'tenant_customer_id_unique');
+
+            if (!$explicitCustomerId && $isCustomerIdCollision && $attempt < 3) {
+                continue;
+            }
+
+            return back()->withInput()->withErrors([
+                'customer_id' => $isCustomerIdCollision
+                    ? __('The Customer ID is already in use. Please retry with a new ID.')
+                    : __('Customer creation failed due to a database error.'),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Customer creation and RADIUS synchronization rolled back.', [
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customerId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->withInput()->withErrors([
+                'customer_id' => __('Customer was not created because RADIUS synchronization failed. Please retry after correcting the configuration.'),
+            ]);
+        }
+        }
 
         $this->syncCustomerPortalAccount($tenant, $customer);
+
+        try {
+            $mikrotikResult = app(MikrotikApiService::class)->syncCustomerToMikrotik($customer);
+            if (empty($mikrotikResult['success'])) {
+                SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $customer->id, null, 'customer_create_mikrotik_sync');
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Customer created but MikroTik provisioning requires retry.', [
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'error' => $e->getMessage(),
+            ]);
+            SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $customer->id, null, 'customer_create_mikrotik_sync');
+        }
 
         // Automated Opening Subscription Invoice Generation (Package Rate Only - No Hardware/Setup Surcharges)
         $hasInvoice = false;
@@ -1265,6 +1329,13 @@ class TenantCustomerController extends Controller
 
         $package = !empty($validated['package_id']) ? TenantInternetPackage::where('tenant_id', $tenant->id)->find($validated['package_id']) : null;
 
+        $normalizedPhone = normalize_bd_mobile($validated['phone']);
+        if ($normalizedPhone === null) {
+            return back()->withInput()->withErrors([
+                'phone' => __('Enter a valid Bangladesh mobile number.'),
+            ]);
+        }
+
         if (!empty($validated['customer_id'])) {
             $customer->customer_id = $validated['customer_id'];
         }
@@ -1273,7 +1344,7 @@ class TenantCustomerController extends Controller
         if (!empty($validated['password'])) {
             $customer->password = $validated['password'];
         }
-        $customer->phone = $validated['phone'];
+        $customer->phone = $normalizedPhone;
         $customer->alt_phone = $validated['alt_phone'] ?? $customer->alt_phone;
         $customer->email = $validated['email'] ?? $customer->email;
         $customer->national_id = $validated['national_id'] ?? $customer->national_id;

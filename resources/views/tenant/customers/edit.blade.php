@@ -265,10 +265,10 @@
 
                 <!-- PPPoE Password -->
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('PPPoE Password') }} <span class="text-slate-400 font-normal">({{ __('Current saved password') }})</span></label>
-                    <input type="text" 
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('New PPPoE Password') }} <span class="text-slate-400 font-normal">({{ __('Leave blank to keep current') }})</span></label>
+                    <input type="password"
                            name="password" 
-                           value="{{ filled(old('password')) ? old('password') : $customer->password }}"
+                           value="{{ old('password') }}"
                            placeholder="{{ __('Enter new password if changing') }}" 
                            class="w-full h-[36px] px-3 rounded-lg text-xs font-mono transition focus:bg-white focus:border-cyan-500 focus:outline-hidden @error('password') border-rose-400 ring-1 ring-rose-100 bg-rose-50/30 text-rose-900 @else bg-slate-50 border border-slate-200 text-slate-800 @enderror">
                     @error('password')

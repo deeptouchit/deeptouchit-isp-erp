@@ -321,6 +321,7 @@
                                @input="clearError('username')"
                                value="{{ old('username') }}"
                                placeholder="{{ __('unique_username') }}" 
+                               readonly
                                :class="errors.username ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-cyan-900'"
                                class="w-full h-[36px] pl-3 pr-8 rounded-lg text-xs font-mono font-semibold border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         <span class="absolute right-2.5 inset-y-0 flex items-center text-slate-400 text-xs">
@@ -345,7 +346,7 @@
                                x-model="pppoePassword"
                                @input="clearError('password')"
                                value="{{ old('password') }}"
-                               placeholder="{{ __('Primary phone number') }}"
+                               placeholder="{{ __('Normalized primary phone number') }}"
                                readonly
                                :class="errors.password ? 'border-rose-400 ring-1 ring-rose-200 bg-rose-50/40 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-800'"
                                class="w-full h-[36px] pl-3 pr-8 rounded-lg text-xs font-mono font-semibold border transition focus:bg-white focus:border-cyan-500 focus:outline-hidden">
@@ -728,7 +729,10 @@ function customerCreateManager() {
         },
 
         syncPasswordWithPhone() {
-            this.pppoePassword = this.mobilePhone;
+            let digits = (this.mobilePhone || '').replace(/\D/g, '');
+            if (digits.startsWith('00880')) digits = digits.slice(2);
+            if (digits.startsWith('880')) digits = '0' + digits.slice(3);
+            this.pppoePassword = digits;
             this.clearError('password');
         },
 

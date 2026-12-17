@@ -8,7 +8,28 @@ class CustomerUsernameTest extends TestCase
 {
     public function test_bangla_name_is_transliterated_to_a_four_character_prefix(): void
     {
-        $this->assertSame('mohr', customer_username_prefix('মোঃ রহিম'));
+        $this->assertSame('mohx', customer_username_prefix('মোঃ রহিম'));
         $this->assertSame('rxxx', customer_username_prefix('র'));
+    }
+
+    public function test_bangladesh_mobile_numbers_are_normalized(): void
+    {
+        $this->assertSame('01711123456', normalize_bd_mobile('01711123456'));
+        $this->assertSame('01711123456', normalize_bd_mobile('+8801711123456'));
+        $this->assertSame('01711123456', normalize_bd_mobile('8801711123456'));
+        $this->assertSame('01711123456', normalize_bd_mobile('01711-123456'));
+        $this->assertSame('01711123456', normalize_bd_mobile('01711 123456'));
+    }
+
+    public function test_invalid_bangladesh_mobile_numbers_are_rejected(): void
+    {
+        $this->assertNull(normalize_bd_mobile('01111123456'));
+        $this->assertNull(normalize_bd_mobile('0171112345'));
+        $this->assertNull(normalize_bd_mobile('+88018111234567'));
+    }
+
+    public function test_business_username_formula_is_exact_and_deterministic(): void
+    {
+        $this->assertSame('salz952', customer_username_prefix('সালজার রহমান সাবু') . '952');
     }
 }
