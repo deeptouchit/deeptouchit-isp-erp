@@ -35,9 +35,13 @@
         </div>
     </div>
 
-    @include('tenant.customers.partials._kpi_strip')
+    <div id="customer-kpi-summary">
+        @include('tenant.customers.partials._kpi_strip')
+    </div>
     @include('tenant.customers.partials._filter_toolbar', ['showStatusFilter' => false])
-    @include('tenant.customers.partials._table', ['isOnlineRoute' => false, 'isDueRoute' => false, 'isDisconnectedRoute' => true])
+    <div id="customer-results" @click.capture="handleCustomerResultsClick($event)">
+        @include('tenant.customers.partials._table', ['isOnlineRoute' => false, 'isDueRoute' => false, 'isDisconnectedRoute' => true])
+    </div>
     @include('tenant.customers.partials._action_drawer')
     @include('tenant.customers.partials._modals_billing')
     @include('tenant.customers.partials._modals_diagnostics')

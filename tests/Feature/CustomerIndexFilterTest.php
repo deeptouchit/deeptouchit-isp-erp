@@ -160,6 +160,52 @@ class CustomerIndexFilterTest extends TestCase
             ->assertViewHas('dueAccountsCount', 1);
     }
 
+    public function test_specialized_customer_routes_preserve_fixed_scope_in_html_and_ajax(): void
+    {
+        [$admin, $customer, $package, $router] = $this->fixture();
+        TenantCustomer::create([
+            'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
+            'customer_id' => 'ONLINE-1', 'name' => 'Online Customer', 'username' => 'online-user',
+            'password' => 'secret', 'phone' => '01800000001', 'status' => 'active', 'online_status' => 'online',
+            'connection_type' => 'pppoe', 'due_amount' => 0,
+        ]);
+        TenantCustomer::create([
+            'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
+            'customer_id' => 'EXPIRED-1', 'name' => 'Expired Customer', 'username' => 'expired-user',
+            'password' => 'secret', 'phone' => '01800000002', 'status' => 'expired', 'online_status' => 'offline',
+            'connection_type' => 'pppoe', 'expiry_date' => now()->subDay(), 'due_amount' => 0,
+        ]);
+        TenantCustomer::create([
+            'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
+            'customer_id' => 'DUE-1', 'name' => 'Due Customer', 'username' => 'due-user',
+            'password' => 'secret', 'phone' => '01800000003', 'status' => 'due', 'online_status' => 'offline',
+            'connection_type' => 'pppoe', 'due_amount' => 100,
+        ]);
+        TenantCustomer::create([
+            'tenant_id' => $customer->tenant_id, 'router_id' => $router->id, 'package_id' => $package->id,
+            'customer_id' => 'DISC-1', 'name' => 'Disconnected Customer', 'username' => 'disc-user',
+            'password' => 'secret', 'phone' => '01800000004', 'status' => 'disconnected', 'online_status' => 'offline',
+            'connection_type' => 'pppoe', 'due_amount' => 0,
+        ]);
+
+        $routes = [
+            'tenant.customers.online' => ['Online Customer', 'Expired Customer'],
+            'tenant.customers.expired' => ['Expired Customer', 'Online Customer'],
+            'tenant.customers.due' => ['Due Customer', 'Online Customer'],
+            'tenant.customers.disconnected' => ['Disconnected Customer', 'Online Customer'],
+        ];
+        foreach ($routes as $route => [$included, $excluded]) {
+            $url = route($route);
+            $this->actingAs($admin)->get($url)->assertOk()->assertSee($included)->assertDontSee($excluded);
+            $this->actingAs($admin)->withHeaders(['X-Customer-Results' => '1'])
+                ->get($url, ['search' => $included])
+                ->assertOk()->assertSee('data-customer-kpi-fragment')->assertSee('data-customer-results-fragment');
+        }
+
+        $this->actingAs($admin)->get(route('tenant.customers.online'))
+            ->assertDontSee('name="online_status"');
+    }
+
     private function fixture(): array
     {
         $tenant = Tenant::create(['name' => 'Filter ISP', 'company_name' => 'Filter ISP', 'slug' => 'filter-' . uniqid(), 'status' => 'active']);

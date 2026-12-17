@@ -75,11 +75,13 @@
                     @endforeach
                 </select>
             @endif
+            @if(!($fixedOnlineScope ?? false))
             <select name="online_status" aria-label="{{ __('Filter by Online Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
                 <option value="">{{ __('Online / Offline') }}</option>
                 <option value="online" {{ request('online_status') === 'online' ? 'selected' : '' }}>{{ __('Online') }}</option>
                 <option value="offline" {{ request('online_status') === 'offline' ? 'selected' : '' }}>{{ __('Offline') }}</option>
             </select>
+            @endif
             <select name="mikrotik_status" aria-label="{{ __('Filter by MikroTik Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
                 <option value="">{{ __('MikroTik: All') }}</option>
                 <option value="enabled" {{ request('mikrotik_status') === 'enabled' ? 'selected' : '' }}>{{ __('MikroTik: Enabled') }}</option>

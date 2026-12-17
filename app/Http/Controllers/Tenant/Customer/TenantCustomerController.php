@@ -116,53 +116,64 @@ class TenantCustomerController extends Controller
      */
     public function index(Request $request): View|Response
     {
-        $data = $this->buildListingViewData($request);
-
-        if ($request->header('X-Customer-Results') === '1') {
-            return response()->view('tenant.customers.partials._ajax_results', $data);
-        }
-
-        return view('tenant.customers.index', $data);
+        return $this->customerListingResponse($request, [], 'tenant.customers.index');
     }
 
     /**
      * Display Live Online Sessions.
      */
-    public function online(Request $request): View
+    public function online(Request $request): View|Response
     {
-        return view('tenant.customers.online', $this->buildListingViewData($request, [
+        return $this->customerListingResponse($request, [
             'online_status' => 'online',
-        ]));
+            'isOnlineRoute' => true,
+        ], 'tenant.customers.online');
     }
 
     /**
      * Display Expired Customers.
      */
-    public function expired(Request $request): View
+    public function expired(Request $request): View|Response
     {
-        return view('tenant.customers.expired', $this->buildListingViewData($request, [
+        return $this->customerListingResponse($request, [
             'status' => 'expired',
-        ]));
+        ], 'tenant.customers.expired');
     }
 
     /**
      * Display Due Customers.
      */
-    public function due(Request $request): View
+    public function due(Request $request): View|Response
     {
-        return view('tenant.customers.due', $this->buildListingViewData($request, [
+        return $this->customerListingResponse($request, [
             'status' => 'due',
-        ]));
+            'isDueRoute' => true,
+        ], 'tenant.customers.due');
     }
 
     /**
      * Display Disconnected / Archived Customers.
      */
-    public function disconnected(Request $request): View
+    public function disconnected(Request $request): View|Response
     {
-        return view('tenant.customers.disconnected', $this->buildListingViewData($request, [
+        return $this->customerListingResponse($request, [
             'status' => $request->route('status', 'disconnected'),
-        ]));
+            'isDisconnectedRoute' => true,
+        ], 'tenant.customers.disconnected');
+    }
+
+    protected function customerListingResponse(Request $request, array $fixedDefaults, string $view): View|Response
+    {
+        $data = $this->buildListingViewData($request, $fixedDefaults);
+        $data['isOnlineRoute'] = (bool) ($fixedDefaults['isOnlineRoute'] ?? false);
+        $data['isDueRoute'] = (bool) ($fixedDefaults['isDueRoute'] ?? false);
+        $data['isDisconnectedRoute'] = (bool) ($fixedDefaults['isDisconnectedRoute'] ?? false);
+
+        if ($request->header('X-Customer-Results') === '1') {
+            return response()->view('tenant.customers.partials._ajax_results', $data);
+        }
+
+        return view($view, $data);
     }
 
     /**

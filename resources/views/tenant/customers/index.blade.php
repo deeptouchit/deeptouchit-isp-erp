@@ -101,7 +101,7 @@
     @endif
     @include('tenant.customers.partials._filter_toolbar', ['showStatusFilter' => true])
     <div id="customer-results" @click.capture="handleCustomerResultsClick($event)">
-        @include('tenant.customers.partials._results')
+        @include('tenant.customers.partials._table', ['isOnlineRoute' => false, 'isDueRoute' => false])
     </div>
     @include('tenant.customers.partials._action_drawer')
     @include('tenant.customers.partials._modals_billing')
