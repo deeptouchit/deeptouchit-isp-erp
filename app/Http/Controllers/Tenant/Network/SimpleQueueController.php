@@ -256,11 +256,12 @@ class SimpleQueueController extends Controller
         if ($simpleQueue->tenant_id !== $tenant->id) abort(403);
 
         $newActive = !$simpleQueue->is_active;
+        $wasSynced = $simpleQueue->is_sync_mikrotik && $simpleQueue->router;
         $simpleQueue->update(['is_active' => $newActive, 'is_sync_mikrotik' => false]);
 
         // Push disable/enable to MikroTik if previously synced
         $mtMsg = '';
-        if ($simpleQueue->is_sync_mikrotik && $simpleQueue->router) {
+        if ($wasSynced) {
             $res   = $this->mikrotik->toggleSimpleQueue($simpleQueue->router, $simpleQueue->mikrotik_id ?: $simpleQueue->name, !$newActive);
             $mtMsg = ' ' . ($res['success'] ? __('Applied on MikroTik.') : __('MikroTik update failed: :err', ['err' => $res['message']]));
             if ($res['success']) {
