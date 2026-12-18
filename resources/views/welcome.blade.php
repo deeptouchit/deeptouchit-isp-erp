@@ -38,7 +38,11 @@
     $plans = collect();
     try {
         if (class_exists(\App\Models\SaasPlan::class)) {
-            $plans = \App\Models\SaasPlan::where('is_active', true)->orderBy('price')->take(3)->get();
+            $plans = \App\Models\SaasPlan::where('is_active', true)
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('customer_limit', 'asc')
+                ->take(3)
+                ->get();
         }
     } catch (\Throwable $e) {
         $plans = collect();
@@ -192,7 +196,17 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         @if($plans->isNotEmpty())
                             @foreach($plans as $idx => $plan)
-                                @php $isPopular = $idx === 1; @endphp
+                                @php
+                                    $isPopular = (bool) ($plan->is_popular ?? ($idx === 1));
+                                    $planFeatures = is_array($plan->features) && count($plan->features) > 0
+                                        ? array_slice($plan->features, 0, 4)
+                                        : array_values(array_filter([
+                                            $plan->customer_limit ? 'সর্বোচ্চ '.number_format((int) $plan->customer_limit).' গ্রাহক' : 'আনলিমিটেড গ্রাহক',
+                                            $plan->sms_parts_per_cycle ? number_format((int) $plan->sms_parts_per_cycle).' ফ্রি SMS / সাইকেল' : 'SMS ও ইমেইল নোটিফিকেশন',
+                                            $plan->allow_radius ? 'MikroTik + RADIUS অটোমেশন' : 'MikroTik ইন্টিগ্রেশন',
+                                            $plan->allow_snmp_monitoring ? 'OLT / SNMP মনিটরিং' : 'অনলাইন পেমেন্ট ও বিলিং',
+                                        ]));
+                                @endphp
                                 <div class="relative rounded-2xl bg-white p-5 flex flex-col justify-between {{ $isPopular ? 'border-2 border-blue-600 shadow-lg shadow-blue-600/10' : 'border border-slate-200 shadow-xs' }}">
                                     @if($isPopular)
                                         <span class="absolute -top-3 right-4 px-3 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">জনপ্রিয়</span>
@@ -204,18 +218,17 @@
                                             </span>
                                             <div>
                                                 <h3 class="text-base font-extrabold text-slate-900">{{ $plan->name }}</h3>
-                                                <p class="text-[11px] text-slate-500">{{ $plan->max_customers ? 'সর্বোচ্চ '.number_format($plan->max_customers).' গ্রাহক' : 'আনলিমিটেড গ্রাহক' }}</p>
+                                                <p class="text-[11px] text-slate-500">{{ $plan->customer_limit ? 'সর্বোচ্চ '.number_format((int) $plan->customer_limit).' গ্রাহক' : 'আনলিমিটেড গ্রাহক' }}</p>
                                             </div>
                                         </div>
                                         <div class="mb-4 pb-3 border-b border-slate-100">
-                                            <span class="text-2xl font-extrabold text-slate-900">@currency($plan->price)</span>
+                                            <span class="text-2xl font-extrabold text-slate-900">@currency($plan->monthly_price)</span>
                                             <span class="text-xs text-slate-500">/ মাস</span>
                                         </div>
                                         <ul class="space-y-2 text-xs text-slate-600 mb-5">
-                                            <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500 text-[10px]"></i><span>বেসিক ও অটো বিলিং</span></li>
-                                            <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500 text-[10px]"></i><span>MikroTik ও OLT সাপোর্ট</span></li>
-                                            <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500 text-[10px]"></i><span>ইমেইল ও SMS নোটিফিকেশন</span></li>
-                                            <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500 text-[10px]"></i><span>অনলাইন পেমেন্ট গেটওয়ে</span></li>
+                                            @foreach($planFeatures as $f)
+                                                <li class="flex items-center gap-2"><i class="fas fa-check text-emerald-500 text-[10px]"></i><span>{{ is_string($f) ? $f : '' }}</span></li>
+                                            @endforeach
                                         </ul>
                                     </div>
                                     <a href="{{ route('tenant.login') }}" class="block w-full text-center py-2.5 rounded-lg text-xs font-bold transition {{ $isPopular ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-slate-300 text-slate-700 hover:border-blue-600 hover:text-blue-600' }}">
