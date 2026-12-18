@@ -10,18 +10,22 @@
     }
     .owner-login-left{
         background:
-            radial-gradient(circle at 16% 20%,rgba(255,255,255,.12),transparent 25%),
-            linear-gradient(145deg,#8a005c 0%,#b00068 35%,#e10078 72%,#ff1685 100%);
+            radial-gradient(circle at 68% 42%,rgba(255,34,142,.42) 0%,transparent 52%),
+            radial-gradient(circle at 18% 18%,rgba(255,255,255,.10) 0%,transparent 30%),
+            linear-gradient(150deg,#8b004f 0%,#b80063 38%,#e00874 72%,#f91584 100%);
     }
-    .owner-login-left:before{
-        content:""; position:absolute; inset:0; opacity:.16; pointer-events:none;
-        background:linear-gradient(130deg,transparent 0 42%,rgba(255,255,255,.12) 42% 53%,transparent 53% 100%);
+    .owner-login-floor{
+        position:absolute; left:0; right:0; bottom:0; height:22%; z-index:1; pointer-events:none;
+        background:
+            linear-gradient(180deg,rgba(255,140,205,0) 0%,rgba(255,155,212,.22) 12%,rgba(255,80,170,.16) 28%,rgba(145,0,78,.36) 100%);
+        border-top:1px solid rgba(255,205,235,.22);
     }
     .owner-login-curve{
-        position:absolute; z-index:3; top:-7%; right:-1px; width:86px; height:114%;
-        background:#fbf7fb; border-radius:100% 0 0 100% / 50% 0 0 50%;
-        box-shadow:-18px 0 40px rgba(88,0,57,.04);
+        position:absolute; z-index:3; top:0; right:-1px; width:96px; height:100%;
         pointer-events:none;
+    }
+    @media(min-width:1280px){
+        .owner-login-curve{ width:118px; }
     }
     .owner-login-card{
         box-shadow:0 28px 70px rgba(63,20,55,.13);
@@ -100,7 +104,18 @@
 
     {{-- LEFT --}}
     <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-white flex-col justify-between px-[6%] xl:px-[7%] 2xl:px-[8%] py-5 xl:py-6 2xl:py-10">
-        <div class="owner-login-curve" aria-hidden="true"></div>
+        {{-- Layered Translucent Sweeping Ribbons --}}
+        <svg class="absolute inset-0 w-full h-full pointer-events-none z-[1]" viewBox="0 0 800 900" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-40,0 L800,0 L800,190 C560,120 310,165 -40,330 Z" fill="rgba(255,255,255,0.06)"/>
+            <path d="M120,0 L800,0 L800,115 C590,75 410,110 120,210 Z" fill="rgba(255,140,210,0.08)"/>
+            <path d="M-40,420 C220,310 520,260 800,340 L800,520 C520,440 220,490 -40,610 Z" fill="rgba(255,255,255,0.035)"/>
+        </svg>
+        {{-- Glossy Bottom Floor Glow --}}
+        <div class="owner-login-floor" aria-hidden="true"></div>
+        {{-- S-Curve Right Divider --}}
+        <svg class="owner-login-curve" viewBox="0 0 120 1000" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M120,0 L84,0 C22,125 6,285 48,470 C88,650 104,820 14,1000 L120,1000 Z" fill="#fbf7fb"/>
+        </svg>
 
         {{-- Brand --}}
         <div class="relative z-10 flex items-center gap-3.5 pb-4 2xl:pb-7 border-b border-white/20 max-w-[560px] shrink-0">
