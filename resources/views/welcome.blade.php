@@ -60,19 +60,8 @@
             </div>
 
             {{-- Product Visual --}}
-            <div class="lg:col-span-7 relative">
-                <div class="rounded-xl border border-slate-200/90 bg-white shadow-md overflow-hidden">
-                    <div class="h-7 px-3 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-slate-300"></span>
-                            <span class="w-2 h-2 rounded-full bg-slate-300"></span>
-                            <span class="w-2 h-2 rounded-full bg-slate-300"></span>
-                        </div>
-                        <span class="text-[10px] font-medium text-slate-400">ISP Management Console</span>
-                        <span class="w-8"></span>
-                    </div>
-                    <img src="{{ asset('images/landing/hero-bg.jpg') }}" alt="ISP Dashboard Preview" class="w-full h-auto object-cover block">
-                </div>
+            <div class="lg:col-span-7 flex justify-center lg:justify-end">
+                <img src="{{ asset('images/landing/hero-dashboard.png') }}" alt="ISP Dashboard Preview" class="w-full max-w-[600px] h-auto object-contain block">
             </div>
         </div>
     </div>
