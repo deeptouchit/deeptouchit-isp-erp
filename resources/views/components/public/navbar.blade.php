@@ -32,7 +32,7 @@
         </nav>
 
         <div class="hidden lg:flex items-center">
-            <a href="{{ route('plans.index') }}" class="public-btn-primary h-9 px-3.5 text-[13px]">
+            <a href="{{ route('plans.index') }}" class="public-btn-primary !h-8 !px-3 !text-xs !rounded-md">
                 Start Free Trial
             </a>
         </div>
