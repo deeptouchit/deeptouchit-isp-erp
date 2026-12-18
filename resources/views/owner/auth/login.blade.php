@@ -6,7 +6,7 @@
 <style>
     .owner-login-page{
         --owner-pink:#e50076; --owner-deep:#7b0055; --owner-rose:#c50067;
-        min-height:100vh; background:#fbf7fb; overflow:hidden;
+        min-height:100vh; background:#fbf7fb; overflow-x:hidden;
     }
     .owner-login-left{
         background:
@@ -18,9 +18,10 @@
         background:linear-gradient(130deg,transparent 0 42%,rgba(255,255,255,.12) 42% 53%,transparent 53% 100%);
     }
     .owner-login-curve{
-        position:absolute; z-index:3; top:-7%; right:-105px; width:190px; height:114%;
-        background:#fbf7fb; border-radius:55% 0 0 55% / 50% 0 0 50%;
+        position:absolute; z-index:3; top:-7%; right:-1px; width:86px; height:114%;
+        background:#fbf7fb; border-radius:100% 0 0 100% / 50% 0 0 50%;
         box-shadow:-18px 0 40px rgba(88,0,57,.04);
+        pointer-events:none;
     }
     .owner-login-card{
         box-shadow:0 28px 70px rgba(63,20,55,.13);
@@ -90,7 +91,7 @@
     </header>
 
     {{-- LEFT --}}
-    <aside class="owner-login-left hidden lg:flex relative w-[55%] xl:w-[56%] min-h-screen text-white flex-col px-[8%] xl:px-[9%] py-10 xl:py-12">
+    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] min-h-screen text-white flex-col px-[6%] xl:px-[8%] py-8 xl:py-10">
         <div class="owner-login-curve" aria-hidden="true"></div>
 
         {{-- Brand --}}
@@ -216,7 +217,7 @@
     </aside>
 
     {{-- RIGHT --}}
-    <main class="flex-1 lg:w-[45%] xl:w-[44%] min-h-[calc(100vh-80px)] lg:min-h-screen flex items-center justify-center px-4 sm:px-8 lg:px-8 xl:px-12 py-7">
+    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-screen flex items-center justify-center px-4 sm:px-8 lg:px-8 xl:px-12 py-7">
         <div class="w-full max-w-[540px]">
             <section class="owner-login-card bg-white rounded-[28px] border border-pink-100/80 px-5 py-7 sm:px-9 sm:py-9 xl:px-11 xl:py-10">
 
