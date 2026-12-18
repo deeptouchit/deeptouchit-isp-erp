@@ -67,16 +67,22 @@ class TenantCollectorPaymentController extends Controller
         $months = (int) ($request->months ?: 1);
         $requestKey = trim((string) ($request->request_key ?? ''));
         $invoiceId = $request->integer('invoice_id');
+        $amountCustomer = TenantCustomer::where('tenant_id', $tenant->id)
+            ->with('package')
+            ->whereKey((int) $request->customer_id)
+            ->firstOrFail();
+        $isResellerCustomer = ! empty($amountCustomer->reseller_id);
         $useOriginalExpiry = $request->has('use_original_expiry')
             ? filter_var($request->use_original_expiry, FILTER_VALIDATE_BOOLEAN)
             : true;
-        if (! $canEditCollectionAmount) {
-            $amountQuery = TenantCustomer::where('tenant_id', $tenant->id)->whereKey((int) $request->customer_id);
-            $amountCustomer = $amountQuery->firstOrFail();
+        if (! $canEditCollectionAmount || $isResellerCustomer) {
             $amount = $invoiceId > 0
                 ? (float) (TenantCustomerInvoice::where('tenant_id', $tenant->id)->where('customer_id', $amountCustomer->id)->whereKey($invoiceId)->value('due_amount') ?? 0)
                 : (float) ($amountCustomer->due_amount > 0 ? $amountCustomer->due_amount : ($amountCustomer->monthly_bill ?: ($amountCustomer->package?->price ?? 0)));
             abort_if($amount <= 0, 422, __('No payable amount is available for this customer.'));
+        }
+        if ($isResellerCustomer) {
+            $discount = 0.0;
         }
         $returnTo = trim((string) ($request->input('return_to') ?? ''));
         $shouldExtendValidity = $request->has('extend_validity') ? filter_var($request->extend_validity, FILTER_VALIDATE_BOOLEAN) : true;

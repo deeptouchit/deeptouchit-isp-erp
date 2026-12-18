@@ -73,6 +73,47 @@ class ResellerUnifiedPaymentRulesTest extends TestCase
         $this->assertSame(525.00, (float) $invoice->paid_amount);
     }
 
+    public function test_isp_admin_cannot_reduce_reseller_customer_collection_amount(): void
+    {
+        [$tenant, $reseller, , , $package525, $ispAdmin] = $this->setupFixture(walletBalance: 1000.00, commissionRate: 30.0);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'package_id' => $package525->id,
+            'customer_id' => 'RES-LOCKED-AMOUNT',
+            'name' => 'Locked Amount Customer',
+            'username' => 'locked-amount-customer',
+            'password' => 'secret123',
+            'phone' => '01711111113',
+            'monthly_bill' => 525.00,
+            'due_amount' => 525.00,
+            'status' => 'due',
+            'expiry_date' => now()->subDay(),
+        ]);
+
+        $this->actingAs($ispAdmin)
+            ->postJson(route('tenant.collector.collect'), [
+                'customer_id' => $customer->id,
+                'amount' => 1.00,
+                'payment_method' => 'cash',
+                'payment_mode' => 'due',
+                'extend_validity' => 0,
+                'reactivate_line' => 0,
+                'send_sms' => 0,
+                'request_key' => (string) Str::uuid(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('tenant_customer_payments', [
+            'customer_id' => $customer->id,
+            'amount' => 525.00,
+            'reseller_commission' => 150.00,
+            'isp_net_amount' => 375.00,
+        ]);
+    }
+
     public function test_reseller_payment_above_500_excludes_five_percent_vat_from_commission(): void
     {
         [$tenant, $reseller, $resellerAdmin, , $package525] = $this->setupFixture(walletBalance: 1000.00, commissionRate: 30.0);

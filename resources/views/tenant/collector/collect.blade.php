@@ -435,10 +435,13 @@
                                        step="0.01"
                                        min="0.01"
                                        required
+                                       @readonly(!empty($customer->reseller_id))
                                        @readonly(!($canEditCollectionAmount ?? false))
                                        class="flex-1 min-w-0 h-full px-2.5 bg-transparent border-0 text-sm font-bold font-mono text-slate-900 focus:outline-hidden read-only:cursor-not-allowed read-only:opacity-70">
                             </div>
-                            @if(!($canEditCollectionAmount ?? false))
+                            @if(!empty($customer->reseller_id))
+                                <p class="mt-1 text-[10px] font-medium text-slate-500">{{ __('Reseller customer package amount is fixed.') }}</p>
+                            @elseif(!($canEditCollectionAmount ?? false))
                                 <p class="mt-1 text-[10px] font-medium text-slate-500">{{ __('Only ISP Admin and ISP Manager can edit the collection amount.') }}</p>
                             @endif
                         </div>
