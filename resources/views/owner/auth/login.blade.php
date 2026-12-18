@@ -9,10 +9,16 @@
         min-height:100vh; background:#fbf7fb; overflow-x:hidden;
     }
     .owner-login-left{
-        background-image:url('{{ asset('images/owner/login_lp.png') }}');
-        background-size:cover;
-        background-position:center bottom;
-        background-repeat:no-repeat;
+        background:
+            radial-gradient(circle at 68% 42%,rgba(255,34,142,.42) 0%,transparent 52%),
+            radial-gradient(circle at 18% 18%,rgba(255,255,255,.10) 0%,transparent 30%),
+            linear-gradient(150deg,#8b004f 0%,#b80063 38%,#e00874 72%,#f91584 100%);
+    }
+    .owner-login-floor{
+        position:absolute; left:0; right:0; bottom:0; height:22%; z-index:1; pointer-events:none;
+        background:
+            linear-gradient(180deg,rgba(255,140,205,0) 0%,rgba(255,155,212,.22) 12%,rgba(255,80,170,.16) 28%,rgba(145,0,78,.36) 100%);
+        border-top:1px solid rgba(255,205,235,.22);
     }
     .owner-login-curve{
         position:absolute; z-index:3; top:0; right:-1px; width:96px; height:100%;
@@ -97,7 +103,15 @@
     </header>
 
     {{-- LEFT --}}
-    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-white flex-col justify-start px-[6%] xl:px-[7%] 2xl:px-[8%] pt-6 xl:pt-8 2xl:pt-10 pb-4">
+    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-white flex-col justify-between px-[6%] xl:px-[7%] 2xl:px-[8%] pt-5 xl:pt-6 2xl:pt-10 pb-2 xl:pb-3">
+        {{-- Layered Translucent Sweeping Ribbons --}}
+        <svg class="absolute inset-0 w-full h-full pointer-events-none z-[1]" viewBox="0 0 800 900" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-40,0 L800,0 L800,190 C560,120 310,165 -40,330 Z" fill="rgba(255,255,255,0.06)"/>
+            <path d="M120,0 L800,0 L800,115 C590,75 410,110 120,210 Z" fill="rgba(255,140,210,0.08)"/>
+            <path d="M-40,420 C220,310 520,260 800,340 L800,520 C520,440 220,490 -40,610 Z" fill="rgba(255,255,255,0.035)"/>
+        </svg>
+        {{-- Glossy Bottom Floor Glow --}}
+        <div class="owner-login-floor" aria-hidden="true"></div>
         {{-- S-Curve Right Divider --}}
         <svg class="owner-login-curve" viewBox="0 0 120 1000" preserveAspectRatio="none" aria-hidden="true">
             <path d="M120,0 L84,0 C22,125 6,285 48,470 C88,650 104,820 14,1000 L120,1000 Z" fill="#fbf7fb"/>
@@ -139,8 +153,12 @@
             </p>
         </div>
 
-        {{-- Spacer for background illustration --}}
-        <div class="flex-1" aria-hidden="true"></div>
+        {{-- SaaS Admin Console Visual --}}
+        <div class="owner-login-visual relative z-10 flex-1 min-h-0 mt-2 xl:mt-3 max-w-[620px] flex items-end justify-center lg:justify-start" aria-hidden="true">
+            <img src="{{ asset('images/owner/login_lp.png') }}"
+                 alt="SaaS Admin Console"
+                 class="w-full max-w-[490px] xl:max-w-[540px] 2xl:max-w-[600px] max-h-[270px] xl:max-h-[320px] 2xl:max-h-[400px] object-contain select-none">
+        </div>
     </aside>
 
     {{-- RIGHT --}}
