@@ -7,7 +7,7 @@
     .landing-hero-bg {
         background-color: #eef6ff;
         background-image:
-            linear-gradient(90deg, rgba(240, 247, 255, 0.96) 0%, rgba(240, 247, 255, 0.88) 42%, rgba(240, 247, 255, 0.15) 68%, rgba(240, 247, 255, 0) 100%),
+            linear-gradient(90deg, rgba(240, 247, 255, 0.96) 0%, rgba(240, 247, 255, 0.85) 34%, rgba(240, 247, 255, 0) 50%),
             url('{{ asset('images/landing/hero-bg.jpg') }}');
         background-size: cover;
         background-position: right center;
