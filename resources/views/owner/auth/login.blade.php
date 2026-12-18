@@ -162,7 +162,7 @@
     </aside>
 
     {{-- RIGHT --}}
-    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-0 lg:h-screen lg:overflow-hidden flex items-center justify-center px-4 sm:px-8 lg:px-8 xl:px-10 py-5 lg:py-4 2xl:py-7">
+    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-0 lg:h-screen lg:overflow-hidden flex items-center justify-center lg:justify-start px-4 sm:px-8 lg:pl-2 lg:pr-8 xl:pl-3 xl:pr-10 py-6 lg:py-6 2xl:py-8">
         <div class="w-full max-w-[500px] 2xl:max-w-[540px]">
             <section class="owner-login-card bg-white rounded-[24px] 2xl:rounded-[28px] border border-pink-100/80 px-5 py-5 sm:px-8 sm:py-6 xl:px-9 xl:py-6 2xl:px-11 2xl:py-10">
 
@@ -279,12 +279,6 @@
                     </div>
                 </div>
             </section>
-
-            <div class="mt-3 2xl:mt-4 text-center">
-                <a href="{{ url('/') }}" class="inline-flex items-center gap-2 text-xs 2xl:text-sm font-semibold text-slate-500 hover:text-pink-700 transition">
-                    <i class="fas fa-arrow-left text-[11px] 2xl:text-xs"></i>Back to Main Website
-                </a>
-            </div>
         </div>
     </main>
 </div>
