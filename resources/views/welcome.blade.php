@@ -20,7 +20,7 @@
 
 {{-- Hero Section (Reference Composition: 45% Left / 55% Right) --}}
 <section class="bg-white border-b border-slate-200/70">
-    <div class="public-container py-8 sm:py-12 lg:py-14">
+    <div class="public-container pt-6 sm:pt-8 lg:pt-10 pb-8 sm:pb-12">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div class="lg:col-span-5">
                 <span class="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-semibold uppercase tracking-wider mb-3">
