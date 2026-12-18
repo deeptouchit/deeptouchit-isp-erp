@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
+use App\Models\TenantCustomerInvoice;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerWalletTransaction;
@@ -15,6 +16,62 @@ use Tests\TestCase;
 class ResellerUnifiedPaymentRulesTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_collector_allocation_persists_invoice_commission_split(): void
+    {
+        [$tenant, $reseller, $resellerAdmin, , $package525] = $this->setupFixture(walletBalance: 1000.00, commissionRate: 30.0);
+
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'package_id' => $package525->id,
+            'customer_id' => 'RES-INVOICE-SPLIT',
+            'name' => 'Invoice Split Customer',
+            'username' => 'invoice-split-customer',
+            'password' => 'secret123',
+            'phone' => '01711111112',
+            'monthly_bill' => 525.00,
+            'due_amount' => 525.00,
+            'status' => 'due',
+            'expiry_date' => now()->subDay(),
+        ]);
+
+        $invoice = TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id,
+            'reseller_id' => $reseller->id,
+            'customer_id' => $customer->id,
+            'package_id' => $package525->id,
+            'invoice_no' => 'INV-SPLIT-TEST-525',
+            'billing_month' => now()->format('Y-m'),
+            'amount' => 525.00,
+            'total_payable' => 525.00,
+            'paid_amount' => 0.00,
+            'due_amount' => 525.00,
+            'status' => 'unpaid',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($resellerAdmin)
+            ->postJson(route('tenant.collector.collect'), [
+                'customer_id' => $customer->id,
+                'amount' => 525.00,
+                'payment_method' => 'cash',
+                'payment_mode' => 'due',
+                'send_sms' => 0,
+                'extend_validity' => 0,
+                'reactivate_line' => 0,
+                'request_key' => (string) Str::uuid(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $invoice->refresh();
+
+        $this->assertSame(150.00, (float) $invoice->reseller_commission);
+        $this->assertSame(375.00, (float) $invoice->isp_net_amount);
+        $this->assertSame(525.00, (float) $invoice->paid_amount);
+    }
 
     public function test_reseller_payment_above_500_excludes_five_percent_vat_from_commission(): void
     {

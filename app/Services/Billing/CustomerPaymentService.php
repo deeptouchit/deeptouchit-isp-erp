@@ -861,7 +861,7 @@ class CustomerPaymentService
 
                 $customer->save();
 
-                $firstInvoiceId = $this->allocateAcrossOpenInvoices($tenant->id, $payment->id, $openInvoices, $amount, $discount, $method, $paidAt);
+                $firstInvoiceId = $this->allocateAcrossOpenInvoices($tenant, $customer, $payment->id, $openInvoices, $amount, $discount, $method, $paidAt);
                 if ($firstInvoiceId !== null) {
                     $payment->invoice_id = $firstInvoiceId;
                     $payment->save();
@@ -948,7 +948,8 @@ class CustomerPaymentService
     }
 
     private function allocateAcrossOpenInvoices(
-        int $tenantId,
+        Tenant $tenant,
+        TenantCustomer $customer,
         int $paymentId,
         iterable $openInvoices,
         float $amount,
@@ -983,9 +984,20 @@ class CustomerPaymentService
             $invoice->status = $invoice->due_amount <= 0 ? 'paid' : 'partially_paid';
             $invoice->paid_at = $invoice->due_amount <= 0 ? $paidAt : null;
             $invoice->payment_method = $method;
+            $invoiceSplit = self::computeCommissionSplit($tenant, $customer, $cashApplied);
+            if (Schema::hasColumn('tenant_customer_invoices', 'reseller_commission')) {
+                $invoice->reseller_commission = round(
+                    (float) ($invoice->reseller_commission ?? 0) + $invoiceSplit['reseller_commission'],
+                    2,
+                );
+                $invoice->isp_net_amount = round(
+                    (float) ($invoice->isp_net_amount ?? 0) + $invoiceSplit['isp_net_amount'],
+                    2,
+                );
+            }
             $invoice->save();
 
-            $this->recordAllocation($tenantId, $paymentId, $invoice->id, $cashApplied, $discountApplied);
+            $this->recordAllocation($tenant->id, $paymentId, $invoice->id, $cashApplied, $discountApplied);
 
             $firstInvoiceId ??= $invoice->id;
             $remainingCash = round($remainingCash - $cashApplied, 2);
