@@ -18,33 +18,50 @@
     }
 @endphp
 
-{{-- Hero Section (Compact, Product-Focused) --}}
+{{-- Hero Section (Reference Composition: 45% Left / 55% Right) --}}
 <section class="bg-white border-b border-slate-200/70">
-    <div class="public-container py-8 sm:py-12">
+    <div class="public-container py-8 sm:py-12 lg:py-14">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div class="lg:col-span-5">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-2">ISP Management SaaS</p>
-                <h1 class="text-[26px] sm:text-3xl lg:text-[36px] font-semibold text-slate-900 leading-[1.35]">
+                <span class="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-semibold uppercase tracking-wider mb-3">
+                    ISP MANAGEMENT SAAS
+                </span>
+                <h1 class="text-[26px] sm:text-4xl lg:text-[40px] font-bold text-slate-900 leading-[1.3]">
                     আধুনিক ও সম্পূর্ণ অটোমেটেড ISP ম্যানেজমেন্ট ও বিলিং প্ল্যাটফর্ম
                 </h1>
-                <p class="mt-3 text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+                <p class="mt-3.5 text-sm sm:text-base text-slate-600 leading-relaxed">
                     গ্রাহক ব্যবস্থাপনা, স্বয়ংক্রিয় বিলিং, MikroTik/OLT ইন্টিগ্রেশন এবং অনলাইন পেমেন্ট সংগ্রহ—সবকিছু একটি নির্ভরযোগ্য প্ল্যাটফর্মে।
                 </p>
 
                 <div class="mt-6 flex flex-wrap items-center gap-3">
-                    <a href="{{ route('plans.index') }}" class="public-btn-primary h-10 px-5 text-sm">
+                    <a href="{{ route('plans.index') }}" class="public-btn-primary h-11 px-5 text-sm">
                         <span>Start Free Trial</span>
                         <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                     </a>
-                    <a href="{{ route('plans.index') }}" class="public-btn-outline h-10 px-5 text-sm">
+                    <a href="{{ route('plans.index') }}" class="public-btn-outline h-11 px-5 text-sm">
                         View Plans
                     </a>
                 </div>
+
+                <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-700">
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="fas fa-check text-blue-600 text-[11px]" aria-hidden="true"></i>
+                        সাবস্ক্রিপশন ভিত্তিক
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="fas fa-check text-blue-600 text-[11px]" aria-hidden="true"></i>
+                        দ্রুত সেটআপ
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="fas fa-check text-blue-600 text-[11px]" aria-hidden="true"></i>
+                        নির্ভরযোগ্য ও নিরাপদ
+                    </span>
+                </div>
             </div>
 
-            {{-- Browser / Product Mockup Frame --}}
-            <div class="lg:col-span-7">
-                <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            {{-- Product Visual --}}
+            <div class="lg:col-span-7 relative">
+                <div class="rounded-xl border border-slate-200/90 bg-white shadow-md overflow-hidden">
                     <div class="h-7 px-3 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
                         <div class="flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-slate-300"></span>
@@ -61,26 +78,26 @@
     </div>
 </section>
 
-{{-- Core Features (Clean Borderless 3x2 Grid) --}}
+{{-- Core Features (3x2 Borderless Grid) --}}
 <section class="py-10 sm:py-14 bg-white">
     <div class="public-container">
         <div class="max-w-xl mb-8">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-1">Capabilities</p>
-            <h2 class="text-xl sm:text-2xl font-semibold text-slate-900">মূল বৈশিষ্ট্যসমূহ</h2>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-1">CAPABILITIES</p>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">মূল বৈশিষ্ট্যসমূহ</h2>
             <p class="mt-1 text-xs sm:text-sm text-slate-500">একটি সম্পূর্ণ ISP পরিচালনা প্ল্যাটফর্মে আপনার প্রয়োজনীয় সব কিছু</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-7">
             @foreach([
                 ['icon' => 'fa-users', 'title' => 'গ্রাহক ব্যবস্থাপনা', 'desc' => 'গ্রাহক যোগ, সম্পাদনা, সংযোগ নিয়ন্ত্রণ ও ইতিহাস।'],
-                ['icon' => 'fa-file-invoice-dollar', 'title' => 'স্বয়ংক্রিয় বিলিং', 'desc' => 'মাসিক বিল তৈরি, SMS ও ইমেইল নোটিফিকেশন।'],
-                ['icon' => 'fa-wifi', 'title' => 'MikroTik ইন্টিগ্রেশন', 'desc' => 'PPP, Hotspot ও Queue ম্যানেজমেন্ট।'],
-                ['icon' => 'fa-sitemap', 'title' => 'OLT ও ONU ব্যবস্থাপনা', 'desc' => 'OLT, PON ও ONU মনিটরিং ও নিয়ন্ত্রণ।'],
-                ['icon' => 'fa-credit-card', 'title' => 'অনলাইন পেমেন্ট', 'desc' => 'bKash, Nagad, Rocket ও কার্ড পেমেন্ট।'],
-                ['icon' => 'fa-chart-column', 'title' => 'রিপোর্ট ও বিশ্লেষণ', 'desc' => 'আয়-ব্যয়, গ্রাহক, সংযোগ ও ব্যবহারের বিস্তারিত রিপোর্ট।'],
+                ['icon' => 'fa-wifi', 'title' => 'সংযোগ ও ডিভাইস', 'desc' => 'MikroTik PPP/Hotspot এবং OLT/ONU মনিটরিং।'],
+                ['icon' => 'fa-file-invoice-dollar', 'title' => 'বিলিং ও ইনভয়েস', 'desc' => 'স্বয়ংক্রিয় মাসিক বিল তৈরি ও কালেকশন।'],
+                ['icon' => 'fa-credit-card', 'title' => 'অনলাইন পেমেন্ট', 'desc' => 'bKash, Nagad এবং গেটওয়ে কলব্যাক পেমেন্ট।'],
+                ['icon' => 'fa-chart-column', 'title' => 'রিপোর্টিং ও বিশ্লেষণ', 'desc' => 'আয়-ব্যয়, গ্রাহক ও ব্যবহারের বিস্তারিত রিপোর্ট।'],
+                ['icon' => 'fa-bell', 'title' => 'নোটিফিকেশন', 'desc' => 'SMS ও ইমেইল অ্যালার্ট এবং বিল রিমাইন্ডার।'],
             ] as $feature)
                 <div class="flex items-start gap-3.5">
-                    <span class="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                    <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm shrink-0 mt-0.5">
                         <i class="fas {{ $feature['icon'] }}" aria-hidden="true"></i>
                     </span>
                     <div>
@@ -98,8 +115,8 @@
     <div class="public-container">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-7">
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-1">Pricing</p>
-                <h2 class="text-xl sm:text-2xl font-semibold text-slate-900">সাবস্ক্রিপশন প্ল্যান</h2>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-1">PRICING</p>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">সাবস্ক্রিপশন প্ল্যান</h2>
                 <p class="mt-1 text-xs sm:text-sm text-slate-500">আপনার ব্যবসার আকার অনুযায়ী বেছে নিন উপযুক্ত প্ল্যান</p>
             </div>
             <a href="{{ route('plans.index') }}" class="public-btn-outline h-9 px-4 text-xs self-start sm:self-auto">
@@ -125,7 +142,7 @@
             <h2 class="text-lg sm:text-xl font-semibold text-slate-900">৩ দিনের ফ্রি ট্রায়াল দিয়ে আজই শুরু করুন</h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">আপনার পছন্দের প্ল্যান বেছে নিয়ে মোবাইল OTP ভেরিফিকেশনের মাধ্যমে তাৎক্ষণিক অ্যাক্সেস নিন।</p>
         </div>
-        <a href="{{ route('plans.index') }}" class="public-btn-primary h-10 px-5 text-sm shrink-0 self-start sm:self-auto">
+        <a href="{{ route('plans.index') }}" class="public-btn-primary h-11 px-5 text-sm shrink-0 self-start sm:self-auto">
             Start Free Trial
         </a>
     </div>

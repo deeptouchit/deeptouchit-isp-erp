@@ -10,10 +10,10 @@
 @endphp
 
 <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-xs border-b border-slate-200" x-data="{ mobileMenu: false }">
-    <div class="public-container h-14 lg:h-[62px] flex items-center justify-between gap-4">
+    <div class="public-container h-14 lg:h-16 flex items-center justify-between gap-4">
         <a href="{{ url('/') }}" class="flex items-center gap-2.5 shrink-0">
             @if(!empty($globalSettings['app_logo']))
-                <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-8 lg:h-9 max-w-[175px] object-contain">
+                <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-9 lg:h-10 max-w-[190px] object-contain">
             @else
                 <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
                     <i class="fas fa-network-wired" aria-hidden="true"></i>
@@ -22,13 +22,13 @@
             @endif
         </a>
 
-        <nav class="hidden lg:flex items-center gap-6 text-[13px] font-medium text-slate-600" aria-label="Primary navigation">
-            <a href="{{ url('/') }}" class="{{ $isHome ? 'text-slate-900 font-semibold' : 'hover:text-slate-900 transition' }}">Home</a>
-            <a href="{{ route('public.features') }}" class="{{ $isFeatures ? 'text-slate-900 font-semibold' : 'hover:text-slate-900 transition' }}">Features</a>
-            <a href="{{ route('plans.index') }}" class="{{ $isPlans ? 'text-slate-900 font-semibold' : 'hover:text-slate-900 transition' }}">Plans</a>
-            <a href="{{ route('public.solutions') }}" class="{{ $isSolutions ? 'text-slate-900 font-semibold' : 'hover:text-slate-900 transition' }}">Solutions</a>
-            <a href="{{ route('public.about') }}" class="{{ $isAbout ? 'text-slate-900 font-semibold' : 'hover:text-slate-900 transition' }}">About Us</a>
-            <a href="{{ route('public.contact') }}" class="{{ $isContact ? 'text-slate-900 font-semibold' : 'hover:text-slate-900 transition' }}">Contact</a>
+        <nav class="hidden lg:flex items-center gap-7 text-[13px] font-medium text-slate-600" aria-label="Primary navigation">
+            <a href="{{ url('/') }}" class="{{ $isHome ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Home</a>
+            <a href="{{ route('public.features') }}" class="{{ $isFeatures ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Features</a>
+            <a href="{{ route('plans.index') }}" class="{{ $isPlans ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Plans</a>
+            <a href="{{ route('public.solutions') }}" class="{{ $isSolutions ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Solutions</a>
+            <a href="{{ route('public.about') }}" class="{{ $isAbout ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">About Us</a>
+            <a href="{{ route('public.contact') }}" class="{{ $isContact ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Contact</a>
         </nav>
 
         <div class="hidden lg:flex items-center">

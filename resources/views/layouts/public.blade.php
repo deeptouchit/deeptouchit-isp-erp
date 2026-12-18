@@ -4,7 +4,7 @@
 <style>
     .public-container {
         width: 100%;
-        max-width: 1200px;
+        max-width: 1280px;
         margin-left: auto;
         margin-right: auto;
         padding-left: 1rem;
