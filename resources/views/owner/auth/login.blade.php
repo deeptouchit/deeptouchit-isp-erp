@@ -55,8 +55,16 @@
     .owner-login-mobile{
         background:linear-gradient(135deg,#8a005c,#e50076);
     }
+    @media(min-width:1024px){
+        html, body{
+            height:100%; overflow:hidden !important;
+        }
+        .owner-login-page{
+            height:100vh; min-height:100vh; max-height:100vh; overflow:hidden;
+        }
+    }
     @media(max-width:1023px){
-        .owner-login-page{overflow:auto;}
+        .owner-login-page{overflow-x:hidden; overflow-y:auto;}
     }
 </style>
 @endpush
@@ -91,47 +99,47 @@
     </header>
 
     {{-- LEFT --}}
-    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] min-h-screen text-white flex-col px-[6%] xl:px-[8%] py-8 xl:py-10">
+    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-white flex-col justify-between px-[6%] xl:px-[7%] 2xl:px-[8%] py-5 xl:py-6 2xl:py-10">
         <div class="owner-login-curve" aria-hidden="true"></div>
 
         {{-- Brand --}}
-        <div class="relative z-10 flex items-center gap-4 pb-7 border-b border-white/20 max-w-[560px]">
+        <div class="relative z-10 flex items-center gap-3.5 pb-4 2xl:pb-7 border-b border-white/20 max-w-[560px] shrink-0">
             @if(!empty($globalSettings['app_logo']))
                 <img src="{{ $globalSettings['app_logo'] }}"
                      onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
                      alt="{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}"
-                     class="h-16 xl:h-20 max-w-[250px] object-contain">
-                <div style="display:none" class="h-16 xl:h-20 items-center gap-3">
-                    <div class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center">
-                        <i class="fas fa-network-wired text-3xl"></i>
+                     class="h-12 xl:h-14 2xl:h-20 max-w-[220px] object-contain">
+                <div style="display:none" class="h-12 xl:h-14 2xl:h-20 items-center gap-3">
+                    <div class="w-12 h-12 xl:w-14 xl:h-14 2xl:w-16 2xl:h-16 rounded-full bg-white/15 flex items-center justify-center">
+                        <i class="fas fa-network-wired text-xl xl:text-2xl 2xl:text-3xl"></i>
                     </div>
                 </div>
             @else
-                <div class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center">
-                    <i class="fas fa-network-wired text-3xl"></i>
+                <div class="w-12 h-12 xl:w-14 xl:h-14 2xl:w-16 2xl:h-16 rounded-full bg-white/15 flex items-center justify-center">
+                    <i class="fas fa-network-wired text-xl xl:text-2xl 2xl:text-3xl"></i>
                 </div>
             @endif
             <div>
-                <div class="text-xl xl:text-2xl font-extrabold leading-tight">{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}</div>
-                <div class="text-sm text-pink-100 mt-1">ISP Management Software</div>
+                <div class="text-lg xl:text-xl 2xl:text-2xl font-extrabold leading-tight">{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}</div>
+                <div class="text-xs xl:text-sm text-pink-100 mt-0.5">ISP Management Software</div>
             </div>
         </div>
 
         {{-- Copy --}}
-        <div class="relative z-10 pt-8 xl:pt-10 max-w-[610px]">
-            <span class="inline-flex bg-white text-[#7b0055] rounded-full px-6 py-2 text-base xl:text-lg font-extrabold shadow-sm">
+        <div class="relative z-10 pt-3 xl:pt-4 2xl:pt-8 max-w-[610px] shrink-0">
+            <span class="inline-flex bg-white text-[#7b0055] rounded-full px-5 py-1.5 2xl:px-6 2xl:py-2 text-sm xl:text-base 2xl:text-lg font-extrabold shadow-sm">
                 Software Owner
             </span>
-            <h1 class="mt-4 text-[38px] xl:text-[48px] 2xl:text-[54px] leading-[1.04] font-extrabold tracking-tight text-[#fff0a6]">
+            <h1 class="mt-2.5 2xl:mt-4 text-[32px] xl:text-[40px] 2xl:text-[52px] leading-[1.06] font-extrabold tracking-tight text-[#fff0a6]">
                 SaaS Admin Console
             </h1>
-            <p class="mt-4 text-base xl:text-xl leading-relaxed text-white/95 max-w-[590px]">
+            <p class="mt-2.5 2xl:mt-4 text-sm xl:text-base 2xl:text-xl leading-snug 2xl:leading-relaxed text-white/95 max-w-[590px]">
                 Manage your ISP SaaS platform, tenants, customers, subscriptions and system configuration from a single console.
             </p>
         </div>
 
         {{-- Reference-style visual composition --}}
-        <div class="owner-login-visual relative z-10 flex-1 min-h-[300px] xl:min-h-[360px] mt-4 max-w-[620px]" aria-hidden="true">
+        <div class="owner-login-visual relative z-10 flex-1 min-h-[210px] xl:min-h-[250px] 2xl:min-h-[340px] mt-2 xl:mt-3 max-w-[600px]" aria-hidden="true">
             {{-- dotted connector --}}
             <div class="absolute left-[13%] right-[5%] top-[35%] border-t-2 border-dashed border-white/80"></div>
 
@@ -153,34 +161,34 @@
             </div>
 
             {{-- gear bubble --}}
-            <div class="owner-login-icon-dot absolute left-[15%] top-[24%] w-16 h-16 xl:w-20 xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-2xl xl:text-3xl">
+            <div class="owner-login-icon-dot absolute left-[15%] top-[22%] w-12 h-12 xl:w-14 xl:h-14 2xl:w-20 2xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-xl xl:text-2xl 2xl:text-3xl">
                 <i class="fas fa-gear"></i>
             </div>
 
             {{-- users bubble --}}
-            <div class="owner-login-icon-dot absolute right-[7%] top-[26%] w-16 h-16 xl:w-20 xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-2xl xl:text-3xl">
+            <div class="owner-login-icon-dot absolute right-[7%] top-[24%] w-12 h-12 xl:w-14 xl:h-14 2xl:w-20 2xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-xl xl:text-2xl 2xl:text-3xl">
                 <i class="fas fa-users"></i>
             </div>
 
             {{-- analytics bubble --}}
-            <div class="owner-login-icon-dot absolute right-[1%] top-[55%] w-16 h-16 xl:w-20 xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-2xl xl:text-3xl">
+            <div class="owner-login-icon-dot absolute right-[1%] top-[53%] w-12 h-12 xl:w-14 xl:h-14 2xl:w-20 2xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-xl xl:text-2xl 2xl:text-3xl">
                 <i class="fas fa-chart-column"></i>
             </div>
 
             {{-- plant --}}
-            <div class="absolute left-[4%] bottom-[3%] w-[105px] xl:w-[130px] text-center">
-                <div class="relative h-24">
-                    <span class="absolute left-[43%] bottom-0 w-2 h-20 bg-green-700 rotate-[-7deg] rounded-full"></span>
-                    <span class="absolute left-[20%] bottom-10 w-14 h-8 bg-green-500 rounded-[100%_0] rotate-[28deg]"></span>
-                    <span class="absolute left-[43%] bottom-12 w-14 h-8 bg-green-600 rounded-[0_100%] rotate-[-28deg]"></span>
-                    <span class="absolute left-[10%] bottom-5 w-14 h-8 bg-green-600 rounded-[100%_0] rotate-[45deg]"></span>
-                    <span class="absolute left-[48%] bottom-5 w-14 h-8 bg-green-500 rounded-[0_100%] rotate-[-42deg]"></span>
+            <div class="absolute left-[4%] bottom-[2%] w-[88px] xl:w-[100px] 2xl:w-[130px] text-center">
+                <div class="relative h-16 xl:h-20 2xl:h-24">
+                    <span class="absolute left-[43%] bottom-0 w-2 h-14 xl:h-16 2xl:h-20 bg-green-700 rotate-[-7deg] rounded-full"></span>
+                    <span class="absolute left-[20%] bottom-8 2xl:bottom-10 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-500 rounded-[100%_0] rotate-[28deg]"></span>
+                    <span class="absolute left-[43%] bottom-9 2xl:bottom-12 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-600 rounded-[0_100%] rotate-[-28deg]"></span>
+                    <span class="absolute left-[10%] bottom-4 2xl:bottom-5 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-600 rounded-[100%_0] rotate-[45deg]"></span>
+                    <span class="absolute left-[48%] bottom-4 2xl:bottom-5 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-500 rounded-[0_100%] rotate-[-42deg]"></span>
                 </div>
-                <div class="mx-auto w-16 h-14 bg-white rounded-b-2xl rounded-t-md shadow-lg border-t-4 border-slate-100"></div>
+                <div class="mx-auto w-12 xl:w-14 2xl:w-16 h-10 xl:h-12 2xl:h-14 bg-white rounded-b-2xl rounded-t-md shadow-lg border-t-4 border-slate-100"></div>
             </div>
 
             {{-- laptop --}}
-            <div class="absolute left-[20%] bottom-[2%] w-[61%]">
+            <div class="absolute left-[21%] bottom-[2%] w-[55%] 2xl:w-[61%]">
                 <div class="owner-login-screen rounded-xl border-[6px] border-[#2a174d] p-3 aspect-[16/9]">
                     <div class="h-full rounded-md bg-[#f8f2ff] overflow-hidden flex">
                         <div class="w-[25%] bg-gradient-to-b from-[#4c118a] to-[#6d1aa2] p-2">
@@ -217,127 +225,127 @@
     </aside>
 
     {{-- RIGHT --}}
-    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-screen flex items-center justify-center px-4 sm:px-8 lg:px-8 xl:px-12 py-7">
-        <div class="w-full max-w-[540px]">
-            <section class="owner-login-card bg-white rounded-[28px] border border-pink-100/80 px-5 py-7 sm:px-9 sm:py-9 xl:px-11 xl:py-10">
+    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-0 lg:h-screen lg:overflow-hidden flex items-center justify-center px-4 sm:px-8 lg:px-8 xl:px-10 py-5 lg:py-4 2xl:py-7">
+        <div class="w-full max-w-[500px] 2xl:max-w-[540px]">
+            <section class="owner-login-card bg-white rounded-[24px] 2xl:rounded-[28px] border border-pink-100/80 px-5 py-5 sm:px-8 sm:py-6 xl:px-9 xl:py-6 2xl:px-11 2xl:py-10">
 
                 {{-- Header --}}
-                <div class="text-center mb-7">
-                    <div class="mx-auto mb-3 relative w-[76px] h-[82px] bg-gradient-to-b from-[#f01679] to-[#ad0062] text-white flex items-center justify-center"
+                <div class="text-center mb-4 2xl:mb-7">
+                    <div class="mx-auto mb-2 2xl:mb-3 relative w-[56px] h-[60px] 2xl:w-[76px] 2xl:h-[82px] bg-gradient-to-b from-[#f01679] to-[#ad0062] text-white flex items-center justify-center"
                          style="clip-path:polygon(50% 0,92% 17%,86% 72%,50% 100%,14% 72%,8% 17%);">
-                        <i class="fas fa-crown text-3xl"></i>
+                        <i class="fas fa-crown text-2xl 2xl:text-3xl"></i>
                     </div>
-                    <h2 class="text-3xl sm:text-[34px] leading-tight font-extrabold text-[#111326]">Software Owner</h2>
-                    <p class="mt-1 text-lg sm:text-xl text-slate-500 font-medium">SaaS Admin Console</p>
+                    <h2 class="text-2xl xl:text-[28px] 2xl:text-[34px] leading-tight font-extrabold text-[#111326]">Software Owner</h2>
+                    <p class="mt-0.5 2xl:mt-1 text-sm xl:text-base 2xl:text-xl text-slate-500 font-medium">SaaS Admin Console</p>
                 </div>
 
                 {{-- Flash messages --}}
                 @if(session('error'))
-                    <div role="alert" class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <div role="alert" class="mb-3 2xl:mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs 2xl:text-sm text-rose-700">
                         <i class="fas fa-circle-exclamation mr-2"></i>{{ session('error') }}
                     </div>
                 @endif
                 @if(session('success'))
-                    <div role="status" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                    <div role="status" class="mb-3 2xl:mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs 2xl:text-sm text-emerald-700">
                         <i class="fas fa-circle-check mr-2"></i>{{ session('success') }}
                     </div>
                 @endif
                 @if(session('status'))
-                    <div role="status" class="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                    <div role="status" class="mb-3 2xl:mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs 2xl:text-sm text-slate-700">
                         <i class="fas fa-circle-info mr-2"></i>{{ session('status') }}
                     </div>
                 @endif
 
                 <form action="{{ route('owner.login.submit') }}" method="POST"
-                      class="space-y-5" x-data="{ submitting:false }" @submit="submitting=true">
+                      class="space-y-3 2xl:space-y-5" x-data="{ submitting:false }" @submit="submitting=true">
                     @csrf
 
                     <div>
-                        <label for="email" class="block text-sm sm:text-base font-extrabold text-slate-900 mb-2">Email</label>
+                        <label for="email" class="block text-xs xl:text-sm 2xl:text-base font-extrabold text-slate-900 mb-1 2xl:mb-2">Email</label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500 pointer-events-none">
-                                <i class="far fa-envelope text-lg"></i>
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 2xl:pl-4 text-slate-500 pointer-events-none">
+                                <i class="far fa-envelope text-base 2xl:text-lg"></i>
                             </span>
                             <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
                                    autocomplete="email" placeholder="Enter your email"
-                                   class="w-full h-14 pl-12 pr-4 rounded-xl border @error('email') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-4 focus:ring-pink-500/10 transition">
+                                   class="w-full h-11 xl:h-12 2xl:h-14 pl-10 2xl:pl-12 pr-4 rounded-xl border @error('email') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-sm 2xl:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-4 focus:ring-pink-500/10 transition">
                         </div>
                         @error('email')
-                            <p class="mt-1.5 text-xs font-semibold text-rose-600"><i class="fas fa-circle-exclamation mr-1"></i>{{ $message }}</p>
+                            <p class="mt-1 text-xs font-semibold text-rose-600"><i class="fas fa-circle-exclamation mr-1"></i>{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div x-data="{ showPass:false }">
-                        <label for="password" class="block text-sm sm:text-base font-extrabold text-slate-900 mb-2">Password</label>
+                        <label for="password" class="block text-xs xl:text-sm 2xl:text-base font-extrabold text-slate-900 mb-1 2xl:mb-2">Password</label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500 pointer-events-none">
-                                <i class="fas fa-lock text-lg"></i>
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 2xl:pl-4 text-slate-500 pointer-events-none">
+                                <i class="fas fa-lock text-base 2xl:text-lg"></i>
                             </span>
                             <input :type="showPass ? 'text' : 'password'" id="password" name="password" required
                                    autocomplete="current-password" placeholder="Enter your password"
-                                   class="w-full h-14 pl-12 pr-12 rounded-xl border @error('password') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-4 focus:ring-pink-500/10 transition">
+                                   class="w-full h-11 xl:h-12 2xl:h-14 pl-10 2xl:pl-12 pr-11 2xl:pr-12 rounded-xl border @error('password') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-sm 2xl:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-4 focus:ring-pink-500/10 transition">
                             <button type="button" @click="showPass=!showPass"
                                     :aria-label="showPass ? 'Hide password' : 'Show password'"
                                     :aria-pressed="showPass.toString()"
-                                    class="absolute inset-y-0 right-0 px-4 text-slate-500 hover:text-pink-600">
-                                <i class="fas text-lg" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                    class="absolute inset-y-0 right-0 px-3.5 2xl:px-4 text-slate-500 hover:text-pink-600">
+                                <i class="fas text-base 2xl:text-lg" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
                             </button>
                         </div>
                         @error('password')
-                            <p class="mt-1.5 text-xs font-semibold text-rose-600"><i class="fas fa-circle-exclamation mr-1"></i>{{ $message }}</p>
+                            <p class="mt-1 text-xs font-semibold text-rose-600"><i class="fas fa-circle-exclamation mr-1"></i>{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="flex items-center min-h-7">
-                        <label for="remember" class="inline-flex items-center gap-2.5 cursor-pointer text-sm sm:text-base font-semibold text-slate-800">
+                    <div class="flex items-center min-h-6 2xl:min-h-7">
+                        <label for="remember" class="inline-flex items-center gap-2 2xl:gap-2.5 cursor-pointer text-xs xl:text-sm 2xl:text-base font-semibold text-slate-800">
                             <input type="checkbox" id="remember" name="remember" {{ old('remember') ? 'checked' : '' }}
-                                   class="w-5 h-5 rounded border-slate-300 accent-pink-600 focus:ring-pink-500">
+                                   class="w-4 h-4 2xl:w-5 2xl:h-5 rounded border-slate-300 accent-pink-600 focus:ring-pink-500">
                             <span>Remember me</span>
                         </label>
                     </div>
 
                     <button type="submit" :disabled="submitting"
-                            class="owner-login-submit w-full h-[58px] rounded-xl text-white text-base sm:text-lg font-extrabold flex items-center justify-center gap-3 transition disabled:opacity-70 disabled:cursor-not-allowed">
+                            class="owner-login-submit w-full h-[46px] xl:h-[50px] 2xl:h-[58px] rounded-xl text-white text-sm xl:text-base 2xl:text-lg font-extrabold flex items-center justify-center gap-2.5 2xl:gap-3 transition disabled:opacity-70 disabled:cursor-not-allowed">
                         <template x-if="!submitting">
-                            <span class="inline-flex items-center gap-3"><i class="fas fa-right-to-bracket text-xl"></i>Login to Admin Console</span>
+                            <span class="inline-flex items-center gap-2.5 2xl:gap-3"><i class="fas fa-right-to-bracket text-base 2xl:text-xl"></i>Login to Admin Console</span>
                         </template>
                         <template x-if="submitting">
-                            <span class="inline-flex items-center gap-3"><i class="fas fa-circle-notch fa-spin"></i>Signing in...</span>
+                            <span class="inline-flex items-center gap-2.5 2xl:gap-3"><i class="fas fa-circle-notch fa-spin"></i>Signing in...</span>
                         </template>
                     </button>
                 </form>
 
                 {{-- OR divider --}}
-                <div class="flex items-center gap-3 my-6" aria-hidden="true">
+                <div class="flex items-center gap-3 my-3.5 2xl:my-6" aria-hidden="true">
                     <div class="h-px flex-1 bg-slate-200"></div>
-                    <span class="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-sm font-bold text-slate-500">or</span>
+                    <span class="w-7 h-7 2xl:w-9 2xl:h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-xs 2xl:text-sm font-bold text-slate-500">or</span>
                     <div class="h-px flex-1 bg-slate-200"></div>
                 </div>
 
                 {{-- Feature cards --}}
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-3">
-                        <div class="w-9 h-9 mx-auto mb-2 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center"><i class="fas fa-users"></i></div>
-                        <span class="block text-[11px] font-bold text-slate-700 leading-tight">Manage Tenants</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 2xl:gap-2.5 text-center">
+                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-2 2xl:py-3">
+                        <div class="w-7 h-7 2xl:w-9 2xl:h-9 mx-auto mb-1 2xl:mb-2 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center text-xs 2xl:text-sm"><i class="fas fa-users"></i></div>
+                        <span class="block text-[10px] 2xl:text-[11px] font-bold text-slate-700 leading-tight">Manage Tenants</span>
                     </div>
-                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-3">
-                        <div class="w-9 h-9 mx-auto mb-2 rounded-full bg-fuchsia-50 text-fuchsia-600 flex items-center justify-center"><i class="fas fa-layer-group"></i></div>
-                        <span class="block text-[11px] font-bold text-slate-700 leading-tight">Subscriptions</span>
+                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-2 2xl:py-3">
+                        <div class="w-7 h-7 2xl:w-9 2xl:h-9 mx-auto mb-1 2xl:mb-2 rounded-full bg-fuchsia-50 text-fuchsia-600 flex items-center justify-center text-xs 2xl:text-sm"><i class="fas fa-layer-group"></i></div>
+                        <span class="block text-[10px] 2xl:text-[11px] font-bold text-slate-700 leading-tight">Subscriptions</span>
                     </div>
-                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-3">
-                        <div class="w-9 h-9 mx-auto mb-2 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-gear"></i></div>
-                        <span class="block text-[11px] font-bold text-slate-700 leading-tight">System Settings</span>
+                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-2 2xl:py-3">
+                        <div class="w-7 h-7 2xl:w-9 2xl:h-9 mx-auto mb-1 2xl:mb-2 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs 2xl:text-sm"><i class="fas fa-gear"></i></div>
+                        <span class="block text-[10px] 2xl:text-[11px] font-bold text-slate-700 leading-tight">System Settings</span>
                     </div>
-                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-3">
-                        <div class="w-9 h-9 mx-auto mb-2 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center"><i class="fas fa-chart-column"></i></div>
-                        <span class="block text-[11px] font-bold text-slate-700 leading-tight">Reports</span>
+                    <div class="rounded-xl border border-slate-100 bg-white shadow-sm px-2 py-2 2xl:py-3">
+                        <div class="w-7 h-7 2xl:w-9 2xl:h-9 mx-auto mb-1 2xl:mb-2 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xs 2xl:text-sm"><i class="fas fa-chart-column"></i></div>
+                        <span class="block text-[10px] 2xl:text-[11px] font-bold text-slate-700 leading-tight">Reports</span>
                     </div>
                 </div>
             </section>
 
-            <div class="mt-4 text-center">
-                <a href="{{ url('/') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-pink-700 transition">
-                    <i class="fas fa-arrow-left text-xs"></i>Back to Main Website
+            <div class="mt-3 2xl:mt-4 text-center">
+                <a href="{{ url('/') }}" class="inline-flex items-center gap-2 text-xs 2xl:text-sm font-semibold text-slate-500 hover:text-pink-700 transition">
+                    <i class="fas fa-arrow-left text-[11px] 2xl:text-xs"></i>Back to Main Website
                 </a>
             </div>
         </div>
