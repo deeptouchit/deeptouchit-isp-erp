@@ -97,33 +97,10 @@
     </header>
 
     {{-- LEFT --}}
-    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-slate-900 flex-col justify-start px-[6%] xl:px-[7%] 2xl:px-[8%] pt-6 xl:pt-8 2xl:pt-10 pb-4">
-
-        {{-- Brand --}}
-        <div class="relative z-10 flex items-center gap-3.5 pb-4 2xl:pb-7 border-b border-slate-300/60 max-w-[560px] shrink-0">
-            @if(!empty($globalSettings['app_logo']))
-                <img src="{{ $globalSettings['app_logo'] }}"
-                     onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-                     alt="{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}"
-                     class="h-12 xl:h-14 2xl:h-20 max-w-[220px] object-contain">
-                <div style="display:none" class="h-12 xl:h-14 2xl:h-20 items-center gap-3">
-                    <div class="w-12 h-12 xl:w-14 xl:h-14 2xl:w-16 2xl:h-16 rounded-full bg-white/15 flex items-center justify-center">
-                        <i class="fas fa-network-wired text-xl xl:text-2xl 2xl:text-3xl"></i>
-                    </div>
-                </div>
-            @else
-                <div class="w-12 h-12 xl:w-14 xl:h-14 2xl:w-16 2xl:h-16 rounded-full bg-white/15 flex items-center justify-center">
-                    <i class="fas fa-network-wired text-xl xl:text-2xl 2xl:text-3xl"></i>
-                </div>
-            @endif
-            <div>
-                <div class="text-lg xl:text-xl 2xl:text-2xl font-extrabold leading-tight text-slate-900">{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}</div>
-                <div class="text-xs xl:text-sm text-slate-600 font-semibold mt-0.5">ISP Management Software</div>
-            </div>
-        </div>
+    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-slate-900 flex-col justify-start px-[6%] xl:px-[7%] 2xl:px-[8%] pt-8 xl:pt-10 2xl:pt-12 pb-4">
 
         {{-- Copy --}}
-        <div class="relative z-10 pt-3 xl:pt-4 2xl:pt-8 max-w-[610px] shrink-0">
+        <div class="relative z-10 max-w-[610px] shrink-0">
             <span class="inline-flex bg-[#7b0055] text-white rounded-full px-5 py-1.5 2xl:px-6 2xl:py-2 text-sm xl:text-base 2xl:text-lg font-extrabold shadow-sm">
                 Software Owner
             </span>
@@ -140,18 +117,29 @@
     </aside>
 
     {{-- RIGHT --}}
-    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-0 lg:h-screen lg:overflow-hidden flex items-center justify-center lg:justify-start px-4 sm:px-8 lg:pl-2 lg:pr-8 xl:pl-3 xl:pr-10 py-6 lg:py-6 2xl:py-8">
-        <div class="w-full max-w-[500px] 2xl:max-w-[540px]">
-            <section class="owner-login-card bg-white rounded-[24px] 2xl:rounded-[28px] border border-pink-100/80 px-5 py-5 sm:px-8 sm:py-6 xl:px-9 xl:py-6 2xl:px-11 2xl:py-10">
+    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-0 lg:h-screen lg:overflow-hidden flex items-center justify-center lg:justify-start px-4 sm:px-8 lg:pl-2 lg:pr-8 xl:pl-3 xl:pr-10 py-6">
+        <div class="w-full max-w-[440px]">
+            <section class="owner-login-card bg-white rounded-[24px] border border-pink-100/80 px-5 py-5 sm:px-7 sm:py-6">
 
-                {{-- Header --}}
-                <div class="text-center mb-4 2xl:mb-7">
-                    <div class="mx-auto mb-2 2xl:mb-3 relative w-[56px] h-[60px] 2xl:w-[76px] 2xl:h-[82px] bg-gradient-to-b from-[#f01679] to-[#ad0062] text-white flex items-center justify-center"
-                         style="clip-path:polygon(50% 0,92% 17%,86% 72%,50% 100%,14% 72%,8% 17%);">
-                        <i class="fas fa-crown text-2xl 2xl:text-3xl"></i>
-                    </div>
-                    <h2 class="text-2xl xl:text-[28px] 2xl:text-[34px] leading-tight font-extrabold text-[#111326]">Software Owner</h2>
-                    <p class="mt-0.5 2xl:mt-1 text-sm xl:text-base 2xl:text-xl text-slate-500 font-medium">SaaS Admin Console</p>
+                {{-- Header (Dynamic Brand Logo + Name) --}}
+                <div class="text-center mb-5">
+                    @if(!empty($globalSettings['app_logo']))
+                        <div class="mb-2.5 flex justify-center">
+                            <img src="{{ $globalSettings['app_logo'] }}"
+                                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                                 alt="{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}"
+                                 class="h-12 max-w-[180px] object-contain">
+                            <div style="display:none" class="w-12 h-12 rounded-xl bg-pink-50 text-pink-600 items-center justify-center">
+                                <i class="fas fa-network-wired text-xl"></i>
+                            </div>
+                        </div>
+                    @else
+                        <div class="mx-auto mb-2.5 w-12 h-12 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center">
+                            <i class="fas fa-network-wired text-xl"></i>
+                        </div>
+                    @endif
+                    <h2 class="text-xl sm:text-2xl leading-tight font-extrabold text-[#111326]">{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}</h2>
+                    <p class="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">ISP Management Software</p>
                 </div>
 
                 {{-- Flash messages --}}
@@ -172,18 +160,18 @@
                 @endif
 
                 <form action="{{ route('owner.login.submit') }}" method="POST"
-                      class="space-y-3 2xl:space-y-5" x-data="{ submitting:false }" @submit="submitting=true">
+                      class="space-y-3.5" x-data="{ submitting:false }" @submit="submitting=true">
                     @csrf
 
                     <div>
-                        <label for="email" class="block text-xs xl:text-sm 2xl:text-base font-extrabold text-slate-900 mb-1 2xl:mb-2">Email</label>
+                        <label for="email" class="block text-xs font-bold text-slate-800 mb-1">Email</label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 2xl:pl-4 text-slate-500 pointer-events-none">
-                                <i class="far fa-envelope text-base 2xl:text-lg"></i>
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500 pointer-events-none">
+                                <i class="far fa-envelope text-sm"></i>
                             </span>
                             <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
                                    autocomplete="email" placeholder="Enter your email"
-                                   class="w-full h-11 xl:h-12 2xl:h-14 pl-10 2xl:pl-12 pr-4 rounded-xl border @error('email') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-sm 2xl:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-4 focus:ring-pink-500/10 transition">
+                                   class="w-full h-10 pl-10 pr-3.5 rounded-lg border @error('email') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-3 focus:ring-pink-500/10 transition">
                         </div>
                         @error('email')
                             <p class="mt-1 text-xs font-semibold text-rose-600"><i class="fas fa-circle-exclamation mr-1"></i>{{ $message }}</p>
@@ -191,19 +179,19 @@
                     </div>
 
                     <div x-data="{ showPass:false }">
-                        <label for="password" class="block text-xs xl:text-sm 2xl:text-base font-extrabold text-slate-900 mb-1 2xl:mb-2">Password</label>
+                        <label for="password" class="block text-xs font-bold text-slate-800 mb-1">Password</label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 2xl:pl-4 text-slate-500 pointer-events-none">
-                                <i class="fas fa-lock text-base 2xl:text-lg"></i>
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500 pointer-events-none">
+                                <i class="fas fa-lock text-sm"></i>
                             </span>
                             <input :type="showPass ? 'text' : 'password'" id="password" name="password" required
                                    autocomplete="current-password" placeholder="Enter your password"
-                                   class="w-full h-11 xl:h-12 2xl:h-14 pl-10 2xl:pl-12 pr-11 2xl:pr-12 rounded-xl border @error('password') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-sm 2xl:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-4 focus:ring-pink-500/10 transition">
+                                   class="w-full h-10 pl-10 pr-10 rounded-lg border @error('password') border-rose-400 bg-rose-50/30 @else border-slate-300 bg-white @enderror text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500 focus:ring-3 focus:ring-pink-500/10 transition">
                             <button type="button" @click="showPass=!showPass"
                                     :aria-label="showPass ? 'Hide password' : 'Show password'"
                                     :aria-pressed="showPass.toString()"
-                                    class="absolute inset-y-0 right-0 px-3.5 2xl:px-4 text-slate-500 hover:text-pink-600">
-                                <i class="fas text-base 2xl:text-lg" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                    class="absolute inset-y-0 right-0 px-3 text-slate-500 hover:text-pink-600">
+                                <i class="fas text-sm" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
                             </button>
                         </div>
                         @error('password')
@@ -211,21 +199,21 @@
                         @enderror
                     </div>
 
-                    <div class="flex items-center min-h-6 2xl:min-h-7">
-                        <label for="remember" class="inline-flex items-center gap-2 2xl:gap-2.5 cursor-pointer text-xs xl:text-sm 2xl:text-base font-semibold text-slate-800">
+                    <div class="flex items-center">
+                        <label for="remember" class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                             <input type="checkbox" id="remember" name="remember" {{ old('remember') ? 'checked' : '' }}
-                                   class="w-4 h-4 2xl:w-5 2xl:h-5 rounded border-slate-300 accent-pink-600 focus:ring-pink-500">
+                                   class="w-4 h-4 rounded border-slate-300 accent-pink-600 focus:ring-pink-500">
                             <span>Remember me</span>
                         </label>
                     </div>
 
                     <button type="submit" :disabled="submitting"
-                            class="owner-login-submit w-full h-[46px] xl:h-[50px] 2xl:h-[58px] rounded-xl text-white text-sm xl:text-base 2xl:text-lg font-extrabold flex items-center justify-center gap-2.5 2xl:gap-3 transition disabled:opacity-70 disabled:cursor-not-allowed">
+                            class="owner-login-submit w-full h-[42px] rounded-lg text-white text-sm font-bold flex items-center justify-center gap-2 transition disabled:opacity-70 disabled:cursor-not-allowed">
                         <template x-if="!submitting">
-                            <span class="inline-flex items-center gap-2.5 2xl:gap-3"><i class="fas fa-right-to-bracket text-base 2xl:text-xl"></i>Login to Admin Console</span>
+                            <span class="inline-flex items-center gap-2"><i class="fas fa-right-to-bracket text-sm"></i>Login to Admin Console</span>
                         </template>
                         <template x-if="submitting">
-                            <span class="inline-flex items-center gap-2.5 2xl:gap-3"><i class="fas fa-circle-notch fa-spin"></i>Signing in...</span>
+                            <span class="inline-flex items-center gap-2"><i class="fas fa-circle-notch fa-spin text-sm"></i>Signing in...</span>
                         </template>
                     </button>
                 </form>
