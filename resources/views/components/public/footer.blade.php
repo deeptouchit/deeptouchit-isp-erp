@@ -7,12 +7,12 @@
 @endphp
 
 <footer class="bg-slate-50 border-t border-slate-200 text-slate-600">
-    <div class="public-container py-8 sm:py-10">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            <div>
+    <div class="public-container py-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-8">
+            <div class="lg:col-span-4">
                 <a href="{{ url('/') }}" class="inline-flex items-center gap-2 mb-2.5">
                     @if(!empty($globalSettings['app_logo']))
-                        <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-7 max-w-[140px] object-contain">
+                        <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-8 max-w-[160px] object-contain">
                     @else
                         <span class="text-sm font-bold text-slate-900">{{ $brandName }}</span>
                     @endif
@@ -22,7 +22,7 @@
                 </p>
             </div>
 
-            <div>
+            <div class="lg:col-span-2">
                 <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-2.5">Product</h4>
                 <ul class="space-y-1.5 text-xs">
                     <li><a href="{{ route('public.features') }}" class="hover:text-slate-900 transition">Features</a></li>
@@ -31,7 +31,7 @@
                 </ul>
             </div>
 
-            <div>
+            <div class="lg:col-span-2">
                 <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-2.5">Company</h4>
                 <ul class="space-y-1.5 text-xs">
                     <li><a href="{{ route('public.about') }}" class="hover:text-slate-900 transition">About Us</a></li>
@@ -40,7 +40,7 @@
                 </ul>
             </div>
 
-            <div>
+            <div class="lg:col-span-4">
                 <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-2.5">Contact</h4>
                 <ul class="space-y-1.5 text-xs text-slate-500">
                     <li>{{ $supportPhone }}</li>

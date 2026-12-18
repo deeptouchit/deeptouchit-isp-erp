@@ -83,7 +83,7 @@
 @endpush
 
 @section('body')
-<div class="min-h-screen flex flex-col bg-white text-slate-800 antialiased overflow-x-hidden">
+<div class="min-h-screen flex flex-col bg-white text-slate-800 antialiased overflow-x-clip">
     <x-public.navbar />
 
     <main class="flex-1">

@@ -10,12 +10,12 @@
 @endphp
 
 <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-xs border-b border-slate-200" x-data="{ mobileMenu: false }">
-    <div class="public-container h-14 lg:h-[60px] flex items-center justify-between gap-4">
-        <a href="{{ url('/') }}" class="flex items-center gap-2 shrink-0">
+    <div class="public-container h-14 lg:h-[62px] flex items-center justify-between gap-4">
+        <a href="{{ url('/') }}" class="flex items-center gap-2.5 shrink-0">
             @if(!empty($globalSettings['app_logo']))
-                <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-7 lg:h-8 max-w-[150px] object-contain">
+                <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-8 lg:h-9 max-w-[175px] object-contain">
             @else
-                <span class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
+                <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
                     <i class="fas fa-network-wired" aria-hidden="true"></i>
                 </span>
                 <span class="text-sm font-bold text-slate-900 tracking-tight">{{ $brandName }}</span>
