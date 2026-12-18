@@ -3,56 +3,56 @@
     $supportEmail = trim((string) ($globalSettings['support_email'] ?? 'support@ispsoftware.com')) ?: 'support@ispsoftware.com';
     $supportPhone = trim((string) ($globalSettings['support_phone'] ?? '+880 1712-345678')) ?: '+880 1712-345678';
     $companyAddress = trim((string) ($globalSettings['company_address'] ?? 'Bogura, Bangladesh')) ?: 'Bogura, Bangladesh';
-    $footerText = trim((string) ($globalSettings['footer_copyright_text'] ?? 'ISP Management Software. All rights reserved.')) ?: 'ISP Management Software. All rights reserved.';
+    $footerText = trim((string) ($globalSettings['footer_copyright_text'] ?? 'All rights reserved.')) ?: 'All rights reserved.';
 @endphp
 
-<footer id="contact" class="public-footer-bg text-white">
-    <div class="public-container py-10 sm:py-12">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+<footer class="bg-slate-50 border-t border-slate-200 text-slate-600">
+    <div class="public-container py-8 sm:py-10">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
             <div>
-                <div class="flex items-center gap-2.5 mb-3">
+                <a href="{{ url('/') }}" class="inline-flex items-center gap-2 mb-2.5">
                     @if(!empty($globalSettings['app_logo']))
-                        <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-8 max-w-[160px] object-contain brightness-0 invert">
+                        <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-7 max-w-[140px] object-contain">
                     @else
-                        <span class="text-lg font-extrabold">{{ $brandName }}</span>
+                        <span class="text-sm font-bold text-slate-900">{{ $brandName }}</span>
                     @endif
-                </div>
-                <p class="text-xs text-blue-100/80 leading-relaxed">
-                    ISP ব্যবসার জন্য একটি আধুনিক, নিরাপদ এবং সম্পূর্ণ অটোমেটেড ম্যানেজমেন্ট ও বিলিং সমাধান।
+                </a>
+                <p class="text-xs text-slate-500 leading-relaxed max-w-xs">
+                    ISP ব্যবসার জন্য আধুনিক ও অটোমেটেড ম্যানেজমেন্ট, বিলিং এবং নেটওয়ার্ক পরিচালনা প্ল্যাটফর্ম।
                 </p>
             </div>
 
             <div>
-                <h4 class="text-sm font-bold mb-3">Product</h4>
-                <ul class="space-y-2 text-xs text-blue-100/80">
-                    <li><a href="{{ route('public.features') }}" class="hover:text-white transition">Features</a></li>
-                    <li><a href="{{ route('plans.index') }}" class="hover:text-white transition">Plans</a></li>
-                    <li><a href="{{ route('public.solutions') }}" class="hover:text-white transition">Solutions</a></li>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-2.5">Product</h4>
+                <ul class="space-y-1.5 text-xs">
+                    <li><a href="{{ route('public.features') }}" class="hover:text-slate-900 transition">Features</a></li>
+                    <li><a href="{{ route('plans.index') }}" class="hover:text-slate-900 transition">Plans</a></li>
+                    <li><a href="{{ route('public.solutions') }}" class="hover:text-slate-900 transition">Solutions</a></li>
                 </ul>
             </div>
 
             <div>
-                <h4 class="text-sm font-bold mb-3">Company</h4>
-                <ul class="space-y-2 text-xs text-blue-100/80">
-                    <li><a href="{{ route('public.about') }}" class="hover:text-white transition">About Us</a></li>
-                    <li><a href="{{ route('public.contact') }}" class="hover:text-white transition">Contact</a></li>
-                    <li><a href="{{ route('plans.index') }}" class="hover:text-white transition">Start Free Trial</a></li>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-2.5">Company</h4>
+                <ul class="space-y-1.5 text-xs">
+                    <li><a href="{{ route('public.about') }}" class="hover:text-slate-900 transition">About Us</a></li>
+                    <li><a href="{{ route('public.contact') }}" class="hover:text-slate-900 transition">Contact</a></li>
+                    <li><a href="{{ route('plans.index') }}" class="hover:text-slate-900 transition">Start Free Trial</a></li>
                 </ul>
             </div>
 
             <div>
-                <h4 class="text-sm font-bold mb-3">Contact</h4>
-                <ul class="space-y-2 text-xs text-blue-100/80">
-                    <li class="flex items-center gap-2"><i class="fas fa-phone text-blue-300" aria-hidden="true"></i><span>{{ $supportPhone }}</span></li>
-                    <li class="flex items-center gap-2"><i class="fas fa-envelope text-blue-300" aria-hidden="true"></i><span>{{ $supportEmail }}</span></li>
-                    <li class="flex items-center gap-2"><i class="fas fa-location-dot text-blue-300" aria-hidden="true"></i><span>{{ $companyAddress }}</span></li>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-2.5">Contact</h4>
+                <ul class="space-y-1.5 text-xs text-slate-500">
+                    <li>{{ $supportPhone }}</li>
+                    <li>{{ $supportEmail }}</li>
+                    <li>{{ $companyAddress }}</li>
                 </ul>
             </div>
         </div>
 
-        <div class="mt-8 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-blue-100/75">
+        <div class="mt-6 pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>&copy; {{ date('Y') }} {{ $brandName }}. {{ $footerText }}</span>
-            <span>A Complete Solution for ISP Business</span>
+            <span>ISP Management SaaS Platform</span>
         </div>
     </div>
 </footer>

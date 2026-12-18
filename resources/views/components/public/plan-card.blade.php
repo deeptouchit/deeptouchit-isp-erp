@@ -13,34 +13,29 @@
     $planRouteParam = $plan->slug ?: $plan->id;
 @endphp
 
-<div class="relative rounded-2xl bg-white p-5 sm:p-6 flex flex-col justify-between h-full {{ $isPopular ? 'border-2 border-blue-600 shadow-lg shadow-blue-600/10' : 'border border-slate-200 shadow-xs' }}">
+<div class="relative rounded-xl bg-white p-5 flex flex-col justify-between h-full {{ $isPopular ? 'border-2 border-blue-600' : 'border border-slate-200' }}">
     @if($isPopular)
-        <span class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">জনপ্রিয়</span>
+        <span class="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-semibold">জনপ্রিয়</span>
     @endif
 
     <div>
-        <div class="flex items-center gap-3 mb-4">
-            <span class="w-10 h-10 rounded-full {{ $isPopular ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-600' }} flex items-center justify-center text-sm shrink-0">
-                <i class="fas {{ $isPopular ? 'fa-crown' : ($index === 0 ? 'fa-user' : 'fa-users') }}" aria-hidden="true"></i>
-            </span>
-            <div class="min-w-0">
-                <h3 class="text-base font-extrabold text-slate-900 truncate">{{ $plan->name }}</h3>
-                <p class="text-[11px] text-slate-500">{{ $plan->customer_limit ? 'সর্বোচ্চ '.number_format((int) $plan->customer_limit).' গ্রাহক' : 'আনলিমিটেড গ্রাহক' }}</p>
-            </div>
+        <div class="mb-3">
+            <h3 class="text-base font-bold text-slate-900">{{ $plan->name }}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">{{ $plan->customer_limit ? 'সর্বোচ্চ '.number_format((int) $plan->customer_limit).' গ্রাহক' : 'আনলিমিটেড গ্রাহক' }}</p>
         </div>
 
         <div class="mb-4 pb-3 border-b border-slate-100">
-            <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">@currency($plan->monthly_price)</span>
+            <span class="text-2xl font-bold text-slate-900">@currency($plan->monthly_price)</span>
             <span class="text-xs text-slate-500">/ মাস</span>
             @if(!empty($plan->yearly_price) && (float) $plan->yearly_price > 0)
-                <p class="mt-1 text-[11px] text-slate-500">বাৎসরিক: <span class="font-bold text-slate-700">@currency($plan->yearly_price)</span> / বছর</p>
+                <p class="mt-1 text-[11px] text-slate-500">বাৎসরিক: <span class="font-semibold text-slate-700">@currency($plan->yearly_price)</span> / বছর</p>
             @endif
         </div>
 
-        <ul class="space-y-2 text-xs text-slate-600 mb-6">
+        <ul class="space-y-2 text-xs text-slate-600 mb-5">
             @foreach($planFeatures as $f)
                 <li class="flex items-start gap-2">
-                    <i class="fas fa-check text-emerald-500 text-[10px] mt-1 shrink-0" aria-hidden="true"></i>
+                    <i class="fas fa-check text-blue-600 text-[10px] mt-1 shrink-0" aria-hidden="true"></i>
                     <span>{{ is_string($f) ? $f : '' }}</span>
                 </li>
             @endforeach
@@ -48,10 +43,10 @@
     </div>
 
     <div class="space-y-2">
-        <a href="{{ route('plans.trial', $planRouteParam) }}" class="public-btn-primary w-full py-2.5 text-xs">
+        <a href="{{ route('plans.trial', $planRouteParam) }}" class="public-btn-primary w-full h-9 text-xs">
             Start 3-Day Free Trial
         </a>
-        <a href="{{ route('plans.show', $planRouteParam) }}" class="public-btn-outline w-full py-2 text-xs">
+        <a href="{{ route('plans.show', $planRouteParam) }}" class="public-btn-outline w-full h-9 text-xs">
             View Details
         </a>
     </div>
