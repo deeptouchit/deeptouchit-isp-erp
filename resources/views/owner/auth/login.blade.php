@@ -100,7 +100,7 @@
     <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-slate-900 flex-col justify-start px-[6%] xl:px-[7%] 2xl:px-[8%] pt-6 xl:pt-8 2xl:pt-10 pb-4">
 
         {{-- Brand --}}
-        <div class="relative z-10 flex items-center gap-3.5 pb-4 2xl:pb-7 border-b border-white/20 max-w-[560px] shrink-0">
+        <div class="relative z-10 flex items-center gap-3.5 pb-4 2xl:pb-7 border-b border-slate-300/60 max-w-[560px] shrink-0">
             @if(!empty($globalSettings['app_logo']))
                 <img src="{{ $globalSettings['app_logo'] }}"
                      onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
@@ -117,20 +117,20 @@
                 </div>
             @endif
             <div>
-                <div class="text-lg xl:text-xl 2xl:text-2xl font-extrabold leading-tight">{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}</div>
-                <div class="text-xs xl:text-sm text-pink-100 mt-0.5">ISP Management Software</div>
+                <div class="text-lg xl:text-xl 2xl:text-2xl font-extrabold leading-tight text-slate-900">{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}</div>
+                <div class="text-xs xl:text-sm text-slate-600 font-semibold mt-0.5">ISP Management Software</div>
             </div>
         </div>
 
         {{-- Copy --}}
         <div class="relative z-10 pt-3 xl:pt-4 2xl:pt-8 max-w-[610px] shrink-0">
-            <span class="inline-flex bg-white text-[#7b0055] rounded-full px-5 py-1.5 2xl:px-6 2xl:py-2 text-sm xl:text-base 2xl:text-lg font-extrabold shadow-sm">
+            <span class="inline-flex bg-[#7b0055] text-white rounded-full px-5 py-1.5 2xl:px-6 2xl:py-2 text-sm xl:text-base 2xl:text-lg font-extrabold shadow-sm">
                 Software Owner
             </span>
-            <h1 class="mt-2.5 2xl:mt-4 text-[32px] xl:text-[40px] 2xl:text-[52px] leading-[1.06] font-extrabold tracking-tight text-[#fff0a6]">
+            <h1 class="mt-2.5 2xl:mt-4 text-[32px] xl:text-[40px] 2xl:text-[52px] leading-[1.06] font-extrabold tracking-tight text-[#111326]">
                 SaaS Admin Console
             </h1>
-            <p class="mt-2.5 2xl:mt-4 text-sm xl:text-base 2xl:text-xl leading-snug 2xl:leading-relaxed text-white/95 max-w-[590px]">
+            <p class="mt-2.5 2xl:mt-4 text-sm xl:text-base 2xl:text-xl leading-snug 2xl:leading-relaxed text-slate-700 font-medium max-w-[590px]">
                 Manage your ISP SaaS platform, tenants, customers, subscriptions and system configuration from a single console.
             </p>
         </div>
