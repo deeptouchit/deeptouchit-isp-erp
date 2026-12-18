@@ -26,9 +26,9 @@
                 <span class="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-semibold uppercase tracking-wider mb-3">
                     ISP MANAGEMENT SAAS
                 </span>
-                <h1 class="text-[26px] sm:text-4xl lg:text-[40px] font-bold text-slate-900 leading-[1.3]">
+                <h2 class="text-[26px] sm:text-4xl lg:text-[40px] font-bold text-slate-900 leading-[1.3]">
                     আধুনিক ও সম্পূর্ণ অটোমেটেড ISP ম্যানেজমেন্ট ও বিলিং প্ল্যাটফর্ম
-                </h1>
+                </h2>
                 <p class="mt-3.5 text-sm sm:text-base text-slate-600 leading-relaxed">
                     গ্রাহক ব্যবস্থাপনা, স্বয়ংক্রিয় বিলিং, MikroTik/OLT ইন্টিগ্রেশন এবং অনলাইন পেমেন্ট সংগ্রহ—সবকিছু একটি নির্ভরযোগ্য প্ল্যাটফর্মে।
                 </p>
