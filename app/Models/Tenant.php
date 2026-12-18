@@ -47,6 +47,11 @@ class Tenant extends Model
         return $this->hasOne(TenantSubscription::class)->latestOfMany();
     }
 
+    public function trialRegistration()
+    {
+        return $this->hasOne(TrialRegistration::class, 'provisioned_tenant_id');
+    }
+
     public function invoices()
     {
         return $this->hasMany(SaasInvoice::class);

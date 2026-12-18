@@ -128,6 +128,52 @@ class OwnerTenantController extends Controller
     }
 
     /**
+     * Display Trial Tenants management list (Active, Expired, Converted).
+     */
+    public function trials(Request $request)
+    {
+        $statusFilter = $request->get('status', 'all');
+
+        $query = Tenant::with(['plan', 'activeSubscription'])
+            ->where(function ($q) {
+                $q->where('status', 'trial')
+                    ->orWhereHas('trialRegistration', fn ($tr) => $tr->where('status', 'provisioned'));
+            });
+
+        if ($statusFilter === 'active') {
+            $query->where('status', 'trial')
+                ->where(fn ($q) => $q->whereNull('subscription_expires_at')->orWhere('subscription_expires_at', '>', now()));
+        } elseif ($statusFilter === 'expired') {
+            $query->where('status', 'trial')
+                ->whereNotNull('subscription_expires_at')
+                ->where('subscription_expires_at', '<=', now());
+        } elseif ($statusFilter === 'converted') {
+            $query->where('status', 'active')
+                ->whereHas('trialRegistration', fn ($tr) => $tr->where('status', 'provisioned'));
+        }
+
+        $trials = $query->latest()->paginate(15)->withQueryString();
+
+        $metrics = [
+            'active' => Tenant::where('status', 'trial')
+                ->where(fn ($q) => $q->whereNull('subscription_expires_at')->orWhere('subscription_expires_at', '>', now()))
+                ->count(),
+            'expiring_soon' => Tenant::where('status', 'trial')
+                ->whereBetween('subscription_expires_at', [now(), now()->addDay()])
+                ->count(),
+            'expired' => Tenant::where('status', 'trial')
+                ->whereNotNull('subscription_expires_at')
+                ->where('subscription_expires_at', '<=', now())
+                ->count(),
+            'converted' => Tenant::where('status', 'active')
+                ->whereHas('trialRegistration', fn ($tr) => $tr->where('status', 'provisioned'))
+                ->count(),
+        ];
+
+        return view('owner.tenants.trials', compact('trials', 'metrics', 'statusFilter'));
+    }
+
+    /**
      * Show the form for creating a new ISP Tenant.
      */
     public function create()
@@ -160,101 +206,14 @@ class OwnerTenantController extends Controller
             'platform_sms_enabled' => ['nullable', 'boolean'],
         ]);
 
-        $isTrial = ($request->duration_months === 'trial');
-        $trialDays = (int) Setting::get('default_trial_days', 14);
-        $durationMonths = $isTrial ? 1 : (int)($request->duration_months ?? 1);
-        $expiresAt = $isTrial ? now()->addDays($trialDays) : now()->addMonths($durationMonths);
-        $initialStatus = $isTrial ? 'trial' : 'active';
+        $data = $validated;
+        $data['duration_months'] = $request->duration_months;
+        $data['platform_sms_enabled'] = $request->boolean('platform_sms_enabled');
 
-        $customDomain = $validated['custom_domain'] ?? $validated['domain'] ?? null;
-
-        DB::transaction(function () use ($validated, $request, $customDomain, $expiresAt, $durationMonths, $isTrial, $trialDays, $initialStatus) {
-            $tenant = Tenant::create([
-                'name' => $validated['name'],
-                'company_name' => $validated['company_name'],
-                'slug' => strtolower($validated['slug']),
-                'domain' => $customDomain ? strtolower(trim($customDomain)) : null,
-                'custom_domain' => $customDomain ? strtolower(trim($customDomain)) : null,
-                'domain_mode' => $validated['domain_mode'] ?? 'platform',
-                'primary_domain' => $validated['primary_domain'] ?? 'platform',
-                'domain_status' => !empty($validated['custom_domain']) ? 'pending' : 'not_configured',
-                'phone' => $validated['phone'],
-                'email' => $validated['email'],
-                'address' => $validated['address'] ?? null,
-                'saas_plan_id' => $validated['saas_plan_id'],
-                'status' => $initialStatus,
-                'subscription_expires_at' => $expiresAt,
-                'wallet_balance' => 0.00,
-                'platform_sms_enabled' => $request->boolean('platform_sms_enabled'),
-            ]);
-
-            User::create([
-                'tenant_id' => $tenant->id,
-                'name' => $validated['admin_name'],
-                'email' => $validated['admin_email'],
-                'phone' => $validated['phone'],
-                'password' => Hash::make($validated['admin_password']),
-                'role' => 'isp_admin',
-                'status' => 'active',
-            ]);
-
-            // 1. Create Subscription
-            $plan = SaasPlan::find($validated['saas_plan_id']);
-            $startDate = now();
-            $periodEnd = $isTrial ? $startDate->copy()->addDays($trialDays) : $startDate->copy()->addMonths($durationMonths)->subDay();
-            $nextBillingDate = $periodEnd->copy()->addDay();
-
-            $subscription = \App\Models\TenantSubscription::create([
-                'tenant_id' => $tenant->id,
-                'plan_id' => $plan->id,
-                'billing_cycle' => 'monthly',
-                'started_at' => $startDate,
-                'current_period_start' => $startDate->format('Y-m-d'),
-                'current_period_end' => $periodEnd->format('Y-m-d'),
-                'next_billing_date' => $nextBillingDate->format('Y-m-d'),
-                'status' => $initialStatus,
-                'auto_renew' => true,
-            ]);
-
-            // 2. Auto-generate Onboarding Subscription Invoice
-            $invoiceAmount = $isTrial ? 0.00 : ($plan ? (($plan->monthly_price * $durationMonths) + ($plan->otc_charge ?? 0)) : 0);
-            $invoiceNo = SaasInvoice::generateInvoiceNo();
-
-            $invoice = SaasInvoice::create([
-                'tenant_id' => $tenant->id,
-                'tenant_subscription_id' => $subscription->id,
-                'saas_plan_id' => $plan ? $plan->id : null,
-                'invoice_no' => $invoiceNo,
-                'amount' => $invoiceAmount,
-                'subtotal' => $invoiceAmount,
-                'paid_amount' => $invoiceAmount,
-                'due_amount' => 0.00,
-                'period_start' => $startDate->format('Y-m-d'),
-                'period_end' => $periodEnd->format('Y-m-d'),
-                'status' => 'paid',
-                'payment_method' => $isTrial ? 'Trial Provision' : 'Online',
-                'trx_id' => 'INIT-' . strtoupper(Str::random(8)),
-                'due_date' => now()->format('Y-m-d'),
-                'paid_at' => now(),
-            ]);
-
-            // Create Line item
-            \App\Models\SubscriptionInvoiceItem::create([
-                'saas_invoice_id' => $invoice->id,
-                'description' => $isTrial ? "Free Trial Activation ({$trialDays} Days) - {$plan->name}" : "Initial Onboarding Subscription - {$plan->name} ({$durationMonths} Mo)",
-                'quantity' => 1,
-                'unit_price' => $invoiceAmount,
-                'total_price' => $invoiceAmount,
-            ]);
-
-            // Record Audit Log
-            $this->auditService->log(
-                $tenant,
-                'tenant_created',
-                "Provisioned new ISP organization '{$tenant->name}' on plan '{$plan->name}' for {$durationMonths} months.",
-                ['plan' => $plan->name, 'duration_months' => $durationMonths, 'admin_email' => $validated['admin_email']]
-            );
-        });
+        app(\App\Services\Tenant\TenantProvisioningService::class)->provision(
+            $data,
+            \App\Services\Tenant\TenantProvisioningService::MODE_OWNER
+        );
 
         return redirect()->route('owner.tenants.index')->with('success', "ISP Organization '{$validated['name']}' has been provisioned successfully.");
     }

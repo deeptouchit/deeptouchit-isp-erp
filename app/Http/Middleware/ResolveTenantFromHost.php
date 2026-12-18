@@ -19,7 +19,14 @@ class ResolveTenantFromHost
 
         if ($host !== '' && $host !== $baseHost && $host !== 'www.' . $baseHost) {
             $tenant = Tenant::query()
-                ->where('status', 'active')
+                ->where(function ($query): void {
+                    $query->where('status', 'active')
+                        ->orWhere(function ($trial): void {
+                            $trial->where('status', 'trial')
+                                ->whereNotNull('subscription_expires_at')
+                                ->where('subscription_expires_at', '>', now());
+                        });
+                })
                 ->where('domain_status', 'verified')
                 ->where(function ($query) use ($host, $baseHost): void {
                     $query->whereRaw('LOWER(custom_domain) = ?', [$host])

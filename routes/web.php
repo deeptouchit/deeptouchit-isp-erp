@@ -35,6 +35,14 @@ Route::get('/plans/{plan}', function (string $plan) {
     return view('plans.show', ['plan' => $planModel, 'otherPlans' => $otherPlans]);
 })->name('plans.show');
 
+Route::controller(\App\Http\Controllers\PublicTrialController::class)->group(function () {
+    Route::get('/plans/{plan}/trial', 'showForm')->name('plans.trial');
+    Route::post('/plans/{plan}/trial', 'sendOtp')->middleware('throttle:5,1')->name('plans.trial.send-otp');
+    Route::get('/trial/verify-otp', 'showOtpForm')->name('plans.trial.otp');
+    Route::post('/trial/resend-otp', 'resendOtp')->middleware('throttle:5,1')->name('plans.trial.resend-otp');
+    Route::post('/trial/verify-otp', 'verifyOtp')->middleware('throttle:5,1')->name('plans.trial.verify-otp');
+});
+
 // Top-level generic /login redirecting to ISP Tenant Portal Login
 Route::get('/login', fn() => redirect()->route('tenant.login'))->name('login');
 

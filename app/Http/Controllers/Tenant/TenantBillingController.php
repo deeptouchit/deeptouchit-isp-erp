@@ -375,4 +375,69 @@ class TenantBillingController extends Controller
 
         return view('tenant.billing.suspended', compact('tenant', 'outstandingInvoice', 'totalDue'));
     }
+
+    /**
+     * Generate or reuse an unpaid SaaS invoice to activate a Trial Tenant's selected plan.
+     */
+    public function activateTrial(Request $request)
+    {
+        $tenant = $this->currentTenant();
+        if (!$tenant) {
+            return redirect('/login');
+        }
+
+        $plan = $tenant->plan;
+        $subscription = $tenant->activeSubscription()->first();
+        if (!$plan) {
+            return redirect()->route('tenant.billing.dashboard')->with('error', __('No SaaS plan is assigned to your account.'));
+        }
+
+        $billingCycle = $subscription?->billing_cycle === 'yearly' ? 'yearly' : 'monthly';
+        $basePrice = $billingCycle === 'yearly' && (float) $plan->yearly_price > 0
+            ? (float) $plan->yearly_price
+            : (float) $plan->monthly_price;
+        $amount = $basePrice + (float) ($plan->otc_charge ?? 0);
+
+        $existingInvoice = $tenant->invoices()
+            ->where('status', 'unpaid')
+            ->where('saas_plan_id', $plan->id)
+            ->where('tenant_subscription_id', $subscription?->id)
+            ->where('amount', $amount)
+            ->latest()
+            ->first();
+
+        if ($existingInvoice) {
+            return redirect()->route('tenant.billing.invoice.show', $existingInvoice);
+        }
+
+        $startDate = now();
+        $periodEnd = $billingCycle === 'yearly'
+            ? $startDate->copy()->addYear()->subDay()
+            : $startDate->copy()->addMonth()->subDay();
+
+        $invoice = SaasInvoice::create([
+            'tenant_id' => $tenant->id,
+            'tenant_subscription_id' => $subscription?->id,
+            'saas_plan_id' => $plan->id,
+            'invoice_no' => SaasInvoice::generateInvoiceNo(),
+            'amount' => $amount,
+            'subtotal' => $amount,
+            'paid_amount' => 0.00,
+            'due_amount' => $amount,
+            'period_start' => $startDate->format('Y-m-d'),
+            'period_end' => $periodEnd->format('Y-m-d'),
+            'status' => 'unpaid',
+            'due_date' => $startDate->format('Y-m-d'),
+        ]);
+
+        \App\Models\SubscriptionInvoiceItem::create([
+            'saas_invoice_id' => $invoice->id,
+            'description' => "Plan Activation - {$plan->name} (" . ucfirst($billingCycle) . ")",
+            'quantity' => 1,
+            'unit_price' => $amount,
+            'total_price' => $amount,
+        ]);
+
+        return redirect()->route('tenant.billing.invoice.show', $invoice);
+    }
 }

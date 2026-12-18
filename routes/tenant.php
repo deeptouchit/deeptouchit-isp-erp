@@ -759,6 +759,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/invoices/{invoice}', 'showInvoice')->middleware('permission:subscription.invoices_access,subscription.invoices')->name('invoice.show');
             Route::post('/invoices/{invoice}/pay', 'initiatePayment')->middleware('permission:subscription.pay')->name('pay');
             Route::get('/payment/callback', 'paymentCallback')->name('payment.callback');
+            Route::post('/activate-trial', 'activateTrial')->name('activate-trial');
             Route::get('/suspended', 'suspended')->name('suspended');
         });
     });

@@ -125,8 +125,11 @@
                             </div>
 
                             <div class="pt-3 border-t border-slate-200 space-y-2.5">
-                                <a href="{{ route('tenant.login') }}" class="block w-full text-center py-3 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 transition shadow-sm">
-                                    পোর্টাল লগইন করে শুরু করুন
+                                <a href="{{ route('plans.trial', $plan->slug ?: $plan->id) }}" class="block w-full text-center py-3 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 transition shadow-sm">
+                                    Start 3-Day Free Trial
+                                </a>
+                                <a href="{{ route('tenant.login') }}" class="block w-full text-center py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:border-blue-500 hover:text-blue-600 transition">
+                                    ইতিমধ্যে অ্যাকাউন্ট আছে? Login করুন
                                 </a>
                                 <a href="tel:{{ preg_replace('/[^0-9+]/', '', $supportPhone) }}" class="block w-full text-center py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:border-blue-500 hover:text-blue-600 transition">
                                     <i class="fas fa-phone mr-1.5"></i>কল করুন: {{ $supportPhone }}

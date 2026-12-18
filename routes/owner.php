@@ -73,6 +73,9 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/tenants/create', [OwnerTenantController::class, 'create'])
             ->middleware('owner.capability:tenants.create')
             ->name('tenants.create');
+        Route::get('/trials', [OwnerTenantController::class, 'trials'])
+            ->middleware('owner.capability:tenants.view')
+            ->name('trials.index');
         Route::resource('tenants', OwnerTenantController::class)
             ->except(['destroy', 'create', 'store', 'edit', 'update'])
             ->middleware('owner.capability:tenants.view');
