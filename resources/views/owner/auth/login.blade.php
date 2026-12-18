@@ -155,7 +155,7 @@
 
         {{-- SaaS Admin Console Visual --}}
         <div class="owner-login-visual relative z-10 flex-1 min-h-0 mt-2 xl:mt-3 max-w-[620px] flex items-end justify-center lg:justify-start" aria-hidden="true">
-            <img src="{{ asset('images/owner/login_lp.png') }}"
+            <img src="{{ asset('images/owner/login_lp.png') }}?v={{ @filemtime(public_path('images/owner/login_lp.png')) ?: 2 }}"
                  alt="SaaS Admin Console"
                  class="w-full max-w-[490px] xl:max-w-[540px] 2xl:max-w-[600px] max-h-[270px] xl:max-h-[320px] 2xl:max-h-[400px] object-contain select-none">
         </div>
