@@ -70,32 +70,6 @@
 @section('body')
 <div class="owner-login-page flex flex-col lg:flex-row text-slate-800 antialiased">
 
-    {{-- Mobile branding --}}
-    <header class="owner-login-mobile lg:hidden text-white px-5 py-5">
-        <div class="flex items-center justify-between gap-3 max-w-xl mx-auto">
-            <div class="flex items-center gap-3 min-w-0">
-                @if(!empty($globalSettings['app_logo']))
-                    <img src="{{ $globalSettings['app_logo'] }}"
-                         onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-                         alt="{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}"
-                         class="h-10 max-w-[150px] object-contain">
-                    <span style="display:none" class="w-10 h-10 rounded-xl bg-white/15 items-center justify-center">
-                        <i class="fas fa-network-wired"></i>
-                    </span>
-                @else
-                    <span class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-                        <i class="fas fa-network-wired"></i>
-                    </span>
-                @endif
-                <div class="min-w-0">
-                    <p class="font-extrabold truncate">{{ $globalSettings['app_name'] ?? 'ISP Management Software' }}</p>
-                    <p class="text-xs text-pink-100">SaaS Admin Console</p>
-                </div>
-            </div>
-            <span class="text-[10px] font-bold bg-white/15 border border-white/25 rounded-full px-3 py-1.5 whitespace-nowrap">Software Owner</span>
-        </div>
-    </header>
-
     {{-- LEFT --}}
     <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-slate-900 flex-col justify-start px-[6%] xl:px-[7%] 2xl:px-[8%] pt-8 xl:pt-10 2xl:pt-12 pb-4">
 
@@ -117,7 +91,7 @@
     </aside>
 
     {{-- RIGHT --}}
-    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-[calc(100vh-80px)] lg:min-h-0 lg:h-screen lg:overflow-hidden flex items-center justify-center lg:justify-start px-4 sm:px-8 lg:pl-2 lg:pr-8 xl:pl-3 xl:pr-10 py-6">
+    <main class="relative z-10 flex-1 lg:w-[46%] xl:w-[45%] min-h-screen lg:min-h-0 lg:h-screen lg:overflow-hidden flex items-center justify-center lg:justify-start px-4 sm:px-8 lg:pl-2 lg:pr-8 xl:pl-3 xl:pr-10 py-6">
         <div class="w-full max-w-[440px]">
             <section class="owner-login-card bg-white rounded-[24px] border border-pink-100/80 px-5 py-5 sm:px-7 sm:py-6">
 
