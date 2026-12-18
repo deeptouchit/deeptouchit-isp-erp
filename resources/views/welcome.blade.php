@@ -26,7 +26,7 @@
                 <span class="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-semibold uppercase tracking-wider mb-3">
                     ISP MANAGEMENT SAAS
                 </span>
-                <h2 class="text-[26px] sm:text-4xl lg:text-[40px] font-bold text-slate-900 leading-[1.3]">
+                <h2 class="text-[24px] sm:text-3xl lg:text-[30px] xl:text-[32px] font-bold text-slate-900 leading-[1.3]">
                     আধুনিক ও সম্পূর্ণ অটোমেটেড ISP ম্যানেজমেন্ট ও বিলিং প্ল্যাটফর্ম
                 </h2>
                 <p class="mt-3.5 text-sm sm:text-base text-slate-600 leading-relaxed">
