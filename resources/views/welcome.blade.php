@@ -76,14 +76,14 @@
             <p class="mt-1 text-xs sm:text-sm text-slate-500">একটি সম্পূর্ণ ISP পরিচালনা প্ল্যাটফর্মে আপনার প্রয়োজনীয় সব কিছু</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-7">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-7">
             @foreach([
-                ['icon' => 'fa-users', 'title' => 'গ্রাহক ব্যবস্থাপনা', 'desc' => 'গ্রাহক যোগ, সম্পাদনা, সংযোগ নিয়ন্ত্রণ ও ইতিহাস।'],
-                ['icon' => 'fa-wifi', 'title' => 'সংযোগ ও ডিভাইস', 'desc' => 'MikroTik PPP/Hotspot এবং OLT/ONU মনিটরিং।'],
-                ['icon' => 'fa-file-invoice-dollar', 'title' => 'বিলিং ও ইনভয়েস', 'desc' => 'স্বয়ংক্রিয় মাসিক বিল তৈরি ও কালেকশন।'],
-                ['icon' => 'fa-credit-card', 'title' => 'অনলাইন পেমেন্ট', 'desc' => 'bKash, Nagad এবং গেটওয়ে কলব্যাক পেমেন্ট।'],
-                ['icon' => 'fa-chart-column', 'title' => 'রিপোর্টিং ও বিশ্লেষণ', 'desc' => 'আয়-ব্যয়, গ্রাহক ও ব্যবহারের বিস্তারিত রিপোর্ট।'],
-                ['icon' => 'fa-bell', 'title' => 'নোটিফিকেশন', 'desc' => 'SMS ও ইমেইল অ্যালার্ট এবং বিল রিমাইন্ডার।'],
+                ['icon' => 'fa-users', 'title' => 'গ্রাহক ও এরিয়া ব্যবস্থাপনা', 'desc' => 'গ্রাহকের প্রোফাইল, সংযোগ স্ট্যাটাস, প্যাকেজ ও কভারেজ এরিয়া এক জায়গা থেকে সহজে পরিচালনা করুন।'],
+                ['icon' => 'fa-network-wired', 'title' => 'MikroTik ও OLT/ONU অটোমেশন', 'desc' => 'PPPoE, Simple Queue, MikroTik এবং OLT/PON/ONU নেটওয়ার্ক ব্যবস্থাপনা ও সিঙ্ক সহজে নিয়ন্ত্রণ করুন।'],
+                ['icon' => 'fa-file-invoice-dollar', 'title' => 'স্বয়ংক্রিয় বিলিং ও ইনভয়েস', 'desc' => 'মাসিক বিল, বকেয়া, ইনভয়েস, রিসিট ও বিলিং কার্যক্রম স্বয়ংক্রিয়ভাবে পরিচালনা করুন।'],
+                ['icon' => 'fa-credit-card', 'title' => 'অনলাইন পেমেন্ট ও Quick Pay', 'desc' => 'bKash, SSLCommerz ও কার্ড পেমেন্টের পাশাপাশি লগইন ছাড়াই OTP দিয়ে অনলাইনে বিল পরিশোধের সুবিধা দিন।'],
+                ['icon' => 'fa-people-carry-box', 'title' => 'রিসেলার ও কালেক্টর ব্যবস্থাপনা', 'desc' => 'রিসেলার ওয়ালেট, রিচার্জ, কমিশন, কালেকশন ও ক্যাশ হ্যান্ডওভার সহজে পরিচালনা ও ট্র্যাক করুন।'],
+                ['icon' => 'fa-chart-line', 'title' => 'রিপোর্ট, সাপোর্ট ও নোটিফিকেশন', 'desc' => 'Collection, Revenue, BTRC ও MRTG রিপোর্টের পাশাপাশি Support Ticket এবং SMS/Email নোটিফিকেশন পরিচালনা করুন।'],
             ] as $feature)
                 <div class="flex items-start gap-3.5">
                     <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm shrink-0 mt-0.5">
