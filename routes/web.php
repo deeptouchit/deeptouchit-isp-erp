@@ -6,6 +6,35 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/plans', function () {
+    $plans = \App\Models\SaasPlan::where('is_active', true)
+        ->orderBy('sort_order', 'asc')
+        ->orderBy('customer_limit', 'asc')
+        ->get();
+
+    return view('plans.index', compact('plans'));
+})->name('plans.index');
+
+Route::get('/plans/{plan}', function (string $plan) {
+    $planModel = \App\Models\SaasPlan::where('is_active', true)
+        ->where(function ($query) use ($plan) {
+            $query->where('slug', $plan);
+            if (is_numeric($plan)) {
+                $query->orWhere('id', (int) $plan);
+            }
+        })
+        ->firstOrFail();
+
+    $otherPlans = \App\Models\SaasPlan::where('is_active', true)
+        ->where('id', '!=', $planModel->id)
+        ->orderBy('sort_order', 'asc')
+        ->orderBy('customer_limit', 'asc')
+        ->take(3)
+        ->get();
+
+    return view('plans.show', ['plan' => $planModel, 'otherPlans' => $otherPlans]);
+})->name('plans.show');
+
 // Top-level generic /login redirecting to ISP Tenant Portal Login
 Route::get('/login', fn() => redirect()->route('tenant.login'))->name('login');
 

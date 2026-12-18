@@ -188,9 +188,15 @@
 
                 {{-- Left: Subscription Plans --}}
                 <div class="lg:col-span-7">
-                    <div class="text-center lg:text-left mb-6">
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">সাবস্ক্রিপশন প্ল্যান</h2>
-                        <p class="mt-1 text-xs sm:text-sm text-slate-500">আপনার ব্যবসার আকার অনুযায়ী বেছে নিন উপযুক্ত প্ল্যান</p>
+                    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6 text-center sm:text-left">
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">সাবস্ক্রিপশন প্ল্যান</h2>
+                            <p class="mt-1 text-xs sm:text-sm text-slate-500">আপনার ব্যবসার আকার অনুযায়ী বেছে নিন উপযুক্ত প্ল্যান</p>
+                        </div>
+                        <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-blue-200 bg-white text-blue-700 text-xs font-bold hover:bg-blue-50 transition shrink-0 self-center sm:self-auto">
+                            <span>View All</span>
+                            <i class="fas fa-arrow-right text-[10px]"></i>
+                        </a>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -231,7 +237,7 @@
                                             @endforeach
                                         </ul>
                                     </div>
-                                    <a href="{{ route('tenant.login') }}" class="block w-full text-center py-2.5 rounded-lg text-xs font-bold transition {{ $isPopular ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-slate-300 text-slate-700 hover:border-blue-600 hover:text-blue-600' }}">
+                                    <a href="{{ route('plans.show', $plan->slug ?: $plan->id) }}" class="block w-full text-center py-2.5 rounded-lg text-xs font-bold transition {{ $isPopular ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-slate-300 text-slate-700 hover:border-blue-600 hover:text-blue-600' }}">
                                         এই প্ল্যানটি নিন
                                     </a>
                                 </div>
