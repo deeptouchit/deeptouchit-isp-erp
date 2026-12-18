@@ -138,89 +138,11 @@
             </p>
         </div>
 
-        {{-- Reference-style visual composition --}}
-        <div class="owner-login-visual relative z-10 flex-1 min-h-[210px] xl:min-h-[250px] 2xl:min-h-[340px] mt-2 xl:mt-3 max-w-[600px]" aria-hidden="true">
-            {{-- dotted connector --}}
-            <div class="absolute left-[13%] right-[5%] top-[35%] border-t-2 border-dashed border-white/80"></div>
-
-            {{-- cloud --}}
-            <div class="owner-login-cloud absolute left-[30%] top-[17%] w-[44%] h-[31%] rounded-[50%]">
-                <div class="absolute -left-[13%] bottom-0 w-[38%] h-[70%] bg-white rounded-full"></div>
-                <div class="absolute right-[1%] bottom-0 w-[38%] h-[67%] bg-white rounded-full"></div>
-                <div class="absolute left-[30%] -top-[25%] w-[43%] aspect-square bg-white rounded-full"></div>
-
-                {{-- server --}}
-                <div class="absolute z-10 left-1/2 -translate-x-1/2 top-[15%] w-[35%] space-y-1.5">
-                    @for($i=0;$i<3;$i++)
-                        <div class="h-7 xl:h-8 rounded-md bg-gradient-to-r from-[#26116f] to-[#4d42bd] border border-white/25 flex items-center justify-between px-2">
-                            <span class="flex gap-1"><i class="w-1.5 h-1.5 rounded-full bg-cyan-300"></i><i class="w-1.5 h-1.5 rounded-full bg-green-300"></i></span>
-                            <span class="h-1 w-7 rounded bg-white/30"></span>
-                        </div>
-                    @endfor
-                </div>
-            </div>
-
-            {{-- gear bubble --}}
-            <div class="owner-login-icon-dot absolute left-[15%] top-[22%] w-12 h-12 xl:w-14 xl:h-14 2xl:w-20 2xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-xl xl:text-2xl 2xl:text-3xl">
-                <i class="fas fa-gear"></i>
-            </div>
-
-            {{-- users bubble --}}
-            <div class="owner-login-icon-dot absolute right-[7%] top-[24%] w-12 h-12 xl:w-14 xl:h-14 2xl:w-20 2xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-xl xl:text-2xl 2xl:text-3xl">
-                <i class="fas fa-users"></i>
-            </div>
-
-            {{-- analytics bubble --}}
-            <div class="owner-login-icon-dot absolute right-[1%] top-[53%] w-12 h-12 xl:w-14 xl:h-14 2xl:w-20 2xl:h-20 rounded-full flex items-center justify-center text-[#d00070] text-xl xl:text-2xl 2xl:text-3xl">
-                <i class="fas fa-chart-column"></i>
-            </div>
-
-            {{-- plant --}}
-            <div class="absolute left-[4%] bottom-[2%] w-[88px] xl:w-[100px] 2xl:w-[130px] text-center">
-                <div class="relative h-16 xl:h-20 2xl:h-24">
-                    <span class="absolute left-[43%] bottom-0 w-2 h-14 xl:h-16 2xl:h-20 bg-green-700 rotate-[-7deg] rounded-full"></span>
-                    <span class="absolute left-[20%] bottom-8 2xl:bottom-10 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-500 rounded-[100%_0] rotate-[28deg]"></span>
-                    <span class="absolute left-[43%] bottom-9 2xl:bottom-12 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-600 rounded-[0_100%] rotate-[-28deg]"></span>
-                    <span class="absolute left-[10%] bottom-4 2xl:bottom-5 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-600 rounded-[100%_0] rotate-[45deg]"></span>
-                    <span class="absolute left-[48%] bottom-4 2xl:bottom-5 w-11 2xl:w-14 h-6 2xl:h-8 bg-green-500 rounded-[0_100%] rotate-[-42deg]"></span>
-                </div>
-                <div class="mx-auto w-12 xl:w-14 2xl:w-16 h-10 xl:h-12 2xl:h-14 bg-white rounded-b-2xl rounded-t-md shadow-lg border-t-4 border-slate-100"></div>
-            </div>
-
-            {{-- laptop --}}
-            <div class="absolute left-[21%] bottom-[2%] w-[55%] 2xl:w-[61%]">
-                <div class="owner-login-screen rounded-xl border-[6px] border-[#2a174d] p-3 aspect-[16/9]">
-                    <div class="h-full rounded-md bg-[#f8f2ff] overflow-hidden flex">
-                        <div class="w-[25%] bg-gradient-to-b from-[#4c118a] to-[#6d1aa2] p-2">
-                            <div class="w-7 h-7 rounded-full bg-white/20 mb-4"></div>
-                            <div class="space-y-2">
-                                <div class="h-2 rounded bg-white/70"></div>
-                                <div class="h-2 rounded bg-white/30"></div>
-                                <div class="h-2 rounded bg-white/30"></div>
-                                <div class="h-2 rounded bg-white/30"></div>
-                            </div>
-                        </div>
-                        <div class="flex-1 p-3">
-                            <div class="flex gap-2 mb-3">
-                                <div class="owner-login-dash-card h-10 flex-1 rounded-lg"></div>
-                                <div class="owner-login-dash-card h-10 flex-1 rounded-lg"></div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2 h-[65%]">
-                                <div class="owner-login-dash-card rounded-lg p-2 flex items-end gap-1">
-                                    <span class="w-1/5 h-[35%] bg-pink-300 rounded-t"></span>
-                                    <span class="w-1/5 h-[55%] bg-pink-400 rounded-t"></span>
-                                    <span class="w-1/5 h-[75%] bg-pink-500 rounded-t"></span>
-                                    <span class="w-1/5 h-[48%] bg-purple-400 rounded-t"></span>
-                                </div>
-                                <div class="owner-login-dash-card rounded-lg flex items-center justify-center">
-                                    <div class="w-12 h-12 rounded-full border-[10px] border-purple-600 border-r-pink-400"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="h-4 bg-gradient-to-b from-slate-200 to-slate-400 rounded-b-[50%] mx-[-7%] shadow-xl"></div>
-            </div>
+        {{-- SaaS Admin Console Visual --}}
+        <div class="owner-login-visual relative z-10 flex-1 min-h-0 mt-3 xl:mt-4 max-w-[600px] flex items-end justify-center lg:justify-start" aria-hidden="true">
+            <img src="{{ asset('images/owner/login_lp.png') }}"
+                 alt="SaaS Admin Console"
+                 class="w-full max-w-[460px] xl:max-w-[520px] 2xl:max-w-[580px] max-h-[250px] xl:max-h-[290px] 2xl:max-h-[380px] object-contain select-none">
         </div>
     </aside>
 
