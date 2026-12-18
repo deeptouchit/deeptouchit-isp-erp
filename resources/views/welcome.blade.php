@@ -67,31 +67,39 @@
     </div>
 </section>
 
-{{-- Core Features (3x2 Borderless Grid) --}}
-<section class="py-10 sm:py-14 bg-white">
+{{-- Core Features (3x2 Card Grid) --}}
+<section class="py-12 sm:py-16 bg-gradient-to-b from-pink-50/40 via-white to-pink-50/50">
     <div class="public-container">
-        <div class="max-w-xl mb-8">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-1">CAPABILITIES</p>
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">মূল বৈশিষ্ট্যসমূহ</h2>
-            <p class="mt-1 text-xs sm:text-sm text-slate-500">একটি সম্পূর্ণ ISP পরিচালনা প্ল্যাটফর্মে আপনার প্রয়োজনীয় সব কিছু</p>
+        <div class="text-center max-w-2xl mx-auto mb-9 sm:mb-11">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border border-pink-200 bg-white text-[#db2777] text-[11px] font-semibold uppercase tracking-wider mb-3">
+                <i class="fas fa-layer-group text-[10px]" aria-hidden="true"></i>
+                CAPABILITIES
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">মূল বৈশিষ্ট্যসমূহ</h2>
+            <div class="w-12 h-1 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 mx-auto my-2.5"></div>
+            <p class="text-xs sm:text-sm text-slate-600">আপনার ISP ব্যবসা পরিচালনার জন্য প্রয়োজনীয় সবকিছু এক জায়গায়</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 sm:gap-y-7">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             @foreach([
-                ['icon' => 'fa-users', 'title' => 'গ্রাহক ও এরিয়া ব্যবস্থাপনা', 'desc' => 'গ্রাহকের প্রোফাইল, সংযোগ স্ট্যাটাস, প্যাকেজ ও কভারেজ এরিয়া এক জায়গা থেকে সহজে পরিচালনা করুন।'],
-                ['icon' => 'fa-network-wired', 'title' => 'MikroTik ও OLT/ONU অটোমেশন', 'desc' => 'PPPoE, Simple Queue, MikroTik এবং OLT/PON/ONU নেটওয়ার্ক ব্যবস্থাপনা ও সিঙ্ক সহজে নিয়ন্ত্রণ করুন।'],
-                ['icon' => 'fa-file-invoice-dollar', 'title' => 'স্বয়ংক্রিয় বিলিং ও ইনভয়েস', 'desc' => 'মাসিক বিল, বকেয়া, ইনভয়েস, রিসিট ও বিলিং কার্যক্রম স্বয়ংক্রিয়ভাবে পরিচালনা করুন।'],
-                ['icon' => 'fa-credit-card', 'title' => 'অনলাইন পেমেন্ট ও Quick Pay', 'desc' => 'bKash, SSLCommerz ও কার্ড পেমেন্টের পাশাপাশি লগইন ছাড়াই OTP দিয়ে অনলাইনে বিল পরিশোধের সুবিধা দিন।'],
-                ['icon' => 'fa-people-carry-box', 'title' => 'রিসেলার ও কালেক্টর ব্যবস্থাপনা', 'desc' => 'রিসেলার ওয়ালেট, রিচার্জ, কমিশন, কালেকশন ও ক্যাশ হ্যান্ডওভার সহজে পরিচালনা ও ট্র্যাক করুন।'],
-                ['icon' => 'fa-chart-line', 'title' => 'রিপোর্ট, সাপোর্ট ও নোটিফিকেশন', 'desc' => 'Collection, Revenue, BTRC ও MRTG রিপোর্টের পাশাপাশি Support Ticket এবং SMS/Email নোটিফিকেশন পরিচালনা করুন।'],
+                ['icon' => 'fa-users', 'title' => 'গ্রাহক ও এরিয়া ব্যবস্থাপনা', 'desc' => 'গ্রাহকের প্রোফাইল, সংযোগ স্ট্যাটাস, প্যাকেজ ও কভারেজ এরিয়া এক জায়গা থেকে পরিচালনা।'],
+                ['icon' => 'fa-wifi', 'title' => 'MikroTik ও OLT/ONU অটোমেশন', 'desc' => 'PPPoE, Simple Queue, MikroTik এবং OLT/PON/ONU নেটওয়ার্ক ব্যবস্থাপনা ও সিঙ্ক সহজে নিয়ন্ত্রণ।'],
+                ['icon' => 'fa-file-invoice-dollar', 'title' => 'স্বয়ংক্রিয় বিলিং ও ইনভয়েস', 'desc' => 'মাসিক বিল, বকেয়া, ইনভয়েস, রিসিট ও বিলিং কার্যক্রম স্বয়ংক্রিয়ভাবে পরিচালনা।'],
+                ['icon' => 'fa-credit-card', 'title' => 'অনলাইন পেমেন্ট ও Quick Pay', 'desc' => 'bKash, SSLCommerz ও কার্ড পেমেন্টের পাশাপাশি লগইন ছাড়াই OTP দিয়ে অনলাইনে বিল পরিশোধ।'],
+                ['icon' => 'fa-sitemap', 'title' => 'রিসেলার ও কালেক্টর ব্যবস্থাপনা', 'desc' => 'রিসেলার ওয়ালেট, রিচার্জ, কমিশন, কালেকশন ও ক্যাশ হ্যান্ডওভার সহজে পরিচালনা ও ট্র্যাক করুন।'],
+                ['icon' => 'fa-chart-line', 'title' => 'রিপোর্ট, সাপোর্ট ও নোটিফিকেশন', 'desc' => 'Collection, Revenue, BTRC ও MRTG রিপোর্টের পাশাপাশি Support Ticket এবং SMS/Email নোটিফিকেশন।'],
             ] as $feature)
-                <div class="flex items-start gap-3.5">
-                    <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm shrink-0 mt-0.5">
-                        <i class="fas {{ $feature['icon'] }}" aria-hidden="true"></i>
-                    </span>
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-900">{{ $feature['title'] }}</h3>
-                        <p class="mt-1 text-xs text-slate-600 leading-relaxed">{{ $feature['desc'] }}</p>
+                <div class="relative overflow-hidden bg-white rounded-xl border border-pink-100/90 p-5 sm:p-6 shadow-[0_2px_12px_rgba(219,39,119,0.04)] hover:shadow-[0_6px_20px_rgba(219,39,119,0.08)] transition-shadow">
+                    <span class="pointer-events-none absolute -bottom-5 -right-5 w-16 h-16 rounded-full bg-pink-100/60" aria-hidden="true"></span>
+                    <div class="relative flex items-start gap-3.5">
+                        <span class="w-12 h-12 rounded-xl bg-pink-50 text-[#db2777] flex items-center justify-center text-lg shrink-0">
+                            <i class="fas {{ $feature['icon'] }}" aria-hidden="true"></i>
+                        </span>
+                        <span class="w-px h-10 bg-pink-200/80 shrink-0 mt-1" aria-hidden="true"></span>
+                        <div class="min-w-0">
+                            <h3 class="text-[15px] font-bold text-slate-900 leading-snug">{{ $feature['title'] }}</h3>
+                            <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">{{ $feature['desc'] }}</p>
+                        </div>
                     </div>
                 </div>
             @endforeach
