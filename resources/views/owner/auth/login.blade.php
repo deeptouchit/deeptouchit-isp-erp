@@ -103,7 +103,7 @@
     </header>
 
     {{-- LEFT --}}
-    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-white flex-col justify-between px-[6%] xl:px-[7%] 2xl:px-[8%] py-5 xl:py-6 2xl:py-10">
+    <aside class="owner-login-left hidden lg:flex relative overflow-hidden w-[54%] xl:w-[55%] lg:h-screen text-white flex-col justify-between px-[6%] xl:px-[7%] 2xl:px-[8%] pt-5 xl:pt-6 2xl:pt-10 pb-2 xl:pb-3">
         {{-- Layered Translucent Sweeping Ribbons --}}
         <svg class="absolute inset-0 w-full h-full pointer-events-none z-[1]" viewBox="0 0 800 900" preserveAspectRatio="none" aria-hidden="true">
             <path d="M-40,0 L800,0 L800,190 C560,120 310,165 -40,330 Z" fill="rgba(255,255,255,0.06)"/>
@@ -154,10 +154,10 @@
         </div>
 
         {{-- SaaS Admin Console Visual --}}
-        <div class="owner-login-visual relative z-10 flex-1 min-h-0 mt-3 xl:mt-4 max-w-[600px] flex items-end justify-center lg:justify-start" aria-hidden="true">
+        <div class="owner-login-visual relative z-10 flex-1 min-h-0 mt-2 xl:mt-3 max-w-[620px] flex items-end justify-center lg:justify-start" aria-hidden="true">
             <img src="{{ asset('images/owner/login_lp.png') }}"
                  alt="SaaS Admin Console"
-                 class="w-full max-w-[460px] xl:max-w-[520px] 2xl:max-w-[580px] max-h-[250px] xl:max-h-[290px] 2xl:max-h-[380px] object-contain select-none">
+                 class="w-full max-w-[490px] xl:max-w-[540px] 2xl:max-w-[600px] max-h-[270px] xl:max-h-[320px] 2xl:max-h-[400px] object-contain select-none">
         </div>
     </aside>
 
