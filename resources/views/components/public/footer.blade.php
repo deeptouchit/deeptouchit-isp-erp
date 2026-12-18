@@ -25,18 +25,18 @@
             <div>
                 <h4 class="text-sm font-bold mb-3">Product</h4>
                 <ul class="space-y-2 text-xs text-blue-100/80">
-                    <li><a href="{{ url('/#features') }}" class="hover:text-white transition">Features</a></li>
+                    <li><a href="{{ route('public.features') }}" class="hover:text-white transition">Features</a></li>
                     <li><a href="{{ route('plans.index') }}" class="hover:text-white transition">Plans</a></li>
-                    <li><a href="{{ url('/#plans') }}" class="hover:text-white transition">FAQ</a></li>
+                    <li><a href="{{ route('public.solutions') }}" class="hover:text-white transition">Solutions</a></li>
                 </ul>
             </div>
 
             <div>
-                <h4 class="text-sm font-bold mb-3">Account</h4>
+                <h4 class="text-sm font-bold mb-3">Company</h4>
                 <ul class="space-y-2 text-xs text-blue-100/80">
+                    <li><a href="{{ route('public.about') }}" class="hover:text-white transition">About Us</a></li>
+                    <li><a href="{{ route('public.contact') }}" class="hover:text-white transition">Contact</a></li>
                     <li><a href="{{ route('plans.index') }}" class="hover:text-white transition">Start Free Trial</a></li>
-                    <li><a href="{{ route('tenant.login') }}" class="hover:text-white transition">Tenant Login</a></li>
-                    <li><a href="{{ route('owner.login') }}" class="hover:text-white transition">Owner Console</a></li>
                 </ul>
             </div>
 

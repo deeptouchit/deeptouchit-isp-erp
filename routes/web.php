@@ -6,6 +6,11 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::view('/features', 'public.features')->name('public.features');
+Route::view('/solutions', 'public.solutions')->name('public.solutions');
+Route::view('/about', 'public.about')->name('public.about');
+Route::view('/contact', 'public.contact')->name('public.contact');
+
 Route::get('/plans', function () {
     $plans = \App\Models\SaasPlan::where('is_active', true)
         ->orderBy('sort_order', 'asc')
