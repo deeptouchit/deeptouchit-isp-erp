@@ -548,13 +548,14 @@
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">{{ __('Code') }}</th>
-                        <th class="text-center font-semibold">{{ __('Commercial Package Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('MikroTik Profile') }}</th>
-                        <th class="text-center font-semibold">{{ __('Download / Upload') }}</th>
+                        <th class="text-center font-semibold">{{ __('Package') }}</th>
+                        <th class="text-center font-semibold">{{ __('MikroTik') }}</th>
+                        <th class="text-center font-semibold">{{ __('Local IP') }}</th>
+                        <th class="text-center font-semibold">{{ __('Down / Up') }}</th>
                         <th class="text-center font-semibold">{{ __('Price') }}</th>
-                        <th class="text-center font-semibold">{{ __('Service Type') }}</th>
+                        <th class="text-center font-semibold">{{ __('Service') }}</th>
                         <th class="text-center font-semibold">{{ __('Router') }}</th>
-                        <th class="text-center font-semibold">{{ __('IP Pool') }}</th>
+                        <th class="text-center font-semibold">{{ __('Pool') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -582,6 +583,9 @@
 
                             <!-- 4. MikroTik Profile Name -->
                             <td class="text-left font-mono text-xs whitespace-nowrap">{{ $pkg->mikrotik_profile ?: $pkg->name ?: '—' }}</td>
+
+                            <!-- 5. Local IP -->
+                            <td class="text-center font-mono text-xs whitespace-nowrap">{{ $pkg->local_address ?: '—' }}</td>
 
                             <!-- 3. Bandwidth Speeds (Center Align) -->
                             <td class="text-center font-mono whitespace-nowrap">
@@ -655,7 +659,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="py-10 text-center">
+                            <td colspan="12" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-boxes-stacked"></i>
