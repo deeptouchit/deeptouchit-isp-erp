@@ -18,6 +18,7 @@
                         <th>{{ __('Zone') }}</th>
                         <th>{{ __('Partner') }}</th>
                         <th>{{ __('Package') }}</th>
+                        <th class="text-right">{{ __('Price') }}</th>
                         @if($isOnlineRoute)
                             <th class="text-right">{{ __('Download (RX)') }}</th>
                             <th class="text-right">{{ __('Upload (TX)') }}</th>
@@ -127,6 +128,11 @@
                                 {{ $packageName }}
                             </td>
 
+                            <!-- Customer database monthly bill -->
+                            <td class="text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+                                @currency($c->monthly_bill)
+                            </td>
+
                             @if($isOnlineRoute)
                                 <!-- Download (RX) Column -->
                                 <td class="text-right font-mono text-emerald-700 font-semibold whitespace-nowrap">
@@ -200,7 +206,7 @@
                         </tr>
                     @empty
                         <tr class="no-record-row">
-                            <td colspan="{{ $isDueRoute ? 15 : 14 }}" class="px-4 py-8 text-center text-slate-400 text-xs italic bg-slate-50/50">
+                            <td colspan="{{ $isDueRoute ? 16 : 15 }}" class="px-4 py-8 text-center text-slate-400 text-xs italic bg-slate-50/50">
                                 <i class="fas fa-users-slash text-2xl text-slate-300 mb-2 block"></i>
                                 {{ __('No customer or subscriber records found. (Database is empty)') }}
                             </td>
