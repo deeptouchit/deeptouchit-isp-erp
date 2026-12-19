@@ -553,7 +553,8 @@
                         <th class="text-center font-semibold">{{ __('Download / Upload') }}</th>
                         <th class="text-center font-semibold">{{ __('Price') }}</th>
                         <th class="text-center font-semibold">{{ __('Service Type') }}</th>
-                        <th class="text-center font-semibold">{{ __('Router / IP Pool') }}</th>
+                        <th class="text-center font-semibold">{{ __('Router') }}</th>
+                        <th class="text-center font-semibold">{{ __('IP Pool') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -617,26 +618,14 @@
                                 @endif
                             </td>
 
-                            <!-- 6. Fleet Router / IP Pool (Left Align) -->
-                            <td class="text-left whitespace-nowrap">
-                                <div class="flex items-center gap-1.5 flex-nowrap">
-                                    @if($pkg->router)
-                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-cyan-50 text-cyan-700 border border-cyan-200">
-                                            <i class="fas fa-server text-[8px]"></i>
-                                            <span>{{ $pkg->router->name }}</span>
-                                        </span>
-                                    @else
-                                        <span class="text-slate-400 text-xs">{{ __('All Routers') }}</span>
-                                    @endif
+                            <!-- 6. Router -->
+                            <td class="text-center whitespace-nowrap">
+                                {{ $pkg->router?->name ?: __('All Routers') }}
+                            </td>
 
-                                    @if($pkg->ipPool || $pkg->remote_address)
-                                        <span class="text-slate-300">/</span>
-                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-purple-50 text-purple-700 border border-purple-200 font-mono">
-                                            <i class="fas fa-layer-group text-[8px]"></i>
-                                            <span>{{ $pkg->remote_address ?: $pkg->ipPool?->name }}</span>
-                                        </span>
-                                    @endif
-                                </div>
+                            <!-- 7. IP Pool -->
+                            <td class="text-center font-mono whitespace-nowrap">
+                                {{ $pkg->remote_address ?: $pkg->ipPool?->name ?: '—' }}
                             </td>
 
                             <!-- 7. Status (Center Align) -->
@@ -666,7 +655,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="py-10 text-center">
+                            <td colspan="11" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-boxes-stacked"></i>
