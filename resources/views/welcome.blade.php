@@ -239,9 +239,12 @@
                         ['icon' => 'fa-user', 'color' => 'text-purple-600', 'label' => 'Customer'],
                         ['icon' => 'fa-credit-card', 'color' => 'text-teal-600', 'label' => 'Quick Pay'],
                     ] as $mini)
-                        <div class="bg-white rounded-2xl border border-pink-100 border-b-[3px] border-b-pink-500 py-3 px-2 flex flex-col items-center justify-center shadow-[0_4px_14px_rgba(219,39,119,0.08)]">
-                            <i class="fas {{ $mini['icon'] }} {{ $mini['color'] }} text-2xl mb-1.5" aria-hidden="true"></i>
-                            <span class="text-xs font-bold text-slate-900">{{ $mini['label'] }}</span>
+                        <div class="relative group">
+                            <span class="pointer-events-none absolute -bottom-1 inset-x-3 h-3 rounded-full bg-pink-500/85" aria-hidden="true"></span>
+                            <div class="relative z-10 bg-white rounded-2xl border border-pink-100 py-3 px-2 flex flex-col items-center justify-center shadow-[0_4px_12px_rgba(219,39,119,0.06)]">
+                                <i class="fas {{ $mini['icon'] }} {{ $mini['color'] }} text-2xl mb-1" aria-hidden="true"></i>
+                                <span class="text-xs font-bold text-slate-900">{{ $mini['label'] }}</span>
+                            </div>
                         </div>
                     @endforeach
                 </div>
