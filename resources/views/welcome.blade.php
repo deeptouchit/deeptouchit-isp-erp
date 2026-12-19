@@ -335,7 +335,7 @@
 </section>
 
 {{-- Final CTA --}}
-<section class="py-12 sm:py-16 bg-gradient-to-r from-slate-50 via-blue-50/40 to-sky-50/60 border-t border-slate-200/80">
+<section class="py-8 sm:py-10 bg-gradient-to-r from-[#f4f8ff] via-[#eef5ff] to-[#e6f0ff] border-t border-slate-200/80">
     <div class="public-container">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             <div class="lg:col-span-7">
@@ -375,9 +375,9 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-5 flex flex-col items-center lg:items-end">
-                <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=3" alt="Start 3-Day Free Trial" class="w-full max-w-[380px] h-auto object-contain block">
-                <a href="{{ route('plans.index') }}" class="-mt-4 relative z-10 inline-flex items-center justify-center gap-2.5 px-7 h-12 rounded-full bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-sm font-semibold shadow-[0_6px_20px_rgba(225,29,72,0.28)] transition-all">
+            <div class="lg:col-span-5 flex flex-col items-center lg:items-end gap-3">
+                <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=3" alt="Start 3-Day Free Trial" class="w-full max-w-[260px] h-auto object-contain block">
+                <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center gap-2 px-6 h-10 rounded-lg bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-sm font-semibold shadow-sm transition-all">
                     <span>Start Free Trial</span>
                     <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                 </a>
