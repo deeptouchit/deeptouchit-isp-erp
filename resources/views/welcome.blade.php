@@ -335,15 +335,26 @@
 </section>
 
 {{-- Final CTA --}}
-<section class="py-10 sm:py-12 bg-white border-t border-slate-200/80">
-    <div class="public-container flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h2 class="text-lg sm:text-xl font-semibold text-slate-900">৩ দিনের ফ্রি ট্রায়াল দিয়ে আজই শুরু করুন</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">আপনার পছন্দের প্ল্যান বেছে নিয়ে মোবাইল OTP ভেরিফিকেশনের মাধ্যমে তাৎক্ষণিক অ্যাক্সেস নিন।</p>
+<section class="py-12 sm:py-14 bg-white border-t border-slate-200/80">
+    <div class="public-container">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-2">3-DAY FREE TRIAL</p>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">৩ দিনের ফ্রি ট্রায়াল দিয়ে আজই শুরু করুন</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed max-w-xl">
+                    আপনার পছন্দের প্ল্যান বেছে নিয়ে মোবাইল OTP ভেরিফিকেশনের মাধ্যমে তাৎক্ষণিক অ্যাক্সেস নিন। কোনো কার্ড ছাড়াই সম্পূর্ণ সফটওয়্যার যাচাই করুন।
+                </p>
+                <div class="mt-5">
+                    <a href="{{ route('plans.index') }}" class="public-btn-primary h-11 px-5 text-sm inline-flex items-center gap-2">
+                        <span>৩ দিনের ফ্রি ট্রায়াল শুরু করুন</span>
+                        <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                <img src="{{ asset('images/landing/trial-cta-mockup.png') }}" alt="3-Day Free Trial ISP Platform" class="w-full max-w-[380px] h-auto object-contain block">
+            </div>
         </div>
-        <a href="{{ route('plans.index') }}" class="public-btn-primary h-11 px-5 text-sm shrink-0 self-start sm:self-auto">
-            Start Free Trial
-        </a>
     </div>
 </section>
 @endsection
