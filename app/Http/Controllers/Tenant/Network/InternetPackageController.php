@@ -332,6 +332,13 @@ class InternetPackageController extends Controller
         ]);
 
         $packageName = trim($validated['package_name']);
+        $previousPackageState = $package->only([
+            'code', 'service_type', 'router_id', 'ip_pool_id', 'name', 'local_address',
+            'remote_address', 'only_one', 'comment', 'package_name', 'price',
+            'wholesale_price', 'min_retail_price', 'validity_days', 'validity_unit',
+            'upload_speed', 'download_speed', 'facebook_speed', 'youtube_speed',
+            'bdix_speed', 'mikrotik_profile', 'address_list', 'is_active', 'description',
+        ]);
         $profileName = ! empty($validated['name'])
             ? trim($validated['name'])
             : (! empty($validated['mikrotik_profile'])
@@ -394,6 +401,7 @@ class InternetPackageController extends Controller
         // edits must preserve all existing RADIUS attributes.
         if ((int) $previousPoolId !== (int) $package->ip_pool_id) {
             if (! $this->radiusService->syncPackageFramedPool($package)) {
+                $package->forceFill($previousPackageState)->saveQuietly();
                 return back()->withInput()->withErrors(['ip_pool_id' => __('RADIUS Framed-Pool synchronization failed.')]);
             }
         }

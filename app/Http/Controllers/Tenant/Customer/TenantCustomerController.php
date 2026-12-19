@@ -1400,7 +1400,9 @@ class TenantCustomerController extends Controller
         $customer->connection_type = $validated['connection_type'];
         $customer->package_id = $package?->id;
         $customer->package_name = $package ? ($package->package_name ?: $package->name) : $customer->package_name;
-        $customer->monthly_bill = (float) ($package?->price ?? 0.00);
+        // Preserve the customer's existing/custom monthly bill during a general
+        // edit. New-customer defaults and explicit package-change billing remain
+        // handled by their dedicated workflows.
         $customer->router_id = $validated['router_id'] ?? $customer->router_id;
         $customer->ip_address = $validated['ip_address'] ?? $customer->ip_address;
         $customer->mac_address = $validated['mac_address'] ?? $customer->mac_address;
