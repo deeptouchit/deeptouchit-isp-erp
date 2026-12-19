@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scheduled Maintenance | {{ $companyName ?? 'SomitySoft SaaS' }}</title>
+    <title>Scheduled Maintenance | {{ $companyName ?? 'Deeptouch IT' }}</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome -->
@@ -31,10 +31,10 @@
                     <img src="{{ $appLogo }}" alt="Logo" class="h-9 w-auto object-contain">
                 @else
                     <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-sm font-bold text-lg">
-                        S
+                        D
                     </div>
                 @endif
-                <span class="font-extrabold text-lg text-slate-900 tracking-tight">{{ $companyName ?? 'SomitySoft SaaS' }}</span>
+                <span class="font-extrabold text-lg text-slate-900 tracking-tight">{{ $companyName ?? 'Deeptouch IT' }}</span>
             </div>
 
             <!-- Maintenance Icon Graphic -->
@@ -110,7 +110,7 @@
 
     <!-- Clean Footer -->
     <footer class="py-4 text-center text-xs text-slate-400">
-        &copy; {{ date('Y') }} {{ $companyName ?? 'SomitySoft SaaS' }}. All rights reserved.
+        &copy; {{ date('Y') }} {{ $companyName ?? 'Deeptouch IT' }}. All rights reserved.
     </footer>
 
 </body>
