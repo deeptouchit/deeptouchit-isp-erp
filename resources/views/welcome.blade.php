@@ -83,94 +83,103 @@
             @foreach([
                 [
                     'icon' => 'fa-chart-pie',
+                    'panelBg' => 'bg-gradient-to-br from-violet-50 to-purple-100/80 border-r border-violet-100',
                     'iconBg' => 'bg-gradient-to-br from-violet-500 to-purple-600',
                     'check' => 'text-violet-600',
-                    'corner' => 'bg-violet-100/70',
-                    'title' => 'Informative Dashboard',
-                    'items' => ['Tenant Business Dashboard', 'NOC & Collector Dashboard', 'Real-time Session & Billing Metrics'],
+                    'corner' => 'bg-violet-100/60',
+                    'title' => 'স্মার্ট ড্যাশবোর্ড',
+                    'items' => ['বিজনেস ও রেভিনিউ ওভারভিউ', 'NOC ও কালেক্টর ড্যাশবোর্ড', 'লাইভ সেশন ও বিলিং সামারি'],
                 ],
                 [
                     'icon' => 'fa-users',
+                    'panelBg' => 'bg-gradient-to-br from-pink-50 to-rose-100/80 border-r border-pink-100',
                     'iconBg' => 'bg-gradient-to-br from-pink-500 to-rose-600',
                     'check' => 'text-pink-600',
-                    'corner' => 'bg-pink-100/70',
-                    'title' => 'Customer & CRM',
-                    'items' => ['Client Management & Profile', 'Area & Coverage Zone', 'Customer Portal & Quick Pay', 'Support & Ticketing'],
+                    'corner' => 'bg-pink-100/60',
+                    'title' => 'গ্রাহক ও CRM সেবা',
+                    'items' => ['গ্রাহক প্রোফাইল ও সংযোগ নিয়ন্ত্রণ', 'এরিয়া ও কভারেজ জোন ম্যানেজমেন্ট', 'গ্রাহক পোর্টাল ও OTP Quick Pay', 'সাপোর্ট টিকেট ও ফিল্ড জব'],
                 ],
                 [
                     'icon' => 'fa-file-invoice-dollar',
+                    'panelBg' => 'bg-gradient-to-br from-amber-50 to-orange-100/80 border-r border-amber-100',
                     'iconBg' => 'bg-gradient-to-br from-amber-500 to-orange-500',
                     'check' => 'text-amber-600',
-                    'corner' => 'bg-amber-100/70',
-                    'title' => 'Billing & Finance',
-                    'items' => ['Automated Monthly Billing', 'Invoices & Payment Receipts', 'Expense & Financial Ledger', 'Wholesale Billing'],
+                    'corner' => 'bg-amber-100/60',
+                    'title' => 'স্বয়ংক্রিয় বিলিং ও হিসাব',
+                    'items' => ['অটোমেটিক মাসিক বিলিং ইঞ্জিন', 'ইনভয়েস ও ডিজিটাল রিসিট', 'খরচ ও ফিন্যান্সিয়াল লেজার', 'হোলসেল বিলিং ম্যানেজমেন্ট'],
                 ],
                 [
                     'icon' => 'fa-network-wired',
+                    'panelBg' => 'bg-gradient-to-br from-sky-50 to-blue-100/80 border-r border-sky-100',
                     'iconBg' => 'bg-gradient-to-br from-sky-500 to-blue-600',
                     'check' => 'text-blue-600',
-                    'corner' => 'bg-blue-100/70',
-                    'title' => 'Network & MikroTik',
-                    'items' => ['MikroTik API & PPPoE/Hotspot', 'Simple Queue, NAS & IP Pool', 'Network Map & Diagram'],
+                    'corner' => 'bg-blue-100/60',
+                    'title' => 'নেটওয়ার্ক ও MikroTik',
+                    'items' => ['MikroTik API ও PPPoE/Hotspot', 'Simple Queue, NAS ও IP Pool', 'নেটওয়ার্ক ম্যাপ ও টপোলজি'],
                 ],
                 [
                     'icon' => 'fa-server',
+                    'panelBg' => 'bg-gradient-to-br from-indigo-50 to-purple-100/80 border-r border-indigo-100',
                     'iconBg' => 'bg-gradient-to-br from-indigo-500 to-purple-600',
                     'check' => 'text-indigo-600',
-                    'corner' => 'bg-indigo-100/70',
-                    'title' => 'OLT & ONU Integration',
-                    'items' => ['OLT & PON Port Management', 'ONU Sync & Auto-Linking', 'Optical Power, MAC & Status'],
+                    'corner' => 'bg-indigo-100/60',
+                    'title' => 'OLT ও ONU অটোমেশন',
+                    'items' => ['OLT ও PON পোর্ট ম্যানেজমেন্ট', 'ONU সিঙ্ক ও অটো-লিঙ্কিং', 'অপটিক্যাল পাওয়ার, MAC ও স্ট্যাটাস'],
                 ],
                 [
                     'icon' => 'fa-sitemap',
+                    'panelBg' => 'bg-gradient-to-br from-emerald-50 to-green-100/80 border-r border-emerald-100',
                     'iconBg' => 'bg-gradient-to-br from-emerald-500 to-green-600',
                     'check' => 'text-emerald-600',
-                    'corner' => 'bg-emerald-100/70',
-                    'title' => 'Resellers & Collectors',
-                    'items' => ['Reseller Directory & Wallet', 'Recharge, Commission & Ledger', 'Collector & Cash Handover'],
+                    'corner' => 'bg-emerald-100/60',
+                    'title' => 'রিসেলার ও কালেক্টর',
+                    'items' => ['রিসেলার ডিরেক্টরি ও ওয়ালেট', 'রিচার্জ, কমিশন ও লেজার', 'ফিল্ড কালেকশন ও ক্যাশ হ্যান্ডওভার'],
                 ],
                 [
                     'icon' => 'fa-user-tie',
+                    'panelBg' => 'bg-gradient-to-br from-rose-50 to-pink-100/80 border-r border-rose-100',
                     'iconBg' => 'bg-gradient-to-br from-rose-500 to-pink-600',
                     'check' => 'text-rose-600',
-                    'corner' => 'bg-rose-100/70',
-                    'title' => 'Staff & HRM',
-                    'items' => ['Staff & Employee Management', 'Attendance Tracking', 'Staff Commission & Activity Log'],
+                    'corner' => 'bg-rose-100/60',
+                    'title' => 'স্টাফ ও HRM ম্যানেজমেন্ট',
+                    'items' => ['স্টাফ ও এমপ্লয়ি প্রোফাইল', 'দৈনিক হাজিরা (Attendance)', 'স্টাফ কমিশন ও অ্যাক্টিভিটি লগ'],
                 ],
                 [
                     'icon' => 'fa-chart-line',
+                    'panelBg' => 'bg-gradient-to-br from-teal-50 to-cyan-100/80 border-r border-teal-100',
                     'iconBg' => 'bg-gradient-to-br from-teal-500 to-cyan-600',
                     'check' => 'text-teal-600',
-                    'corner' => 'bg-teal-100/70',
-                    'title' => 'Reports & Analytics',
-                    'items' => ['Collection & Revenue Reports', 'BTRC & MRTG Reports', 'Collector & Inventory Reports'],
+                    'corner' => 'bg-teal-100/60',
+                    'title' => 'রিপোর্ট ও অ্যানালিটিক্স',
+                    'items' => ['কালেকশন ও রেভিনিউ রিপোর্ট', 'BTRC ও MRTG ট্রাফিক রিপোর্ট', 'কালেক্টর ও ইনভেন্টরি রিপোর্ট'],
                 ],
                 [
                     'icon' => 'fa-shield-halved',
+                    'panelBg' => 'bg-gradient-to-br from-blue-50 to-indigo-100/80 border-r border-blue-100',
                     'iconBg' => 'bg-gradient-to-br from-blue-500 to-indigo-600',
                     'check' => 'text-blue-600',
-                    'corner' => 'bg-blue-100/70',
-                    'title' => 'Gateways, SMS & ACL',
-                    'items' => ['bKash, SSLCommerz & Stripe', 'SMS Gateway & Email Alerts', 'Users, RBAC Roles & Audit Logs'],
+                    'corner' => 'bg-blue-100/60',
+                    'title' => 'গেটওয়ে, SMS ও নিরাপত্তা',
+                    'items' => ['bKash, SSLCommerz ও Stripe', 'SMS গেটওয়ে ও ইমেইল অ্যালার্ট', 'ইউজার, RBAC রোল ও অডিট লগ'],
                 ],
             ] as $feature)
-                <div class="relative overflow-hidden bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_14px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_20px_rgba(15,23,42,0.08)] transition-shadow">
-                    <span class="pointer-events-none absolute -bottom-5 -right-5 w-20 h-20 rounded-full {{ $feature['corner'] }}" aria-hidden="true"></span>
-                    <div class="relative flex items-start gap-4">
-                        <span class="w-12 h-12 rounded-xl {{ $feature['iconBg'] }} text-white flex items-center justify-center text-lg shrink-0 shadow-sm">
+                <div class="relative overflow-hidden bg-white rounded-2xl border border-slate-200/80 flex items-stretch shadow-[0_2px_14px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_20px_rgba(15,23,42,0.08)] transition-shadow">
+                    <div class="w-20 sm:w-24 shrink-0 {{ $feature['panelBg'] }} flex items-center justify-center p-3">
+                        <span class="w-12 h-12 rounded-2xl {{ $feature['iconBg'] }} text-white flex items-center justify-center text-lg shadow-md">
                             <i class="fas {{ $feature['icon'] }}" aria-hidden="true"></i>
                         </span>
-                        <div class="min-w-0">
-                            <h3 class="text-[15px] font-bold text-slate-900 leading-snug mb-2">{{ $feature['title'] }}</h3>
-                            <ul class="space-y-1">
-                                @foreach($feature['items'] as $item)
-                                    <li class="flex items-start gap-1.5 text-xs text-slate-600 leading-relaxed">
-                                        <i class="fas fa-check {{ $feature['check'] }} text-[10px] mt-1 shrink-0" aria-hidden="true"></i>
-                                        <span>{{ $item }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
+                    </div>
+                    <div class="relative flex-1 p-4 sm:p-5 min-w-0">
+                        <span class="pointer-events-none absolute -bottom-5 -right-5 w-16 h-16 rounded-full {{ $feature['corner'] }}" aria-hidden="true"></span>
+                        <h3 class="relative text-[15px] font-bold text-slate-900 leading-snug mb-2">{{ $feature['title'] }}</h3>
+                        <ul class="relative space-y-1">
+                            @foreach($feature['items'] as $item)
+                                <li class="flex items-start gap-1.5 text-xs text-slate-600 leading-relaxed">
+                                    <i class="fas fa-check {{ $feature['check'] }} text-[10px] mt-1 shrink-0" aria-hidden="true"></i>
+                                    <span>{{ $item }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
                     </div>
                 </div>
             @endforeach
