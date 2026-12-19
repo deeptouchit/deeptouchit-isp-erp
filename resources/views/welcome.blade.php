@@ -202,8 +202,49 @@
             </p>
         </div>
 
-        <div class="flex justify-center">
-            <img src="{{ asset('images/landing/system-showcase.png') }}" alt="ISP Management Admin Panel and Customer Mobile Portal" class="w-full max-w-[780px] h-auto object-contain block">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {{-- Left: 6 Portal Cards --}}
+            <div class="lg:col-span-5 space-y-2.5">
+                @foreach([
+                    ['icon' => 'fa-desktop', 'bg' => 'bg-gradient-to-br from-rose-500 to-pink-600', 'titleColor' => 'text-rose-700', 'title' => 'ISP Admin Portal', 'desc' => 'সম্পূর্ণ ISP পরিচালনা, গ্রাহক, বিলিং, পেমেন্ট, নেটওয়ার্ক ও রিপোর্ট।'],
+                    ['icon' => 'fa-sitemap', 'bg' => 'bg-gradient-to-br from-emerald-500 to-green-600', 'titleColor' => 'text-rose-700', 'title' => 'NOC & Network Portal', 'desc' => 'MikroTik, OLT/PON/ONU, নেটওয়ার্ক মনিটরিং ও অপারেশন।'],
+                    ['icon' => 'fa-users', 'bg' => 'bg-gradient-to-br from-sky-500 to-blue-600', 'titleColor' => 'text-rose-700', 'title' => 'Staff & Collector Portal', 'desc' => 'স্টাফের দায়িত্ব, বিল সংগ্রহ, পেমেন্ট ও ক্যাশ হ্যান্ডওভার।'],
+                    ['icon' => 'fa-layer-group', 'bg' => 'bg-gradient-to-br from-amber-500 to-orange-500', 'titleColor' => 'text-rose-700', 'title' => 'Reseller Portal', 'desc' => 'রিসেলার ওয়ালেট, রিচার্জ, কমিশন, গ্রাহক ও বিলিং কার্যক্রম।'],
+                    ['icon' => 'fa-user', 'bg' => 'bg-gradient-to-br from-violet-500 to-purple-600', 'titleColor' => 'text-rose-700', 'title' => 'Customer Self-Service Portal', 'desc' => 'নিজের প্যাকেজ ও ইনভয়েস দেখা, অনলাইন পেমেন্ট এবং সাপোর্ট টিকেট।'],
+                    ['icon' => 'fa-credit-card', 'bg' => 'bg-gradient-to-br from-teal-500 to-cyan-600', 'titleColor' => 'text-rose-700', 'title' => 'Quick Pay Portal', 'desc' => 'লগইন ছাড়াই OTP যাচাইয়ের মাধ্যমে দ্রুত অনলাইন বিল পরিশোধ।'],
+                ] as $portal)
+                    <div class="flex items-center gap-3.5 bg-white rounded-2xl border border-pink-100/90 px-4 py-3 shadow-[0_2px_10px_rgba(219,39,119,0.04)]">
+                        <span class="w-11 h-11 rounded-full {{ $portal['bg'] }} text-white flex items-center justify-center text-base shrink-0 shadow-sm">
+                            <i class="fas {{ $portal['icon'] }}" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-bold {{ $portal['titleColor'] }} leading-snug">{{ $portal['title'] }}</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-600 leading-snug mt-0.5">{{ $portal['desc'] }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- Right: Mockup + 6 Bottom Mini Portal Icons --}}
+            <div class="lg:col-span-7 flex flex-col items-center">
+                <img src="{{ asset('images/landing/system-showcase.png') }}" alt="ISP Management Admin Panel and Customer Mobile Portal" class="w-full max-w-[680px] h-auto object-contain block">
+
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 w-full max-w-[620px] mt-4">
+                    @foreach([
+                        ['icon' => 'fa-desktop', 'color' => 'text-rose-600', 'label' => 'Admin'],
+                        ['icon' => 'fa-sitemap', 'color' => 'text-emerald-600', 'label' => 'NOC'],
+                        ['icon' => 'fa-users', 'color' => 'text-blue-600', 'label' => 'Staff'],
+                        ['icon' => 'fa-handshake', 'color' => 'text-amber-500', 'label' => 'Reseller'],
+                        ['icon' => 'fa-user', 'color' => 'text-purple-600', 'label' => 'Customer'],
+                        ['icon' => 'fa-credit-card', 'color' => 'text-teal-600', 'label' => 'Quick Pay'],
+                    ] as $mini)
+                        <div class="bg-white rounded-xl border border-pink-100/90 py-2.5 px-2 flex flex-col items-center justify-center shadow-sm">
+                            <i class="fas {{ $mini['icon'] }} {{ $mini['color'] }} text-lg mb-1" aria-hidden="true"></i>
+                            <span class="text-[11px] font-bold text-slate-800">{{ $mini['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
 </section>
