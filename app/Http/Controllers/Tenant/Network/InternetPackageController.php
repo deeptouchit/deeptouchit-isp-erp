@@ -14,6 +14,7 @@ use App\Services\Network\RadiusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -99,7 +100,14 @@ class InternetPackageController extends Controller
             $perPage = 20;
         }
 
-        $packages = $query->orderBy('id', 'asc')->paginate($perPage)->withQueryString();
+        $packages = $query
+            ->orderBy('router_id')
+            ->orderBy('service_type')
+            ->orderByRaw("CASE WHEN download_speed REGEXP '^[0-9]+(\\.[0-9]+)?$' THEN CAST(download_speed AS DECIMAL(12,3)) ELSE 999999 END")
+            ->orderByRaw("CASE WHEN upload_speed REGEXP '^[0-9]+(\\.[0-9]+)?$' THEN CAST(upload_speed AS DECIMAL(12,3)) ELSE 999999 END")
+            ->orderBy('package_name')
+            ->orderBy('id')
+            ->paginate($perPage)->withQueryString();
 
         // 6-Card Summary Metrics
         $metricBase = TenantInternetPackage::where('tenant_id', $tenant->id);
@@ -158,7 +166,9 @@ class InternetPackageController extends Controller
             'price' => 'required|numeric|min:0',
             'validity_days' => 'required|string|max:50',
             'validity_unit' => 'nullable|string|max:20',
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'router_id' => [Rule::exists('tenant_routers', 'id')->where(fn ($query) => $query->where('tenant_id', $tenant->id))],
+            'wholesale_price' => 'nullable|numeric|min:0',
+            'min_retail_price' => 'nullable|numeric|min:0',
             'ip_pool_id' => [
                 'required_if:service_type,pppoe',
                 Rule::exists('tenant_ip_pools', 'id')->where(fn ($query) => $query->where('tenant_id', $tenant->id)),
@@ -196,6 +206,18 @@ class InternetPackageController extends Controller
         $comment = $validated['comment'] ?? null;
         $description = $validated['description'] ?? null;
 
+        if (TenantInternetPackage::where('tenant_id', $tenant->id)->where('code', $code)->exists()) {
+            return back()->withInput()->withErrors(['code' => __('This package code is already used by this tenant.')]);
+        }
+
+        $profileCollision = TenantInternetPackage::where('tenant_id', $tenant->id)
+            ->when($validated['router_id'] ?? null, fn ($q, $routerId) => $q->where('router_id', $routerId))
+            ->where('mikrotik_profile', $profileName)
+            ->exists();
+        if ($profileCollision) {
+            return back()->withInput()->withErrors(['name' => __('This MikroTik profile is already bound to another package.')]);
+        }
+
         $package = TenantInternetPackage::create([
             'tenant_id' => $tenant->id,
             'code' => $code,
@@ -209,6 +231,8 @@ class InternetPackageController extends Controller
             'comment' => $comment,
             'package_name' => $packageName,
             'price' => $validated['price'],
+            'wholesale_price' => $validated['wholesale_price'] ?? null,
+            'min_retail_price' => $validated['min_retail_price'] ?? null,
             'validity_days' => $validated['validity_days'],
             'validity_unit' => $validated['validity_unit'] ?? 'days',
             'upload_speed' => (string) $uploadSpeed,
@@ -288,7 +312,9 @@ class InternetPackageController extends Controller
             'price' => 'required|numeric|min:0',
             'validity_days' => 'required|string|max:50',
             'validity_unit' => 'nullable|string|max:20',
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'router_id' => [Rule::exists('tenant_routers', 'id')->where(fn ($query) => $query->where('tenant_id', $tenant->id))],
+            'wholesale_price' => 'nullable|numeric|min:0',
+            'min_retail_price' => 'nullable|numeric|min:0',
             'ip_pool_id' => [
                 'required_if:service_type,pppoe',
                 Rule::exists('tenant_ip_pools', 'id')->where(fn ($query) => $query->where('tenant_id', $tenant->id)),
@@ -325,6 +351,17 @@ class InternetPackageController extends Controller
         $comment = array_key_exists('comment', $validated) ? $validated['comment'] : $package->comment;
         $description = array_key_exists('description', $validated) ? $validated['description'] : $package->description;
 
+        if (($validated['code'] ?? $package->code) !== $package->code && $package->customers()->exists()) {
+            return back()->withInput()->withErrors(['code' => __('A package code used by customers cannot be changed.')]);
+        }
+
+        if ($profileName !== $package->mikrotik_profile && TenantInternetPackage::where('tenant_id', $tenant->id)
+            ->where('router_id', $validated['router_id'] ?? null)
+            ->where('mikrotik_profile', $profileName)
+            ->where('id', '!=', $package->id)->exists()) {
+            return back()->withInput()->withErrors(['name' => __('This MikroTik profile is already bound to another package.')]);
+        }
+
         $package->update([
             'code' => $validated['code'] ?? $package->code,
             'service_type' => $validated['service_type'],
@@ -337,6 +374,8 @@ class InternetPackageController extends Controller
             'comment' => $comment,
             'package_name' => $packageName,
             'price' => $validated['price'],
+            'wholesale_price' => array_key_exists('wholesale_price', $validated) ? $validated['wholesale_price'] : $package->wholesale_price,
+            'min_retail_price' => array_key_exists('min_retail_price', $validated) ? $validated['min_retail_price'] : $package->min_retail_price,
             'validity_days' => $validated['validity_days'],
             'validity_unit' => $validated['validity_unit'] ?? 'days',
             'upload_speed' => (string) $uploadSpeed,
@@ -387,6 +426,11 @@ class InternetPackageController extends Controller
         $tenant = $this->getTenant();
 
         $package = TenantInternetPackage::where('tenant_id', $tenant->id)->with('router')->findOrFail($id);
+        $hasInvoices = DB::table('tenant_customer_invoices')->where('package_id', $package->id)->exists();
+        if ($package->customers()->exists() || $hasInvoices) {
+            return redirect()->route('tenant.network.packages')
+                ->with('error', __('This package cannot be deleted while customers or historical invoices are linked to it.'));
+        }
         $name = $package->name;
         $profileName = $package->mikrotik_profile ?: preg_replace('/[^a-zA-Z0-9_-]/', '_', strtolower($package->name));
 
