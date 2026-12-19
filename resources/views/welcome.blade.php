@@ -335,24 +335,51 @@
 </section>
 
 {{-- Final CTA --}}
-<section class="py-12 sm:py-14 bg-white border-t border-slate-200/80">
+<section class="py-12 sm:py-16 bg-gradient-to-r from-slate-50 via-blue-50/40 to-sky-50/60 border-t border-slate-200/80">
     <div class="public-container">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div class="lg:col-span-7">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-2">3-DAY FREE TRIAL</p>
-                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">৩ দিনের ফ্রি ট্রায়াল দিয়ে আজই শুরু করুন</h2>
-                <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed max-w-xl">
-                    আপনার পছন্দের প্ল্যান বেছে নিয়ে মোবাইল OTP ভেরিফিকেশনের মাধ্যমে তাৎক্ষণিক অ্যাক্সেস নিন। কোনো কার্ড ছাড়াই সম্পূর্ণ সফটওয়্যার যাচাই করুন।
+            <div class="lg:col-span-8">
+                <div class="flex items-center gap-3 mb-2.5">
+                    <span class="w-10 h-10 rounded-xl bg-white border border-slate-200/80 shadow-sm flex items-center justify-center text-rose-600 text-lg shrink-0">
+                        <i class="fas fa-gift" aria-hidden="true"></i>
+                    </span>
+                    <h2 class="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 leading-snug">
+                        ৩ দিনের <span class="text-rose-600">ফ্রি ট্রায়াল</span> দিয়ে আজই শুরু করুন
+                    </h2>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed max-w-2xl">
+                    আপনার পছন্দের প্ল্যান বেছে নিয়ে মোবাইল OTP ভেরিফিকেশনের মাধ্যমে তাৎক্ষণিক অ্যাক্সেস নিন।
                 </p>
-                <div class="mt-5">
-                    <a href="{{ route('plans.index') }}" class="public-btn-primary h-11 px-5 text-sm inline-flex items-center gap-2">
-                        <span>৩ দিনের ফ্রি ট্রায়াল শুরু করুন</span>
-                        <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
-                    </a>
+
+                <div class="mt-5 flex flex-wrap items-center gap-4 sm:gap-6 text-xs sm:text-sm font-medium text-slate-700">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-rose-600 text-xs shadow-sm">
+                            <i class="fas fa-bolt" aria-hidden="true"></i>
+                        </span>
+                        দ্রুত সেটআপ
+                    </span>
+                    <span class="hidden sm:inline-block w-px h-5 bg-slate-300" aria-hidden="true"></span>
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-blue-600 text-xs shadow-sm">
+                            <i class="fas fa-layer-group" aria-hidden="true"></i>
+                        </span>
+                        মূল ফিচার ব্যবহার
+                    </span>
+                    <span class="hidden sm:inline-block w-px h-5 bg-slate-300" aria-hidden="true"></span>
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-sky-600 text-xs shadow-sm">
+                            <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                        </span>
+                        কোনো বাধ্যবাধকতা নেই
+                    </span>
                 </div>
             </div>
-            <div class="lg:col-span-5 flex justify-center lg:justify-end">
-                <img src="{{ asset('images/landing/trial-cta-mockup.png') }}" alt="3-Day Free Trial ISP Platform" class="w-full max-w-[380px] h-auto object-contain block">
+
+            <div class="lg:col-span-4 flex lg:justify-end">
+                <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center gap-2.5 px-7 h-12 rounded-full bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-sm font-semibold shadow-[0_6px_20px_rgba(225,29,72,0.28)] transition-all">
+                    <span>Start Free Trial</span>
+                    <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+                </a>
             </div>
         </div>
     </div>
