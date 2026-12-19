@@ -337,8 +337,8 @@
 {{-- Final CTA --}}
 <section class="py-12 sm:py-16 bg-gradient-to-r from-slate-50 via-blue-50/40 to-sky-50/60 border-t border-slate-200/80">
     <div class="public-container">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div class="lg:col-span-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <div class="lg:col-span-7">
                 <div class="flex items-center gap-3 mb-2.5">
                     <span class="w-10 h-10 rounded-xl bg-white border border-slate-200/80 shadow-sm flex items-center justify-center text-rose-600 text-lg shrink-0">
                         <i class="fas fa-gift" aria-hidden="true"></i>
@@ -375,9 +375,9 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-4 flex justify-center lg:justify-end">
+            <div class="lg:col-span-5 flex justify-center lg:justify-end">
                 <a href="{{ route('plans.index') }}" class="block hover:scale-[1.02] transition-transform">
-                    <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=2" alt="Start 3-Day Free Trial" class="w-full max-w-[340px] h-auto object-contain block">
+                    <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=2" alt="Start 3-Day Free Trial" class="w-full max-w-[440px] h-auto object-contain block">
                 </a>
             </div>
         </div>
