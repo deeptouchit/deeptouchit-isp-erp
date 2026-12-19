@@ -23,37 +23,37 @@
     <div class="public-container pt-6 sm:pt-8 lg:pt-10 pb-8 sm:pb-12">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div class="lg:col-span-5">
-                <span class="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-semibold uppercase tracking-wider mb-3">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-pink-100/80 text-rose-600 text-[11px] font-semibold uppercase tracking-wider mb-3">
                     ISP MANAGEMENT SAAS
                 </span>
                 <h2 class="text-[24px] sm:text-3xl lg:text-[30px] xl:text-[32px] font-bold text-slate-900 leading-[1.3]">
-                    আধুনিক ও সম্পূর্ণ অটোমেটেড ISP ম্যানেজমেন্ট ও বিলিং প্ল্যাটফর্ম
+                    আধুনিক ও সম্পূর্ণ অটোমেটেড <span class="text-rose-600">ISP</span> ম্যানেজমেন্ট ও বিলিং <span class="text-rose-600 underline decoration-rose-500 decoration-2 underline-offset-4">প্ল্যাটফর্ম</span>
                 </h2>
                 <p class="mt-3.5 text-sm sm:text-base text-slate-600 leading-relaxed">
                     গ্রাহক ব্যবস্থাপনা, স্বয়ংক্রিয় বিলিং, MikroTik/OLT ইন্টিগ্রেশন এবং অনলাইন পেমেন্ট সংগ্রহ—সবকিছু একটি নির্ভরযোগ্য প্ল্যাটফর্মে।
                 </p>
 
                 <div class="mt-6 flex flex-wrap items-center gap-3">
-                    <a href="{{ route('plans.index') }}" class="public-btn-primary h-11 px-5 text-sm">
+                    <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-sm font-semibold shadow-sm transition-all">
                         <span>Start Free Trial</span>
                         <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                     </a>
-                    <a href="{{ route('plans.index') }}" class="public-btn-outline h-11 px-5 text-sm">
+                    <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center h-11 px-6 rounded-xl bg-white border border-pink-200 hover:border-pink-300 text-slate-900 text-sm font-semibold transition-colors">
                         View Plans
                     </a>
                 </div>
 
-                <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-700">
-                    <span class="inline-flex items-center gap-1.5">
-                        <i class="fas fa-check text-blue-600 text-[11px]" aria-hidden="true"></i>
-                        সাবস্ক্রিপশন ভিত্তিক
+                <div class="mt-6 flex flex-wrap items-center gap-2.5 text-xs font-medium text-slate-700">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-slate-700">
+                        <i class="fas fa-circle-check text-emerald-600 text-xs" aria-hidden="true"></i>
+                        সাবস্ক্রিপশন বিলিং
                     </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <i class="fas fa-check text-blue-600 text-[11px]" aria-hidden="true"></i>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-50 text-slate-700">
+                        <i class="fas fa-circle-check text-violet-600 text-xs" aria-hidden="true"></i>
                         দ্রুত সেটআপ
                     </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <i class="fas fa-check text-blue-600 text-[11px]" aria-hidden="true"></i>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-slate-700">
+                        <i class="fas fa-circle-check text-amber-600 text-xs" aria-hidden="true"></i>
                         নির্ভরযোগ্য ও নিরাপদ
                     </span>
                 </div>
