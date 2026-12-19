@@ -24,7 +24,7 @@
         ? ($invoice->customer->zone->name ?? '')
         : ($invoice->customer?->zone ?: ($invoice->customer?->coverageZone?->name ?? __('Default Zone')));
 
-    $packageName = $invoice->mikrotik_package_name ?: ($invoice->package?->name ?? ($invoice->package_name ?? __('Broadband Internet')));
+    $packageName = $invoice->mikrotik_package_name;
     $latestPayment = $invoice->relationLoaded('payments') ? $invoice->payments->first() : null;
     $methodLabel = $latestPayment?->payment_method_name
         ?? strtoupper((string) ($latestPayment?->payment_method ?? $invoice->payment_method ?? 'CASH'));

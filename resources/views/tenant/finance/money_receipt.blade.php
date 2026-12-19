@@ -28,11 +28,7 @@
     $trxId = $payment?->transaction_id ?: ($invoice?->transaction_id ?? null);
     $collectorName = $payment?->collector_display_name ?? __('System / Counter');
 
-    $packageName = $invoice?->mikrotik_package_name
-        ?? $customer?->package?->name
-        ?? $customer?->mikrotik_profile_name
-        ?? $customer?->package_name
-        ?? __('Internet Service');
+    $packageName = $invoice?->mikrotik_package_name ?? __('Historical package unavailable');
 
     $billingMonthRaw = $payment?->billing_month ?? $invoice?->billing_month ?? null;
     $billingMonthLabel = $billingMonthRaw ?: '—';

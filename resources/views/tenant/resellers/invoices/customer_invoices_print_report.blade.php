@@ -89,7 +89,7 @@
                     <td style="font-weight: 600;">{{ $inv->customer?->name ?? __('N/A') }}</td>
                     <td class="ctr mono">{{ $inv->customer?->customer_id ?? __('N/A') }}</td>
                     <td class="ctr mono">{{ $inv->billing_month ? \Carbon\Carbon::parse($inv->billing_month . '-01')->translatedFormat('M Y') : __('N/A') }}</td>
-                    <td>{{ $inv->customer?->package_display_name ?? $inv->package?->name ?? ($inv->package_name ?? __('N/A')) }}</td>
+                    <td>{{ $inv->mikrotik_package_name }}</td>
                     <td class="num" style="font-weight: 700;">@currency($inv->total_payable)</td>
                     <td class="num" style="font-weight: 700; color: #047857;">@currency($inv->paid_amount)</td>
                     <td class="num" style="font-weight: 700; color: {{ $inv->due_amount > 0 ? '#be123c' : 'var(--muted)' }};">@currency($inv->due_amount)</td>

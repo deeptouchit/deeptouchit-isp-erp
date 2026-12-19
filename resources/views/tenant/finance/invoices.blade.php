@@ -427,7 +427,7 @@
 
                             <!-- 8. Package -->
                             <td class="font-medium text-slate-800 whitespace-nowrap text-xs">
-                                {{ $inv->mikrotik_package_name ?: ($inv->package?->name ?: ($inv->package_name ?: '—')) }}
+                                {{ $inv->mikrotik_package_name }}
                             </td>
 
                             <!-- 9. Bill -->

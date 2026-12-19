@@ -107,13 +107,15 @@ class TenantCustomerInvoice extends Model
      */
     public function getMikrotikPackageNameAttribute(): string
     {
-        if ($this->package) {
-            return $this->package->name ?: ($this->package->mikrotik_profile ?: ($this->package->package_name ?: 'default'));
+        // Invoice package_name is the immutable snapshot captured at generation time.
+        // Never fall back to the live package/customer relationship when it exists.
+        if (filled($this->package_name)) {
+            return (string) $this->package_name;
         }
-        if ($this->customer) {
-            return $this->customer->mikrotik_profile_name ?: ($this->customer->package ? ($this->customer->package->name ?: ($this->customer->package->mikrotik_profile ?: $this->customer->package->package_name)) : ($this->customer->package_name ?: ($this->package_name ?: 'default')));
-        }
-        return $this->package_name ?: 'default';
+
+        // Legacy invoices without a snapshot remain explicitly unknown; do not
+        // rewrite history by guessing the current package name.
+        return __('Historical package unavailable');
     }
 
     /**
