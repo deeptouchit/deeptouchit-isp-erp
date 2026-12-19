@@ -250,21 +250,22 @@
     </div>
 </section>
 
-{{-- Custom ISP Solution --}}
-<section class="py-14 sm:py-16 lg:py-20 bg-white border-t border-slate-200/80">
+{{-- Custom ISP Solution (Product-Showcase Composition) --}}
+<section class="py-12 sm:py-16 lg:py-20 bg-slate-50/70 border-t border-slate-200/80">
     <div class="public-container">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {{-- Left: Text & CTA (42%) --}}
             <div class="lg:col-span-5">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-2">
                     CUSTOM ISP SOLUTION
                 </p>
-                <h2 class="text-2xl sm:text-[28px] lg:text-[30px] font-semibold text-slate-900 leading-[1.35]">
-                    আপনার ISP-এর জন্য বিশেষ সমাধান প্রয়োজন?
+                <h2 class="text-2xl sm:text-3xl lg:text-[32px] font-bold text-slate-900 leading-[1.3]">
+                    আপনার ISP-এর জন্য<br class="hidden sm:inline"> বিশেষ সমাধান প্রয়োজন?
                 </h2>
                 <p class="mt-2.5 text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
                     আপনার প্রয়োজন অনুযায়ী একটি নমনীয় ও কনফিগারযোগ্য ISP Management Platform
                 </p>
-                <p class="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p class="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed max-w-lg">
                     প্রতিটি ISP ব্যবসার বিলিং, নেটওয়ার্ক, রিসেলার এবং গ্রাহক পরিচালনার ধরন আলাদা হতে পারে। আপনার বিদ্যমান অপারেশন অনুযায়ী আমাদের প্ল্যাটফর্মের মডিউল, গেটওয়ে ও ওয়ার্কফ্লো কীভাবে সাজানো যায় তা জানতে আমাদের সাথে যোগাযোগ করুন।
                 </p>
                 <div class="mt-6">
@@ -275,44 +276,31 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-7">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    @foreach([
-                        [
-                            'icon' => 'fa-sliders',
-                            'title' => 'মডিউল ও ওয়ার্কফ্লো কনফিগারেশন',
-                            'desc' => 'আপনার ব্যবসার ধরন অনুযায়ী বিলিং সাইকেল, কভারেজ এরিয়া, রিসেলার কমিশন ও ব্যবহারকারীর রোল-পারমিশন কনফিগার করুন।',
-                        ],
-                        [
-                            'icon' => 'fa-network-wired',
-                            'title' => 'নেটওয়ার্ক ইন্টিগ্রেশন',
-                            'desc' => 'MikroTik, PPPoE, Simple Queue এবং OLT/PON/ONU মনিটরিং ও অটো-লিঙ্কিংয়ের মাধ্যমে নেটওয়ার্ক অপারেশন একীভূত করুন।',
-                        ],
-                        [
-                            'icon' => 'fa-chart-pie',
-                            'title' => 'ISP-স্পেসিফিক অপারেশন',
-                            'desc' => 'গ্রাহক, রিসেলার, কালেক্টর, বিলিং এবং Collection, Revenue, BTRC ও MRTG রিপোর্ট একই প্ল্যাটফর্ম থেকে পরিচালনা করুন।',
-                        ],
-                        [
-                            'icon' => 'fa-headset',
-                            'title' => 'সেটআপ ও ইমপ্লিমেন্টেশন সহায়তা',
-                            'desc' => 'bKash, SSLCommerz, Stripe, SMS Gateway এবং প্রয়োজনীয় প্রাথমিক সিস্টেম কনফিগারেশনে সহায়তা নিন।',
-                        ],
-                    ] as $solution)
-                        <div class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-5">
-                            <div class="flex items-start gap-3.5">
-                                <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm shrink-0">
-                                    <i class="fas {{ $solution['icon'] }}" aria-hidden="true"></i>
-                                </span>
-                                <div class="min-w-0">
-                                    <h3 class="text-sm font-semibold text-slate-900 leading-snug">{{ $solution['title'] }}</h3>
-                                    <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">{{ $solution['desc'] }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+            {{-- Right: Authentic Product Visual (58%) --}}
+            <div class="lg:col-span-7 relative flex justify-center lg:justify-end">
+                <div class="pointer-events-none absolute inset-6 sm:inset-10 rounded-full bg-blue-100/50 blur-2xl" aria-hidden="true"></div>
+                <img src="{{ asset('images/landing/system-showcase.png') }}" alt="Configurable ISP Management Platform" class="relative z-10 w-full max-w-[640px] h-auto object-contain block">
             </div>
+        </div>
+
+        {{-- Bottom: 4 Compact Supporting Capabilities --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-0 lg:divide-x lg:divide-slate-200/80 pt-8 sm:pt-10 mt-8 sm:mt-10 border-t border-slate-200/80">
+            @foreach([
+                ['icon' => 'fa-sliders', 'title' => 'মডিউল ও ওয়ার্কফ্লো', 'desc' => 'বিলিং, এরিয়া, রিসেলার ও রোল কনফিগারেশন'],
+                ['icon' => 'fa-network-wired', 'title' => 'নেটওয়ার্ক ইন্টিগ্রেশন', 'desc' => 'MikroTik, PPPoE ও OLT/PON/ONU'],
+                ['icon' => 'fa-chart-pie', 'title' => 'ISP অপারেশন', 'desc' => 'গ্রাহক, বিলিং, কালেকশন ও রিপোর্ট'],
+                ['icon' => 'fa-headset', 'title' => 'সেটআপ ও ইন্টিগ্রেশন', 'desc' => 'Payment, SMS Gateway ও অনবোর্ডিং সহায়তা'],
+            ] as $cap)
+                <div class="flex items-start gap-3.5 lg:px-5 first:lg:pl-0 last:lg:pr-0">
+                    <span class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fas {{ $cap['icon'] }}" aria-hidden="true"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-slate-900 leading-snug">{{ $cap['title'] }}</h3>
+                        <p class="mt-1 text-xs text-slate-600 leading-relaxed">{{ $cap['desc'] }}</p>
+                    </div>
+                </div>
+            @endforeach
         </div>
     </div>
 </section>
