@@ -10,7 +10,7 @@
             $plans = \App\Models\SaasPlan::where('is_active', true)
                 ->orderBy('sort_order', 'asc')
                 ->orderBy('customer_limit', 'asc')
-                ->take(3)
+                ->take(4)
                 ->get();
         }
     } catch (\Throwable $e) {

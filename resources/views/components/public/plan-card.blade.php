@@ -3,7 +3,7 @@
 @php
     $isPopular = (bool) ($plan->is_popular ?? false);
     $planFeatures = is_array($plan->features) && count($plan->features) > 0
-        ? array_slice($plan->features, 0, 4)
+        ? array_slice($plan->features, 0, 6)
         : array_values(array_filter([
             $plan->customer_limit ? 'সর্বোচ্চ '.number_format((int) $plan->customer_limit).' জন গ্রাহক' : '১,০০০+ জন গ্রাহক',
             $plan->sms_parts_per_cycle ? number_format((int) $plan->sms_parts_per_cycle).' ফ্রি SMS / সাইকেল' : 'SMS ও Email নোটিফিকেশন',
