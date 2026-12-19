@@ -226,7 +226,7 @@ class CustomerPaymentService
 
             $oldDue = (float) ($customer->due_amount ?? 0);
             $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
-            $monthlyBill = (float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : $invoice->amount);
+            $monthlyBill = (float) ($customer->monthly_bill ?? 0);
 
             $policyResult = $this->policy->calculate(
                 oldDue: $oldDue,
@@ -462,7 +462,7 @@ class CustomerPaymentService
             $oldCustomerExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date)->toDateString() : null;
 
             $customer->due_amount = round($oldCustomerDue + $reversedPaid + $reversedDiscount, 2);
-            $monthlyBill = (float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : $invoice->amount);
+            $monthlyBill = (float) ($customer->monthly_bill ?? 0);
             $statusDeactivated = false;
 
             if ($monthlyBill > 0 && $reversedPaid >= $monthlyBill && $customer->expiry_date) {
@@ -713,7 +713,7 @@ class CustomerPaymentService
 
             $oldDue = max(0.0, round((float) ($customer->due_amount ?? 0), 2));
             $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
-            $monthlyBill = max(0.0, round((float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : ($customer->package?->price ?? 0)), 2));
+            $monthlyBill = max(0.0, round((float) ($customer->monthly_bill ?? 0), 2));
 
             $openInvoices = TenantCustomerInvoice::where('tenant_id', $tenant->id)
                 ->where('customer_id', $customer->id)
@@ -1442,7 +1442,7 @@ class CustomerPaymentService
 
             $oldDue = (float) ($customer->due_amount ?? 0);
             $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
-            $monthlyBill = (float) ($customer->monthly_bill > 0 ? $customer->monthly_bill : $invoice->amount);
+            $monthlyBill = (float) ($customer->monthly_bill ?? 0);
 
             $policyResult = $this->policy->calculate(
                 oldDue: $oldDue,

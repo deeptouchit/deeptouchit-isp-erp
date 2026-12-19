@@ -129,9 +129,7 @@ class IspCustomerAutomationService
                     $customerTargetExpiry = Carbon::parse($lockedCustomer->expiry_date);
                     $cycleMonth = $customerTargetExpiry->format('Y-m');
                     $cycleKey = 'expiry:' . $customerTargetExpiry->toDateString();
-                    $monthlyBill = (float) ($lockedCustomer->monthly_bill > 0
-                        ? $lockedCustomer->monthly_bill
-                        : ($lockedCustomer->package?->price ?? 0));
+                    $monthlyBill = (float) ($lockedCustomer->monthly_bill ?? 0);
                     if ($monthlyBill <= 0) {
                         return false;
                     }
@@ -513,9 +511,7 @@ class IspCustomerAutomationService
                 $pendingInvoice->save();
             }
 
-            $monthlyBill = (float) ($lockedCustomer->monthly_bill > 0
-                ? $lockedCustomer->monthly_bill
-                : ($lockedCustomer->package?->price ?? 0));
+            $monthlyBill = (float) ($lockedCustomer->monthly_bill ?? 0);
             $policy = app(CustomerPaymentPolicy::class)->calculate(
                 oldDue: (float) $lockedCustomer->due_amount,
                 oldExpiry: $lockedCustomer->expiry_date ? Carbon::parse($lockedCustomer->expiry_date) : null,

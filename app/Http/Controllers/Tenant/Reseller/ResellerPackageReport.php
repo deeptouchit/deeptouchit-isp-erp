@@ -65,7 +65,7 @@ trait ResellerPackageReport
             ->join('tenant_internet_packages', 'tenant_internet_packages.id', '=', 'tenant_customers.package_id')
             ->selectRaw('tenant_customers.package_id, COUNT(*) AS total_subscribers')
             ->selectRaw('SUM(CASE WHEN tenant_customers.status = ? THEN 1 ELSE 0 END) AS active_subscribers', ['active'])
-            ->selectRaw('SUM(CASE WHEN tenant_customers.status = ? THEN COALESCE(tenant_customers.monthly_bill, tenant_internet_packages.price, 0) ELSE 0 END) AS monthly_revenue', ['active'])
+            ->selectRaw('SUM(CASE WHEN tenant_customers.status = ? THEN COALESCE(tenant_customers.monthly_bill, 0) ELSE 0 END) AS monthly_revenue', ['active'])
             ->groupBy('tenant_customers.package_id')
             ->get()
             ->each(fn ($row) => $row->estimated_margin = round($reseller->calculateCommissionAmount((float) $row->monthly_revenue), 2))
