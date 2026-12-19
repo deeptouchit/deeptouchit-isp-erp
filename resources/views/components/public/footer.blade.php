@@ -6,12 +6,18 @@
     $telHref = 'tel:'.preg_replace('/[^0-9+]/', '', $supportPhone);
 @endphp
 
-<footer class="relative overflow-hidden bg-gradient-to-b from-[#f8fbff] via-[#f2f7ff] to-[#eaf2ff] border-t border-slate-200/80 text-slate-600">
+<footer class="relative overflow-hidden bg-gradient-to-b from-[#f8fbff] via-[#f4f8ff] to-[#eef5ff] border-t border-slate-200/80 text-slate-600">
+    {{-- Subtle pale-blue wave & curve backdrop --}}
+    <svg class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-32 text-blue-100/70" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="currentColor" d="M0,96 C320,150 640,40 960,96 C1200,138 1350,80 1440,64 L1440,160 L0,160 Z"></path>
+    </svg>
+    <div class="pointer-events-none absolute -top-16 right-0 w-80 h-80 rounded-full bg-blue-100/40 blur-2xl" aria-hidden="true"></div>
+
     <div class="public-container relative z-10">
         {{-- Level 1: Main Footer --}}
         <div class="py-10 sm:py-12 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
             {{-- Brand (4 cols) --}}
-            <div class="lg:col-span-4 pb-6 border-b border-slate-200/80 lg:pb-0 lg:border-b-0">
+            <div class="lg:col-span-4 pb-6 border-b border-slate-200/80 lg:pb-0 lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:pr-8">
                 <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5 mb-3">
                     @if(!empty($globalSettings['app_logo']))
                         <img src="{{ $globalSettings['app_logo'] }}" alt="{{ $brandName }}" class="h-10 max-w-[180px] object-contain">
@@ -31,8 +37,8 @@
             </div>
 
             {{-- Product & Company (2+2 cols on desktop, 2-col side-by-side on mobile) --}}
-            <div class="grid grid-cols-2 gap-6 lg:col-span-4">
-                <div>
+            <div class="grid grid-cols-2 gap-6 lg:col-span-4 lg:border-r lg:border-slate-200/70 lg:pr-8">
+                <div class="lg:border-r lg:border-slate-200/70 lg:pr-6">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900">PRODUCT</h4>
                     <div class="w-6 h-0.5 bg-blue-600 rounded-full mt-1.5 mb-3.5"></div>
                     <ul class="space-y-2.5 text-xs sm:text-[13px] font-medium">
