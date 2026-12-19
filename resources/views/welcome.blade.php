@@ -61,7 +61,7 @@
 
             {{-- Product Visual --}}
             <div class="lg:col-span-7 flex justify-center lg:justify-end">
-                <img src="{{ asset('images/landing/hero-dashboard.png') }}" alt="ISP Dashboard Preview" class="w-full max-w-[600px] h-auto object-contain block">
+                <img src="{{ asset('images/landing/hero-dashboard.png') }}?v=2" alt="ISP Dashboard Preview" class="w-full max-w-[600px] h-auto object-contain block">
             </div>
         </div>
     </div>
