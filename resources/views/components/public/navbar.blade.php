@@ -22,18 +22,30 @@
             @endif
         </a>
 
-        <nav class="hidden lg:flex items-center gap-7 text-[13px] font-medium text-slate-600" aria-label="Primary navigation">
-            <a href="{{ url('/') }}" class="{{ $isHome ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Home</a>
-            <a href="{{ route('public.features') }}" class="{{ $isFeatures ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Features</a>
-            <a href="{{ route('plans.index') }}" class="{{ $isPlans ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Plans</a>
-            <a href="{{ route('public.solutions') }}" class="{{ $isSolutions ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Solutions</a>
-            <a href="{{ route('public.about') }}" class="{{ $isAbout ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">About Us</a>
-            <a href="{{ route('public.contact') }}" class="{{ $isContact ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5' : 'hover:text-slate-900 transition' }}">Contact</a>
+        <nav class="hidden lg:flex items-center gap-2 text-[13px] font-medium" aria-label="Primary navigation">
+            @foreach([
+                ['url' => url('/'), 'active' => $isHome, 'icon' => 'fa-house', 'label' => 'Home'],
+                ['url' => route('public.features'), 'active' => $isFeatures, 'icon' => 'fa-layer-group', 'label' => 'Features'],
+                ['url' => route('plans.index'), 'active' => $isPlans, 'icon' => 'fa-tag', 'label' => 'Plans'],
+                ['url' => route('public.solutions'), 'active' => $isSolutions, 'icon' => 'fa-table-cells-large', 'label' => 'Solutions'],
+                ['url' => route('public.about'), 'active' => $isAbout, 'icon' => 'fa-users', 'label' => 'About Us'],
+                ['url' => route('public.contact'), 'active' => $isContact, 'icon' => 'fa-envelope', 'label' => 'Contact'],
+            ] as $nav)
+                <a href="{{ $nav['url'] }}" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors {{ $nav['active'] ? 'bg-pink-50 text-rose-600 border-pink-200/80 font-semibold' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-100' }}">
+                    <i class="fas {{ $nav['icon'] }} text-[11px] {{ $nav['active'] ? 'text-rose-600' : 'text-slate-600' }}" aria-hidden="true"></i>
+                    <span>{{ $nav['label'] }}</span>
+                    @if($nav['active'])
+                        <span class="absolute -bottom-px inset-x-3 h-0.5 rounded-full bg-rose-600" aria-hidden="true"></span>
+                    @endif
+                </a>
+            @endforeach
         </nav>
 
         <div class="hidden lg:flex items-center">
-            <a href="{{ route('plans.index') }}" class="public-btn-primary !h-8 !px-3 !text-xs !rounded-md">
-                Start Free Trial
+            <a href="{{ route('plans.index') }}" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-xs font-semibold shadow-sm transition-all">
+                <i class="fas fa-rocket text-[11px]" aria-hidden="true"></i>
+                <span>Start Free Trial</span>
+                <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
             </a>
         </div>
 
