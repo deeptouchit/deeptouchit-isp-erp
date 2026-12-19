@@ -6,8 +6,8 @@
     $telHref = 'tel:'.preg_replace('/[^0-9+]/', '', $supportPhone);
 @endphp
 
-<footer class="bg-slate-50/80 border-t border-slate-200/80 text-slate-600">
-    <div class="public-container">
+<footer class="relative overflow-hidden bg-gradient-to-b from-[#f8fbff] via-[#f2f7ff] to-[#eaf2ff] border-t border-slate-200/80 text-slate-600">
+    <div class="public-container relative z-10">
         {{-- Level 1: Main Footer --}}
         <div class="py-10 sm:py-12 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
             {{-- Brand (4 cols) --}}
@@ -22,50 +22,61 @@
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xs">
                     ISP ব্যবসার জন্য আধুনিক ও অটোমেটেড ম্যানেজমেন্ট, বিলিং এবং নেটওয়ার্ক পরিচালনা প্ল্যাটফর্ম।
                 </p>
-                <p class="mt-2.5 text-[11px] font-medium text-slate-500">
-                    ISP Management SaaS Platform
-                </p>
+                <div class="mt-3.5">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-blue-100 text-[11px] font-medium text-slate-700 shadow-xs">
+                        <i class="fas fa-layer-group text-blue-600 text-[10px]" aria-hidden="true"></i>
+                        ISP Management SaaS Platform
+                    </span>
+                </div>
             </div>
 
             {{-- Product & Company (2+2 cols on desktop, 2-col side-by-side on mobile) --}}
             <div class="grid grid-cols-2 gap-6 lg:col-span-4">
                 <div>
-                    <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-900 mb-3">PRODUCT</h4>
-                    <ul class="space-y-2 text-xs sm:text-[13px] font-medium">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900">PRODUCT</h4>
+                    <div class="w-6 h-0.5 bg-blue-600 rounded-full mt-1.5 mb-3.5"></div>
+                    <ul class="space-y-2.5 text-xs sm:text-[13px] font-medium">
                         <li>
-                            <a href="{{ route('public.features') }}" class="text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group">
+                            <a href="{{ route('public.features') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[105px] group">
                                 <span>Features</span>
+                                <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('plans.index') }}" class="text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group">
+                            <a href="{{ route('plans.index') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[105px] group">
                                 <span>Plans</span>
+                                <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('public.solutions') }}" class="text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group">
+                            <a href="{{ route('public.solutions') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[105px] group">
                                 <span>Solutions</span>
+                                <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-900 mb-3">COMPANY</h4>
-                    <ul class="space-y-2 text-xs sm:text-[13px] font-medium">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900">COMPANY</h4>
+                    <div class="w-6 h-0.5 bg-blue-600 rounded-full mt-1.5 mb-3.5"></div>
+                    <ul class="space-y-2.5 text-xs sm:text-[13px] font-medium">
                         <li>
-                            <a href="{{ route('public.about') }}" class="text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group">
+                            <a href="{{ route('public.about') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[115px] group">
                                 <span>About Us</span>
+                                <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('public.contact') }}" class="text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group">
+                            <a href="{{ route('public.contact') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[115px] group">
                                 <span>Contact</span>
+                                <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('plans.index') }}" class="text-slate-600 hover:text-blue-600 transition-colors inline-flex items-center gap-1 group">
+                            <a href="{{ route('plans.index') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[115px] group">
                                 <span>Start Free Trial</span>
+                                <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                     </ul>
@@ -74,22 +85,23 @@
 
             {{-- Contact (4 cols) --}}
             <div class="lg:col-span-4">
-                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-900 mb-3">CONTACT</h4>
-                <ul class="space-y-2.5 text-xs sm:text-[13px] text-slate-600">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900">CONTACT</h4>
+                <div class="w-6 h-0.5 bg-blue-600 rounded-full mt-1.5 mb-3.5"></div>
+                <ul class="space-y-2.5 text-xs sm:text-[13px] text-slate-700">
                     <li class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 text-blue-600 flex items-center justify-center text-[11px] shrink-0">
+                        <span class="w-7 h-7 rounded-full bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center text-[11px] shrink-0">
                             <i class="fas fa-phone" aria-hidden="true"></i>
                         </span>
                         <a href="{{ $telHref }}" class="hover:text-blue-600 transition-colors">{{ $supportPhone }}</a>
                     </li>
                     <li class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 text-blue-600 flex items-center justify-center text-[11px] shrink-0">
+                        <span class="w-7 h-7 rounded-full bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center text-[11px] shrink-0">
                             <i class="fas fa-envelope" aria-hidden="true"></i>
                         </span>
                         <a href="mailto:{{ $supportEmail }}" class="hover:text-blue-600 transition-colors break-all">{{ $supportEmail }}</a>
                     </li>
                     <li class="flex items-start gap-2.5">
-                        <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 text-blue-600 flex items-center justify-center text-[11px] shrink-0 mt-0.5">
+                        <span class="w-7 h-7 rounded-full bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center text-[11px] shrink-0 mt-0.5">
                             <i class="fas fa-location-dot" aria-hidden="true"></i>
                         </span>
                         <span class="leading-relaxed">{{ $companyAddress }}</span>
@@ -99,9 +111,9 @@
         </div>
 
         {{-- Level 2: Bottom Bar --}}
-        <div class="py-5 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
+        <div class="py-5 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 text-center sm:text-left">
             <span>&copy; {{ date('Y') }} {{ $brandName }}. All Rights Reserved.</span>
-            <span class="text-[11px] text-slate-400">ISP Management SaaS</span>
+            <span class="text-xs text-slate-600">ISP Management SaaS</span>
         </div>
     </div>
 </footer>
