@@ -136,6 +136,45 @@ class RadiusService
         }
     }
 
+    /**
+     * Synchronize only the package's Framed-Pool attribute.
+     * Existing group attributes and customer membership are preserved.
+     */
+    public function syncPackageFramedPool(TenantInternetPackage $package): bool
+    {
+        try {
+            $groupName = self::getGroupName($package);
+            $pool = $this->resolvePackagePool($package);
+
+            DB::transaction(function () use ($groupName, $pool, $package): void {
+                $query = DB::table('radgroupreply')
+                    ->where('tenant_id', $package->tenant_id)
+                    ->where('groupname', $groupName)
+                    ->where('attribute', 'Framed-Pool');
+
+                $values = [
+                    'op' => ':=',
+                    'value' => $pool->name,
+                ];
+
+                if ($query->exists()) {
+                    $query->update($values);
+                } else {
+                    DB::table('radgroupreply')->insert(array_merge($values, [
+                        'tenant_id' => $package->tenant_id,
+                        'groupname' => $groupName,
+                        'attribute' => 'Framed-Pool',
+                    ]));
+                }
+            });
+
+            return true;
+        } catch (Exception $e) {
+            Log::error("FreeRADIUS: Failed to sync Framed-Pool for package #{$package->id}: ".$e->getMessage());
+            return false;
+        }
+    }
+
     /** Resolve the explicitly assigned pool for a RADIUS-backed package. */
     protected function resolvePackagePool(TenantInternetPackage $package): ?TenantIpPool
     {

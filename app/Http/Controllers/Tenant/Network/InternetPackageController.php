@@ -283,6 +283,7 @@ class InternetPackageController extends Controller
     {
         $tenant = $this->getTenant();
         $package = TenantInternetPackage::where('tenant_id', $tenant->id)->findOrFail($id);
+        $previousPoolId = $package->ip_pool_id;
         $routers = TenantRouter::where('tenant_id', $tenant->id)->where('is_active', true)->get(['id', 'name', 'ip_address', 'is_active']);
         $ipPools = TenantIpPool::where('tenant_id', $tenant->id)->where('status', '!=', 'disabled')->get(['id', 'tenant_id', 'router_id', 'name', 'range_start', 'range_end', 'pool_type']);
 
@@ -389,8 +390,13 @@ class InternetPackageController extends Controller
             'description' => $description,
         ]);
 
-        // Automatically synchronize updated attributes to FreeRADIUS group
-        $this->radiusService->syncPackageGroup($package);
+        // Only an IP pool change requires a Framed-Pool write. Name/price/speed
+        // edits must preserve all existing RADIUS attributes.
+        if ((int) $previousPoolId !== (int) $package->ip_pool_id) {
+            if (! $this->radiusService->syncPackageFramedPool($package)) {
+                return back()->withInput()->withErrors(['ip_pool_id' => __('RADIUS Framed-Pool synchronization failed.')]);
+            }
+        }
 
         if ($package->router_id && ($request->boolean('sync_now') || $package->is_sync_mikrotik || $request->has('sync_now'))) {
             $syncRes = $this->pushPackageToRouter($package);
