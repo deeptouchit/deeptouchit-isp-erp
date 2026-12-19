@@ -108,25 +108,29 @@
 </section>
 
 {{-- Featured Plans --}}
-<section class="py-10 sm:py-14 bg-slate-50/70 border-t border-slate-200/80">
+<section class="py-12 sm:py-16 bg-gradient-to-b from-slate-50/80 via-white to-blue-50/30 border-t border-slate-200/80">
     <div class="public-container">
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-7">
-            <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-1">PRICING</p>
-                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">সাবস্ক্রিপশন প্ল্যান</h2>
-                <p class="mt-1 text-xs sm:text-sm text-slate-500">আপনার ব্যবসার আকার অনুযায়ী বেছে নিন উপযুক্ত প্ল্যান</p>
-            </div>
-            <a href="{{ route('plans.index') }}" class="public-btn-outline h-9 px-4 text-xs self-start sm:self-auto">
-                <span>View All Plans</span>
-                <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
-            </a>
+        <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+            <span class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 text-white text-[11px] font-semibold uppercase tracking-wider mb-3 shadow-sm">
+                <i class="fas fa-layer-group text-[10px]" aria-hidden="true"></i>
+                PRICING PLANS
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">সাবস্ক্রিপশন প্ল্যান</h2>
+            <p class="mt-1.5 text-xs sm:text-sm text-slate-600">আপনার ISP ব্যবসার প্রয়োজন অনুযায়ী বেছে নিন উপযুক্ত প্ল্যান</p>
+            <div class="w-12 h-1 rounded-full bg-gradient-to-r from-blue-600 to-sky-400 mx-auto mt-3"></div>
         </div>
 
         @if($plans->isNotEmpty())
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
                 @foreach($plans as $idx => $plan)
                     <x-public.plan-card :plan="$plan" :index="$idx" />
                 @endforeach
+            </div>
+            <div class="mt-8 text-center">
+                <a href="{{ route('plans.index') }}" class="public-btn-outline h-9 px-5 text-xs inline-flex items-center gap-2">
+                    <span>সবগুলো প্ল্যান দেখুন</span>
+                    <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                </a>
             </div>
         @endif
     </div>
