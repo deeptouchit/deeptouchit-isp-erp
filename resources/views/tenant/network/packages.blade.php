@@ -560,7 +560,7 @@
                 </thead>
                 <tbody class="text-slate-700">
                     @forelse($packages as $index => $pkg)
-                        <tr class="{{ !$pkg->is_active ? 'opacity-70' : '' }}" draggable="true" data-package-row>
+                        <tr class="{{ !$pkg->is_active ? 'opacity-70' : '' }}" draggable="true" data-package-row data-package-id="{{ $pkg->id }}">
                             
                             <!-- 1. Serial # (Center Align) -->
                             <td class="text-center font-mono text-slate-400 whitespace-nowrap">
@@ -1307,12 +1307,22 @@ function packagesIndexManager() {
 document.addEventListener('DOMContentLoaded', () => {
     const body = document.querySelector('[data-package-row]')?.closest('tbody');
     if (!body) return;
+    const storageKey = `tenant-package-order:${@js($tenant->id)}`;
     let dragged = null;
+    const renumber = () => body.querySelectorAll('[data-package-row] td:first-child').forEach((cell, index) => { cell.textContent = index + 1; });
+    const saveOrder = () => localStorage.setItem(storageKey, JSON.stringify([...body.querySelectorAll('[data-package-row]')].map(row => row.dataset.packageId)));
+    const savedOrder = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (savedOrder.length) {
+        savedOrder.forEach(id => {
+            const row = body.querySelector(`[data-package-id="${CSS.escape(String(id))}"]`);
+            if (row) body.appendChild(row);
+        });
+        renumber();
+    }
     body.querySelectorAll('[data-package-row]').forEach((row) => {
         row.addEventListener('dragstart', () => { dragged = row; row.classList.add('opacity-50'); });
         row.addEventListener('dragend', () => {
-            row.classList.remove('opacity-50'); dragged = null;
-            body.querySelectorAll('[data-package-row] td:first-child').forEach((cell, index) => { cell.textContent = index + 1; });
+            row.classList.remove('opacity-50'); dragged = null; renumber(); saveOrder();
         });
         row.addEventListener('dragover', (event) => event.preventDefault());
         row.addEventListener('drop', (event) => {
