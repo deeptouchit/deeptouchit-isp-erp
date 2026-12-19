@@ -31,7 +31,7 @@
                 ['url' => route('public.about'), 'active' => $isAbout, 'icon' => 'fa-users', 'label' => 'About Us'],
                 ['url' => route('public.contact'), 'active' => $isContact, 'icon' => 'fa-envelope', 'label' => 'Contact'],
             ] as $nav)
-                <a href="{{ $nav['url'] }}" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors {{ $nav['active'] ? 'bg-pink-50 text-rose-600 border-pink-200/80 font-semibold' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-100' }}">
+                <a href="{{ $nav['url'] }}" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors {{ $nav['active'] ? 'bg-pink-50 text-rose-600 border-pink-200/80 font-semibold' : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-100' }}">
                     <i class="fas {{ $nav['icon'] }} text-[11px] {{ $nav['active'] ? 'text-rose-600' : 'text-slate-600' }}" aria-hidden="true"></i>
                     <span>{{ $nav['label'] }}</span>
                     @if($nav['active'])
@@ -42,7 +42,7 @@
         </nav>
 
         <div class="hidden lg:flex items-center">
-            <a href="{{ route('plans.index') }}" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-xs font-semibold shadow-sm transition-all">
+            <a href="{{ route('plans.index') }}" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-xs font-semibold shadow-sm transition-all">
                 <i class="fas fa-rocket text-[11px]" aria-hidden="true"></i>
                 <span>Start Free Trial</span>
                 <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
