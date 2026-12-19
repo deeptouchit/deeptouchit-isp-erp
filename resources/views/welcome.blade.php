@@ -213,12 +213,13 @@
                     ['icon' => 'fa-user', 'bg' => 'bg-gradient-to-br from-violet-500 to-purple-600', 'titleColor' => 'text-rose-700', 'title' => 'Customer Self-Service Portal', 'desc' => 'নিজের প্যাকেজ ও ইনভয়েস দেখা, অনলাইন পেমেন্ট এবং সাপোর্ট টিকেট।'],
                     ['icon' => 'fa-credit-card', 'bg' => 'bg-gradient-to-br from-teal-500 to-cyan-600', 'titleColor' => 'text-rose-700', 'title' => 'Quick Pay Portal', 'desc' => 'লগইন ছাড়াই OTP যাচাইয়ের মাধ্যমে দ্রুত অনলাইন বিল পরিশোধ।'],
                 ] as $portal)
-                    <div class="flex items-center gap-3.5 bg-white rounded-2xl border border-pink-100/90 px-4 py-3 shadow-[0_2px_10px_rgba(219,39,119,0.04)]">
-                        <span class="w-11 h-11 rounded-full {{ $portal['bg'] }} text-white flex items-center justify-center text-base shrink-0 shadow-sm">
+                    <div class="relative overflow-hidden flex items-center gap-3.5 bg-white rounded-full border border-pink-100 px-4 py-2.5 shadow-[0_2px_12px_rgba(219,39,119,0.05)]">
+                        <span class="pointer-events-none absolute -bottom-4 -right-3 w-14 h-14 rounded-full bg-pink-100/70" aria-hidden="true"></span>
+                        <span class="relative w-11 h-11 rounded-full {{ $portal['bg'] }} text-white flex items-center justify-center text-base shrink-0 shadow-md ring-2 ring-white">
                             <i class="fas {{ $portal['icon'] }}" aria-hidden="true"></i>
                         </span>
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-bold {{ $portal['titleColor'] }} leading-snug">{{ $portal['title'] }}</h3>
+                        <div class="relative min-w-0 pr-2">
+                            <h3 class="text-sm font-bold text-[#9d174d] leading-snug">{{ $portal['title'] }}</h3>
                             <p class="text-[11px] sm:text-xs text-slate-600 leading-snug mt-0.5">{{ $portal['desc'] }}</p>
                         </div>
                     </div>
