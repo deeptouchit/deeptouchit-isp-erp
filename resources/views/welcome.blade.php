@@ -279,7 +279,7 @@
             {{-- Right: Authentic Product Visual (58%) --}}
             <div class="lg:col-span-7 relative flex justify-center lg:justify-end">
                 <div class="pointer-events-none absolute inset-6 sm:inset-10 rounded-full bg-blue-100/50 blur-2xl" aria-hidden="true"></div>
-                <img src="{{ asset('images/landing/custom-solution-dashboard.jpg') }}" alt="Configurable ISP Management Platform" class="relative z-10 w-full max-w-[640px] h-auto object-contain block rounded-2xl border border-slate-200/80 shadow-[0_12px_36px_rgba(15,23,42,0.08)]">
+                <img src="{{ asset('images/landing/custom-solution-dashboard.jpg') }}?v=2" alt="Configurable ISP Management Platform" class="relative z-10 w-full max-w-[640px] h-auto object-contain block rounded-2xl border border-slate-200/80 shadow-[0_12px_36px_rgba(15,23,42,0.08)]">
             </div>
         </div>
 
