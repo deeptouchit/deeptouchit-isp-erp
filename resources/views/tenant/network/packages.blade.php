@@ -548,12 +548,12 @@
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">{{ __('Code') }}</th>
-                        <th class="text-center font-semibold">{{ __('Package Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('MikroTik Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('Bandwidth (Down/Up)') }}</th>
-                        <th class="text-center font-semibold">{{ __('Monthly Price') }}</th>
+                        <th class="text-center font-semibold">{{ __('Commercial Package Name') }}</th>
+                        <th class="text-center font-semibold">{{ __('MikroTik Profile') }}</th>
+                        <th class="text-center font-semibold">{{ __('Download / Upload') }}</th>
+                        <th class="text-center font-semibold">{{ __('Price') }}</th>
                         <th class="text-center font-semibold">{{ __('Service Type') }}</th>
-                        <th class="text-center font-semibold">{{ __('Fleet Router / IP Pool') }}</th>
+                        <th class="text-center font-semibold">{{ __('Router / IP Pool') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -576,9 +576,6 @@
                                    class="font-semibold text-slate-900 hover:text-cyan-600 transition inline-flex items-center gap-1.5"
                                    title="{{ __('Click to Edit Package') }}">
                                     <span>{{ $pkg->package_name ?: $pkg->name }}</span>
-                                    @if($pkg->code)
-                                        <span class="text-[10px] font-mono text-slate-400 font-normal">({{ $pkg->code }})</span>
-                                    @endif
                                 </a>
                             </td>
 
