@@ -547,7 +547,9 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
+                        <th class="text-center font-semibold">{{ __('Code') }}</th>
                         <th class="text-center font-semibold">{{ __('Package Name') }}</th>
+                        <th class="text-center font-semibold">{{ __('MikroTik Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Bandwidth (Down/Up)') }}</th>
                         <th class="text-center font-semibold">{{ __('Monthly Price') }}</th>
                         <th class="text-center font-semibold">{{ __('Service Type') }}</th>
@@ -558,14 +560,17 @@
                 </thead>
                 <tbody class="text-slate-700">
                     @forelse($packages as $index => $pkg)
-                        <tr class="{{ !$pkg->is_active ? 'opacity-70' : '' }}">
+                        <tr class="{{ !$pkg->is_active ? 'opacity-70' : '' }}" draggable="true" data-package-row>
                             
                             <!-- 1. Serial # (Center Align) -->
                             <td class="text-center font-mono text-slate-400 whitespace-nowrap">
                                 {{ $packages->firstItem() + $index }}
                             </td>
 
-                            <!-- 2. Package Name (Left Align) -->
+                            <!-- 2. Package Code -->
+                            <td class="text-center font-mono text-xs whitespace-nowrap">{{ $pkg->code ?: '—' }}</td>
+
+                            <!-- 3. Commercial Package Name -->
                             <td class="text-left whitespace-nowrap">
                                 <a href="{{ route('tenant.network.packages.edit', $pkg->id) }}"
                                    class="font-semibold text-slate-900 hover:text-cyan-600 transition inline-flex items-center gap-1.5"
@@ -576,6 +581,9 @@
                                     @endif
                                 </a>
                             </td>
+
+                            <!-- 4. MikroTik Profile Name -->
+                            <td class="text-left font-mono text-xs whitespace-nowrap">{{ $pkg->mikrotik_profile ?: $pkg->name ?: '—' }}</td>
 
                             <!-- 3. Bandwidth Speeds (Center Align) -->
                             <td class="text-center font-mono whitespace-nowrap">
@@ -661,7 +669,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-10 text-center">
+                            <td colspan="10" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-boxes-stacked"></i>
@@ -1294,6 +1302,27 @@ function packagesIndexManager() {
         }
     };
 }
+
+// Manual page-local row ordering; no package data is written.
+document.addEventListener('DOMContentLoaded', () => {
+    const body = document.querySelector('[data-package-row]')?.closest('tbody');
+    if (!body) return;
+    let dragged = null;
+    body.querySelectorAll('[data-package-row]').forEach((row) => {
+        row.addEventListener('dragstart', () => { dragged = row; row.classList.add('opacity-50'); });
+        row.addEventListener('dragend', () => {
+            row.classList.remove('opacity-50'); dragged = null;
+            body.querySelectorAll('[data-package-row] td:first-child').forEach((cell, index) => { cell.textContent = index + 1; });
+        });
+        row.addEventListener('dragover', (event) => event.preventDefault());
+        row.addEventListener('drop', (event) => {
+            event.preventDefault();
+            if (!dragged || dragged === row) return;
+            const rect = row.getBoundingClientRect();
+            body.insertBefore(dragged, event.clientY < rect.top + rect.height / 2 ? row : row.nextSibling);
+        });
+    });
+});
 </script>
 @endif
 @endpush
