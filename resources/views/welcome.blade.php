@@ -187,6 +187,49 @@
     </div>
 </section>
 
+{{-- System & Customer Portal Showcase --}}
+<section class="py-12 sm:py-16 bg-white border-t border-slate-200/70">
+    <div class="public-container">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div class="lg:col-span-5">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[11px] font-semibold uppercase tracking-wider mb-3">
+                    <i class="fas fa-desktop text-[10px]" aria-hidden="true"></i>
+                    WEB & MOBILE PORTAL
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug">
+                    অ্যাডমিন প্যানেল ও গ্রাহক পোর্টাল—সবকিছু হাতের মুঠোয়
+                </h2>
+                <p class="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    মাসিক বিলিং ও আদায়ের গ্রাফ, সক্রিয় গ্রাহক স্ট্যাটাস, MikroTik/OLT নিয়ন্ত্রণ এবং গ্রাহকদের জন্য সহজ মোবাইল-বান্ধব সেলফ-সার্ভিস পোর্টাল ও OTP বিল পেমেন্ট।
+                </p>
+                <ul class="mt-4 space-y-2 text-xs sm:text-sm text-slate-700">
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-circle-check text-rose-600 text-xs" aria-hidden="true"></i>
+                        <span>রিয়েল-টাইম মাসিক বিলিং ও আদায় বিশ্লেষণ</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-circle-check text-rose-600 text-xs" aria-hidden="true"></i>
+                        <span>গ্রাহকের প্যাকেজ, বিল পরিশোধ ও সাপোর্ট টিকেট</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-circle-check text-rose-600 text-xs" aria-hidden="true"></i>
+                        <span>ডেস্কটপ, ট্যাবলেট ও মোবাইলে সম্পূর্ণ রেসপনসিভ</span>
+                    </li>
+                </ul>
+                <div class="mt-6">
+                    <a href="{{ route('plans.index') }}" class="inline-flex items-center gap-2 px-5 h-10 rounded-full bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        <span>৩ দিনের ফ্রি ট্রায়াল শুরু করুন</span>
+                        <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="lg:col-span-7 flex justify-center lg:justify-end">
+                <img src="{{ asset('images/landing/system-showcase.png') }}" alt="ISP Management Admin Panel and Customer Mobile Portal" class="w-full max-w-[640px] h-auto object-contain block">
+            </div>
+        </div>
+    </div>
+</section>
+
 {{-- Featured Plans --}}
 <section class="py-12 sm:py-16 bg-gradient-to-b from-slate-50/80 via-white to-blue-50/30 border-t border-slate-200/80">
     <div class="public-container">
