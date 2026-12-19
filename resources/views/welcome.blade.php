@@ -375,9 +375,11 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-5 flex justify-center lg:justify-end">
-                <a href="{{ route('plans.index') }}" class="block hover:scale-[1.02] transition-transform">
-                    <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=3" alt="Start 3-Day Free Trial" class="w-full max-w-[440px] h-auto object-contain block">
+            <div class="lg:col-span-5 flex flex-col items-center lg:items-end">
+                <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=3" alt="Start 3-Day Free Trial" class="w-full max-w-[380px] h-auto object-contain block">
+                <a href="{{ route('plans.index') }}" class="-mt-4 relative z-10 inline-flex items-center justify-center gap-2.5 px-7 h-12 rounded-full bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-sm font-semibold shadow-[0_6px_20px_rgba(225,29,72,0.28)] transition-all">
+                    <span>Start Free Trial</span>
+                    <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
