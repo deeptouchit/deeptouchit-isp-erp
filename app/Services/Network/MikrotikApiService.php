@@ -1202,7 +1202,14 @@ class MikrotikApiService
                 $params[] = '=next-pool=' . $nextPool;
             }
             $this->writeCommand('/ip/pool/set', $params);
-            $this->readAll();
+            $writeResult = $this->readAll();
+            if (!$writeResult || $this->hasRouterError($writeResult)) {
+                $verified = $this->verifyIpPoolState($name, $ranges, $comment, $nextPool);
+                $this->disconnect();
+                return $verified === true
+                    ? ['success' => true, 'action' => 'updated', 'used_ips' => 0, 'message' => "IP Pool '{$name}' update was confirmed after a RouterOS response error."]
+                    : ['success' => false, 'message' => $verified === false ? 'MikroTik IP pool update failed and state was not applied.' : 'MikroTik IP pool update state could not be verified.'];
+            }
             $action = 'updated';
         } else {
             // Add new pool
@@ -1217,7 +1224,14 @@ class MikrotikApiService
                 $params[] = '=next-pool=' . $nextPool;
             }
             $this->writeCommand('/ip/pool/add', $params);
-            $this->readAll();
+            $writeResult = $this->readAll();
+            if (!$writeResult || $this->hasRouterError($writeResult)) {
+                $verified = $this->verifyIpPoolState($name, $ranges, $comment, $nextPool);
+                $this->disconnect();
+                return $verified === true
+                    ? ['success' => true, 'action' => 'created', 'used_ips' => 0, 'message' => "IP Pool '{$name}' creation was confirmed after a RouterOS response error."]
+                    : ['success' => false, 'message' => $verified === false ? 'MikroTik IP pool creation failed and state was not applied.' : 'MikroTik IP pool creation state could not be verified.'];
+            }
             $action = 'created';
         }
 
@@ -1243,6 +1257,25 @@ class MikrotikApiService
             'used_ips' => $usedCount,
             'message' => "IP Pool '{$name}' successfully {$action} on MikroTik router ({$router->name}). Active IPs: {$usedCount}.",
         ];
+    }
+
+    private function verifyIpPoolState(string $name, string $ranges, ?string $comment, ?string $nextPool): ?bool
+    {
+        try {
+            $this->writeCommand('/ip/pool/print', ['?name=' . $name]);
+            $rows = $this->readAll();
+            foreach ($rows as $row) {
+                $pool = $row['!re'] ?? null;
+                if (!is_array($pool)) continue;
+                $sameRanges = (string) ($pool['ranges'] ?? '') === $ranges;
+                $sameComment = $comment === null || (string) ($pool['comment'] ?? '') === (string) $comment;
+                $remoteNext = ($pool['next-pool'] ?? 'none') === 'none' ? null : ($pool['next-pool'] ?? null);
+                return $sameRanges && $sameComment && $remoteNext === ($nextPool ?: null);
+            }
+            return false;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**
