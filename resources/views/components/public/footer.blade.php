@@ -6,12 +6,7 @@
     $telHref = 'tel:'.preg_replace('/[^0-9+]/', '', $supportPhone);
 @endphp
 
-<footer class="relative overflow-hidden bg-gradient-to-b from-[#f8fbff] via-[#f4f8ff] to-[#eef5ff] border-t border-slate-200/80 text-slate-600">
-    {{-- Subtle pale-blue wave & curve backdrop --}}
-    <svg class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-28 text-[#dbeafe]" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
-        <path fill="currentColor" d="M0,96 C320,150 640,40 960,96 C1200,138 1350,80 1440,64 L1440,160 L0,160 Z"></path>
-    </svg>
-    <div class="pointer-events-none absolute -top-16 right-0 w-80 h-80 rounded-full bg-blue-100/40 blur-2xl" aria-hidden="true"></div>
+<footer class="relative overflow-hidden bg-white bg-cover bg-bottom bg-no-repeat border-t border-slate-200/80 text-slate-600" style="background-image: url('{{ asset('images/landing/footer-bg.jpg') }}');">
 
     <div class="public-container relative z-10">
         {{-- Level 1: Main Footer --}}
