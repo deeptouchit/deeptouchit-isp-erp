@@ -377,7 +377,7 @@
 
             <div class="lg:col-span-5 flex justify-center lg:justify-end">
                 <a href="{{ route('plans.index') }}" class="block hover:scale-[1.02] transition-transform">
-                    <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=2" alt="Start 3-Day Free Trial" class="w-full max-w-[440px] h-auto object-contain block">
+                    <img src="{{ asset('images/landing/trial-cta-mockup.png') }}?v=3" alt="Start 3-Day Free Trial" class="w-full max-w-[440px] h-auto object-contain block">
                 </a>
             </div>
         </div>
