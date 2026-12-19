@@ -33,27 +33,27 @@
                     গ্রাহক ব্যবস্থাপনা, স্বয়ংক্রিয় বিলিং, MikroTik/OLT ইন্টিগ্রেশন এবং অনলাইন পেমেন্ট সংগ্রহ—সবকিছু একটি নির্ভরযোগ্য প্ল্যাটফর্মে।
                 </p>
 
-                <div class="mt-6 flex flex-wrap items-center gap-3">
-                    <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-sm font-semibold shadow-sm transition-all">
+                <div class="mt-6 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
+                    <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-10 sm:h-11 px-3 sm:px-6 rounded-xl bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-700 hover:to-pink-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap">
                         <span>Start Free Trial</span>
-                        <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+                        <i class="fas fa-arrow-right text-[11px] sm:text-xs" aria-hidden="true"></i>
                     </a>
-                    <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center h-11 px-6 rounded-xl bg-white border border-pink-200 hover:border-pink-300 text-slate-900 text-sm font-semibold transition-colors">
+                    <a href="{{ route('plans.index') }}" class="inline-flex items-center justify-center h-10 sm:h-11 px-3 sm:px-6 rounded-xl bg-white border border-pink-200 hover:border-pink-300 text-slate-900 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap">
                         View Plans
                     </a>
                 </div>
 
-                <div class="mt-6 flex flex-wrap items-center gap-2.5 text-xs font-medium text-slate-700">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-slate-700">
-                        <i class="fas fa-circle-check text-emerald-600 text-xs" aria-hidden="true"></i>
+                <div class="mt-5 flex flex-wrap items-center gap-1.5 sm:gap-2.5 text-[11px] sm:text-xs font-medium text-slate-700">
+                    <span class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-emerald-50 text-slate-700 whitespace-nowrap">
+                        <i class="fas fa-circle-check text-emerald-600 text-[11px] sm:text-xs" aria-hidden="true"></i>
                         সাবস্ক্রিপশন বিলিং
                     </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-50 text-slate-700">
-                        <i class="fas fa-circle-check text-violet-600 text-xs" aria-hidden="true"></i>
+                    <span class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-violet-50 text-slate-700 whitespace-nowrap">
+                        <i class="fas fa-circle-check text-violet-600 text-[11px] sm:text-xs" aria-hidden="true"></i>
                         দ্রুত সেটআপ
                     </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-slate-700">
-                        <i class="fas fa-circle-check text-amber-600 text-xs" aria-hidden="true"></i>
+                    <span class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-amber-50 text-slate-700 whitespace-nowrap">
+                        <i class="fas fa-circle-check text-amber-600 text-[11px] sm:text-xs" aria-hidden="true"></i>
                         নির্ভরযোগ্য ও নিরাপদ
                     </span>
                 </div>
