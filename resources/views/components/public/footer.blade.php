@@ -8,7 +8,7 @@
 
 <footer class="relative overflow-hidden bg-gradient-to-b from-[#f8fbff] via-[#f4f8ff] to-[#eef5ff] border-t border-slate-200/80 text-slate-600">
     {{-- Subtle pale-blue wave & curve backdrop --}}
-    <svg class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-32 text-blue-100/70" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-28 text-[#dbeafe]" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
         <path fill="currentColor" d="M0,96 C320,150 640,40 960,96 C1200,138 1350,80 1440,64 L1440,160 L0,160 Z"></path>
     </svg>
     <div class="pointer-events-none absolute -top-16 right-0 w-80 h-80 rounded-full bg-blue-100/40 blur-2xl" aria-hidden="true"></div>
@@ -43,19 +43,19 @@
                     <div class="w-6 h-0.5 bg-blue-600 rounded-full mt-1.5 mb-3.5"></div>
                     <ul class="space-y-2.5 text-xs sm:text-[13px] font-medium">
                         <li>
-                            <a href="{{ route('public.features') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[105px] group">
+                            <a href="{{ route('public.features') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center gap-2 group">
                                 <span>Features</span>
                                 <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('plans.index') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[105px] group">
+                            <a href="{{ route('plans.index') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center gap-2 group">
                                 <span>Plans</span>
                                 <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('public.solutions') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[105px] group">
+                            <a href="{{ route('public.solutions') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center gap-2 group">
                                 <span>Solutions</span>
                                 <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
@@ -68,19 +68,19 @@
                     <div class="w-6 h-0.5 bg-blue-600 rounded-full mt-1.5 mb-3.5"></div>
                     <ul class="space-y-2.5 text-xs sm:text-[13px] font-medium">
                         <li>
-                            <a href="{{ route('public.about') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[115px] group">
+                            <a href="{{ route('public.about') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center gap-2 group">
                                 <span>About Us</span>
                                 <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('public.contact') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[115px] group">
+                            <a href="{{ route('public.contact') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center gap-2 group">
                                 <span>Contact</span>
                                 <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('plans.index') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center justify-between gap-4 min-w-[115px] group">
+                            <a href="{{ route('plans.index') }}" class="text-slate-700 hover:text-blue-600 transition-colors inline-flex items-center gap-2 group">
                                 <span>Start Free Trial</span>
                                 <i class="fas fa-chevron-right text-[10px] text-blue-600 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                             </a>
