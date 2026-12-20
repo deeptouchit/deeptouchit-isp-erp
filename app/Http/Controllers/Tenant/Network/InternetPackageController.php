@@ -153,11 +153,11 @@ class InternetPackageController extends Controller
 
         $validated = $request->validate([
             'package_name' => 'required|string|max:150',
-            'name' => 'nullable|string|max:150',
+            'name' => 'required|string|max:150',
             'code' => 'nullable|string|max:50',
             'service_type' => 'required|in:pppoe,hotspot,static',
-            'download_speed' => 'nullable|string|max:50',
-            'upload_speed' => 'nullable|string|max:50',
+            'download_speed' => 'required|string|max:50',
+            'upload_speed' => 'required|string|max:50',
             'rate_download_mbps' => 'nullable|numeric|min:0',
             'rate_upload_mbps' => 'nullable|numeric|min:0',
             'facebook_speed' => 'nullable|string|max:50',
@@ -327,11 +327,11 @@ class InternetPackageController extends Controller
 
         $validated = $request->validate([
             'package_name' => 'required|string|max:150',
-            'name' => 'nullable|string|max:150',
+            'name' => 'required|string|max:150',
             'code' => 'nullable|string|max:50',
             'service_type' => 'required|in:pppoe,hotspot,static',
-            'download_speed' => 'nullable|string|max:50',
-            'upload_speed' => 'nullable|string|max:50',
+            'download_speed' => 'required|string|max:50',
+            'upload_speed' => 'required|string|max:50',
             'rate_download_mbps' => 'nullable|numeric|min:0',
             'rate_upload_mbps' => 'nullable|numeric|min:0',
             'facebook_speed' => 'nullable|string|max:50',
