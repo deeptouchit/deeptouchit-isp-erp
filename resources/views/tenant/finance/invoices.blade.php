@@ -304,7 +304,7 @@
                             <th class="text-center font-semibold">{{ __('Paid') }}</th>
                         @endif
                         <th class="text-center font-semibold">{{ __('Inv #') }}</th>
-                        <th class="text-center font-semibold">{{ __('Bill Month') }}</th>
+                        <th class="text-center font-semibold">{{ __('Month') }}</th>
                         <th class="text-center font-semibold">{{ __('Cust ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Cust') }}</th>
                         <th class="text-center font-semibold">{{ __('Area') }}</th>
