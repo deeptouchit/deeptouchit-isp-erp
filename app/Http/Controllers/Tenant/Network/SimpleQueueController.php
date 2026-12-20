@@ -106,6 +106,18 @@ class SimpleQueueController extends Controller
         return response()->json($this->mikrotik->pullQueueTypes($router));
     }
 
+    private function pushQueue(TenantSimpleQueue $queue): array
+    {
+        return $this->mikrotik->pushSimpleQueue(
+            $queue->router, $queue->name, $queue->target,
+            TenantSimpleQueue::kbpsToHuman((int) $queue->upload_limit_kbps),
+            TenantSimpleQueue::kbpsToHuman((int) $queue->download_limit_kbps),
+            null, null, null, $queue->priority ?? 8,
+            $queue->parent_queue ?: null, $queue->comment ?: null,
+            !$queue->is_active, $queue->queue_type
+        );
+    }
+
     // ─── Create ───────────────────────────────────────────────────────────────
 
     public function store(Request $request)
@@ -163,7 +175,16 @@ class SimpleQueueController extends Controller
             'is_sync_mikrotik'          => false,
         ]);
 
-        $message = __('Queue created. Click Sync to push to MikroTik.');
+        $result = $this->pushQueue($queue);
+        if (!$result['success']) {
+            if (($result['state'] ?? null) !== 'unknown') $queue->delete();
+            $message = $result['message'] ?? __('MikroTik queue creation failed.');
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $message], 422)
+                : back()->withInput()->withErrors(['queue' => $message]);
+        }
+        $queue->update(['is_sync_mikrotik' => true, 'mikrotik_id' => $result['mikrotik_id'] ?? null]);
+        $message = __('Queue created and verified on MikroTik.');
         if (! $request->expectsJson()) {
             return redirect()->route('tenant.network.queues')->with('success', $message);
         }
@@ -198,9 +219,19 @@ class SimpleQueueController extends Controller
 
         $validated['queue_type'] = $this->validatedQueueType($simpleQueue->router, $validated['queue_type'] ?? null);
 
+        $previous = $simpleQueue->getOriginal();
         $simpleQueue->update(array_merge($validated, ['is_sync_mikrotik' => false]));
+        $result = $this->pushQueue($simpleQueue->fresh('router'));
+        if (!$result['success']) {
+            $simpleQueue->fill($previous)->save();
+            $message = $result['message'] ?? __('MikroTik queue update failed.');
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $message], 422)
+                : back()->withInput()->withErrors(['queue' => $message]);
+        }
+        $simpleQueue->update(['is_sync_mikrotik' => true, 'mikrotik_id' => $result['mikrotik_id'] ?? $simpleQueue->mikrotik_id]);
 
-        $message = __('Queue updated. Sync to apply on MikroTik.');
+        $message = __('Queue updated and verified on MikroTik.');
         if (! $request->expectsJson()) {
             return redirect()->route('tenant.network.queues')->with('success', $message);
         }
@@ -240,32 +271,7 @@ class SimpleQueueController extends Controller
             return response()->json(['success' => false, 'message' => __('No MikroTik router assigned.')], 422);
         }
 
-        $upLimit   = TenantSimpleQueue::kbpsToHuman($simpleQueue->upload_limit_kbps);
-        $downLimit = TenantSimpleQueue::kbpsToHuman($simpleQueue->download_limit_kbps);
-
-        // Build burst strings
-        $burstLimit = $burstThreshold = $burstTime = null;
-        if ($simpleQueue->burst_limit_up_kbps > 0 || $simpleQueue->burst_limit_down_kbps > 0) {
-            $burstLimit     = TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_limit_up_kbps) . '/' . TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_limit_down_kbps);
-            $burstThreshold = TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_threshold_up_kbps) . '/' . TenantSimpleQueue::kbpsToHuman($simpleQueue->burst_threshold_down_kbps);
-            $burstTime      = $simpleQueue->burst_time_seconds . 's/' . $simpleQueue->burst_time_seconds . 's';
-        }
-
-        $result = $this->mikrotik->pushSimpleQueue(
-            $simpleQueue->router,
-            $simpleQueue->name,
-            $simpleQueue->target,
-            $upLimit,
-            $downLimit,
-            $burstLimit,
-            $burstThreshold,
-            $burstTime,
-            $simpleQueue->priority ?? 8,
-            $simpleQueue->parent_queue ?: null,
-            $simpleQueue->comment ?: null,
-            !$simpleQueue->is_active,
-            $simpleQueue->queue_type
-        );
+        $result = $this->pushQueue($simpleQueue);
 
         if ($result['success']) {
             $simpleQueue->update([
@@ -275,7 +281,8 @@ class SimpleQueueController extends Controller
             ]);
         }
 
-        return response()->json(['success' => $result['success'], 'message' => $result['message'], 'queue' => $simpleQueue->fresh()->load('router')]);
+        $safeQueue = $simpleQueue->fresh()->load(['router:id,name', 'ipPool:id,name']);
+        return response()->json(['success' => $result['success'], 'message' => $result['message'], 'queue' => $safeQueue]);
     }
 
     // ─── Toggle active / disable ─────────────────────────────────────────────

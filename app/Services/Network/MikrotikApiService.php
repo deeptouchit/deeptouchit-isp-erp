@@ -879,10 +879,15 @@ class MikrotikApiService
             $params = [
                 '=name='     . $name,
                 '=target='   . $target,
-                '=max-limit=' . $maxLimit,
                 '=priority=' . $priority,
                 '=disabled=' . ($disabled ? 'true' : 'false'),
             ];
+            if (!$existingId) {
+                $params[] = '=max-limit=' . $maxLimit;
+                $params[] = '=limit-at=0/0';
+            } elseif (!$queueType) {
+                $params[] = '=max-limit=' . $maxLimit;
+            }
             if ($parent)         $params[] = '=parent=' . $parent;
             if ($comment)        $params[] = '=comment=' . $comment;
             if ($burstLimit)     $params[] = '=burst-limit=' . $burstLimit;
@@ -909,11 +914,19 @@ class MikrotikApiService
                 $existingId = $newRows[0]['.id'] ?? null;
             }
 
-            return [
-                'success'     => true,
-                'mikrotik_id' => $existingId,
-                'message'     => $existingId ? "Queue '{$name}' synced ({$maxLimit})." : "Queue '{$name}' created ({$maxLimit}).",
-            ];
+            $this->writeCommand('/queue/simple/print', ['?name=' . $name, '=.proplist=.id,name,target,queue,max-limit,limit-at,disabled']);
+            $verified = $this->extractReRows($this->readAll(), 5);
+            $remote = $verified[0] ?? null;
+            if (!$remote) {
+                return ['success' => false, 'state' => 'unknown', 'message' => "Queue '{$name}' read-back was inconclusive."];
+            }
+            $matches = ($remote['name'] ?? '') === $name
+                && ($remote['target'] ?? '') === $target
+                && (!$queueType || ($remote['queue'] ?? '') === $queueType);
+            if (!$matches) {
+                return ['success' => false, 'state' => 'mismatch', 'message' => "Queue '{$name}' read-back does not match the requested configuration."];
+            }
+            return ['success' => true, 'state' => 'verified', 'mikrotik_id' => $remote['.id'] ?? $existingId, 'message' => "Queue '{$name}' verified on MikroTik."];
         } finally {
             $this->disconnect();
         }

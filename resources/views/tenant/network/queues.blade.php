@@ -150,8 +150,8 @@
                         <th class="text-center font-semibold" data-sort="name">{{ __('Queue Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Target / Subnet') }}</th>
                         <th class="text-center font-semibold">{{ __('Router') }}</th>
-                        <th class="text-center font-semibold">{{ __('Upload') }}</th>
-                        <th class="text-center font-semibold">{{ __('Download') }}</th>
+                        <th class="text-center font-semibold">{{ __('Upload Queue Type') }}</th>
+                        <th class="text-center font-semibold">{{ __('Download Queue Type') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('MT Sync') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-12 text-center font-semibold no-sort">{{ __('Action') }}</th>
@@ -166,8 +166,9 @@
                         </td>
                         <td class="text-center font-mono text-xs text-slate-600 whitespace-nowrap">{{ $queue->target ?: '—' }}</td>
                         <td class="text-center text-xs text-slate-600 whitespace-nowrap">{{ $queue->router?->name ?? '—' }}</td>
-                        <td class="text-center font-mono text-xs text-blue-700 font-semibold whitespace-nowrap">{{ $queue->upload_limit_human }}</td>
-                        <td class="text-center font-mono text-xs text-emerald-700 font-semibold whitespace-nowrap">{{ $queue->download_limit_human }}</td>
+                        @php($queueTypeParts = array_pad(explode('/', (string) $queue->queue_type, 2), 2, ''))
+                        <td class="text-center font-mono text-xs text-blue-700 font-semibold whitespace-nowrap">{{ trim($queueTypeParts[0]) ?: '—' }}</td>
+                        <td class="text-center font-mono text-xs text-emerald-700 font-semibold whitespace-nowrap">{{ trim($queueTypeParts[1]) ?: '—' }}</td>
                         <td class="text-center whitespace-nowrap">
                             @if($queue->is_sync_mikrotik)
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700">
