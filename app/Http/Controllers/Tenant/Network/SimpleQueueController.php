@@ -468,9 +468,6 @@ class SimpleQueueController extends Controller
         }
 
         [$upload, $download] = array_pad(explode('/', $queueType, 2), 2, '');
-        if (!preg_match('/^UP_[A-Za-z0-9_.-]+$/', $upload) || !preg_match('/^DN_[A-Za-z0-9_.-]+$/', $download)) {
-            throw ValidationException::withMessages(['queue_type' => __('Upload Queue Type must start with UP_ and Download Queue Type must start with DN_.')]);
-        }
         $available = collect($this->mikrotik->pullQueueTypes($router)['queue_types'] ?? [])
             ->pluck('name')->all();
         abort_unless(in_array($upload, $available, true) && in_array($download, $available, true), 422, __('Selected MikroTik queue type is unavailable.'));
