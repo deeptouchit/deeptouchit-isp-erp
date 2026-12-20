@@ -49,7 +49,7 @@
     @endif
 
     <!-- Main Full-Width Form Container -->
-    <div class="max-w-5xl mx-auto w-full bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <form novalidate action="{{ route('tenant.network.vlans.update', $vlan->id) }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
             @method('PUT')
