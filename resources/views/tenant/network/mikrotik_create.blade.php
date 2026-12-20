@@ -156,7 +156,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('RADIUS Server IP / Host') }}</label>
+                        <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('RADIUS Server IP / Host') }} <span class="text-rose-500">*</span></label>
                         <div class="relative"><i class="fas fa-network-wired absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input type="text" name="radius_host" x-model="formData.radius_host" placeholder="{{ __('e.g. 103.59.177.138') }}" class="w-full h-[34px] pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs font-mono focus:border-emerald-500 focus:outline-hidden transition"></div>
                         <p class="mt-1 text-[10px] text-slate-500">{{ __('AAA server endpoint; separate from RouterOS API IP.') }}</p>
                     </div>
@@ -181,7 +181,7 @@
 
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('CoA / Disconnect Port') }}
+                            {{ __('CoA / Disconnect Port') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative"><i class="fas fa-right-left absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input type="number"
                                name="coa_port" 
@@ -350,9 +350,9 @@ function mikrotikCreateManager() {
             radius_host: '',
             model: '',
             radius_secret: '',
-            coa_port: 3799,
-            api_port: 8728,
-            username: 'admin',
+            coa_port: '',
+            api_port: '',
+            username: '',
             password: '',
             use_ssl: false,
             is_active: true

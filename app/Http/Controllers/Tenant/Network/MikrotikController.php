@@ -205,10 +205,10 @@ class MikrotikController extends Controller
                     $fail(__('Enter a valid IPv4/IPv6 address or hostname.'));
                 }
             }],
-            'radius_host' => 'nullable|string|max:255',
+            'radius_host' => 'required|string|max:255',
             'connection_type' => 'required|in:api,radius,hybrid',
             'model' => 'nullable|string|max:255',
-            'coa_port' => 'nullable|integer|min:1|max:65535',
+            'coa_port' => 'required|integer|min:1|max:65535',
             'is_active' => 'nullable|boolean',
         ];
 
@@ -243,7 +243,7 @@ class MikrotikController extends Controller
         $validated['tenant_id'] = $tenant->id;
         $validated['radius_host'] = ! empty($validated['radius_host']) ? trim($validated['radius_host']) : null;
         $validated['model'] = $request->input('model');
-        $validated['coa_port'] = $request->input('coa_port', 3799);
+        $validated['coa_port'] = (int) $validated['coa_port'];
         $validated['use_ssl'] = $request->boolean('use_ssl');
         $isActive = $request->boolean('is_active', true);
         $validated['is_active'] = $isActive;
@@ -350,10 +350,10 @@ class MikrotikController extends Controller
                     $fail(__('Enter a valid IPv4/IPv6 address or hostname.'));
                 }
             }],
-            'radius_host' => 'nullable|string|max:255',
+            'radius_host' => 'required|string|max:255',
             'connection_type' => 'required|in:api,radius,hybrid',
             'model' => 'nullable|string|max:255',
-            'coa_port' => 'nullable|integer|min:1|max:65535',
+            'coa_port' => 'required|integer|min:1|max:65535',
             'is_active' => 'nullable|boolean',
             'api_port' => 'nullable|integer|min:1|max:65535',
             'username' => 'nullable|string|max:100',
@@ -383,7 +383,7 @@ class MikrotikController extends Controller
         $router->ip_address = $validated['ip_address'];
         $router->radius_host = $validated['radius_host'] ?? null;
         $router->model = $request->input('model');
-        $router->coa_port = $request->input('coa_port', $router->coa_port ?: 3799);
+        $router->coa_port = (int) $validated['coa_port'];
 
         if ($request->filled('radius_secret')) {
             $router->radius_secret = trim($request->input('radius_secret'));
