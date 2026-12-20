@@ -62,6 +62,19 @@
 
 ## 7. Modal, form ও action standards
 
+### Laravel Validation UI Standard
+
+- প্রতিটি Create/Edit form-এ `novalidate` ব্যবহার করতে হবে; Browser-এর default HTML5 validation popup ব্যবহার করা যাবে না।
+- Backend Laravel validation সর্বদা authoritative থাকবে; `required`, `nullable`, `exists`, `unique`, `integer`, `ip`, range ও domain-specific rule বাদ বা দুর্বল করা যাবে না।
+- Required field-এর label-এ দৃশ্যমান লাল `*` থাকবে। Required `<select>`-এর প্রথম option হবে empty placeholder (`value=""`); Create form-এ কোনো business value default selected থাকবে না। Edit form-এ কেবল সংরক্ষিত record-এর value selected থাকবে।
+- প্রতিটি field-এর ঠিক নিচে `@error('field')` অথবা AJAX 422 response-এর `errors[field]` থেকে একটিমাত্র inline message দেখাতে হবে। Message হবে `text-[11px] text-rose-600` এবং field border হবে `border-rose-500`/সমমানের দৃশ্যমান লাল state।
+- একই validation error-এর জন্য একই field-এ duplicate inline message, duplicate summary বা duplicate toast দেখানো যাবে না। Global notification কেবল একবার থাকবে; field-level message বাদ দিয়ে শুধু toast দেখানো যাবে না।
+- Redirect-based validation failure-এ `old()` দিয়ে non-sensitive input/select value সংরক্ষণ করতে হবে এবং form/drawer/modal পুনরায় খোলা রাখতে হবে। Password, API password, shared secret বা অন্য credential কখনো repopulate করা যাবে না।
+- AJAX validation failure-এ HTTP 422-এর `errors` object field name অনুযায়ী map করতে হবে; form/modal বন্ধ করা যাবে না।
+- Validation error থাকলে প্রথম invalid field-এ focus দিতে হবে। Field input/change হলে তার পুরোনো error message, red border ও error style clear করতে হবে।
+- Validation error rendering-এর জন্য existing shared form component/helper পুনর্ব্যবহার করতে হবে; moduleভেদে আলাদা incompatible validation framework তৈরি করা যাবে না।
+- Select/input-এর default placeholder এমন হতে হবে যাতে user নির্বাচন না করলে backend-এ empty value যায় এবং সংশ্লিষ্ট Laravel `required` error দেখা যায়।
+
 - modal হবে light natural design: `fixed inset-0 z-50`, soft backdrop, white `rounded-xl` container, light header/footer; dark decorative header নয়।
 - create/edit/details modal/page-এ validation, loading, success/error feedback, close behavior ও keyboard accessibility থাকতে হবে।
 - create/edit form-এ প্রয়োজনীয় provider/domain fields dynamically render হবে; static placeholder বা hardcoded record নয়।
