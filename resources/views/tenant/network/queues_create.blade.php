@@ -17,7 +17,7 @@
                 'upload_limit_kbps' => __('Upload Limit (Kbps)'), 'download_limit_kbps' => __('Download Limit (Kbps)'),
                 'queue_type' => __('Queue Type (up/down)'), 'parent_queue' => __('Parent Queue'), 'comment' => __('Comment')
             ])
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @foreach(['name','target','upload_limit_kbps','download_limit_kbps','parent_queue','comment'] as $field)
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ $fields[$field] }} @if(in_array($field, ['name','target','upload_limit_kbps','download_limit_kbps']))<span class="text-rose-500">*</span>@endif</label>
@@ -25,7 +25,7 @@
                         @error($field)<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
                 @endforeach
-                <div class="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3" data-queue-types>
+                <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3" data-queue-types>
                     <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Upload Queue Type') }} <span class="text-rose-500">*</span></label><select name="queue_type_up" required data-queue-type="up" class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"><option value="">-- {{ __('Select from MikroTik') }} --</option></select></div>
                     <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Download Queue Type') }} <span class="text-rose-500">*</span></label><select name="queue_type_down" required data-queue-type="down" class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"><option value="">-- {{ __('Select from MikroTik') }} --</option></select></div>
                     <input type="hidden" name="queue_type" data-queue-type-combined value="{{ old('queue_type') }}">

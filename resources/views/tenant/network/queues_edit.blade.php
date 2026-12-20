@@ -4,7 +4,7 @@
 <div class="space-y-3">
  <div class="flex items-center justify-between bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs"><h1 class="text-sm font-bold text-slate-800">{{ __('Edit Simple Queue') }}</h1><a href="{{ route('tenant.network.queues') }}" class="h-[34px] px-3 rounded-md border border-slate-200 text-xs inline-flex items-center">{{ __('Back to Queues') }}</a></div>
  <div class="bg-white rounded-md border border-slate-200 shadow-xs"><form novalidate method="POST" action="{{ route('tenant.network.queues.update', $simpleQueue) }}" class="p-4 sm:p-5 space-y-3">@csrf @method('PUT')
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
    @foreach(['name'=>__('Queue Name'),'target'=>__('Target (IP/Subnet)'),'upload_limit_kbps'=>__('Upload Limit (Kbps)'),'download_limit_kbps'=>__('Download Limit (Kbps)'),'parent_queue'=>__('Parent Queue'),'comment'=>__('Comment')] as $field=>$label)
     <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ $label }} @if(in_array($field,['name','target','upload_limit_kbps','download_limit_kbps']))<span class="text-rose-500">*</span>@endif</label><input type="{{ str_contains($field,'limit') ? 'number' : 'text' }}" name="{{ $field }}" value="{{ old($field, $field === 'queue_type' ? $simpleQueue->queue_type : $simpleQueue->{$field}) }}" @if(in_array($field,['name','target','upload_limit_kbps','download_limit_kbps'])) required @endif class="w-full h-[34px] px-3 bg-slate-50 border {{ $errors->has($field) ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200' }} rounded-lg text-xs font-mono" />@error($field)<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror</div>
    @endforeach
