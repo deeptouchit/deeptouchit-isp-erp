@@ -376,6 +376,7 @@ Object.entries(serverErrors).forEach(([field, messages]) => {
     if (!input) return;
     if (input.parentElement?.querySelector('[data-validation-error]')) return;
     input.classList.add('border-rose-500', 'bg-rose-50/30');
+    input.style.borderColor = '#f43f5e';
     const error = document.createElement('p');
     error.className = 'mt-1 text-[11px] text-rose-600';
     error.dataset.validationError = 'true';
