@@ -380,13 +380,17 @@
                                    class="hover:underline hover:text-cyan-600 cursor-pointer inline-flex items-center gap-1"
                                    title="{{ __('Open & print customer bill invoice') }}">
                                     <i class="fas fa-file-invoice text-[10px] text-cyan-600"></i>
-                                    <span>{{ $inv->invoice_no }}</span>
+                                    <span>{{ substr((string) $inv->invoice_no, -5) }}</span>
                                 </a>
                             </td>
 
                             <!-- Billing Month -->
                             <td class="text-center font-mono text-slate-700 whitespace-nowrap text-xs">
-                                {{ $inv->formatted_month ?: ($inv->billing_month ?: '—') }}
+                                @if($inv->billing_month)
+                                    {{ \Carbon\Carbon::createFromFormat('Y-m', $inv->billing_month)->translatedFormat('M Y') }}
+                                @else
+                                    —
+                                @endif
                             </td>
 
                             <!-- 3. Cust ID -->
