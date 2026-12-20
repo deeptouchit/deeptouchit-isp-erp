@@ -25,7 +25,7 @@
                         @error($field)<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
                 @endforeach
-                <div>
+                <div class="order-first">
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Router') }} <span class="text-rose-500">*</span></label>
                     <select name="router_id" required class="w-full h-[34px] px-2 bg-slate-50 border {{ $errors->has('router_id') ? 'border-rose-500' : 'border-slate-200' }} rounded-lg text-xs">
                         <option value="">-- {{ __('Select Router') }} --</option>
@@ -33,7 +33,7 @@
                     </select>
                     @error('router_id')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                 </div>
-                <div>
+                <div class="order-first">
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('IP Pool') }}</label>
                     <select name="ip_pool_id" class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                         <option value="">{{ __('None') }}</option>
