@@ -14,8 +14,6 @@
             'name' => $r->name,
             'ip_address' => $r->ip_address,
             'connection_type' => $r->connection_type ?: 'radius',
-            'radius_secret' => $r->decrypted_radius_secret ?: ($r->decrypted_password ?: 'radius@123'),
-            'password' => $r->decrypted_password ?: '',
             'coa_port' => $r->coa_port ?: 3799,
             'api_port' => $r->api_port ?: 8728,
             'username' => $r->username ?: 'admin',
@@ -363,8 +361,6 @@
                                             'name' => $router->name,
                                             'ip_address' => $router->ip_address,
                                             'connection_type' => $router->connection_type ?: 'radius',
-                                            'radius_secret' => $router->decrypted_radius_secret ?: ($router->decrypted_password ?: 'radius@123'),
-                                            'password' => $router->decrypted_password ?: '',
                                             'coa_port' => $router->coa_port ?: 3799,
                                             'api_port' => $router->api_port ?: 8728,
                                             'username' => $router->username ?: 'admin',
@@ -458,13 +454,6 @@
                 class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
             <i class="fas fa-terminal w-4 text-blue-600 text-[11px]"></i>
             <span>{{ __('RADIUS Setup Script') }}</span>
-        </button>
-
-        <button type="button" 
-                @click="copyToClipboard(activeMenuRouter?.radius_secret || '', i18n.sharedSecret)" 
-                class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
-            <i class="fas fa-key w-4 text-amber-500 text-[11px]"></i>
-            <span>{{ __('Copy Shared Secret') }}</span>
         </button>
 
         <button type="button" 
@@ -797,7 +786,7 @@ function mikrotikManager() {
             const router = this.routers.find(r => r.id == routerId);
             if (router) {
                 this.activeRouterName = router.name;
-                this.activeScript = this.getMikrotikScript(router.ip_address, router.radius_secret);
+                this.activeScript = this.getMikrotikScript(router.ip_address, '');
             } else {
                 this.activeRouterName = this.i18n.mikrotikRouter;
                 this.activeScript = this.getMikrotikScript(this.serverIp, 'radius@123');

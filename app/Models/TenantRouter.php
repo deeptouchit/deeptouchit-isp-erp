@@ -13,7 +13,6 @@ class TenantRouter extends Model
     protected $guarded = ['id'];
 
     protected $appends = [
-        'decrypted_radius_secret',
         'connection_badge',
     ];
 

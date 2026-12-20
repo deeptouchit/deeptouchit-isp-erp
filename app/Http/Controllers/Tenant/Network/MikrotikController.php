@@ -246,7 +246,11 @@ class MikrotikController extends Controller
         $router = TenantRouter::create($validated);
 
         // Synchronize FreeRADIUS NAS table
-        $this->radiusService->syncNasClients($tenant);
+        $radiusSync = $this->radiusService->syncNasClients($tenant);
+        if ($radiusSync === false || (is_array($radiusSync) && (($radiusSync['success'] ?? true) === false))) {
+            $router->delete();
+            return redirect()->route('tenant.network.mikrotik')->with('error', __('Router was not created because NAS synchronization failed.'));
+        }
 
         // Attempt immediate background / instant test if requested and active
         if ($isActive && $request->boolean('test_immediately') && $router->connection_type !== 'radius') {
@@ -328,6 +332,7 @@ class MikrotikController extends Controller
     {
         $tenant = $this->getTenant();
         $router = $this->findTenantRouter($id);
+        $previousState = $router->getOriginal();
         $mode = strtolower((string) $request->input('connection_type', $router->connection_type ?: 'radius'));
 
         $rules = [
@@ -411,7 +416,11 @@ class MikrotikController extends Controller
         $router->save();
 
         // Synchronize FreeRADIUS NAS table
-        $this->radiusService->syncNasClients($tenant);
+        $radiusSync = $this->radiusService->syncNasClients($tenant);
+        if ($radiusSync === false || (is_array($radiusSync) && (($radiusSync['success'] ?? true) === false))) {
+            $router->forceFill($previousState)->saveQuietly();
+            return redirect()->route('tenant.network.mikrotik')->with('error', __('Router update was rolled back because NAS synchronization failed.'));
+        }
 
         return redirect()->route('tenant.network.mikrotik')
             ->with('success', __("MikroTik Gateway ':name' updated successfully.", ['name' => $router->name]));
