@@ -374,6 +374,7 @@ const serverErrors = @json($errors->toArray());
 Object.entries(serverErrors).forEach(([field, messages]) => {
     const input = document.querySelector(`[name="${field}"]`);
     if (!input) return;
+    if (input.parentElement?.querySelector('[data-validation-error]')) return;
     input.classList.add('border-rose-500', 'bg-rose-50/30');
     const error = document.createElement('p');
     error.className = 'mt-1 text-[11px] text-rose-600';
