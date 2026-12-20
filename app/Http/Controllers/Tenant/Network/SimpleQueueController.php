@@ -126,7 +126,7 @@ class SimpleQueueController extends Controller
             'burst_time_seconds'   => 'nullable|integer|min:0',
             'priority'             => 'nullable|integer|between:1,8',
             'parent_queue'         => 'nullable|string|max:100',
-            'queue_type'           => 'nullable|string|max:100|regex:/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/D',
+            'queue_type'           => 'required|string|max:100|regex:/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/D',
             'comment'              => 'nullable|string|max:255',
         ]);
 
@@ -187,7 +187,7 @@ class SimpleQueueController extends Controller
             'parent_queue'         => 'nullable|string|max:100',
             'comment'              => 'nullable|string|max:255',
             'ip_pool_id'           => ['nullable', Rule::exists('tenant_ip_pools', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
-            'queue_type'           => 'nullable|string|max:100|regex:/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/D',
+            'queue_type'           => 'required|string|max:100|regex:/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/D',
         ]);
 
         $validated['queue_type'] = $this->validatedQueueType($simpleQueue->router, $validated['queue_type'] ?? null);

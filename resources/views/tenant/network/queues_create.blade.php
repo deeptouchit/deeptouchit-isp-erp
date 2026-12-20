@@ -29,6 +29,7 @@
                     <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Upload Queue Type') }} <span class="text-rose-500">*</span></label><select name="queue_type_up" required data-queue-type="up" class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"><option value="">-- {{ __('Select from MikroTik') }} --</option></select></div>
                     <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Download Queue Type') }} <span class="text-rose-500">*</span></label><select name="queue_type_down" required data-queue-type="down" class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"><option value="">-- {{ __('Select from MikroTik') }} --</option></select></div>
                     <input type="hidden" name="queue_type" data-queue-type-combined value="{{ old('queue_type') }}">
+                    @error('queue_type')<p class="sm:col-span-2 mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                 </div>
                 <div class="order-first" style="order:-9999">
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Router') }} <span class="text-rose-500">*</span></label>
