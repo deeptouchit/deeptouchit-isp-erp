@@ -110,10 +110,10 @@ class TenantCustomer extends Model
      */
     public function getPackageDisplayNameAttribute(): string
     {
-        if ($this->package) {
-            return $this->package->name ?: ($this->package->mikrotik_profile ?: ($this->package->package_name ?: __('Custom Package')));
-        }
-        return $this->package_name ?: __('Custom Package');
+        return $this->package?->name
+            ?: $this->package?->mikrotik_profile
+            ?: $this->package?->package_name
+            ?: '—';
     }
 
     /**
