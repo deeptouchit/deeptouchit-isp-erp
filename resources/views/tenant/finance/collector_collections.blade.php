@@ -207,7 +207,7 @@
                         <th class="text-center font-semibold">{{ __('Code') }}</th>
                         <th class="text-center font-semibold">{{ __('Collector Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Mobile') }}</th>
-                        <th class="text-center font-semibold">{{ __('Assigned Areas') }}</th>
+                        <th class="text-center font-semibold">{{ __('Customers') }}</th>
                         <th class="text-center font-semibold">{{ __('Partner') }}</th>
                         <th class="text-center font-semibold">{{ __('Total') }}</th>
                         <th class="text-center font-semibold">{{ __('Total Collected') }}</th>
@@ -257,9 +257,9 @@
 
                             {{-- 6. Assigned Areas (এসাইকৃত এরিয়া সংখ্যা) --}}
                             <td class="text-center whitespace-nowrap font-mono text-xs">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full {{ ($row->assigned_areas_count ?? 0) > 0 ? 'bg-cyan-50 text-cyan-800 border border-cyan-200/90 font-bold' : 'bg-slate-100 text-slate-500' }}" title="{{ __('Total Assigned Coverage Zones / Areas') }}">
-                                    <i class="fas fa-map-marker-alt text-[9px] text-cyan-600"></i>
-                                    <span>{{ number_format($row->assigned_areas_count ?? 0) }}</span>
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200/90 font-bold" title="{{ __('Unique customers with collections in this row') }}">
+                                    <i class="fas fa-users text-[9px] text-cyan-600"></i>
+                                    <span>{{ number_format($row->unique_customers_count ?? 0) }}</span>
                                 </span>
                             </td>
 

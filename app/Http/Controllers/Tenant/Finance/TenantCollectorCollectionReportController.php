@@ -160,11 +160,7 @@ class TenantCollectorCollectionReportController extends Controller
         $query = $this->buildSummaryBaseQuery($tenant->id, $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
         $rows = $query->paginate($perPage)->withQueryString();
 
-        // 5. Pre-calculate Assigned Coverage Zones / Areas per Collector
-        $assignedAreasMap = $this->buildAssignedAreasMap((int) $tenant->id);
-
-        $rows->getCollection()->transform(function ($row) use ($assignedAreasMap) {
-            $row->assigned_areas_count = $row->collector_id ? ($assignedAreasMap[$row->collector_id] ?? 0) : 0;
+        $rows->getCollection()->transform(function ($row) {
             if ((int) $row->collector_id === 0) {
                 $row->collector_name = __('Direct / System');
             }
@@ -432,6 +428,7 @@ class TenantCollectorCollectionReportController extends Controller
             DB::raw("GROUP_CONCAT(DISTINCT COALESCE(r.code, 'Direct HQ') ORDER BY COALESCE(r.code, 'Direct HQ') SEPARATOR ', ') as partner_name"),
             DB::raw('NULL as partner_code'),
             DB::raw('COUNT(p.id) as total_count'),
+            DB::raw('COUNT(DISTINCT p.customer_id) as unique_customers_count'),
             DB::raw('SUM(p.amount) as total_amount'),
             DB::raw('SUM(CASE WHEN p.payment_method = "cash" THEN p.amount ELSE 0 END) as cash_amount'),
             DB::raw('SUM(CASE WHEN p.payment_method != "cash" THEN p.amount ELSE 0 END) as digital_amount'),
@@ -489,8 +486,6 @@ class TenantCollectorCollectionReportController extends Controller
         [$startDate, $endDate, $periodLabel] = $this->resolveDateWindow($period, $selectedMonth, $selectedYear, $dateFrom, $dateTo);
 
         $rows = $this->buildSummaryBaseQuery($tenant->id, $partnerFilter, $collectorFilter, $search, $startDate, $endDate)->get();
-        $exportAreasMap = $this->buildAssignedAreasMap((int) $tenant->id);
-
         $currencySymbol = $tenant->currency_symbol ?? '৳';
         $filename = 'collector_collections_' . date('Y_m_d_His') . '.csv';
         $headers = [
@@ -498,7 +493,7 @@ class TenantCollectorCollectionReportController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-        return response()->stream(function () use ($rows, $periodLabel, $exportAreasMap, $currencySymbol) {
+        return response()->stream(function () use ($rows, $periodLabel, $currencySymbol) {
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
             fputcsv($handle, [
@@ -507,7 +502,7 @@ class TenantCollectorCollectionReportController extends Controller
                 __('Collector Code'),
                 __('Collector Name'),
                 __('Mobile'),
-                __('Assigned Areas'),
+                __('Customers'),
                 __('Partner'),
                 __('Total Receipts'),
                 __('Total Collected (:currency)', ['currency' => $currencySymbol]),
@@ -515,7 +510,6 @@ class TenantCollectorCollectionReportController extends Controller
 
             foreach ($rows as $idx => $r) {
                 $monthStr = $r->collection_month ? Carbon::parse($r->collection_month . '-01')->translatedFormat('F Y') : $periodLabel;
-                $areasCount = $r->collector_id ? ($exportAreasMap[$r->collector_id] ?? 0) : 0;
                 $colName = ((int) $r->collector_id === 0) ? __('Direct / System') : $r->collector_name;
                 $partName = ($r->partner_name === 'Direct HQ') ? __('Direct HQ') : $r->partner_name;
                 fputcsv($handle, [
@@ -524,7 +518,7 @@ class TenantCollectorCollectionReportController extends Controller
                     $r->collector_code,
                     $colName,
                     $r->collector_phone ?? '—',
-                    $areasCount,
+                    $r->unique_customers_count,
                     $partName,
                     $r->total_count,
                     number_format($r->total_amount, 2, '.', ''),
