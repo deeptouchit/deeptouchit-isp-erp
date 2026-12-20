@@ -48,7 +48,7 @@
 
     <!-- Main Form Container -->
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.mikrotik.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
+        <form novalidate action="{{ route('tenant.network.mikrotik.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
 
             <!-- 1. Connection Mode Selector (Segmented Cards) -->
@@ -118,6 +118,7 @@
                                required 
                                placeholder="{{ __('e.g. Core-CCR2004-DHAKA') }}" 
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        @error('name')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
 
                     <div>
@@ -130,6 +131,7 @@
                                required 
                                placeholder="{{ __('e.g. 103.59.177.10') }}" 
                                class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        @error('ip_address')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
 
                     <div>
@@ -458,6 +460,18 @@ function mikrotikCreateManager() {
         }
     };
 }
+const validationErrors = @json($errors->toArray());
+Object.entries(validationErrors).forEach(([field, messages]) => {
+    const input = document.querySelector(`[name="${field}"]`);
+    if (!input) return;
+    input.classList.add('border-rose-500', 'bg-rose-50/30');
+    input.style.borderColor = '#f43f5e';
+    if (!input.parentElement?.querySelector('[data-validation-error]')) {
+        const error = document.createElement('p'); error.className = 'mt-1 text-[11px] text-rose-600'; error.dataset.validationError = 'true'; error.textContent = messages[0] || ''; input.insertAdjacentElement('afterend', error);
+    }
+});
+const mikrotikForm = document.querySelector('form[novalidate]');
+if (mikrotikForm) mikrotikForm.querySelectorAll('input,select,textarea').forEach((field) => field.addEventListener('input', () => { field.classList.remove('border-rose-500', 'bg-rose-50/30'); field.style.borderColor = ''; field.parentElement?.querySelector('[data-validation-error]')?.remove(); }));
 </script>
 @endpush
 
