@@ -558,7 +558,7 @@ function queueManager() {
                 burst_time_seconds:0, priority:8, parent_queue:'', comment:'',
                 queue_type_up:'', queue_type_down:'' };
             this.queueTypes = [];
-            this.showModal = true;
+            window.location.href = '{{ route('tenant.network.queues.create') }}';
         },
 
         openEditModal(queue) {

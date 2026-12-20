@@ -1,0 +1,71 @@
+@extends('tenant.layouts.app')
+
+@section('title', __('Create Simple Queue'))
+
+@section('content')
+<div class="space-y-3">
+    <div class="flex items-center justify-between bg-white p-[5px] sm:p-3.5 rounded-md border border-slate-200 shadow-xs">
+        <h1 class="text-sm font-bold text-slate-800">{{ __('Create Simple Queue') }}</h1>
+        <a href="{{ route('tenant.network.queues') }}" class="h-[34px] px-3 rounded-md border border-slate-200 text-xs text-slate-700 inline-flex items-center">{{ __('Back to Queues') }}</a>
+    </div>
+
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs">
+        <form novalidate method="POST" action="{{ route('tenant.network.queues.store') }}" class="p-4 sm:p-5 space-y-3">
+            @csrf
+            @php($fields = [
+                'name' => __('Queue Name'), 'target' => __('Target (IP/Subnet)'),
+                'upload_limit_kbps' => __('Upload Limit (Kbps)'), 'download_limit_kbps' => __('Download Limit (Kbps)'),
+                'queue_type' => __('Queue Type (up/down)'), 'parent_queue' => __('Parent Queue'), 'comment' => __('Comment')
+            ])
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                @foreach(['name','target','upload_limit_kbps','download_limit_kbps','queue_type','parent_queue','comment'] as $field)
+                    <div class="{{ $field === 'target' || $field === 'queue_type' ? 'sm:col-span-2' : '' }}">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ $fields[$field] }} @if(in_array($field, ['name','target','upload_limit_kbps','download_limit_kbps']))<span class="text-rose-500">*</span>@endif</label>
+                        <input type="{{ str_contains($field, 'limit') ? 'number' : 'text' }}" name="{{ $field }}" value="{{ old($field) }}" @if(in_array($field, ['name','target','upload_limit_kbps','download_limit_kbps'])) required @endif class="w-full h-[34px] px-3 bg-slate-50 border {{ $errors->has($field) ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200' }} rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden" />
+                        @error($field)<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Router') }} <span class="text-rose-500">*</span></label>
+                    <select name="router_id" required class="w-full h-[34px] px-2 bg-slate-50 border {{ $errors->has('router_id') ? 'border-rose-500' : 'border-slate-200' }} rounded-lg text-xs">
+                        <option value="">-- {{ __('Select Router') }} --</option>
+                        @foreach($routers as $router)<option value="{{ $router->id }}" @selected(old('router_id') == $router->id)>{{ $router->name }}</option>@endforeach
+                    </select>
+                    @error('router_id')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('IP Pool') }}</label>
+                    <select name="ip_pool_id" class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                        <option value="">{{ __('None') }}</option>
+                        @foreach($ipPools as $pool)<option value="{{ $pool->id }}" @selected(old('ip_pool_id') == $pool->id)>{{ $pool->name }}</option>@endforeach
+                    </select>
+                    @error('ip_pool_id')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <a href="{{ route('tenant.network.queues') }}" class="h-[34px] px-4 rounded-md border border-slate-200 text-xs inline-flex items-center">{{ __('Cancel') }}</a>
+                <button class="h-[34px] px-5 rounded-md bg-cyan-600 text-white text-xs font-semibold">{{ __('Create Queue') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+const queueErrors = @json($errors->toArray());
+let firstQueueError = null;
+Object.entries(queueErrors).forEach(([field, messages]) => {
+    const input = document.querySelector(`[name="${field}"]`);
+    if (!input) return;
+    input.classList.add('border-rose-500', 'bg-rose-50/30');
+    if (!input.parentElement?.querySelector('[data-validation-error]')) {
+        const error = document.createElement('p'); error.className = 'mt-1 text-[11px] text-rose-600'; error.dataset.validationError = 'true'; error.textContent = messages[0] || ''; input.insertAdjacentElement('afterend', error);
+    }
+    if (!firstQueueError) firstQueueError = input;
+});
+const queueForm = document.querySelector('form[novalidate]');
+queueForm?.querySelectorAll('input,select,textarea').forEach((field) => field.addEventListener('input', () => { field.classList.remove('border-rose-500', 'bg-rose-50/30'); field.parentElement?.querySelector('[data-validation-error]')?.remove(); }));
+if (firstQueueError) requestAnimationFrame(() => firstQueueError.focus({preventScroll: true}));
+</script>
+@endpush
