@@ -44,7 +44,7 @@
 
     <!-- Main Full-Width Form Container -->
     <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.ip-pools.store') }}" method="POST" class="p-2.5 sm:p-5 space-y-3 sm:space-y-4">
+        <form novalidate action="{{ route('tenant.network.ip-pools.store') }}" method="POST" class="p-2.5 sm:p-5 space-y-3 sm:space-y-4">
             @csrf
 
             <!-- 1. Pool Identity & Gateway Association -->
@@ -67,7 +67,8 @@
                                value="{{ old('name') }}" 
                                required 
                                placeholder="{{ __('e.g. PPPoE-Pool-Zone1 / CGNAT-100.64-Pool') }}" 
-                               class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                               class="w-full h-[34px] px-3 bg-slate-50 border {{ $errors->has('name') ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200 bg-slate-50' }} rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        @error('name')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
 
                     <!-- Associated Router -->
@@ -162,7 +163,8 @@
                                @input="calculateIps()" 
                                required 
                                placeholder="{{ __('e.g. 10.10.0.2-10.10.3.254 or 192.168.10.0/24') }}" 
-                               class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                               class="w-full h-[34px] px-3 bg-slate-50 border {{ $errors->has('ranges') ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200 bg-slate-50' }} rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        @error('ranges')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                         <span class="text-[10.5px] text-slate-400 mt-1 block">
                             {!! __('Direct MikroTik compatible format: IP Range (:range) or Subnet (:subnet).', [
                                 'range' => '<code class="font-mono text-cyan-700 bg-cyan-50 px-1 py-0.5 rounded">10.10.0.2-10.10.3.254</code>',
@@ -369,5 +371,18 @@ function ipPoolCreateManager() {
         }
     };
 }
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('form[novalidate]');
+    if (!form) return;
+    const firstError = form.querySelector('[data-validation-error]');
+    if (firstError) firstError.previousElementSibling?.focus();
+    form.querySelectorAll('input, select, textarea').forEach((field) => {
+        field.addEventListener('input', () => {
+            field.classList.remove('border-rose-500', 'bg-rose-50/30');
+            field.parentElement?.querySelector('[data-validation-error]')?.remove();
+        });
+        field.addEventListener('change', () => field.dispatchEvent(new Event('input')));
+    });
+});
 </script>
 @endpush
