@@ -63,7 +63,7 @@
                         </label>
                         <select name="router_id" 
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="">{{ __('-- Global / All Routers --') }}</option>
+                            <option value="" {{ old('router_id') ? '' : 'selected' }}>{{ __('-- Select Router --') }}</option>
                             @foreach($routers as $r)
                                 <option value="{{ $r->id }}" {{ old('router_id') == $r->id ? 'selected' : '' }}>
                                     {{ $r->name }} ({{ $r->ip_address }})
@@ -79,7 +79,8 @@
                         </label>
                         <select name="status" 
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
+                            <option value="" {{ old('status') ? '' : 'selected' }}>{{ __('-- Select Status --') }}</option>
+                            <option value="active" {{ old('status') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
                             <option value="disabled" {{ old('status') === 'disabled' ? 'selected' : '' }}>{{ __('Disabled') }}</option>
                             <option value="exhausted" {{ old('status') === 'exhausted' ? 'selected' : '' }}>{{ __('Exhausted') }}</option>
                         </select>
@@ -94,7 +95,8 @@
                         </label>
                         <select name="pool_type" 
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="pppoe" {{ old('pool_type', 'pppoe') === 'pppoe' ? 'selected' : '' }}>{{ __('PPPoE Dynamic Client Pool') }}</option>
+                            <option value="" {{ old('pool_type') ? '' : 'selected' }}>{{ __('-- Select Pool Type --') }}</option>
+                            <option value="pppoe" {{ old('pool_type') === 'pppoe' ? 'selected' : '' }}>{{ __('PPPoE Dynamic Client Pool') }}</option>
                             <option value="cgnat" {{ old('pool_type') === 'cgnat' ? 'selected' : '' }}>{{ __('CGNAT RFC6598 (100.64.0.0/10)') }}</option>
                             <option value="static_public" {{ old('pool_type') === 'static_public' ? 'selected' : '' }}>{{ __('Static Public IPv4 Block') }}</option>
                             <option value="dhcp" {{ old('pool_type') === 'dhcp' ? 'selected' : '' }}>{{ __('DHCP / IPoE Hotspot Pool') }}</option>
@@ -110,7 +112,8 @@
                         </label>
                         <select name="ip_version" 
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                            <option value="ipv4" {{ old('ip_version', 'ipv4') === 'ipv4' ? 'selected' : '' }}>{{ __('IPv4 (32-bit)') }}</option>
+                            <option value="" {{ old('ip_version') ? '' : 'selected' }}>{{ __('-- Select IP Version --') }}</option>
+                            <option value="ipv4" {{ old('ip_version') === 'ipv4' ? 'selected' : '' }}>{{ __('IPv4 (32-bit)') }}</option>
                             <option value="ipv6" {{ old('ip_version') === 'ipv6' ? 'selected' : '' }}>{{ __('IPv6 (128-bit)') }}</option>
                         </select>
                     </div>
