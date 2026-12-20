@@ -49,7 +49,7 @@
 
     <!-- Main Full-Width Form Container -->
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.vlans.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
+        <form novalidate action="{{ route('tenant.network.vlans.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
 
             <!-- 1. VLAN Identity & 802.1Q Tag -->
@@ -357,5 +357,8 @@ function vlanCreateManager() {
         }
     };
 }
+</script>
+<script>
+(() => { const errors = @json($errors->toArray()); let first = null; Object.entries(errors).forEach(([name, messages]) => { const field = document.querySelector(`[name="${name}"]`); if (!field) return; field.classList.add('border-rose-500','bg-rose-50/30'); const p = document.createElement('p'); p.className='mt-1 text-[11px] text-rose-600'; p.dataset.validationError='true'; p.textContent=messages[0]||''; field.parentElement.appendChild(p); if(!first) first=field; }); document.querySelectorAll('form[novalidate] input,form[novalidate] select,form[novalidate] textarea').forEach(f=>f.addEventListener('input',()=>{f.classList.remove('border-rose-500','bg-rose-50/30'); f.parentElement.querySelectorAll('[data-validation-error]').forEach(e=>e.remove());})); if(first) requestAnimationFrame(()=>first.focus({preventScroll:true})); })();
 </script>
 @endpush
