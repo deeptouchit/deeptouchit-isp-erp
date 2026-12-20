@@ -57,7 +57,7 @@ class TenantCollectorCollectionReportController extends Controller
         $prefix = $alias !== '' ? $alias . '.' : '';
 
         if ($startDate && $endDate) {
-            $query->whereBetween($prefix . 'paid_at', [$startDate, $endDate]);
+            $query->whereBetween(DB::raw("COALESCE({$prefix}paid_at, {$prefix}created_at)"), [$startDate, $endDate]);
         }
 
         if ($partnerFilter === 'direct') {
@@ -116,10 +116,10 @@ class TenantCollectorCollectionReportController extends Controller
 
         $todayCollectionsQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereBetween('paid_at', [$todayStart, $todayEnd])
-            ->where('status', '!=', 'void');
+            ->where('status', 'completed');
         $thisMonthCollectionsQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereBetween('paid_at', [$monthStart, $monthEnd])
-            ->where('status', '!=', 'void');
+            ->where('status', 'completed');
         if ($isResellerUser) {
             $todayCollectionsQuery->where('reseller_id', $scopedResellerId);
             $thisMonthCollectionsQuery->where('reseller_id', $scopedResellerId);
@@ -134,8 +134,21 @@ class TenantCollectorCollectionReportController extends Controller
 
         // Filtered Scope Query
         $baseQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->where('status', '!=', 'void');
+            ->where('status', 'completed');
         $this->applyCollectionSummaryFilters($baseQuery, '', $partnerFilter, $collectorFilter, '', $startDate, $endDate);
+        if ($search !== '') {
+            $baseQuery->where(function ($q) use ($search) {
+                $q->where('invoice_no', 'like', "%{$search}%")
+                    ->orWhereHas('customer', function ($customerQuery) use ($search) {
+                        $customerQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%")
+                            ->orWhere('customer_id', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('collector', fn ($collectorQuery) => $collectorQuery->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('reseller', fn ($resellerQuery) => $resellerQuery->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%"));
+            });
+        }
 
         $filteredTotalAmount = (float) (clone $baseQuery)->sum('amount');
         $filteredTotalCount = (int) (clone $baseQuery)->count();
@@ -264,7 +277,7 @@ class TenantCollectorCollectionReportController extends Controller
 
         // 3. Base Payments Query for this Collector & Scope
         $baseQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->where('status', '!=', 'void');
+            ->where('status', 'completed');
 
         $onlineMethods = ['bkash', 'nagad', 'rocket', 'upay', 'sslcommerz', 'aamarpay', 'shurjopay', 'piprapay', 'uddoktapay', 'online', 'mfs', 'gateway'];
 
@@ -285,7 +298,7 @@ class TenantCollectorCollectionReportController extends Controller
         }
 
         if ($startDate && $endDate) {
-            $baseQuery->whereBetween('paid_at', [$startDate, $endDate]);
+            $baseQuery->whereBetween(DB::raw('COALESCE(paid_at, created_at)'), [$startDate, $endDate]);
         }
 
         // KPI metrics for this collector's session
@@ -321,11 +334,11 @@ class TenantCollectorCollectionReportController extends Controller
         }
 
         if (!empty($dateFrom)) {
-            $paymentsQuery->whereDate('paid_at', '>=', $dateFrom);
+            $paymentsQuery->whereDate(DB::raw('COALESCE(paid_at, created_at)'), '>=', $dateFrom);
         }
 
         if (!empty($dateTo)) {
-            $paymentsQuery->whereDate('paid_at', '<=', $dateTo);
+            $paymentsQuery->whereDate(DB::raw('COALESCE(paid_at, created_at)'), '<=', $dateTo);
         }
 
         if (!empty($search)) {
@@ -406,7 +419,7 @@ class TenantCollectorCollectionReportController extends Controller
             ->leftJoin('users as u', 'p.collected_by', '=', 'u.id')
             ->leftJoin('tenant_resellers as r', 'p.reseller_id', '=', 'r.id')
             ->where('p.tenant_id', $tenantId)
-            ->where('p.status', '!=', 'void');
+            ->where('p.status', 'completed');
         $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
 
         $onlineMethodsSql = "('bkash','nagad','rocket','upay','sslcommerz','aamarpay','shurjopay','piprapay','uddoktapay','online','mfs','gateway')";
@@ -496,7 +509,7 @@ class TenantCollectorCollectionReportController extends Controller
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
             fputcsv($handle, [
                 __('#'),
-                __('Month'),
+                __('Collection Month'),
                 __('Collector Code'),
                 __('Collector Name'),
                 __('Mobile'),

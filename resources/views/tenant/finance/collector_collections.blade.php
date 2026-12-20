@@ -203,7 +203,7 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center no-sort">{{ __('#') }}</th>
-                        <th class="text-center font-semibold">{{ __('Month') }}</th>
+                        <th class="text-center font-semibold">{{ __('Collection Month') }}</th>
                         <th class="text-center font-semibold">{{ __('Code') }}</th>
                         <th class="text-center font-semibold">{{ __('Collector Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Mobile') }}</th>
