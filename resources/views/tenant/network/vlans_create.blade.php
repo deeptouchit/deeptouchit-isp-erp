@@ -10,16 +10,13 @@
 <div class="space-y-3" x-data="vlanCreateManager()">
 
     <!-- 1. Top Header Bar (Strictly Icon + Title + Action Button ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
+    <div class="flex items-center justify-between bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2.5">
             <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs shadow-2xs flex-shrink-0">
                 <i class="fas fa-sitemap"></i>
             </div>
             <div class="flex items-center gap-2">
                 <h1 class="text-xs font-bold text-slate-800 tracking-tight">{{ __('Create Virtual LAN (VLAN)') }}</h1>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
-                    {{ __('IEEE 802.1Q') }}
-                </span>
             </div>
         </div>
 
@@ -48,7 +45,7 @@
     @endif
 
     <!-- Main Full-Width Form Container -->
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <form novalidate action="{{ route('tenant.network.vlans.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
 
