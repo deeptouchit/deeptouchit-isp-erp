@@ -77,14 +77,6 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
-            @if(Route::has('tenant.network.diagram'))
-                <a href="{{ route('tenant.network.diagram') }}"
-                   class="h-[32px] sm:h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-[11px] sm:text-xs font-medium transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
-                    <i class="fas fa-project-diagram text-indigo-600 text-[11px]"></i>
-                    <span class="truncate">{{ __('Network Diagram') }}</span>
-                </a>
-            @endif
-
             <button type="button" 
                     @click="openGlobalScriptModal()"
                     class="h-[32px] sm:h-[34px] px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 rounded-lg text-[11px] sm:text-xs font-medium transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
@@ -445,7 +437,7 @@
              right: menuPos.right,
              left: menuPos.left
          }"
-         class="fixed z-50 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1 text-xs text-slate-700 space-y-0.5">
+         class="fixed z-50 w-52 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-xs text-slate-700 space-y-0.5">
         
         <!-- Group 1: Diagnostics & Telemetry -->
         <a :href="'/admin/network/mikrotik/' + activeMenuRouter?.id"
