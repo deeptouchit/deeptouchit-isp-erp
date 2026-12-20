@@ -49,7 +49,7 @@
     @endif
 
     <!-- Main Full-Width Form Container -->
-    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+    <div class="max-w-5xl mx-auto w-full bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <form novalidate action="{{ route('tenant.network.vlans.update', $vlan->id) }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
             @method('PUT')
@@ -63,7 +63,7 @@
                     <span class="text-[10.5px] text-slate-400">{{ __('Standard 802.1Q Tag identifier & Service Classification') }}</span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     <!-- VLAN ID -->
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
