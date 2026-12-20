@@ -19,6 +19,7 @@
 <script>
 const editQueueCombined = document.querySelector('[data-queue-type-combined]');
 const editQueueRouter = @json($simpleQueue->router_id);
+function editPcqRateToKbps(value){const m=String(value||'').trim().toUpperCase().match(/^([0-9.]+)\s*(K|M|G)?/);if(!m)return '';return String(Math.round(Number(m[1])*({K:1,M:1024,G:1048576}[m[2]]||1)))}
 const editQueueErrors = @json($errors->toArray());
 let firstEditQueueError = null;
 Object.entries(editQueueErrors).forEach(([name, messages]) => {
