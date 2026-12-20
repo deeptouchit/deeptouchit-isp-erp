@@ -7,11 +7,6 @@
 @endpush
 
 @section('content')
-@if($errors->any())
-    <div role="alert" class="mb-2 rounded-lg border border-rose-200 p-2 text-sm text-rose-800">
-        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
-    </div>
-@endif
 @php
     $routersData = $tenantRouters->map(function($r) {
         return [

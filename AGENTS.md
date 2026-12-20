@@ -66,6 +66,7 @@
 
 - Conditional fields must mirror the controller's mode-dependent rules: API fields are required only for `api`/`hybrid`, RADIUS secrets only for `radius`/`hybrid`, while globally required gateway fields such as RADIUS host and CoA port must be presented as required in both Create and Edit. Create/Edit labels, `required`/`aria-required`, field errors, and focus behavior must update with the selected mode.
 - Create/Edit validation must render every returned Laravel field error exactly once, including mode-dependent fields, without a duplicate generic toast replacing field feedback. Passwords and shared secrets remain blank on Edit and are never restored from `old()` or JSON payloads.
+- Validation failures must not render a second page-level error summary when the same messages are already shown inline; keep one global notification only for non-field/system errors.
 - Gateway Create forms must start with empty user-selectable values for RouterOS API Port, API Username, RADIUS Server IP/Host, RADIUS Shared Secret, and CoA/Disconnect Port; no business default may bypass required validation. Edit may show only the saved non-secret values; credential inputs remain blank.
 
 - প্রতিটি Create/Edit form-এ `novalidate` ব্যবহার করতে হবে; Browser-এর default HTML5 validation popup ব্যবহার করা যাবে না।

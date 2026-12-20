@@ -7,11 +7,6 @@
 @endpush
 
 @section('content')
-@if($errors->any())
-    <div role="alert" class="mb-2 rounded-lg border border-rose-200 p-2 text-sm text-rose-800">
-        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
-    </div>
-@endif
 <div class="space-y-3" x-data="nasEditManager()">
 
     <!-- 1. Top Header Bar (Strictly Icon + Title + Action Button ONLY - AGENTS.md Rule 2.A) -->
