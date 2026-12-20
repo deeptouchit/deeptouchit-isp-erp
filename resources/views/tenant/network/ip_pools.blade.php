@@ -17,7 +17,7 @@
          x-transition:leave="transition ease-in duration-200 transform"
          x-transition:leave-start="opacity-100 translate-y-0"
          x-transition:leave-end="opacity-0 -translate-y-2"
-         class="fixed top-5 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-xl border text-xs font-semibold"
+         class="fixed top-5 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-lg shadow-xl border text-xs font-semibold"
          :class="{
              'bg-slate-900 text-white border-slate-700': toast.type === 'info',
              'bg-emerald-600 text-white border-emerald-500': toast.type === 'success',
@@ -394,10 +394,10 @@
         <!-- Pagination Footer -->
         @if($pools->hasPages() || $pools->total() > 0)
             <div class="p-3 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2">
-                <div class="text-[11px] text-slate-500 font-normal">
+                <div class="text-[11px] text-slate-500 font-normal text-center">
                     {{ __('Showing :first to :last of :total results', ['first' => $pools->firstItem() ?? 0, 'last' => $pools->lastItem() ?? 0, 'total' => $pools->total()]) }}
                 </div>
-                <div>
+                <div class="flex justify-center flex-wrap">
                     {{ $pools->links() }}
                 </div>
             </div>
