@@ -248,13 +248,17 @@ class InternetPackageController extends Controller
         ]);
 
         $radiusGroupName = RadiusService::getGroupName($package);
+        $router = $package->router_id ? TenantRouter::where('tenant_id', $tenant->id)->find($package->router_id) : null;
+        $connectionMode = strtolower((string) ($router?->connection_type ?? 'radius'));
+        $needsRadius = $connectionMode !== 'api';
+        $needsMikrotik = in_array($connectionMode, ['api', 'hybrid'], true);
         $radiusGroupExisted = DB::table('radgroupreply')->where('tenant_id', $tenant->id)->where('groupname', $radiusGroupName)->exists()
             || DB::table('radgroupcheck')->where('tenant_id', $tenant->id)->where('groupname', $radiusGroupName)->exists();
 
         // Synchronize the new package group before reporting success. A newly
         // created deterministic group is safe to compensate if synchronization
         // fails; existing MikroTik resources are never removed here.
-        if (! $this->radiusService->syncPackageGroup($package)) {
+        if ($needsRadius && ! $this->radiusService->syncPackageGroup($package)) {
             if (! $radiusGroupExisted) {
                 try {
                     $this->radiusService->deletePackageGroup($package);
@@ -277,7 +281,7 @@ class InternetPackageController extends Controller
             ]);
         }
 
-        if ($package->router_id && $request->boolean('sync_now', true)) {
+        if ($needsMikrotik && $package->router_id && $request->boolean('sync_now', true)) {
             $syncRes = $this->pushPackageToRouter($package);
             if (! empty($syncRes['success'])) {
                 $flashMessage = __("Internet Package ':package' (:profile) created and synchronized with MikroTik (:router).", [
@@ -286,11 +290,9 @@ class InternetPackageController extends Controller
                     'router' => $package->router?->name,
                 ]);
             } else {
-                $flashMessage = __("Internet Package ':package' (:profile) created (MikroTik sync note: :note).", [
-                    'package' => $package->package_name,
-                    'profile' => $package->name,
-                    'note' => $syncRes['message'] ?? __('Could not reach router'),
-                ]);
+                if (!$radiusGroupExisted) $this->radiusService->deletePackageGroup($package);
+                $package->delete();
+                return back()->withInput()->withErrors(['router_id' => $syncRes['message'] ?? __('MikroTik synchronization failed.')]);
             }
         } else {
             $flashMessage = __("Internet Package ':package' (:profile) created.", [
@@ -426,14 +428,18 @@ class InternetPackageController extends Controller
 
         // Only an IP pool change requires a Framed-Pool write. Name/price/speed
         // edits must preserve all existing RADIUS attributes.
-        if ((int) $previousPoolId !== (int) $package->ip_pool_id) {
+        $router = $package->router_id ? TenantRouter::where('tenant_id', $tenant->id)->find($package->router_id) : null;
+        $connectionMode = strtolower((string) ($router?->connection_type ?? 'radius'));
+        $needsRadius = $connectionMode !== 'api';
+        $needsMikrotik = in_array($connectionMode, ['api', 'hybrid'], true);
+        if ($needsRadius && (int) $previousPoolId !== (int) $package->ip_pool_id) {
             if (! $this->radiusService->syncPackageFramedPool($package)) {
                 $package->forceFill($previousPackageState)->saveQuietly();
                 return back()->withInput()->withErrors(['ip_pool_id' => __('RADIUS Framed-Pool synchronization failed.')]);
             }
         }
 
-        if ($package->router_id && ($request->boolean('sync_now') || $package->is_sync_mikrotik || $request->has('sync_now'))) {
+        if ($needsMikrotik && $package->router_id) {
             $syncRes = $this->pushPackageToRouter($package);
             if (! empty($syncRes['success'])) {
                 $flashMessage = __("Internet Package ':package' (:profile) updated and synchronized with MikroTik (:router).", [
@@ -442,11 +448,8 @@ class InternetPackageController extends Controller
                     'router' => $package->router?->name,
                 ]);
             } else {
-                $flashMessage = __("Internet Package ':package' (:profile) updated (MikroTik sync note: :note).", [
-                    'package' => $package->package_name,
-                    'profile' => $package->name,
-                    'note' => $syncRes['message'] ?? __('Could not reach router'),
-                ]);
+                $package->forceFill($previousPackageState)->saveQuietly();
+                return back()->withInput()->withErrors(['router_id' => $syncRes['message'] ?? __('MikroTik synchronization failed.')]);
             }
         } else {
             $flashMessage = __("Internet Package ':package' (:profile) updated.", [
