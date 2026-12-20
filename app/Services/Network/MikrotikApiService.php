@@ -1525,18 +1525,52 @@ class MikrotikApiService
         if ($profileId) {
             $params[] = "=.id=" . $profileId;
             $this->writeCommand("/ppp/profile/set", $params);
-            $this->readAll();
+            $writeResult = $this->readAll();
             $action = "updated";
         } else {
             $params[] = "=name=" . $name;
             $this->writeCommand("/ppp/profile/add", $params);
-            $this->readAll();
+            $writeResult = $this->readAll();
             $action = "created";
+        }
+
+        if ($this->hasRouterError($writeResult)) {
+            $message = $this->routerErrorMessage($writeResult);
+            $this->disconnect();
+            return ['success' => false, 'remote_state' => 'unknown', 'message' => $message];
+        }
+
+        // A successful write is not sufficient: read the profile back and
+        // verify the fields this operation was expected to control.
+        $this->writeCommand('/ppp/profile/print', ['?name=' . $name, '=.proplist=name,local-address,remote-address,comment,address-list,only-one']);
+        $readback = $this->readAll();
+        $remoteProfile = null;
+        foreach ($readback as $row) {
+            if (isset($row['!re'])) {
+                $remoteProfile = $row['!re'];
+                break;
+            }
+        }
+
+        if (! $remoteProfile) {
+            $this->disconnect();
+            return ['success' => false, 'remote_state' => 'unknown', 'message' => "PPP Profile '{$name}' could not be confirmed after write."];
+        }
+
+        $mismatch = ($remoteProfile['name'] ?? null) !== $name
+            || (!empty($localAddress) && ($remoteProfile['local-address'] ?? null) !== $localAddress)
+            || (!empty($remoteAddress) && ($remoteProfile['remote-address'] ?? null) !== $remoteAddress)
+            || (!empty($addressList) && ($remoteProfile['address-list'] ?? null) !== $addressList);
+
+        if ($mismatch) {
+            $this->disconnect();
+            return ['success' => false, 'remote_state' => 'mismatch', 'message' => "PPP Profile '{$name}' read-back does not match the requested configuration."];
         }
 
         $this->disconnect();
         return [
             "success" => true,
+            "remote_state" => 'verified',
             "action" => $action,
             "message" => "PPP Profile '{$name}' successfully {$action} on MikroTik ({$router->name}).",
         ];

@@ -247,8 +247,35 @@ class InternetPackageController extends Controller
             'description' => $description,
         ]);
 
-        // Automatically synchronize to FreeRADIUS group attributes
-        $this->radiusService->syncPackageGroup($package);
+        $radiusGroupName = RadiusService::getGroupName($package);
+        $radiusGroupExisted = DB::table('radgroupreply')->where('tenant_id', $tenant->id)->where('groupname', $radiusGroupName)->exists()
+            || DB::table('radgroupcheck')->where('tenant_id', $tenant->id)->where('groupname', $radiusGroupName)->exists();
+
+        // Synchronize the new package group before reporting success. A newly
+        // created deterministic group is safe to compensate if synchronization
+        // fails; existing MikroTik resources are never removed here.
+        if (! $this->radiusService->syncPackageGroup($package)) {
+            if (! $radiusGroupExisted) {
+                try {
+                    $this->radiusService->deletePackageGroup($package);
+                } catch (\Throwable $cleanupError) {
+                    Log::error('RADIUS compensation failed for package creation', [
+                        'package_id' => $package->id,
+                        'error' => $cleanupError->getMessage(),
+                    ]);
+                }
+            }
+
+            $package->delete();
+            Log::error('RADIUS package-group synchronization failed during package creation', [
+                'package_id' => $package->id,
+                'code' => $package->code,
+            ]);
+
+            return back()->withInput()->withErrors([
+                'package_name' => __('Package was not created because RADIUS synchronization failed.'),
+            ]);
+        }
 
         if ($package->router_id && $request->boolean('sync_now', true)) {
             $syncRes = $this->pushPackageToRouter($package);
@@ -478,11 +505,26 @@ class InternetPackageController extends Controller
         $tenant = $this->getTenant();
 
         $package = TenantInternetPackage::where('tenant_id', $tenant->id)->findOrFail($id);
-        $package->is_active = ! $package->is_active;
+        $previousStatus = (bool) $package->is_active;
+        $package->is_active = ! $previousStatus;
         $package->save();
 
         // Update RADIUS group
-        $this->radiusService->syncPackageGroup($package);
+        if (! $this->radiusService->syncPackageGroup($package)) {
+            $package->is_active = $previousStatus;
+            $package->saveQuietly();
+            Log::error('RADIUS package-group synchronization failed during status change', [
+                'package_id' => $package->id,
+                'requested_status' => $package->is_active,
+            ]);
+
+            $message = __('Package status was not changed because RADIUS synchronization failed.');
+            if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
+                return response()->json(['success' => false, 'message' => $message], 422);
+            }
+
+            return redirect()->back()->withErrors(['status' => $message]);
+        }
 
         $jsonMessage = $package->is_active
             ? __("Package ':name' is now enabled.", ['name' => $package->name])
@@ -755,6 +797,20 @@ class InternetPackageController extends Controller
                 );
             }
 
+            if (($res['remote_state'] ?? null) === 'unknown' || ($res['remote_state'] ?? null) === 'mismatch') {
+                Log::error('MikroTik PPP profile read-back did not verify', [
+                    'package_id' => $package->id,
+                    'remote_state' => $res['remote_state'],
+                    'message' => $res['message'] ?? null,
+                ]);
+                $res['success'] = false;
+                if (($res['remote_state'] ?? null) === 'mismatch') {
+                    $res = array_merge($res, ['remote_state' => 'mismatch']);
+                } else {
+                    $res = array_merge($res, ['remote_state' => 'unknown']);
+                }
+            }
+
             if (! empty($res['success'])) {
                 $package->update([
                     'is_sync_mikrotik' => true,
@@ -769,6 +825,7 @@ class InternetPackageController extends Controller
 
             return [
                 'success' => false,
+                'remote_state' => 'unknown',
                 'message' => __('MikroTik Sync failed: :error', ['error' => $e->getMessage()]),
             ];
         }
