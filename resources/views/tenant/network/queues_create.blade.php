@@ -75,8 +75,9 @@ if (firstQueueError) requestAnimationFrame(() => firstQueueError.focus({preventS
 </script>
 <script>
 const queueRouter=document.querySelector('[name="router_id"]'), queueCombined=document.querySelector('[data-queue-type-combined]');
-async function loadQueueTypes(){if(!queueRouter?.value)return;const r=await fetch(`/admin/network/queues/queue-types/${queueRouter.value}`,{headers:{Accept:'application/json'}}),d=await r.json();document.querySelectorAll('[data-queue-type]').forEach(s=>{s.innerHTML='<option value="">-- {{ __('Select from MikroTik') }} --</option>';(d.queue_types||[]).forEach(t=>{const o=document.createElement('option');o.value=t.name;o.textContent=t.name+(t.kind?` (${t.kind})`:'');s.appendChild(o)})})}
+const oldQueueParts = String({{ Js::from(old('queue_type')) }} || '').split('/');
+async function loadQueueTypes(){if(!queueRouter?.value)return;const r=await fetch(`/admin/network/queues/queue-types/${queueRouter.value}`,{headers:{Accept:'application/json'}}),d=await r.json();document.querySelectorAll('[data-queue-type]').forEach(s=>{const direction=s.dataset.queueType;s.innerHTML='<option value="">-- {{ __('Select from MikroTik') }} --</option>';(d.queue_types||[]).forEach(t=>{const o=document.createElement('option');o.value=t.name;o.textContent=t.name+(t.kind?` (${t.kind})`:'');s.appendChild(o)});const previous=direction==='up' ? oldQueueParts[0] : oldQueueParts[1];if(previous && [...s.options].some(o=>o.value===previous)){s.value=previous;}});combineQueueTypes()}
 function combineQueueTypes(){const u=document.querySelector('[data-queue-type="up"]')?.value,d=document.querySelector('[data-queue-type="down"]')?.value;if(queueCombined)queueCombined.value=u&&d?`${u}/${d}`:(u||d||'')}
-queueRouter?.addEventListener('change',loadQueueTypes);document.querySelectorAll('[data-queue-type]').forEach(s=>s.addEventListener('change',combineQueueTypes));
+queueRouter?.addEventListener('change',loadQueueTypes);document.querySelectorAll('[data-queue-type]').forEach(s=>s.addEventListener('change',combineQueueTypes));if(queueRouter?.value)loadQueueTypes();
 </script>
 @endpush
