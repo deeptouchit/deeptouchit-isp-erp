@@ -198,7 +198,13 @@ class MikrotikController extends Controller
 
         $rules = [
             'name' => 'required|string|max:100',
-            'ip_address' => 'required|string|max:255',
+            'ip_address' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail): void {
+                $host = trim((string) $value);
+                $validHostname = preg_match('/^(?=.{1,253}$)(?!-)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/', $host) === 1;
+                if (filter_var($host, FILTER_VALIDATE_IP) === false && ! $validHostname) {
+                    $fail(__('Enter a valid IPv4/IPv6 address or hostname.'));
+                }
+            }],
             'radius_host' => 'nullable|string|max:255',
             'connection_type' => 'required|in:api,radius,hybrid',
             'model' => 'nullable|string|max:255',
@@ -337,7 +343,13 @@ class MikrotikController extends Controller
 
         $rules = [
             'name' => 'required|string|max:100',
-            'ip_address' => 'required|string|max:255',
+            'ip_address' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail): void {
+                $host = trim((string) $value);
+                $validHostname = preg_match('/^(?=.{1,253}$)(?!-)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/', $host) === 1;
+                if (filter_var($host, FILTER_VALIDATE_IP) === false && ! $validHostname) {
+                    $fail(__('Enter a valid IPv4/IPv6 address or hostname.'));
+                }
+            }],
             'radius_host' => 'nullable|string|max:255',
             'connection_type' => 'required|in:api,radius,hybrid',
             'model' => 'nullable|string|max:255',
