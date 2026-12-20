@@ -14,14 +14,13 @@
             @csrf
             @php($fields = [
                 'name' => __('Queue Name'), 'target' => __('Target (IP/Subnet)'),
-                'upload_limit_kbps' => __('Upload Limit (Kbps)'), 'download_limit_kbps' => __('Download Limit (Kbps)'),
                 'queue_type' => __('Queue Type (up/down)'), 'parent_queue' => __('Parent Queue'), 'comment' => __('Comment')
             ])
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                @foreach(['name','target','upload_limit_kbps','download_limit_kbps','parent_queue','comment'] as $field)
+                @foreach(['name','target','parent_queue','comment'] as $field)
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ $fields[$field] }} @if(in_array($field, ['name','target','upload_limit_kbps','download_limit_kbps']))<span class="text-rose-500">*</span>@endif</label>
-                        <input type="{{ str_contains($field, 'limit') ? 'number' : 'text' }}" name="{{ $field }}" value="{{ old($field) }}" @if(in_array($field, ['name','target','upload_limit_kbps','download_limit_kbps'])) required @endif class="w-full h-[34px] px-3 bg-slate-50 border {{ $errors->has($field) ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200' }} rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden" />
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ $fields[$field] }} @if(in_array($field, ['name','target']))<span class="text-rose-500">*</span>@endif</label>
+                        <input type="text" name="{{ $field }}" value="{{ old($field) }}" @if(in_array($field, ['name','target'])) required @endif class="w-full h-[34px] px-3 bg-slate-50 border {{ $errors->has($field) ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200' }} rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden" />
                         @error($field)<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
                 @endforeach
