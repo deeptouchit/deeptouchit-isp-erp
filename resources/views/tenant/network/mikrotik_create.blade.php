@@ -344,7 +344,7 @@ function mikrotikCreateManager() {
         },
 
         formData: {
-            connection_type: '{{ $defaultMode ?? "radius" }}',
+            connection_type: @json(old('connection_type', $defaultMode ?? 'radius')),
             name: '',
             ip_address: '',
             radius_host: '',

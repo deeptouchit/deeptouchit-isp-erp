@@ -333,7 +333,7 @@ function mikrotikEditManager() {
         },
 
         formData: {
-            connection_type: '{{ $router->connection_type ?: "radius" }}',
+            connection_type: @json(old('connection_type', $router->connection_type ?: 'radius')),
             name: '{{ addslashes($router->name) }}',
             ip_address: '{{ addslashes($router->ip_address) }}',
             radius_host: '{{ addslashes($router->radius_host ?? '') }}',
