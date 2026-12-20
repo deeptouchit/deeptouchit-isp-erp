@@ -276,7 +276,7 @@
 
                 <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                        {{ __('Comment / Description (MikroTik Interface Comment)') }}
+                            {{ __('Comment (MikroTik Interface Comment)') }}
                     </label>
                     <input type="text" 
                            name="description" 

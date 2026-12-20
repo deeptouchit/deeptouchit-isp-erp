@@ -1866,7 +1866,7 @@ class MikrotikApiService
     /**
      * Push or update VLAN interface in MikroTik Router.
      */
-    public function pushVlan(TenantRouter $router, string $name, int $vlanId, string $interface, ?string $comment = null, bool $disabled = false): array
+    public function pushVlan(TenantRouter $router, string $name, int $vlanId, string $interface, ?string $comment = null, bool $disabled = false, ?int $mtu = 1500): array
     {
         $password = $router->decrypted_password ?: "";
         if (!$this->connect($router->ip_address, $router->api_port ?: 8728, $router->username ?: "admin", $password, (bool) $router->use_ssl, 4)) {
@@ -1890,6 +1890,7 @@ class MikrotikApiService
         $params = [
             "=vlan-id=" . (string)$vlanId,
             "=interface=" . $interface,
+            "=mtu=" . (string) ($mtu ?: 1500),
             "=disabled=" . ($disabled ? "yes" : "no"),
         ];
         if ($comment !== null) $params[] = "=comment=" . $comment;
