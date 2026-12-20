@@ -39,7 +39,7 @@
 
     <!-- Main Form Container -->
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.nas.update', $nas->id) }}" method="POST" class="p-4 sm:p-5 space-y-4">
+        <form novalidate action="{{ route('tenant.network.nas.update', $nas->id) }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
             @method('PUT')
 
@@ -239,19 +239,46 @@ function nasEditManager() {
         showSecret: false,
 
         formData: {
-            shortname: @js($nas->shortname),
-            nasname: @js($nas->nasname),
-            type: '{{ $nas->type }}',
-            ports: @js($nas->ports),
-            coa_port: @js($nas->coa_port),
+            shortname: @js(old('shortname', $nas->shortname)),
+            nasname: @js(old('nasname', $nas->nasname)),
+            type: @js(old('type', $nas->type)),
+            ports: @js(old('ports', $nas->ports)),
+            coa_port: @js(old('coa_port', $nas->coa_port)),
             secret: '',
-            router_id: '{{ $nas->router_id ?? "" }}',
-            server: @js($nas->server ?? ""),
-            community: @js($nas->community ?? ''),
-            description: @js($nas->description ?? ""),
-            is_active: {{ $nas->is_active ? 'true' : 'false' }}
+            router_id: @js(old('router_id', $nas->router_id ?? '')),
+            server: @js(old('server', $nas->server ?? '')),
+            community: @js(old('community', $nas->community ?? '')),
+            description: @js(old('description', $nas->description ?? '')),
+            is_active: @js((bool) old('is_active', $nas->is_active))
         }
     };
+}
+</script>
+<script>
+const nasValidationErrors = @json($errors->toArray());
+let nasFirstInvalid = null;
+Object.entries(nasValidationErrors).forEach(([field, messages]) => {
+    const input = document.querySelector(`[name="${field}"]`);
+    if (!input) return;
+    input.classList.add('border-rose-500', 'bg-rose-50/30');
+    input.style.borderColor = '#f43f5e';
+    if (!input.parentElement?.querySelector('[data-validation-error]')) {
+        const error = document.createElement('p');
+        error.className = 'mt-1 text-[11px] text-rose-600';
+        error.dataset.validationError = 'true';
+        error.textContent = messages[0] || '';
+        input.insertAdjacentElement('afterend', error);
+    }
+    if (!nasFirstInvalid) nasFirstInvalid = input;
+});
+const nasForm = document.querySelector('form[novalidate]');
+if (nasForm) {
+    nasForm.querySelectorAll('input,select,textarea').forEach((field) => field.addEventListener('input', () => {
+        field.classList.remove('border-rose-500', 'bg-rose-50/30');
+        field.style.borderColor = '';
+        field.parentElement?.querySelector('[data-validation-error]')?.remove();
+    }));
+    if (nasFirstInvalid) requestAnimationFrame(() => nasFirstInvalid.focus({preventScroll: true}));
 }
 </script>
 @endpush

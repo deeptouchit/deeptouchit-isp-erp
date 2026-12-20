@@ -50,7 +50,7 @@
 
     <!-- Main Form Container -->
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.nas.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
+        <form novalidate action="{{ route('tenant.network.nas.store') }}" method="POST" class="p-4 sm:p-5 space-y-4">
             @csrf
 
             <!-- 1. Core Identity & Network Addressing -->
@@ -90,6 +90,7 @@
                                 x-model="formData.type" 
                                 required 
                                 class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                            <option value="">-- {{ __('Select platform') }} --</option>
                             <option value="mikrotik">MikroTik RouterOS</option>
                             <option value="cisco">Cisco IOS</option>
                             <option value="juniper">Juniper JunOS</option>
@@ -252,17 +253,17 @@ function nasCreateManager() {
         routers: @json($routersData),
 
         formData: {
-            shortname: '',
-            nasname: '',
-            type: 'mikrotik',
-            ports: null,
-            coa_port: null,
+            shortname: @js(old('shortname', '')),
+            nasname: @js(old('nasname', '')),
+            type: @js(old('type', '')),
+            ports: @js(old('ports', '')),
+            coa_port: @js(old('coa_port', '')),
             secret: '',
-            router_id: @js($preselectedRouterId ?? ""),
-            server: '',
-            community: '',
-            description: '',
-            is_active: true
+            router_id: @js(old('router_id', $preselectedRouterId ?? '')),
+            server: @js(old('server', '')),
+            community: @js(old('community', '')),
+            description: @js(old('description', '')),
+            is_active: @js((bool) old('is_active', true))
         },
 
         init() {
@@ -289,6 +290,33 @@ function nasCreateManager() {
             }
         }
     };
+}
+</script>
+<script>
+const nasValidationErrors = @json($errors->toArray());
+let nasFirstInvalid = null;
+Object.entries(nasValidationErrors).forEach(([field, messages]) => {
+    const input = document.querySelector(`[name="${field}"]`);
+    if (!input) return;
+    input.classList.add('border-rose-500', 'bg-rose-50/30');
+    input.style.borderColor = '#f43f5e';
+    if (!input.parentElement?.querySelector('[data-validation-error]')) {
+        const error = document.createElement('p');
+        error.className = 'mt-1 text-[11px] text-rose-600';
+        error.dataset.validationError = 'true';
+        error.textContent = messages[0] || '';
+        input.insertAdjacentElement('afterend', error);
+    }
+    if (!nasFirstInvalid) nasFirstInvalid = input;
+});
+const nasForm = document.querySelector('form[novalidate]');
+if (nasForm) {
+    nasForm.querySelectorAll('input,select,textarea').forEach((field) => field.addEventListener('input', () => {
+        field.classList.remove('border-rose-500', 'bg-rose-50/30');
+        field.style.borderColor = '';
+        field.parentElement?.querySelector('[data-validation-error]')?.remove();
+    }));
+    if (nasFirstInvalid) requestAnimationFrame(() => nasFirstInvalid.focus({preventScroll: true}));
 }
 </script>
 @endpush
