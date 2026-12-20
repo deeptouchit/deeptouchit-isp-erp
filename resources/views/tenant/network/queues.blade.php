@@ -562,6 +562,8 @@ function queueManager() {
         },
 
         openEditModal(queue) {
+            window.location.href = `/admin/network/queues/${queue.id}/edit`;
+            return;
             this.editingId   = queue.id;
             this.formError   = '';
             this.formSuccess = '';

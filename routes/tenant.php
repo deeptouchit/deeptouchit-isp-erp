@@ -225,6 +225,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::controller(SimpleQueueController::class)->middleware('permission:network.queues_access,network.queues')->group(function () {
             Route::get('/queues', 'index')->name('queues');
             Route::get('/queues/create', 'create')->middleware('permission:network.queues_create,network.create')->name('queues.create');
+            Route::get('/queues/{simpleQueue}/edit', 'edit')->middleware('permission:network.queues_edit,network.edit')->name('queues.edit');
             Route::post('/queues', 'store')->middleware('permission:network.queues_create,network.create')->name('queues.store');
             Route::put('/queues/{simpleQueue}', 'update')->middleware('permission:network.queues_edit,network.edit')->name('queues.update');
             Route::delete('/queues/{simpleQueue}', 'destroy')->middleware('permission:network.queues_delete,network.delete')->name('queues.destroy');

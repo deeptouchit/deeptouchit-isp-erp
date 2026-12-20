@@ -89,6 +89,15 @@ class SimpleQueueController extends Controller
         return view('tenant.network.queues_create', compact('tenant', 'routers', 'ipPools'));
     }
 
+    public function edit(TenantSimpleQueue $simpleQueue)
+    {
+        $tenant = $this->getTenant();
+        abort_unless($simpleQueue->tenant_id === $tenant->id, 403);
+        $routers = TenantRouter::where('tenant_id', $tenant->id)->get(['id', 'name', 'ip_address', 'is_active']);
+        $ipPools = TenantIpPool::where('tenant_id', $tenant->id)->where('status', '!=', 'disabled')->get(['id', 'name', 'pool_type', 'router_id']);
+        return view('tenant.network.queues_edit', compact('tenant', 'routers', 'ipPools', 'simpleQueue'));
+    }
+
     public function queueTypes(TenantRouter $router)
     {
         $tenant = $this->getTenant();
