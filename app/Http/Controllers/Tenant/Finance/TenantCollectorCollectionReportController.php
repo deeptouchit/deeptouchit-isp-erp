@@ -168,9 +168,6 @@ class TenantCollectorCollectionReportController extends Controller
             if ((int) $row->collector_id === 0) {
                 $row->collector_name = __('Direct / System');
             }
-            if (empty($row->reseller_id)) {
-                $row->partner_name = __('Direct HQ');
-            }
             return $row;
         });
 
