@@ -53,7 +53,7 @@
          x-transition:leave="transition ease-in duration-200 transform"
          x-transition:leave-start="opacity-100 translate-y-0"
          x-transition:leave-end="opacity-0 -translate-y-2"
-         class="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium"
+         class="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg border text-xs font-medium"
          :class="{
              'bg-emerald-50 text-emerald-800 border-emerald-200': toast.type === 'success',
              'bg-rose-50 text-rose-800 border-rose-200': toast.type === 'error',
@@ -424,11 +424,11 @@
 
         <!-- Native Laravel Pagination -->
         @if($routers->hasPages())
-            <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between">
-                <div class="text-[11px] text-slate-500">
+            <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div class="text-[11px] text-slate-500 text-center">
                     {{ __('Showing :first to :last of :total gateways', ['first' => $routers->firstItem(), 'last' => $routers->lastItem(), 'total' => $routers->total()]) }}
                 </div>
-                <div>
+                <div class="flex justify-center flex-wrap">
                     {{ $routers->links() }}
                 </div>
             </div>
