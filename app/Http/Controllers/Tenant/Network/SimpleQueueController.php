@@ -163,7 +163,13 @@ class SimpleQueueController extends Controller
             'is_sync_mikrotik'          => false,
         ]);
 
-        return response()->json(['success' => true, 'message' => __('Queue created. Click Sync to push to MikroTik.'), 'queue' => $queue->load('router', 'ipPool')]);
+        $message = __('Queue created. Click Sync to push to MikroTik.');
+        if (! $request->expectsJson()) {
+            return redirect()->route('tenant.network.queues')->with('success', $message);
+        }
+
+        $queue->load('router:id,name', 'ipPool:id,name');
+        return response()->json(['success' => true, 'message' => $message, 'queue' => $queue]);
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
@@ -194,7 +200,13 @@ class SimpleQueueController extends Controller
 
         $simpleQueue->update(array_merge($validated, ['is_sync_mikrotik' => false]));
 
-        return response()->json(['success' => true, 'message' => __('Queue updated. Sync to apply on MikroTik.'), 'queue' => $simpleQueue->fresh()->load('router', 'ipPool')]);
+        $message = __('Queue updated. Sync to apply on MikroTik.');
+        if (! $request->expectsJson()) {
+            return redirect()->route('tenant.network.queues')->with('success', $message);
+        }
+
+        $simpleQueue->load('router:id,name', 'ipPool:id,name');
+        return response()->json(['success' => true, 'message' => $message, 'queue' => $simpleQueue->fresh()]);
     }
 
     // ─── Delete ───────────────────────────────────────────────────────────────
