@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SimpleQueueController extends Controller
 {
@@ -145,6 +146,7 @@ class SimpleQueueController extends Controller
         // Ensure router belongs to tenant
         $router = TenantRouter::where('tenant_id', $tenant->id)->findOrFail($validated['router_id']);
 
+        $validated['target'] = $this->canonicalTarget($validated['target']);
         $validated['queue_type'] = $this->validatedQueueType($router, $validated['queue_type'] ?? null);
 
         // Check unique name per tenant+router
@@ -217,6 +219,7 @@ class SimpleQueueController extends Controller
             'queue_type'           => 'required|string|max:100|regex:/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/D',
         ]);
 
+        $validated['target'] = $this->canonicalTarget($validated['target']);
         $validated['queue_type'] = $this->validatedQueueType($simpleQueue->router, $validated['queue_type'] ?? null);
 
         $previous = $simpleQueue->getOriginal();
@@ -465,10 +468,23 @@ class SimpleQueueController extends Controller
         }
 
         [$upload, $download] = array_pad(explode('/', $queueType, 2), 2, '');
+        if (!preg_match('/^UP_[A-Za-z0-9_.-]+$/', $upload) || !preg_match('/^DN_[A-Za-z0-9_.-]+$/', $download)) {
+            throw ValidationException::withMessages(['queue_type' => __('Upload Queue Type must start with UP_ and Download Queue Type must start with DN_.')]);
+        }
         $available = collect($this->mikrotik->pullQueueTypes($router)['queue_types'] ?? [])
             ->pluck('name')->all();
         abort_unless(in_array($upload, $available, true) && in_array($download, $available, true), 422, __('Selected MikroTik queue type is unavailable.'));
 
         return $upload . '/' . $download;
+    }
+
+    protected function canonicalTarget(string $target): string
+    {
+        $target = trim($target);
+        if (!preg_match('/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d|[12]\d|3[0-2])$/', $target, $match)
+            || filter_var($match[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            throw ValidationException::withMessages(['target' => __('Target must be a valid IPv4 CIDR such as 10.100.0.0/22.')]);
+        }
+        return $match[1] . '/' . (int) $match[2];
     }
 }
