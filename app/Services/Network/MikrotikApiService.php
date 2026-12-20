@@ -1898,18 +1898,47 @@ class MikrotikApiService
         if ($vId) {
             $params[] = "=.id=" . $vId;
             $this->writeCommand("/interface/vlan/set", $params);
-            $this->readAll();
+            $writeResult = $this->readAll();
             $action = "updated";
         } else {
             $params[] = "=name=" . $name;
             $this->writeCommand("/interface/vlan/add", $params);
-            $this->readAll();
+            $writeResult = $this->readAll();
             $action = "created";
         }
 
+        if ($this->hasRouterError($writeResult)) {
+            $this->disconnect();
+            return ["success" => false, "verified" => false, "state" => "unknown", "message" => $this->routerErrorMessage($writeResult)];
+        }
+
+        $this->writeCommand('/interface/vlan/print', [
+            '?name=' . $name,
+            '=.proplist=name,vlan-id,interface,mtu,disabled,comment',
+        ]);
+        $readBack = $this->readAll();
+        $actual = null;
+        foreach ($readBack as $row) {
+            if (isset($row['!re']) && is_array($row['!re'])) {
+                $actual = $row['!re'];
+                break;
+            }
+        }
+        $verified = is_array($actual)
+            && (string) ($actual['name'] ?? '') === $name
+            && (int) ($actual['vlan-id'] ?? 0) === $vlanId
+            && (string) ($actual['interface'] ?? '') === $interface
+            && (int) ($actual['mtu'] ?? 0) === (int) ($mtu ?: 1500)
+            && (($actual['disabled'] ?? 'false') === ($disabled ? 'true' : 'false'));
+
         $this->disconnect();
+        if (!$verified) {
+            return ["success" => false, "verified" => false, "state" => $actual ? "mismatch" : "unknown", "message" => "MikroTik VLAN read-back did not verify the requested configuration."];
+        }
         return [
             "success" => true,
+            "verified" => true,
+            "state" => "verified",
             "action" => $action,
             "message" => "VLAN \"{$name}\" (ID: {$vlanId}) on \"{$interface}\" successfully {$action} on MikroTik.",
         ];

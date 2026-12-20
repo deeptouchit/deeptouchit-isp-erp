@@ -217,7 +217,13 @@ class VlanController extends Controller
             'is_sync_mikrotik' => (bool) ($validated['is_sync_mikrotik'] ?? false),
         ]);
 
-        // Push to MikroTik if sync is requested
+        // Push to MikroTik if sync is requested; a missing router is not a success.
+        if ($vlan->is_sync_mikrotik && !$vlan->router_id) {
+            $vlan->delete();
+            $message = __('A MikroTik router is required when synchronization is enabled.');
+            if ($request->wantsJson() || $request->ajax()) return response()->json(['success' => false, 'message' => $message], 422);
+            return back()->withInput()->withErrors(['router_id' => $message]);
+        }
         if ($vlan->is_sync_mikrotik && $vlan->router_id) {
             $router = TenantRouter::where('tenant_id', $tenant->id)->find($vlan->router_id);
             if ($router) {
@@ -230,9 +236,20 @@ class VlanController extends Controller
                     $vlan->status === 'disabled',
                     $vlan->mtu
                 );
-                if (!$syncRes['success']) {
-                    Log::warning("Failed to push VLAN {$vlan->name} to MikroTik: " . ($syncRes['message'] ?? ''));
+                if (empty($syncRes['success']) || empty($syncRes['verified'])) {
+                    $message = $syncRes['message'] ?? __('MikroTik VLAN creation could not be verified.');
+                    Log::warning("VLAN create was rolled back after MikroTik verification failure for {$vlan->name}: {$message}");
+                    $vlan->delete();
+                    if ($request->wantsJson() || $request->ajax()) {
+                        return response()->json(['success' => false, 'message' => $message], 502);
+                    }
+                    return back()->withInput()->withErrors(['router_id' => $message]);
                 }
+            } else {
+                $vlan->delete();
+                $message = __('The selected MikroTik router could not be found for this tenant.');
+                if ($request->wantsJson() || $request->ajax()) return response()->json(['success' => false, 'message' => $message], 422);
+                return back()->withInput()->withErrors(['router_id' => $message]);
             }
         }
 
