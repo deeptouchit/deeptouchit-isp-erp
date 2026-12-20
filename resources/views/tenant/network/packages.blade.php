@@ -702,7 +702,7 @@
 
     <!-- GLOBAL FLOATING 3-DOT ACTION MENU (Unclipped & Anchored) -->
     <div x-show="activeMenuPkg !== null"
-         @click.away="activeMenuPkg = null"
+         @click.outside="activeMenuPkg = null"
          x-transition:enter="transition ease-out duration-100"
          x-transition:enter-start="transform opacity-0 scale-95"
          x-transition:enter-end="transform opacity-100 scale-100"
@@ -715,7 +715,7 @@
              right: menuPos.right,
              left: menuPos.left
          }"
-         class="fixed z-50 w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-0.5 text-xs divide-y divide-slate-100 font-normal"
+         class="fixed z-50 w-48 max-h-[min(22rem,calc(100vh-20px))] overflow-y-auto bg-white rounded-lg shadow-xl border border-slate-200 py-0.5 text-xs divide-y divide-slate-100 font-normal"
          style="display: none;">
         
         <!-- Group 1: Diagnostics & Telemetry -->
@@ -1010,7 +1010,6 @@ function packageManager() {
 
             const rect = event.currentTarget.getBoundingClientRect();
             const dropdownHeight = 80;
-            const right = Math.max(10, window.innerWidth - rect.right);
             let top = Math.round(rect.bottom) + 2;
             let bottom = 'auto';
 
@@ -1124,7 +1123,8 @@ function packagesIndexManager() {
             this.activeMenuPkg = pkg;
             
             const rect = event.currentTarget.getBoundingClientRect();
-            const dropdownHeight = 180;
+            const dropdownHeight = Math.min(352, window.innerHeight - 20);
+            const menuWidth = 192;
             const right = Math.max(10, window.innerWidth - rect.right);
             let top = Math.round(rect.bottom) + 2;
             let bottom = 'auto';
@@ -1136,10 +1136,15 @@ function packagesIndexManager() {
                 top = `${top}px`;
             }
 
+            const availableRight = window.innerWidth - rect.right;
+            const horizontalRight = availableRight >= menuWidth + 10
+                ? availableRight
+                : Math.max(10, window.innerWidth - Math.min(rect.left + rect.width, window.innerWidth - menuWidth - 10));
+
             this.menuPos = {
                 top: top,
                 bottom: bottom,
-                right: `${right}px`,
+                right: `${horizontalRight}px`,
                 left: 'auto'
             };
         },
