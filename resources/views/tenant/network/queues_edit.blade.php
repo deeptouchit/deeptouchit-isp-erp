@@ -42,7 +42,7 @@ async function loadEditQueueTypes() {
         const selected = select.dataset.selected;
         select.innerHTML = '<option value="">-- {{ __('Select from MikroTik') }} --</option>';
         (data.queue_types || []).forEach((type) => {
-            const option = document.createElement('option'); option.value = type.name; option.textContent = type.name + (type.kind ? ` (${type.kind})` : ''); option.selected = type.name === selected; select.appendChild(option);
+            const option = document.createElement('option'); option.value = type.name; option.textContent = type.name + (type.kind ? ` (${type.kind})` : '') + (type.pcq_rate ? ` — ${type.pcq_rate}` : ''); option.dataset.pcqRate = type.pcq_rate || ''; option.dataset.pcqClassifier = type.pcq_classifier || ''; option.selected = type.name === selected; select.appendChild(option);
         });
     });
     combineEditQueueTypes();

@@ -76,7 +76,7 @@ if (firstQueueError) requestAnimationFrame(() => firstQueueError.focus({preventS
 </script>
 <script>
 const queueRouter=document.querySelector('[name="router_id"]'), queueCombined=document.querySelector('[data-queue-type-combined]');
-async function loadQueueTypes(){if(!queueRouter?.value)return;const r=await fetch(`/admin/network/queues/queue-types/${queueRouter.value}`,{headers:{Accept:'application/json'}}),d=await r.json();document.querySelectorAll('[data-queue-type]').forEach(s=>{s.innerHTML='<option value="">-- {{ __('Select from MikroTik') }} --</option>';(d.queue_types||[]).forEach(t=>{const o=document.createElement('option');o.value=t.name;o.textContent=t.name+(t.kind?` (${t.kind})`:'');s.appendChild(o)})})}
+async function loadQueueTypes(){if(!queueRouter?.value)return;const r=await fetch(`/admin/network/queues/queue-types/${queueRouter.value}`,{headers:{Accept:'application/json'}}),d=await r.json();document.querySelectorAll('[data-queue-type]').forEach(s=>{s.innerHTML='<option value="">-- {{ __('Select from MikroTik') }} --</option>';(d.queue_types||[]).forEach(t=>{const o=document.createElement('option');o.value=t.name;o.textContent=t.name+(t.kind?` (${t.kind})`:'')+(t.pcq_rate?` — ${t.pcq_rate}`:'');o.dataset.pcqRate=t.pcq_rate||'';o.dataset.pcqClassifier=t.pcq_classifier||'';s.appendChild(o)})})}
 function combineQueueTypes(){const u=document.querySelector('[data-queue-type="up"]')?.value,d=document.querySelector('[data-queue-type="down"]')?.value;if(queueCombined)queueCombined.value=u&&d?`${u}/${d}`:(u||d||'')}
 queueRouter?.addEventListener('change',loadQueueTypes);document.querySelectorAll('[data-queue-type]').forEach(s=>s.addEventListener('change',combineQueueTypes));
 </script>

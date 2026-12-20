@@ -927,11 +927,11 @@ class MikrotikApiService
         }
 
         try {
-            $this->writeCommand('/queue/type/print', ['=.proplist=name,kind']);
+            $this->writeCommand('/queue/type/print', ['=.proplist=name,kind,pcq-rate,pcq-classifier']);
             $types = [];
             foreach ($this->extractReRows($this->readAll(), 500) as $row) {
                 if (!empty($row['name'])) {
-                    $types[] = ['name' => $row['name'], 'kind' => $row['kind'] ?? ''];
+                    $types[] = ['name' => $row['name'], 'kind' => $row['kind'] ?? '', 'pcq_rate' => $row['pcq-rate'] ?? null, 'pcq_classifier' => $row['pcq-classifier'] ?? null];
                 }
             }
             return ['success' => true, 'queue_types' => $types];
