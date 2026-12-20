@@ -265,13 +265,9 @@
 
                             {{-- 7. Partner (পাটনার) --}}
                             <td class="text-left whitespace-nowrap text-xs text-slate-700 font-medium">
-                                @if($row->reseller_id)
-                                    <span class="text-cyan-800 font-semibold" title="{{ $row->partner_name }}">
-                                        {{ $row->partner_code ?: $row->partner_name }}
-                                    </span>
-                                @else
-                                    <span class="text-slate-600">{{ __('Direct HQ') }}</span>
-                                @endif
+                                <span class="text-cyan-800 font-semibold" title="{{ $row->partner_name }}">
+                                    {{ $row->partner_name ?: __('Direct HQ') }}
+                                </span>
                             </td>
 
                             {{-- 8. Total (টোটাল) --}}
@@ -286,7 +282,7 @@
 
                             {{-- 10. Action (একাশন) --}}
                             <td class="text-center whitespace-nowrap">
-                                <a href="{{ route('tenant.finance.collector-collections.show', array_merge(['collector' => $row->collector_id], request()->query(), ['reseller_id' => $row->reseller_id ?: 0, 'month' => $row->collection_month ?? request('month')])) }}" 
+                                <a href="{{ route('tenant.finance.collector-collections.show', array_merge(['collector' => $row->collector_id], request()->query(), ['reseller_id' => 'all', 'month' => $row->collection_month ?? request('month')])) }}"
                                    class="h-[28px] px-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                    title="{{ __('View Itemized Receipts List for this Collector') }}">
                                     <i class="fas fa-list-check text-[10px]"></i>
