@@ -43,7 +43,7 @@ class TenantCollectorPaymentController extends Controller
             'amount' => 'required|numeric|min:0.01',
             'payment_method' => ['required', 'string', Rule::in(CustomerPaymentService::ALLOWED_METHODS)],
             'trx_id' => 'nullable|string|max:100',
-            'request_key' => 'nullable|string|max:100',
+            'request_key' => 'nullable|uuid',
             'discount' => 'nullable|numeric|min:0',
             'months' => 'nullable|integer|min:1|max:36',
             'payment_mode' => 'nullable|string|in:due,monthly,partial,advance,custom',
@@ -67,6 +67,11 @@ class TenantCollectorPaymentController extends Controller
         $months = (int) ($request->months ?: 1);
         $requestKey = trim((string) ($request->request_key ?? ''));
         $invoiceId = $request->integer('invoice_id');
+        if ($invoiceId > 0 && $requestKey === '') {
+            throw ValidationException::withMessages([
+                'request_key' => __('A unique payment request key is required for invoice collection.'),
+            ]);
+        }
         $amountCustomer = TenantCustomer::where('tenant_id', $tenant->id)
             ->with('package')
             ->whereKey((int) $request->customer_id)

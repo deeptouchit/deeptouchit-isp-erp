@@ -210,10 +210,6 @@ class CustomerPaymentService
 
             $invoice->paid_amount = round($recordedPaid + $amount, 2);
             $invoice->discount = round($recordedDiscount + $discount, 2);
-            $invoice->total_payable = max(
-                (float) $invoice->paid_amount,
-                round((float) $invoice->total_payable - $discount, 2)
-            );
             $invoice->due_amount = max(0, round($currentDue - $coverage, 2));
             if (Schema::hasColumn('tenant_customer_invoices', 'reseller_commission')) {
                 $invoice->reseller_commission = round((float) ($invoice->reseller_commission ?? 0) + $commissionSplit['reseller_commission'], 2);
