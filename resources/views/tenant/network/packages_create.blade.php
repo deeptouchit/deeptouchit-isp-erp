@@ -45,7 +45,7 @@
 
     <!-- 2. Main Form Card -->
     <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.packages.store') }}" method="POST" class="p-2.5 sm:p-4 space-y-3 sm:space-y-4">
+        <form novalidate action="{{ route('tenant.network.packages.store') }}" method="POST" class="p-2.5 sm:p-4 space-y-3 sm:space-y-4">
             @csrf
 
             <!-- Section 1: Commercial Pricing & Validity -->
@@ -69,7 +69,7 @@
                                placeholder="{{ __('e.g. 10 Mbps Home Starter') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-hidden focus:border-cyan-500 font-medium" />
                         @error('package_name')
-                            <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
+                            <p class="text-[10px] text-rose-500 mt-0.5" data-validation-error>{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -269,7 +269,9 @@
                         </label>
                         <select name="service_type"
                                 x-model="form.service_type"
+                                required
                                 class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500 font-semibold">
+                            <option value="">-- {{ __('Select Service Type') }} --</option>
                             <option value="pppoe">{{ __('PPPoE Profile') }}</option>
                             <option value="hotspot">{{ __('Hotspot Profile') }}</option>
                             <option value="static">{{ __('Static IP') }}</option>
@@ -303,6 +305,7 @@
                         </label>
                         <select name="ip_pool_id"
                                 x-model="form.ip_pool_id"
+                                :required="form.service_type === 'pppoe'"
                                 class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500">
                             <option value="">{{ __('Default Pool') }}</option>
                             @foreach($ipPools as $p)
@@ -406,14 +409,14 @@ function packageCreateManager() {
             package_name: @js(old('package_name', '')),
             name: @js(old('name', '')),
             code: @js(old('code', '')),
-            price: @js(old('price', '500')),
-            validity_days: @js(old('validity_days', '30')),
-            download_speed: @js(old('download_speed', '10')),
-            upload_speed: @js(old('upload_speed', '10')),
+            price: @js(old('price', '')),
+            validity_days: @js(old('validity_days', '')),
+            download_speed: @js(old('download_speed', '')),
+            upload_speed: @js(old('upload_speed', '')),
             facebook_speed: @js(old('facebook_speed', '')),
             youtube_speed: @js(old('youtube_speed', '')),
             bdix_speed: @js(old('bdix_speed', '')),
-            service_type: @js(old('service_type', 'pppoe')),
+            service_type: @js(old('service_type', '')),
             router_id: @js(old('router_id', '')),
             local_address: @js(old('local_address', '')),
             ip_pool_id: @js(old('ip_pool_id', '')),
@@ -439,6 +442,33 @@ function packageCreateManager() {
             // Optional router change hook
         }
     };
+}
+</script>
+<script>
+const packageValidationErrors = @json($errors->toArray());
+let packageFirstInvalid = null;
+Object.entries(packageValidationErrors).forEach(([field, messages]) => {
+    const input = document.querySelector(`[name="${field}"]`);
+    if (!input) return;
+    input.classList.add('border-rose-500', 'bg-rose-50/30');
+    input.style.borderColor = '#f43f5e';
+    if (!input.parentElement?.querySelector('[data-validation-error], p.text-rose-500')) {
+        const error = document.createElement('p');
+        error.className = 'mt-1 text-[10px] text-rose-500';
+        error.dataset.validationError = 'true';
+        error.textContent = messages[0] || '';
+        input.insertAdjacentElement('afterend', error);
+    }
+    if (!packageFirstInvalid) packageFirstInvalid = input;
+});
+const packageForm = document.querySelector('form[novalidate]');
+if (packageForm) {
+    packageForm.querySelectorAll('input,select,textarea').forEach((field) => field.addEventListener('input', () => {
+        field.classList.remove('border-rose-500', 'bg-rose-50/30');
+        field.style.borderColor = '';
+        field.parentElement?.querySelector('[data-validation-error], p.text-rose-500')?.remove();
+    }));
+    if (packageFirstInvalid) requestAnimationFrame(() => packageFirstInvalid.focus({preventScroll: true}));
 }
 </script>
 @endpush
