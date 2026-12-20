@@ -301,20 +301,20 @@
                     <tr>
                         <th class="w-10 text-center no-sort">#</th>
                         @if(!$isDueOnly)
-                            <th class="text-center font-semibold">{{ __('Paid At') }}</th>
+                            <th class="text-center font-semibold">{{ __('Paid') }}</th>
                         @endif
-                        <th class="text-center font-semibold">{{ __('Invoice #') }}</th>
-                        <th class="text-center font-semibold">{{ __('Billing Month') }}</th>
+                        <th class="text-center font-semibold">{{ __('Inv #') }}</th>
+                        <th class="text-center font-semibold">{{ __('Bill Month') }}</th>
                         <th class="text-center font-semibold">{{ __('Cust ID') }}</th>
-                        <th class="text-center font-semibold">{{ __('Customer') }}</th>
+                        <th class="text-center font-semibold">{{ __('Cust') }}</th>
                         <th class="text-center font-semibold">{{ __('Area') }}</th>
                         <th class="text-center font-semibold">{{ __('Partner') }}</th>
-                        <th class="text-center font-semibold">{{ __('Package') }}</th>
+                        <th class="text-center font-semibold">{{ __('Pkg') }}</th>
                         <th class="text-center font-semibold">{{ __('Bill') }}</th>
                         <th class="text-center font-semibold">{{ __('Paid') }}</th>
                         @if(!$isDueOnly)
-                            <th class="text-center font-semibold">{{ __('Commission') }}</th>
-                            <th class="text-center font-semibold">{{ __('ISP Net') }}</th>
+                            <th class="text-center font-semibold">{{ __('Comm.') }}</th>
+                            <th class="text-center font-semibold">{{ __('Net') }}</th>
                             <th class="text-center font-semibold">{{ __('Collector') }}</th>
                         @endif
                         @if(!$isPaidOnly)
