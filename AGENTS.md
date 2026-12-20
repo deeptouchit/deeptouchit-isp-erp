@@ -64,6 +64,9 @@
 
 ### Laravel Validation UI Standard
 
+- Conditional fields must mirror the controller's mode-dependent rules: API fields are required only for `api`/`hybrid`, RADIUS secrets only for `radius`/`hybrid`, while nullable fields such as RADIUS host and CoA port must not be presented as required. Create/Edit labels, `required`/`aria-required`, field errors, and focus behavior must update with the selected mode.
+- Create/Edit validation must render every returned Laravel field error exactly once, including mode-dependent fields, without a duplicate generic toast replacing field feedback. Passwords and shared secrets remain blank on Edit and are never restored from `old()` or JSON payloads.
+
 - প্রতিটি Create/Edit form-এ `novalidate` ব্যবহার করতে হবে; Browser-এর default HTML5 validation popup ব্যবহার করা যাবে না।
 - Backend Laravel validation সর্বদা authoritative থাকবে; `required`, `nullable`, `exists`, `unique`, `integer`, `ip`, range ও domain-specific rule বাদ বা দুর্বল করা যাবে না।
 - Required field-এর label-এ দৃশ্যমান লাল `*` থাকবে। Required `<select>`-এর প্রথম option হবে empty placeholder (`value=""`); Create form-এ কোনো business value default selected থাকবে না। Edit form-এ কেবল সংরক্ষিত record-এর value selected থাকবে।

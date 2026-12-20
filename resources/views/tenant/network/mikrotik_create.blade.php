@@ -162,7 +162,7 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('RADIUS Shared Secret') }} <span class="text-rose-500">*</span>
+                            {{ __('RADIUS Shared Secret') }} <span x-show="formData.connection_type === 'radius' || formData.connection_type === 'hybrid'" class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
                             <i class="fas fa-key absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input :type="showRadiusSecret ? 'text' : 'password'"
@@ -181,12 +181,11 @@
 
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('CoA / Disconnect Port') }} <span class="text-rose-500">*</span>
+                            {{ __('CoA / Disconnect Port') }}
                         </label>
                         <div class="relative"><i class="fas fa-right-left absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i><input type="number"
                                name="coa_port" 
                                x-model="formData.coa_port" 
-                               required 
                                placeholder="3799" 
                                class="w-full h-[34px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition"></div>
                     </div>
@@ -231,7 +230,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('RouterOS API Port') }} <span class="text-rose-500">*</span>
+                            {{ __('RouterOS API Port') }} <span x-show="formData.connection_type === 'api' || formData.connection_type === 'hybrid'" class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                name="api_port" 
@@ -243,7 +242,7 @@
 
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('API Username') }} <span class="text-rose-500">*</span>
+                            {{ __('API Username') }} <span x-show="formData.connection_type === 'api' || formData.connection_type === 'hybrid'" class="text-rose-500">*</span>
                         </label>
                         <input type="text" 
                                name="username" 
@@ -255,7 +254,7 @@
 
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('API Password') }} <span class="text-rose-500">*</span>
+                            {{ __('API Password') }} <span x-show="formData.connection_type === 'api' || formData.connection_type === 'hybrid'" class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
                             <input :type="showPassword ? 'text' : 'password'" 
@@ -461,6 +460,7 @@ function mikrotikCreateManager() {
     };
 }
 const validationErrors = @json($errors->toArray());
+let firstInvalidField = null;
 Object.entries(validationErrors).forEach(([field, messages]) => {
     const input = document.querySelector(`[name="${field}"]`);
     if (!input) return;
@@ -469,9 +469,10 @@ Object.entries(validationErrors).forEach(([field, messages]) => {
     if (!input.parentElement?.querySelector('[data-validation-error]')) {
         const error = document.createElement('p'); error.className = 'mt-1 text-[11px] text-rose-600'; error.dataset.validationError = 'true'; error.textContent = messages[0] || ''; input.insertAdjacentElement('afterend', error);
     }
+    if (!firstInvalidField) firstInvalidField = input;
 });
 const mikrotikForm = document.querySelector('form[novalidate]');
-if (mikrotikForm) mikrotikForm.querySelectorAll('input,select,textarea').forEach((field) => field.addEventListener('input', () => { field.classList.remove('border-rose-500', 'bg-rose-50/30'); field.style.borderColor = ''; field.parentElement?.querySelector('[data-validation-error]')?.remove(); }));
+if (mikrotikForm) { mikrotikForm.querySelectorAll('input,select,textarea').forEach((field) => field.addEventListener('input', () => { field.classList.remove('border-rose-500', 'bg-rose-50/30'); field.style.borderColor = ''; field.parentElement?.querySelector('[data-validation-error]')?.remove(); })); if (firstInvalidField) requestAnimationFrame(() => firstInvalidField.focus({preventScroll: true})); }
 </script>
 @endpush
 
