@@ -449,6 +449,11 @@ class InternetPackageController extends Controller
                 ]);
             } else {
                 $package->forceFill($previousPackageState)->saveQuietly();
+                if ($needsRadius) {
+                    // Restore the previous Framed-Pool mapping when Hybrid/API
+                    // synchronization fails after the ERP edit.
+                    $this->radiusService->syncPackageFramedPool($package);
+                }
                 return back()->withInput()->withErrors(['router_id' => $syncRes['message'] ?? __('MikroTik synchronization failed.')]);
             }
         } else {
