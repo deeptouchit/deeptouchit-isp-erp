@@ -27,21 +27,6 @@
         </div>
     </div>
 
-    <!-- Error Summary Card (If Validation Fails) -->
-    @if($errors->any())
-        <div class="bg-rose-50 border border-rose-200 rounded-md p-3 text-xs text-rose-800">
-            <div class="flex items-center gap-2 font-semibold mb-1 text-rose-900">
-                <i class="fas fa-triangle-exclamation text-rose-600"></i>
-                <span>{{ __('Please correct the errors below:') }}</span>
-            </div>
-            <ul class="list-disc list-inside space-y-0.5 text-[11px] text-rose-700">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <!-- Main Full-Width Form Container -->
     <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
         <form novalidate action="{{ route('tenant.network.ip-pools.store') }}" method="POST" class="p-2.5 sm:p-5 space-y-3 sm:space-y-4">
@@ -74,7 +59,7 @@
                     <!-- Associated Router -->
                     <div>
                         <label class="block text-[11px] font-medium text-slate-700 mb-1">
-                            {{ __('Associated Router') }}
+                            {{ __('Associated Router') }} <span class="text-rose-500">*</span>
                         </label>
                         <select name="router_id" 
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
