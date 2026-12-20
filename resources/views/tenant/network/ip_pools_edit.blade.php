@@ -63,6 +63,7 @@
                             {{ __('Associated Router') }} <span class="text-rose-500">*</span>
                         </label>
                         <select name="router_id" 
+                                required
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="">{{ __('-- Global / All Routers --') }}</option>
                             @foreach($routers as $r)
@@ -71,6 +72,7 @@
                                 </option>
                             @endforeach
                         </select>
+                        @error('router_id')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
 
                     <!-- Status -->
@@ -79,11 +81,13 @@
                             {{ __('Status') }} <span class="text-rose-500">*</span>
                         </label>
                         <select name="status" 
+                                required
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="active" {{ old('status', $pool->status) === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
                             <option value="disabled" {{ old('status', $pool->status) === 'disabled' ? 'selected' : '' }}>{{ __('Disabled') }}</option>
                             <option value="exhausted" {{ old('status', $pool->status) === 'exhausted' ? 'selected' : '' }}>{{ __('Exhausted') }}</option>
                         </select>
+                        @error('status')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
                 </div>
 
@@ -94,6 +98,7 @@
                             {{ __('Pool Type') }} <span class="text-rose-500">*</span>
                         </label>
                         <select name="pool_type" 
+                                required
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="pppoe" {{ old('pool_type', $pool->pool_type) === 'pppoe' ? 'selected' : '' }}>{{ __('PPPoE Dynamic Client Pool') }}</option>
                             <option value="cgnat" {{ old('pool_type', $pool->pool_type) === 'cgnat' ? 'selected' : '' }}>{{ __('CGNAT RFC6598 (100.64.0.0/10)') }}</option>
@@ -102,6 +107,7 @@
                             <option value="ipv6" {{ old('pool_type', $pool->pool_type) === 'ipv6' ? 'selected' : '' }}>{{ __('IPv6 Prefix Pool') }}</option>
                             <option value="vpn" {{ old('pool_type', $pool->pool_type) === 'vpn' ? 'selected' : '' }}>{{ __('VPN Client Pool') }}</option>
                         </select>
+                        @error('pool_type')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
 
                     <!-- IP Version -->
@@ -110,10 +116,12 @@
                             {{ __('IP Version') }} <span class="text-rose-500">*</span>
                         </label>
                         <select name="ip_version" 
+                                required
                                 class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             <option value="ipv4" {{ old('ip_version', $pool->ip_version) === 'ipv4' ? 'selected' : '' }}>{{ __('IPv4 (32-bit)') }}</option>
                             <option value="ipv6" {{ old('ip_version', $pool->ip_version) === 'ipv6' ? 'selected' : '' }}>{{ __('IPv6 (128-bit)') }}</option>
                         </select>
+                        @error('ip_version')<p class="mt-1 text-[11px] text-rose-600" data-validation-error>{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>
