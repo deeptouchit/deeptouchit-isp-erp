@@ -1412,7 +1412,7 @@ class CustomerPaymentService
                 }
             }
 
-            if ($invoice->status === 'paid' || (float) $invoice->due_amount <= 0) {
+            if (in_array($invoice->status, ['paid', 'cancelled', 'non_payable'], true) || (float) $invoice->due_amount <= 0) {
                 $existingPayment = TenantCustomerPayment::where('tenant_id', $tenant->id)
                     ->where('invoice_id', $invoice->id)
                     ->where('status', 'completed')
@@ -1428,7 +1428,10 @@ class CustomerPaymentService
                 ];
             }
 
-            $payAmount = round(min(max(0.0, $requestedAmount), (float) $invoice->due_amount), 2);
+            if (abs(round($requestedAmount, 2) - round((float) $invoice->due_amount, 2)) > 0.01) {
+                throw new \RuntimeException(__('Payment amount mismatch detected.'));
+            }
+            $payAmount = round($requestedAmount, 2);
             if ($payAmount <= 0) {
                 return [
                     'already_processed' => true,

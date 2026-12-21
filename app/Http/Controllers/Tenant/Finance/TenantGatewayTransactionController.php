@@ -271,7 +271,8 @@ class TenantGatewayTransactionController extends Controller
                 if ($customer) {
                     $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
                         ->where('customer_id', $customer->id)
-                        ->whereIn('status', ['unpaid', 'partial', 'overdue'])
+                        ->whereIn('status', ['unpaid', 'partially_paid', 'partial', 'overdue'])
+                        ->where('status', '!=', 'non_payable')
                         ->orderBy('due_date')
                         ->first();
                     if ($invoice) {

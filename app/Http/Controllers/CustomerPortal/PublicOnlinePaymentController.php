@@ -297,7 +297,7 @@ class PublicOnlinePaymentController extends Controller
                 ->firstOrFail();
 
             abort_if(
-                in_array($invoice->status, ['paid', 'cancelled'], true) || (float) $invoice->due_amount <= 0,
+                in_array($invoice->status, ['paid', 'cancelled', 'non_payable'], true) || (float) $invoice->due_amount <= 0,
                 422,
                 __('This invoice is already paid or unavailable for payment.')
             );

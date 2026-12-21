@@ -117,7 +117,7 @@ class CustomerPortalBillingController extends Controller
         $intent = DB::transaction(function () use ($tenant, $invoice, $account, $data, $key) {
             $lockedInvoice = TenantCustomerInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             abort_unless((int) $lockedInvoice->tenant_id === (int) $tenant->id && (int) $lockedInvoice->customer_id === (int) $account->customer_id, 404);
-            abort_if(in_array($lockedInvoice->status, ['paid', 'cancelled'], true) || (float) $lockedInvoice->due_amount <= 0, 422, 'This invoice is not payable.');
+            abort_if(in_array($lockedInvoice->status, ['paid', 'cancelled', 'non_payable'], true) || (float) $lockedInvoice->due_amount <= 0, 422, 'This invoice is not payable.');
 
             $existing = CustomerPaymentIntent::where('tenant_id', $tenant->id)->where('idempotency_key', $key)->lockForUpdate()->first();
             if ($existing) {
