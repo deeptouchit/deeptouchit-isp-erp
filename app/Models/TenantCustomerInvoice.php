@@ -26,6 +26,9 @@ class TenantCustomerInvoice extends Model
         'due_date' => 'date',
         'paid_at' => 'datetime',
         'auto_generated' => 'boolean',
+        'service_period_start' => 'date',
+        'service_period_end' => 'date',
+        'non_payable_at' => 'datetime',
     ];
 
     /**

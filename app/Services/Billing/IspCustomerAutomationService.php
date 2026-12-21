@@ -101,6 +101,10 @@ class IspCustomerAutomationService
      */
     public function generateInvoicesForTenant(Tenant $tenant, TenantAutomationSetting $settings, string $triggeredBy = 'cron'): array
     {
+        if (config('billing.expiry_engine.enabled', false)) {
+            return $this->generateExpiryInvoicesForTenant($tenant, $settings, $triggeredBy);
+        }
+
         $startTime = microtime(true);
         $timezone = $tenant->timezone ?: config('app.timezone');
         $today = Carbon::now($timezone)->startOfDay();
@@ -231,6 +235,44 @@ class IspCustomerAutomationService
             'summary' => "Invoice Generator: {$invoicesGenerated} invoices generated.",
             'errors' => $errors
         ];
+    }
+
+    private function generateExpiryInvoicesForTenant(Tenant $tenant, TenantAutomationSetting $settings, string $triggeredBy): array
+    {
+        $today = Carbon::now($tenant->timezone ?: config('app.timezone'))->startOfDay();
+        $leadDays = max(0, (int) ($settings->billing_generation_day ?? 0));
+        $target = $today->copy()->addDays($leadDays);
+        $service = app(ExpiryBillingService::class);
+        $created = 0;
+        $errors = [];
+
+        TenantCustomer::where('tenant_id', $tenant->id)
+            ->whereIn('status', ['active', 'due', 'suspended'])
+            ->whereNotNull('expiry_date')
+            ->whereDate('expiry_date', '<=', $target->toDateString())
+            ->pluck('id')
+            ->each(function (int $customerId) use ($service, $tenant, $today, &$created, &$errors): void {
+                try {
+                    if ($service->generateForCustomer($tenant, $customerId, $today)) {
+                        $created++;
+                    }
+                } catch (\Throwable $e) {
+                    $errors[] = "Invoice Gen Failed for Customer #{$customerId}: {$e->getMessage()}";
+                    Log::error('IspAutomation: Expiry invoice generation failed', ['customer_id' => $customerId, 'error' => $e->getMessage()]);
+                }
+            });
+
+        AutomationLog::create([
+            'tenant_id' => $tenant->id,
+            'task_name' => 'Expiry Billing Invoice Generator',
+            'triggered_by' => $triggeredBy,
+            'status' => empty($errors) ? 'success' : 'warning',
+            'metrics' => ['invoices_generated' => $created, 'lead_days' => $leadDays],
+            'output_summary' => "Expiry invoice generator: Created {$created} invoices.",
+            'created_at' => now(),
+        ]);
+
+        return ['task' => 'billing', 'invoices_generated' => $created, 'summary' => "Expiry invoice generator: {$created} invoices generated.", 'errors' => $errors];
     }
 
     /**
