@@ -713,10 +713,12 @@ class CustomerPaymentService
             $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
             $monthlyBill = max(0.0, round((float) ($customer->monthly_bill ?? 0), 2));
 
+            $priorityInvoiceId = null;
             if (config('billing.expiry_engine.enabled', false) && $monthlyBill > 0) {
                 $expiryBilling = app(ExpiryBillingService::class);
                 if ($oldExpiry && $oldExpiry->isPast() && in_array($mode, ['due', 'advance'], true)) {
                     $renewal = $expiryBilling->createRenewalInvoiceForLockedCustomer($tenant, $customer, CarbonImmutable::instance($paidAt));
+                    $priorityInvoiceId = $renewal->id;
                     if ($mode === 'advance' && $months > 1 && $renewal->service_period_end) {
                         $expiryBilling->createAdvanceInvoices($tenant, $customer, CarbonImmutable::parse($renewal->service_period_end), $months - 1);
                     }
@@ -728,6 +730,7 @@ class CustomerPaymentService
             $openInvoices = TenantCustomerInvoice::where('tenant_id', $tenant->id)
                 ->where('customer_id', $customer->id)
                 ->whereIn('status', ['unpaid', 'partial', 'partially_paid', 'due', 'overdue'])
+                ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$priorityInvoiceId ?: 0])
                 ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
                 ->orderBy('due_date')
                 ->orderBy('id')

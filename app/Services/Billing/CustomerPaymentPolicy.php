@@ -37,11 +37,14 @@ class CustomerPaymentPolicy
         $validityExtended = false;
 
         if ($extendValidity && $monthlyBill > 0) {
-            // Expired service validity must restart from the payment date.
-            // Only a still-future expiry can be carried forward.
-            $baseExpiry = $oldExpiry && $oldExpiry->greaterThan($now)
+            // The collector's explicit continuation option preserves the
+            // customer's billing anchor, including a late/expired anchor.
+            // Without it, expired service validity starts on settlement date.
+            $baseExpiry = $useOriginalExpiry && $oldExpiry
                 ? $oldExpiry->copy()
-                : $now->copy();
+                : ($oldExpiry && $oldExpiry->greaterThan($now)
+                    ? $oldExpiry->copy()
+                    : $now->copy());
 
             if ($mode === 'due' && $amountPaid >= max($oldDue, $monthlyBill)) {
                 $newExpiry = $baseExpiry->addMonth()->endOfDay();
