@@ -20,6 +20,7 @@
     $targetInvoice = $targetInvoice ?? null;
     $monthlyRate = (float) ($customer->monthly_bill ?? ($customer->package?->price ?? 0));
     $totalDue = (float) ($customer->due_amount ?? 0);
+    $currentInvoiceDue = (float) ($targetInvoice?->due_amount ?? $totalDue);
     $defaultAmount = $targetInvoice ? (float) $targetInvoice->due_amount : ($totalDue > 0 ? $totalDue : $monthlyRate);
     $coverageName = (is_object($customer->zone) ? ($customer->zone->name ?? '') : ($customer->getRawOriginal('zone') ?: $customer->zone))
         ?: ($customer->coverageZone?->name ?: '—');
@@ -333,6 +334,7 @@
                     <input type="hidden" name="invoice_id" value="{{ $targetInvoice->id }}">
                 @endif
                 <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                <input type="hidden" name="payment_mode" x-model="paymentMode">
                 <input type="hidden" name="extend_validity" :value="extendValidity ? '1' : '0'">
                 <input type="hidden" name="months" :value="extendValidity ? months : 1">
 
@@ -394,10 +396,18 @@
                             </button>
 
                             <button type="button"
+                                    @click="selectPreset('current_due')"
+                                    :class="presetType === 'current_due' ? 'bg-amber-600 text-white border-amber-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
+                                    class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('Current Due') }}</span>
+                                <span class="font-mono font-bold text-xs">@currency($currentInvoiceDue)</span>
+                            </button>
+
+                            <button type="button"
                                     @click="selectPreset('1_month')"
                                     :class="presetType === '1_month' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
                                     class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
-                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('1 Month') }}</span>
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('Advance 1M') }}</span>
                                 <span class="font-mono font-bold text-xs">@currency($monthlyRate)</span>
                             </button>
 
@@ -405,7 +415,7 @@
                                     @click="selectPreset('2_months')"
                                     :class="presetType === '2_months' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
                                     class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
-                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('2 Months') }}</span>
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('Advance 2M') }}</span>
                                 <span class="font-mono font-bold text-xs">@currency($monthlyRate * 2)</span>
                             </button>
 
@@ -413,7 +423,7 @@
                                     @click="selectPreset('3_months')"
                                     :class="presetType === '3_months' ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'"
                                     class="py-1.5 px-2 rounded-lg border text-xs font-semibold transition text-center cursor-pointer flex flex-col items-center">
-                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('3 Months') }}</span>
+                                <span class="text-[9.5px] uppercase font-bold opacity-85">{{ __('Advance 3M') }}</span>
                                 <span class="font-mono font-bold text-xs">@currency($monthlyRate * 3)</span>
                             </button>
                         </div>
@@ -929,8 +939,10 @@ function billingTerminal() {
         paymentMethod: 'cash',
         trxId: '',
         presetType: '{{ $totalDue > 0 ? "full_due" : "1_month" }}',
+        paymentMode: '{{ $totalDue > 0 ? "due" : "advance" }}',
         monthlyRate: monthlyRate,
         totalDue: totalDue,
+        currentInvoiceDue: {{ $currentInvoiceDue }},
         currencySymbol: @js($currencySymbol),
         hasReseller: @js(!empty($resellerSummary)),
         resellerCommissionRate: @js((float) ($resellerSummary['commission_rate'] ?? 0)),
@@ -988,17 +1000,25 @@ function billingTerminal() {
 
         selectPreset(type) {
             this.presetType = type;
-            this.extendValidity = true;
-            if (type === 'full_due') {
+            this.extendValidity = type !== 'current_due';
+            if (type === 'current_due') {
+                this.paymentMode = 'due';
+                this.amount = this.currentInvoiceDue;
+                this.months = 1;
+            } else if (type === 'full_due') {
+                this.paymentMode = 'due';
                 this.amount = this.totalDue > 0 ? this.totalDue : this.monthlyRate;
                 this.months = Math.max(1, Math.round(this.amount / (this.monthlyRate || 1)));
             } else if (type === '1_month') {
+                this.paymentMode = 'advance';
                 this.amount = this.monthlyRate;
                 this.months = 1;
             } else if (type === '2_months') {
+                this.paymentMode = 'advance';
                 this.amount = this.monthlyRate * 2;
                 this.months = 2;
             } else if (type === '3_months') {
+                this.paymentMode = 'advance';
                 this.amount = this.monthlyRate * 3;
                 this.months = 3;
             }
