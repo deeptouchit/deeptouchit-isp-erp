@@ -84,7 +84,7 @@ class TenantCustomerController extends Controller
         }
 
         $scopedChecks = [
-            'package_id' => [TenantInternetPackage::class, fn ($q) => $q->where('is_active', true)],
+            'package_id' => [TenantInternetPackage::class, fn ($q) => $q->where('status', 'active')],
             'router_id' => [TenantRouter::class, fn ($q) => $q],
             'olt_id' => [TenantOlt::class, fn ($q) => $q],
         ];
@@ -469,20 +469,21 @@ class TenantCustomerController extends Controller
         })->count();
 
         // Compute Zone Stats breakdown
-        $zoneStatsQuery = TenantCustomer::where('tenant_id', $tenant->id)
-            ->whereNotNull('zone')
-            ->where('zone', '!=', '');
+        $zoneStatsQuery = TenantCustomer::query()
+            ->join('tenant_coverage_zones', 'tenant_coverage_zones.id', '=', 'tenant_customers.coverage_zone_id')
+            ->where('tenant_customers.tenant_id', $tenant->id)
+            ->whereNotNull('tenant_customers.coverage_zone_id');
         $this->applyCustomerActorScope($zoneStatsQuery, $authUser, $tenant->id, $resellerIdScope, $isIspTechnician, $isIspCollector, $isResellerCollector);
         $zoneStats = $zoneStatsQuery
             ->select(
-                'zone',
+                'tenant_coverage_zones.name as zone',
                 DB::raw('count(*) as total_subscribers'),
-                DB::raw('sum(case when status = "active" then 1 else 0 end) as active_count'),
-                DB::raw('sum(case when status = "due" or due_amount > 0 then 1 else 0 end) as due_count'),
-                DB::raw('sum(monthly_bill) as total_mrr'),
-                DB::raw('sum(due_amount) as total_due')
+                DB::raw('sum(case when tenant_customers.status = "active" then 1 else 0 end) as active_count'),
+                DB::raw('sum(case when tenant_customers.status = "due" or tenant_customers.due_amount > 0 then 1 else 0 end) as due_count'),
+                DB::raw('sum(tenant_customers.monthly_bill) as total_mrr'),
+                DB::raw('sum(tenant_customers.due_amount) as total_due')
             )
-            ->groupBy('zone')
+            ->groupBy('tenant_coverage_zones.name')
             ->orderByDesc('total_subscribers')
             ->get();
 
@@ -676,13 +677,13 @@ class TenantCustomerController extends Controller
         abort_if($authUser && $authUser->isResellerCollector(), 403);
         $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
 
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->get();
         $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $coverageZones = TenantCoverageZone::where('tenant_id', $tenant->id)
             ->when($resellerIdScope !== null, fn ($q) => $q->where('reseller_id', $resellerIdScope))
-            ->where('is_active', true)
+            ->where('status', 'active')
             ->orderBy('name')
             ->get();
         $allZones = $coverageZones->pluck('name');
@@ -1161,7 +1162,7 @@ class TenantCustomerController extends Controller
         }
 
         // Dedicated Page View
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $recentPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
@@ -1267,7 +1268,7 @@ class TenantCustomerController extends Controller
         $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
 
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->get();
         $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
@@ -1866,7 +1867,7 @@ class TenantCustomerController extends Controller
 
         // Packages map for auto-matching profile names
         $packages = TenantInternetPackage::where('tenant_id', $tenant->id)->get();
-        $defaultPackage = $packages->where('is_active', true)->first();
+        $defaultPackage = $packages->where('status', 'active')->first();
 
         // ----------------------------------------------------
         // STEP 1: PULL (MikroTik -> Software & FreeRADIUS)
@@ -2156,7 +2157,7 @@ class TenantCustomerController extends Controller
 
         $secrets = $res['secrets'] ?? [];
         $packages = TenantInternetPackage::where('tenant_id', $tenant->id)->get();
-        $defaultPackage = $defaultPackageId ? $packages->find($defaultPackageId) : $packages->where('is_active', true)->first();
+        $defaultPackage = $defaultPackageId ? $packages->find($defaultPackageId) : $packages->where('status', 'active')->first();
 
         $imported = 0;
         $updated = 0;

@@ -97,12 +97,12 @@ class TenantCustomer extends Model
 
     public function coverageZone(): BelongsTo
     {
-        return $this->belongsTo(TenantCoverageZone::class, 'zone_id');
+        return $this->belongsTo(TenantCoverageZone::class, 'coverage_zone_id');
     }
 
     public function zone(): BelongsTo
     {
-        return $this->belongsTo(TenantCoverageZone::class, 'zone_id');
+        return $this->belongsTo(TenantCoverageZone::class, 'coverage_zone_id');
     }
 
     /**

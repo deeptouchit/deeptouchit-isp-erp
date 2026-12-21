@@ -119,12 +119,13 @@ class TenantCollectorDashboardController extends Controller
         $search = trim((string) $request->input('search', ''));
         $zoneFilter = trim((string) $request->input('zone', ''));
 
-        $dueZones = (clone $dueQuery)
-            ->whereNotNull('zone')
-            ->where('zone', '!=', '')
+        $dueZoneIds = (clone $dueQuery)
+            ->whereNotNull('coverage_zone_id')
             ->distinct()
-            ->orderBy('zone')
-            ->pluck('zone')
+            ->pluck('coverage_zone_id');
+        $dueZones = TenantCoverageZone::whereIn('id', $dueZoneIds)
+            ->orderBy('name')
+            ->pluck('name')
             ->values();
 
         $filteredDueQuery = (clone $dueQuery)->with(['package', 'zone']);
@@ -137,7 +138,9 @@ class TenantCollectorDashboardController extends Controller
             });
         }
         if ($zoneFilter !== '' && $zoneFilter !== 'all') {
-            $filteredDueQuery->where('zone', $zoneFilter);
+            $filteredDueQuery->whereHas('coverageZone', function ($zoneQuery) use ($zoneFilter): void {
+                $zoneQuery->where('name', $zoneFilter);
+            });
         }
 
         $customers = $filteredDueQuery

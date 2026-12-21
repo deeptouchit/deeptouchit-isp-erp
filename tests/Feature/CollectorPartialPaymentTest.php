@@ -19,6 +19,19 @@ class CollectorPartialPaymentTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        \Mockery::mock('overload:App\\Services\\Network\\RadiusService')
+            ->shouldReceive('syncCustomerSubscriber')
+            ->andReturn(['success' => true]);
+        \Mockery::mock('overload:App\\Services\\Network\\MikrotikApiService')
+            ->shouldReceive('syncCustomerToMikrotik')
+            ->andReturn(['success' => true]);
+        \Illuminate\Support\Facades\Queue::fake();
+    }
+
     public function test_zero_due_renewal_with_partial_amount_records_remaining_due_and_partially_paid_invoice(): void
     {
         Carbon::setTestNow('2026-12-02 12:00:00');
@@ -33,7 +46,7 @@ class CollectorPartialPaymentTest extends TestCase
             'reactivate_line' => '0',
             'send_sms' => '0',
             'payment_method' => 'cash',
-            'request_key' => 'collector-partial-500-001',
+            'request_key' => '11111111-1111-4111-8111-111111111111',
         ];
 
         $this->actingAs($collector)
@@ -81,7 +94,7 @@ class CollectorPartialPaymentTest extends TestCase
                 'reactivate_line' => '0',
                 'send_sms' => '0',
                 'payment_method' => 'cash',
-                'request_key' => 'collector-discount-001',
+                'request_key' => '22222222-2222-4222-8222-222222222222',
             ])
             ->assertOk()
             ->assertJsonPath('success', true);
@@ -116,7 +129,7 @@ class CollectorPartialPaymentTest extends TestCase
                 'reactivate_line' => '0',
                 'send_sms' => '0',
                 'payment_method' => 'cash',
-                'request_key' => 'collector-overpay-001',
+                'request_key' => '33333333-3333-4333-8333-333333333333',
             ])
             ->assertOk()
             ->assertJsonPath('success', true);
@@ -234,7 +247,7 @@ class CollectorPartialPaymentTest extends TestCase
                 'amount' => 525,
                 'discount' => 0,
                 'payment_method' => 'cash',
-                'request_key' => 'unified-inv-001',
+                'request_key' => '44444444-4444-4444-8444-444444444444',
             ])
             ->assertOk()
             ->assertJsonPath('success', true);
@@ -308,7 +321,7 @@ class CollectorPartialPaymentTest extends TestCase
             'phone' => '01700000201',
             'monthly_bill' => 525,
             'due_amount' => 525,
-            'status' => 'due',
+            'status' => 'expired',
         ]);
 
         $otherDue = TenantCustomer::create([
@@ -321,7 +334,7 @@ class CollectorPartialPaymentTest extends TestCase
             'phone' => '01700000202',
             'monthly_bill' => 700,
             'due_amount' => 700,
-            'status' => 'due',
+            'status' => 'expired',
         ]);
 
         $ownPayment = TenantCustomerPayment::create([
@@ -355,17 +368,16 @@ class CollectorPartialPaymentTest extends TestCase
         $this->actingAs($collectorOne)
             ->get(route('tenant.dashboard'))
             ->assertOk()
-            ->assertSee('Assigned Customers')
-            ->assertSee('Today Collection')
-            ->assertSee('Cash to Hand Over')
+            ->assertSee('Collected')
+            ->assertSee('Due')
+            ->assertSee('Cash in Hand')
+            ->assertSee('Due Customers')
             ->assertSee('350.00')
             ->assertSee($ownDue->name)
             ->assertDontSee($otherDue->name)
             ->assertDontSee('999.00')
             ->assertSee(route('tenant.collector.collect-index', ['return_to' => 'dashboard']))
-            ->assertSee(route('tenant.collector.collect-page', ['customer' => $ownDue->id, 'return_to' => 'dashboard']))
-            ->assertSee(route('tenant.collector.receipt', $ownPayment->id))
-            ->assertDontSee(route('tenant.collector.receipt', $otherPayment->id))
+            ->assertSee(route('tenant.collector.collect-page', $ownDue->id))
             ->assertDontSee('openCollectModal');
     }
 

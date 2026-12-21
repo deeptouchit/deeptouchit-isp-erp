@@ -47,7 +47,10 @@ class TenantCustomerInvoiceController extends Controller
         $allResellers = ($isResellerUser || ($user && $user->isCollector()))
             ? collect()
             : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
 
         $statusFilter = (string) $request->input('status', 'all');
         $canViewAllCollected = $this->canViewAllCollectedInvoices($user);
