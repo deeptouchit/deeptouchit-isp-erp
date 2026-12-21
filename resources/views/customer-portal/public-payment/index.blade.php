@@ -7,7 +7,7 @@
     <title>{{ __('অনলাইন বিল পরিশোধ') }} - {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#f0f6fc] text-slate-800 antialiased flex flex-col">
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col font-sans">
 @php
     $lookupUrl = $isSlugRoute
         ? route('public.payment.slug.lookup', ['tenant' => $tenant->slug])
@@ -28,14 +28,14 @@
 @endphp
 
 {{-- Top Navigation Bar --}}
-<header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-xs">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/70 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[60px] sm:h-16 flex items-center justify-between gap-3">
         {{-- Brand Logo & Name --}}
         <a href="{{ $homeUrl }}" class="flex items-center gap-2.5 min-w-0">
             @if($logoUrl)
-                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-10 w-10 rounded-lg object-contain border border-slate-100 bg-white flex-shrink-0">
+                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-9 w-9 sm:h-10 sm:w-10 rounded-lg object-contain border border-slate-100 bg-white flex-shrink-0">
             @else
-                <div class="h-10 w-10 rounded-lg bg-gradient-to-br from-[#0b66c3] to-[#063b87] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                <div class="h-9 w-9 sm:h-10 sm:w-10 rounded-lg bg-gradient-to-br from-[#0b66c3] to-[#063b87] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
                     <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"/>
                         <path d="M3.6 9h16.8M3.6 15h16.8"/>
@@ -96,19 +96,19 @@
 </header>
 
 {{-- Hero Wave Banner --}}
-<section class="relative overflow-hidden bg-gradient-to-r from-[#042d6c] via-[#0a5cc0] to-[#1d8be6] text-white pt-5 pb-12 sm:pt-10 sm:pb-20">
+<section class="relative overflow-hidden bg-gradient-to-br from-[#06285e] via-[#0b66c3] to-[#1499e8] text-white pt-6 pb-10 sm:pt-12 sm:pb-20">
     {{-- Subtle Wave Glow --}}
     <div class="pointer-events-none absolute inset-0 opacity-25" style="background: radial-gradient(circle at 78% 35%, #60a5fa, transparent 52%);"></div>
 
-    <div class="relative max-w-6xl mx-auto px-3.5 sm:px-6 flex flex-row items-center justify-between gap-2 sm:gap-6">
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-row items-center justify-between gap-3 sm:gap-6">
         <div class="flex-1 min-w-0 flex items-start gap-2.5 sm:gap-4">
             <div class="hidden sm:block w-1.5 h-16 bg-amber-400 rounded-full flex-shrink-0 mt-1"></div>
             <div class="min-w-0">
-                <h1 class="text-xl sm:text-4xl font-extrabold tracking-tight leading-snug">
+                <h1 class="text-[22px] sm:text-4xl font-extrabold tracking-tight leading-tight">
                     <span>{{ __('অনলাইন বিল') }}</span>
                     <span class="text-amber-400">{{ __('পরিশোধ') }}</span>
                 </h1>
-                <p class="mt-1 text-[11px] sm:text-base text-blue-100 font-medium leading-snug">
+                <p class="mt-2 text-[11px] sm:text-base text-blue-100 font-medium leading-snug max-w-xl">
                     {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
                 </p>
             </div>
@@ -116,7 +116,7 @@
 
         {{-- Laptop + Wi-Fi Router Illustration (Visible on both Mobile & Desktop) --}}
         <div class="flex justify-end flex-shrink-0">
-            <svg class="w-28 sm:w-56 md:w-72 h-auto drop-shadow-xl" viewBox="0 0 320 175" fill="none" aria-hidden="true">
+            <svg class="w-[108px] sm:w-56 md:w-72 h-auto drop-shadow-xl opacity-95" viewBox="0 0 320 175" fill="none" aria-hidden="true">
                 {{-- Leaf accent --}}
                 <path d="M58 140c-22-18-26-44-12-64 16 14 26 36 22 64H58Z" fill="#22c55e" opacity=".85"/>
                 <path d="M44 140c-18-10-28-28-24-48 16 8 28 24 28 48h-4Z" fill="#4ade80" opacity=".85"/>
@@ -156,7 +156,7 @@
 </section>
 
 {{-- Main Content --}}
-<main id="bill-pay-section" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 -mt-5 sm:-mt-8 pb-8 relative z-10 space-y-5">
+<main id="bill-pay-section" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 -mt-4 sm:-mt-8 pb-8 relative z-10 space-y-4 sm:space-y-5">
     {{-- Flash Alerts --}}
     @if(session('success'))
         <div role="status" class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-800 shadow-xs">
@@ -174,11 +174,11 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         {{-- Left Column: Bill Lookup + Payment Methods --}}
         <div class="lg:col-span-7 space-y-5">
             {{-- Bill Payment Card --}}
-            <section class="bg-white rounded-lg border border-slate-200/90 shadow-md overflow-hidden">
+            <section class="bg-white rounded-lg border border-slate-200/90 shadow-lg shadow-slate-200/60 overflow-hidden">
                 <div class="bg-gradient-to-r from-[#0d6efd] to-[#084ca1] px-4 sm:px-5 py-3 flex items-center gap-2.5 text-white">
                     <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
                     <h2 class="text-base sm:text-lg font-bold tracking-tight">{{ __('বিল পরিশোধ করুন') }}</h2>
