@@ -48,7 +48,7 @@ class TenantCustomerInvoiceController extends Controller
             ? collect()
             : TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get();
         $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)
-            ->where('status', 'active')
+            ->where('is_active', true)
             ->orderBy('name')
             ->get();
 
