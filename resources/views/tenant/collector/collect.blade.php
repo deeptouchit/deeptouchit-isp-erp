@@ -427,6 +427,10 @@
                                 <span class="font-mono font-bold text-xs">@currency($monthlyRate * 3)</span>
                             </button>
                         </div>
+                        <div class="mt-2 rounded-md border border-cyan-100 bg-cyan-50/60 px-2.5 py-2 text-[11px] text-cyan-900">
+                            <span class="font-semibold" x-text="paymentMode === 'advance' ? (months + ' ' + @js(__('service period(s) selected'))) : @js(__('Current payable renewal selected'))"></span>
+                            <span class="ml-1 text-cyan-700">{{ __('The server will calculate the final invoice allocation and expiry date.') }}</span>
+                        </div>
                     </div>
 
                     {{-- Core Form Grid --}}
@@ -457,23 +461,6 @@
                         </div>
 
                         <div>
-                            <label for="collect_validity" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                {{ __('Extend Validity') }}
-                            </label>
-                            <select id="collect_validity"
-                                    x-model="validityChoice"
-                                    @change="onValidityChange()"
-                                    class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                                <option value="0">{{ __('Due Only (No Extension)') }}</option>
-                                <option value="1">{{ __('1 Month (+30 Days)') }}</option>
-                                <option value="2">{{ __('2 Months (+60 Days)') }}</option>
-                                <option value="3">{{ __('3 Months (+90 Days)') }}</option>
-                                <option value="6">{{ __('6 Months (+180 Days)') }}</option>
-                                <option value="12">{{ __('12 Months (1 Year)') }}</option>
-                            </select>
-                        </div>
-
-                        <div>
                             <label for="collect_method" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                                 {{ __('Payment Method') }} <span class="text-rose-500">*</span>
                             </label>
@@ -491,6 +478,7 @@
                             </select>
                         </div>
 
+                        @if(empty($customer->reseller_id))
                         <div>
                             <label for="collect_discount" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                                 {{ __('Discount / Waiver') }}
@@ -508,6 +496,7 @@
                                 <p class="mt-1 text-[10px] font-medium text-slate-500">{{ __('Only ISP Admin and ISP Manager can edit the discount or waiver.') }}</p>
                             @endif
                         </div>
+                        @endif
 
                         <div>
                             <label for="collect_trx" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
