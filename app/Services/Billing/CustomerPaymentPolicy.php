@@ -40,7 +40,10 @@ class CustomerPaymentPolicy
             // The collector's explicit continuation option preserves the
             // customer's billing anchor, including a late/expired anchor.
             // Without it, expired service validity starts on settlement date.
-            $baseExpiry = $useOriginalExpiry && $oldExpiry
+            $continuationExpiry = $useOriginalExpiry && $oldExpiry
+                ? $oldExpiry->copy()->addMonth()->endOfDay()
+                : null;
+            $baseExpiry = $continuationExpiry && $continuationExpiry->greaterThan($now)
                 ? $oldExpiry->copy()
                 : ($oldExpiry && $oldExpiry->greaterThan($now)
                     ? $oldExpiry->copy()
