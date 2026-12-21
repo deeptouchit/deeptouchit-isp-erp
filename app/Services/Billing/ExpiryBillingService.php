@@ -104,6 +104,23 @@ final class ExpiryBillingService
                     'non_payable_at' => now(),
                 ]);
 
+            // Legacy expiry-cycle invoices have no service-period columns, but
+            // are safely identifiable by their generated expiry cycle key.
+            // Only zero-paid, unpaid legacy cycles are superseded; genuine
+            // historical dues remain collectible.
+            TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                ->where('customer_id', $customer->id)
+                ->where('auto_generated', true)
+                ->where('cycle_key', 'like', 'expiry:%')
+                ->where('paid_amount', '<=', 0)
+                ->whereIn('status', [InvoiceStatus::Unpaid->value, 'overdue', 'due'])
+                ->whereDate('due_date', '<', $period['start']->toDateString())
+                ->update([
+                    'status' => InvoiceStatus::NonPayable->value,
+                    'non_payable_reason' => 'Expired unused expiry-cycle invoice superseded by a new renewal period.',
+                    'non_payable_at' => now(),
+                ]);
+
             $amount = (float) $customer->monthly_bill;
             return TenantCustomerInvoice::create([
                 'tenant_id' => $tenant->id,
