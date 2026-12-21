@@ -74,6 +74,12 @@ final class ExpiryBillingService
                 ->lockForUpdate()
                 ->with('package')
                 ->firstOrFail();
+            return $this->createRenewalInvoiceForLockedCustomer($tenant, $customer, $settledAt);
+        });
+    }
+
+    public function createRenewalInvoiceForLockedCustomer(Tenant $tenant, TenantCustomer $customer, CarbonImmutable $settledAt): TenantCustomerInvoice
+    {
             $period = $this->periods->expiredRenewal($settledAt, 1);
 
             $existing = TenantCustomerInvoice::where('tenant_id', $tenant->id)
@@ -124,7 +130,44 @@ final class ExpiryBillingService
                 'auto_generated' => true,
                 'created_by' => null,
             ]);
-        });
+    }
+
+    public function createAdvanceInvoices(Tenant $tenant, TenantCustomer $customer, CarbonImmutable $currentExpiry, int $months): void
+    {
+        $start = $currentExpiry->addDay();
+        $amount = (float) $customer->monthly_bill;
+        for ($sequence = 1; $sequence <= max(1, $months); $sequence++) {
+            $period = $this->periods->nextPeriod($start, 1);
+            if (! $this->periodAlreadyCovered($tenant->id, $customer->id, $period['start'], $period['end'])) {
+                TenantCustomerInvoice::create([
+                    'tenant_id' => $tenant->id,
+                    'reseller_id' => $customer->reseller_id,
+                    'customer_id' => $customer->id,
+                    'invoice_no' => TenantCustomerInvoice::generateInvoiceNo($tenant->id, $period['start']->format('Y-m')),
+                    'billing_month' => $period['start']->format('Y-m'),
+                    'cycle_key' => 'advance-period:' . $period['start']->toDateString() . ':' . $period['end']->toDateString(),
+                    'service_period_start' => $period['start']->toDateString(),
+                    'service_period_end' => $period['end']->toDateString(),
+                    'period_sequence' => $sequence,
+                    'invoice_type' => InvoiceType::Advance->value,
+                    'package_id' => $customer->package_id,
+                    'package_name' => $customer->package_display_name ?: ($customer->package?->name ?? 'Internet Package'),
+                    'amount' => $amount,
+                    'discount' => 0,
+                    'vat_tax' => 0,
+                    'total_payable' => $amount,
+                    'total_amount' => $amount,
+                    'paid_amount' => 0,
+                    'due_amount' => $amount,
+                    'issue_date' => $period['start']->toDateString(),
+                    'due_date' => $period['start']->toDateString(),
+                    'status' => InvoiceStatus::Unpaid->value,
+                    'auto_generated' => false,
+                    'created_by' => null,
+                ]);
+            }
+            $start = $period['end']->addDay();
+        }
     }
 
     private function periodAlreadyCovered(int $tenantId, int $customerId, CarbonImmutable $start, CarbonImmutable $end): bool

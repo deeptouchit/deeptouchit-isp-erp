@@ -14,10 +14,12 @@ use App\Jobs\SendPaymentSmsJob;
 use App\Jobs\SyncCustomerNetworkJob;
 use App\Models\User;
 use App\Services\Audit\FinancialAuditService;
+use App\Services\Billing\ExpiryBillingService;
 use App\Services\Network\MikrotikApiService;
 use App\Services\Network\RadiusService;
 use App\Services\SmsService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -710,6 +712,18 @@ class CustomerPaymentService
             $oldDue = max(0.0, round((float) ($customer->due_amount ?? 0), 2));
             $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
             $monthlyBill = max(0.0, round((float) ($customer->monthly_bill ?? 0), 2));
+
+            if (config('billing.expiry_engine.enabled', false) && $monthlyBill > 0) {
+                $expiryBilling = app(ExpiryBillingService::class);
+                if ($oldExpiry && $oldExpiry->isPast() && in_array($mode, ['due', 'advance'], true)) {
+                    $renewal = $expiryBilling->createRenewalInvoiceForLockedCustomer($tenant, $customer, CarbonImmutable::instance($paidAt));
+                    if ($mode === 'advance' && $months > 1 && $renewal->service_period_end) {
+                        $expiryBilling->createAdvanceInvoices($tenant, $customer, CarbonImmutable::parse($renewal->service_period_end), $months - 1);
+                    }
+                } elseif ($mode === 'advance' && $oldExpiry) {
+                    $expiryBilling->createAdvanceInvoices($tenant, $customer, CarbonImmutable::instance($oldExpiry), $months);
+                }
+            }
 
             $openInvoices = TenantCustomerInvoice::where('tenant_id', $tenant->id)
                 ->where('customer_id', $customer->id)

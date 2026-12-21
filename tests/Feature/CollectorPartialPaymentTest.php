@@ -381,6 +381,61 @@ class CollectorPartialPaymentTest extends TestCase
             ->assertDontSee('openCollectModal');
     }
 
+    public function test_expiry_engine_creates_and_settles_three_advance_period_invoices(): void
+    {
+        config(['billing.expiry_engine.enabled' => true]);
+        [$tenant, $collector, $customer] = $this->fixture(0, 500);
+        $customer->status = 'active';
+        $customer->expiry_date = '2026-12-31';
+        $customer->save();
+
+        $this->actingAs($collector)->postJson(route('tenant.collector.collect'), [
+            'customer_id' => $customer->id,
+            'amount' => 1500,
+            'payment_method' => 'cash',
+            'payment_mode' => 'advance',
+            'months' => 3,
+            'request_key' => '55555555-5555-4555-8555-555555555555',
+            'send_sms' => 0,
+            'reactivate_line' => 0,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $invoices = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->where('customer_id', $customer->id)
+            ->where('invoice_type', 'advance')
+            ->get();
+        self::assertCount(3, $invoices);
+        self::assertSame(3, $invoices->where('status', 'paid')->count());
+        self::assertSame('2027-03-31', $customer->fresh()->expiry_date?->toDateString());
+    }
+
+    public function test_expired_payment_replaces_unused_renewal_and_settles_new_invoice(): void
+    {
+        config(['billing.expiry_engine.enabled' => true]);
+        [$tenant, $collector, $customer] = $this->fixture(0, 500);
+        $customer->expiry_date = '2026-11-30';
+        $customer->save();
+        $old = TenantCustomerInvoice::create([
+            'tenant_id' => $tenant->id, 'customer_id' => $customer->id,
+            'invoice_no' => 'OLD-RENEWAL-1', 'billing_month' => '2026-11',
+            'service_period_start' => '2026-11-01', 'service_period_end' => '2026-11-30',
+            'invoice_type' => 'renewal', 'amount' => 500, 'total_payable' => 500,
+            'total_amount' => 500, 'due_amount' => 500, 'status' => 'unpaid',
+            'auto_generated' => true,
+        ]);
+
+        $this->actingAs($collector)->postJson(route('tenant.collector.collect'), [
+            'customer_id' => $customer->id, 'amount' => 500, 'payment_method' => 'cash',
+            'payment_mode' => 'due', 'request_key' => '66666666-6666-4666-8666-666666666666',
+            'send_sms' => 0,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        self::assertSame('non_payable', $old->fresh()->status);
+        self::assertSame(1, TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->where('customer_id', $customer->id)->where('invoice_type', 'renewal')
+            ->where('status', 'paid')->count());
+    }
+
     private function fixture(float $dueAmount, float $monthlyBill): array
     {
         $tenant = Tenant::create([
