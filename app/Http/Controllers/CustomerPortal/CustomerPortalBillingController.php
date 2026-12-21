@@ -42,7 +42,7 @@ class CustomerPortalBillingController extends Controller
 
         if (! $hasFilters) {
             $currentInvoice = (clone $customerInvoices)
-                ->whereNotIn('status', ['paid', 'cancelled'])->where('due_amount', '>', 0)
+                ->whereNotIn('status', ['paid', 'cancelled', 'non_payable'])->where('due_amount', '>', 0)
                 ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
                 ->orderBy('due_date')->latest('id')->first()
                 ?? (clone $customerInvoices)->where('status', '!=', 'cancelled')->latest('issue_date')->latest('id')->first();

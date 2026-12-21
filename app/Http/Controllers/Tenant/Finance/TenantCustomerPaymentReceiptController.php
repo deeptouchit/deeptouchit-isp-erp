@@ -412,6 +412,20 @@ class TenantCustomerPaymentReceiptController extends Controller
 
         $payment = $paymentQuery->findOrFail($id);
         $customer = $payment->customer;
+        $allocations = DB::table('tenant_customer_payment_allocations as a')
+            ->join('tenant_customer_invoices as i', 'i.id', '=', 'a.invoice_id')
+            ->where('a.tenant_id', $tenant->id)
+            ->where('a.payment_id', $payment->id)
+            ->orderBy('a.id')
+            ->get(['i.invoice_no', 'i.billing_month', 'i.service_period_start', 'i.service_period_end', 'i.amount as invoice_amount', 'i.due_amount as remaining_due', 'a.amount as allocated_amount', 'a.discount as allocated_discount', 'i.invoice_type']);
+        if ($allocations->isEmpty() && $payment->invoice) {
+            $allocations = collect([(object) [
+                'invoice_no' => $payment->invoice->invoice_no, 'billing_month' => $payment->invoice->billing_month,
+                'service_period_start' => $payment->invoice->service_period_start, 'service_period_end' => $payment->invoice->service_period_end,
+                'invoice_amount' => $payment->invoice->amount, 'remaining_due' => $payment->invoice->due_amount,
+                'allocated_amount' => $payment->amount, 'allocated_discount' => $payment->discount, 'invoice_type' => $payment->invoice->invoice_type,
+            ]]);
+        }
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
         $receiptData = [
@@ -437,6 +451,17 @@ class TenantCustomerPaymentReceiptController extends Controller
             'sms_sent' => (bool) $payment->sms_sent,
             'sms_sent_at' => $payment->sms_sent_at ? Carbon::parse($payment->sms_sent_at)->translatedFormat('d M Y, h:i A') : null,
             'collector_name' => $payment->collector_display_name,
+            'allocations' => $allocations->map(fn ($allocation) => [
+                'invoice_no' => $allocation->invoice_no,
+                'billing_month' => $allocation->billing_month,
+                'service_period_start' => $allocation->service_period_start,
+                'service_period_end' => $allocation->service_period_end,
+                'invoice_amount' => (float) $allocation->invoice_amount,
+                'allocated_amount' => (float) $allocation->allocated_amount,
+                'discount' => (float) $allocation->allocated_discount,
+                'remaining_due' => (float) $allocation->remaining_due,
+                'invoice_type' => $allocation->invoice_type,
+            ])->values()->all(),
             'company' => [
                 'name' => $tenant->company_name ?: ($tenant->name ?? __('ISP Management Portal')),
                 'phone' => $tenant->phone ?: ($tenant->support_phone ?? '01700-000000'),

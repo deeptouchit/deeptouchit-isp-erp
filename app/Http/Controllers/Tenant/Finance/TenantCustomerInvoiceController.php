@@ -178,7 +178,7 @@ class TenantCustomerInvoiceController extends Controller
             $query->where(function ($q) {
                 $q->whereIn('status', ['unpaid', 'partially_paid', 'overdue', 'partial', 'due'])
                   ->orWhere('due_amount', '>', 0);
-            })->where('status', '!=', 'cancelled');
+            })->whereNotIn('status', ['cancelled', 'non_payable']);
         } elseif ($statusFilter === 'paid') {
             $query->where('status', 'paid');
         } elseif ($statusFilter === 'unpaid') {
@@ -209,8 +209,8 @@ class TenantCustomerInvoiceController extends Controller
             COALESCE(SUM(total_payable), 0) as total_billed,
             COALESCE(SUM(paid_amount), 0) as total_paid,
             {$commissionSelect},
-            COALESCE(SUM(CASE WHEN status != 'cancelled' AND (status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0) THEN due_amount ELSE 0 END), 0) as total_due,
-            COALESCE(SUM(CASE WHEN status != 'cancelled' AND (status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0) THEN 1 ELSE 0 END), 0) as unpaid_count
+            COALESCE(SUM(CASE WHEN status NOT IN ('cancelled', 'non_payable') AND (status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0) THEN due_amount ELSE 0 END), 0) as total_due,
+            COALESCE(SUM(CASE WHEN status NOT IN ('cancelled', 'non_payable') AND (status IN ('unpaid', 'partially_paid', 'overdue', 'partial', 'due') OR due_amount > 0) THEN 1 ELSE 0 END), 0) as unpaid_count
         ")->first();
 
         $totalInvoicesCount = (int) ($kpiRow->total_count ?? 0);

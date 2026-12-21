@@ -139,6 +139,10 @@ class TenantCustomerInvoice extends Model
      */
     public function getStatusBadgeAttribute(): array
     {
+        if ($this->status === 'paid' && $this->invoice_type === 'advance') {
+            return ['label' => __('Advance Paid'), 'class' => 'bg-sky-50 text-sky-700 border-sky-200', 'icon' => 'fa-forward', 'dot' => 'bg-sky-500'];
+        }
+
         return match ($this->status) {
             'paid' => [
                 'label' => __('Paid'),
@@ -169,6 +173,12 @@ class TenantCustomerInvoice extends Model
                 'class' => 'bg-slate-100 text-slate-600 border-slate-200',
                 'icon' => 'fa-ban',
                 'dot' => 'bg-slate-400'
+            ],
+            'non_payable' => [
+                'label' => __('Non-payable'),
+                'class' => 'bg-slate-100 text-slate-600 border-slate-300',
+                'icon' => 'fa-ban',
+                'dot' => 'bg-slate-500',
             ],
             default => [
                 'label' => __(ucfirst($this->status)),

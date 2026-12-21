@@ -719,6 +719,22 @@
                             </div>
                         </div>
 
+                        <div class="mt-3 border border-slate-200 rounded-md overflow-hidden" x-show="receiptModal.payment.allocations?.length">
+                            <div class="px-2.5 py-1.5 bg-slate-50 text-[10px] font-bold uppercase text-slate-600">{{ __('Invoice Allocation') }}</div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-[10px] whitespace-nowrap">
+                                    <thead class="bg-slate-50 text-slate-500">
+                                        <tr><th class="px-2 py-1 text-left">{{ __('Invoice') }}</th><th class="px-2 py-1 text-left">{{ __('Service Period') }}</th><th class="px-2 py-1 text-right">{{ __('Allocated') }}</th><th class="px-2 py-1 text-right">{{ __('Remaining') }}</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="allocation in (receiptModal.payment.allocations || [])" :key="allocation.invoice_no">
+                                            <tr class="border-t border-slate-100"><td class="px-2 py-1 font-mono" x-text="allocation.invoice_no"></td><td class="px-2 py-1" x-text="(allocation.service_period_start || allocation.billing_month || '-') + (allocation.service_period_end ? ' – ' + allocation.service_period_end : '')"></td><td class="px-2 py-1 text-right font-mono" x-text="formatCurrency(allocation.allocated_amount)"></td><td class="px-2 py-1 text-right font-mono" x-text="formatCurrency(allocation.remaining_due)"></td></tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
                         <!-- Footer Signatures & Note -->
                         <div class="pt-4 border-t border-dashed border-slate-300 space-y-4 text-center">
                             <div class="flex justify-between items-end text-[10px] text-slate-500 pt-3">
