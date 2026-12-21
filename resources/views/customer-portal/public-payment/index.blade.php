@@ -4,10 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <title>{{ __('অনলাইন বিল পরিশোধ') }} - {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        .public-payment-page { background: #f5f8fc; }
+        .public-payment-page { background: #f5f8fc; font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, sans-serif !important; }
+        .public-payment-page *, .public-payment-page button, .public-payment-page input { font-family: inherit; }
         .public-payment-page .pp-header { box-shadow: 0 8px 24px rgba(15, 46, 86, .07); }
         .public-payment-page .pp-hero { background: linear-gradient(125deg, #06285e 0%, #0b66c3 55%, #19a0e8 100%); }
         .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: 0 2px 12px rgba(0, 20, 70, .18); }
