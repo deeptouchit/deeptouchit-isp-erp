@@ -858,10 +858,15 @@ class CustomerPaymentService
                 $customer->save();
 
                 $firstInvoiceId = $this->allocateAcrossOpenInvoices($tenant, $customer, $payment->id, $openInvoices, $amount, $discount, $method, $paidAt);
-                if ($firstInvoiceId !== null) {
+                $allocationCount = Schema::hasTable('tenant_customer_payment_allocations')
+                    ? DB::table('tenant_customer_payment_allocations')->where('payment_id', $payment->id)->count()
+                    : ($firstInvoiceId === null ? 0 : 1);
+                if ($allocationCount === 1 && $firstInvoiceId !== null) {
                     $payment->invoice_id = $firstInvoiceId;
-                    $payment->save();
+                } else {
+                    $payment->invoice_id = null;
                 }
+                $payment->save();
             }
 
             $this->settleResellerWallet($tenant, $actor, $customer, $payment, $amount, $method, $receiptNo);
