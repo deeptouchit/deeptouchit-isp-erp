@@ -622,9 +622,11 @@ class TenantCustomerController extends Controller
         bool $isResellerCollector
     ): void {
         if ($resellerIdScope !== null) {
-            $query->where('reseller_id', $resellerIdScope);
+            $query->where('tenant_customers.reseller_id', $resellerIdScope);
             if ($isResellerCollector && $authUser) {
-                $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id') ? 'zone_id' : 'coverage_zone_id';
+                $zoneColumn = Schema::hasColumn('tenant_customers', 'zone_id')
+                    ? 'tenant_customers.zone_id'
+                    : 'tenant_customers.coverage_zone_id';
                 $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)
                     ->where('reseller_id', $resellerIdScope)
                     ->assignedToUser((int) $authUser->id)
@@ -634,12 +636,12 @@ class TenantCustomerController extends Controller
                     ->assignedToUser((int) $authUser->id)
                     ->pluck('name');
                 $query->where(function ($scope) use ($authUser, $zoneColumn, $zoneIds, $zoneNames) {
-                    $scope->where('assigned_collector_id', $authUser->id);
+                    $scope->where('tenant_customers.assigned_collector_id', $authUser->id);
                     if ($zoneIds->isNotEmpty()) {
-                        $scope->orWhereIn($zoneColumn, $zoneIds);
+                    $scope->orWhereIn($zoneColumn, $zoneIds);
                     }
                     if ($zoneNames->isNotEmpty()) {
-                        $scope->orWhereIn('zone', $zoneNames);
+                        $scope->orWhereIn('tenant_customers.zone', $zoneNames);
                     }
                 });
             }
@@ -647,21 +649,21 @@ class TenantCustomerController extends Controller
         }
 
         if ($isIspTechnician) {
-            $query->whereNull('reseller_id');
+            $query->whereNull('tenant_customers.reseller_id');
             return;
         }
 
         if ($isIspCollector && $authUser) {
-            $query->whereNull('reseller_id');
+            $query->whereNull('tenant_customers.reseller_id');
             $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)->assignedToUser((int) $authUser->id)->pluck('id');
             $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)->assignedToUser((int) $authUser->id)->pluck('name');
             $query->where(function ($scope) use ($authUser, $zoneIds, $zoneNames) {
-                $scope->where('assigned_collector_id', $authUser->id);
+                $scope->where('tenant_customers.assigned_collector_id', $authUser->id);
                 if ($zoneIds->isNotEmpty()) {
-                    $scope->orWhereIn('zone_id', $zoneIds);
+                    $scope->orWhereIn('tenant_customers.zone_id', $zoneIds);
                 }
                 if ($zoneNames->isNotEmpty()) {
-                    $scope->orWhereIn('zone', $zoneNames);
+                    $scope->orWhereIn('tenant_customers.zone', $zoneNames);
                 }
             });
         }
