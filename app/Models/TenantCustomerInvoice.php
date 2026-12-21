@@ -116,8 +116,18 @@ class TenantCustomerInvoice extends Model
             return (string) $this->package_name;
         }
 
-        // Legacy invoices without a snapshot remain explicitly unknown; do not
-        // rewrite history by guessing the current package name.
+        // Legacy invoices may have a package id but no immutable snapshot.
+        // Prefer the customer's preserved package label before using the
+        // linked package metadata; this is display-only and does not rewrite
+        // historical invoice data.
+        if (filled($this->customer?->package_name)) {
+            return (string) $this->customer->package_name;
+        }
+
+        if (filled($this->package?->name)) {
+            return (string) $this->package->name;
+        }
+
         return __('Historical package unavailable');
     }
 
