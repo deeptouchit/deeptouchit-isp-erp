@@ -6,8 +6,25 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('অনলাইন বিল পরিশোধ') }} - {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .public-payment-page { background: #f5f8fc; }
+        .public-payment-page .pp-header { box-shadow: 0 8px 24px rgba(15, 46, 86, .07); }
+        .public-payment-page .pp-hero { background: linear-gradient(125deg, #06285e 0%, #0b66c3 55%, #19a0e8 100%); }
+        .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: 0 2px 12px rgba(0, 20, 70, .18); }
+        .public-payment-page .pp-card { border-color: #dbe6f1; box-shadow: 0 16px 40px rgba(16, 54, 92, .10); }
+        .public-payment-page .pp-card-header { background: linear-gradient(110deg, #0d6efd, #084ca1); }
+        .public-payment-page input:focus { box-shadow: 0 0 0 4px rgba(13, 110, 253, .12); }
+        @media (max-width: 640px) {
+            .public-payment-page .pp-hero { padding-top: 1.25rem; padding-bottom: 2.75rem; }
+            .public-payment-page .pp-hero h1 { font-size: 1.55rem; }
+            .public-payment-page .pp-hero p { font-size: .72rem; }
+            .public-payment-page .pp-card { border-radius: 14px; box-shadow: 0 10px 28px rgba(16, 54, 92, .09); }
+            .public-payment-page .pp-card-header { padding: .8rem 1rem; }
+            .public-payment-page .pp-content { padding-left: .75rem; padding-right: .75rem; }
+        }
+    </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col font-sans">
+<body class="public-payment-page min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col font-sans">
 @php
     $lookupUrl = $isSlugRoute
         ? route('public.payment.slug.lookup', ['tenant' => $tenant->slug])
@@ -28,7 +45,7 @@
 @endphp
 
 {{-- Top Navigation Bar --}}
-<header class="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/70 shadow-sm">
+<header class="pp-header sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/70 shadow-sm">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[60px] sm:h-16 flex items-center justify-between gap-3">
         {{-- Brand Logo & Name --}}
         <a href="{{ $homeUrl }}" class="flex items-center gap-2.5 min-w-0">
@@ -96,7 +113,7 @@
 </header>
 
 {{-- Hero Wave Banner --}}
-<section class="relative overflow-hidden bg-gradient-to-br from-[#06285e] via-[#0b66c3] to-[#1499e8] text-white pt-6 pb-10 sm:pt-12 sm:pb-20">
+<section class="pp-hero relative overflow-hidden bg-gradient-to-br from-[#06285e] via-[#0b66c3] to-[#1499e8] text-white pt-6 pb-10 sm:pt-12 sm:pb-20">
     {{-- Subtle Wave Glow --}}
     <div class="pointer-events-none absolute inset-0 opacity-25" style="background: radial-gradient(circle at 78% 35%, #60a5fa, transparent 52%);"></div>
 
@@ -156,7 +173,7 @@
 </section>
 
 {{-- Main Content --}}
-<main id="bill-pay-section" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 -mt-4 sm:-mt-8 pb-8 relative z-10 space-y-4 sm:space-y-5">
+<main id="bill-pay-section" class="pp-content flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 -mt-4 sm:-mt-8 pb-8 relative z-10 space-y-4 sm:space-y-5">
     {{-- Flash Alerts --}}
     @if(session('success'))
         <div role="status" class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-800 shadow-xs">
@@ -178,8 +195,8 @@
         {{-- Left Column: Bill Lookup + Payment Methods --}}
         <div class="lg:col-span-7 space-y-5">
             {{-- Bill Payment Card --}}
-            <section class="bg-white rounded-lg border border-slate-200/90 shadow-lg shadow-slate-200/60 overflow-hidden">
-                <div class="bg-gradient-to-r from-[#0d6efd] to-[#084ca1] px-4 sm:px-5 py-3 flex items-center gap-2.5 text-white">
+            <section class="pp-card bg-white rounded-lg border border-slate-200/90 shadow-lg shadow-slate-200/60 overflow-hidden">
+                <div class="pp-card-header bg-gradient-to-r from-[#0d6efd] to-[#084ca1] px-4 sm:px-5 py-3 flex items-center gap-2.5 text-white">
                     <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
                     <h2 class="text-base sm:text-lg font-bold tracking-tight">{{ __('বিল পরিশোধ করুন') }}</h2>
                 </div>
