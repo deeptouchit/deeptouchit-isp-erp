@@ -888,6 +888,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/faqs', [TenantFaqController::class, 'index'])->name('faqs.index');
         });
         Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
+            Route::post('/faqs/public-payment-otp', [TenantFaqController::class, 'updatePublicPaymentOtp'])->name('faqs.public-payment-otp');
             Route::post('/faqs/import', [TenantFaqController::class, 'importDefaults'])->name('faqs.import');
             Route::post('/faqs', [TenantFaqController::class, 'store'])->name('faqs.store');
             Route::put('/faqs/{faq}', [TenantFaqController::class, 'update'])->name('faqs.update');

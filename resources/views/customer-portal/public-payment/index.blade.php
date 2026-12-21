@@ -682,6 +682,10 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             resultCard.classList.add('hidden');
+            if (data.otp_required === false) {
+                renderVerifiedCustomer(data);
+                return;
+            }
             otpTokenInput.value = data.otp_token || '';
             otpCodeInput.value = '';
             otpSentMsg.textContent = data.message || '';
@@ -706,6 +710,60 @@ document.addEventListener('DOMContentLoaded', function () {
         otpResendBtn.addEventListener('click', function () {
             requestLookupOtp();
         });
+    }
+
+    function renderVerifiedCustomer(data) {
+        otpBox.classList.add('hidden');
+        document.getElementById('res-customer-name').textContent = data.customer.name;
+        document.getElementById('res-customer-id').textContent = data.customer.customer_id;
+        document.getElementById('res-customer-phone').textContent = data.customer.phone;
+        document.getElementById('res-customer-status').textContent = data.customer.status;
+        document.getElementById('res-package-name').textContent = data.customer.package_name;
+        checkoutVerifiedToken.value = data.verified_token || '';
+        checkoutCustomerId.value = data.customer.id;
+        resultCard.classList.remove('hidden');
+
+        if (!data.invoices || data.invoices.length === 0) {
+            noDueBox.classList.remove('hidden');
+            checkoutForm.classList.add('hidden');
+            return;
+        }
+
+        noDueBox.classList.add('hidden');
+        checkoutForm.classList.remove('hidden');
+        invoiceList.innerHTML = '';
+        data.invoices.forEach(function (inv, idx) {
+            const label = document.createElement('label');
+            label.className = 'flex items-center justify-between gap-2 p-2.5 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition';
+            label.innerHTML = `<div class="flex items-center gap-2 min-w-0"><input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]"><div class="min-w-0"><p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p><p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.due_date)}</p></div></div><span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] whitespace-nowrap">${escapeHtml(inv.formatted_due)}</span>`;
+            label.querySelector('input').addEventListener('change', function () {
+                checkoutInvoiceId.value = inv.id;
+                checkoutIdemKey.value = generateKey();
+            });
+            invoiceList.appendChild(label);
+        });
+        checkoutInvoiceId.value = data.invoices[0].id;
+        gatewayList.innerHTML = '';
+        const gateways = data.gateways || [];
+        noGatewayMsg.classList.toggle('hidden', gateways.length > 0);
+        payNowBtn.disabled = gateways.length === 0;
+        if (gateways.length > 0) {
+            const defaultGw = gateways.find((g) => g.adapter) || gateways[0];
+            checkoutGateway.value = defaultGw.slug;
+            gateways.forEach(function (gw) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'gw-btn h-10 px-3 rounded-md border text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer border-slate-200 bg-white text-slate-700 hover:border-slate-300';
+                btn.textContent = gw.name;
+                btn.addEventListener('click', function () {
+                    checkoutGateway.value = gw.slug;
+                    gatewayList.querySelectorAll('.gw-btn').forEach((el) => el.className = 'gw-btn h-10 px-3 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer');
+                    btn.className = 'gw-btn h-10 px-3 rounded-md border border-[#0b66c3] bg-blue-50 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer';
+                });
+                gatewayList.appendChild(btn);
+            });
+        }
+        checkoutIdemKey.value = generateKey();
     }
 
     otpForm.addEventListener('submit', async function (e) {

@@ -9,6 +9,7 @@ use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantInternetPackage;
+use App\Models\Setting;
 use App\Services\Billing\CustomerPaymentService;
 use App\Services\Payment\BkashPaymentService;
 use App\Services\Payment\CustomerPortalGatewayCatalog;
@@ -83,6 +84,10 @@ class PublicOnlinePaymentController extends Controller
                 'success' => false,
                 'message' => __('এই গ্রাহক আইডি বা মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি।'),
             ], 404);
+        }
+
+        if (! filter_var(Setting::get('public_payment_otp_enabled', true, $tenant->id), FILTER_VALIDATE_BOOLEAN)) {
+            return $this->publicLookupWithoutOtp($tenant, $customer, app(CustomerPortalGatewayCatalog::class));
         }
 
         if (trim((string) $customer->phone) === '') {
@@ -467,6 +472,55 @@ class PublicOnlinePaymentController extends Controller
         return $tenant;
     }
 
+    private function publicLookupWithoutOtp(Tenant $tenant, TenantCustomer $customer, CustomerPortalGatewayCatalog $catalog): JsonResponse
+    {
+        $verifiedToken = Str::random(40);
+        Cache::put("pub_pay_verified:{$tenant->id}:{$verifiedToken}", [
+            'customer_id' => $customer->id,
+        ], now()->addMinutes(15));
+
+        $invoices = TenantCustomerInvoice::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('customer_id', $customer->id)
+            ->whereNotIn('status', ['paid', 'cancelled', 'non_payable'])
+            ->where('due_amount', '>', 0)
+            ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('due_date')
+            ->latest('id')
+            ->get()
+            ->map(fn (TenantCustomerInvoice $invoice): array => [
+                'id' => $invoice->id,
+                'invoice_no' => $invoice->invoice_no,
+                'billing_month' => $invoice->billing_month,
+                'due_date' => $invoice->due_date?->format('d M Y') ?? '—',
+                'due_amount' => round((float) $invoice->due_amount, 2),
+                'formatted_due' => ($tenant->currency_symbol ?? '৳') . number_format((float) $invoice->due_amount, 2),
+                'status' => ucfirst(str_replace('_', ' ', (string) $invoice->status)),
+            ])
+            ->values();
+
+        $gateways = array_values(array_filter(
+            $this->formatGateways($catalog->forTenant($tenant)),
+            fn (array $gateway): bool => $gateway['enabled']
+        ));
+
+        return response()->json([
+            'success' => true,
+            'otp_required' => false,
+            'verified_token' => $verifiedToken,
+            'customer' => [
+                'id' => $customer->id,
+                'customer_id' => $customer->customer_id,
+                'name' => (string) $customer->name,
+                'phone' => $this->maskPhone((string) $customer->phone),
+                'package_name' => $customer->package?->package_name ?: ($customer->package?->name ?? '—'),
+                'status' => ucfirst((string) $customer->status),
+            ],
+            'invoices' => $invoices,
+            'gateways' => $gateways,
+        ]);
+    }
+
     private function findCustomerForLookup(Tenant $tenant, string $identifier): ?TenantCustomer
     {
         $invoiceMatch = TenantCustomerInvoice::query()
@@ -476,7 +530,7 @@ class PublicOnlinePaymentController extends Controller
 
         if ($invoiceMatch) {
             return TenantCustomer::query()
-                ->with('package:id,name')
+                ->with('package:id,name,package_name')
                 ->where('tenant_id', $tenant->id)
                 ->where('status', '!=', 'archived')
                 ->find($invoiceMatch->customer_id);
@@ -491,7 +545,7 @@ class PublicOnlinePaymentController extends Controller
         }
 
         return TenantCustomer::query()
-            ->with('package:id,name')
+            ->with('package:id,name,package_name')
             ->where('tenant_id', $tenant->id)
             ->where('status', '!=', 'archived')
             ->where(function ($query) use ($identifier, $bdLocalPhone): void {

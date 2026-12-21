@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerPortalFaq;
 use App\Support\DefaultCustomerPortalFaqs;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -55,7 +56,16 @@ class TenantFaqController extends Controller
 
         $categories = DefaultCustomerPortalFaqs::CATEGORIES;
 
-        return view('tenant.settings.faqs', compact('faqs', 'categories', 'kpis', 'perPage'));
+        $publicPaymentOtpEnabled = filter_var(Setting::get('public_payment_otp_enabled', true, $tenantId), FILTER_VALIDATE_BOOLEAN);
+        return view('tenant.settings.faqs', compact('faqs', 'categories', 'kpis', 'perPage', 'publicPaymentOtpEnabled'));
+    }
+
+    public function updatePublicPaymentOtp(Request $request)
+    {
+        $tenantId = (int) Auth::user()->tenant_id;
+        $enabled = $request->boolean('public_payment_otp_enabled');
+        Setting::set('public_payment_otp_enabled', $enabled ? '1' : '0', 'customer_portal', $tenantId);
+        return back()->with('success', __('Public payment mobile OTP setting updated.'));
     }
 
     public function importDefaults()
