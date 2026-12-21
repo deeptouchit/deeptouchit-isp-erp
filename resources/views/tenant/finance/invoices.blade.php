@@ -434,7 +434,7 @@
                                 {{ $inv->mikrotik_package_name }}
                             </td>
 
-                            <!-- 9. Bill -->
+                            <!-- 9. Total Payable -->
                             <td class="text-right font-mono font-semibold text-slate-800 whitespace-nowrap text-xs">
                                 @currency($inv->total_payable)
                             </td>

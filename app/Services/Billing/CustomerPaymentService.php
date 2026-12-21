@@ -1042,6 +1042,16 @@ class CustomerPaymentService
         ]);
     }
 
+    private function syncCustomerCollectibleDue(TenantCustomer $customer): void
+    {
+        $customer->due_amount = round((float) TenantCustomerInvoice::where('tenant_id', $customer->tenant_id)
+            ->where('customer_id', $customer->id)
+            ->whereNotIn('status', ['cancelled', 'non_payable'])
+            ->whereIn('status', ['unpaid', 'partially_paid', 'partial', 'due', 'overdue'])
+            ->sum('due_amount'), 2);
+        $customer->save();
+    }
+
     private function creditAdvanceBalance(TenantCustomer $customer, float $overpayment): void
     {
         if ($overpayment <= 0) {
@@ -1526,6 +1536,7 @@ class CustomerPaymentService
             $payment = TenantCustomerPayment::create($paymentData);
 
             $this->recordAllocation($tenant->id, $payment->id, $invoice->id, $payAmount, 0.0);
+            $this->syncCustomerCollectibleDue($customer);
 
             if (! empty($customer->reseller_id)) {
                 $reseller = TenantReseller::where('tenant_id', $tenant->id)
