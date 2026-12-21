@@ -84,7 +84,7 @@ class TenantCustomerController extends Controller
         }
 
         $scopedChecks = [
-            'package_id' => [TenantInternetPackage::class, fn ($q) => $q->where('status', 'active')],
+            'package_id' => [TenantInternetPackage::class, fn ($q) => $q->where('is_active', true)],
             'router_id' => [TenantRouter::class, fn ($q) => $q],
             'olt_id' => [TenantOlt::class, fn ($q) => $q],
         ];
@@ -677,7 +677,7 @@ class TenantCustomerController extends Controller
         abort_if($authUser && $authUser->isResellerCollector(), 403);
         $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
 
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('status', 'active')->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->get();
         $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
@@ -1162,7 +1162,7 @@ class TenantCustomerController extends Controller
         }
 
         // Dedicated Page View
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('status', 'active')->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
         $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $recentPayments = TenantCustomerPayment::where('tenant_id', $tenant->id)
@@ -1268,7 +1268,7 @@ class TenantCustomerController extends Controller
         $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
 
         $customer = $this->findScopedCustomerOrFail($tenant->id, $id);
-        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('status', 'active')->get();
+        $allPackages = TenantInternetPackage::where('tenant_id', $tenant->id)->where('is_active', true)->get();
         $allRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
         $allOlts = $resellerIdScope !== null ? collect() : TenantOlt::where('tenant_id', $tenant->id)->get();
         $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
@@ -1867,7 +1867,7 @@ class TenantCustomerController extends Controller
 
         // Packages map for auto-matching profile names
         $packages = TenantInternetPackage::where('tenant_id', $tenant->id)->get();
-        $defaultPackage = $packages->where('status', 'active')->first();
+        $defaultPackage = $packages->where('is_active', true)->first();
 
         // ----------------------------------------------------
         // STEP 1: PULL (MikroTik -> Software & FreeRADIUS)
@@ -2157,7 +2157,7 @@ class TenantCustomerController extends Controller
 
         $secrets = $res['secrets'] ?? [];
         $packages = TenantInternetPackage::where('tenant_id', $tenant->id)->get();
-        $defaultPackage = $defaultPackageId ? $packages->find($defaultPackageId) : $packages->where('status', 'active')->first();
+        $defaultPackage = $defaultPackageId ? $packages->find($defaultPackageId) : $packages->where('is_active', true)->first();
 
         $imported = 0;
         $updated = 0;
