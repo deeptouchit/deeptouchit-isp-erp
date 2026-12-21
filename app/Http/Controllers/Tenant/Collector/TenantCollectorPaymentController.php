@@ -55,6 +55,12 @@ class TenantCollectorPaymentController extends Controller
             'payment_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
         ]);
 
+        if ($request->input('payment_method') !== 'cash') {
+            throw ValidationException::withMessages([
+                'payment_method' => __('Collector payments must use Cash in Hand.'),
+            ]);
+        }
+
         if ($request->filled('payment_date') && ! $canSetCustomPaymentDate) {
             abort(403, __('Only an administrator can set a custom payment date.'));
         }

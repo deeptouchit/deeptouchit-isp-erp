@@ -470,11 +470,6 @@
                                     required
                                     class="w-full h-[36px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                                 <option value="cash">{{ __('Cash in Hand') }}</option>
-                                <option value="bkash">{{ __('bKash') }}</option>
-                                <option value="nagad">{{ __('Nagad') }}</option>
-                                <option value="rocket">{{ __('Rocket') }}</option>
-                                <option value="bank">{{ __('Bank Deposit') }}</option>
-                                <option value="pos">{{ __('POS Terminal') }}</option>
                             </select>
                         </div>
 
