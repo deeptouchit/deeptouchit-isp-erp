@@ -33,6 +33,7 @@ use App\Services\NotificationScopeService;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -367,7 +368,7 @@ trait HandlesResellerCustomerPortal
             'zone' => 'nullable|string|max:100',
             'package_id' => 'required|exists:tenant_internet_packages,id',
             'monthly_bill' => 'nullable|numeric|min:0',
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'router_id' => 'nullable|integer|exists:tenant_routers,id',
             'ip_address' => 'nullable|ip',
             'mac_address' => 'nullable|string|max:50',
             'onu_mac_sn' => 'nullable|string|max:50',
@@ -378,13 +379,41 @@ trait HandlesResellerCustomerPortal
         ]);
 
         $package = TenantInternetPackage::where('tenant_id', $tenantId)->where('is_active', true)->findOrFail($validated['package_id']);
+        $routerId = !empty($validated['router_id']) ? (int) $validated['router_id'] : (int) ($package->router_id ?? 0);
+        $router = $routerId > 0
+            ? TenantRouter::where('tenant_id', $tenantId)->find($routerId)
+            : null;
+        if (!$router) {
+            throw ValidationException::withMessages([
+                'router_id' => __('A valid tenant router is required for PPPoE/RADIUS activation.'),
+            ]);
+        }
+
+        $coverageZoneId = null;
+        if (Schema::hasColumn('tenant_customers', 'coverage_zone_id') && !empty($validated['zone'])) {
+            $coverageZoneId = TenantCoverageZone::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->where('name', $validated['zone'])
+                ->value('id');
+            if (!$coverageZoneId) {
+                throw ValidationException::withMessages([
+                    'zone' => __('The selected area is not assigned to this reseller.'),
+                ]);
+            }
+        } elseif (Schema::hasColumn('tenant_customers', 'coverage_zone_id')) {
+            $assignedZones = TenantCoverageZone::where('tenant_id', $tenantId)
+                ->where('reseller_id', $resellerId)
+                ->where('is_active', true)
+                ->pluck('id');
+            $coverageZoneId = $assignedZones->count() === 1 ? $assignedZones->first() : null;
+        }
         $monthlyBill = isset($validated['monthly_bill']) && $validated['monthly_bill'] !== ''
             ? (float) $validated['monthly_bill']
             : (float) $package->price;
 
         $customerId = TenantCustomer::generateNextCustomerId($tenantId);
 
-        $customer = DB::transaction(function () use ($tenantId, $resellerId, $customerId, $validated, $package, $monthlyBill) {
+        $customer = DB::transaction(function () use ($tenantId, $resellerId, $customerId, $validated, $package, $monthlyBill, $routerId, $coverageZoneId) {
             return TenantCustomer::create([
                 'tenant_id' => $tenantId,
                 'reseller_id' => $resellerId,
@@ -403,7 +432,8 @@ trait HandlesResellerCustomerPortal
                 'package_id' => $package->id,
                 'package_name' => $package->name ?: $package->package_name,
                 'monthly_bill' => $monthlyBill,
-                'router_id' => $validated['router_id'] ?? null,
+                'router_id' => $routerId,
+                'coverage_zone_id' => $coverageZoneId,
                 'ip_address' => $validated['ip_address'] ?? null,
                 'mac_address' => $validated['mac_address'] ?? null,
                 'onu_mac_sn' => $validated['onu_mac_sn'] ?? null,
