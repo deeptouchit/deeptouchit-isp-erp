@@ -4247,11 +4247,13 @@ class TenantCustomerController extends Controller
     public function importCsv(Request $request): JsonResponse
     {
         $tenant = $this->getTenant();
+        $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector() && empty($authUser->reseller_id), 403, __('Your reseller account is not assigned to a reseller.'));
 
         $request->validate([
             'file' => 'required|file|mimes:csv,txt|max:10240',
-            'default_router_id' => 'nullable|integer',
-            'default_reseller_id' => 'nullable|integer',
+            'default_router_id' => ['nullable', 'integer', Rule::exists('tenant_routers', 'id')->where('tenant_id', $tenant->id)],
+            'default_reseller_id' => ['nullable', 'integer', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'duplicate_action' => 'nullable|string|in:skip,update',
             'sync_mikrotik' => 'nullable|boolean',
         ]);
@@ -4261,6 +4263,10 @@ class TenantCustomerController extends Controller
         $shouldSyncMikrotik = filter_var($request->input('sync_mikrotik', false), FILTER_VALIDATE_BOOLEAN);
         $defaultRouterId = $request->input('default_router_id') ? (int)$request->input('default_router_id') : null;
         $defaultResellerId = $request->input('default_reseller_id') ? (int)$request->input('default_reseller_id') : null;
+        if ($authUser?->reseller_id !== null) {
+            abort_unless($defaultResellerId === null || $defaultResellerId === (int) $authUser->reseller_id, 403, __('You can only import customers under your assigned reseller.'));
+            $defaultResellerId = (int) $authUser->reseller_id;
+        }
 
         // Fallback default router if none specified
         if (!$defaultRouterId) {
@@ -4356,6 +4362,7 @@ class TenantCustomerController extends Controller
         $updatedCount = 0;
         $skippedCount = 0;
         $errorsCount = 0;
+        $maxImportRows = 5000;
         $logs = [];
 
         $customerQuotaCheck = PlanQuotaService::checkQuota($tenant, 'customer');
@@ -4376,12 +4383,15 @@ class TenantCustomerController extends Controller
                 }
 
                 $totalRows++;
+                if ($totalRows > $maxImportRows) {
+                    throw new \RuntimeException("CSV row limit of {$maxImportRows} exceeded.");
+                }
 
                 // Extract Fields with flexible alias fallback
                 $name = $getCol($rawRow, ['full_name', 'name', 'customer_name', 'subscriber_name']);
                 $username = $getCol($rawRow, ['pppoe_username', 'username', 'user_name', 'login', 'user', 'pppoe_user']);
-                $password = $getCol($rawRow, ['pppoe_password', 'password', 'pass', 'secret', 'pppoe_pass']) ?: '123456';
-                $phone = $getCol($rawRow, ['mobile_phone', 'phone', 'mobile', 'cell', 'contact_no', 'phone_number']) ?: '01700000000';
+                $password = $getCol($rawRow, ['pppoe_password', 'password', 'pass', 'secret', 'pppoe_pass']);
+                $phone = $getCol($rawRow, ['mobile_phone', 'phone', 'mobile', 'cell', 'contact_no', 'phone_number']);
                 $rawMonthlyBill = $getCol($rawRow, ['monthly_bill', 'bill', 'price', 'rate', 'monthly_rate', 'amount']);
                 $packageName = $getCol($rawRow, ['package_name', 'package', 'plan', 'internet_package', 'profile']);
                 $rawRouter = $getCol($rawRow, ['router_ip_name', 'router', 'router_ip', 'router_name', 'gateway']);
@@ -4400,6 +4410,24 @@ class TenantCustomerController extends Controller
                 if (empty($name) && empty($username)) {
                     $skippedCount++;
                     $logs[] = __("[Row :row] Skipped: Missing both Name and PPPoE Username.", ['row' => $rowNumber]);
+                    continue;
+                }
+
+                if (empty($password) || empty($phone)) {
+                    $skippedCount++;
+                    $logs[] = __('[Row :row] Skipped: PPPoE password and mobile phone are required.', ['row' => $rowNumber]);
+                    continue;
+                }
+
+                if (mb_strlen($username) > 100 || !preg_match('/^[A-Za-z0-9._-]+$/', $username)) {
+                    $skippedCount++;
+                    $logs[] = __('[Row :row] Skipped: Invalid PPPoE username format.', ['row' => $rowNumber]);
+                    continue;
+                }
+
+                if (!preg_match('/^01[3-9]\d{8}$/', preg_replace('/\D+/', '', $phone))) {
+                    $skippedCount++;
+                    $logs[] = __('[Row :row] Skipped: Invalid Bangladesh mobile number.', ['row' => $rowNumber]);
                     continue;
                 }
 
@@ -4424,6 +4452,10 @@ class TenantCustomerController extends Controller
                         if ($monthlyBill <= 0) {
                             $monthlyBill = (float)$matchedPkg->price;
                         }
+                    } else {
+                        $skippedCount++;
+                        $logs[] = __('[Row :row] Skipped: Unknown package ":package".', ['row' => $rowNumber, 'package' => $packageName]);
+                        continue;
                     }
                 }
 
@@ -4433,7 +4465,17 @@ class TenantCustomerController extends Controller
                     $resKey = strtolower(trim($rawReseller));
                     if (isset($resellerMap[$resKey])) {
                         $resellerId = $resellerMap[$resKey]->id;
+                    } else {
+                        $skippedCount++;
+                        $logs[] = __('[Row :row] Skipped: Unknown reseller/partner ":reseller".', ['row' => $rowNumber, 'reseller' => $rawReseller]);
+                        continue;
                     }
+                }
+
+                if ($authUser?->reseller_id !== null && $resellerId !== (int) $authUser->reseller_id) {
+                    $skippedCount++;
+                    $logs[] = __('[Row :row] Skipped: Customer is outside your reseller scope.', ['row' => $rowNumber]);
+                    continue;
                 }
 
                 // Resolve Router
@@ -4442,6 +4484,10 @@ class TenantCustomerController extends Controller
                     $rtrKey = strtolower(trim($rawRouter));
                     if (isset($routerMap[$rtrKey])) {
                         $routerId = $routerMap[$rtrKey]->id;
+                    } else {
+                        $skippedCount++;
+                        $logs[] = __('[Row :row] Skipped: Unknown router ":router".', ['row' => $rowNumber, 'router' => $rawRouter]);
+                        continue;
                     }
                 }
 
@@ -4501,7 +4547,7 @@ class TenantCustomerController extends Controller
                                 }
                                 $logs[] = __("[Row :row] Updated & Synced to MikroTik: ':username' (:name)", ['row' => $rowNumber, 'username' => $username, 'name' => $name]);
                             } catch (\Throwable $e) {
-                                SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $existing->id, null, 'customer_import_update_network_sync');
+                                SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $existing->id, null, 'customer_import_update_network_sync')->afterCommit();
                                 $logs[] = __("[Row :row] Updated in DB (MikroTik sync warning: :error): ':username'", ['row' => $rowNumber, 'error' => $e->getMessage(), 'username' => $username]);
                             }
                         } else {
@@ -4566,7 +4612,7 @@ class TenantCustomerController extends Controller
                         }
                         $logs[] = __("[Row :row] Imported & Provisioned MikroTik: ':username' (ID: :id)", ['row' => $rowNumber, 'username' => $username, 'id' => $finalCustomerId]);
                     } catch (\Throwable $e) {
-                        SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $newCustomer->id, null, 'customer_import_network_sync');
+                        SyncCustomerNetworkJob::dispatch((int) $tenant->id, (int) $newCustomer->id, null, 'customer_import_network_sync')->afterCommit();
                         $logs[] = __("[Row :row] Imported in DB (MikroTik sync error: :error): ':username'", ['row' => $rowNumber, 'error' => $e->getMessage(), 'username' => $username]);
                     }
                 } else {
@@ -4611,10 +4657,15 @@ class TenantCustomerController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             fclose($handle);
+            Log::error('Customer CSV import failed.', [
+                'tenant_id' => $tenant->id,
+                'actor_id' => Auth::id(),
+                'exception' => $e,
+            ]);
 
             return response()->json([
                 'success' => false,
-                'message' => __('Failed to process CSV import: :error', ['error' => $e->getMessage()]),
+                'message' => __('The CSV import could not be completed. Please check the import log and try again.'),
                 'logs' => $logs,
             ], 500);
         }
