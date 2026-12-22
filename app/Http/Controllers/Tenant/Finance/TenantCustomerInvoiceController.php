@@ -184,7 +184,10 @@ class TenantCustomerInvoiceController extends Controller
             $query->where(function ($q) {
                 $q->whereIn('status', ['unpaid', 'partially_paid', 'overdue', 'partial', 'due'])
                   ->orWhere('due_amount', '>', 0);
-            })->whereNotIn('status', ['cancelled', 'non_payable']);
+            })->whereNotIn('status', ['cancelled', 'non_payable'])
+              ->where(function ($q) {
+                  $q->whereNull('paid_amount')->orWhere('paid_amount', '<=', 0);
+              });
         } elseif ($statusFilter === 'paid') {
             $query->where('status', 'paid');
         } elseif ($statusFilter === 'unpaid') {
