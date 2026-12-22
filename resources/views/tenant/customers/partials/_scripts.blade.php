@@ -298,6 +298,12 @@ function customerMasterManager() {
                             data.degraded ? 'warning' : 'success'
                         );
                     }
+                    // The customer table is server-rendered. Reload the current
+                    // result fragment after every successful sync so the Live
+                    // column and KPI values reflect the authoritative database state.
+                    if (!this.customerResultsLoading) {
+                        this.loadCustomerResults(new URL(window.location.href));
+                    }
                     return true;
                 }
                 if (showNotification) {
