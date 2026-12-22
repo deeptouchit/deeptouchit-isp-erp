@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\TenantCustomerPayment;
 use App\Models\TenantActivityLog;
 use App\Services\SmsService;
+use App\Services\Sms\SmsTemplateRenderer;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -40,11 +41,10 @@ class SendPaymentSmsJob implements ShouldQueue
             return;
         }
 
-        $expiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('d M Y') : 'N/A';
-        $company = $tenant->company_name ?? $tenant->name ?? 'ISP Network';
-        $message = "Dear {$customer->name}, Tk ".number_format((float) $payment->amount, 2)
-            ." received for bill. Rem Due: Tk ".number_format((float) $customer->due_amount, 2)
-            .". Expiry: {$expiry}. Thank you, {$company}";
+        $message = app(SmsTemplateRenderer::class)->renderPayment($payment);
+        if ($message === null || $message === '') {
+            return;
+        }
 
         $result = SmsService::send($customer->phone, $message, tenantId: $tenant->id);
         if (empty($result['success'])) {
