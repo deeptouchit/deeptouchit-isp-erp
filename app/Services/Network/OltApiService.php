@@ -1557,12 +1557,23 @@ class OltApiService
                 return "{$o->pon_port}:{$o->onu_id}";
             });
 
-            // HSGQ Web UI loads Router MACs from sw_mac_table.
+            // HSGQ firmware variants expose the learned MAC table through
+            // different endpoints. The current Web UI uses pon_mac_table;
+            // keep sw_mac_table as a compatibility fallback for older firmware.
             $hsgqLearned = [];
             try {
-                $tableRes = Http::timeout(10)->withHeaders(['X-Token' => $token, 'Accept' => 'application/json'])
-                    ->get("http://{$ip}:{$port}/sw_mac_table?t=" . round(microtime(true) * 1000));
-                $macRows = $tableRes->json('data');
+                $tableRes = $this->getHsgqEndpoint(
+                    $ip,
+                    $port,
+                    $username,
+                    $password,
+                    'pon_mac_table?t=' . round(microtime(true) * 1000)
+                );
+                $macRows = is_array($tableRes['data'] ?? null) ? $tableRes['data'] : [];
+                if ($macRows === []) {
+                    $tableRes = $this->getHsgqEndpoint($ip, $port, $username, $password, 'sw_mac_table');
+                    $macRows = is_array($tableRes['data'] ?? null) ? $tableRes['data'] : [];
+                }
                 if (is_array($macRows)) {
                     foreach ($macRows as $hr) {
                         $pId = (int)($hr['port_id'] ?? ($hr['pon_id'] ?? ($hr['port'] ?? 0)));
