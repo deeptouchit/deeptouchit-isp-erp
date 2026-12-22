@@ -51,7 +51,8 @@ class SmsService
         $tenantId ??= TenantContext::getTenantId();
         $characterCount = mb_strlen($message, 'UTF-8');
         if ($characterCount > 160) {
-            $reason = "SMS blocked: message exceeds the 160-character limit ({$characterCount}).";
+            $internalReason = "Oversized SMS rejected by policy: {$characterCount} characters (maximum 160).";
+            $userMessage = __('SMS could not be sent because the message exceeds the 160-character limit.');
             try {
                 app(SmsTrackerService::class)->recordSms(
                     $tenantId,
@@ -61,8 +62,8 @@ class SmsService
                     $gateway?->name ?: strtoupper(str_replace('_', ' ', $provider)),
                     'failed',
                     (float) ($gateway?->rate_per_part ?? ($settings['sms_rate_per_part'] ?? 0)),
-                    $reason,
-                    $reason,
+                    $internalReason,
+                    $internalReason,
                     $senderId,
                     'sms_service',
                     app()->bound('request') ? request()->ip() : null
@@ -74,7 +75,7 @@ class SmsService
             return [
                 'success' => false,
                 'status' => 'blocked',
-                'response' => $reason,
+                'response' => $userMessage,
                 'latency' => 0,
                 'parts' => 0,
                 'provider' => $provider,
