@@ -49,6 +49,38 @@ class SmsService
         $status = 'pending';
         $httpStatus = 0;
         $tenantId ??= TenantContext::getTenantId();
+        $characterCount = mb_strlen($message, 'UTF-8');
+        if ($characterCount > 160) {
+            $reason = "SMS blocked: message exceeds the 160-character limit ({$characterCount}).";
+            try {
+                app(SmsTrackerService::class)->recordSms(
+                    $tenantId,
+                    $formattedNumbers,
+                    $message,
+                    'system_sms',
+                    $gateway?->name ?: strtoupper(str_replace('_', ' ', $provider)),
+                    'failed',
+                    (float) ($gateway?->rate_per_part ?? ($settings['sms_rate_per_part'] ?? 0)),
+                    $reason,
+                    $reason,
+                    $senderId,
+                    'sms_service',
+                    app()->bound('request') ? request()->ip() : null
+                );
+            } catch (\Throwable $loggingException) {
+                Log::warning('Oversized SMS audit logging failed.', ['error' => $loggingException->getMessage()]);
+            }
+
+            return [
+                'success' => false,
+                'status' => 'blocked',
+                'response' => $reason,
+                'latency' => 0,
+                'parts' => 0,
+                'provider' => $provider,
+                'numbers' => $formattedNumbers,
+            ];
+        }
         $parts = app(SmsTrackerService::class)->calculateParts($message)['parts_count']
             * count(array_filter(explode(',', $formattedNumbers)));
         $quota = app(TenantSmsQuota::class);
