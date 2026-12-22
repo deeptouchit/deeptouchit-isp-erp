@@ -17,6 +17,13 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('SMS Notification Templates') }}</h1>
         </div>
+        <form method="POST" action="{{ route('tenant.settings.sms-gateway.test-character-limit') }}" class="flex items-center gap-1.5">
+            @csrf
+            <input type="hidden" name="message" value="{{ str_repeat('X', 161) }}">
+            <button type="submit" class="h-[30px] px-2.5 text-[10px] sm:text-xs font-semibold text-cyan-700 bg-cyan-50 border border-cyan-200 rounded-md hover:bg-cyan-100 whitespace-nowrap" title="{{ __('Provider is not contacted') }}">
+                <i class="fas fa-vial mr-1"></i>{{ __('Test 160-character limit') }}
+            </button>
+        </form>
     </div>
 
     {{-- 2. NOTIFICATION TEMPLATES TABLE --}}

@@ -88,4 +88,17 @@ class TenantSmsGatewayController extends Controller
 
         return back()->with('success', __('Template status updated.'));
     }
+
+    /** Verify the hard 160-character policy without contacting an SMS provider. */
+    public function testCharacterLimit(Request $request)
+    {
+        $request->validate(['message' => 'required|string|max:1000']);
+        $length = mb_strlen($request->input('message'), 'UTF-8');
+        $passed = $length <= 160;
+        $message = $passed
+            ? __('SMS length policy passed: :count/160 characters.', ['count' => $length])
+            : __('SMS length policy blocked this message: :count/160 characters.', ['count' => $length]);
+
+        return back()->with($passed ? 'success' : 'error', $message);
+    }
 }
