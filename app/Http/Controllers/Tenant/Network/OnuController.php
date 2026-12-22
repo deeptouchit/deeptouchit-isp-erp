@@ -180,7 +180,10 @@ class OnuController extends Controller
 
         foreach ($onus as $onu) {
             $onu->resolved_client_name = $onu->customer?->name;
-            $onu->resolved_area = $onu->customer?->coverageZone?->name;
+            $onu->resolved_area = $onu->customer?->coverageZone?->name
+                ?: ($onu->customer?->zone_id
+                    ? TenantCoverageZone::where('tenant_id', $tenant->id)->whereKey($onu->customer->zone_id)->value('name')
+                    : null);
         }
 
         // Reuse exactly the same filters for the table and counters.

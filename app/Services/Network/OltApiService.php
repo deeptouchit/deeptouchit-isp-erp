@@ -1576,9 +1576,10 @@ class OltApiService
                 }
                 if (is_array($macRows)) {
                     foreach ($macRows as $hr) {
-                        $pId = (int)($hr['port_id'] ?? ($hr['pon_id'] ?? ($hr['port'] ?? 0)));
-                        $oId = (int)($hr['onu_id'] ?? ($hr['onu'] ?? ($hr['onu_index'] ?? 0)));
-                        $mac = $hr['macaddr'] ?? ($hr['mac_address'] ?? ($hr['mac'] ?? ($hr['Mac'] ?? null)));
+                        $pId = (int)($hr['port_id'] ?? ($hr['pon_id'] ?? ($hr['pon'] ?? ($hr['port'] ?? ($hr['PON'] ?? 0)))));
+                        $oId = (int)($hr['onu_id'] ?? ($hr['onu'] ?? ($hr['onu_index'] ?? ($hr['ONU'] ?? ($hr['ONU_ID'] ?? 0)))));
+                        $mac = $hr['macaddr'] ?? ($hr['mac_address'] ?? ($hr['mac'] ?? ($hr['Mac']
+                            ?? ($hr['MacAddress'] ?? ($hr['MacAddr'] ?? ($hr['learned_mac'] ?? null))))));
                         if ($pId > 0 && $oId > 0 && !empty($mac)) {
                             $hsgqLearned["0/{$pId}:{$oId}"] = [
                                 'router_mac' => strtoupper(trim($mac)),

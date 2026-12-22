@@ -834,6 +834,7 @@ class TenantCustomerController extends Controller
             'father_name' => $validated['father_name'] ?? null,
             'address' => $validated['address'] ?? null,
             'zone_id' => $zoneId,
+            'coverage_zone_id' => Schema::hasColumn('tenant_customers', 'coverage_zone_id') ? $zoneId : null,
             'zone' => $zoneName,
             'sub_area' => $validated['sub_area'],
             'connection_type' => $validated['connection_type'],
