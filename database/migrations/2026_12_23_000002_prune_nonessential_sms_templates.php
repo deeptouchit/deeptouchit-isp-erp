@@ -23,17 +23,6 @@ return new class extends Migration
             ->whereNotIn($eventColumn, $requiredEvents)
             ->delete();
 
-        // Remove legacy payment naming if the same tenant already has the
-        // canonical payment_success template; otherwise preserve it for review.
-        DB::table('tenant_notification_templates as legacy')
-            ->where($eventColumn, 'payment_confirmation')
-            ->whereExists(function ($query) use ($eventColumn): void {
-                $query->select(DB::raw(1))
-                    ->from('tenant_notification_templates as current')
-                    ->whereColumn('current.tenant_id', 'legacy.tenant_id')
-                    ->where($eventColumn, 'payment_success');
-            })
-            ->delete();
     }
 
     public function down(): void
