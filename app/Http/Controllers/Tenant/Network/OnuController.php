@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\Network;
 
 use App\Http\Controllers\Controller;
 use App\Models\TenantCustomer;
+use App\Models\TenantCoverageZone;
 use App\Models\TenantOlt;
 use App\Models\TenantOnu;
 use App\Services\Network\OltApiService;
