@@ -693,7 +693,8 @@ class TenantCustomerController extends Controller
         $allResellers = $resellerIdScope !== null ? collect() : TenantReseller::where('tenant_id', $tenant->id)->where('status', 'active')->get();
         $coverageZones = TenantCoverageZone::where('tenant_id', $tenant->id)
             ->when($resellerIdScope !== null, fn ($q) => $q->where('reseller_id', $resellerIdScope))
-            ->where('status', 'active')
+            ->when(Schema::hasColumn('tenant_coverage_zones', 'status'), fn ($q) => $q->where('status', 'active'))
+            ->when(!Schema::hasColumn('tenant_coverage_zones', 'status') && Schema::hasColumn('tenant_coverage_zones', 'is_active'), fn ($q) => $q->where('is_active', true))
             ->orderBy('name')
             ->get();
         $allZones = $coverageZones->pluck('name');
