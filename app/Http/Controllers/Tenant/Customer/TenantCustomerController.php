@@ -4190,6 +4190,13 @@ class TenantCustomerController extends Controller
     public function downloadSampleTemplate(Request $request)
     {
         $tenant = $this->getTenant();
+        $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector() && empty($authUser->reseller_id), 403, __('Your reseller account is not assigned to a reseller.'));
+        $samplePackage = TenantInternetPackage::where('tenant_id', $tenant->id)->orderBy('name')->first();
+        $sampleReseller = TenantReseller::where('tenant_id', $tenant->id)
+            ->when($authUser?->reseller_id !== null, fn ($q) => $q->whereKey($authUser->reseller_id))
+            ->orderBy('name')->first();
+        $sampleRouter = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->first();
         $fileName = "subscriber_import_template_" . date('Y-m-d') . ".csv";
 
         $headers = [
@@ -4210,19 +4217,19 @@ class TenantCustomerController extends Controller
         $sampleRows = [
             [
                 'SO1001', 'Rahim Ahmed', 'rahim_isp', 'Pass@1234', '01711000001',
-                '800.00', '10Mbps_Standard', '', '', 'Uttara Sector 3',
+                '800.00', $samplePackage?->name ?? 'PACKAGE_NAME', $sampleRouter?->name ?? '', '', 'Uttara Sector 3',
                 'pppoe', 'prepaid', '172.16.10.15', 'HWTC-8899AA', date('Y-m-d', strtotime('+30 days')),
                 'active', 'House 12, Road 4, Sector 3, Uttara', 'VIP Retail Client'
             ],
             [
                 'SO1002', 'Karim Chowdhury', 'karim_net', 'Pass@5678', '01811000002',
-                '1200.00', '20Mbps_Gaming', '', 'SUB-01', 'Mirpur 10',
+                '1200.00', $samplePackage?->name ?? 'PACKAGE_NAME', $sampleRouter?->name ?? '', $sampleReseller?->code ?? '', 'Mirpur 10',
                 'pppoe', 'prepaid', '172.16.10.16', 'ZTEG-1234BC', date('Y-m-d', strtotime('+45 days')),
                 'active', 'Block B, Section 10, Mirpur, Dhaka', 'Sub-ISP Subscriber'
             ],
             [
                 'SO1003', 'Tanjil Hasan', 'tanjil_fiber', 'Secret#99', '01911000003',
-                '500.00', '5Mbps_Basic', '', '', 'Dhanmondi 27',
+                '500.00', $samplePackage?->name ?? 'PACKAGE_NAME', $sampleRouter?->name ?? '', '', 'Dhanmondi 27',
                 'pppoe', 'prepaid', '', '', date('Y-m-d', strtotime('-5 days')),
                 'due', 'Road 27, Dhanmondi, Dhaka', 'Monthly bill pending'
             ]
@@ -4682,28 +4689,37 @@ class TenantCustomerController extends Controller
 
         $tenant = $this->getTenant();
         $currency = $tenant->currency_symbol ?? '৳';
-        $preset = $request->input('preset', 'master'); // 'master', 'billing', 'technical', 'contacts'
+        $validated = $request->validate([
+            'preset' => ['nullable', Rule::in(['master', 'billing', 'technical', 'contacts'])],
+            'scope' => ['nullable', Rule::in(['isp', 'all_resellers'])],
+            'reseller_id' => ['nullable', 'integer', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
+            'package_id' => ['nullable', 'integer', Rule::exists('tenant_internet_packages', 'id')->where('tenant_id', $tenant->id)],
+            'status' => ['nullable', Rule::in(['all', 'active', 'due', 'expired', 'suspended', 'disconnected', 'disabled', 'archived', 'inactive'])],
+            'online_status' => ['nullable', Rule::in(['all', 'online', 'offline'])],
+            'zone' => ['nullable', 'string', 'max:100'],
+            'search' => ['nullable', 'string', 'max:200'],
+        ]);
+        $preset = $validated['preset'] ?? 'master'; // 'master', 'billing', 'technical', 'contacts'
 
         $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector() && empty($authUser->reseller_id), 403, __('Your reseller account is not assigned to a reseller.'));
         $isIspCollector = $authUser && $authUser->isCollector() && empty($authUser->reseller_id);
+        $isSensitiveExportRole = $authUser && in_array((string) $authUser->role, ['owner', 'isp_admin', 'isp_manager', 'reseller_admin', 'reseller_manager'], true);
 
-        $query = TenantCustomer::where('tenant_id', $tenant->id)
-            ->with(['reseller', 'package', 'router', 'olt']);
-
-        if ($isIspCollector) {
-            $query->whereNull('reseller_id');
-        }
+        $query = $this->scopedCustomerQuery((int) $tenant->id, ['reseller', 'package', 'router', 'olt']);
 
         // Scope Filter
-        if (!$isIspCollector && $request->filled('scope')) {
+        if ($authUser?->reseller_id === null && $request->filled('scope')) {
             if ($request->scope === 'isp') {
                 $query->whereNull('reseller_id');
             } elseif ($request->scope === 'all_resellers') {
                 $query->whereNotNull('reseller_id');
             }
         }
-        if (!$isIspCollector && $request->filled('reseller_id')) {
+        if ($authUser?->reseller_id === null && $request->filled('reseller_id')) {
             $query->where('reseller_id', $request->reseller_id);
+        } elseif ($authUser?->reseller_id !== null) {
+            $query->where('reseller_id', (int) $authUser->reseller_id);
         }
 
         // Status Filter
@@ -4758,7 +4774,7 @@ class TenantCustomerController extends Controller
                 __('Partner Name'), __('Package Name'), __('Monthly Bill (:currency)', ['currency' => $currency]), __('Due Amount (:currency)', ['currency' => $currency]),
                 __('Wallet Balance (:currency)', ['currency' => $currency]), __('Billing Type'), __('Expiry Date'), __('Status')
             ];
-            $rowMapper = function ($c) {
+            $rowMapper = function ($c) use ($isSensitiveExportRole) {
                 return [
                     $c->customer_id,
                     $c->name,
@@ -4781,12 +4797,12 @@ class TenantCustomerController extends Controller
                 __('Connection Type'), __('Framed IP Address'), __('ONU MAC / Serial'), __('OLT Device'),
                 __('Package Profile'), __('Status'), __('Live Online Status'), __('Last Online')
             ];
-            $rowMapper = function ($c) {
+            $rowMapper = function ($c) use ($isSensitiveExportRole) {
                 return [
                     $c->customer_id,
                     $c->name,
                     $c->username,
-                    $c->password,
+                    $isSensitiveExportRole ? $c->password : '--',
                     $c->router?->name ?? ($c->router?->ip_address ?? '--'),
                     strtoupper($c->connection_type),
                     $c->ip_address ?? '--',
@@ -4804,7 +4820,7 @@ class TenantCustomerController extends Controller
                 __('Email Address'), __('National ID (NID)'), __('Father Name'), __('Zone / Area'),
                 __('Installation Address'), __('Status')
             ];
-            $rowMapper = function ($c) {
+            $rowMapper = function ($c) use ($isSensitiveExportRole) {
                 return [
                     $c->customer_id,
                     $c->name,
@@ -4812,7 +4828,7 @@ class TenantCustomerController extends Controller
                     $c->phone,
                     $c->alt_phone ?? '--',
                     $c->email ?? '--',
-                    $c->national_id ?? '--',
+                    $isSensitiveExportRole ? ($c->national_id ?? '--') : '--',
                     $c->father_name ?? '--',
                     $c->zone ?? '--',
                     $c->address ?? '--',
@@ -4833,7 +4849,7 @@ class TenantCustomerController extends Controller
                     $c->customer_id,
                     $c->name,
                     $c->username,
-                    $c->password,
+                    $isSensitiveExportRole ? $c->password : '--',
                     $c->phone,
                     $c->email ?? '--',
                     $c->reseller_id ? __('Sub-ISP Franchise') : __('ISP Direct Retail'),
