@@ -328,6 +328,7 @@ class TenantCollectorDashboardController extends Controller
             $isDueClosure,
             $isDueOrExpiredClosure,
         ] = $this->buildDueCustomersQuery($request, $authUser, $tenantId);
+        $isDirectCollector = $isCollector && ! $isResellerUser;
 
         // 3. Smart Sorting: Positive Dues first, then Expired with 0 dues
         $query->orderByRaw("CASE WHEN due_amount > 0 THEN 0 ELSE 1 END, due_amount DESC, expiry_date ASC");
