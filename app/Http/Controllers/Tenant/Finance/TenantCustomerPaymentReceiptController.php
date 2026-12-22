@@ -33,6 +33,13 @@ class TenantCustomerPaymentReceiptController extends Controller
 {
     use ResolvesActiveTenant;
 
+    private function assertValidResellerScope(?User $user): void
+    {
+        if ($user && $user->isResellerCollector() && empty($user->reseller_id)) {
+            abort(403, __('Your reseller account is not assigned to a reseller.'));
+        }
+    }
+
     private function canViewAllCollectedPayments(?User $user): bool
     {
         if (!$user) {
@@ -58,6 +65,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
+        $this->assertValidResellerScope($user);
         $isCollector = $user && !$this->canViewAllCollectedPayments($user);
         $isTechnician = $user && $user->isTechnician();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
@@ -292,6 +300,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
+        $this->assertValidResellerScope($user);
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
@@ -384,6 +393,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
+        $this->assertValidResellerScope($user);
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
@@ -514,6 +524,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
+        $this->assertValidResellerScope($user);
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
@@ -567,6 +578,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
+        $this->assertValidResellerScope($user);
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
@@ -654,6 +666,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
+        $this->assertValidResellerScope($user);
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
@@ -829,6 +842,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $authUser = Auth::user();
+        $this->assertValidResellerScope($authUser);
 
         $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->with(['customer', 'reseller']);
@@ -1005,6 +1019,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $authUser = Auth::user();
+        $this->assertValidResellerScope($authUser);
 
         $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->with(['customer', 'reseller']);
@@ -1051,6 +1066,7 @@ class TenantCustomerPaymentReceiptController extends Controller
     {
         $tenant = $this->getTenant();
         $user = Auth::user();
+        $this->assertValidResellerScope($user);
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $isCollector = $user && !$this->canViewAllCollectedPayments($user);
 
