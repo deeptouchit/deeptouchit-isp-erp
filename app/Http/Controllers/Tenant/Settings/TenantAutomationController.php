@@ -9,6 +9,7 @@ use App\Models\AutomationLog;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantActivityLog;
+use App\Jobs\AuditTenantFreeRadiusIntegrity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -375,15 +376,8 @@ class TenantAutomationController extends Controller
             'backup_destination_email' => $request->backup_destination_email,
         ]);
 
-        if ($request->auto_cut_action !== 'disable_secret') {
-            app(\App\Services\Network\RadiusService::class)->syncExpiredProfileGroup($tenant->id, $settings->fresh());
-        }
-
-        try {
-            app(\App\Services\Billing\IspCustomerAutomationService::class)->auditFreeRadiusIntegrity($tenant);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Automation settings FreeRADIUS audit warning: ' . $e->getMessage());
-        }
+        AuditTenantFreeRadiusIntegrity::dispatch($tenant->id)
+            ->afterCommit();
 
         TenantActivityLog::create([
             'tenant_id' => $tenant->id,
