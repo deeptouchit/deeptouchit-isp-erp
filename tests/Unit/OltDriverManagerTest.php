@@ -48,6 +48,15 @@ class OltDriverManagerTest extends TestCase
         $this->assertInstanceOf(HsgqDriver::class, $manager->resolve($olt));
     }
 
+    public function test_hsgq_identity_cannot_use_incompatible_fastcgi_key(): void
+    {
+        $manager = new OltDriverManager($this->createMock(OltApiService::class));
+        $olt = $this->olt(['driver_key' => 'fastcgi', 'vendor' => 'HSGQ', 'model' => 'HSGQ-E04']);
+
+        $this->assertSame('hsgq', $manager->driverKey($olt));
+        $this->assertInstanceOf(HsgqDriver::class, $manager->resolve($olt));
+    }
+
     public function test_known_production_ports_and_models_resolve_deterministically(): void
     {
         $manager = new OltDriverManager($this->createMock(OltApiService::class));

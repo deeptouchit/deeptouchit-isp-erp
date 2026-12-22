@@ -23,7 +23,7 @@ class SyncTenantOnus implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public int $tenantId, public string $operationId, public bool $linkOnly = false)
+    public function __construct(public int $tenantId, public string $operationId, public bool $linkOnly = false, public ?int $oltId = null)
     {
         $this->onConnection('network')->onQueue('network');
     }
@@ -76,7 +76,7 @@ class SyncTenantOnus implements ShouldQueue
                     }
                 }
             }
-            $exit = Artisan::call('isp:auto-link-onus', ['--tenant' => $this->tenantId]);
+            $exit = Artisan::call('isp:auto-link-onus', array_filter(['--tenant' => $this->tenantId, '--olt' => $this->oltId]));
             $query = TenantOnu::where('tenant_id', $this->tenantId);
             $this->status([
                 'state' => $failed || $exit ? 'partial' : 'completed',

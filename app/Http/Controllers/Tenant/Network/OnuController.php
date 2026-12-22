@@ -56,7 +56,14 @@ class OnuController extends Controller
         }
 
         $olts = TenantOlt::where('tenant_id', $tenant->id)->get();
-        $onuCapabilities = $olts->mapWithKeys(fn ($olt) => [$olt->id => $this->oltApiService->onuCapabilities($olt)]);
+        $onuCapabilities = $olts->mapWithKeys(function ($olt) {
+            try {
+                return [$olt->id => $this->oltApiService->onuCapabilities($olt)];
+            } catch (\Throwable $e) {
+                Log::warning('ONU capability resolution failed', ['olt_id' => $olt->id, 'exception' => get_class($e)]);
+                return [$olt->id => ['configure' => [], 'reboot' => false, 'factory_reset' => false, 'error' => true]];
+            }
+        });
 
         $query = TenantOnu::where('tenant_id', $tenant->id)->with([
             'olt' => fn ($q) => $q->where('tenant_id', $tenant->id),
@@ -229,15 +236,18 @@ class OnuController extends Controller
      */
     public function autoLink(Request $request)
     {
-        return $this->queueOperation(true);
+        return $this->queueOperation(true, $request->integer('olt_id') ?: null);
     }
 
-    private function queueOperation(bool $linkOnly)
+    private function queueOperation(bool $linkOnly, ?int $oltId = null)
     {
         if (Auth::user()?->isResellerUser()) {
             return response()->json(['success' => false, 'message' => __('Unauthorized')], 403);
         }
         $tenant = Auth::user()->tenant;
+        if ($oltId && !TenantOlt::where('tenant_id', $tenant->id)->whereKey($oltId)->exists()) {
+            return response()->json(['success' => false, 'message' => __('Selected OLT does not belong to this tenant.')], 422);
+        }
         if (!$linkOnly && !TenantOlt::where('tenant_id', $tenant->id)->exists()) {
             return response()->json(['success' => false, 'message' => __('No OLT devices configured.')], 422);
         }
@@ -261,7 +271,7 @@ class OnuController extends Controller
         try {
             \Illuminate\Support\Facades\Cache::put('onu-operation-status:' . $tenant->id . ':' . $operation,
                 ['state' => 'queued', 'success' => true, 'queued_at' => now()->toIso8601String()], now()->addHour());
-            \App\Jobs\SyncTenantOnus::dispatch($tenant->id, $operation, $linkOnly);
+            \App\Jobs\SyncTenantOnus::dispatch($tenant->id, $operation, $linkOnly, $oltId);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Cache::forget($pendingKey);
             Log::error('Unable to queue ONU operation', ['tenant_id' => $tenant->id]);

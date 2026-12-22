@@ -12,7 +12,7 @@ class AutoLinkCustomersOnu extends Command
      *
      * @var string
      */
-    protected $signature = 'isp:auto-link-onus {--tenant= : Optional tenant ID} {--force : Compatibility option; existing bindings are always preserved}';
+    protected $signature = 'isp:auto-link-onus {--tenant= : Optional tenant ID} {--olt= : Optional OLT ID} {--force : Compatibility option; existing bindings are always preserved}';
 
     /**
      * The console command description.
@@ -28,7 +28,7 @@ class AutoLinkCustomersOnu extends Command
     {
         $tenants = Tenant::query()->when($this->option('tenant'), fn ($q, $id) => $q->whereKey($id))->get();
         foreach ($tenants as $tenant) {
-            $count = app(\App\Services\Network\OnuLinkService::class)->linkTenant($tenant->id);
+            $count = app(\App\Services\Network\OnuLinkService::class)->linkTenant($tenant->id, null, $this->option('olt') ? (int) $this->option('olt') : null);
             $this->info("Tenant {$tenant->id}: {$count} new links.");
         }
         return self::SUCCESS;

@@ -37,6 +37,9 @@ class OltDriverManager
     {
         $explicit = strtolower(trim((string) $olt->driver_key));
         if (in_array($explicit, ['fastcgi', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
+            if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->vendor), 'hsgq')) {
+                return 'hsgq';
+            }
             return $explicit;
         }
 

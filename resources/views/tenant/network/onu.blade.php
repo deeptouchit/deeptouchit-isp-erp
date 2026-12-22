@@ -1749,7 +1749,8 @@ function onuManager() {
                         'Accept': 'application/json',
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    }
+                    },
+                    body: JSON.stringify({ olt_id: new URLSearchParams(window.location.search).get('olt_id') })
                 });
                 let data = await response.json();
                 if (data.state === 'queued' || data.state === 'running') {

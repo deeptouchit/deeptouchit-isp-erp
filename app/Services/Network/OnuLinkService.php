@@ -14,12 +14,12 @@ class OnuLinkService
         return $this->linkTenant($onu->tenant_id, $onu->id) > 0;
     }
 
-    public function linkTenant(int $tenantId, ?int $onlyOnu = null): int
+    public function linkTenant(int $tenantId, ?int $onlyOnu = null, ?int $onlyOlt = null): int
     {
-        return DB::transaction(function () use ($tenantId, $onlyOnu) {
+        return DB::transaction(function () use ($tenantId, $onlyOnu, $onlyOlt) {
             // Serialize both manual and background linking for this tenant.
             Tenant::whereKey($tenantId)->lockForUpdate()->firstOrFail();
-            $onus = TenantOnu::where('tenant_id', $tenantId)->get();
+            $onus = TenantOnu::where('tenant_id', $tenantId)->when($onlyOlt, fn ($q) => $q->where('olt_id', $onlyOlt))->get();
             $customers = TenantCustomer::where('tenant_id', $tenantId)->get()->keyBy('id');
             $index = [];
             foreach ($customers as $customer) {

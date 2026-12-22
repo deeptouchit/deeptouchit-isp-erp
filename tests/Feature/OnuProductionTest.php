@@ -181,6 +181,30 @@ class OnuProductionTest extends TestCase
         $this->postJson(route('tenant.network.onu.sync-all'))->assertStatus(409);
     }
 
+    public function test_auto_link_preserves_selected_olt_scope_in_queued_job(): void
+    {
+        Queue::fake();
+        $response = $this->postJson(route('tenant.network.onu.auto-link'), ['olt_id' => $this->olt->id])
+            ->assertStatus(202)
+            ->assertJsonPath('state', 'queued');
+
+        Queue::assertPushed(SyncTenantOnus::class, fn ($job) => $job->tenantId === $this->tenant->id
+            && $job->linkOnly === true
+            && $job->oltId === $this->olt->id);
+    }
+
+    public function test_olt_scoped_link_does_not_touch_another_olt(): void
+    {
+        $otherOlt = TenantOlt::create(['tenant_id' => $this->tenant->id, 'name' => 'Other OLT', 'brand' => 'Test', 'ip_address' => '192.0.2.11', 'web_port' => 9444]);
+        $customer = $this->customer(['mac_address' => 'AA:BB:CC:DD:EE:FF']);
+        $this->onu->update(['router_mac' => $customer->mac_address]);
+        $otherOnu = TenantOnu::create(['tenant_id' => $this->tenant->id, 'olt_id' => $otherOlt->id, 'pon_port' => '0/1', 'onu_id' => 2, 'router_mac' => $customer->mac_address]);
+
+        self::assertSame(1, app(OnuLinkService::class)->linkTenant($this->tenant->id, null, $this->olt->id));
+        self::assertSame($customer->id, $this->onu->fresh()->customer_id);
+        self::assertNull($otherOnu->fresh()->customer_id);
+    }
+
     public function test_table_and_kpis_share_dynamic_signal_thresholds(): void
     {
         config(['onu.signal.good_min_dbm' => -22, 'onu.signal.warning_min_dbm' => -28]);
