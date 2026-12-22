@@ -368,7 +368,7 @@ trait HandlesResellerCustomerPortal
             'zone' => 'nullable|string|max:100',
             'package_id' => 'required|exists:tenant_internet_packages,id',
             'monthly_bill' => 'nullable|numeric|min:0',
-            'router_id' => 'nullable|integer|exists:tenant_routers,id',
+            'router_id' => 'required|integer|min:1|exists:tenant_routers,id',
             'ip_address' => 'nullable|ip',
             'mac_address' => 'nullable|string|max:50',
             'onu_mac_sn' => 'nullable|string|max:50',

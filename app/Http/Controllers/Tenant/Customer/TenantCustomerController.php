@@ -763,7 +763,7 @@ class TenantCustomerController extends Controller
             'connection_type' => 'required|string|in:pppoe,static_ip,hotspot,dhcp',
             'package_id' => 'required|exists:tenant_internet_packages,id',
             'monthly_bill' => 'nullable|numeric|min:0',
-            'router_id' => 'nullable|exists:tenant_routers,id',
+            'router_id' => 'required|integer|min:1|exists:tenant_routers,id',
             'ip_address' => 'nullable|string|max:45',
             'mac_address' => 'nullable|string|max:50',
             'olt_id' => 'nullable|exists:tenant_olts,id',
