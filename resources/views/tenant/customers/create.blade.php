@@ -379,6 +379,10 @@
                             </option>
                         @endforeach
                     </select>
+                    @error('router_id')
+                        <span class="text-[10px] text-rose-600 font-medium block mt-0.5">{{ $message }}</span>
+                    @enderror
+                    <p x-show="errors.router_id" x-text="errors.router_id" class="text-[10px] text-rose-600 font-medium block mt-0.5" style="display: none;"></p>
                 </div>
 
                 <!-- Framed IP Address -->
@@ -648,7 +652,7 @@ function customerCreateManager() {
         },
 
         syncValidationState() {
-            ['name', 'phone', 'username', 'password', 'national_id', 'father_name', 'zone_id', 'address', 'connection_type', 'package_id'].forEach((field) => {
+            ['name', 'phone', 'username', 'password', 'national_id', 'father_name', 'zone_id', 'address', 'connection_type', 'package_id', 'router_id'].forEach((field) => {
                 this.setValidationState(field, Boolean(this.errors[field]));
             });
         },
@@ -661,6 +665,7 @@ function customerCreateManager() {
             if (!valueOf('zone_id')) this.errors.zone_id = @json(__('Area selection is required.'));
             if (!valueOf('address')) this.errors.address = @json(__('Installation address is required.'));
             if (!valueOf('package_id')) this.errors.package_id = @json(__('Package selection is required.'));
+            if (!valueOf('router_id')) this.errors.router_id = @json(__('Gateway router selection is required.'));
             if (!valueOf('connection_type')) this.errors.connection_type = this.i18n.errConnectionTypeRequired;
 
             // 1. Validate Name
