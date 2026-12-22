@@ -43,6 +43,12 @@ class TenantCustomerInvoiceController extends Controller
         $user = Auth::user();
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
+        $canViewCommissionNet = $user && in_array((string) $user->role, [
+            'isp_admin',
+            'isp_manager',
+            'reseller_admin',
+            'reseller_manager',
+        ], true);
 
         $allResellers = ($isResellerUser || ($user && $user->isCollector()))
             ? collect()
@@ -305,6 +311,7 @@ class TenantCustomerInvoiceController extends Controller
             'perPage',
             'currencySymbol',
             'isResellerUser',
+            'canViewCommissionNet',
             'userResellerId',
             'totalInvoicesCount',
             'totalBilledAmount',

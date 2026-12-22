@@ -372,8 +372,10 @@
                         <th class="text-center">{{ __('Package') }}</th>
                         <th class="text-center">{{ __('Bill') }}</th>
                         <th class="text-center">{{ __('Paid') }}</th>
-                        <th class="text-center">{{ __('Commission') }}</th>
-                        <th class="text-center">{{ __('ISP Net') }}</th>
+                        @if($canViewCommissionNet)
+                            <th class="text-center">{{ __('Commission') }}</th>
+                            <th class="text-center">{{ __('ISP Net') }}</th>
+                        @endif
                         <th class="w-36 text-center">{{ __('Collected By') }}</th>
                         <th class="w-32 text-center">{{ __('Payment Method') }}</th>
                         <th class="no-sort text-center w-8">{{ __('Action') }}</th>
@@ -452,15 +454,17 @@
                                 @currency($paidAmount)
                             </td>
 
-                            <!-- 8. Commission -->
-                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
-                                @currency($commissionAmount)
-                            </td>
+                            @if($canViewCommissionNet)
+                                <!-- 8. Commission -->
+                                <td class="text-right font-mono text-slate-700 whitespace-nowrap">
+                                    @currency($commissionAmount)
+                                </td>
 
-                            <!-- 9. ISP Net -->
-                            <td class="text-right font-mono font-bold text-cyan-800 whitespace-nowrap">
-                                @currency($ispNetAmount)
-                            </td>
+                                <!-- 9. ISP Net -->
+                                <td class="text-right font-mono font-bold text-cyan-800 whitespace-nowrap">
+                                    @currency($ispNetAmount)
+                                </td>
+                            @endif
 
                             <!-- 10. Collected By -->
                             <td class="whitespace-nowrap text-slate-700">

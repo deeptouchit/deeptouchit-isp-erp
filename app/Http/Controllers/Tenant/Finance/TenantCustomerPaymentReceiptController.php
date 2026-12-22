@@ -68,6 +68,12 @@ class TenantCustomerPaymentReceiptController extends Controller
         $this->assertValidResellerScope($user);
         $isCollector = $user && !$this->canViewAllCollectedPayments($user);
         $isTechnician = $user && $user->isTechnician();
+        $canViewCommissionNet = $user && in_array((string) $user->role, [
+            'isp_admin',
+            'isp_manager',
+            'reseller_admin',
+            'reseller_manager',
+        ], true);
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
@@ -282,6 +288,7 @@ class TenantCustomerPaymentReceiptController extends Controller
             'currencySymbol',
             'isResellerUser',
             'isCollector',
+            'canViewCommissionNet',
             'isTechnician',
             'totalCollections',
             'todayCollections',

@@ -132,7 +132,7 @@
             </div>
         </div>
 
-        @if($statusFilter === 'paid' && !$isResellerUser)
+        @if($statusFilter === 'paid' && $canViewCommissionNet)
         <!-- Metric 4: Reseller Commission -->
         <div class="px-2.5 py-1.5 rounded-md bg-white border border-slate-200 shadow-2xs flex items-center justify-between">
             <div class="min-w-0">
@@ -313,8 +313,10 @@
                         <th class="text-center font-semibold">{{ __('Bill') }}</th>
                         <th class="text-center font-semibold">{{ __('Paid') }}</th>
                         @if(!$isDueOnly)
-                            <th class="text-center font-semibold">{{ __('Comm.') }}</th>
-                            <th class="text-center font-semibold">{{ __('Net') }}</th>
+                            @if($canViewCommissionNet)
+                                <th class="text-center font-semibold">{{ __('Comm.') }}</th>
+                                <th class="text-center font-semibold">{{ __('Net') }}</th>
+                            @endif
                             <th class="text-center font-semibold">{{ __('Collector') }}</th>
                         @endif
                         @if(!$isPaidOnly)
@@ -445,15 +447,17 @@
                             </td>
 
                             @if(!$isDueOnly)
-                            <!-- 10b. Reseller Commission -->
-                            <td class="text-right font-mono font-semibold {{ ($inv->reseller_commission ?? 0) > 0 ? 'text-amber-700' : 'text-slate-400' }} whitespace-nowrap text-xs">
-                                @currency($inv->reseller_commission ?? 0)
-                            </td>
+                            @if($canViewCommissionNet)
+                                <!-- 10b. Reseller Commission -->
+                                <td class="text-right font-mono font-semibold {{ ($inv->reseller_commission ?? 0) > 0 ? 'text-amber-700' : 'text-slate-400' }} whitespace-nowrap text-xs">
+                                    @currency($inv->reseller_commission ?? 0)
+                                </td>
 
-                            <!-- 10c. ISP Net -->
-                            <td class="text-right font-mono font-semibold text-cyan-700 whitespace-nowrap text-xs">
-                                @currency($inv->reseller_id ? ($inv->isp_net_amount ?? max(0, (float) $inv->paid_amount - (float) ($inv->reseller_commission ?? 0))) : $inv->paid_amount)
-                            </td>
+                                <!-- 10c. ISP Net -->
+                                <td class="text-right font-mono font-semibold text-cyan-700 whitespace-nowrap text-xs">
+                                    @currency($inv->reseller_id ? ($inv->isp_net_amount ?? max(0, (float) $inv->paid_amount - (float) ($inv->reseller_commission ?? 0))) : $inv->paid_amount)
+                                </td>
+                            @endif
 
                             <!-- 11. Collector (Visible for Paid and All Invoices) -->
                             <td class="text-center whitespace-nowrap text-xs">
