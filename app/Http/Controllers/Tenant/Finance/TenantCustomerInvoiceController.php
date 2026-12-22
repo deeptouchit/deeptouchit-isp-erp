@@ -1202,8 +1202,14 @@ class TenantCustomerInvoiceController extends Controller
         }
 
         $isResellerUser = $user->isResellerUser() || !empty($user->reseller_id);
+        if ($user->isCollector() && $user->isResellerCollector() && empty($user->reseller_id)) {
+            abort(403, __('This reseller collector account is not linked to a reseller.'));
+        }
+
         if ($isResellerUser && !empty($user->reseller_id)) {
             $query->where('reseller_id', (int) $user->reseller_id);
+        } elseif ($user->isCollector()) {
+            $query->whereNull('reseller_id');
         }
 
         if ($this->canViewAllCollectedInvoices($user)) {
@@ -1256,10 +1262,12 @@ class TenantCustomerInvoiceController extends Controller
     {
         $zoneIds = TenantCoverageZone::where('tenant_id', $tenantId)
             ->when(!empty($user->reseller_id), fn ($q) => $q->where('reseller_id', (int) $user->reseller_id))
+            ->when(empty($user->reseller_id), fn ($q) => $q->whereNull('reseller_id'))
             ->assignedToUser((int) $user->id)
             ->pluck('id');
         $zoneNames = TenantCoverageZone::where('tenant_id', $tenantId)
             ->when(!empty($user->reseller_id), fn ($q) => $q->where('reseller_id', (int) $user->reseller_id))
+            ->when(empty($user->reseller_id), fn ($q) => $q->whereNull('reseller_id'))
             ->assignedToUser((int) $user->id)
             ->pluck('name');
 
