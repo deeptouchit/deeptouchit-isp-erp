@@ -228,6 +228,7 @@ class TenantCustomerController extends Controller
         $ponFilter = $request->input('pon_port');
 
         $authUser = Auth::user();
+        $this->assertValidResellerScope($authUser);
         $resellerIdScope = !empty($authUser?->reseller_id) ? (int) $authUser->reseller_id : null;
         $isResellerCollector = $authUser && $authUser->isResellerCollector();
         $isIspCollector = $authUser && $authUser->isCollector() && $resellerIdScope === null;
@@ -666,6 +667,13 @@ class TenantCustomerController extends Controller
                     $scope->orWhereIn('tenant_customers.zone', $zoneNames);
                 }
             });
+        }
+    }
+
+    private function assertValidResellerScope(?User $authUser): void
+    {
+        if ($authUser && $authUser->isResellerCollector() && empty($authUser->reseller_id)) {
+            abort(403, __('Your reseller account is not assigned to a reseller.'));
         }
     }
 

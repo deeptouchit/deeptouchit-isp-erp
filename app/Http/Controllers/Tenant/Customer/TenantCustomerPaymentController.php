@@ -155,6 +155,7 @@ class TenantCustomerPaymentController extends Controller
         $authUser = Auth::user();
         $isResellerUser = $authUser && ($authUser->isResellerUser() || $authUser->reseller_id !== null);
         $isIspCollector = $authUser && $authUser->isCollector() && $authUser->reseller_id === null;
+        abort_if($authUser && $authUser->isResellerCollector() && empty($authUser->reseller_id), 403, __('Your reseller account is not assigned to a reseller.'));
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
@@ -331,6 +332,8 @@ class TenantCustomerPaymentController extends Controller
      */
     public function printBulkPayments(Request $request): View
     {
+        $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector() && empty($authUser->reseller_id), 403, __('Your reseller account is not assigned to a reseller.'));
         if (Auth::user()?->reseller_id !== null) {
             return app(TenantCustomerController::class)->printBulkPayments($request);
         }
@@ -355,6 +358,14 @@ class TenantCustomerPaymentController extends Controller
         $query = TenantCustomer::where('tenant_id', $tenant->id)
             ->whereNotIn('status', ['disabled', 'disconnected', 'archived'])
             ->with(['package', 'reseller']);
+
+        if ($authUser?->isCollector() && empty($authUser->reseller_id)) {
+            $query->whereNull('reseller_id')
+                ->where(function ($scope) use ($authUser) {
+                    $scope->where('assigned_collector_id', $authUser->id)
+                        ->orWhereHas('coverageZone.assignedStaffMembers', fn ($staff) => $staff->whereKey($authUser->id));
+                });
+        }
 
         if (!empty($selectedIds)) {
             $idArray = is_array($selectedIds) ? $selectedIds : explode(',', $selectedIds);
@@ -441,6 +452,8 @@ class TenantCustomerPaymentController extends Controller
      */
     public function processBulkPayment(Request $request): JsonResponse
     {
+        $authUser = Auth::user();
+        abort_if($authUser && $authUser->isResellerCollector() && empty($authUser->reseller_id), 403, __('Your reseller account is not assigned to a reseller.'));
         if (Auth::user()?->reseller_id !== null) {
             return app(TenantCustomerController::class)->processBulkPayment($request);
         }
