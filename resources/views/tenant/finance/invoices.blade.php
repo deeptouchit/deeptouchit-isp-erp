@@ -312,6 +312,9 @@
                         <th class="text-center font-semibold">{{ __('Pkg') }}</th>
                         <th class="text-center font-semibold">{{ __('Bill') }}</th>
                         <th class="text-center font-semibold">{{ __('Paid') }}</th>
+                        @if($isDueOnly)
+                            <th class="text-center font-semibold">{{ __('Due') }}</th>
+                        @endif
                         @if(!$isDueOnly)
                             @if($canViewCommissionNet)
                                 <th class="text-center font-semibold">{{ __('Comm.') }}</th>
@@ -327,7 +330,7 @@
                 </thead>
                 <tbody>
                     <tr x-show="searchQuery && totalMatchingRows === 0" x-cloak class="no-record-row">
-                        <td colspan="{{ $isDueOnly ? 12 : ($isPaidOnly ? 15 : 16) }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
+                        <td colspan="{{ $isDueOnly ? 13 : ($isPaidOnly ? 15 : 16) }}" class="text-center py-6 text-slate-500 bg-slate-50/50">
                             <i class="fas fa-spinner fa-spin text-cyan-600 mr-1.5" x-show="isSearching"></i>
                             <i class="fas fa-search text-slate-400 mr-1.5" x-show="!isSearching"></i>
                             <span class="text-xs font-medium">{{ __('No matching invoices found on this page. Searching entire database...') }}</span>
@@ -446,6 +449,13 @@
                                 @currency($inv->paid_amount)
                             </td>
 
+                            @if($isDueOnly)
+                                <!-- 10a. Outstanding Due -->
+                                <td class="text-right font-mono font-semibold text-amber-700 whitespace-nowrap text-xs">
+                                    @currency($inv->due_amount)
+                                </td>
+                            @endif
+
                             @if(!$isDueOnly)
                             @if($canViewCommissionNet)
                                 <!-- 10b. Reseller Commission -->
@@ -493,7 +503,7 @@
                         </tr>
                     @empty
                         <tr class="no-record-row">
-                            <td colspan="{{ $isDueOnly ? 12 : ($isPaidOnly ? 15 : 16) }}" class="text-center py-10 text-slate-400">
+                        <td colspan="{{ $isDueOnly ? 13 : ($isPaidOnly ? 15 : 16) }}" class="text-center py-10 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2">
                                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center text-base border border-amber-100 shadow-2xs">
                                         <i class="fas fa-file-invoice"></i>
