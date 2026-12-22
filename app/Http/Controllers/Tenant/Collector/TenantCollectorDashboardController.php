@@ -203,6 +203,12 @@ class TenantCollectorDashboardController extends Controller
         $scopedResellerId = $isResellerUser ? (int) $authUser->reseller_id : null;
         $isCollector = $authUser->isCollector();
 
+        if ($isCollector && $authUser->isResellerCollector() && empty($scopedResellerId)) {
+            abort(403, __('This reseller collector account is not linked to a reseller.'));
+        }
+
+        $isDirectCollector = $isCollector && ! $isResellerUser;
+
         $search = trim($request->input('search', ''));
         $zoneFilter = $request->input('zone_id', 'all');
         $packageFilter = $request->input('package_id', 'all');
@@ -235,6 +241,8 @@ class TenantCollectorDashboardController extends Controller
 
         if ($isResellerUser) {
             $query->where('reseller_id', $scopedResellerId);
+        } elseif ($isDirectCollector) {
+            $query->whereNull('reseller_id');
         } elseif ($resellerFilter === 'direct') {
             $query->whereNull('reseller_id');
         } elseif ($resellerFilter !== 'all' && !empty($resellerFilter)) {
@@ -334,6 +342,7 @@ class TenantCollectorDashboardController extends Controller
         // 4. Auxiliary Lists for Filters (role & reseller scoped)
         $zones = TenantCoverageZone::where('tenant_id', $tenantId)
             ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
+            ->when($isDirectCollector, fn ($q) => $q->whereNull('reseller_id'))
             ->orderBy('name')
             ->get();
         $packages = TenantInternetPackage::where('tenant_id', $tenantId)->orderBy('price')->get();
@@ -352,6 +361,9 @@ class TenantCollectorDashboardController extends Controller
         $baseCustomers = TenantCustomer::where('tenant_id', $tenantId)
             ->whereNotIn('status', ['disconnected', 'archived'])
             ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId));
+        if ($isDirectCollector) {
+            $baseCustomers->whereNull('reseller_id');
+        }
         if ($isCollector) {
             $baseCustomers = $this->applyAssignedAreaScope($baseCustomers, $authUser, $tenantId);
         }
@@ -363,6 +375,9 @@ class TenantCollectorDashboardController extends Controller
         $todayPaymentQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
             ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->whereDate('created_at', today());
+        if ($isDirectCollector) {
+            $todayPaymentQuery->whereNull('reseller_id');
+        }
         if ($isCollector) {
             $todayPaymentQuery->where('collected_by', $collectorId);
         }
@@ -372,6 +387,9 @@ class TenantCollectorDashboardController extends Controller
         $cashPaymentQuery = TenantCustomerPayment::where('tenant_id', $tenantId)
             ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->where('payment_method', 'cash');
+        if ($isDirectCollector) {
+            $cashPaymentQuery->whereNull('reseller_id');
+        }
         if ($isCollector) {
             $cashPaymentQuery->where('collected_by', $collectorId);
         }
@@ -380,6 +398,9 @@ class TenantCollectorDashboardController extends Controller
         $handoverQuery = TenantDailyCashHandover::where('tenant_id', $tenantId)
             ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
             ->whereIn('status', ['approved', 'verified']);
+        if ($isDirectCollector) {
+            $handoverQuery->whereNull('reseller_id');
+        }
         if ($isCollector) {
             $handoverQuery->where('collector_id', $collectorId);
         }
@@ -436,13 +457,28 @@ class TenantCollectorDashboardController extends Controller
         $tenant = $this->getTenant();
         $tenantId = (int) $tenant?->id;
 
-        [$query] = $this->buildDueCustomersQuery($request, $authUser, $tenantId);
+        [
+            $query,
+            $isResellerUser,
+            $scopedResellerId,
+            $isCollector,
+            $search,
+            $zoneFilter,
+            $packageFilter,
+            $dueStatusFilter,
+            $collectorFilter,
+            $resellerFilter,
+        ] = $this->buildDueCustomersQuery($request, $authUser, $tenantId);
 
         $customers = $query->orderByRaw("CASE WHEN due_amount > 0 THEN 0 ELSE 1 END, due_amount DESC, expiry_date ASC")->get();
         $totalDue = $customers->sum('due_amount');
 
-        $activeZone = $zoneFilter !== 'all' ? TenantCoverageZone::find($zoneFilter) : null;
-        $activeCollector = ($collectorFilter !== 'all' && !empty($collectorFilter)) ? User::find($collectorFilter) : ($isCollector ? $authUser : null);
+        $activeZone = $zoneFilter !== 'all'
+            ? TenantCoverageZone::where('tenant_id', $tenantId)->find($zoneFilter)
+            : null;
+        $activeCollector = ($collectorFilter !== 'all' && !empty($collectorFilter))
+            ? User::where('tenant_id', $tenantId)->find($collectorFilter)
+            : ($isCollector ? $authUser : null);
         $currencySymbol = $tenant?->currency_symbol ?? '৳';
 
         return view('tenant.collector.due_customers_print', compact(
