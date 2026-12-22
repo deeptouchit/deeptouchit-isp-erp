@@ -489,7 +489,7 @@ class TenantRbacController extends Controller
                         is_array($menuGroup['permissions'] ?? null) ? $menuGroup['permissions'] : [],
                         is_array($menuGroup['matrix_permissions'] ?? null) ? $menuGroup['matrix_permissions'] : []
                     ),
-                    fn ($p) => $permLookup->has($p) && ! isset($mappedKeys[$p])
+                    fn ($p) => $permLookup->has($p)
                 )));
 
                 if (! empty($topPerms)) {
@@ -514,19 +514,18 @@ class TenantRbacController extends Controller
             $items = [];
 
             foreach ($menuGroup['children'] as $child) {
-                if (array_key_exists('matrix_permissions', $child) && is_array($child['matrix_permissions'])) {
-                    $childPerms = $child['matrix_permissions'];
-                } else {
-                    // Sub-views without explicit matrix_permissions inherit sidebar permission only if not already claimed
-                    $childPerms = array_merge(
-                        ! empty($child['permission']) ? [$child['permission']] : [],
-                        is_array($child['permissions'] ?? null) ? $child['permissions'] : []
-                    );
-                }
+                // Keep every permission source visible in the assignment matrix.
+                // A matrix_permissions declaration must not hide the sidebar's
+                // access permission or additional permissions declarations.
+                $childPerms = array_merge(
+                    ! empty($child['permission']) ? [$child['permission']] : [],
+                    is_array($child['permissions'] ?? null) ? $child['permissions'] : [],
+                    is_array($child['matrix_permissions'] ?? null) ? $child['matrix_permissions'] : []
+                );
 
                 $childPerms = array_values(array_unique(array_filter(
                     $childPerms,
-                    fn ($p) => $permLookup->has($p) && ! isset($mappedKeys[$p])
+                    fn ($p) => $permLookup->has($p)
                 )));
 
                 if (empty($childPerms)) {
