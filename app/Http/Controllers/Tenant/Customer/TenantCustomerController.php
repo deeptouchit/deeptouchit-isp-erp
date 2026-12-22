@@ -4754,7 +4754,9 @@ class TenantCustomerController extends Controller
             });
         }
 
-        $customers = $query->orderBy('id', 'asc')->get();
+        // Stream rows lazily so large tenant exports do not load the full
+        // customer dataset into PHP memory at once.
+        $customers = $query->orderBy('id', 'asc')->cursor();
 
         $timestamp = date('Y-m-d_His');
         $fileName = "subscribers_{$preset}_{$timestamp}.csv";
