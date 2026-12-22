@@ -35,7 +35,15 @@ git -c safe.directory="$APP_DIR" reset --hard "origin/$BRANCH"
 # 2. Install PHP dependencies
 echo "📦 Installing Composer dependencies..."
 if command -v composer &> /dev/null; then
-    composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+    # Keep Composer scripts disabled until Laravel's package manifest is rebuilt.
+    if [ -d "$APP_DIR/vendor" ]; then
+        find -P "$APP_DIR/vendor" -type d -exec chmod u+rwx {} +
+        find -P "$APP_DIR/vendor" -type f -exec chmod u+rw {} +
+    fi
+    composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader
+    composer dump-autoload --no-dev --no-scripts --no-interaction --optimize
+    rm -f "$APP_DIR/bootstrap/cache/packages.php" "$APP_DIR/bootstrap/cache/services.php"
+    php artisan package:discover --ansi
 fi
 
 # 3. Build frontend

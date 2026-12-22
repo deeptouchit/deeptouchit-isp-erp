@@ -20,10 +20,22 @@ normalize_runtime_permissions() {
     done
 }
 
+normalize_vendor_permissions() {
+    local resolved
+    resolved="$(readlink -f "$APP_DIR/vendor")"
+    [ "$resolved" = "$APP_DIR/vendor" ] || { echo "Unexpected vendor path" >&2; return 1; }
+    [ -d "$resolved" ] || return 0
+    chown -R "$DEPLOY_USER:$WEB_GROUP" "$resolved"
+    find -P "$resolved" -type d -exec chmod 0775 {} +
+    find -P "$resolved" -type f -exec chmod 0664 {} +
+}
+
 normalize_runtime_permissions
+normalize_vendor_permissions
 status=0
 /usr/sbin/runuser -u "$DEPLOY_USER" -- /usr/bin/env DEPLOY_APP_DIR="$APP_DIR" /bin/bash "$APP_DIR/deploy.sh" || status=$?
 normalize_runtime_permissions
+normalize_vendor_permissions
 if [ "$status" -eq 0 ]; then
     /bin/systemctl reload "$PHP_FPM_SERVICE"
 fi
