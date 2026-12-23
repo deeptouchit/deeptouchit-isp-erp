@@ -162,7 +162,7 @@
             @php
                 $cpuVal = $olt->cpu_load ? (int)$olt->cpu_load : 0;
                 $memVal = $olt->memory_usage ? (int)$olt->memory_usage : 0;
-                $tempVal = $olt->temperature ? (number_format($olt->temperature, 1) . '°C') : __('Normal');
+                $tempVal = $olt->temperature !== null ? (number_format($olt->temperature, 1) . '°C') : __('Unavailable');
             @endphp
 
             <div class="grid grid-cols-3 divide-x divide-slate-100 pt-3.5 pb-1 items-center">

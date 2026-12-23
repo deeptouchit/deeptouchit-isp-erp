@@ -89,22 +89,33 @@ class EcomCgiHttpsDriver implements OltDriverContract
         return DB::transaction(function () use ($olt, $plan) {
             $ids = [];
             foreach ($plan['onus'] as $payload) {
-                $saved = TenantOnu::updateOrCreate(
-                    ['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']],
-                    $payload + ['control_flag' => 1, 'last_online_at' => null]
-                );
+                $saved = TenantOnu::where('tenant_id', $olt->tenant_id)
+                    ->where('olt_id', $olt->id)
+                    ->where('pon_port', $payload['pon_port'])
+                    ->where('onu_id', $payload['onu_id'])
+                    ->first();
+
+                if (!$saved) {
+                    $saved = TenantOnu::create([
+                        'tenant_id' => $olt->tenant_id,
+                        'olt_id' => $olt->id,
+                        'pon_port' => $payload['pon_port'],
+                        'onu_id' => $payload['onu_id'],
+                        'name' => $payload['name'],
+                        'mac_address' => $payload['mac_address'],
+                    ]);
+                } else {
+                    $updates = array_filter([
+                        'name' => $payload['name'] ?? null,
+                        'mac_address' => $payload['mac_address'] ?? null,
+                    ], static fn ($value) => $value !== null && $value !== '');
+                    if ($updates) $saved->update($updates);
+                }
                 $ids[] = $saved->id;
             }
 
-            if ($ids) {
-                TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete();
-            }
-
             $olt->update([
-                'status' => 'online',
                 'total_onus_count' => $plan['total_onus'],
-                'online_onus_count' => 0,
-                'offline_onus_count' => 0,
                 'last_sync_at' => now(),
                 'last_error' => null,
             ]);
