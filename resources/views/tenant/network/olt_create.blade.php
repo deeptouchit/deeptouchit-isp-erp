@@ -95,11 +95,11 @@
 
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Model Identifier') }} <span class="text-rose-500">*</span></label>
-                        <select name="model" x-model="form.model" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-800 focus:outline-hidden focus:border-cyan-500">
+                        <select name="model" x-model="form.model" @change="selectModelMetadata()" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-800 focus:outline-hidden focus:border-cyan-500">
                             <option value="">{{ __('-- Select registered model --') }}</option>
                             @foreach($drivers as $driver)
                                 @foreach($driver->models as $driverModel)
-                                    <option value="{{ $driverModel->model_name }}" data-driver-id="{{ $driver->id }}" data-pon-ports="{{ $driverModel->pon_port_count ?? '' }}">{{ $driverModel->model_name }}</option>
+                                    <option value="{{ $driverModel->model_name }}" data-driver-id="{{ $driver->id }}" data-vendor="{{ $driver->vendor?->name ?? '' }}" data-pon-ports="{{ $driverModel->pon_port_count ?? '' }}">{{ $driverModel->model_name }}</option>
                                 @endforeach
                             @endforeach
                         </select>
@@ -108,7 +108,7 @@
 
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Hardware Vendor') }}</label>
-                        <input type="text" name="vendor" x-model="form.vendor" readonly placeholder="{{ __('Select a driver first') }}" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden font-semibold" />
+                        <input type="text" name="vendor" x-model="form.vendor" readonly placeholder="{{ __('Select a model first') }}" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden font-semibold" />
                         @error('vendor')<p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
@@ -369,7 +369,7 @@ function oltCreateForm() {
         syncDriverMetadata() {
             const driverSelect = document.querySelector('select[name="olt_driver_id"]');
             const selectedDriver = driverSelect?.options[driverSelect.selectedIndex];
-            this.form.vendor = selectedDriver?.dataset.vendor || '';
+            this.form.vendor = '';
             this.form.model = '';
             this.form.total_pon_ports = '';
             this.filterDriverModels();
@@ -384,6 +384,12 @@ function oltCreateForm() {
             });
             const selected = modelSelect.options[modelSelect.selectedIndex];
             if (driverId && selected?.dataset.driverId !== driverId) { this.form.model = ''; modelSelect.value = ''; }
+            this.form.total_pon_ports = '';
+        },
+        selectModelMetadata() {
+            const modelSelect = document.querySelector('select[name="model"]');
+            const selected = modelSelect?.options[modelSelect.selectedIndex];
+            this.form.vendor = selected?.dataset.vendor || '';
             this.form.total_pon_ports = selected?.dataset.ponPorts || '';
         },
         async testConnection() {

@@ -225,7 +225,7 @@ class OltController extends Controller
             'web_username' => 'nullable|string|max:80',
             'web_password' => 'nullable|string|max:255',
             'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
-            'vendor' => 'nullable|string|max:100',
+            'vendor' => 'required|string|max:100',
             'model' => 'required|string|max:100',
             'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi',
             'total_pon_ports' => 'nullable|integer|between:1,64',
@@ -236,7 +236,8 @@ class OltController extends Controller
         ]);
 
         $driver = OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id']);
-        abort_unless($driver->models()->where('model_name', $validated['model'])->exists(), 422, __('Selected model is not registered for the selected OLT driver.'));
+        $modelRecord = $driver->models()->where('model_name', $validated['model'])->first();
+        abort_unless($modelRecord && $driver->vendor?->name === $validated['vendor'], 422, __('Selected vendor, model and driver combination is not registered.'));
 
         if (($validated['connection_type'] ?? null) === 'snmp' && !PlanQuotaService::hasFeature($tenant, 'snmp')) {
             return PlanQuotaService::denyResponse($request, PlanQuotaService::featureLockedMessage($tenant, 'snmp'));
@@ -256,10 +257,10 @@ class OltController extends Controller
         }
         $olt->connection_type = $validated['connection_type'] ?? 'web_api';
         $olt->olt_driver_id = $driver->id;
-        $olt->vendor = $driver->vendor?->name ?: ($validated['vendor'] ?? 'EPON OLT');
-        $olt->model = $validated['model'] ?? 'EPON OLT';
+        $olt->vendor = $driver->vendor->name;
+        $olt->model = $modelRecord->model_name;
         $olt->driver_key = $driver->driver_key;
-        $olt->total_pon_ports = $validated['total_pon_ports'] ?? 4;
+        $olt->total_pon_ports = $modelRecord->pon_port_count ?: ($validated['total_pon_ports'] ?? null);
         $olt->pon_port_map = $this->parsePonPorts($validated['pon_ports'] ?? '');
         $olt->snmp_port = $validated['snmp_port'] ?? 161;
         $olt->snmp_community = $validated['snmp_community'] ?? 'public';
