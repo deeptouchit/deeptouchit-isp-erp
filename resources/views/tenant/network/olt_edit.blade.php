@@ -238,17 +238,16 @@
                         @enderror
                     </div>
 
-                    <!-- Verified Driver -->
+                    <!-- Catalog Driver -->
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Verified Driver') }}</label>
-                        <select name="driver_key" x-model="form.driver_key" class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
-                            <option value="">{{ __('Auto-detect (legacy)') }}</option>
-                            <option value="fastcgi">FastCGI / C-DATA / BDCOM</option>
-                            <option value="hsgq">HSGQ</option>
-                            <option value="vsol_https">VSOL HTTPS</option>
-                            <option value="legacy_cgi">Legacy CGI</option>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('OLT Driver Profile') }}</label>
+                        <select name="olt_driver_id" x-model="form.olt_driver_id" class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
+                            <option value="">{{ __('-- Keep legacy / select registered driver --') }}</option>
+                            @foreach($drivers as $driver)
+                                <option value="{{ $driver->id }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driver->name }}</option>
+                            @endforeach
                         </select>
-                        @error('driver_key')<p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>@enderror
+                        @error('olt_driver_id')<p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <!-- Model Name -->
@@ -256,12 +255,17 @@
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Model Identifier') }} <span class="text-rose-500">*</span>
                         </label>
-                        <input type="text" 
-                               name="model" 
-                               x-model="form.model"
-                               required
-                               placeholder="{{ __('e.g. DN08EP-EX-4S+') }}" 
-                               class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-800 focus:outline-hidden focus:border-cyan-500" />
+                        <select name="model" x-model="form.model" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-800 focus:outline-hidden focus:border-cyan-500">
+                            <option value="">{{ __('-- Select registered model --') }}</option>
+                            @foreach($drivers as $driver)
+                                @foreach($driver->models as $driverModel)
+                                    <option value="{{ $driverModel->model_name }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driverModel->model_name }}</option>
+                                @endforeach
+                            @endforeach
+                            @if(old('model', $olt->model) && !$drivers->pluck('models')->flatten()->pluck('model_name')->contains(old('model', $olt->model)))
+                                <option value="{{ old('model', $olt->model) }}" selected>{{ old('model', $olt->model) }} ({{ __('legacy') }})</option>
+                            @endif
+                        </select>
                         @error('model')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
                         @enderror

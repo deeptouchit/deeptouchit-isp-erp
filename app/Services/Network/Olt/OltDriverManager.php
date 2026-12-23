@@ -3,6 +3,7 @@
 namespace App\Services\Network\Olt;
 
 use App\Models\TenantOlt;
+use App\Models\OltDriver;
 use App\Services\Network\OltApiService;
 use RuntimeException;
 
@@ -39,6 +40,12 @@ class OltDriverManager
 
     public function driverKey(TenantOlt $olt): ?string
     {
+        if ($olt->olt_driver_id) {
+            $catalogDriver = OltDriver::whereKey($olt->olt_driver_id)->where('is_active', true)->first();
+            if ($catalogDriver?->driver_key) {
+                return strtolower((string) $catalogDriver->driver_key);
+            }
+        }
         $explicit = strtolower(trim((string) $olt->driver_key));
         if (in_array($explicit, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->model), 'dn08ep')) return 'dn_optic';

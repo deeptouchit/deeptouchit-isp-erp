@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\Network;
 
 use App\Http\Controllers\Controller;
 use App\Models\TenantOlt;
+use App\Models\OltDriver;
 use App\Models\TenantOnu;
 use App\Models\TenantRouter;
 use App\Services\Billing\PlanQuotaService;
@@ -131,6 +132,7 @@ class OltController extends Controller
             ->count();
 
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
+        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->orderBy('name')->get();
 
         // Plan Quota Resolution
         $tenant->loadMissing('plan');
@@ -177,7 +179,7 @@ class OltController extends Controller
         $quotaRemaining = max(0, $oltQuota - $totalOlts);
         $isQuotaReached = ($oltQuota > 0 && $totalOlts >= $oltQuota);
 
-        return view('tenant.network.olt_create', compact('tenant', 'plan', 'routers', 'oltQuota', 'totalOlts', 'quotaRemaining', 'isQuotaReached'));
+        return view('tenant.network.olt_create', compact('tenant', 'plan', 'routers', 'drivers', 'oltQuota', 'totalOlts', 'quotaRemaining', 'isQuotaReached'));
     }
 
     /**
@@ -192,8 +194,9 @@ class OltController extends Controller
 
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
+        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->orderBy('name')->get();
 
-        return view('tenant.network.olt_edit', compact('tenant', 'olt', 'routers'));
+        return view('tenant.network.olt_edit', compact('tenant', 'olt', 'routers', 'drivers'));
     }
 
     /**
@@ -215,6 +218,7 @@ class OltController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:120',
             'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
+            'olt_driver_id' => ['required', 'integer', Rule::exists('olt_drivers', 'id')->where('is_active', true)],
             'ip_address' => 'required|string|max:100',
             'web_port' => 'nullable|integer|between:1,65535',
             'web_username' => 'nullable|string|max:80',
@@ -229,6 +233,8 @@ class OltController extends Controller
             'snmp_community' => 'nullable|string|max:120',
             'notes' => 'nullable|string|max:1000',
         ]);
+
+        $driver = OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id']);
 
         if (($validated['connection_type'] ?? null) === 'snmp' && !PlanQuotaService::hasFeature($tenant, 'snmp')) {
             return PlanQuotaService::denyResponse($request, PlanQuotaService::featureLockedMessage($tenant, 'snmp'));
@@ -247,9 +253,10 @@ class OltController extends Controller
             $olt->web_password = $validated['web_password'];
         }
         $olt->connection_type = $validated['connection_type'] ?? 'web_api';
-        $olt->vendor = $validated['vendor'] ?? 'EPON OLT';
+        $olt->olt_driver_id = $driver->id;
+        $olt->vendor = $driver->vendor?->name ?: ($validated['vendor'] ?? 'EPON OLT');
         $olt->model = $validated['model'] ?? 'EPON OLT';
-        $olt->driver_key = $validated['driver_key'] ?? null;
+        $olt->driver_key = $driver->driver_key;
         $olt->total_pon_ports = $validated['total_pon_ports'] ?? 4;
         $olt->pon_port_map = $this->parsePonPorts($validated['pon_ports'] ?? '');
         $olt->snmp_port = $validated['snmp_port'] ?? 161;
@@ -419,6 +426,7 @@ class OltController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:120',
             'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
+            'olt_driver_id' => ['nullable', 'integer', Rule::exists('olt_drivers', 'id')->where('is_active', true)],
             'ip_address' => 'required|string|max:100',
             'web_port' => 'nullable|integer|between:1,65535',
             'web_username' => 'nullable|string|max:80',
@@ -438,6 +446,10 @@ class OltController extends Controller
             return PlanQuotaService::denyResponse($request, PlanQuotaService::featureLockedMessage($tenant, 'snmp'));
         }
 
+        $driver = !empty($validated['olt_driver_id'])
+            ? OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id'])
+            : null;
+
         $olt->name = $validated['name'];
         if (array_key_exists('router_id', $validated)) {
             $olt->router_id = $validated['router_id'] ?: null;
@@ -456,14 +468,15 @@ class OltController extends Controller
             $olt->connection_type = $validated['connection_type'];
         }
         if (array_key_exists('vendor', $validated) && $validated['vendor'] !== null) {
-            $olt->vendor = $validated['vendor'];
+            $olt->vendor = $driver?->vendor?->name ?: $validated['vendor'];
         }
         if (array_key_exists('model', $validated) && $validated['model'] !== null) {
             $olt->model = $validated['model'];
         }
         if (array_key_exists('driver_key', $validated)) {
-            $olt->driver_key = $validated['driver_key'] ?: null;
+            $olt->driver_key = $driver?->driver_key ?: ($validated['driver_key'] ?: null);
         }
+        if ($driver) $olt->olt_driver_id = $driver->id;
         if (array_key_exists('total_pon_ports', $validated) && $validated['total_pon_ports'] !== null) {
             $olt->total_pon_ports = $validated['total_pon_ports'];
         }
