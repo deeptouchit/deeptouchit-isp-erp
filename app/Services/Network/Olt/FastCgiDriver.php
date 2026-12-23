@@ -5,40 +5,52 @@ namespace App\Services\Network\Olt;
 use App\Models\TenantOlt;
 use App\Models\TenantOnu;
 use App\Services\Network\OltApiService;
+use Illuminate\Support\Facades\DB;
 
 class FastCgiDriver implements OltDriverContract
 {
     public function __construct(protected OltApiService $api) {}
-
     public function vendorKey(): string { return 'fastcgi'; }
+    public function supports(TenantOlt $olt): bool { $v = strtolower((string) $olt->vendor); return str_contains($v, 'corelink') || str_contains($v, 'bdcom') || str_contains($v, 'c-data') || str_contains($v, 'dn optic'); }
 
-    public function supports(TenantOlt $olt): bool
+    public function request(TenantOlt $olt, string $module): ?array
     {
-        return str_contains(strtolower((string) $olt->vendor), 'corelink')
-            || str_contains(strtolower((string) $olt->vendor), 'bdcom');
+        return $this->api->getModule((string) $olt->ip_address, (int) ($olt->web_port ?: 8081), (string) ($olt->web_username ?? ''), (string) ($olt->decrypted_web_password ?? ''), $module);
     }
 
-    public function syncOnus(TenantOlt $olt): array
+    public function collectSnapshot(TenantOlt $olt): array
     {
-        return $this->api->syncOlt($olt);
+        $map = $olt->pon_port_map ?: [];
+        if (!$map) for ($i = 1; $i <= (int) ($olt->total_pon_ports ?: $olt->pon_ports_count ?: 0); $i++) { $slot = (int) ceil($i / 4); $sub = (($i - 1) % 4) + 1; $map["0/{$slot}/{$sub}"] = ($slot << 24) + (1 << 20) + $sub; }
+        $ports = [];
+        foreach ($map as $pon => $index) $ports[(string) $pon] = ['index' => $index, 'optical' => $this->api->getOpticalList((string) $olt->ip_address, (int) ($olt->web_port ?: 8081), (string) ($olt->web_username ?? ''), (string) ($olt->decrypted_web_password ?? ''), (string) $pon), 'inventory' => $this->request($olt, 'onu_list_get&PonId='.$pon)];
+        $mac = $this->request($olt, 'epon_mac_address_get&PortIndex='.implode(',', array_values($map)).'&MacType=&OnuId=&MacAddr=&Vlan=&PageNumber=1&PageSize=500&Lag=0&CPU=0');
+        return ['system' => $this->request($olt, 'sys_dev_info') ?: $this->request($olt, 'sys_info'), 'ports' => $ports, 'mac' => $mac];
     }
 
-    public function normalizeOnu(array $raw, array $defaults = []): array
+    public function parseLearnedMac(array $response): array
     {
-        return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults);
+        $rows = $response['MacArray'] ?? ($response['data']['MacArray'] ?? ($response['data'] ?? ($response['list'] ?? $response))); $out = [];
+        foreach (is_array($rows) ? $rows : [] as $row) { if (!is_array($row)) continue; $port = (string) ($row['PonPort'] ?? ($row['PON'] ?? ($row['port'] ?? $row['PortIndex'] ?? ''))); $id = (int) ($row['OnuId'] ?? ($row['OntId'] ?? ($row['ONUId'] ?? ($row['onu_id'] ?? 0)))); $mac = strtoupper(str_replace('-', ':', (string) ($row['MacAddress'] ?? ($row['Mac'] ?? ($row['mac_address'] ?? ($row['MacAddr'] ?? '')))))); if ($id > 0 && preg_match('/(\d+)(?:\/(\d+))?$/', $port, $m) && $mac) { $pon = str_contains($port, '/') ? $port : "0/1/{$m[1]}"; $out[$pon.':'.$id] = ['router_mac' => $mac, 'vlan_id' => (int) ($row['Vlan'] ?? 1)]; } }
+        return $out;
     }
 
-    public function capabilities(): array
+    public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
     {
-        return [
-            'configure' => ['vlan_id', 'vlan_mode', 'lan1_state'],
-            'reboot' => true,
-            'factory_reset' => true,
-        ];
+        $learned = $this->parseLearnedMac(is_array($snapshot['mac'] ?? null) ? $snapshot['mac'] : []); $onus = []; $complete = ($snapshot['system'] ?? null) !== null;
+        foreach ($snapshot['ports'] ?? [] as $pon => $port) {
+            $list = $port['inventory']['list'] ?? (is_array($port['inventory']) && array_is_list($port['inventory']) ? $port['inventory'] : null); if (!is_array($list)) { $complete = false; continue; }
+            foreach ($list as $raw) { if (!is_array($raw)) continue; $n = $this->normalizeOnu($raw, ['pon_port' => $pon]); if ($n['onu_id'] < 1) continue; $key = $pon.':'.$n['onu_id']; $opt = []; foreach ($port['optical'] ?? [] as $row) if ((int) ($row['OnuId'] ?? ($row['OntId'] ?? ($row['onu_id'] ?? 0))) === $n['onu_id']) { $opt = $row; break; } $onus[] = ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $pon, 'onu_id' => $n['onu_id'], 'name' => $n['name'] ?: "ONU {$key}", 'mac_address' => $n['mac_address'], 'router_mac' => $learned[$key]['router_mac'] ?? null, 'router_mac_source' => isset($learned[$key]) ? 'olt_fdb' : 'not_observed', 'vlan_id' => $learned[$key]['vlan_id'] ?? null, 'vendor' => $olt->vendor ?: 'CoreLink/BDCOM', 'model' => $raw['EquipId'] ?? ($raw['OnuVendor'] ?? null), 'status' => $n['status'], 'running_state' => $n['status'] === 'online' ? 1 : 0, 'rx_power_dbm' => $this->number($opt['RxPower'] ?? ($opt['rx_power'] ?? null)), 'tx_power_dbm' => $this->number($opt['TxPower'] ?? ($opt['tx_power'] ?? null)), 'distance_m' => $this->integer($opt['Range'] ?? ($opt['distance'] ?? ($raw['Distance'] ?? null)))]; }
+        }
+        $online = count(array_filter($onus, fn ($o) => $o['status'] === 'online')); return ['success' => $complete, 'inventory_complete' => $complete, 'total_onus' => count($onus), 'online_onus' => $online, 'offline_onus' => count($onus) - $online, 'onus' => $onus];
     }
 
-    public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array
-    {
-        return $this->api->configureOnu($olt, $onu, $payload);
-    }
+    private function number(mixed $value): ?float { return ($value !== null && $value !== '' && is_numeric($value)) ? (float) $value : (preg_match('/-?\d+(?:\.\d+)?/', (string) $value, $m) ? (float) $m[0] : null); }
+    private function integer(mixed $value): ?int { return ($value !== null && $value !== '' && is_numeric($value)) ? (int) $value : (preg_match('/\d+/', (string) $value, $m) ? (int) $m[0] : null); }
+    public function syncOnus(TenantOlt $olt): array { $plan = $this->buildSyncPlan($olt, $this->collectSnapshot($olt)); if (!$plan['success']) return ['success' => false, 'message' => __('FastCGI ONU inventory response was incomplete; existing inventory was preserved.'), 'synced_count' => 0]; return $this->persistSyncPlan($olt, $plan); }
+    public function persistSyncPlan(TenantOlt $olt, array $plan): array { return DB::transaction(function () use ($olt, $plan) { $ids = []; foreach ($plan['onus'] as $payload) { $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]); $ids[] = $saved->id; } if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete(); $olt->update(['status' => 'online', 'total_onus_count' => $plan['total_onus'], 'online_onus_count' => $plan['online_onus'], 'offline_onus_count' => $plan['offline_onus'], 'last_sync_at' => now(), 'last_error' => null]); return ['success' => true, 'message' => __('ONU operation completed.'), 'total_onus' => $plan['total_onus'], 'online_onus' => $plan['online_onus'], 'offline_onus' => $plan['offline_onus'], 'synced_count' => count($ids)]; }); }
+    public function compareSyncSummary(array $legacy, array $parallel): array { $d = []; foreach (['total_onus', 'online_onus', 'offline_onus', 'success'] as $f) if (($legacy[$f] ?? null) !== ($parallel[$f] ?? null)) $d[$f] = ['legacy' => $legacy[$f] ?? null, 'parallel' => $parallel[$f] ?? null]; return ['matches' => $d === [], 'differences' => $d]; }
+    public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
+    public function capabilities(): array { return ['configure' => ['vlan_id', 'vlan_mode', 'lan1_state'], 'reboot' => true, 'factory_reset' => true]; }
+    public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return $this->api->configureOnu($olt, $onu, $payload); }
 }
