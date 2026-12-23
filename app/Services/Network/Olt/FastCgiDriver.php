@@ -25,13 +25,18 @@ class FastCgiDriver implements OltDriverContract
         $ports = [];
         foreach ($map as $pon => $index) $ports[(string) $pon] = ['index' => $index, 'optical' => $this->api->getOpticalList((string) $olt->ip_address, (int) ($olt->web_port ?: 8081), (string) ($olt->web_username ?? ''), (string) ($olt->decrypted_web_password ?? ''), (string) $pon), 'inventory' => $this->request($olt, 'onu_list_get&PonId='.$pon)];
         $mac = $this->request($olt, 'epon_mac_address_get&PortIndex='.implode(',', array_values($map)).'&MacType=&OnuId=&MacAddr=&Vlan=&PageNumber=1&PageSize=500&Lag=0&CPU=0');
+        if (is_array($mac) && is_array($mac['MacArray'] ?? null) && (int) ($mac['PageTotal'] ?? count($mac['MacArray'])) > count($mac['MacArray'])) {
+            $allMacs = $mac['MacArray']; $pages = (int) ceil((int) $mac['PageTotal'] / max(1, (int) ($mac['PageSize'] ?? 20)));
+            for ($page = 2; $page <= $pages; $page++) { $next = $this->request($olt, 'epon_mac_address_get&PortIndex='.implode(',', array_values($map)).'&MacType=&OnuId=&MacAddr=&Vlan=&PageNumber='.$page.'&PageSize=500&Lag=0&CPU=0'); if (is_array($next['MacArray'] ?? null)) $allMacs = array_merge($allMacs, $next['MacArray']); }
+            $mac['MacArray'] = $allMacs;
+        }
         return ['system' => $this->request($olt, 'sys_dev_info') ?: $this->request($olt, 'sys_info'), 'ports' => $ports, 'mac' => $mac];
     }
 
     public function parseLearnedMac(array $response): array
     {
         $rows = $response['MacArray'] ?? ($response['data']['MacArray'] ?? ($response['data'] ?? ($response['list'] ?? $response))); $out = [];
-        foreach (is_array($rows) ? $rows : [] as $row) { if (!is_array($row)) continue; $port = (string) ($row['PonPort'] ?? ($row['PON'] ?? ($row['port'] ?? $row['PortIndex'] ?? ''))); $id = (int) ($row['OnuId'] ?? ($row['OntId'] ?? ($row['ONUId'] ?? ($row['onu_id'] ?? 0)))); $mac = strtoupper(str_replace('-', ':', (string) ($row['MacAddress'] ?? ($row['Mac'] ?? ($row['mac_address'] ?? ($row['MacAddr'] ?? '')))))); if ($id > 0 && preg_match('/(\d+)(?:\/(\d+))?$/', $port, $m) && $mac) { $pon = str_contains($port, '/') ? $port : "0/1/{$m[1]}"; $out[$pon.':'.$id] = ['router_mac' => $mac, 'vlan_id' => (int) ($row['Vlan'] ?? 1)]; } }
+        foreach (is_array($rows) ? $rows : [] as $row) { if (!is_array($row)) continue; $port = trim((string) ($row['PonPort'] ?? ($row['PON'] ?? ($row['port'] ?? $row['PortIndex'] ?? '')))); $id = (int) ($row['OnuId'] ?? ($row['OntId'] ?? ($row['ONUId'] ?? ($row['onu_id'] ?? 0)))); $mac = strtoupper(str_replace('-', ':', (string) ($row['MacAddress'] ?? ($row['Mac'] ?? ($row['mac_address'] ?? ($row['MacAddr'] ?? '')))))); $port = preg_replace('/^epon\s+/i', '', $port) ?? $port; if ($id > 0 && preg_match('/(\d+\/\d+\/\d+)$/', $port, $m) && $mac) { $out[$m[1].':'.$id] = ['router_mac' => $mac, 'vlan_id' => (int) ($row['Vlan'] ?? 1)]; } }
         return $out;
     }
 
