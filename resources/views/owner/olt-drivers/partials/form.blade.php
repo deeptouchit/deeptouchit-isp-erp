@@ -3,8 +3,8 @@
     @if($formMethod !== 'POST') @method($formMethod) @endif
     @php($driver = $driver ?? null)
     @php($editing = $driver instanceof \App\Models\OltDriver)
-    <div class="rounded-md border border-slate-200 bg-white shadow-sm p-3">
-        <div class="mb-3 border-b border-slate-100 pb-2"><h2 class="text-sm font-bold text-slate-800">{{ $editing ? 'Driver Profile Configuration' : 'New Driver Profile' }}</h2><p class="mt-0.5 text-[11px] text-slate-500">Define the verified vendor protocol and supported model compatibility.</p></div>
+    <div class="rounded-lg bg-white border border-slate-200 p-4 md:p-5 shadow-xs">
+        <div class="mb-4"><span class="text-xs font-bold uppercase tracking-wider text-cyan-600 mb-3 pb-1.5 border-b border-slate-100 flex items-center gap-1.5"><i class="fas fa-network-wired text-[11px]"></i><span>{{ $editing ? 'Driver Profile Configuration' : 'Driver Identity & Compatibility' }}</span></span><p class="text-[11px] text-slate-500 mt-2">Define the vendor protocol, supported models and compatibility details.</p></div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
                 <label for="vendor" class="block mb-1 text-[11px] font-semibold text-slate-700">Vendor / Company <span class="text-rose-500">*</span></label>
@@ -23,5 +23,5 @@
             <div><label for="pon_ports" class="block mb-1 text-[11px] font-semibold text-slate-700">PON Port Count</label><input id="pon_ports" name="pon_ports" type="number" min="1" max="256" value="{{ old('pon_ports', $driver?->models?->first()?->pon_port_count) }}" class="w-full h-[34px] px-2.5 rounded-sm border border-slate-200 bg-slate-50 text-xs"></div>
         </div>
     </div>
-    <div class="flex justify-end gap-2"><a href="{{ route('owner.olt-drivers.index') }}" class="h-[34px] inline-flex items-center px-3 rounded-md border border-slate-200 text-xs font-semibold text-slate-600">Cancel</a><button class="h-[34px] px-3 rounded-md bg-cyan-600 text-white text-xs font-semibold">{{ $submitLabel }}</button></div>
+    <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2"><a href="{{ route('owner.olt-drivers.index') }}" class="px-4 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Cancel</a><button type="submit" class="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5"><i class="fas fa-check-circle text-[10px]"></i><span>{{ $submitLabel }}</span></button></div>
 </form>
