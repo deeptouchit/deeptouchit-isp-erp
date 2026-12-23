@@ -72,11 +72,11 @@
 
     <!-- 2. Main Full-Width Form Card -->
     <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.olt.store') }}" method="POST" novalidate class="flex flex-col p-2.5 sm:p-4 gap-4">
+        <form action="{{ route('tenant.network.olt.store') }}" method="POST" novalidate class="p-2.5 sm:p-4 space-y-4">
             @csrf
 
             <!-- Section 1: Device Identification & Fleet Routing -->
-            <div style="order: 2" class="space-y-3">
+            <div class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Device Identification & Fleet Routing') }}</h3>
                 </div>
@@ -122,7 +122,7 @@
             </div>
 
             <!-- Section 2: Network Connectivity & Management API -->
-            <div style="order: 3" class="space-y-3">
+            <div class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Network Connectivity & Management API') }}</h3>
                 </div>
@@ -222,7 +222,7 @@
             </div>
 
             <!-- Section 3: Hardware Specifications & PON Capacity -->
-            <div style="order: 1" class="space-y-3">
+            <div class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Hardware Specifications & PON Capacity') }}</h3>
                 </div>
@@ -301,7 +301,7 @@
             </div>
 
             <!-- Section 4: SNMP Telemetry & Operational Notes -->
-            <div style="order: 4" class="space-y-3">
+            <div class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('SNMP Telemetry & Operational Notes') }}</h3>
                 </div>
@@ -346,7 +346,7 @@
             </div>
 
             <!-- Form Actions Footer -->
-            <div style="order: 5" class="pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
+            <div class="pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
                 <a href="{{ route('tenant.network.olt') }}"
                    class="h-[34px] px-4 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     {{ __('Cancel') }}
