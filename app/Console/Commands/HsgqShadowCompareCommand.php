@@ -50,10 +50,16 @@ class HsgqShadowCompareCommand extends Command
 
         $this->table(['Run', 'Complete', 'Total', 'Online', 'Offline', 'Unknown status', 'Missing RX', 'Missing distance', 'Missing learned MAC'], $rows);
         $first = $snapshots[0];
-        $stable = collect($snapshots)->every(fn ($plan) => $plan['success']
-            && $plan['total_onus'] === $first['total_onus']
-            && $plan['online_onus'] === $first['online_onus']
-            && $plan['offline_onus'] === $first['offline_onus']);
+        // Power fluctuation can legitimately change online/offline counts
+        // between snapshots. Acceptance is based on complete snapshots and
+        // parseable ONU identity/status, not identical counts over time.
+        $stable = collect($snapshots)->every(function (array $plan): bool {
+            if (!$plan['success']) return false;
+            foreach ($plan['onus'] as $onu) {
+                if (($onu['status'] ?? 'unknown') === 'unknown') return false;
+            }
+            return true;
+        });
 
         $this->line('write_performed: false');
         $this->line('live_baseline: '.json_encode([
@@ -63,11 +69,11 @@ class HsgqShadowCompareCommand extends Command
         ]));
 
         if (!$stable) {
-            $this->error('HSGQ live snapshot verification failed: incomplete or unstable runs.');
+            $this->error('HSGQ live snapshot verification failed: incomplete or unparseable snapshot.');
             return self::FAILURE;
         }
 
-        $this->info('HSGQ live snapshot verification passed.');
+        $this->info('HSGQ live snapshot verification passed; count changes are treated as live power-state variance.');
         return self::SUCCESS;
     }
 }
