@@ -1,34 +1,33 @@
 # OLT Driver Final Acceptance Evidence
 
-এই report-এর comparison read-only rollback capture ব্যবহার করে করা হয়েছে। Legacy sync-এর database transaction rollback করা হয়েছে; production inventory write হয়নি।
+এই রিপোর্টটি নতুন vendor-specific driver flow, production smoke এবং deployment verification-এর বর্তমান evidence সংরক্ষণ করে।
 
-## Current evidence
+## Final post-deployment smoke
 
-| OLT | Driver | Result | Notes |
-|---|---|---|---|
-| 2 | HSGQ | PASS | Power-state/status ও RX variance policy অনুযায়ী soft variance |
-| 1 | VSOL | PASS | ৩টি learned-MAC live variance evidence হিসেবে রাখা |
-| 3 | DN Optic | PASS | DN08EP; BDCOM নয়; optical pagination ও MAC mapping ঠিক করা হয়েছে |
-| 4 | CoreLink | PASS | CoreLink protocol ও identity আলাদা |
-| 5 | Legacy CGI | PASS | Missing/live optical fields soft variance হিসেবে report করা হয়েছে |
-| — | UniMars | PENDING | Live database-এ UniMars OLT নেই |
+| OLT | Driver | Total | Online | Offline | Result |
+|---:|---|---:|---:|---:|---|
+| 1 | VSOL | 175 | 166 | 9 | PASS |
+| 2 | HSGQ | 167 | 154 | 13 | PASS |
+| 3 | DN Optic | 370 | 348 | 22 | PASS |
+| 4 | CoreLink | 22 | 21 | 1 | PASS |
+| 5 | Legacy CGI | 19 | 14 | 5 | PASS |
+| — | UniMars | — | — | — | PENDING: live OLT নেই |
 
-## Hard acceptance gates
+## Acceptance gates
 
-- endpoint response complete
-- ONU identity parseable
-- duplicate identity নেই
-- production write ছাড়া comparison সম্পন্ন
-- stale/new inventory variance report করা
+- সব active OLT explicit driver flow-এ sync করেছে।
+- `performSyncOlt()` এবং `syncLegacyOlt()` source থেকে সরানো হয়েছে।
+- `syncOlt()` `OltDriverManager`-এর মাধ্যমে driver resolve করে।
+- CoreLink transport retry যোগ করার পর incomplete inventory সমস্যা সমাধান হয়েছে।
+- Full targeted regression: 69/69 tests passed.
+- Remote deployed commit: `41f80f54`.
+- Remote Blade cache verification: PASS.
+- Final OLT 1–5 smoke verification: PASS.
 
-## Activation status
+## Production log check
 
-Post-deployment smoke verification completed successfully:
+Final smoke-এর সময় নতুন sync failure বা endpoint timeout পাওয়া যায়নি। Scheduler-এর নিয়মিত queue `DONE` log স্বাভাবিক operational output হিসেবে দেখা গেছে।
 
-- OLT 1 VSOL: 175 total, 164 online, 11 offline
-- OLT 2 HSGQ: 167 total, 153 online, 14 offline
-- OLT 3 DN Optic: 370 total, 344 online, 26 offline
-- OLT 4 CoreLink: 22 total, 21 online, 1 offline
-- OLT 5 Legacy CGI: 19 total, 14 online, 5 offline
+## Known pending item
 
-All five active OLTs returned successful sync results. A historical authentication warning for OLT 3 on 2026-12-16 remains in the log; no new failure appeared during the post-deployment smoke runs. UniMars live target is still unavailable.
+UniMars vendor-এর live OLT database-এ নেই; তাই UniMars live smoke ও production verification pending থাকবে। Fixture/unit coverage সম্পন্ন আছে।
