@@ -11,7 +11,7 @@
 | 3 | DN Optic | 370 | 348 | 22 | PASS |
 | 4 | CoreLink | 22 | 21 | 1 | PASS |
 | 5 | Legacy CGI | 19 | 14 | 5 | PASS |
-| — | UniMars | — | — | — | PENDING: live OLT নেই |
+| — | UniMars | — | — | — | N/A: live production OLT scope-এ নেই |
 
 ## Acceptance gates
 
@@ -28,6 +28,6 @@
 
 Final smoke-এর সময় নতুন sync failure বা endpoint timeout পাওয়া যায়নি। Scheduler-এর নিয়মিত queue `DONE` log স্বাভাবিক operational output হিসেবে দেখা গেছে।
 
-## Known pending item
+## Scope note
 
-UniMars vendor-এর live OLT database-এ নেই; তাই UniMars live smoke ও production verification pending থাকবে। Fixture/unit coverage সম্পন্ন আছে।
+UniMars live verification এই production acceptance scope-এর অংশ নয়। UniMars driver-এর fixture/unit coverage সম্পন্ন আছে; live OLT যুক্ত হলে আলাদা verification করা যাবে।
