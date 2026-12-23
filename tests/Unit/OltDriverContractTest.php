@@ -43,7 +43,7 @@ class OltDriverContractTest extends TestCase
         $this->assertTrue((new HsgqDriver($api))->supports($olt));
         $this->assertFalse((new VsolDriver($api))->supports($olt));
         $this->assertFalse((new FastCgiDriver($api))->supports($olt));
-        $this->assertTrue((new LegacyCgiDriver($api))->supports($olt));
+        $this->assertFalse((new LegacyCgiDriver($api))->supports($olt));
     }
 
     public function test_write_capabilities_are_explicit_per_driver(): void

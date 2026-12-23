@@ -243,6 +243,12 @@ class OltApiService
         }
     }
 
+    public function fetchLegacyCgiPage(string $ip, int $port, string $username, string $password, string $path): ?string
+    {
+        $cookieToken = $this->getToken($ip, $port, $username, $password);
+        return $cookieToken ? $this->legacyCgiRequest($ip, $port, $cookieToken, $path) : null;
+    }
+
     protected function legacyCgiRequest(string $ip, int $port, string $cookieToken, string $path): ?string
     {
         try {
