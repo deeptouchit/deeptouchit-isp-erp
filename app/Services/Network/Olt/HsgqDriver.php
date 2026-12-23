@@ -95,7 +95,7 @@ class HsgqDriver implements OltDriverContract
         $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
         $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
         $uiTable = $this->request($ip, $port, $username, $password, 'onutable');
-        if (!is_array($inventory['data'] ?? null) && is_array($uiTable['data'] ?? null)) {
+        if (is_array($uiTable['data'] ?? null) && $uiTable['data'] !== []) {
             $inventory = $uiTable;
         }
         $state = $this->request($ip, $port, $username, $password, 'onu_allow_list?t=' . now()->timestamp);
@@ -112,7 +112,7 @@ class HsgqDriver implements OltDriverContract
         if ($portRows !== []) {
             $state = ['data' => $portRows];
         }
-        if (!is_array($state['data'] ?? null) && is_array($uiTable['data'] ?? null)) {
+        if (is_array($uiTable['data'] ?? null) && $uiTable['data'] !== []) {
             $state = $uiTable;
         }
         $learned = $this->request($ip, $port, $username, $password, 'pon_mac_table?t=' . round(microtime(true) * 1000));
@@ -266,7 +266,7 @@ class HsgqDriver implements OltDriverContract
         if (is_bool($value) || is_numeric($value)) return (int) $value === 1 ? 'online' : 'offline';
         $value = strtolower(str_replace(['_', '-'], ' ', trim((string) $value)));
         if (in_array($value, ['online', 'up', 'active', 'authorized', 'working', 'ok', 'run', 'running'], true) || str_contains($value, 'online')) return 'online';
-        if (in_array($value, ['offline', 'down', 'inactive', 'unauthorized', 'los'], true) || str_contains($value, 'offline') || str_contains($value, 'los')) return 'offline';
+        if (in_array($value, ['offline', 'down', 'inactive', 'unauthorized', 'los', 'registered', 'initial'], true) || str_contains($value, 'offline') || str_contains($value, 'los')) return 'offline';
         return 'unknown';
     }
 
