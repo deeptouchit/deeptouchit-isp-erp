@@ -30,6 +30,14 @@ class EcomCgiHttpsDriver implements OltDriverContract
         return $response->successful() ? $response->body() : null;
     }
 
+    protected function postRequest(TenantOlt $olt, string $path, array &$cookies): ?string
+    {
+        $ip = preg_replace('/:\d+$/', '', (string) $olt->ip_address);
+        $base = 'https://'.$ip.':'.(int) ($olt->web_port ?: 1234);
+        $response = Http::withoutVerifying()->timeout(12)->withHeaders(['User-Agent' => 'Mozilla/5.0'])->withCookies($cookies, $ip)->post($base.'/cgi/'.$path, []);
+        return $response->successful() ? $response->body() : null;
+    }
+
     protected function login(TenantOlt $olt, array &$cookies): bool
     {
         $ip = preg_replace('/:\\d+$/', '', (string) $olt->ip_address);
@@ -96,6 +104,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
             $values = array_values(array_filter(array_map(static fn ($cell) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($cell)))), $cells[1] ?? []), static fn ($v) => $v !== ''));
             $joined = $values ? implode(' ', $values) : trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($rowHtml))));
             if (!preg_match('/(PON[0-9\/]+)\s+([0-9]+).*?([0-9A-F]{2}(?::[0-9A-F]{2}){5})/i', $joined, $identity)) continue;
+            preg_match('/id=["\'](\d+)_onudesc["\']/i', $rowHtml, $internal);
             $status = null;
             if (preg_match('/<(?:td|div)[^>]*(?:id|class)=["\'][^"\']*_onustatus[^"\']*["\'][^>]*>(.*?)<\/(?:td|div)>/is', $rowHtml, $statusMatch)) {
                 $statusText = strtolower(trim(strip_tags($statusMatch[1])));
@@ -103,9 +112,35 @@ class EcomCgiHttpsDriver implements OltDriverContract
             }
             $distance = null;
             if (preg_match('/(\d+)\s*(?:m|meter)/i', $joined, $distanceMatch)) $distance = (int) $distanceMatch[1];
-            $rows[] = ['pon_port' => preg_replace('/^PON/i', '', strtoupper($identity[1])), 'onu_id' => (int) $identity[2], 'mac_address' => strtoupper($identity[3]), 'status' => $status, 'distance_m' => $distance];
+            $rows[] = ['internal_id' => $internal[1] ?? null, 'pon_port' => preg_replace('/^PON/i', '', strtoupper($identity[1])), 'onu_id' => (int) $identity[2], 'mac_address' => strtoupper($identity[3]), 'status' => $status, 'distance_m' => $distance];
         }
         return $rows;
+    }
+
+    public function parseAjaxOnuInfo(?string $body): array
+    {
+        $rows = json_decode((string) $body, true);
+        if (!is_array($rows)) return [];
+        $parsed = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || empty($row[1])) continue;
+            $parsed[(string) $row[1]] = ['description' => $row[2] ?? null, 'model' => $row[26] ?? null, 'vendor' => $row[25] ?? null, 'software_version' => $row[13] ?? null, 'hardware_version' => $row[27] ?? null, 'distance_m' => isset($row[15]) ? (int) filter_var($row[15], FILTER_SANITIZE_NUMBER_INT) : null, 'registration_duration' => isset($row[18]) ? (int) filter_var($row[18], FILTER_SANITIZE_NUMBER_INT) : null];
+        }
+        return $parsed;
+    }
+
+    public function parseAjaxCapabilities(?string $body): array
+    {
+        $rows = json_decode((string) $body, true); $parsed = [];
+        foreach ((array) $rows as $row) if (is_array($row) && !empty($row[1])) $parsed[(string) $row[1]] = ['ge_port_count' => (int) ($row[2] ?? 0), 'fe_port_count' => (int) ($row[4] ?? 0)];
+        return $parsed;
+    }
+
+    public function parseAjaxRegInfo(?string $body): array
+    {
+        $rows = json_decode((string) $body, true); $parsed = [];
+        foreach ((array) $rows as $row) if (is_array($row) && !empty($row[0])) $parsed[(string) $row[0]] = ['offline_reason' => $row[7] ?? null];
+        return $parsed;
     }
 
     public function parseOpticalTable(?string $html, ?string $ponPort = null): array
@@ -145,6 +180,9 @@ class EcomCgiHttpsDriver implements OltDriverContract
             'onu_info' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=pononuInfoTable&random='.time(), $cookies),
             'optical' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=pononuOpticalParameterTable&random='.time(), $cookies),
             'optical_tables' => $opticalTables,
+            'ajax_onu_info' => $this->postRequest($olt, 'home.php?fun=ajax&function=getonuinfo', $cookies),
+            'ajax_capabilities' => $this->postRequest($olt, 'home.php?fun=ajax&function=getonucapabilities', $cookies),
+            'ajax_reg_info' => $this->postRequest($olt, 'home.php?fun=ajax&function=getonureginfo', $cookies),
             'topology' => $this->request($olt, 'home.php?isajax=1&page=ponlist', $cookies),
         ];
     }
@@ -157,14 +195,17 @@ class EcomCgiHttpsDriver implements OltDriverContract
         foreach (($snapshot['optical_tables'] ?? []) as $ponPort => $html) {
             foreach ($this->parseOpticalTable($html, $ponPort) as $row) $optical->put($ponPort.'/'.$row['onu_id'], $row);
         }
+        $ajaxInfo = $this->parseAjaxOnuInfo($snapshot['ajax_onu_info'] ?? null);
+        $ajaxCapabilities = $this->parseAjaxCapabilities($snapshot['ajax_capabilities'] ?? null);
+        $ajaxReg = $this->parseAjaxRegInfo($snapshot['ajax_reg_info'] ?? null);
         $rows = $info->isNotEmpty() ? $info->values()->all() : $this->parseTopology($snapshot['topology'] ?? null);
         $topology = collect($this->parseTopology($snapshot['topology'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
         foreach ($rows as &$row) {
             $key = $row['pon_port'].'/'.$row['onu_id'];
-            $row = array_merge($topology->get($key, []), $row, $optical->get($key, []));
+            $row = array_merge($topology->get($key, []), $row, $optical->get($key, []), $ajaxInfo[$row['internal_id'] ?? ''] ?? [], $ajaxCapabilities[$row['internal_id'] ?? ''] ?? [], $ajaxReg[$row['internal_id'] ?? ''] ?? []);
         }
         unset($row);
-        $onus = array_map(fn ($row) => ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $row['pon_port'], 'onu_id' => $row['onu_id'], 'name' => 'ONU '.$row['pon_port'].':'.$row['onu_id'], 'mac_address' => $row['mac_address'], 'vendor' => $device['vendor'], 'model' => $device['model'], 'status' => $row['status'] ?? null, 'running_state' => isset($row['status']) ? ($row['status'] === 'online' ? 1 : 0) : null, 'rx_power_dbm' => $row['rx_power_dbm'] ?? null, 'tx_power_dbm' => $row['tx_power_dbm'] ?? null, 'distance_m' => $row['distance_m'] ?? null], $rows);
+        $onus = array_map(fn ($row) => ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $row['pon_port'], 'onu_id' => $row['onu_id'], 'name' => ($row['description'] ?? null) ?: 'ONU '.$row['pon_port'].':'.$row['onu_id'], 'mac_address' => $row['mac_address'], 'vendor' => $row['vendor'] ?? $device['vendor'], 'model' => $row['model'] ?? $device['model'], 'status' => $row['status'] ?? null, 'running_state' => isset($row['status']) ? ($row['status'] === 'online' ? 1 : 0) : null, 'rx_power_dbm' => $row['rx_power_dbm'] ?? null, 'tx_power_dbm' => $row['tx_power_dbm'] ?? null, 'distance_m' => $row['distance_m'] ?? null], $rows);
         $online = count(array_filter($onus, static fn ($onu) => $onu['status'] === 'online'));
         $offline = count(array_filter($onus, static fn ($onu) => $onu['status'] === 'offline'));
         $inventoryResponse = $snapshot['onu_info'] ?? $snapshot['topology'] ?? null;
@@ -210,6 +251,8 @@ class EcomCgiHttpsDriver implements OltDriverContract
                     $updates = array_filter([
                         'name' => $payload['name'] ?? null,
                         'mac_address' => $payload['mac_address'] ?? null,
+                        'vendor' => $payload['vendor'] ?? null,
+                        'model' => $payload['model'] ?? null,
                         'status' => $payload['status'] ?? null,
                         'running_state' => $payload['running_state'] ?? null,
                         'rx_power_dbm' => $payload['rx_power_dbm'] ?? null,
