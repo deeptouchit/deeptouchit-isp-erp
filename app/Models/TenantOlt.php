@@ -135,6 +135,14 @@ class TenantOlt extends Model
         return $this->belongsTo(OltDriver::class, 'olt_driver_id');
     }
 
+    /**
+     * Catalog driver assigned to this OLT.
+     */
+    public function driver(): BelongsTo
+    {
+        return $this->driverProfile();
+    }
+
     public function onus(): HasMany
     {
         return $this->hasMany(TenantOnu::class, 'olt_id');
