@@ -1,7 +1,8 @@
 <form action="{{ $formAction }}" method="POST" novalidate class="space-y-3">
     @csrf
     @if($formMethod !== 'POST') @method($formMethod) @endif
-    @php($editing = isset($driver) && $driver instanceof \App\Models\OltDriver)
+    @php($driver = $driver ?? null)
+    @php($editing = $driver instanceof \App\Models\OltDriver)
     <div class="rounded-md border border-slate-200 bg-white shadow-sm p-3">
         <div class="mb-3 border-b border-slate-100 pb-2"><h2 class="text-sm font-bold text-slate-800">{{ $editing ? 'Driver Profile Configuration' : 'New Driver Profile' }}</h2><p class="mt-0.5 text-[11px] text-slate-500">Define the verified vendor protocol and supported model compatibility.</p></div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
