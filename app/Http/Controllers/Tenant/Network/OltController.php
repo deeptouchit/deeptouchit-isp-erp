@@ -171,6 +171,7 @@ class OltController extends Controller
         }
 
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
+        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->orderBy('name')->get();
 
         $tenant->loadMissing('plan');
         $plan = $tenant->plan;
