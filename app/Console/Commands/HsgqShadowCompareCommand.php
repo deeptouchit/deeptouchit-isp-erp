@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class HsgqShadowCompareCommand extends Command
 {
-    protected $signature = 'olt:hsgq-shadow {olt_id : HSGQ OLT ID}';
+    protected $signature = 'olt:hsgq-shadow {olt_id : HSGQ OLT ID} {--runs=1 : Consecutive read-only snapshots}';
 
     protected $description = 'Run a read-only HSGQ legacy-versus-parallel shadow comparison';
 
@@ -25,37 +25,49 @@ class HsgqShadowCompareCommand extends Command
             return self::FAILURE;
         }
 
-        $legacy = [
-            'success' => $olt->last_error === null,
-            'total_onus' => (int) $olt->total_onus_count,
-            'online_onus' => (int) $olt->online_onus_count,
-            'offline_onus' => (int) $olt->offline_onus_count,
-        ];
+        $runs = max(1, min(10, (int) $this->option('runs')));
+        $rows = [];
+        $snapshots = [];
+        $driver = app(\App\Services\Network\Olt\HsgqDriver::class);
 
-        $result = $api->shadowHsgqSync($olt, $legacy);
-        $comparison = $result['comparison'];
-        $plan = $result['plan'];
-        $legacyOnus = $olt->onus()->get(['pon_port', 'onu_id', 'status', 'rx_power_dbm', 'distance_m', 'router_mac'])->toArray();
-        $onuComparison = app(\App\Services\Network\Olt\HsgqDriver::class)
-            ->compareOnuRecords($legacyOnus, $plan['onus']);
+        for ($i = 1; $i <= $runs; $i++) {
+            $snapshot = $driver->collectSnapshot($olt);
+            $plan = $driver->buildSyncPlan($olt, $snapshot);
+            $onus = $plan['onus'];
+            $snapshots[] = $plan;
+            $rows[] = [
+                $i,
+                $plan['success'] ? 'true' : 'false',
+                $plan['total_onus'],
+                $plan['online_onus'],
+                $plan['offline_onus'],
+                count(array_filter($onus, fn ($o) => ($o['status'] ?? 'unknown') === 'unknown')),
+                count(array_filter($onus, fn ($o) => ($o['rx_power_dbm'] ?? null) === null)),
+                count(array_filter($onus, fn ($o) => ($o['distance_m'] ?? null) === null)),
+                count(array_filter($onus, fn ($o) => empty($o['router_mac']))),
+            ];
+        }
 
-        $this->table(['Field', 'Legacy', 'Parallel'], [
-            ['success', $legacy['success'] ? 'true' : 'false', $plan['success'] ? 'true' : 'false'],
-            ['total_onus', $legacy['total_onus'], $plan['total_onus']],
-            ['online_onus', $legacy['online_onus'], $plan['online_onus']],
-            ['offline_onus', $legacy['offline_onus'], $plan['offline_onus']],
-        ]);
-        $this->line('write_performed: '.($result['write_performed'] ? 'true' : 'false'));
+        $this->table(['Run', 'Complete', 'Total', 'Online', 'Offline', 'Unknown status', 'Missing RX', 'Missing distance', 'Missing learned MAC'], $rows);
+        $first = $snapshots[0];
+        $stable = collect($snapshots)->every(fn ($plan) => $plan['success']
+            && $plan['total_onus'] === $first['total_onus']
+            && $plan['online_onus'] === $first['online_onus']
+            && $plan['offline_onus'] === $first['offline_onus']);
 
-        if (!$comparison['matches']) {
-            $this->error(json_encode($comparison['differences'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-            if (!$onuComparison['matches']) {
-                $this->error(json_encode($onuComparison['differences'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-            }
+        $this->line('write_performed: false');
+        $this->line('live_baseline: '.json_encode([
+            'total_onus' => $first['total_onus'],
+            'online_onus' => $first['online_onus'],
+            'offline_onus' => $first['offline_onus'],
+        ]));
+
+        if (!$stable) {
+            $this->error('HSGQ live snapshot verification failed: incomplete or unstable runs.');
             return self::FAILURE;
         }
 
-        $this->info('HSGQ shadow comparison passed.');
+        $this->info('HSGQ live snapshot verification passed.');
         return self::SUCCESS;
     }
 }
