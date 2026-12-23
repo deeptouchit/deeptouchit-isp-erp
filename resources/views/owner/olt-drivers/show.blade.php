@@ -1,9 +1,16 @@
 @extends('owner.layouts.app')
 @section('page-title', 'OLT Driver Profile Details')
 @section('content')
-<div class="rounded-md border border-slate-200 bg-white shadow-sm p-4 space-y-3">
-    <div class="flex items-center justify-between"><h2 class="text-sm font-bold text-slate-800">Driver Profile #{{ $driver }}</h2><a href="{{ route('owner.olt-drivers.edit', $driver) }}" class="h-[34px] inline-flex items-center px-3 rounded-md bg-cyan-600 text-white text-xs font-semibold">Edit</a></div>
-    <p class="text-xs text-slate-500">Driver registry details will appear here after the registry database is connected.</p>
+<div class="space-y-3">
+<div class="flex justify-end gap-2"><a href="{{ route('owner.olt-drivers.index') }}" class="h-[34px] inline-flex items-center px-3 rounded-md border border-slate-200 text-slate-600 text-xs font-semibold">Back</a><a href="{{ route('owner.olt-drivers.edit', $driver) }}" class="h-[34px] inline-flex items-center px-3 rounded-md bg-cyan-600 text-white text-xs font-semibold">Edit Driver</a></div>
+<div class="rounded-md border border-slate-200 bg-white shadow-sm p-4 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3"><div><h2 class="text-sm font-bold text-slate-800">{{ $driver->vendor?->name }} — {{ $driver->name }}</h2><p class="text-[11px] text-slate-500 font-mono">{{ $driver->driver_key }}</p></div><span class="px-2 py-0.5 rounded text-[10px] font-semibold {{ $driver->is_active && $driver->is_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">{{ $driver->is_active && $driver->is_verified ? 'Verified / Active' : 'Inactive' }}</span></div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2"><div class="p-2.5 rounded-md bg-slate-50 border border-slate-200"><span class="block text-[10px] text-slate-400 uppercase">Protocol</span><strong class="text-xs">{{ $driver->management_protocol }}</strong></div><div class="p-2.5 rounded-md bg-slate-50 border border-slate-200"><span class="block text-[10px] text-slate-400 uppercase">OLT Type</span><strong class="text-xs">{{ $driver->olt_type }}</strong></div><div class="p-2.5 rounded-md bg-slate-50 border border-slate-200"><span class="block text-[10px] text-slate-400 uppercase">Models</span><strong class="text-xs">{{ $driver->models->count() }}</strong></div><div class="p-2.5 rounded-md bg-slate-50 border border-slate-200"><span class="block text-[10px] text-slate-400 uppercase">Assigned OLTs</span><strong class="text-xs">{{ $driver->tenantOlts->count() }}</strong></div></div>
+    <div><h3 class="mb-2 text-xs font-bold text-slate-700">Supported Models</h3><div class="overflow-x-auto"><table class="saas-table"><thead><tr><th>Brand</th><th>Model</th><th>PON Type</th><th>PON Ports</th></tr></thead><tbody>@forelse($driver->models as $model)<tr><td>{{ $model->brand_name }}</td><td>{{ $model->model_name }}</td><td>{{ $model->pon_type ?: '—' }}</td><td>{{ $model->pon_port_count ?: '—' }}</td></tr>@empty<tr><td colspan="4" class="text-center text-slate-500">No model compatibility registered.</td></tr>@endforelse</tbody></table></div></div>
+    <div><h3 class="mb-2 text-xs font-bold text-slate-700">Capabilities</h3><div class="flex flex-wrap gap-1.5">@foreach($driver->capabilities ?? [] as $capability => $enabled)<span class="px-2 py-1 rounded-md text-[10px] font-semibold {{ $enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">{{ str_replace('_', ' ', ucfirst($capability)) }}: {{ $enabled ? 'Yes' : 'No' }}</span>@endforeach</div></div>
+</div>
+<div class="sr-only">
     <a href="{{ route('owner.olt-drivers.index') }}" class="text-xs font-semibold text-cyan-700">← Back to Driver Management</a>
+</div>
 </div>
 @endsection

@@ -62,7 +62,7 @@
                                 <a href="{{ route('owner.olt-drivers.show', $driver->id) }}" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"><i class="fas fa-eye fa-fw"></i> View Details</a>
                                 <a href="{{ route('owner.olt-drivers.edit', $driver->id) }}" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"><i class="fas fa-edit fa-fw"></i> Edit Driver</a>
                                 <form action="{{ route('owner.olt-drivers.test', $driver->id) }}" method="POST">@csrf<button type="submit" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-cyan-700 hover:bg-cyan-50"><i class="fas fa-plug fa-fw"></i> Test Driver</button></form>
-                                <form action="{{ route('owner.olt-drivers.destroy', $driver->id) }}" method="POST" onsubmit="return confirm('Delete this driver profile?');">@csrf @method('DELETE')<button type="submit" class="flex w-full items-center gap-2 rounded-md border-t border-slate-100 px-2 py-1.5 text-rose-700 hover:bg-rose-50"><i class="fas fa-trash-alt fa-fw"></i> Delete Driver</button></form>
+                                <form id="delete-driver-{{ $driver->id }}" action="{{ route('owner.olt-drivers.destroy', $driver->id) }}" method="POST">@csrf @method('DELETE')<button type="button" @click="activeMenu = null; confirmDeleteDriver({{ $driver->id }}, @js($driver->name))" class="flex w-full items-center gap-2 rounded-md border-t border-slate-100 px-2 py-1.5 text-rose-700 hover:bg-rose-50"><i class="fas fa-trash-alt fa-fw"></i> Delete Driver</button></form>
                             </div>
                         </template>
                     </td>
@@ -72,3 +72,23 @@
     </x-owner.table-shell>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+function confirmDeleteDriver(id, name) {
+    Swal.fire({
+        title: 'Delete driver profile?',
+        html: `You are about to delete <strong>${name}</strong>. This action cannot be undone.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#e11d48',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Yes, delete driver',
+        cancelButtonText: 'Cancel',
+        reverseButtons: true,
+    }).then((result) => {
+        if (result.isConfirmed) document.getElementById(`delete-driver-${id}`).submit();
+    });
+}
+</script>
+@endpush

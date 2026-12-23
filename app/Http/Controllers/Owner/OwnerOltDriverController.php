@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OltDriver;
 use App\Models\OltDriverVendor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class OwnerOltDriverController extends Controller
 {
@@ -45,12 +46,16 @@ class OwnerOltDriverController extends Controller
 
     public function create()
     {
-        return view('owner.olt-drivers.create');
+        return view('owner.olt-drivers.create', ['vendors' => OltDriverVendor::where('is_active', true)->orderBy('name')->get()]);
     }
 
     public function store(Request $request)
     {
-        return back()->with('info', 'OLT Driver Registry database structure will be connected in the next phase. No record was saved.');
+        $data = $this->validateDriver($request);
+        $vendor = OltDriverVendor::firstOrCreate(['slug' => Str::slug($data['vendor'])], ['name' => $data['vendor'], 'is_active' => true]);
+        $driver = OltDriver::create($this->driverPayload($data, $vendor));
+        $this->syncModels($driver, $data);
+        return redirect()->route('owner.olt-drivers.index')->with('success', 'OLT driver profile created successfully.');
     }
 
     public function show(int $driver)
@@ -70,11 +75,41 @@ class OwnerOltDriverController extends Controller
 
     public function update(Request $request, int $driver)
     {
-        return back()->with('info', 'OLT Driver Registry database structure will be connected in the next phase. No record was updated.');
+        $driver = OltDriver::findOrFail($driver);
+        $data = $this->validateDriver($request, $driver->id);
+        $vendor = OltDriverVendor::firstOrCreate(['slug' => Str::slug($data['vendor'])], ['name' => $data['vendor'], 'is_active' => true]);
+        $driver->update($this->driverPayload($data, $vendor));
+        $driver->models()->delete();
+        $this->syncModels($driver, $data);
+        return redirect()->route('owner.olt-drivers.show', $driver)->with('success', 'OLT driver profile updated successfully.');
     }
 
     public function destroy(int $driver)
     {
-        return back()->with('info', 'OLT Driver Registry database structure will be connected in the next phase. No record was deleted.');
+        $driver = OltDriver::findOrFail($driver);
+        if ($driver->tenantOlts()->exists()) return back()->with('error', 'This driver is assigned to an OLT and cannot be deleted.');
+        $driver->delete();
+        return redirect()->route('owner.olt-drivers.index')->with('success', 'OLT driver profile deleted successfully.');
+    }
+
+    private function validateDriver(Request $request, ?int $ignoreId = null): array
+    {
+        return $request->validate([
+            'vendor' => ['required', 'string', 'max:120'], 'driver_key' => ['required', 'alpha_dash', 'max:64', 'unique:olt_drivers,driver_key'.($ignoreId ? ','.$ignoreId : '')],
+            'models' => ['nullable', 'string', 'max:1000'], 'firmware' => ['nullable', 'string', 'max:255'], 'protocol' => ['required', 'string', 'max:40'],
+            'olt_type' => ['required', 'in:EPON,GPON,XPON'], 'pon_ports' => ['nullable', 'integer', 'min:1', 'max:256'], 'endpoint_pattern' => ['nullable', 'string', 'max:2000'],
+        ]);
+    }
+
+    private function driverPayload(array $data, OltDriverVendor $vendor): array
+    {
+        return ['vendor_id' => $vendor->id, 'name' => $vendor->name.' Driver', 'driver_key' => $data['driver_key'], 'management_protocol' => $data['protocol'], 'olt_type' => $data['olt_type'], 'endpoint_patterns' => $data['endpoint_pattern'] ? ['pattern' => $data['endpoint_pattern']] : null, 'capabilities' => ['onu_inventory' => true, 'status' => true, 'optical_signal' => false, 'distance' => false, 'learned_mac' => false, 'reboot' => false, 'configure' => false], 'is_verified' => false, 'is_active' => false];
+    }
+
+    private function syncModels(OltDriver $driver, array $data): void
+    {
+        foreach (array_filter(array_map('trim', explode(',', (string) ($data['models'] ?? '')))) as $model) {
+            $driver->models()->create(['brand_name' => $data['vendor'], 'model_name' => $model, 'pon_port_count' => $data['pon_ports'] ?? null, 'pon_type' => $data['olt_type']]);
+        }
     }
 }
