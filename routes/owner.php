@@ -7,6 +7,7 @@ use App\Http\Controllers\Owner\OwnerBillingController;
 use App\Http\Controllers\Owner\OwnerDashboardController;
 use App\Http\Controllers\Owner\OwnerMailSettingController;
 use App\Http\Controllers\Owner\OwnerNetworkEngineController;
+use App\Http\Controllers\Owner\OwnerOltDriverController;
 use App\Http\Controllers\Owner\OwnerNotificationController;
 use App\Http\Controllers\Owner\OwnerPaymentController;
 use App\Http\Controllers\Owner\OwnerPaymentGatewayController;
@@ -195,6 +196,17 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::post('/automation/failed-jobs/flush', [OwnerAutomationController::class, 'flushAllFailedJobs'])
             ->middleware(['owner.capability:automation.dispatch', 'throttle:10,1'])
             ->name('automation.failed-jobs.flush');
+
+        // OLT Driver Catalog (UI first; registry persistence will be added later)
+        Route::prefix('olt-drivers')->name('olt-drivers.')->middleware('owner.capability:settings.manage')->group(function () {
+            Route::get('/', [OwnerOltDriverController::class, 'index'])->name('index');
+            Route::get('/create', [OwnerOltDriverController::class, 'create'])->name('create');
+            Route::post('/', [OwnerOltDriverController::class, 'store'])->name('store');
+            Route::get('/{driver}', [OwnerOltDriverController::class, 'show'])->whereNumber('driver')->name('show');
+            Route::get('/{driver}/edit', [OwnerOltDriverController::class, 'edit'])->whereNumber('driver')->name('edit');
+            Route::put('/{driver}', [OwnerOltDriverController::class, 'update'])->whereNumber('driver')->name('update');
+            Route::delete('/{driver}', [OwnerOltDriverController::class, 'destroy'])->whereNumber('driver')->name('destroy');
+        });
 
         // 10. Payment Gateways (PGW) - Dedicated Menu
         Route::get('/payment-gateways', [OwnerPaymentGatewayController::class, 'index'])
