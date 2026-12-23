@@ -275,7 +275,6 @@ class IspCustomerAutomationService
     {
         $today = CarbonImmutable::now($tenant->timezone ?: config('app.timezone'))->startOfDay();
         $leadDays = max(0, (int) ($settings->billing_generation_day ?? 0));
-        $target = $today->copy()->addDays($leadDays);
         $service = app(ExpiryBillingService::class);
         $created = 0;
         $errors = [];
@@ -283,7 +282,7 @@ class IspCustomerAutomationService
         TenantCustomer::where('tenant_id', $tenant->id)
             ->where('status', 'expired')
             ->whereNotNull('expiry_date')
-            ->whereDate('expiry_date', '<=', $target->toDateString())
+            ->whereDate('expiry_date', $today->toDateString())
             ->pluck('id')
             ->each(function (int $customerId) use ($service, $tenant, $today, &$created, &$errors): void {
                 try {
