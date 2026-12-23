@@ -22,6 +22,7 @@ class TenantOlt extends Model
         'ssh_port' => 'integer',
         'pon_ports_count' => 'integer',
         'total_pon_ports' => 'integer',
+        'olt_driver_id' => 'integer',
         'total_onus_count' => 'integer',
         'online_onus_count' => 'integer',
         'offline_onus_count' => 'integer',
@@ -127,6 +128,11 @@ class TenantOlt extends Model
     public function router(): BelongsTo
     {
         return $this->belongsTo(TenantRouter::class, 'router_id');
+    }
+
+    public function driverProfile(): BelongsTo
+    {
+        return $this->belongsTo(OltDriver::class, 'olt_driver_id');
     }
 
     public function onus(): HasMany
