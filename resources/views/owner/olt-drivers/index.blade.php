@@ -45,7 +45,7 @@
     </x-owner.filter-toolbar>
 
     <x-owner.table-shell :has-rows="$drivers->isNotEmpty()" empty-title="No OLT driver profiles configured" empty-message="Add vendor, model, port and protocol compatibility from the Driver Management form." empty-icon="fa-microchip">
-        <x-slot:head><tr><th class="no-sort text-center w-12">#</th><th class="text-center">Vendor</th><th class="text-center">Driver Key</th><th class="text-center">Models</th><th class="text-center">Protocol</th><th class="no-sort text-center">Status</th><th class="no-sort text-center">Action</th></tr></x-slot:head>
+        <x-slot:head><tr><th class="no-sort text-center w-12">#</th><th class="text-center">Vendor</th><th class="text-center">Driver Key</th><th class="text-center">Models</th><th class="text-center">Protocol</th><th class="no-sort text-center">Verified</th><th class="no-sort text-center">Status</th><th class="no-sort text-center">Action</th></tr></x-slot:head>
         <x-slot:body>
             @foreach($drivers as $index => $driver)
                 <tr class="hover:bg-slate-50 transition">
@@ -54,7 +54,8 @@
                     <td class="text-center font-mono text-xs text-slate-700">{{ $driver->driver_key }}</td>
                     <td class="text-left text-xs text-slate-700">{{ $driver->models->pluck('model_name')->join(', ') ?: 'All registered models' }}</td>
                     <td class="text-center text-xs text-slate-700">{{ $driver->management_protocol }}</td>
-                    <td class="text-center"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $driver->is_active && $driver->is_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">{{ $driver->is_active && $driver->is_verified ? 'Verified / Active' : 'Inactive' }}</span></td>
+                    <td class="text-center"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $driver->is_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">{{ $driver->is_verified ? 'Verified' : 'Unverified' }}</span></td>
+                    <td class="text-center"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $driver->is_active ? 'bg-cyan-50 text-cyan-700' : 'bg-slate-100 text-slate-600' }}">{{ $driver->is_active ? 'Active' : 'Inactive' }}</span></td>
                     <td class="text-center">
                         <button type="button" @click="toggleMenu({{ $driver->id }}, $event)" class="w-7 h-7 rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 inline-flex items-center justify-center" aria-label="Actions for {{ $driver->name }}"><i class="fas fa-ellipsis-v text-[10px]"></i></button>
                         <template x-teleport="body">
