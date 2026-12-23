@@ -25,6 +25,7 @@ class OltDriverManager
     public function resolveKey(?string $key): OltDriverContract
     {
         return match ($key) {
+            'unimars' => new UnimarsDriver($this->api),
             'bdcom' => new BdcomDriver($this->api),
             'corelink' => new CoreLinkDriver($this->api),
             'fastcgi' => new FastCgiDriver($this->api),
@@ -38,7 +39,7 @@ class OltDriverManager
     public function driverKey(TenantOlt $olt): ?string
     {
         $explicit = strtolower(trim((string) $olt->driver_key));
-        if (in_array($explicit, ['fastcgi', 'bdcom', 'corelink', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
+        if (in_array($explicit, ['fastcgi', 'bdcom', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->vendor), 'hsgq')) {
                 return 'hsgq';
             }
@@ -63,6 +64,7 @@ class OltDriverManager
             str_contains($identity, 'vsol') => 'vsol_https',
             str_contains($identity, 'legacy') || str_contains($identity, 'cgi') => 'legacy_cgi',
             str_contains($identity, 'corelink') || str_contains($identity, 'core link') || str_contains($identity, 'ha7302') => 'corelink',
+            str_contains($identity, 'unimars') || str_contains($identity, 'uni mars') => 'unimars',
             str_contains($identity, 'bdcom') || str_contains($identity, 'c-data') || str_contains($identity, 'cdata') || str_contains($identity, 'dn08ep') || str_contains($identity, 'dn-10g') => 'bdcom',
             default => null,
         };
