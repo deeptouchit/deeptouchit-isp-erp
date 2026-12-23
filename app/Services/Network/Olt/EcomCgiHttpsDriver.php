@@ -265,6 +265,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
             }
 
             $olt->update([
+                'status' => 'online',
                 'total_onus_count' => $plan['total_onus'],
                 'online_onus_count' => $plan['online_onus'],
                 'offline_onus_count' => $plan['offline_onus'],
