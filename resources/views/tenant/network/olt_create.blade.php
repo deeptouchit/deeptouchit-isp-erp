@@ -76,7 +76,7 @@
             @csrf
 
             <!-- Section 1: Device Identification & Fleet Routing -->
-            <div class="space-y-3">
+            <div data-olt-section="device" class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Device Identification & Fleet Routing') }}</h3>
                 </div>
@@ -122,7 +122,7 @@
             </div>
 
             <!-- Section 2: Network Connectivity & Management API -->
-            <div class="space-y-3">
+            <div data-olt-section="network" class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Network Connectivity & Management API') }}</h3>
                 </div>
@@ -222,7 +222,7 @@
             </div>
 
             <!-- Section 3: Hardware Specifications & PON Capacity -->
-            <div class="space-y-3">
+            <div data-olt-section="hardware" class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Hardware Specifications & PON Capacity') }}</h3>
                 </div>
@@ -301,7 +301,7 @@
             </div>
 
             <!-- Section 4: SNMP Telemetry & Operational Notes -->
-            <div class="space-y-3">
+            <div data-olt-section="snmp" class="space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('SNMP Telemetry & Operational Notes') }}</h3>
                 </div>
@@ -374,6 +374,12 @@
 
 @push('scripts')
 <script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('form[action="{{ route('tenant.network.olt.store') }}"]');
+    const hardware = form?.querySelector('[data-olt-section="hardware"]');
+    if (form && hardware) form.prepend(hardware);
+});
+
 function oltCreateForm() {
     return {
         showPassword: false,
