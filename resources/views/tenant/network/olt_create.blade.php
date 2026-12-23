@@ -234,14 +234,6 @@
                             {{ __('Hardware Vendor') }} <span class="text-rose-500">*</span>
                         </label>
                         <input type="text" name="vendor" x-model="form.vendor" readonly placeholder="{{ __('Selected driver vendor') }}" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden font-semibold" />
-                            <option value="EPON OLT">{{ __('EPON OLT (Standard Chinese EPON)') }}</option>
-                            <option value="VSOL">{{ __('VSOL (V1600 Series EPON/GPON)') }}</option>
-                            <option value="BDCOM">{{ __('BDCOM (P3600 / GP3600)') }}</option>
-                            <option value="HSGQ">{{ __('HSGQ (G008 / E008 Series)') }}</option>
-                            <option value="Core Link">{{ __('Core Link (HA7302 Series)') }}</option>
-                            <option value="Huawei">{{ __('Huawei (SmartAX MA5608T/MA5800)') }}</option>
-                            <option value="ZTE">{{ __('ZTE (C300 / C320 Series)') }}</option>
-                            <option value="FiberHome">{{ __('FiberHome (AN5516 Series)') }}</option>
                         @error('vendor')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
                         @enderror
