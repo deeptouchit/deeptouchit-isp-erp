@@ -241,7 +241,7 @@
                     <!-- Catalog Driver -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('OLT Driver Profile') }}</label>
-                        <select name="olt_driver_id" x-model="form.olt_driver_id" class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
+                        <select name="olt_driver_id" x-model="form.olt_driver_id" @change="filterDriverModels()" class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
                             <option value="">{{ __('-- Keep legacy / select registered driver --') }}</option>
                             @foreach($drivers as $driver)
                                 <option value="{{ $driver->id }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driver->name }}</option>
@@ -259,11 +259,11 @@
                             <option value="">{{ __('-- Select registered model --') }}</option>
                             @foreach($drivers as $driver)
                                 @foreach($driver->models as $driverModel)
-                                    <option value="{{ $driverModel->model_name }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driverModel->model_name }}</option>
+                                    <option value="{{ $driverModel->model_name }}" data-driver-id="{{ $driver->id }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driverModel->model_name }}</option>
                                 @endforeach
                             @endforeach
                             @if(old('model', $olt->model) && !$drivers->pluck('models')->flatten()->pluck('model_name')->contains(old('model', $olt->model)))
-                                <option value="{{ old('model', $olt->model) }}" selected>{{ old('model', $olt->model) }} ({{ __('legacy') }})</option>
+                                <option value="{{ old('model', $olt->model) }}" data-legacy="1" selected>{{ old('model', $olt->model) }} ({{ __('legacy') }})</option>
                             @endif
                         </select>
                         @error('model')
@@ -376,6 +376,7 @@ function oltEditForm() {
             probeNetworkError: @js(__('Network error or probe failed to reach the device.')),
         },
         form: {
+            olt_driver_id: @js(old('olt_driver_id', $olt->olt_driver_id)),
             vendor: @js(old('vendor', $olt->vendor ?: 'EPON OLT')),
             model: @js(old('model', $olt->model ?: '')),
             driver_key: @js(old('driver_key', $olt->driver_key ?: '')),
@@ -385,6 +386,19 @@ function oltEditForm() {
             web_port: @js(old('web_port', $olt->web_port ?: '80')),
             web_username: @js(old('web_username', $olt->web_username ?: 'admin')),
             web_password: @js(old('web_password', $olt->decrypted_web_password ?: '')),
+        },
+        init() { this.filterDriverModels(); },
+        filterDriverModels() {
+            const driverId = String(this.form.olt_driver_id || '');
+            const modelSelect = document.querySelector('select[name="model"]');
+            if (!modelSelect) return;
+            Array.from(modelSelect.options).forEach((option, index) => {
+                if (index === 0) { option.hidden = false; return; }
+                if (option.dataset.legacy === '1') { option.hidden = driverId !== ''; return; }
+                if (option.dataset.driverId) option.hidden = driverId !== '' && option.dataset.driverId !== driverId;
+            });
+            const selected = modelSelect.options[modelSelect.selectedIndex];
+            if (driverId && selected && selected.dataset.driverId !== driverId) { this.form.model = ''; modelSelect.value = ''; }
         },
         applyVendorPreset() {
             if (this.form.vendor === 'VSOL') {
