@@ -23,4 +23,12 @@
 
 ## Activation status
 
-Production `driver_key` switch এবং legacy branch cleanup এই report তৈরির পর controlled approval gate-এ থাকবে। UniMars live target না থাকায় UniMars activation করা যাবে না।
+Post-deployment smoke verification completed successfully:
+
+- OLT 1 VSOL: 175 total, 164 online, 11 offline
+- OLT 2 HSGQ: 167 total, 153 online, 14 offline
+- OLT 3 DN Optic: 370 total, 344 online, 26 offline
+- OLT 4 CoreLink: 22 total, 21 online, 1 offline
+- OLT 5 Legacy CGI: 19 total, 14 online, 5 offline
+
+All five active OLTs returned successful sync results. A historical authentication warning for OLT 3 on 2026-12-16 remains in the log; no new failure appeared during the post-deployment smoke runs. UniMars live target is still unavailable.
