@@ -63,8 +63,8 @@ class HsgqDriver implements OltDriverContract
 
         foreach ($rows as $row) {
             if (!is_array($row)) continue;
-            $port = $row['port_id'] ?? ($row['pon_id'] ?? ($row['pon'] ?? ($row['port'] ?? ($row['pon_port'] ?? null))));
-            $onu = $row['onu_id'] ?? ($row['onu'] ?? ($row['onu_index'] ?? ($row['onu_no'] ?? null)));
+            $port = $row['port_id'] ?? ($row['pon_id'] ?? ($row['pon'] ?? ($row['PON'] ?? ($row['port'] ?? ($row['pon_port'] ?? null)))));
+            $onu = $row['onu_id'] ?? ($row['ONU_ID'] ?? ($row['onu'] ?? ($row['ONU'] ?? ($row['onu_index'] ?? ($row['onu_no'] ?? null)))));
             if ($port !== null && $onu !== null) {
                 $indexed[((int) $port) . ':' . ((int) $onu)] = $row;
             }
@@ -143,14 +143,14 @@ class HsgqDriver implements OltDriverContract
 
         foreach ($inventory ?? [] as $raw) {
             if (!is_array($raw)) continue;
-            $portId = (int) ($raw['port_id'] ?? 1);
+            $portId = (int) ($raw['port_id'] ?? ($raw['pon_id'] ?? ($raw['pon'] ?? ($raw['PON'] ?? 1))));
             $ponPort = "0/{$portId}";
             $normalized = $this->normalizeOnu($raw, ['pon_port' => $ponPort]);
             $onuId = (int) $normalized['onu_id'];
             if ($onuId < 1) continue;
 
             $state = $stateRows[$portId . ':' . $onuId] ?? [];
-            $rawStatus = $state['status'] ?? ($state['state'] ?? ($state['online_status'] ?? ($state['running_state'] ?? ($state['is_online'] ?? ($state['online'] ?? null)))));
+            $rawStatus = $state['status'] ?? ($state['Status'] ?? ($state['state'] ?? ($state['RunningState'] ?? ($state['running_state'] ?? ($state['online_status'] ?? ($state['is_online'] ?? ($state['online'] ?? null)))))));
             $status = $this->statusFromValue($rawStatus);
             if ($status === 'unknown') {
                 $status = $this->statusFromValue($raw['status'] ?? ($raw['state'] ?? ($raw['online'] ?? null)));
@@ -162,8 +162,8 @@ class HsgqDriver implements OltDriverContract
 
             $key = "{$ponPort}:{$onuId}";
             $learnedRow = $learned[$key] ?? [];
-            $rx = $state['receive_power'] ?? null;
-            $distance = $state['distance'] ?? null;
+            $rx = $state['receive_power'] ?? ($state['RxPower'] ?? ($state['rx_power'] ?? ($state['rx_power_dbm'] ?? null)));
+            $distance = $state['distance'] ?? ($state['Distance'] ?? ($state['distance_m'] ?? null));
             $onus[] = [
                 'tenant_id' => $olt->tenant_id,
                 'olt_id' => $olt->id,
