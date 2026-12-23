@@ -40,9 +40,7 @@
         action="{{ route('tenant.settings.automation.logs') }}"
         reset-url="{{ route('tenant.settings.automation.logs') }}"
         form-id="tenant-automation-logs-filter"
-        :show-more-button="true"
-        :show-more-open="filled(request('status')) || filled(request('trigger')) || filled(request('per_page'))"
-        :active-more-count="collect([request('status'), request('trigger')])->filter()->count()"
+        :show-more-button="false"
         :search-value="$search ?? ''">
         <x-slot:primary>
             <label class="w-full md:flex-1 md:min-w-56">
@@ -54,8 +52,6 @@
                        aria-label="{{ __('Search automation logs') }}"
                        class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
             </label>
-        </x-slot:primary>
-        <x-slot:secondary>
             <select name="status" aria-label="{{ __('Status') }}" class="w-full md:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                 <option value="">{{ __('All Status') }}</option>
                 <option value="success" {{ request('status') === 'success' ? 'selected' : '' }}>{{ __('Success') }}</option>
@@ -71,7 +67,7 @@
                     <option value="{{ $size }}" {{ (int) ($perPage ?? 15) === $size ? 'selected' : '' }}>{{ $size }} / {{ __('page') }}</option>
                 @endforeach
             </select>
-        </x-slot:secondary>
+        </x-slot:primary>
     </x-owner.filter-toolbar>
 
     {{-- Logs Table --}}
