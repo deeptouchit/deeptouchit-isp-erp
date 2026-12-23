@@ -21,6 +21,8 @@ class CoreLinkDriver implements OltDriverContract
     public function collectSnapshot(TenantOlt $olt): array
     {
         $ip = (string) $olt->ip_address; $port = (int) ($olt->web_port ?: 8084); $user = (string) ($olt->web_username ?? ''); $pass = (string) ($olt->decrypted_web_password ?? '');
+        $sid = base64_encode("{$user}&{$pass}");
+        $this->request($olt, 'set=login&user='.$sid);
         return ['system' => $this->api->fetchUniMarsSystemInfo($ip, $port, $user, $pass), 'inventory' => $this->request($olt, 'get=onualllist&sysUnit=1')];
     }
 
