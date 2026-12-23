@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantNotificationTemplate;
+use App\Services\SmsService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -89,16 +90,30 @@ class TenantSmsGatewayController extends Controller
         return back()->with('success', __('Template status updated.'));
     }
 
-    /** Verify the hard 160-character policy without contacting an SMS provider. */
-    public function testCharacterLimit(Request $request)
+    /** Send a user-entered test message using the selected tenant template. */
+    public function sendTemplateTest(Request $request, $id)
     {
-        $request->validate(['message' => 'required|string|max:1000']);
-        $length = mb_strlen($request->input('message'), 'UTF-8');
-        $passed = $length <= 160;
-        $message = $passed
-            ? __('SMS length policy passed: :count/160 characters.', ['count' => $length])
-            : __('SMS length policy blocked this message: :count/160 characters.', ['count' => $length]);
+        $tenant = $this->getTenant();
+        $template = TenantNotificationTemplate::where('tenant_id', $tenant->id)->findOrFail($id);
 
-        return back()->with($passed ? 'success' : 'error', $message);
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'regex:/^[0-9+][0-9,\\s-]{9,20}$/'],
+            'message' => ['required', 'string', 'max:160'],
+        ]);
+
+        $result = SmsService::send($validated['phone'], $validated['message'], tenantId: $tenant->id);
+
+        if (empty($result['success'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['response'] ?? __('SMS provider did not confirm delivery.'),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Test SMS sent using :template.', ['template' => $template->title]),
+        ]);
     }
+
 }

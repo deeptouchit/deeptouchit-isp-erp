@@ -904,7 +904,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::controller(TenantSmsGatewayController::class)->group(function () {
                 Route::put('/sms-gateway/templates/{id}', 'updateTemplate')->whereNumber('id')->name('sms-gateway.templates.update');
                 Route::post('/sms-gateway/templates/{id}/toggle-status', 'toggleTemplateStatus')->whereNumber('id')->name('sms-gateway.templates.toggle-status');
-                Route::post('/sms-gateway/test-character-limit', 'testCharacterLimit')->name('sms-gateway.test-character-limit');
+                Route::post('/sms-gateway/templates/{id}/test', 'sendTemplateTest')->whereNumber('id')->middleware('throttle:3,1')->name('sms-gateway.templates.test');
             });
         });
 

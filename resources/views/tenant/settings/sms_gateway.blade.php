@@ -17,13 +17,6 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('SMS Notification Templates') }}</h1>
         </div>
-        <form method="POST" action="{{ route('tenant.settings.sms-gateway.test-character-limit') }}" class="flex items-center gap-1.5">
-            @csrf
-            <input type="hidden" name="message" value="{{ str_repeat('X', 161) }}">
-            <button type="submit" class="h-[30px] px-2.5 text-[10px] sm:text-xs font-semibold text-cyan-700 bg-cyan-50 border border-cyan-200 rounded-md hover:bg-cyan-100 whitespace-nowrap" title="{{ __('Provider is not contacted') }}">
-                <i class="fas fa-vial mr-1"></i>{{ __('Test 160-character limit') }}
-            </button>
-        </form>
     </div>
 
     {{-- 2. NOTIFICATION TEMPLATES TABLE --}}
@@ -91,12 +84,14 @@
 
                             {{-- Action --}}
                             <td class="text-center whitespace-nowrap">
-                                <button type="button"
-                                        @click="openEditTemplateModal({{ json_encode($t) }})"
-                                        class="h-[28px] px-2.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-md text-xs font-semibold border border-cyan-200 transition inline-flex items-center justify-center gap-1 mx-auto cursor-pointer">
-                                    <i class="fas fa-pen-to-square text-[10px]"></i>
-                                    <span>{{ __('Edit') }}</span>
-                                </button>
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" @click="openTestModal({{ json_encode($t) }})" class="h-[28px] px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-md text-[11px] font-semibold border border-emerald-200 transition inline-flex items-center justify-center gap-1 cursor-pointer">
+                                        <i class="fas fa-paper-plane text-[10px]"></i><span>{{ __('Test') }}</span>
+                                    </button>
+                                    <button type="button" @click="openEditTemplateModal({{ json_encode($t) }})" class="h-[28px] px-2 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-md text-[11px] font-semibold border border-cyan-200 transition inline-flex items-center justify-center gap-1 cursor-pointer">
+                                        <i class="fas fa-pen-to-square text-[10px]"></i><span>{{ __('Edit') }}</span>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -216,6 +211,40 @@
             </form>
         </div>
     </div>
+
+    {{-- MODAL: SEND TEMPLATE TEST SMS --}}
+    <div x-show="testModalOpen" x-cloak @keydown.escape.window="testModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden" @click.outside="testModalOpen = false">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs"><i class="fas fa-paper-plane"></i></div>
+                    <div>
+                        <h3 class="text-xs font-semibold text-slate-800" x-text="testTemplate?.title || @js(__('Test SMS'))"></h3>
+                        <p class="text-[10.5px] text-slate-500">{{ __('Send a real test SMS using this template.') }}</p>
+                    </div>
+                </div>
+                <button type="button" @click="testModalOpen = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 flex items-center justify-center cursor-pointer"><i class="fas fa-xmark text-xs"></i></button>
+            </div>
+            <form @submit.prevent="sendTemplateTest" class="p-4 space-y-3">
+                <div>
+                    <label for="testSmsPhone" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Custom Phone Number') }} <span class="text-rose-500">*</span></label>
+                    <input id="testSmsPhone" type="tel" x-model="testPhone" required aria-required="true" placeholder="017XXXXXXXX" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="testSmsMessage" class="block text-[11px] font-semibold text-slate-700">{{ __('SMS Message') }} <span class="text-rose-500">*</span></label>
+                        <span class="text-[10px] font-mono text-slate-500" x-text="`${testMessage.length}/160`"></span>
+                    </div>
+                    <textarea id="testSmsMessage" x-model="testMessage" maxlength="160" rows="4" required aria-required="true" class="w-full bg-slate-50 border border-slate-200 rounded-md text-xs px-3 py-2 focus:bg-white focus:border-cyan-500 focus:outline-hidden"></textarea>
+                </div>
+                <p x-show="testError" x-text="testError" class="text-[11px] text-rose-600" role="alert"></p>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="testModalOpen = false" class="h-[34px] px-3.5 border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-md cursor-pointer">{{ __('Close') }}</button>
+                    <button type="submit" :disabled="testSending || !testPhone || !testMessage" class="h-[34px] px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-medium text-xs rounded-md flex items-center gap-1.5 cursor-pointer"><i class="fas fa-paper-plane text-xs"></i><span x-text="testSending ? @js(__('Sending...')) : @js(__('Send Test SMS'))"></span></button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -226,11 +255,45 @@
             editTemplateModalOpen: false,
             activeTemplate: { id: null, title: '', sms_body: '', whatsapp_body: '', send_sms: true, send_whatsapp: true, is_active: true },
             charCount: 0,
+            testModalOpen: false,
+            testTemplate: null,
+            testPhone: '',
+            testMessage: '',
+            testSending: false,
+            testError: '',
 
             openEditTemplateModal(template) {
                 this.activeTemplate = JSON.parse(JSON.stringify(template));
                 this.calculateSmsParts();
                 this.editTemplateModalOpen = true;
+            },
+
+            openTestModal(template) {
+                this.testTemplate = JSON.parse(JSON.stringify(template));
+                this.testPhone = '';
+                this.testMessage = this.testTemplate.sms_body || '';
+                this.testError = '';
+                this.testModalOpen = true;
+            },
+
+            async sendTemplateTest() {
+                this.testSending = true;
+                this.testError = '';
+                try {
+                    const response = await fetch(@js(route('tenant.settings.sms-gateway.templates.test', ['id' => '__ID__'])).replace('__ID__', encodeURIComponent(this.testTemplate.id)), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
+                        body: JSON.stringify({ phone: this.testPhone, message: this.testMessage })
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success) throw new Error(data.message || @js(__('Test SMS could not be sent.')));
+                    this.testModalOpen = false;
+                    Swal.fire({ icon: 'success', title: @js(__('Test SMS Sent')), text: data.message, timer: 1800, showConfirmButton: false });
+                } catch (error) {
+                    this.testError = error.message || @js(__('Test SMS could not be sent.'));
+                } finally {
+                    this.testSending = false;
+                }
             },
 
             calculateSmsParts() {
