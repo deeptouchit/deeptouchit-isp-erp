@@ -43,7 +43,7 @@
         :show-more-button="false"
         :search-value="$search ?? ''">
         <x-slot:primary>
-            <label class="w-full md:flex-1 md:min-w-56">
+            <label class="w-full md:w-0 md:flex-1 md:min-w-56">
                 <span class="sr-only">{{ __('Search automation logs') }}</span>
                 <input type="search"
                        name="search"
