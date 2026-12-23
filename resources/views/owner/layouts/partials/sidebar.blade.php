@@ -342,6 +342,12 @@
 
             <!-- Sub-menu Items -->
             <div x-show="open || (filterQuery && filterQuery.trim() !== '')" class="pl-2.5 pr-0.5 space-y-1">
+                <a href="#"
+                   @click.prevent
+                   x-show="!filterQuery || 'olt driver management vendor model firmware pon port protocol compatibility registry'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium">
+                    OLT Driver Management
+                </a>
                 <a href="{{ route('owner.automation.index') }}" 
                    x-show="!filterQuery || 'automation cron scheduler heartbeat worker engine'.includes(filterQuery.toLowerCase())"
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
@@ -378,15 +384,6 @@
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.cache-management*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Cache Management
                 </a>
-                <div x-show="!filterQuery || 'olt driver management vendor model firmware pon port protocol compatibility registry'.includes(filterQuery.toLowerCase())"
-                     class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-dashed border-slate-200/90 bg-slate-50/70 text-[11px] text-slate-500 shadow-2xs"
-                     title="OLT Driver Management UI will be configured next">
-                    <span class="flex items-center gap-2">
-                        <i class="fas fa-microchip w-4 text-center text-[10px] text-slate-400"></i>
-                        <span>OLT Driver Management</span>
-                    </span>
-                    <span class="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Coming soon</span>
-                </div>
             </div>
         </div>
         @endif
