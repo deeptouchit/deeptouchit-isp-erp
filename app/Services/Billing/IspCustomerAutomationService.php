@@ -284,10 +284,21 @@ class IspCustomerAutomationService
             ->whereNotNull('expiry_date')
             ->whereDate('expiry_date', $today->toDateString())
             ->pluck('id')
-            ->each(function (int $customerId) use ($service, $tenant, $today, &$created, &$errors): void {
+            ->each(function (int $customerId) use ($service, $tenant, $settings, $today, &$created, &$errors): void {
                 try {
-                    if ($service->generateForCustomer($tenant, $customerId, $today)) {
+                    $invoice = $service->generateForCustomer($tenant, $customerId, $today);
+                    if ($invoice) {
                         $created++;
+
+                        $customer = TenantCustomer::where('tenant_id', $tenant->id)->find($customerId);
+                        if ($settings->auto_send_bill_sms && $customer?->phone) {
+                            SendNotificationSmsJob::dispatch(
+                                (int) $tenant->id,
+                                $customerId,
+                                'invoice_generated',
+                                (int) $invoice->id,
+                            )->afterCommit();
+                        }
                     }
                 } catch (\Throwable $e) {
                     $errors[] = "Invoice Gen Failed for Customer #{$customerId}: {$e->getMessage()}";

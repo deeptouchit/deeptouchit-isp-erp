@@ -11,6 +11,7 @@ use App\Services\Billing\IspCustomerAutomationService;
 use App\Services\Network\RadiusService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class CustomerAutomationProductionTest extends TestCase
@@ -147,6 +148,52 @@ class CustomerAutomationProductionTest extends TestCase
             'task_name' => 'Monthly Billing Invoice Generator',
             'triggered_by' => 'cron_dynamic',
         ]);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_expiry_billing_dispatches_invoice_sms_job_from_notification_template_flow(): void
+    {
+        Carbon::setTestNow('2026-12-23 21:10:00 Asia/Dhaka');
+        config(['billing.expiry_engine.enabled' => true]);
+        Queue::fake();
+
+        $tenant = Tenant::create([
+            'name' => 'Expiry SMS ISP',
+            'company_name' => 'Expiry SMS ISP',
+            'slug' => 'expiry-sms-isp',
+            'timezone' => 'Asia/Dhaka',
+            'status' => 'active',
+        ]);
+        $settings = TenantAutomationSetting::create([
+            'tenant_id' => $tenant->id,
+            'auto_billing_enabled' => true,
+            'auto_send_bill_sms' => true,
+            'billing_generation_time' => '21:10',
+            'billing_generation_day' => 0,
+        ]);
+        $customer = TenantCustomer::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => 'EXP-SMS-1001',
+            'name' => 'Expired SMS Customer',
+            'username' => 'expired-sms-customer',
+            'password' => 'password',
+            'phone' => '01700000003',
+            'monthly_bill' => 500,
+            'due_amount' => 0,
+            'expiry_date' => '2026-12-23',
+            'status' => 'expired',
+        ]);
+
+        $result = app(IspCustomerAutomationService::class)
+            ->generateInvoicesForTenant($tenant, $settings, 'test');
+
+        $this->assertSame(1, $result['invoices_generated']);
+        Queue::assertPushed(\App\Jobs\SendNotificationSmsJob::class, function ($job) use ($tenant, $customer): bool {
+            return $job->tenantId === $tenant->id
+                && $job->customerId === $customer->id
+                && $job->eventType === 'invoice_generated';
+        });
 
         Carbon::setTestNow();
     }
