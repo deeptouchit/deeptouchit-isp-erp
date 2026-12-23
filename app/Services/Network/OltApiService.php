@@ -803,7 +803,7 @@ class OltApiService
      */
     public function syncOlt(TenantOlt $olt, string $trigger = 'manual'): array
     {
-        if (Cache::get('olt-driver-activation-enabled', false) && !str_starts_with($trigger, 'shadow')) {
+        if (Cache::get('olt-driver-activation:'.$olt->id, false) && !str_starts_with($trigger, 'shadow')) {
             $driver = (new OltDriverManager($this))->resolve($olt);
             $result = $driver->syncOnus($olt);
             if (!empty($result['success'])) app(OnuLinkService::class)->linkTenant($olt->tenant_id);
