@@ -86,6 +86,11 @@ class HsgqDriver implements OltDriverContract
         $username = (string) ($olt->web_username ?? '');
         $password = (string) ($olt->decrypted_web_password ?? '');
 
+        // A browser login can invalidate the cached X-Token. Refresh once at
+        // the start of a shadow/sync snapshot so all read-only requests share
+        // a current HSGQ session.
+        $this->api->getToken($ip, $port, $username, $password, true);
+
         $system = $this->request($ip, $port, $username, $password, 'board?info=system');
         $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
         $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
