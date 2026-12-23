@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(OltDriverCatalogSeeder::class);
         // 1. Create Default Platform Owner
         $owner = User::updateOrCreate(
             ['email' => 'owner@somitysoft.com'],

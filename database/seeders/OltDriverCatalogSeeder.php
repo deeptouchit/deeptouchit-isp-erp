@@ -1,0 +1,93 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\OltDriver;
+use App\Models\OltDriverModel;
+use App\Models\OltDriverVendor;
+use Illuminate\Database\Seeder;
+
+class OltDriverCatalogSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $catalog = [
+            ['name' => 'HSGQ', 'driver_key' => 'hsgq', 'protocol' => 'HTTP', 'olt_type' => 'XPON'],
+            ['name' => 'VSOL', 'driver_key' => 'vsol_https', 'protocol' => 'HTTPS', 'olt_type' => 'XPON'],
+            ['name' => 'CoreLink', 'driver_key' => 'corelink', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
+            ['name' => 'DN Optic', 'driver_key' => 'dn_optic', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
+            ['name' => 'BDCOM', 'driver_key' => 'bdcom', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
+            ['name' => 'Legacy CGI', 'driver_key' => 'legacy_cgi', 'protocol' => 'CGI', 'olt_type' => 'XPON'],
+            ['name' => 'UniMars', 'driver_key' => 'unimars', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
+        ];
+
+        foreach ($catalog as $item) {
+            $vendor = OltDriverVendor::updateOrCreate(
+                ['slug' => str($item['name'])->slug()],
+                ['name' => $item['name'], 'is_active' => true]
+            );
+
+            $driver = OltDriver::updateOrCreate(
+                ['driver_key' => $item['driver_key']],
+                [
+                    'vendor_id' => $vendor->id,
+                    'name' => $item['name'].' Driver',
+                    'driver_class' => $this->driverClass($item['driver_key']),
+                    'management_protocol' => $item['protocol'],
+                    'olt_type' => $item['olt_type'],
+                    'capabilities' => $this->capabilities($item['driver_key']),
+                    'is_verified' => true,
+                    'is_active' => true,
+                    'verified_at' => now(),
+                ]
+            );
+
+            foreach ($this->knownModels($item['name']) as $model) {
+                OltDriverModel::updateOrCreate(
+                    ['driver_id' => $driver->id, 'model_name' => $model['name']],
+                    [
+                        'brand_name' => $item['name'],
+                        'pon_port_count' => $model['ports'],
+                        'pon_type' => $item['olt_type'],
+                        'is_active' => true,
+                    ]
+                );
+            }
+        }
+    }
+
+    private function driverClass(string $key): string
+    {
+        return match ($key) {
+            'hsgq' => 'App\\Services\\Network\\Olt\\HsgqDriver',
+            'vsol_https' => 'App\\Services\\Network\\Olt\\VsolDriver',
+            'corelink' => 'App\\Services\\Network\\Olt\\CoreLinkDriver',
+            'dn_optic' => 'App\\Services\\Network\\Olt\\DnOpticDriver',
+            'bdcom' => 'App\\Services\\Network\\Olt\\BdcomDriver',
+            'legacy_cgi' => 'App\\Services\\Network\\Olt\\LegacyCgiDriver',
+            'unimars' => 'App\\Services\\Network\\Olt\\UnimarsDriver',
+        };
+    }
+
+    private function capabilities(string $key): array
+    {
+        return [
+            'onu_inventory' => true,
+            'status' => true,
+            'optical_signal' => in_array($key, ['hsgq', 'vsol_https', 'corelink', 'dn_optic', 'bdcom', 'unimars'], true),
+            'distance' => in_array($key, ['hsgq', 'vsol_https', 'corelink', 'dn_optic', 'bdcom', 'unimars'], true),
+            'learned_mac' => in_array($key, ['hsgq', 'corelink', 'dn_optic', 'bdcom', 'unimars'], true),
+            'reboot' => false,
+            'configure' => false,
+        ];
+    }
+
+    private function knownModels(string $vendor): array
+    {
+        return match ($vendor) {
+            'DN Optic' => [['name' => 'DN08EP-EX-4S+', 'ports' => 4]],
+            'CoreLink' => [['name' => 'HA7302', 'ports' => null]],
+            default => [],
+        };
+    }
+}
