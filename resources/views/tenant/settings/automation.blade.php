@@ -26,9 +26,9 @@
                 <i class="fas fa-print text-slate-500 text-[11px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Print Policy') }}</span>
             </a>
-            <button type="submit" form="automationForm" x-data x-bind:disabled="$store.automationSaving" @click="$store.automationSaving = true" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 disabled:cursor-wait text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
+            <button type="submit" form="automationForm" x-bind:disabled="saving" class="h-[32px] sm:h-[34px] px-2 sm:px-3 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 disabled:cursor-wait text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-save text-[11px] sm:text-xs"></i>
-                <span class="truncate" x-text="$store.automationSaving ? @js(__('Saving...')) : @js(__('Save Rules'))">{{ __('Save Rules') }}</span>
+                <span class="truncate" x-text="saving ? @js(__('Saving...')) : @js(__('Save Rules'))">{{ __('Save Rules') }}</span>
             </button>
         </div>
     </div>
@@ -79,8 +79,18 @@
         </div>
     </div>
 
-        <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoBillingActive: {{ $settings->auto_billing_enabled ? 'true' : 'false' }}, autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, autoReconnectActive: {{ $settings->auto_reconnect_enabled ? 'true' : 'false' }}, resellerInvoicesActive: {{ ($settings->reseller_invoices_enabled ?? true) ? 'true' : 'false' }}, resellerWholesaleActive: {{ ($settings->wholesale_billing_enabled ?? true) ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
+        <form id="automationForm" action="{{ route('tenant.settings.automation.update') }}" method="POST" novalidate @submit="saving = true" class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden" x-data="{ autoBillingActive: {{ $settings->auto_billing_enabled ? 'true' : 'false' }}, autoCutActive: {{ $settings->auto_cut_enabled ? 'true' : 'false' }}, autoReconnectActive: {{ $settings->auto_reconnect_enabled ? 'true' : 'false' }}, resellerInvoicesActive: {{ ($settings->reseller_invoices_enabled ?? true) ? 'true' : 'false' }}, resellerWholesaleActive: {{ ($settings->wholesale_billing_enabled ?? true) ? 'true' : 'false' }}, cutAction: '{{ old('auto_cut_action', $settings->auto_cut_action ?: 'change_profile') }}' }">
             @csrf
+            @if($errors->any())
+                <div class="m-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-700" role="alert">
+                    <div class="font-semibold">{{ __('Please correct the highlighted settings.') }}</div>
+                    <ul class="mt-1 list-disc pl-4">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <div class="m-[3px] overflow-x-auto">
                 <table class="saas-table w-full text-xs">
                     <thead>
@@ -303,6 +313,7 @@
 
     function automationManager() {
         return {
+            saving: false,
             activeTab: @js($tab),
             activeMenu: null,
             menuPos: { top: 'auto', bottom: 'auto', right: 'auto', left: 'auto' },
