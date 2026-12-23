@@ -230,10 +230,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <!-- Hardware Vendor -->
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Hardware Vendor') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text" name="vendor" x-model="form.vendor" readonly placeholder="{{ __('Selected driver vendor') }}" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden font-semibold" />
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Hardware Vendor') }}</label>
+                        <input type="text" name="vendor" x-model="form.vendor" readonly placeholder="{{ __('Select a driver first') }}" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden font-semibold" />
                         @error('vendor')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
                         @enderror
@@ -384,9 +382,9 @@ function oltCreateForm() {
             olt_driver_id: @js(old('olt_driver_id', '')),
             name: @js(old('name', '')),
             vendor: @js(old('vendor', 'EPON OLT')),
-            model: @js(old('model', 'DN08EP-EX-4S+')),
+            model: @js(old('model', '')),
             driver_key: @js(old('driver_key', '')),
-            total_pon_ports: @js(old('total_pon_ports', '8')),
+            total_pon_ports: @js(old('total_pon_ports', '')),
             connection_type: @js(old('connection_type', 'web_api')),
             ip_address: @js(old('ip_address', '')),
             web_port: @js(old('web_port', '8081')),
@@ -406,7 +404,7 @@ function oltCreateForm() {
             if (!modelSelect) return;
             Array.from(modelSelect.options).forEach((option, index) => {
                 if (index === 0 || !option.dataset.driverId) { option.hidden = false; return; }
-                option.hidden = driverId !== '' && option.dataset.driverId !== driverId;
+                option.hidden = driverId === '' || option.dataset.driverId !== driverId;
             });
             const selected = modelSelect.options[modelSelect.selectedIndex];
             if (driverId && selected?.dataset.driverId !== driverId) { this.form.model = ''; modelSelect.value = ''; }
