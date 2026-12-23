@@ -233,6 +233,6 @@ class EcomCgiHttpsDriver implements OltDriverContract
         });
     }
     public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
-    public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => true, 'optical_signal' => false, 'distance' => false, 'onu_temperature' => false, 'onu_voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
+    public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => true, 'optical_signal' => true, 'distance' => false, 'onu_temperature' => false, 'onu_voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return ['success' => false, 'message' => __('ECOM CGI driver is read-only.')]; }
 }
