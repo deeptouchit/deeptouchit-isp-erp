@@ -59,6 +59,9 @@ class EcomCgiHttpsDriver implements OltDriverContract
             return preg_match($pattern, $text, $match) ? trim($match[1]) : null;
         };
 
+        $temperature = $value('Temperature');
+        if ($temperature !== null && preg_match('/-?\d+(?:\.\d+)?/', $temperature, $temperatureMatch)) $temperature = $temperatureMatch[0].'°C';
+
         return [
             'device_type' => $value('Device Type'),
             'software_version' => $value('Software Version'),
@@ -69,7 +72,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
             'cpu_utilization' => $value('CPU Utilization'),
             'total_memory' => $value('Total memory'),
             'free_memory' => $value('Free memory'),
-            'temperature' => $value('Temperature'),
+            'temperature' => $temperature,
             'uptime' => $value('Running Time'),
         ];
     }

@@ -47,7 +47,7 @@ class EcomCgiHttpsDriverTest extends TestCase
         $this->assertSame('AF2102-2401000006', $result['serial_number']);
         $this->assertSame('E0:67:B3:7B:42:BB', $result['inband_mac']);
         $this->assertSame('9%', $result['cpu_utilization']);
-        $this->assertSame('41.8(C)', $result['temperature']);
+        $this->assertSame('41.8°C', $result['temperature']);
     }
 
     public function test_onu_info_and_optical_fixtures_extract_verified_fields(): void
