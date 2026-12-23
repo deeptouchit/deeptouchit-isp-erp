@@ -76,9 +76,10 @@ class OwnerOltDriverController extends Controller
     public function update(Request $request, int $driver)
     {
         $driver = OltDriver::findOrFail($driver);
+        $verified = (bool) $driver->is_verified;
         $data = $this->validateDriver($request, $driver->id);
         $vendor = OltDriverVendor::firstOrCreate(['slug' => Str::slug($data['vendor'])], ['name' => $data['vendor'], 'is_active' => true]);
-        $driver->update($this->driverPayload($data, $vendor));
+        $driver->update(array_merge($this->driverPayload($data, $vendor), ['is_verified' => $verified]));
         $driver->models()->delete();
         $this->syncModels($driver, $data);
         return redirect()->route('owner.olt-drivers.show', $driver)->with('success', 'OLT driver profile updated successfully.');
