@@ -66,7 +66,7 @@ class OltDriverManagerTest extends TestCase
         $dn10g = $this->olt(['vendor' => 'EPON OLT', 'model' => 'DN08EP-EX-4S+', 'web_port' => 8081]);
 
         $this->assertSame('legacy_cgi', $manager->driverKey($legacy));
-        $this->assertSame('fastcgi', $manager->driverKey($coreLink));
+        $this->assertSame('corelink', $manager->driverKey($coreLink));
         $this->assertSame('fastcgi', $manager->driverKey($dn10g));
     }
 

@@ -55,9 +55,10 @@ Common Persistence + Auto-Link + Area Mapping
 
 1. HSGQ
 2. VSOL
-3. CoreLink/BDCOM FastCGI
-4. Legacy CGI
-5. Unimars
+3. CoreLink
+4. BDCOM FastCGI
+5. Legacy CGI
+6. Unimars
 
 এক vendor-এর কাজ চলাকালে অন্য vendor-এর production logic পরিবর্তন করা যাবে না।
 
