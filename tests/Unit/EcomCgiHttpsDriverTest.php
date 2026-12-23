@@ -32,8 +32,32 @@ class EcomCgiHttpsDriverTest extends TestCase
         $capabilities = $this->driver()->capabilities();
         $this->assertTrue($capabilities['onu_inventory']);
         $this->assertTrue($capabilities['learned_mac']);
-        $this->assertFalse($capabilities['status']);
-        $this->assertFalse($capabilities['optical_signal']);
-        $this->assertFalse($capabilities['distance']);
+        $this->assertTrue($capabilities['status']);
+        $this->assertTrue($capabilities['optical_signal']);
+        $this->assertTrue($capabilities['distance']);
+    }
+
+    public function test_base_info_fixture_extracts_read_only_system_fields(): void
+    {
+        $html = '<div>Device Type: E1208ES-4G-4S-4S+ Software Version: V1.6.0_251025 Hardware Version: V1.0 Device SN: AF2102-2401000006 Inband Mac Address: E0:67:B3:7B:42:BB CPU Utilization: 9% Total memory: 487MB Free memory: 286MB Temperature: 41.8(C) Running Time: 48 day</div>';
+        $result = $this->driver()->parseBaseInfo($html);
+        $this->assertSame('E1208ES-4G-4S-4S+', $result['device_type']);
+        $this->assertSame('V1.6.0_251025', $result['software_version']);
+        $this->assertSame('V1.0', $result['hardware_version']);
+        $this->assertSame('AF2102-2401000006', $result['serial_number']);
+        $this->assertSame('E0:67:B3:7B:42:BB', $result['inband_mac']);
+        $this->assertSame('9%', $result['cpu_utilization']);
+        $this->assertSame('41.8(C)', $result['temperature']);
+    }
+
+    public function test_onu_info_and_optical_fixtures_extract_verified_fields(): void
+    {
+        $driver = $this->driver();
+        $info = $driver->parseOnuInfoTable('<table><tr><td>PON0/0/2</td><td>1</td><td>00:D3:9E:DA:B9:FA</td><td>up</td><td>123 meter</td></tr></table>');
+        $optical = $driver->parseOpticalTable('<table><tr><td>PON0/0/2</td><td>1</td><td>-21.4</td><td>2.1</td><td>8.2</td><td>3.3</td><td>41.5</td></tr></table>');
+        $this->assertSame('online', $info[0]['status']);
+        $this->assertSame(123, $info[0]['distance_m']);
+        $this->assertSame(-21.4, $optical[0]['rx_power_dbm']);
+        $this->assertSame(2.1, $optical[0]['tx_power_dbm']);
     }
 }

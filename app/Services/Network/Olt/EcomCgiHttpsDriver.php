@@ -51,6 +51,29 @@ class EcomCgiHttpsDriver implements OltDriverContract
         return ['firmware_version' => $firmware[1] ?? null, 'hardware_version' => null, 'vendor' => null, 'model' => null, 'board_identifier' => $board[0] ?? null];
     }
 
+    public function parseBaseInfo(?string $html): array
+    {
+        $text = trim(preg_replace('/\s+/', ' ', strip_tags((string) $html)));
+        $value = static function (string $label) use ($text): ?string {
+            $pattern = '/'.preg_quote($label, '/').'\s*:?\s*(.+?)(?=\s+(?:Device Type|Host Name|Software Version|Hardware Version|Device SN|Inband Mac Address|Outbound Mac Address|CPU Utilization|Total memory|Free memory|Temperature|Running Time)\s*:|$)/i';
+            return preg_match($pattern, $text, $match) ? trim($match[1]) : null;
+        };
+
+        return [
+            'device_type' => $value('Device Type'),
+            'software_version' => $value('Software Version'),
+            'hardware_version' => $value('Hardware Version'),
+            'serial_number' => $value('Device SN'),
+            'inband_mac' => $value('Inband Mac Address'),
+            'outband_mac' => $value('Outbound Mac Address'),
+            'cpu_utilization' => $value('CPU Utilization'),
+            'total_memory' => $value('Total memory'),
+            'free_memory' => $value('Free memory'),
+            'temperature' => $value('Temperature'),
+            'uptime' => $value('Running Time'),
+        ];
+    }
+
     public function parseTopology(?string $html): array
     {
         $rows = [];
@@ -60,17 +83,66 @@ class EcomCgiHttpsDriver implements OltDriverContract
         return $rows;
     }
 
+    public function parseOnuInfoTable(?string $html): array
+    {
+        $rows = [];
+        preg_match_all('/<tr[^>]*>(.*?)<\/tr>/is', (string) $html, $matches);
+        foreach ($matches[1] as $rowHtml) {
+            preg_match_all('/<td[^>]*>(.*?)<\/td>/is', $rowHtml, $cells);
+            $values = array_values(array_filter(array_map(static fn ($cell) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($cell)))), $cells[1] ?? []), static fn ($v) => $v !== ''));
+            $joined = implode(' ', $values);
+            if (!preg_match('/(PON[0-9\/]+)\s+([0-9]+).*?([0-9A-F]{2}(?::[0-9A-F]{2}){5})/i', $joined, $identity)) continue;
+            $status = preg_match('/\b(up|online)\b/i', $joined) ? 'online' : (preg_match('/\b(down|offline)\b/i', $joined) ? 'offline' : null);
+            $distance = null;
+            if (preg_match('/(\d+)\s*(?:m|meter)/i', $joined, $distanceMatch)) $distance = (int) $distanceMatch[1];
+            $rows[] = ['pon_port' => strtoupper($identity[1]), 'onu_id' => (int) $identity[2], 'mac_address' => strtoupper($identity[3]), 'status' => $status, 'distance_m' => $distance];
+        }
+        return $rows;
+    }
+
+    public function parseOpticalTable(?string $html): array
+    {
+        $rows = [];
+        preg_match_all('/<tr[^>]*>(.*?)<\/tr>/is', (string) $html, $matches);
+        foreach ($matches[1] as $rowHtml) {
+            preg_match_all('/<td[^>]*>(.*?)<\/td>/is', $rowHtml, $cells);
+            $values = array_values(array_filter(array_map(static fn ($cell) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($cell)))), $cells[1] ?? []), static fn ($v) => $v !== ''));
+            $joined = implode(' ', $values);
+            if (!preg_match('/(PON[0-9\/]+)\s+([0-9]+)/i', $joined, $identity)) continue;
+            $numbers = [];
+            preg_match_all('/-?\d+(?:\.\d+)?/', $joined, $numberMatches);
+            foreach ($numberMatches[0] ?? [] as $number) $numbers[] = (float) $number;
+            $rows[] = ['pon_port' => strtoupper($identity[1]), 'onu_id' => (int) $identity[2], 'rx_power_dbm' => $numbers[4] ?? null, 'tx_power_dbm' => $numbers[5] ?? null, 'bias_current_ma' => $numbers[6] ?? null, 'voltage_v' => $numbers[7] ?? null, 'temperature_c' => $numbers[8] ?? null];
+        }
+        return $rows;
+    }
+
     public function collectSnapshot(TenantOlt $olt): array
     {
         $cookies = [];
         if (!$this->login($olt, $cookies)) return ['device' => null, 'topology' => null];
-        return ['device' => $this->request($olt, 'home.php', $cookies), 'topology' => $this->request($olt, 'home.php?isajax=1&page=ponlist', $cookies)];
+        return [
+            'device' => $this->request($olt, 'home.php', $cookies),
+            'base_info' => $this->request($olt, 'home.php?fun=system&page=baseInfo&isajax=1&runtab=1', $cookies),
+            'onu_mac_table' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=onuMacAddressTable&random='.time(), $cookies),
+            'onu_info' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=pononuInfoTable&random='.time(), $cookies),
+            'optical' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=pononuOpticalParameterTable&random='.time(), $cookies),
+            'topology' => $this->request($olt, 'home.php?isajax=1&page=ponlist', $cookies),
+        ];
     }
 
     public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
     {
-        $device = $this->parseDeviceInfo($snapshot['device'] ?? null); $rows = $this->parseTopology($snapshot['topology'] ?? null);
-        $onus = array_map(fn ($row) => ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $row['pon_port'], 'onu_id' => $row['onu_id'], 'name' => 'ONU '.$row['pon_port'].':'.$row['onu_id'], 'mac_address' => $row['mac_address'], 'vendor' => $device['vendor'], 'model' => $device['model'], 'status' => $row['status'], 'running_state' => null, 'rx_power_dbm' => null, 'tx_power_dbm' => null, 'distance_m' => null], $rows);
+        $device = array_merge($this->parseDeviceInfo($snapshot['device'] ?? null), $this->parseBaseInfo($snapshot['base_info'] ?? null));
+        $rows = $this->parseTopology($snapshot['topology'] ?? null);
+        $info = collect($this->parseOnuInfoTable($snapshot['onu_info'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
+        $optical = collect($this->parseOpticalTable($snapshot['optical'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
+        foreach ($rows as &$row) {
+            $key = $row['pon_port'].'/'.$row['onu_id'];
+            $row = array_merge($row, $info->get($key, []), $optical->get($key, []));
+        }
+        unset($row);
+        $onus = array_map(fn ($row) => ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $row['pon_port'], 'onu_id' => $row['onu_id'], 'name' => 'ONU '.$row['pon_port'].':'.$row['onu_id'], 'mac_address' => $row['mac_address'], 'vendor' => $device['vendor'], 'model' => $device['model'], 'status' => $row['status'] ?? null, 'running_state' => isset($row['status']) ? ($row['status'] === 'online' ? 1 : 0) : null, 'rx_power_dbm' => $row['rx_power_dbm'] ?? null, 'tx_power_dbm' => $row['tx_power_dbm'] ?? null, 'distance_m' => $row['distance_m'] ?? null], $rows);
         return ['success' => ($snapshot['device'] ?? null) !== null && ($snapshot['topology'] ?? null) !== null, 'inventory_complete' => ($snapshot['topology'] ?? null) !== null, 'total_onus' => count($onus), 'online_onus' => 0, 'offline_onus' => 0, 'onus' => $onus, 'device' => $device];
     }
 
@@ -124,6 +196,6 @@ class EcomCgiHttpsDriver implements OltDriverContract
         });
     }
     public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
-    public function capabilities(): array { return ['onu_inventory' => true, 'learned_mac' => true, 'status' => false, 'optical_signal' => false, 'distance' => false, 'temperature' => false, 'voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
+    public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => true, 'optical_signal' => true, 'distance' => true, 'onu_temperature' => true, 'onu_voltage' => true, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return ['success' => false, 'message' => __('ECOM CGI driver is read-only.')]; }
 }
