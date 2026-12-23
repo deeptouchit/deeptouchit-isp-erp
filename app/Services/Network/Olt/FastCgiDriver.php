@@ -37,7 +37,16 @@ class FastCgiDriver implements OltDriverContract
 
     public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
     {
-        $learned = $this->parseLearnedMac(is_array($snapshot['mac'] ?? null) ? $snapshot['mac'] : []); $onus = []; $complete = ($snapshot['system'] ?? null) !== null;
+        $learned = $this->parseLearnedMac(is_array($snapshot['mac'] ?? null) ? $snapshot['mac'] : []);
+        $macRows = $snapshot['mac']['MacArray'] ?? ($snapshot['mac']['data']['MacArray'] ?? []);
+        foreach (is_array($macRows) ? $macRows : [] as $macRow) {
+            $rawIndex = (string) ($macRow['PortIndex'] ?? ''); $onuId = (int) ($macRow['OnuId'] ?? ($macRow['OntId'] ?? ($macRow['ONUId'] ?? 0)));
+            foreach ($snapshot['ports'] ?? [] as $pon => $port) if ((string) ($port['index'] ?? '') === $rawIndex && $onuId > 0) {
+                $mac = strtoupper(str_replace('-', ':', (string) ($macRow['MacAddress'] ?? ($macRow['Mac'] ?? ($macRow['MacAddr'] ?? '')))));
+                if ($mac !== '') $learned[$pon.':'.$onuId] = ['router_mac' => $mac, 'vlan_id' => (int) ($macRow['Vlan'] ?? 1)];
+            }
+        }
+        $onus = []; $complete = ($snapshot['system'] ?? null) !== null;
         foreach ($snapshot['ports'] ?? [] as $pon => $port) {
             $list = $port['inventory']['list'] ?? (is_array($port['inventory']) && array_is_list($port['inventory']) ? $port['inventory'] : null); if (!is_array($list)) { $complete = false; continue; }
             foreach ($list as $raw) { if (!is_array($raw)) continue; $n = $this->normalizeOnu($raw, ['pon_port' => $pon]); if ($n['onu_id'] < 1) continue; $key = $pon.':'.$n['onu_id']; $opt = []; foreach ($port['optical'] ?? [] as $row) if ((int) ($row['OnuId'] ?? ($row['OntId'] ?? ($row['onu_id'] ?? 0))) === $n['onu_id']) { $opt = $row; break; } $onus[] = ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $pon, 'onu_id' => $n['onu_id'], 'name' => $n['name'] ?: "ONU {$key}", 'mac_address' => $n['mac_address'], 'router_mac' => $learned[$key]['router_mac'] ?? null, 'router_mac_source' => isset($learned[$key]) ? 'olt_fdb' : 'not_observed', 'vlan_id' => $learned[$key]['vlan_id'] ?? null, 'vendor' => $olt->vendor ?: 'CoreLink/BDCOM', 'model' => $raw['EquipId'] ?? ($raw['OnuVendor'] ?? null), 'status' => $n['status'], 'running_state' => $n['status'] === 'online' ? 1 : 0, 'rx_power_dbm' => $this->number($opt['RxPower'] ?? ($opt['rx_power'] ?? null)), 'tx_power_dbm' => $this->number($opt['TxPower'] ?? ($opt['tx_power'] ?? null)), 'distance_m' => $this->integer($opt['Range'] ?? ($opt['distance'] ?? ($raw['Distance'] ?? null)))]; }
