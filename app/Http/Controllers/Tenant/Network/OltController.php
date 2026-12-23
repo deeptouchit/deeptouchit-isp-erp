@@ -227,7 +227,7 @@ class OltController extends Controller
             'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'required|string|max:100',
             'model' => 'required|string|max:100',
-            'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi',
+            'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi,ecom_cgi_https',
             'total_pon_ports' => 'nullable|integer|between:1,64',
             'pon_ports' => 'nullable|string|max:4000',
             'snmp_port' => 'nullable|integer|between:1,65535',
