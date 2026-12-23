@@ -90,7 +90,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
         foreach ($matches[1] as $rowHtml) {
             preg_match_all('/<td[^>]*>(.*?)<\/td>/is', $rowHtml, $cells);
             $values = array_values(array_filter(array_map(static fn ($cell) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($cell)))), $cells[1] ?? []), static fn ($v) => $v !== ''));
-            $joined = implode(' ', $values);
+            $joined = $values ? implode(' ', $values) : trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($rowHtml))));
             if (!preg_match('/(PON[0-9\/]+)\s+([0-9]+).*?([0-9A-F]{2}(?::[0-9A-F]{2}){5})/i', $joined, $identity)) continue;
             $status = preg_match('/\b(up|online)\b/i', $joined) ? 'online' : (preg_match('/\b(down|offline)\b/i', $joined) ? 'offline' : null);
             $distance = null;
@@ -196,6 +196,6 @@ class EcomCgiHttpsDriver implements OltDriverContract
         });
     }
     public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
-    public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => true, 'optical_signal' => true, 'distance' => true, 'onu_temperature' => true, 'onu_voltage' => true, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
+    public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => true, 'optical_signal' => false, 'distance' => false, 'onu_temperature' => false, 'onu_voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return ['success' => false, 'message' => __('ECOM CGI driver is read-only.')]; }
 }

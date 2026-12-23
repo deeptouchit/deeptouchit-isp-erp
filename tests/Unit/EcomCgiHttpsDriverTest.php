@@ -33,8 +33,8 @@ class EcomCgiHttpsDriverTest extends TestCase
         $this->assertTrue($capabilities['onu_inventory']);
         $this->assertTrue($capabilities['learned_mac']);
         $this->assertTrue($capabilities['status']);
-        $this->assertTrue($capabilities['optical_signal']);
-        $this->assertTrue($capabilities['distance']);
+        $this->assertFalse($capabilities['optical_signal']);
+        $this->assertFalse($capabilities['distance']);
     }
 
     public function test_base_info_fixture_extracts_read_only_system_fields(): void
