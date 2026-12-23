@@ -45,6 +45,7 @@ class OltDriverManager
             if ($catalogDriver?->driver_key) {
                 return strtolower((string) $catalogDriver->driver_key);
             }
+            return null;
         }
         $explicit = strtolower(trim((string) $olt->driver_key));
         if (in_array($explicit, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {

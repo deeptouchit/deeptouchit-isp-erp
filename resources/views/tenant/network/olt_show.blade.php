@@ -39,7 +39,7 @@
 
             <div class="grid {{ $olt->router ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 min-w-0">
                 <span class="px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200 text-center sm:text-left truncate">
-                    {{ $olt->vendor ?? 'OLT' }} {{ $olt->model ?? __('Chassis') }}
+                    {{ $olt->driver?->name ?: (($olt->vendor ?? 'OLT') . ' ' . ($olt->model ?? __('Chassis'))) }}
                 </span>
                 @if($olt->router)
                     <a href="{{ route('tenant.network.mikrotik.show', $olt->router->id) }}" class="inline-flex items-center justify-center sm:justify-start gap-1 px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition truncate" title="{{ __('Parent MikroTik Router') }}">

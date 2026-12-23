@@ -225,7 +225,7 @@ class OltController extends Controller
             'web_password' => 'nullable|string|max:255',
             'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'nullable|string|max:100',
-            'model' => 'nullable|string|max:100',
+            'model' => 'required|string|max:100',
             'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi',
             'total_pon_ports' => 'nullable|integer|between:1,64',
             'pon_ports' => 'nullable|string|max:4000',
@@ -235,6 +235,7 @@ class OltController extends Controller
         ]);
 
         $driver = OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id']);
+        abort_unless($driver->models()->where('model_name', $validated['model'])->exists(), 422, __('Selected model is not registered for the selected OLT driver.'));
 
         if (($validated['connection_type'] ?? null) === 'snmp' && !PlanQuotaService::hasFeature($tenant, 'snmp')) {
             return PlanQuotaService::denyResponse($request, PlanQuotaService::featureLockedMessage($tenant, 'snmp'));
@@ -290,6 +291,7 @@ class OltController extends Controller
         }
 
         $olt = TenantOlt::where('tenant_id', $tenant->id)
+            ->with('driver.vendor')
             ->withCount('onus')
             ->findOrFail($id);
         $syncRuns = $olt->syncRuns()->latest('id')->limit(10)->get();
@@ -449,6 +451,9 @@ class OltController extends Controller
         $driver = !empty($validated['olt_driver_id'])
             ? OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id'])
             : null;
+        if ($driver && !empty($validated['model']) && !$driver->models()->where('model_name', $validated['model'])->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['model' => __('Selected model is not registered for the selected OLT driver.')]);
+        }
 
         $olt->name = $validated['name'];
         if (array_key_exists('router_id', $validated)) {
