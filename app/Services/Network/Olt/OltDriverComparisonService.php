@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Services\Network\Olt;
+
+class OltDriverComparisonService
+{
+    public function compare(array $legacy, array $parallel): array
+    {
+        $summary = [];
+        foreach (['success', 'total_onus', 'online_onus', 'offline_onus'] as $field) {
+            if (($legacy[$field] ?? null) !== ($parallel[$field] ?? null)) {
+                $summary[$field] = ['legacy' => $legacy[$field] ?? null, 'parallel' => $parallel[$field] ?? null];
+            }
+        }
+
+        $old = $this->index($legacy['onus'] ?? []); $new = $this->index($parallel['onus'] ?? []); $details = [];
+        foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $identity) {
+            foreach (['status', 'rx_power_dbm', 'tx_power_dbm', 'distance_m', 'router_mac'] as $field) {
+                if ((string) ($old[$identity][$field] ?? null) !== (string) ($new[$identity][$field] ?? null)) {
+                    $details[] = ['identity' => $identity, 'field' => $field, 'legacy' => $old[$identity][$field] ?? null, 'parallel' => $new[$identity][$field] ?? null];
+                }
+            }
+        }
+
+        $oldKeys = array_keys($old); $newKeys = array_keys($new);
+        return ['matches' => $summary === [] && $details === [], 'summary_differences' => $summary, 'onu_differences' => $details, 'stale_in_legacy' => array_values(array_diff($oldKeys, $newKeys)), 'new_in_parallel' => array_values(array_diff($newKeys, $oldKeys))];
+    }
+
+    private function index(array $rows): array
+    {
+        $indexed = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) continue;
+            $key = ($row['pon_port'] ?? '') . ':' . (int) ($row['onu_id'] ?? 0);
+            if ($key !== ':0') $indexed[$key] = $row;
+        }
+        return $indexed;
+    }
+}
