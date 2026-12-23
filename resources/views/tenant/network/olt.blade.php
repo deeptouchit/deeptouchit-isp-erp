@@ -273,7 +273,10 @@
 
                             <!-- 5. Model / Vendor (Center Align) -->
                             <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                {{ $olt->model ?: ($olt->vendor ?: 'EPON OLT') }}
+                                <span class="font-semibold">{{ $olt->driver?->name ?: ($olt->model ?: ($olt->vendor ?: 'EPON OLT')) }}</span>
+                                @if($olt->driver?->vendor)
+                                    <span class="block text-[10px] text-slate-400">{{ $olt->driver->vendor->name }} · {{ $olt->model ?: __('Model not set') }}</span>
+                                @endif
                             </td>
 
                             <!-- 6. PON Ports (Center Align) -->

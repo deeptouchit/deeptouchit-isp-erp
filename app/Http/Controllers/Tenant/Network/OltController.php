@@ -35,7 +35,7 @@ class OltController extends Controller
         }
 
         $query = TenantOlt::where('tenant_id', $tenant->id)
-            ->with(['router', 'latestSyncRun'])
+            ->with(['router', 'latestSyncRun', 'driver.vendor'])
             ->withCount('onus');
 
         // Search Keyword
