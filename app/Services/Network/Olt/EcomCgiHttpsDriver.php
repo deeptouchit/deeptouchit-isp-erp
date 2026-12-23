@@ -108,7 +108,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
         return $rows;
     }
 
-    public function parseOpticalTable(?string $html): array
+    public function parseOpticalTable(?string $html, ?string $ponPort = null): array
     {
         $rows = [];
         preg_match_all('/<tr[^>]*>(.*?)<\/tr>/is', (string) $html, $matches);
@@ -116,11 +116,15 @@ class EcomCgiHttpsDriver implements OltDriverContract
             preg_match_all('/<td[^>]*>(.*?)<\/td>/is', $rowHtml, $cells);
             $values = array_values(array_filter(array_map(static fn ($cell) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($cell)))), $cells[1] ?? []), static fn ($v) => $v !== ''));
             $joined = implode(' ', $values);
-            if (!preg_match('/(PON[0-9\/]+)\s+([0-9]+)/i', $joined, $identity)) continue;
+            $identity = [];
+            if (!preg_match('/(PON[0-9\/]+)\s+([0-9]+)/i', $joined, $identity)) {
+                if ($ponPort === null || !preg_match('/^\d+$/', trim($values[0] ?? ''))) continue;
+                $identity = ['', trim($values[0])];
+            }
             $numbers = [];
             preg_match_all('/-?\d+(?:\.\d+)?/', $joined, $numberMatches);
             foreach ($numberMatches[0] ?? [] as $number) $numbers[] = (float) $number;
-            $rows[] = ['pon_port' => preg_replace('/^PON/i', '', strtoupper($identity[1])), 'onu_id' => (int) $identity[2], 'rx_power_dbm' => $numbers[4] ?? null, 'tx_power_dbm' => $numbers[5] ?? null, 'bias_current_ma' => $numbers[6] ?? null, 'voltage_v' => $numbers[7] ?? null, 'temperature_c' => $numbers[8] ?? null];
+            $rows[] = ['pon_port' => $ponPort ?: preg_replace('/^PON/i', '', strtoupper($identity[1])), 'onu_id' => (int) ($identity[2] ?? $identity[1]), 'rx_power_dbm' => $ponPort ? ($numbers[1] ?? null) : ($numbers[4] ?? null), 'tx_power_dbm' => $ponPort ? ($numbers[2] ?? null) : ($numbers[5] ?? null), 'bias_current_ma' => $ponPort ? ($numbers[3] ?? null) : ($numbers[6] ?? null), 'voltage_v' => $ponPort ? ($numbers[4] ?? null) : ($numbers[7] ?? null), 'temperature_c' => $ponPort ? ($numbers[5] ?? null) : ($numbers[8] ?? null)];
         }
         return $rows;
     }
@@ -129,12 +133,18 @@ class EcomCgiHttpsDriver implements OltDriverContract
     {
         $cookies = [];
         if (!$this->login($olt, $cookies)) return ['device' => null, 'topology' => null];
+        $opticalTables = [];
+        for ($port = 1; $port <= (int) ($olt->total_pon_ports ?: 8); $port++) {
+            $opticalTables['0/0/'.$port] = $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=pononuOpticalParameterTable&pageSize=64&portIndex=1.0.'.($port + 12).'&random='.time(), $cookies);
+        }
+
         return [
             'device' => $this->request($olt, 'home.php', $cookies),
             'base_info' => $this->request($olt, 'home.php?fun=system&page=baseInfo&isajax=1&runtab=1', $cookies),
             'onu_mac_table' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=onuMacAddressTable&random='.time(), $cookies),
             'onu_info' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=pononuInfoTable&random='.time(), $cookies),
             'optical' => $this->request($olt, 'home.php?isajax=1&runtab=1&fun=pon&page=pononuOpticalParameterTable&random='.time(), $cookies),
+            'optical_tables' => $opticalTables,
             'topology' => $this->request($olt, 'home.php?isajax=1&page=ponlist', $cookies),
         ];
     }
@@ -144,6 +154,9 @@ class EcomCgiHttpsDriver implements OltDriverContract
         $device = array_merge($this->parseDeviceInfo($snapshot['device'] ?? null), $this->parseBaseInfo($snapshot['base_info'] ?? null));
         $info = collect($this->parseOnuInfoTable($snapshot['onu_info'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
         $optical = collect($this->parseOpticalTable($snapshot['optical'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
+        foreach (($snapshot['optical_tables'] ?? []) as $ponPort => $html) {
+            foreach ($this->parseOpticalTable($html, $ponPort) as $row) $optical->put($ponPort.'/'.$row['onu_id'], $row);
+        }
         $rows = $info->isNotEmpty() ? $info->values()->all() : $this->parseTopology($snapshot['topology'] ?? null);
         $topology = collect($this->parseTopology($snapshot['topology'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
         foreach ($rows as &$row) {
