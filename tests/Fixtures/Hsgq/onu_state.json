@@ -1,0 +1,18 @@
+{
+  "data": [
+    {
+      "port_id": 1,
+      "onu_id": 7,
+      "status": "Online",
+      "receive_power": "-17.3 dBm",
+      "distance": 1234
+    },
+    {
+      "port_id": 2,
+      "onu_id": 3,
+      "status": "Offline",
+      "receive_power": "-28.1 dBm",
+      "distance": 987
+    }
+  ]
+}

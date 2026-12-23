@@ -5,12 +5,221 @@ namespace App\Services\Network\Olt;
 use App\Models\TenantOlt;
 use App\Models\TenantOnu;
 use App\Services\Network\OltApiService;
+use Illuminate\Support\Facades\DB;
 
 class HsgqDriver implements OltDriverContract
 {
     public function __construct(protected OltApiService $api) {}
 
     public function vendorKey(): string { return 'hsgq'; }
+
+    /**
+     * HSGQ transport boundary. Endpoint allow-listing and HTTP mechanics stay
+     * in OltApiService during the migration; HSGQ callers use this method so
+     * the transport can be moved without changing sync orchestration again.
+     */
+    public function request(string $ip, int $port, string $username, string $password, string $endpoint): ?array
+    {
+        return $this->api->getHsgqEndpoint($ip, $port, $username, $password, $endpoint);
+    }
+
+    /** @return array<string, mixed> */
+    public function parseSystemInfo(?array $response): array
+    {
+        $data = is_array($response['data'] ?? null) ? $response['data'] : [];
+
+        return [
+            'vendor' => $data['vendor'] ?? 'HSGQ',
+            'model' => $data['product_name'] ?? ($data['board_type'] ?? 'HSGQ EPON/GPON OLT'),
+            'pon_ports' => (int) ($data['ponports'] ?? 0),
+            'hardware_version' => $data['hw_ver'] ?? ($data['board_type'] ?? null),
+            'firmware_version' => $data['fw_ver'] ?? null,
+            'mac_address' => $data['macaddr'] ?? ($data['system_mac'] ?? null),
+            'uptime_seconds' => isset($data['running_time']) ? (int) $data['running_time'] : null,
+        ];
+    }
+
+    /** @return array{online: int, total: int} */
+    public function parsePonSummary(?array $response): array
+    {
+        $rows = is_array($response['data'] ?? null) ? $response['data'] : [];
+        $online = 0;
+        $total = 0;
+
+        foreach ($rows as $row) {
+            if (!is_array($row)) continue;
+            $online += (int) ($row['online'] ?? 0);
+            $total += (int) ($row['online'] ?? 0) + (int) ($row['offline'] ?? 0);
+        }
+
+        return ['online' => $online, 'total' => $total];
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    public function indexStateRows(?array $response): array
+    {
+        $rows = is_array($response['data'] ?? null) ? $response['data'] : [];
+        $indexed = [];
+
+        foreach ($rows as $row) {
+            if (!is_array($row)) continue;
+            $port = $row['port_id'] ?? ($row['pon_id'] ?? ($row['pon'] ?? ($row['port'] ?? ($row['pon_port'] ?? null))));
+            $onu = $row['onu_id'] ?? ($row['onu'] ?? ($row['onu_index'] ?? ($row['onu_no'] ?? null)));
+            if ($port !== null && $onu !== null) {
+                $indexed[((int) $port) . ':' . ((int) $onu)] = $row;
+            }
+        }
+
+        return $indexed;
+    }
+
+    /**
+     * Collect the complete read-only HSGQ input snapshot for the parallel
+     * driver. This deliberately performs no database writes.
+     *
+     * @return array{system: ?array, pon: ?array, inventory: ?array, state: ?array, learned_mac: array}
+     */
+    public function collectSnapshot(TenantOlt $olt): array
+    {
+        $ip = (string) $olt->ip_address;
+        $port = (int) ($olt->web_port ?: 80);
+        $username = (string) ($olt->web_username ?? '');
+        $password = (string) ($olt->decrypted_web_password ?? '');
+
+        $system = $this->request($ip, $port, $username, $password, 'board?info=system');
+        $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
+        $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
+        $state = $this->request($ip, $port, $username, $password, 'onu_allow_list?t=' . now()->timestamp);
+        $learned = $this->request($ip, $port, $username, $password, 'pon_mac_table?t=' . round(microtime(true) * 1000));
+
+        $learnedRows = is_array($learned['data'] ?? null) ? $learned['data'] : [];
+        if ($learnedRows === []) {
+            $learned = $this->request($ip, $port, $username, $password, 'sw_mac_table');
+            $learnedRows = is_array($learned['data'] ?? null) ? $learned['data'] : [];
+        }
+
+        return [
+            'system' => $system,
+            'pon' => $pon,
+            'inventory' => $inventory,
+            'state' => $state,
+            'learned_mac' => $this->parseLearnedMacRows($learnedRows),
+        ];
+    }
+
+    /**
+     * Build a write-free normalized persistence plan from a read-only snapshot.
+     * The common orchestrator may later apply this plan transactionally.
+     *
+     * @return array{success: bool, inventory_complete: bool, total_onus: int, online_onus: int, offline_onus: int, onus: array<int, array<string, mixed>>}
+     */
+    public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
+    {
+        $inventory = is_array($snapshot['inventory']['data'] ?? null) ? $snapshot['inventory']['data'] : null;
+        $stateRows = $this->indexStateRows($snapshot['state'] ?? null);
+        $ponSummary = $this->parsePonSummary($snapshot['pon'] ?? null);
+        $learned = is_array($snapshot['learned_mac'] ?? null) ? $snapshot['learned_mac'] : [];
+        $inventoryComplete = is_array($inventory) && is_array($snapshot['state']['data'] ?? null);
+        $onus = [];
+        $online = 0;
+
+        foreach ($inventory ?? [] as $raw) {
+            if (!is_array($raw)) continue;
+            $portId = (int) ($raw['port_id'] ?? 1);
+            $ponPort = "0/{$portId}";
+            $normalized = $this->normalizeOnu($raw, ['pon_port' => $ponPort]);
+            $onuId = (int) $normalized['onu_id'];
+            if ($onuId < 1) continue;
+
+            $state = $stateRows[$portId . ':' . $onuId] ?? [];
+            $rawStatus = $state['status'] ?? ($state['state'] ?? ($state['online_status'] ?? ($state['running_state'] ?? ($state['is_online'] ?? ($state['online'] ?? null)))));
+            $status = $this->statusFromValue($rawStatus);
+            if ($status === 'unknown') {
+                $status = $this->statusFromValue($raw['status'] ?? ($raw['state'] ?? ($raw['online'] ?? null)));
+            }
+            if ($status === 'unknown' && $ponSummary['online'] > 0 && !empty($snapshot['state']['data'])) {
+                $status = 'online';
+            }
+            if ($status === 'online') $online++;
+
+            $key = "{$ponPort}:{$onuId}";
+            $learnedRow = $learned[$key] ?? [];
+            $rx = $state['receive_power'] ?? null;
+            $distance = $state['distance'] ?? null;
+            $onus[] = [
+                'tenant_id' => $olt->tenant_id,
+                'olt_id' => $olt->id,
+                'pon_port' => $ponPort,
+                'onu_id' => $onuId,
+                'name' => $normalized['name'] ?: "ONU {$key}",
+                'mac_address' => $normalized['mac_address'],
+                'router_mac' => $learnedRow['router_mac'] ?? null,
+                'router_mac_source' => !empty($learnedRow['router_mac']) ? 'olt_fdb' : 'not_observed',
+                'vlan_id' => $learnedRow['vlan_id'] ?? null,
+                'vendor' => $raw['vendor'] ?? 'HSGQ',
+                'model' => $raw['extmodel'] ?? ($raw['sn_model'] ?? null),
+                'status' => $status,
+                'running_state' => $status === 'online' ? 1 : 0,
+                'rx_power_dbm' => $this->numberFromValue($rx),
+                'distance_m' => $this->integerFromValue($distance),
+            ];
+        }
+
+        $total = $ponSummary['total'] ?: count($onus);
+        $online = $ponSummary['online'] ?: $online;
+
+        return [
+            'success' => $inventoryComplete,
+            'inventory_complete' => $inventoryComplete,
+            'total_onus' => $total,
+            'online_onus' => $online,
+            'offline_onus' => max(0, $total - $online),
+            'onus' => $onus,
+        ];
+    }
+
+    /**
+     * Compare only stable sync facts. This is intentionally side-effect free
+     * so the legacy production sync can remain the source of truth.
+     *
+     * @return array{matches: bool, differences: array<string, array{legacy: mixed, parallel: mixed}>}
+     */
+    public function compareSyncSummary(array $legacy, array $parallel): array
+    {
+        $fields = ['total_onus', 'online_onus', 'offline_onus', 'success'];
+        $differences = [];
+
+        foreach ($fields as $field) {
+            $old = $legacy[$field] ?? null;
+            $new = $parallel[$field] ?? null;
+            if ($old !== $new) {
+                $differences[$field] = ['legacy' => $old, 'parallel' => $new];
+            }
+        }
+
+        return ['matches' => $differences === [], 'differences' => $differences];
+    }
+
+    private function statusFromValue(mixed $value): string
+    {
+        if (is_bool($value) || is_numeric($value)) return (int) $value === 1 ? 'online' : 'offline';
+        $value = strtolower(str_replace(['_', '-'], ' ', trim((string) $value)));
+        if (in_array($value, ['online', 'up', 'active', 'authorized', 'working', 'ok', 'run', 'running'], true) || str_contains($value, 'online')) return 'online';
+        if (in_array($value, ['offline', 'down', 'inactive', 'unauthorized', 'los'], true) || str_contains($value, 'offline') || str_contains($value, 'los')) return 'offline';
+        return 'unknown';
+    }
+
+    private function numberFromValue(mixed $value): ?float
+    {
+        if (is_numeric($value)) return (float) $value;
+        return preg_match('/-?\d+(?:\.\d+)?/', (string) $value, $match) ? (float) $match[0] : null;
+    }
+
+    private function integerFromValue(mixed $value): ?int
+    {
+        if (is_numeric($value)) return (int) $value;
+        return preg_match('/\d+/', (string) $value, $match) ? (int) $match[0] : null;
+    }
 
     public function supports(TenantOlt $olt): bool
     {
@@ -19,12 +228,108 @@ class HsgqDriver implements OltDriverContract
 
     public function syncOnus(TenantOlt $olt): array
     {
-        return $this->api->syncOlt($olt);
+        $snapshot = $this->collectSnapshot($olt);
+        $plan = $this->buildSyncPlan($olt, $snapshot);
+
+        if (!$plan['success']) {
+            return [
+                'success' => false,
+                'message' => __('HSGQ ONU inventory response was incomplete; existing inventory was preserved.'),
+                'total_onus' => $plan['total_onus'],
+                'online_onus' => $plan['online_onus'],
+                'offline_onus' => $plan['offline_onus'],
+                'synced_count' => 0,
+            ];
+        }
+
+        return $this->persistSyncPlan($olt, $plan);
+    }
+
+    /**
+     * Apply a verified HSGQ plan atomically. This method is not wired to the
+     * existing production jobs until shadow comparison is accepted.
+     */
+    public function persistSyncPlan(TenantOlt $olt, array $plan): array
+    {
+        return DB::transaction(function () use ($olt, $plan): array {
+            $savedIds = [];
+
+            foreach ($plan['onus'] as $payload) {
+                $saved = TenantOnu::updateOrCreate(
+                    ['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']],
+                    $payload + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]
+                );
+                $savedIds[] = $saved->id;
+            }
+
+            if (!empty($savedIds)) {
+                TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $savedIds)->delete();
+            }
+
+            $olt->update([
+                'status' => 'online',
+                'total_onus_count' => $plan['total_onus'],
+                'online_onus_count' => $plan['online_onus'],
+                'offline_onus_count' => $plan['offline_onus'],
+                'last_sync_at' => now(),
+                'last_error' => null,
+            ]);
+
+            return [
+                'success' => true,
+                'message' => __('ONU operation completed.'),
+                'total_onus' => $plan['total_onus'],
+                'online_onus' => $plan['online_onus'],
+                'offline_onus' => $plan['offline_onus'],
+                'synced_count' => count($savedIds),
+            ];
+        });
     }
 
     public function normalizeOnu(array $raw, array $defaults = []): array
     {
         return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults);
+    }
+
+    /**
+     * Normalize HSGQ learned-MAC rows into the stable ONU lookup key used by
+     * the sync layer. The endpoint-specific request remains in OltApiService
+     * until the transport extraction is completed.
+     *
+     * @return array<string, array{router_mac: string, vlan_id: int}>
+     */
+    public function parseLearnedMacRows(array $rows): array
+    {
+        $learned = [];
+
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $ponId = (int) ($row['port_id'] ?? ($row['pon_id'] ?? ($row['pon'] ?? ($row['port'] ?? ($row['PON'] ?? 0)))));
+            $onuId = (int) ($row['onu_id'] ?? ($row['onu'] ?? ($row['onu_index'] ?? ($row['ONU'] ?? ($row['ONU_ID'] ?? 0)))));
+            $mac = $row['macaddr'] ?? ($row['mac_address'] ?? ($row['mac'] ?? ($row['Mac']
+                ?? ($row['MacAddress'] ?? ($row['MacAddr'] ?? ($row['learned_mac'] ?? null))))));
+
+            if ($ponId < 1 || $onuId < 1 || empty($mac)) {
+                continue;
+            }
+
+            $normalized = $this->normalizeOnu([
+                'router_mac' => $mac,
+            ]);
+            if (empty($normalized['router_mac'])) {
+                continue;
+            }
+
+            $learned["0/{$ponId}:{$onuId}"] = [
+                'router_mac' => $normalized['router_mac'],
+                'vlan_id' => (int) ($row['vlan_id'] ?? 1),
+            ];
+        }
+
+        return $learned;
     }
 
     public function capabilities(): array

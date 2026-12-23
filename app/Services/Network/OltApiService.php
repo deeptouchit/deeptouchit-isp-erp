@@ -7,6 +7,7 @@ use App\Models\TenantOnu;
 use App\Models\TenantCustomer;
 use App\Models\TenantOltSyncRun;
 use App\Services\Network\Olt\NormalizedOnuRecord;
+use App\Services\Network\Olt\HsgqDriver;
 use App\Services\Network\Olt\OltDriverManager;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
@@ -852,6 +853,28 @@ class OltApiService
     }
 
     /**
+     * Read-only HSGQ shadow execution. It collects and plans the parallel
+     * driver result without calling syncOlt(), updating the database, pruning
+     * inventory, or changing production traffic.
+     *
+     * @param array<string, mixed> $legacySummary Previously captured legacy result.
+     * @return array<string, mixed>
+     */
+    public function shadowHsgqSync(TenantOlt $olt, array $legacySummary): array
+    {
+        $driver = new HsgqDriver($this);
+        $plan = $driver->buildSyncPlan($olt, $driver->collectSnapshot($olt));
+        $comparison = $driver->compareSyncSummary($legacySummary, $plan);
+
+        return [
+            'driver' => $driver->vendorKey(),
+            'write_performed' => false,
+            'plan' => $plan,
+            'comparison' => $comparison,
+        ];
+    }
+
+    /**
      * Pin a known device to its explicit protocol before any sync request.
      * Unknown devices retain the legacy detection path until they are verified.
      */
@@ -1575,18 +1598,7 @@ class OltApiService
                     $macRows = is_array($tableRes['data'] ?? null) ? $tableRes['data'] : [];
                 }
                 if (is_array($macRows)) {
-                    foreach ($macRows as $hr) {
-                        $pId = (int)($hr['port_id'] ?? ($hr['pon_id'] ?? ($hr['pon'] ?? ($hr['port'] ?? ($hr['PON'] ?? 0)))));
-                        $oId = (int)($hr['onu_id'] ?? ($hr['onu'] ?? ($hr['onu_index'] ?? ($hr['ONU'] ?? ($hr['ONU_ID'] ?? 0)))));
-                        $mac = $hr['macaddr'] ?? ($hr['mac_address'] ?? ($hr['mac'] ?? ($hr['Mac']
-                            ?? ($hr['MacAddress'] ?? ($hr['MacAddr'] ?? ($hr['learned_mac'] ?? null))))));
-                        if ($pId > 0 && $oId > 0 && !empty($mac)) {
-                            $hsgqLearned["0/{$pId}:{$oId}"] = [
-                                'router_mac' => strtoupper(trim($mac)),
-                                'vlan_id' => (int)($hr['vlan_id'] ?? 1),
-                            ];
-                        }
-                    }
+                    $hsgqLearned = (new HsgqDriver($this))->parseLearnedMacRows($macRows);
                 }
             } catch (\Throwable $e) {
                 Log::warning("HSGQ pon_mac_table error: " . $e->getMessage());

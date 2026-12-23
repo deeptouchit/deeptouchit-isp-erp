@@ -1,0 +1,17 @@
+{
+  "data": [
+    {
+      "port_id": 1,
+      "onu_id": 7,
+      "MacAddress": "BB:00:00:00:00:07",
+      "vlan_id": 120
+    },
+    {
+      "PON": 2,
+      "ONU_ID": 3,
+      "learned_mac": "BB:00:00:00:00:03",
+      "vlan_id": 220
+    },
+    { "port_id": 0, "onu_id": 0, "learned_mac": "invalid" }
+  ]
+}

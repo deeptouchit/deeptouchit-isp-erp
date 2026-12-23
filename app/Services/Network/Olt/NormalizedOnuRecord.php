@@ -12,8 +12,8 @@ final class NormalizedOnuRecord
     {
         $record = [
             'source' => $source,
-            'pon_port' => self::value($raw, ['pon_port', 'PonPort', 'PortIndex', 'port_id', 'PON', 'port'], $defaults['pon_port'] ?? null),
-            'onu_id' => (int) self::value($raw, ['onu_id', 'OnuId', 'OntId', 'ONUId', 'OnuIndex', 'onu_index'], $defaults['onu_id'] ?? 0),
+            'pon_port' => self::value($raw, ['pon_port', 'PonPort', 'PortIndex', 'port_id', 'PON', 'pon', 'port'], $defaults['pon_port'] ?? null),
+            'onu_id' => (int) self::value($raw, ['onu_id', 'OnuId', 'OntId', 'ONUId', 'ONU_ID', 'ONU', 'OnuIndex', 'onu_index'], $defaults['onu_id'] ?? 0),
             'name' => self::value($raw, ['name', 'OnuName', 'onu_name', 'ONUName'], $defaults['name'] ?? null),
             'mac_address' => self::mac(self::value($raw, ['mac_address', 'MacAddress', 'Mac', 'MacAddr', 'macaddr', 'macaddr_sn'])),
             'router_mac' => self::mac(self::value($raw, ['router_mac', 'RouterMac', 'RouterMAC', 'learned_mac'])),

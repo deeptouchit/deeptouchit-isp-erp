@@ -1,0 +1,12 @@
+{
+  "data": {
+    "vendor": "HSGQ",
+    "product_name": "HSGQ-E04",
+    "ponports": 4,
+    "board_type": "EPON-BOARD-A",
+    "hw_ver": "HW-1",
+    "fw_ver": "FW-2.3.1",
+    "macaddr": "AA:BB:CC:DD:EE:FF",
+    "running_time": 86400
+  }
+}

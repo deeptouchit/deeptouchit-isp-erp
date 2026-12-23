@@ -1,0 +1,6 @@
+{
+  "data": [
+    { "port_id": 1, "online": 1, "offline": 1 },
+    { "port_id": 2, "online": 1, "offline": 0 }
+  ]
+}

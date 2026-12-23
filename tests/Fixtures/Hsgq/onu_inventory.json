@@ -1,0 +1,18 @@
+{
+  "data": [
+    {
+      "port_id": 1,
+      "onu_id": 7,
+      "macaddr": "AA:00:00:00:00:07",
+      "vendor": "HSGQ",
+      "extmodel": "HG8010H"
+    },
+    {
+      "port_id": 2,
+      "ONU_ID": 3,
+      "MacAddress": "AA:00:00:00:00:03",
+      "vendor": "HSGQ",
+      "extmodel": "HG8245H"
+    }
+  ]
+}
