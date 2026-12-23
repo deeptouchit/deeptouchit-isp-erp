@@ -15,7 +15,15 @@ class CoreLinkDriver implements OltDriverContract
 
     public function request(TenantOlt $olt, string $body): ?string
     {
-        return $this->api->sendUniMarsRequest((string) $olt->ip_address, (int) ($olt->web_port ?: 8084), $body);
+        $ip = (string) $olt->ip_address;
+        $port = (int) ($olt->web_port ?: 8084);
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $response = $this->api->sendUniMarsRequest($ip, $port, $body, 10);
+            if (is_string($response) && trim($response) !== '') return $response;
+            if ($attempt < 3) usleep(500000);
+        }
+
+        return null;
     }
 
     public function collectSnapshot(TenantOlt $olt): array
