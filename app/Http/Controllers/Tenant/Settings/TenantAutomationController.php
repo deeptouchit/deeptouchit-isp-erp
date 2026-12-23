@@ -261,8 +261,12 @@ class TenantAutomationController extends Controller
                   ->orWhere('output_summary', 'like', "%{$search}%");
             });
         }
-        if ($status) {
-            $logsQuery->where('status', $status);
+        if ($status === 'success') {
+            $logsQuery->where('status', 'success');
+        } elseif ($status === 'failed') {
+            // Tenant automation records use `warning` for partial/failed runs;
+            // keep the user-facing Failed filter compatible with both values.
+            $logsQuery->whereIn('status', ['warning', 'failed']);
         }
         if ($trigger) {
             $logsQuery->where('triggered_by', $trigger);
