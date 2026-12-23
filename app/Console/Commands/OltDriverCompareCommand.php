@@ -28,6 +28,7 @@ class OltDriverCompareCommand extends Command
         $result = $comparison->compare($legacy + ['onus' => $legacyRows], $plan);
         $this->line('write_performed: false (legacy transaction rolled back)');
         $this->line(sprintf('comparison_matches=%s summary_mismatches=%d onu_mismatches=%d stale_legacy=%d new_parallel=%d', $result['matches'] ? 'true' : 'false', count($result['summary_differences']), count($result['onu_differences']), count($result['stale_in_legacy']), count($result['new_in_parallel'])));
+        $this->line('mismatch_fields='.json_encode(collect($result['onu_differences'])->countBy('field')->all()));
         $this->line(json_encode(['driver' => $driver->vendorKey(), 'legacy' => $legacy, 'parallel' => $plan, 'comparison' => $result], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         return $result['matches'] ? self::SUCCESS : self::FAILURE;
     }
