@@ -202,6 +202,7 @@ Route::prefix('owner')->name('owner.')->group(function () {
             Route::get('/', [OwnerOltDriverController::class, 'index'])->name('index');
             Route::get('/create', [OwnerOltDriverController::class, 'create'])->name('create');
             Route::post('/', [OwnerOltDriverController::class, 'store'])->name('store');
+            Route::post('/{driver}/test', [OwnerOltDriverController::class, 'test'])->whereNumber('driver')->name('test');
             Route::get('/{driver}', [OwnerOltDriverController::class, 'show'])->whereNumber('driver')->name('show');
             Route::get('/{driver}/edit', [OwnerOltDriverController::class, 'edit'])->whereNumber('driver')->name('edit');
             Route::put('/{driver}', [OwnerOltDriverController::class, 'update'])->whereNumber('driver')->name('update');

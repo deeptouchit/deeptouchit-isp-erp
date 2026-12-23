@@ -45,12 +45,17 @@ class OwnerOltDriverController extends Controller
 
     public function show(int $driver)
     {
-        return view('owner.olt-drivers.show', ['driver' => $driver]);
+        return view('owner.olt-drivers.show', ['driver' => OltDriver::with(['vendor', 'models', 'compatibilities'])->findOrFail($driver)]);
     }
 
     public function edit(int $driver)
     {
-        return view('owner.olt-drivers.edit', ['driver' => $driver]);
+        return view('owner.olt-drivers.edit', ['driver' => OltDriver::findOrFail($driver)]);
+    }
+
+    public function test(int $driver)
+    {
+        return back()->with('info', 'Driver test is read-only and will be connected to the verified compatibility test service next.');
     }
 
     public function update(Request $request, int $driver)
