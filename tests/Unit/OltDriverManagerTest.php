@@ -21,7 +21,7 @@ class OltDriverManagerTest extends TestCase
 
         $this->assertSame('hsgq', $manager->driverKey($hsgq));
         $this->assertInstanceOf(HsgqDriver::class, $manager->resolve($hsgq));
-        $this->assertSame('fastcgi', $manager->driverKey($cdata));
+        $this->assertSame('bdcom', $manager->driverKey($cdata));
         $this->assertInstanceOf(FastCgiDriver::class, $manager->resolve($cdata));
     }
 
@@ -67,7 +67,7 @@ class OltDriverManagerTest extends TestCase
 
         $this->assertSame('legacy_cgi', $manager->driverKey($legacy));
         $this->assertSame('corelink', $manager->driverKey($coreLink));
-        $this->assertSame('fastcgi', $manager->driverKey($dn10g));
+        $this->assertSame('bdcom', $manager->driverKey($dn10g));
     }
 
     private function olt(array $attributes): TenantOlt

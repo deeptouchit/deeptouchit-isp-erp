@@ -25,6 +25,7 @@ class OltDriverManager
     public function resolveKey(?string $key): OltDriverContract
     {
         return match ($key) {
+            'bdcom' => new BdcomDriver($this->api),
             'corelink' => new CoreLinkDriver($this->api),
             'fastcgi' => new FastCgiDriver($this->api),
             'hsgq' => new HsgqDriver($this->api),
@@ -37,7 +38,7 @@ class OltDriverManager
     public function driverKey(TenantOlt $olt): ?string
     {
         $explicit = strtolower(trim((string) $olt->driver_key));
-        if (in_array($explicit, ['fastcgi', 'corelink', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
+        if (in_array($explicit, ['fastcgi', 'bdcom', 'corelink', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->vendor), 'hsgq')) {
                 return 'hsgq';
             }
@@ -48,17 +49,13 @@ class OltDriverManager
         if ($port === 8085) {
             return 'legacy_cgi';
         }
-        if ($port === 8081) {
-            return 'fastcgi';
-        }
-
         $identity = strtolower(trim(implode(' ', array_filter([
             $olt->vendor,
             $olt->model,
         ]))));
 
         if ($identity === '') {
-            return null;
+            return $port === 8081 ? 'fastcgi' : null;
         }
 
         return match (true) {
@@ -66,7 +63,7 @@ class OltDriverManager
             str_contains($identity, 'vsol') => 'vsol_https',
             str_contains($identity, 'legacy') || str_contains($identity, 'cgi') => 'legacy_cgi',
             str_contains($identity, 'corelink') || str_contains($identity, 'core link') || str_contains($identity, 'ha7302') => 'corelink',
-            str_contains($identity, 'bdcom') || str_contains($identity, 'c-data') || str_contains($identity, 'cdata') || str_contains($identity, 'dn08ep') || str_contains($identity, 'dn-10g') => 'fastcgi',
+            str_contains($identity, 'bdcom') || str_contains($identity, 'c-data') || str_contains($identity, 'cdata') || str_contains($identity, 'dn08ep') || str_contains($identity, 'dn-10g') => 'bdcom',
             default => null,
         };
     }
