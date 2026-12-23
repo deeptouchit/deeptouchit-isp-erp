@@ -18,7 +18,7 @@
           @if($formId) id="{{ $formId }}" @endif
           aria-label="Owner list filters"
           class="space-y-2.5">
-        <div class="owner-filter-primary flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center gap-2"
+        <div class="owner-filter-primary flex flex-col md:flex-row {{ $singleLine ? 'md:flex-nowrap' : 'md:flex-wrap' }} items-stretch md:items-center gap-2"
              :class="{ 'mobile-filters-expanded': showMoreFilters }">
             {{ $primary }}
 

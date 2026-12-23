@@ -41,6 +41,7 @@
         reset-url="{{ route('tenant.settings.automation.logs') }}"
         form-id="tenant-automation-logs-filter"
         :show-more-button="false"
+        :single-line="true"
         :search-value="$search ?? ''">
         <x-slot:primary>
             <label class="w-full md:w-0 md:flex-1 md:min-w-56">
