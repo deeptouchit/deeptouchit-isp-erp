@@ -55,7 +55,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
     {
         $text = trim(preg_replace('/\s+/', ' ', strip_tags((string) $html)));
         $value = static function (string $label) use ($text): ?string {
-            $pattern = '/'.preg_quote($label, '/').'\s*:?\s*(.+?)(?=\s+(?:Device Type|Host Name|Software Version|Hardware Version|Device SN|Inband Mac Address|Outbound Mac Address|CPU Utilization|Total memory|Free memory|Temperature|Running Time)\s*:|$)/i';
+            $pattern = '/'.preg_quote($label, '/').'\s*:?\s*(.+?)(?=\s+(?:Device Type|Host Name|Software Version|Hardware Version|Device SN|Inband Mac Address|Outband Mac Address|Outbound Mac Address|Vendor Name|CPU Utilization|Total memory|Free memory|Temperature|Running Time)\s*:|$)/i';
             return preg_match($pattern, $text, $match) ? trim($match[1]) : null;
         };
 
@@ -64,11 +64,12 @@ class EcomCgiHttpsDriver implements OltDriverContract
 
         return [
             'device_type' => $value('Device Type'),
+            'vendor_name' => $value('Vendor Name'),
             'software_version' => $value('Software Version'),
             'hardware_version' => $value('Hardware Version'),
             'serial_number' => $value('Device SN'),
             'inband_mac' => $value('Inband Mac Address'),
-            'outband_mac' => $value('Outbound Mac Address'),
+            'outband_mac' => $value('Outband Mac Address') ?: $value('Outbound Mac Address'),
             'cpu_utilization' => $value('CPU Utilization'),
             'total_memory' => $value('Total memory'),
             'free_memory' => $value('Free memory'),
@@ -95,7 +96,11 @@ class EcomCgiHttpsDriver implements OltDriverContract
             $values = array_values(array_filter(array_map(static fn ($cell) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($cell)))), $cells[1] ?? []), static fn ($v) => $v !== ''));
             $joined = $values ? implode(' ', $values) : trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($rowHtml))));
             if (!preg_match('/(PON[0-9\/]+)\s+([0-9]+).*?([0-9A-F]{2}(?::[0-9A-F]{2}){5})/i', $joined, $identity)) continue;
-            $status = preg_match('/\b(up|online)\b/i', $joined) ? 'online' : (preg_match('/\b(down|offline)\b/i', $joined) ? 'offline' : null);
+            $status = null;
+            if (preg_match('/<(?:td|div)[^>]*(?:id|class)=["\'][^"\']*_onustatus[^"\']*["\'][^>]*>(.*?)<\/(?:td|div)>/is', $rowHtml, $statusMatch)) {
+                $statusText = strtolower(trim(strip_tags($statusMatch[1])));
+                $status = in_array($statusText, ['up', 'online'], true) ? 'online' : (in_array($statusText, ['down', 'offline'], true) ? 'offline' : null);
+            }
             $distance = null;
             if (preg_match('/(\d+)\s*(?:m|meter)/i', $joined, $distanceMatch)) $distance = (int) $distanceMatch[1];
             $rows[] = ['pon_port' => strtoupper($identity[1]), 'onu_id' => (int) $identity[2], 'mac_address' => strtoupper($identity[3]), 'status' => $status, 'distance_m' => $distance];
