@@ -103,7 +103,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
             }
             $distance = null;
             if (preg_match('/(\d+)\s*(?:m|meter)/i', $joined, $distanceMatch)) $distance = (int) $distanceMatch[1];
-            $rows[] = ['pon_port' => strtoupper($identity[1]), 'onu_id' => (int) $identity[2], 'mac_address' => strtoupper($identity[3]), 'status' => $status, 'distance_m' => $distance];
+            $rows[] = ['pon_port' => preg_replace('/^PON/i', '', strtoupper($identity[1])), 'onu_id' => (int) $identity[2], 'mac_address' => strtoupper($identity[3]), 'status' => $status, 'distance_m' => $distance];
         }
         return $rows;
     }
@@ -120,7 +120,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
             $numbers = [];
             preg_match_all('/-?\d+(?:\.\d+)?/', $joined, $numberMatches);
             foreach ($numberMatches[0] ?? [] as $number) $numbers[] = (float) $number;
-            $rows[] = ['pon_port' => strtoupper($identity[1]), 'onu_id' => (int) $identity[2], 'rx_power_dbm' => $numbers[4] ?? null, 'tx_power_dbm' => $numbers[5] ?? null, 'bias_current_ma' => $numbers[6] ?? null, 'voltage_v' => $numbers[7] ?? null, 'temperature_c' => $numbers[8] ?? null];
+            $rows[] = ['pon_port' => preg_replace('/^PON/i', '', strtoupper($identity[1])), 'onu_id' => (int) $identity[2], 'rx_power_dbm' => $numbers[4] ?? null, 'tx_power_dbm' => $numbers[5] ?? null, 'bias_current_ma' => $numbers[6] ?? null, 'voltage_v' => $numbers[7] ?? null, 'temperature_c' => $numbers[8] ?? null];
         }
         return $rows;
     }

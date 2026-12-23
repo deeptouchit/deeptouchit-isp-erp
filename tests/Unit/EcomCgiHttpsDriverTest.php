@@ -55,6 +55,7 @@ class EcomCgiHttpsDriverTest extends TestCase
         $driver = $this->driver();
         $info = $driver->parseOnuInfoTable('<table><tr><td>PON0/0/2</td><td>1</td><td>00:D3:9E:DA:B9:FA</td><td id="row_onustatus">up</td><td>123 meter</td></tr></table>');
         $optical = $driver->parseOpticalTable('<table><tr><td>PON0/0/2</td><td>1</td><td>-21.4</td><td>2.1</td><td>8.2</td><td>3.3</td><td>41.5</td></tr></table>');
+        $this->assertSame('0/0/2', $info[0]['pon_port']);
         $this->assertSame('online', $info[0]['status']);
         $this->assertSame(123, $info[0]['distance_m']);
         $this->assertSame(-21.4, $optical[0]['rx_power_dbm']);
