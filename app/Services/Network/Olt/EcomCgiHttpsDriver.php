@@ -74,7 +74,44 @@ class EcomCgiHttpsDriver implements OltDriverContract
         return ['success' => ($snapshot['device'] ?? null) !== null && ($snapshot['topology'] ?? null) !== null, 'inventory_complete' => ($snapshot['topology'] ?? null) !== null, 'total_onus' => count($onus), 'online_onus' => 0, 'offline_onus' => 0, 'onus' => $onus, 'device' => $device];
     }
 
-    public function syncOnus(TenantOlt $olt): array { return ['success' => false, 'message' => __('ECOM CGI sync is read-only discovery only until status/optical endpoints are verified.'), 'synced_count' => 0]; }
+    public function syncOnus(TenantOlt $olt): array
+    {
+        $plan = $this->buildSyncPlan($olt, $this->collectSnapshot($olt));
+        if (!$plan['success']) {
+            return ['success' => false, 'message' => __('ECOM CGI ONU inventory response was incomplete; existing inventory was preserved.'), 'synced_count' => 0];
+        }
+
+        return $this->persistSyncPlan($olt, $plan);
+    }
+
+    public function persistSyncPlan(TenantOlt $olt, array $plan): array
+    {
+        return DB::transaction(function () use ($olt, $plan) {
+            $ids = [];
+            foreach ($plan['onus'] as $payload) {
+                $saved = TenantOnu::updateOrCreate(
+                    ['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']],
+                    $payload + ['control_flag' => 1, 'last_online_at' => null]
+                );
+                $ids[] = $saved->id;
+            }
+
+            if ($ids) {
+                TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete();
+            }
+
+            $olt->update([
+                'status' => 'online',
+                'total_onus_count' => $plan['total_onus'],
+                'online_onus_count' => 0,
+                'offline_onus_count' => 0,
+                'last_sync_at' => now(),
+                'last_error' => null,
+            ]);
+
+            return ['success' => true, 'message' => __('ONU inventory synchronized successfully.'), 'total_onus' => $plan['total_onus'], 'synced_count' => count($ids)];
+        });
+    }
     public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
     public function capabilities(): array { return ['onu_inventory' => true, 'learned_mac' => true, 'status' => false, 'optical_signal' => false, 'distance' => false, 'temperature' => false, 'voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return ['success' => false, 'message' => __('ECOM CGI driver is read-only.')]; }
