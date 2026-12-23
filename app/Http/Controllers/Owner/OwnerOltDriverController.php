@@ -96,8 +96,9 @@ class OwnerOltDriverController extends Controller
     {
         return $request->validate([
             'vendor' => ['required', 'string', 'max:120'], 'driver_key' => ['required', 'alpha_dash', 'max:64', 'unique:olt_drivers,driver_key'.($ignoreId ? ','.$ignoreId : '')],
-            'models' => ['nullable', 'string', 'max:1000'], 'firmware' => ['nullable', 'string', 'max:255'], 'protocol' => ['required', 'string', 'max:40'],
-            'olt_type' => ['required', 'in:EPON,GPON,XPON'], 'pon_ports' => ['nullable', 'integer', 'min:1', 'max:256'], 'endpoint_pattern' => ['nullable', 'string', 'max:2000'],
+            'models' => ['required', 'array', 'min:1'], 'models.*.model_name' => ['required', 'string', 'max:160'], 'models.*.pon_type' => ['required', 'in:EPON,GPON,XPON'], 'models.*.pon_port_count' => ['required', 'integer', 'min:1', 'max:256'],
+            'firmware' => ['nullable', 'string', 'max:255'], 'protocol' => ['required', 'string', 'max:40'],
+            'olt_type' => ['required', 'in:EPON,GPON,XPON'], 'endpoint_pattern' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
     }
@@ -109,8 +110,16 @@ class OwnerOltDriverController extends Controller
 
     private function syncModels(OltDriver $driver, array $data): void
     {
-        foreach (array_filter(array_map('trim', explode(',', (string) ($data['models'] ?? '')))) as $model) {
-            $driver->models()->create(['brand_name' => $data['vendor'], 'model_name' => $model, 'pon_port_count' => $data['pon_ports'] ?? null, 'pon_type' => $data['olt_type']]);
+        $seen = [];
+        foreach ($data['models'] as $model) {
+            $name = trim($model['model_name']);
+            if (isset($seen[strtolower($name)])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'models' => 'Duplicate model identifiers are not allowed for one driver.',
+                ]);
+            }
+            $seen[strtolower($name)] = true;
+            $driver->models()->create(['brand_name' => $data['vendor'], 'model_name' => $name, 'pon_port_count' => $model['pon_port_count'], 'pon_type' => $model['pon_type']]);
         }
     }
 }

@@ -260,7 +260,10 @@ class OltController extends Controller
         $olt->vendor = $driver->vendor->name;
         $olt->model = $modelRecord->model_name;
         $olt->driver_key = $driver->driver_key;
-        $olt->total_pon_ports = $modelRecord->pon_port_count ?: ($validated['total_pon_ports'] ?? null);
+        if ($modelRecord->pon_port_count === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['model' => __('The selected catalog model has no PON port count configured.')]);
+        }
+        $olt->total_pon_ports = $modelRecord->pon_port_count;
         $olt->pon_port_map = $this->parsePonPorts($validated['pon_ports'] ?? '');
         $olt->snmp_port = $validated['snmp_port'] ?? 161;
         $olt->snmp_community = $validated['snmp_community'] ?? 'public';
@@ -430,16 +433,16 @@ class OltController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:120',
             'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
-            'olt_driver_id' => ['nullable', 'integer', Rule::exists('olt_drivers', 'id')->where('is_active', true)],
+            'olt_driver_id' => ['required', 'integer', Rule::exists('olt_drivers', 'id')->where('is_active', true)],
             'ip_address' => 'required|string|max:100',
             'web_port' => 'nullable|integer|between:1,65535',
             'web_username' => 'nullable|string|max:80',
             'web_password' => 'nullable|string|max:255',
             'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'nullable|string|max:100',
-            'model' => 'nullable|string|max:100',
-            'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi',
-            'total_pon_ports' => 'nullable|integer|between:1,64',
+            'model' => 'required|string|max:100',
+            'driver_key' => 'nullable|string|max:120',
+            'total_pon_ports' => 'nullable|integer|between:1,256',
             'pon_ports' => 'nullable|string|max:4000',
             'snmp_port' => 'nullable|integer|between:1,65535',
             'snmp_community' => 'nullable|string|max:120',
@@ -450,11 +453,13 @@ class OltController extends Controller
             return PlanQuotaService::denyResponse($request, PlanQuotaService::featureLockedMessage($tenant, 'snmp'));
         }
 
-        $driver = !empty($validated['olt_driver_id'])
-            ? OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id'])
-            : null;
-        if ($driver && !empty($validated['model']) && !$driver->models()->where('model_name', $validated['model'])->exists()) {
+        $driver = OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id']);
+        $modelRecord = $driver->models()->where('model_name', $validated['model'])->first();
+        if (!$modelRecord) {
             throw \Illuminate\Validation\ValidationException::withMessages(['model' => __('Selected model is not registered for the selected OLT driver.')]);
+        }
+        if ($modelRecord->pon_port_count === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['model' => __('The selected catalog model has no PON port count configured.')]);
         }
 
         $olt->name = $validated['name'];
@@ -474,19 +479,11 @@ class OltController extends Controller
         if (array_key_exists('connection_type', $validated) && $validated['connection_type'] !== null) {
             $olt->connection_type = $validated['connection_type'];
         }
-        if (array_key_exists('vendor', $validated) && $validated['vendor'] !== null) {
-            $olt->vendor = $driver?->vendor?->name ?: $validated['vendor'];
-        }
-        if (array_key_exists('model', $validated) && $validated['model'] !== null) {
-            $olt->model = $validated['model'];
-        }
-        if (array_key_exists('driver_key', $validated)) {
-            $olt->driver_key = $driver?->driver_key ?: ($validated['driver_key'] ?: null);
-        }
-        if ($driver) $olt->olt_driver_id = $driver->id;
-        if (array_key_exists('total_pon_ports', $validated) && $validated['total_pon_ports'] !== null) {
-            $olt->total_pon_ports = $validated['total_pon_ports'];
-        }
+        $olt->vendor = $driver->vendor?->name;
+        $olt->model = $modelRecord->model_name;
+        $olt->driver_key = $driver->driver_key;
+        $olt->olt_driver_id = $driver->id;
+        $olt->total_pon_ports = $modelRecord->pon_port_count;
         if ($request->has('pon_ports')) {
             $olt->pon_port_map = $this->parsePonPorts($validated['pon_ports'] ?? '');
         }

@@ -214,25 +214,13 @@
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Hardware Specifications & PON Capacity') }}</h3>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <!-- Hardware Vendor -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Hardware Vendor') }} <span class="text-rose-500">*</span>
                         </label>
-                        <select name="vendor" 
-                                x-model="form.vendor"
-                                @change="applyVendorPreset()"
-                                class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500 font-semibold">
-                            <option value="EPON OLT">{{ __('EPON OLT (Standard Chinese EPON)') }}</option>
-                            <option value="VSOL">{{ __('VSOL (V1600 Series EPON/GPON)') }}</option>
-                            <option value="BDCOM">{{ __('BDCOM (P3600 / GP3600)') }}</option>
-                            <option value="HSGQ">{{ __('HSGQ (G008 / E008 Series)') }}</option>
-                            <option value="Core Link">{{ __('Core Link (HA7302 Series)') }}</option>
-                            <option value="Huawei">{{ __('Huawei (SmartAX MA5608T/MA5800)') }}</option>
-                            <option value="ZTE">{{ __('ZTE (C300 / C320 Series)') }}</option>
-                            <option value="FiberHome">{{ __('FiberHome (AN5516 Series)') }}</option>
-                        </select>
+                        <input type="text" name="vendor" x-model="form.vendor" readonly required class="w-full h-[34px] px-2.5 bg-slate-100 border border-slate-200 rounded-lg text-xs text-slate-700 font-semibold" />
                         @error('vendor')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
                         @enderror
@@ -241,10 +229,10 @@
                     <!-- Catalog Driver -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('OLT Driver Profile') }}</label>
-                        <select name="olt_driver_id" x-model="form.olt_driver_id" @change="filterDriverModels()" class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
-                            <option value="">{{ __('-- Keep legacy / select registered driver --') }}</option>
+                        <select name="olt_driver_id" x-model="form.olt_driver_id" @change="selectDriver()" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
+                            <option value="">{{ __('-- Select registered driver --') }}</option>
                             @foreach($drivers as $driver)
-                                <option value="{{ $driver->id }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driver->name }}</option>
+                                <option value="{{ $driver->id }}" data-vendor="{{ $driver->vendor?->name }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driver->name }}</option>
                             @endforeach
                         </select>
                         @error('olt_driver_id')<p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>@enderror
@@ -255,11 +243,11 @@
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Model Identifier') }} <span class="text-rose-500">*</span>
                         </label>
-                        <select name="model" x-model="form.model" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-800 focus:outline-hidden focus:border-cyan-500">
+                        <select name="model" x-model="form.model" @change="selectModel()" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-800 focus:outline-hidden focus:border-cyan-500">
                             <option value="">{{ __('-- Select registered model --') }}</option>
                             @foreach($drivers as $driver)
                                 @foreach($driver->models as $driverModel)
-                                    <option value="{{ $driverModel->model_name }}" data-driver-id="{{ $driver->id }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driverModel->model_name }}</option>
+                                    <option value="{{ $driverModel->model_name }}" data-driver-id="{{ $driver->id }}" data-pon-ports="{{ $driverModel->pon_port_count }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driverModel->model_name }}</option>
                                 @endforeach
                             @endforeach
                             @if(old('model', $olt->model) && !$drivers->pluck('models')->flatten()->pluck('model_name')->contains(old('model', $olt->model)))
@@ -279,9 +267,10 @@
                                name="total_pon_ports" 
                                x-model="form.total_pon_ports"
                                min="1" 
-                               max="64"
+                               max="256"
                                required
-                               placeholder="8" 
+                               readonly
+                               placeholder="{{ __('Select a model first') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold text-purple-700 focus:outline-hidden focus:border-cyan-500" />
                         @error('total_pon_ports')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
@@ -369,17 +358,23 @@ function oltEditForm() {
         },
         form: {
             olt_driver_id: @js(old('olt_driver_id', $olt->olt_driver_id)),
-            vendor: @js(old('vendor', $olt->vendor ?: 'EPON OLT')),
+            vendor: @js(old('vendor', '')),
             model: @js(old('model', $olt->model ?: '')),
             driver_key: @js(old('driver_key', $olt->driver_key ?: '')),
-            total_pon_ports: @js(old('total_pon_ports', $olt->total_pon_ports ?: '4')),
+            total_pon_ports: @js(old('total_pon_ports', '')),
             connection_type: @js(old('connection_type', $olt->connection_type ?: 'web_api')),
             ip_address: @js(old('ip_address', $olt->ip_address)),
             web_port: @js(old('web_port', $olt->web_port ?: '80')),
             web_username: @js(old('web_username', $olt->web_username ?: 'admin')),
             web_password: @js(old('web_password', $olt->decrypted_web_password ?: '')),
         },
-        init() { this.filterDriverModels(); },
+        init() { this.filterDriverModels(); this.selectModel(); },
+        selectDriver() {
+            this.form.model = '';
+            this.form.vendor = '';
+            this.form.total_pon_ports = '';
+            this.filterDriverModels();
+        },
         filterDriverModels() {
             const driverId = String(this.form.olt_driver_id || '');
             const modelSelect = document.querySelector('select[name="model"]');
@@ -392,24 +387,16 @@ function oltEditForm() {
             const selected = modelSelect.options[modelSelect.selectedIndex];
             if (driverId && selected && selected.dataset.driverId !== driverId) { this.form.model = ''; modelSelect.value = ''; }
         },
-        applyVendorPreset() {
-            if (this.form.vendor === 'VSOL') {
-                this.form.web_port = '8082';
-                this.form.total_pon_ports = '4';
-                if (!this.form.model) this.form.model = 'V1600D4';
-            } else if (this.form.vendor === 'HSGQ') {
-                this.form.web_port = '8083';
-                this.form.total_pon_ports = '4';
-                if (!this.form.model) this.form.model = 'EPON/GPON OLT';
-            } else if (this.form.vendor === 'Core Link') {
-                this.form.web_port = '8084';
-                this.form.total_pon_ports = '2';
-                if (!this.form.model) this.form.model = 'HA7302V';
-            } else if (this.form.vendor === 'EPON OLT') {
-                this.form.web_port = '8081';
-                this.form.total_pon_ports = '8';
-                if (!this.form.model) this.form.model = 'DN08EP-EX-4S+';
+        selectModel() {
+            const option = document.querySelector('select[name="model"] option:checked');
+            if (!option || option.dataset.driverId !== String(this.form.olt_driver_id || '')) {
+                this.form.vendor = '';
+                this.form.total_pon_ports = '';
+                return;
             }
+            const driverOption = document.querySelector('select[name="olt_driver_id"] option:checked');
+            this.form.vendor = driverOption?.dataset.vendor || '';
+            this.form.total_pon_ports = option.dataset.ponPorts || '';
         },
         async testConnection() {
             if (!this.form.ip_address) {
