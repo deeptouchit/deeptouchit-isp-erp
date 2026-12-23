@@ -90,6 +90,19 @@ class HsgqDriver implements OltDriverContract
         $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
         $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
         $state = $this->request($ip, $port, $username, $password, 'onu_allow_list?t=' . now()->timestamp);
+        $portRows = [];
+        foreach (($pon['data'] ?? []) as $ponRow) {
+            if (!is_array($ponRow)) continue;
+            $portId = (int) ($ponRow['port_id'] ?? ($ponRow['pon_id'] ?? 0));
+            if ($portId < 1) continue;
+            $portResponse = $this->request($ip, $port, $username, $password, 'onu_allow_list?port_id='.$portId.'&t='.now()->timestamp);
+            if (is_array($portResponse['data'] ?? null)) {
+                $portRows = array_merge($portRows, $portResponse['data']);
+            }
+        }
+        if ($portRows !== []) {
+            $state = ['data' => $portRows];
+        }
         $learned = $this->request($ip, $port, $username, $password, 'pon_mac_table?t=' . round(microtime(true) * 1000));
 
         $learnedRows = is_array($learned['data'] ?? null) ? $learned['data'] : [];
