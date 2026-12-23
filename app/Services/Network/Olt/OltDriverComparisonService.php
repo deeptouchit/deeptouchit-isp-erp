@@ -17,7 +17,8 @@ class OltDriverComparisonService
         foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $identity) {
             foreach (['status', 'rx_power_dbm', 'tx_power_dbm', 'distance_m', 'router_mac'] as $field) {
                 if ($field === 'router_mac' && !empty($old[$identity][$field]) && empty($new[$identity][$field])) { $staleRouterMac[] = ['identity' => $identity, 'legacy' => $old[$identity][$field], 'parallel' => null]; continue; }
-                if (in_array($field, ['rx_power_dbm', 'tx_power_dbm', 'distance_m'], true) && $old[$identity][$field] !== null && $new[$identity][$field] !== null) { $telemetryVariance[] = ['identity' => $identity, 'field' => $field, 'legacy' => $old[$identity][$field], 'parallel' => $new[$identity][$field]]; continue; }
+                $oldValue = $old[$identity][$field] ?? null; $newValue = $new[$identity][$field] ?? null;
+                if (in_array($field, ['rx_power_dbm', 'tx_power_dbm', 'distance_m'], true) && $oldValue !== null && $newValue !== null) { $telemetryVariance[] = ['identity' => $identity, 'field' => $field, 'legacy' => $oldValue, 'parallel' => $newValue]; continue; }
                 if ((string) ($old[$identity][$field] ?? null) !== (string) ($new[$identity][$field] ?? null)) {
                     $details[] = ['identity' => $identity, 'field' => $field, 'legacy' => $old[$identity][$field] ?? null, 'parallel' => $new[$identity][$field] ?? null];
                 }
