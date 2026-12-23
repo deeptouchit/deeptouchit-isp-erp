@@ -49,7 +49,12 @@ class OltDriverManager
             return $explicit;
         }
 
+
         $port = (int) ($olt->web_port ?: 80);
+        if (function_exists('app') && app()->bound('cache')) {
+            $cached = strtolower(trim((string) app('cache')->get('olt_driver_'.(string) $olt->ip_address.'_'.$port)));
+            if (in_array($cached, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) return $cached;
+        }
         if ($port === 8085) {
             return 'legacy_cgi';
         }

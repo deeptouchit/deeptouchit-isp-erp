@@ -142,6 +142,9 @@ class HsgqDriver implements OltDriverContract
     public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
     {
         $inventory = is_array($snapshot['inventory']['data'] ?? null) ? $snapshot['inventory']['data'] : null;
+        if ($inventory === [] && is_array($snapshot['state']['data'] ?? null) && $snapshot['state']['data'] !== []) {
+            $inventory = $snapshot['state']['data'];
+        }
         $stateRows = $this->indexStateRows($snapshot['state'] ?? null);
         $ponSummary = $this->parsePonSummary($snapshot['pon'] ?? null);
         $learned = is_array($snapshot['learned_mac'] ?? null) ? $snapshot['learned_mac'] : [];
@@ -157,7 +160,7 @@ class HsgqDriver implements OltDriverContract
             $onuId = (int) $normalized['onu_id'];
             if ($onuId < 1) continue;
 
-            $state = $stateRows[$portId . ':' . $onuId] ?? [];
+            $state = $stateRows[$portId . ':' . $onuId] ?? (count($stateRows) === 1 ? reset($stateRows) : []);
             $rawStatus = $state['status'] ?? ($state['Status'] ?? ($state['state'] ?? ($state['RunningState'] ?? ($state['running_state'] ?? ($state['online_status'] ?? ($state['is_online'] ?? ($state['online'] ?? null)))))));
             $status = $this->statusFromValue($rawStatus);
             if ($status === 'unknown') {
@@ -170,8 +173,10 @@ class HsgqDriver implements OltDriverContract
 
             $key = "{$ponPort}:{$onuId}";
             $learnedRow = $learned[$key] ?? [];
-            $rx = $state['receive_power'] ?? ($state['RxPower'] ?? ($state['rx_power'] ?? ($state['rx_power_dbm'] ?? null)));
-            $distance = $state['distance'] ?? ($state['Distance'] ?? ($state['distance_m'] ?? null));
+            $rx = $state['receive_power'] ?? $state['RxPower'] ?? $state['rx_power'] ?? $state['rx_power_dbm'] ?? null;
+            $rx ??= $raw['receive_power'] ?? $raw['RxPower'] ?? $raw['rx_power'] ?? $raw['rx_power_dbm'] ?? null;
+            $distance = $state['distance'] ?? $state['Distance'] ?? $state['distance_m'] ?? null;
+            $distance ??= $raw['distance'] ?? $raw['Distance'] ?? $raw['distance_m'] ?? null;
             $onus[] = [
                 'tenant_id' => $olt->tenant_id,
                 'olt_id' => $olt->id,
@@ -187,6 +192,7 @@ class HsgqDriver implements OltDriverContract
                 'status' => $status,
                 'running_state' => $status === 'online' ? 1 : 0,
                 'rx_power_dbm' => $this->numberFromValue($rx),
+                'optical_observed_at' => ($rx !== null || $distance !== null) ? now() : null,
                 'distance_m' => $this->integerFromValue($distance),
             ];
         }
@@ -295,6 +301,7 @@ class HsgqDriver implements OltDriverContract
         $plan = $this->buildSyncPlan($olt, $snapshot);
 
         if (!$plan['success']) {
+            foreach ($plan['onus'] as $payload) TenantOnu::updateOrCreate(['olt_id' => $payload['olt_id'], 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + ['control_flag' => 1]);
             return [
                 'success' => false,
                 'message' => __('HSGQ ONU inventory response was incomplete; existing inventory was preserved.'),
