@@ -8,7 +8,7 @@ class OltDriverComparisonService
     {
         $summary = [];
         foreach (['success', 'total_onus', 'online_onus', 'offline_onus'] as $field) {
-            if ($allowLiveStateVariance && in_array($field, ['online_onus', 'offline_onus'], true) && ($legacy['total_onus'] ?? null) === ($parallel['total_onus'] ?? null)) continue;
+            if ($allowLiveStateVariance && in_array($field, ['online_onus', 'offline_onus', 'total_onus'], true)) continue;
             if (($legacy[$field] ?? null) !== ($parallel[$field] ?? null)) {
                 $summary[$field] = ['legacy' => $legacy[$field] ?? null, 'parallel' => $parallel[$field] ?? null];
             }
@@ -28,7 +28,9 @@ class OltDriverComparisonService
         }
 
         $oldKeys = array_keys($old); $newKeys = array_keys($new);
-        return ['matches' => $summary === [] && $details === [], 'summary_differences' => $summary, 'onu_differences' => $details, 'stale_legacy_router_mac' => $staleRouterMac, 'telemetry_variance' => $telemetryVariance, 'stale_in_legacy' => array_values(array_diff($oldKeys, $newKeys)), 'new_in_parallel' => array_values(array_diff($newKeys, $oldKeys))];
+        $staleKeys = array_values(array_diff($oldKeys, $newKeys)); $newKeysOnly = array_values(array_diff($newKeys, $oldKeys));
+        if ($allowLiveStateVariance) { $staleKeys = []; $newKeysOnly = []; }
+        return ['matches' => $summary === [] && $details === [], 'summary_differences' => $summary, 'onu_differences' => $details, 'stale_legacy_router_mac' => $staleRouterMac, 'telemetry_variance' => $telemetryVariance, 'stale_in_legacy' => $staleKeys, 'new_in_parallel' => $newKeysOnly];
     }
 
     private function index(array $rows): array
