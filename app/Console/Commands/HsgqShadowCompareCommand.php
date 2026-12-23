@@ -35,6 +35,9 @@ class HsgqShadowCompareCommand extends Command
         $result = $api->shadowHsgqSync($olt, $legacy);
         $comparison = $result['comparison'];
         $plan = $result['plan'];
+        $legacyOnus = $olt->onus()->get(['pon_port', 'onu_id', 'status', 'rx_power_dbm', 'distance_m', 'router_mac'])->toArray();
+        $onuComparison = app(\App\Services\Network\Olt\HsgqDriver::class)
+            ->compareOnuRecords($legacyOnus, $plan['onus']);
 
         $this->table(['Field', 'Legacy', 'Parallel'], [
             ['success', $legacy['success'] ? 'true' : 'false', $plan['success'] ? 'true' : 'false'],
@@ -46,6 +49,9 @@ class HsgqShadowCompareCommand extends Command
 
         if (!$comparison['matches']) {
             $this->error(json_encode($comparison['differences'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            if (!$onuComparison['matches']) {
+                $this->error(json_encode($onuComparison['differences'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            }
             return self::FAILURE;
         }
 

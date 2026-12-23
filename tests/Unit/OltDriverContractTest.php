@@ -217,6 +217,19 @@ class OltDriverContractTest extends TestCase
         $this->assertTrue(method_exists($driver, 'persistSyncPlan'));
     }
 
+    public function test_hsgq_compares_individual_onu_status_and_signal_fields(): void
+    {
+        $driver = new HsgqDriver($this->createMock(OltApiService::class));
+        $comparison = $driver->compareOnuRecords(
+            [['pon_port' => '0/1', 'onu_id' => 7, 'status' => 'online', 'rx_power_dbm' => -17.3]],
+            [['pon_port' => '0/1', 'onu_id' => 7, 'status' => 'offline', 'rx_power_dbm' => -17.3]]
+        );
+
+        $this->assertFalse($comparison['matches']);
+        $this->assertSame('0/1:7', $comparison['differences'][0]['identity']);
+        $this->assertSame('status', $comparison['differences'][0]['field']);
+    }
+
     #[DataProvider('vendorOnuFixtures')]
     public function test_all_drivers_normalize_vendor_specific_fields(string $driverClass, string $source, array $raw): void
     {

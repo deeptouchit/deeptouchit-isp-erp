@@ -200,6 +200,42 @@ class HsgqDriver implements OltDriverContract
         return ['matches' => $differences === [], 'differences' => $differences];
     }
 
+    /** @return array{matches: bool, differences: array<int, array<string, mixed>>} */
+    public function compareOnuRecords(array $legacyOnus, array $parallelOnus): array
+    {
+        $index = static function (array $rows): array {
+            $result = [];
+            foreach ($rows as $row) {
+                if (!is_array($row)) continue;
+                $key = ($row['pon_port'] ?? '') . ':' . (int) ($row['onu_id'] ?? 0);
+                if ($key !== ':0') $result[$key] = $row;
+            }
+            return $result;
+        };
+
+        $old = $index($legacyOnus);
+        $new = $index($parallelOnus);
+        $differences = [];
+
+        foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $key) {
+            $fields = ['status', 'rx_power_dbm', 'distance_m', 'router_mac'];
+            foreach ($fields as $field) {
+                $legacyValue = $old[$key][$field] ?? null;
+                $parallelValue = $new[$key][$field] ?? null;
+                if ((string) $legacyValue !== (string) $parallelValue) {
+                    $differences[] = [
+                        'identity' => $key,
+                        'field' => $field,
+                        'legacy' => $legacyValue,
+                        'parallel' => $parallelValue,
+                    ];
+                }
+            }
+        }
+
+        return ['matches' => $differences === [], 'differences' => $differences];
+    }
+
     private function statusFromValue(mixed $value): string
     {
         if (is_bool($value) || is_numeric($value)) return (int) $value === 1 ? 'online' : 'offline';
