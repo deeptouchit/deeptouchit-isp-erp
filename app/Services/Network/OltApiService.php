@@ -598,8 +598,22 @@ class OltApiService
 
                 if ($response->successful()) {
                     $data = $response->json();
-                    if (!empty($data['data']['list'])) return $data['data']['list'];
-                    if (!empty($data['list'])) return $data['list'];
+                    $payload = is_array($data['data'] ?? null) ? $data['data'] : $data;
+                    $firstPage = is_array($payload['list'] ?? null) ? $payload['list'] : [];
+                    if ($firstPage !== []) {
+                        $allRows = $firstPage;
+                        $pageSize = max(1, (int) ($payload['PageSize'] ?? count($firstPage)));
+                        $pageTotal = (int) ($payload['PageTotal'] ?? count($firstPage));
+                        $pageCount = (int) ceil($pageTotal / $pageSize);
+                        for ($page = 2; $page <= $pageCount; $page++) {
+                            $pageUrl = "{$proto}://{$ip}:{$port}/cgi-bin/h.cgi?module={$ep}&PageNumber={$page}";
+                            $pageResponse = Http::withoutVerifying()->timeout($this->timeout)->withHeaders(['token' => $token])->get($pageUrl);
+                            $pageData = $pageResponse->json();
+                            $pagePayload = is_array($pageData['data'] ?? null) ? $pageData['data'] : $pageData;
+                            if (is_array($pagePayload['list'] ?? null)) $allRows = array_merge($allRows, $pagePayload['list']);
+                        }
+                        return $allRows;
+                    }
                 }
             } catch (Exception $e) {
                 Log::warning("OLT getOpticalList error: " . $e->getMessage());
