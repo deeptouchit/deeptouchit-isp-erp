@@ -4,10 +4,11 @@ namespace App\Services\Network\Olt;
 
 class OltDriverComparisonService
 {
-    public function compare(array $legacy, array $parallel): array
+    public function compare(array $legacy, array $parallel, bool $allowLiveStateVariance = false): array
     {
         $summary = [];
         foreach (['success', 'total_onus', 'online_onus', 'offline_onus'] as $field) {
+            if ($allowLiveStateVariance && in_array($field, ['online_onus', 'offline_onus'], true) && ($legacy['total_onus'] ?? null) === ($parallel['total_onus'] ?? null)) continue;
             if (($legacy[$field] ?? null) !== ($parallel[$field] ?? null)) {
                 $summary[$field] = ['legacy' => $legacy[$field] ?? null, 'parallel' => $parallel[$field] ?? null];
             }
@@ -18,6 +19,7 @@ class OltDriverComparisonService
             foreach (['status', 'rx_power_dbm', 'tx_power_dbm', 'distance_m', 'router_mac'] as $field) {
                 if ($field === 'router_mac' && !empty($old[$identity][$field]) && empty($new[$identity][$field])) { $staleRouterMac[] = ['identity' => $identity, 'legacy' => $old[$identity][$field], 'parallel' => null]; continue; }
                 $oldValue = $old[$identity][$field] ?? null; $newValue = $new[$identity][$field] ?? null;
+                if ($allowLiveStateVariance && in_array($field, ['status', 'rx_power_dbm'], true)) { $telemetryVariance[] = ['identity' => $identity, 'field' => $field, 'legacy' => $oldValue, 'parallel' => $newValue]; continue; }
                 if (in_array($field, ['rx_power_dbm', 'tx_power_dbm', 'distance_m'], true) && $oldValue !== null && $newValue !== null) { $telemetryVariance[] = ['identity' => $identity, 'field' => $field, 'legacy' => $oldValue, 'parallel' => $newValue]; continue; }
                 if ((string) ($old[$identity][$field] ?? null) !== (string) ($new[$identity][$field] ?? null)) {
                     $details[] = ['identity' => $identity, 'field' => $field, 'legacy' => $old[$identity][$field] ?? null, 'parallel' => $new[$identity][$field] ?? null];

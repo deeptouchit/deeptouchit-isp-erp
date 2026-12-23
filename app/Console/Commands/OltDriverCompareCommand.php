@@ -25,7 +25,7 @@ class OltDriverCompareCommand extends Command
             $legacyRows = TenantOnu::where('olt_id', $olt->id)->get()->map(fn (TenantOnu $onu) => $onu->only(['pon_port','onu_id','status','rx_power_dbm','tx_power_dbm','distance_m','router_mac']))->all();
         } finally { DB::rollBack(); }
         $driver = $manager->resolveKey($this->argument('driver_key')); $plan = $driver->buildSyncPlan($olt, $driver->collectSnapshot($olt));
-        $result = $comparison->compare($legacy + ['onus' => $legacyRows], $plan);
+        $result = $comparison->compare($legacy + ['onus' => $legacyRows], $plan, $driver->vendorKey() === 'hsgq');
         $this->line('write_performed: false (legacy transaction rolled back)');
         $this->line(sprintf('comparison_matches=%s summary_mismatches=%d onu_mismatches=%d stale_legacy=%d new_parallel=%d', $result['matches'] ? 'true' : 'false', count($result['summary_differences']), count($result['onu_differences']), count($result['stale_in_legacy']), count($result['new_in_parallel'])));
         $this->line('mismatch_fields='.json_encode(collect($result['onu_differences'])->countBy('field')->all()));
