@@ -105,7 +105,7 @@ class OwnerOltDriverController extends Controller
 
     private function driverPayload(array $data, OltDriverVendor $vendor): array
     {
-        return ['vendor_id' => $vendor->id, 'name' => $vendor->name.' Driver', 'driver_key' => $data['driver_key'], 'management_protocol' => $data['protocol'], 'olt_type' => $data['olt_type'], 'endpoint_patterns' => $data['endpoint_pattern'] ? ['pattern' => $data['endpoint_pattern']] : null, 'capabilities' => ['onu_inventory' => true, 'status' => true, 'optical_signal' => false, 'distance' => false, 'learned_mac' => false, 'reboot' => false, 'configure' => false], 'is_verified' => false, 'is_active' => (bool) ($data['is_active'] ?? false)];
+        return ['vendor_id' => $vendor->id, 'name' => $vendor->name.' Driver', 'driver_key' => $data['driver_key'], 'management_protocol' => $data['protocol'], 'olt_type' => $data['olt_type'], 'endpoint_patterns' => $data['endpoint_pattern'] ? ['pattern' => $data['endpoint_pattern']] : null, 'capabilities' => ['onu_inventory' => true, 'status' => true, 'optical_signal' => true, 'distance' => true, 'learned_mac' => true, 'reboot' => true, 'configure' => true], 'is_verified' => false, 'is_active' => (bool) ($data['is_active'] ?? false)];
     }
 
     private function syncModels(OltDriver $driver, array $data): void
