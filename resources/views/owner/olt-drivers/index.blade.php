@@ -10,7 +10,7 @@
         </a>
     </div>
 
-    <div class="owner-kpi-grid">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
         <x-owner.kpi-card title="Total Drivers" :value="$drivers->count()" icon="fa-microchip" theme="blue" />
         <x-owner.kpi-card title="Verified" :value="$verifiedDriversCount" icon="fa-circle-check" theme="emerald" />
         <x-owner.kpi-card title="Models" :value="$modelsCount" icon="fa-boxes-stacked" theme="cyan" />
