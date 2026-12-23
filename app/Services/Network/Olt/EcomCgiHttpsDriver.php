@@ -137,16 +137,20 @@ class EcomCgiHttpsDriver implements OltDriverContract
     public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
     {
         $device = array_merge($this->parseDeviceInfo($snapshot['device'] ?? null), $this->parseBaseInfo($snapshot['base_info'] ?? null));
-        $rows = $this->parseTopology($snapshot['topology'] ?? null);
         $info = collect($this->parseOnuInfoTable($snapshot['onu_info'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
         $optical = collect($this->parseOpticalTable($snapshot['optical'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
+        $rows = $info->isNotEmpty() ? $info->values()->all() : $this->parseTopology($snapshot['topology'] ?? null);
+        $topology = collect($this->parseTopology($snapshot['topology'] ?? null))->keyBy(fn ($row) => $row['pon_port'].'/'.$row['onu_id']);
         foreach ($rows as &$row) {
             $key = $row['pon_port'].'/'.$row['onu_id'];
-            $row = array_merge($row, $info->get($key, []), $optical->get($key, []));
+            $row = array_merge($topology->get($key, []), $row, $optical->get($key, []));
         }
         unset($row);
         $onus = array_map(fn ($row) => ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $row['pon_port'], 'onu_id' => $row['onu_id'], 'name' => 'ONU '.$row['pon_port'].':'.$row['onu_id'], 'mac_address' => $row['mac_address'], 'vendor' => $device['vendor'], 'model' => $device['model'], 'status' => $row['status'] ?? null, 'running_state' => isset($row['status']) ? ($row['status'] === 'online' ? 1 : 0) : null, 'rx_power_dbm' => $row['rx_power_dbm'] ?? null, 'tx_power_dbm' => $row['tx_power_dbm'] ?? null, 'distance_m' => $row['distance_m'] ?? null], $rows);
-        return ['success' => ($snapshot['device'] ?? null) !== null && ($snapshot['topology'] ?? null) !== null, 'inventory_complete' => ($snapshot['topology'] ?? null) !== null, 'total_onus' => count($onus), 'online_onus' => 0, 'offline_onus' => 0, 'onus' => $onus, 'device' => $device];
+        $online = count(array_filter($onus, static fn ($onu) => $onu['status'] === 'online'));
+        $offline = count(array_filter($onus, static fn ($onu) => $onu['status'] === 'offline'));
+        $inventoryResponse = $snapshot['onu_info'] ?? $snapshot['topology'] ?? null;
+        return ['success' => ($snapshot['device'] ?? null) !== null && $inventoryResponse !== null && count($onus) > 0, 'inventory_complete' => $inventoryResponse !== null && count($onus) > 0, 'total_onus' => count($onus), 'online_onus' => $online, 'offline_onus' => $offline, 'onus' => $onus, 'device' => $device];
     }
 
     public function syncOnus(TenantOlt $olt): array
@@ -178,11 +182,21 @@ class EcomCgiHttpsDriver implements OltDriverContract
                         'onu_id' => $payload['onu_id'],
                         'name' => $payload['name'],
                         'mac_address' => $payload['mac_address'],
+                        'status' => $payload['status'],
+                        'running_state' => $payload['running_state'],
+                        'rx_power_dbm' => $payload['rx_power_dbm'],
+                        'tx_power_dbm' => $payload['tx_power_dbm'],
+                        'distance_m' => $payload['distance_m'],
                     ]);
                 } else {
                     $updates = array_filter([
                         'name' => $payload['name'] ?? null,
                         'mac_address' => $payload['mac_address'] ?? null,
+                        'status' => $payload['status'] ?? null,
+                        'running_state' => $payload['running_state'] ?? null,
+                        'rx_power_dbm' => $payload['rx_power_dbm'] ?? null,
+                        'tx_power_dbm' => $payload['tx_power_dbm'] ?? null,
+                        'distance_m' => $payload['distance_m'] ?? null,
                     ], static fn ($value) => $value !== null && $value !== '');
                     if ($updates) $saved->update($updates);
                 }
@@ -191,6 +205,8 @@ class EcomCgiHttpsDriver implements OltDriverContract
 
             $olt->update([
                 'total_onus_count' => $plan['total_onus'],
+                'online_onus_count' => $plan['online_onus'],
+                'offline_onus_count' => $plan['offline_onus'],
                 'last_sync_at' => now(),
                 'last_error' => null,
             ]);
@@ -199,6 +215,6 @@ class EcomCgiHttpsDriver implements OltDriverContract
         });
     }
     public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
-    public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => false, 'optical_signal' => false, 'distance' => false, 'onu_temperature' => false, 'onu_voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
+    public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => true, 'optical_signal' => false, 'distance' => false, 'onu_temperature' => false, 'onu_voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return ['success' => false, 'message' => __('ECOM CGI driver is read-only.')]; }
 }

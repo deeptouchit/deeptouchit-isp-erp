@@ -32,7 +32,7 @@ class EcomCgiHttpsDriverTest extends TestCase
         $capabilities = $this->driver()->capabilities();
         $this->assertTrue($capabilities['onu_inventory']);
         $this->assertTrue($capabilities['learned_mac']);
-        $this->assertFalse($capabilities['status']);
+        $this->assertTrue($capabilities['status']);
         $this->assertFalse($capabilities['optical_signal']);
         $this->assertFalse($capabilities['distance']);
     }
