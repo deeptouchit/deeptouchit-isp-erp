@@ -809,6 +809,15 @@ class OltApiService
             if (!empty($result['success'])) app(OnuLinkService::class)->linkTenant($olt->tenant_id);
             return $result;
         }
+        return $this->syncLegacyOlt($olt, $trigger);
+    }
+
+    /**
+     * Explicit rollback path. Vendor branches below remain isolated here
+     * until every production device has completed the new-driver migration.
+     */
+    public function syncLegacyOlt(TenantOlt $olt, string $trigger = 'manual'): array
+    {
         $this->pinVerifiedDriver($olt);
         $lock = Cache::lock('olt-sync:' . $olt->id, 660);
         if (!$lock->get()) {
