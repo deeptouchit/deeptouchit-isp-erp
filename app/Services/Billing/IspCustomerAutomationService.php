@@ -115,10 +115,18 @@ class IspCustomerAutomationService
             ->latest('id')
             ->first();
 
-        return ! $lastRun
-            || CarbonImmutable::parse($lastRun->created_at)
-                ->setTimezone($tenantNow->getTimezone())
-                ->toDateString() !== $tenantNow->toDateString();
+        if (! $lastRun) {
+            return true;
+        }
+
+        $lastRunAt = CarbonImmutable::parse($lastRun->created_at)
+            ->setTimezone($tenantNow->getTimezone());
+
+        // A failed/warning run before today's configured time must not block
+        // the later catch-up run. Once a run starts at/after that time, avoid
+        // launching the same daily automation repeatedly every minute.
+        return $lastRunAt->toDateString() !== $tenantNow->toDateString()
+            || $lastRunAt->format('H:i') < $billingTime;
     }
 
     /**

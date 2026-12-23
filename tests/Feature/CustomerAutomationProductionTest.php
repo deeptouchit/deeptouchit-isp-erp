@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Tenant;
+use App\Models\AutomationLog;
 use App\Models\TenantAutomationSetting;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
@@ -125,6 +126,13 @@ class CustomerAutomationProductionTest extends TestCase
             'auto_billing_enabled' => true,
             'billing_generation_time' => '08:25',
             'billing_generation_day' => 0,
+        ]);
+        AutomationLog::create([
+            'tenant_id' => $tenant->id,
+            'task_name' => 'Expiry Billing Invoice Generator',
+            'triggered_by' => 'cron_dynamic',
+            'status' => 'warning',
+            'created_at' => '2026-12-23 02:00:00', // 08:00 in tenant timezone
         ]);
 
         $service = app(IspCustomerAutomationService::class);
