@@ -128,6 +128,7 @@ class HsgqDriver implements OltDriverContract
             'pon' => $pon,
             'inventory' => $inventory,
             'state' => $state,
+            'table_authoritative' => is_array($uiTable['data'] ?? null) && $uiTable['data'] !== [],
             'learned_mac' => $this->parseLearnedMacRows($learnedRows),
         ];
     }
@@ -190,8 +191,9 @@ class HsgqDriver implements OltDriverContract
             ];
         }
 
-        $total = $ponSummary['total'] ?: count($onus);
-        $online = $ponSummary['online'] ?: $online;
+        $tableAuthoritative = (bool) ($snapshot['table_authoritative'] ?? false);
+        $total = $tableAuthoritative ? count($onus) : ($ponSummary['total'] ?: count($onus));
+        $online = $tableAuthoritative ? count(array_filter($onus, fn ($onu) => ($onu['status'] ?? '') === 'online')) : ($ponSummary['online'] ?: $online);
 
         return [
             'success' => $inventoryComplete,
