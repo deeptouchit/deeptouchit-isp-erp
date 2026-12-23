@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\OltDriver;
+use App\Models\OltDriverVendor;
 use Illuminate\Http\Request;
 
 class OwnerOltDriverController extends Controller
@@ -11,6 +12,9 @@ class OwnerOltDriverController extends Controller
     public function index(Request $request)
     {
         $search = trim((string) $request->query('search', ''));
+        $vendor = (string) $request->query('vendor', '');
+        $protocol = (string) $request->query('protocol', '');
+        $status = (string) $request->query('status', '');
         $drivers = OltDriver::query()
             ->with(['vendor', 'models'])
             ->when($search !== '', function ($query) use ($search): void {
@@ -22,6 +26,10 @@ class OwnerOltDriverController extends Controller
                         ->orWhereHas('models', fn ($model) => $model->where('model_name', 'like', "%{$search}%"));
                 });
             })
+            ->when($vendor !== '', fn ($query) => $query->where('vendor_id', $vendor))
+            ->when($protocol !== '', fn ($query) => $query->where('management_protocol', $protocol))
+            ->when($status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->get();
 
@@ -30,6 +38,8 @@ class OwnerOltDriverController extends Controller
             'verifiedDriversCount' => $drivers->where('is_verified', true)->count(),
             'modelsCount' => $drivers->sum(fn (OltDriver $driver) => $driver->models->count()),
             'protocolsCount' => $drivers->pluck('management_protocol')->filter()->unique()->count(),
+            'vendors' => OltDriverVendor::query()->where('is_active', true)->orderBy('name')->get(),
+            'protocols' => OltDriver::query()->select('management_protocol')->distinct()->orderBy('management_protocol')->pluck('management_protocol'),
         ]);
     }
 

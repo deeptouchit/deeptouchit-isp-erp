@@ -19,7 +19,28 @@
 
     <x-owner.filter-toolbar action="{{ route('owner.olt-drivers.index') }}" reset-url="{{ route('owner.olt-drivers.index') }}" form-id="olt-driver-filter" :show-more-button="false">
         <x-slot:primary>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search vendor, model or driver key..." class="w-full h-[34px] px-2.5 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:border-cyan-500 focus:outline-hidden">
+            <div class="relative flex-1 min-w-[200px]">
+                <label for="olt-driver-search" class="sr-only">Search OLT drivers</label>
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400"></i>
+                <input id="olt-driver-search" type="text" name="search" value="{{ request('search', '') }}" placeholder="Search vendor, model or driver key..." class="w-full h-[34px] pl-8 pr-2.5 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+            </div>
+            <select name="vendor" aria-label="Filter by vendor" class="w-full md:w-40 h-[34px] px-2.5 py-0 rounded-sm border border-slate-200 bg-slate-50 text-xs text-slate-700">
+                <option value="">All Vendors</option>
+                @foreach($vendors as $vendor)
+                    <option value="{{ $vendor->id }}" @selected((string) request('vendor') === (string) $vendor->id)>{{ $vendor->name }}</option>
+                @endforeach
+            </select>
+            <select name="protocol" aria-label="Filter by protocol" class="w-full md:w-36 h-[34px] px-2.5 py-0 rounded-sm border border-slate-200 bg-slate-50 text-xs text-slate-700">
+                <option value="">All Protocols</option>
+                @foreach($protocols as $protocol)
+                    <option value="{{ $protocol }}" @selected(request('protocol') === $protocol)>{{ $protocol }}</option>
+                @endforeach
+            </select>
+            <select name="status" aria-label="Filter by driver status" class="w-full md:w-32 h-[34px] px-2.5 py-0 rounded-sm border border-slate-200 bg-slate-50 text-xs text-slate-700">
+                <option value="">All Status</option>
+                <option value="active" @selected(request('status') === 'active')>Active</option>
+                <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+            </select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
 
