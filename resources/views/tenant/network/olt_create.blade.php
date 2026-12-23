@@ -227,7 +227,7 @@
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Hardware Specifications & PON Capacity') }}</h3>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <!-- Hardware Vendor -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
