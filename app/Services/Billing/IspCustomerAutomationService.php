@@ -16,6 +16,7 @@ use App\Services\Network\RadiusService;
 use App\Services\SmsService;
 use App\Jobs\SendNotificationSmsJob;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -239,7 +240,7 @@ class IspCustomerAutomationService
 
     private function generateExpiryInvoicesForTenant(Tenant $tenant, TenantAutomationSetting $settings, string $triggeredBy): array
     {
-        $today = Carbon::now($tenant->timezone ?: config('app.timezone'))->startOfDay();
+        $today = CarbonImmutable::now($tenant->timezone ?: config('app.timezone'))->startOfDay();
         $leadDays = max(0, (int) ($settings->billing_generation_day ?? 0));
         $target = $today->copy()->addDays($leadDays);
         $service = app(ExpiryBillingService::class);
