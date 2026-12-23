@@ -42,6 +42,7 @@ class OltDriverManager
         $explicit = strtolower(trim((string) $olt->driver_key));
         if (in_array($explicit, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi'], true)) {
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->model), 'dn08ep')) return 'dn_optic';
+            if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->vendor), 'core')) return 'corelink';
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->vendor), 'hsgq')) {
                 return 'hsgq';
             }
