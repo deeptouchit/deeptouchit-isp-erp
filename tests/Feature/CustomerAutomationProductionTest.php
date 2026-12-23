@@ -109,4 +109,37 @@ class CustomerAutomationProductionTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_dynamic_billing_catches_up_after_configured_minute_once_per_day(): void
+    {
+        Carbon::setTestNow('2026-12-23 08:25:30 Asia/Dhaka');
+        $tenant = Tenant::create([
+            'name' => 'Catch-up ISP',
+            'company_name' => 'Catch-up ISP',
+            'slug' => 'catchup-automation-isp',
+            'timezone' => 'Asia/Dhaka',
+            'status' => 'active',
+        ]);
+        $settings = TenantAutomationSetting::create([
+            'tenant_id' => $tenant->id,
+            'auto_billing_enabled' => true,
+            'billing_generation_time' => '08:25',
+            'billing_generation_day' => 0,
+        ]);
+
+        $service = app(IspCustomerAutomationService::class);
+        $first = $service->runDynamicSchedule($tenant->id);
+        $second = $service->runDynamicSchedule($tenant->id);
+
+        $this->assertCount(1, $first);
+        $this->assertSame('billing', $first[0]['task']);
+        $this->assertSame([], $second);
+        $this->assertDatabaseHas('automation_logs', [
+            'tenant_id' => $tenant->id,
+            'task_name' => 'Monthly Billing Invoice Generator',
+            'triggered_by' => 'cron_dynamic',
+        ]);
+
+        Carbon::setTestNow();
+    }
 }

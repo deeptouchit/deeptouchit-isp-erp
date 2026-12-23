@@ -64,7 +64,7 @@ class IspCustomerAutomationService
             $backupTime = Carbon::parse($settings->backup_time ?: '03:00')->format('H:i');
 
             // 1. Check if it's time for Auto-Billing (Invoice Generation)
-            if ($settings->auto_billing_enabled && $currentTime === $billingTime) {
+            if ($settings->auto_billing_enabled && $this->isBillingRunDue($tenant, $tenantNow, $billingTime)) {
                 $overallResults[] = $this->generateInvoicesForTenant($tenant, $settings, 'cron_dynamic');
             }
 
@@ -94,6 +94,31 @@ class IspCustomerAutomationService
         }
 
         return $overallResults;
+    }
+
+    /**
+     * Run billing after the configured time when today's billing cycle has not
+     * completed yet. This makes a missed scheduler minute self-healing while
+     * keeping the cycle idempotent and preventing repeated daily runs.
+     */
+    private function isBillingRunDue(Tenant $tenant, Carbon $tenantNow, string $billingTime): bool
+    {
+        if ($tenantNow->format('H:i') < $billingTime) {
+            return false;
+        }
+
+        $lastRun = AutomationLog::where('tenant_id', $tenant->id)
+            ->whereIn('task_name', [
+                'Monthly Billing Invoice Generator',
+                'Expiry Billing Invoice Generator',
+            ])
+            ->latest('id')
+            ->first();
+
+        return ! $lastRun
+            || CarbonImmutable::parse($lastRun->created_at)
+                ->setTimezone($tenantNow->getTimezone())
+                ->toDateString() !== $tenantNow->toDateString();
     }
 
     /**
