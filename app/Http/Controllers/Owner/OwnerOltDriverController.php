@@ -3,13 +3,34 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Models\OltDriver;
 use Illuminate\Http\Request;
 
 class OwnerOltDriverController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('owner.olt-drivers.index', ['drivers' => collect()]);
+        $search = trim((string) $request->query('search', ''));
+        $drivers = OltDriver::query()
+            ->with(['vendor', 'models'])
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested->where('name', 'like', "%{$search}%")
+                        ->orWhere('driver_key', 'like', "%{$search}%")
+                        ->orWhere('management_protocol', 'like', "%{$search}%")
+                        ->orWhereHas('vendor', fn ($vendor) => $vendor->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('models', fn ($model) => $model->where('model_name', 'like', "%{$search}%"));
+                });
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('owner.olt-drivers.index', [
+            'drivers' => $drivers,
+            'verifiedDriversCount' => $drivers->where('is_verified', true)->count(),
+            'modelsCount' => $drivers->sum(fn (OltDriver $driver) => $driver->models->count()),
+            'protocolsCount' => $drivers->pluck('management_protocol')->filter()->unique()->count(),
+        ]);
     }
 
     public function create()
