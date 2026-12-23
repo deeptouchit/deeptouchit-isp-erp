@@ -233,10 +233,7 @@
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Hardware Vendor') }} <span class="text-rose-500">*</span>
                         </label>
-                        <select name="vendor" 
-                                x-model="form.vendor"
-                                @change="applyVendorPreset()"
-                                class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500 font-semibold">
+                        <input type="text" name="vendor" x-model="form.vendor" readonly placeholder="{{ __('Selected driver vendor') }}" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden font-semibold" />
                             <option value="EPON OLT">{{ __('EPON OLT (Standard Chinese EPON)') }}</option>
                             <option value="VSOL">{{ __('VSOL (V1600 Series EPON/GPON)') }}</option>
                             <option value="BDCOM">{{ __('BDCOM (P3600 / GP3600)') }}</option>
@@ -245,7 +242,6 @@
                             <option value="Huawei">{{ __('Huawei (SmartAX MA5608T/MA5800)') }}</option>
                             <option value="ZTE">{{ __('ZTE (C300 / C320 Series)') }}</option>
                             <option value="FiberHome">{{ __('FiberHome (AN5516 Series)') }}</option>
-                        </select>
                         @error('vendor')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
                         @enderror
@@ -254,10 +250,10 @@
                     <!-- Catalog Driver -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('OLT Driver Profile') }} <span class="text-rose-500">*</span></label>
-                        <select name="olt_driver_id" x-model="form.olt_driver_id" @change="filterDriverModels()" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
+                        <select name="olt_driver_id" x-model="form.olt_driver_id" @change="syncDriverMetadata()" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
                             <option value="">{{ __('-- Select registered OLT driver --') }}</option>
                             @foreach($drivers as $driver)
-                                <option value="{{ $driver->id }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driver->name }}</option>
+                                <option value="{{ $driver->id }}" data-vendor="{{ $driver->vendor?->name ?? '' }}">{{ $driver->vendor?->name ?? $driver->name }} — {{ $driver->name }}</option>
                             @endforeach
                         </select>
                         @error('olt_driver_id')<p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>@enderror
@@ -405,7 +401,13 @@ function oltCreateForm() {
             web_username: @js(old('web_username', 'admin')),
             web_password: @js(old('web_password', '')),
         },
-        init() { this.filterDriverModels(); },
+        init() { this.syncDriverMetadata(); },
+        syncDriverMetadata() {
+            const driverSelect = document.querySelector('select[name="olt_driver_id"]');
+            const selectedDriver = driverSelect?.options[driverSelect.selectedIndex];
+            this.form.vendor = selectedDriver?.dataset.vendor || '';
+            this.filterDriverModels();
+        },
         filterDriverModels() {
             const driverId = String(this.form.olt_driver_id || '');
             const modelSelect = document.querySelector('select[name="model"]');
@@ -416,25 +418,6 @@ function oltCreateForm() {
             });
             const selected = modelSelect.options[modelSelect.selectedIndex];
             if (driverId && selected?.dataset.driverId !== driverId) { this.form.model = ''; modelSelect.value = ''; }
-        },
-        applyVendorPreset() {
-            if (this.form.vendor === 'VSOL') {
-                this.form.web_port = '8082';
-                this.form.total_pon_ports = '4';
-                if (!this.form.model || this.form.model === 'DN08EP-EX-4S+') this.form.model = 'V1600D4';
-            } else if (this.form.vendor === 'HSGQ') {
-                this.form.web_port = '8083';
-                this.form.total_pon_ports = '4';
-                if (!this.form.model || this.form.model === 'DN08EP-EX-4S+') this.form.model = 'EPON/GPON OLT';
-            } else if (this.form.vendor === 'Core Link') {
-                this.form.web_port = '8084';
-                this.form.total_pon_ports = '2';
-                if (!this.form.model || this.form.model === 'DN08EP-EX-4S+') this.form.model = 'HA7302V';
-            } else if (this.form.vendor === 'EPON OLT') {
-                this.form.web_port = '8081';
-                this.form.total_pon_ports = '8';
-                this.form.model = 'DN08EP-EX-4S+';
-            }
         },
         async testConnection() {
             if (!this.form.ip_address) {
