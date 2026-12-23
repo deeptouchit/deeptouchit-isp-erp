@@ -13,9 +13,10 @@ class OltDriverComparisonService
             }
         }
 
-        $old = $this->index($legacy['onus'] ?? []); $new = $this->index($parallel['onus'] ?? []); $details = [];
+        $old = $this->index($legacy['onus'] ?? []); $new = $this->index($parallel['onus'] ?? []); $details = []; $staleRouterMac = [];
         foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $identity) {
             foreach (['status', 'rx_power_dbm', 'tx_power_dbm', 'distance_m', 'router_mac'] as $field) {
+                if ($field === 'router_mac' && !empty($old[$identity][$field]) && empty($new[$identity][$field])) { $staleRouterMac[] = ['identity' => $identity, 'legacy' => $old[$identity][$field], 'parallel' => null]; continue; }
                 if ((string) ($old[$identity][$field] ?? null) !== (string) ($new[$identity][$field] ?? null)) {
                     $details[] = ['identity' => $identity, 'field' => $field, 'legacy' => $old[$identity][$field] ?? null, 'parallel' => $new[$identity][$field] ?? null];
                 }
@@ -23,7 +24,7 @@ class OltDriverComparisonService
         }
 
         $oldKeys = array_keys($old); $newKeys = array_keys($new);
-        return ['matches' => $summary === [] && $details === [], 'summary_differences' => $summary, 'onu_differences' => $details, 'stale_in_legacy' => array_values(array_diff($oldKeys, $newKeys)), 'new_in_parallel' => array_values(array_diff($newKeys, $oldKeys))];
+        return ['matches' => $summary === [] && $details === [], 'summary_differences' => $summary, 'onu_differences' => $details, 'stale_legacy_router_mac' => $staleRouterMac, 'stale_in_legacy' => array_values(array_diff($oldKeys, $newKeys)), 'new_in_parallel' => array_values(array_diff($newKeys, $oldKeys))];
     }
 
     private function index(array $rows): array
