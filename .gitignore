@@ -8,10 +8,14 @@ domain
 /public/build
 /public/hot
 /public/storage
+/public/uploads/
+/public/images/mobile-login.png
 /public/*.csv
 /*.csv
 *.csv
 /storage/*.key
+/storage/app/public/
+/storage/framework/*.lock
 /vendor
 .env
 .env.backup
