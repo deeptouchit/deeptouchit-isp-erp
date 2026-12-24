@@ -72,7 +72,7 @@
 
     <!-- 2. Main Full-Width Form Card -->
     <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.olt.store') }}" method="POST" novalidate class="p-2.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <form action="{{ route('tenant.network.olt.store') }}" method="POST" novalidate @input="clearFieldError($event)" @change="clearFieldError($event)" class="p-2.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             @csrf
 
             <!-- Section 3: Hardware Specifications & PON Capacity -->
@@ -189,6 +189,8 @@
                                name="web_port" 
                                x-model="form.web_port"
                                :required="['web_api', 'hybrid'].includes(form.connection_type)"
+                               :aria-required="['web_api', 'hybrid'].includes(form.connection_type)"
+                               aria-invalid="{{ $errors->has('web_port') ? 'true' : 'false' }}"
                                placeholder="{{ __('Enter web API port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                         @error('web_port')
@@ -203,6 +205,8 @@
                         </label>
                         <select name="connection_type" 
                                 x-model="form.connection_type"
+                                required aria-required="true"
+                                aria-invalid="{{ $errors->has('connection_type') ? 'true' : 'false' }}"
                                 class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500 font-semibold">
                             <option value="">{{ __('Select connection protocol') }}</option>
                             <option value="web_api">{{ __('Web Management API (HTTP REST/JSON)') }}</option>
@@ -226,6 +230,8 @@
                                name="web_username" 
                                x-model="form.web_username"
                                :required="['web_api', 'hybrid'].includes(form.connection_type)"
+                               :aria-required="['web_api', 'hybrid'].includes(form.connection_type)"
+                               aria-invalid="{{ $errors->has('web_username') ? 'true' : 'false' }}"
                                placeholder="{{ __('e.g. admin') }}" 
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                         @error('web_username')
@@ -243,6 +249,8 @@
                                    name="web_password" 
                                    x-model="form.web_password"
                                    :required="['web_api', 'hybrid'].includes(form.connection_type)"
+                                   :aria-required="['web_api', 'hybrid'].includes(form.connection_type)"
+                                   aria-invalid="{{ $errors->has('web_password') ? 'true' : 'false' }}"
                                    placeholder="{{ __('Enter device web password') }}" 
                                    class="w-full h-[34px] pl-3 pr-8 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                             <button type="button" 
@@ -271,6 +279,8 @@
                                name="snmp_port" 
                                value="{{ old('snmp_port') }}"
                                :required="form.connection_type === 'snmp'"
+                               :aria-required="form.connection_type === 'snmp'"
+                               aria-invalid="{{ $errors->has('snmp_port') ? 'true' : 'false' }}"
                                placeholder="{{ __('Enter SNMP UDP port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>
@@ -284,6 +294,8 @@
                                name="snmp_community" 
                                value="{{ old('snmp_community') }}"
                                :required="form.connection_type === 'snmp'"
+                               :aria-required="form.connection_type === 'snmp'"
+                               aria-invalid="{{ $errors->has('snmp_community') ? 'true' : 'false' }}"
                                placeholder="{{ __('Enter SNMP read community') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>
@@ -356,7 +368,17 @@ function oltCreateForm() {
             web_username: @js(old('web_username', '')),
             web_password: @js(old('web_password', '')),
         },
-        init() { this.syncDriverMetadata(); },
+        init() {
+            this.syncDriverMetadata();
+            this.$nextTick(() => document.querySelector('form [aria-invalid="true"]')?.focus());
+        },
+        clearFieldError(event) {
+            const field = event.target;
+            if (!field?.name) return;
+            field.classList.remove('border-rose-500');
+            field.classList.add('border-slate-200');
+            field.closest('div')?.querySelectorAll('p.text-rose-500').forEach((message) => message.remove());
+        },
         syncDriverMetadata() {
             const driverSelect = document.querySelector('select[name="olt_driver_id"]');
             const selectedDriver = driverSelect?.options[driverSelect.selectedIndex];
