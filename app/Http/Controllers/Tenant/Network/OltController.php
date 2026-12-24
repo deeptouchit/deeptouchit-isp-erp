@@ -423,6 +423,7 @@ class OltController extends Controller
 
     private function formatUptime(mixed $value): ?string
     {
+        if (is_string($value) && trim($value) !== '' && !is_numeric($value)) return trim($value);
         if (!is_numeric($value) || (int) $value < 0) return null;
         $seconds = (int) floor((int) $value > 10000000 ? (int) $value / 1000 : (int) $value);
         $days = intdiv($seconds, 86400);
