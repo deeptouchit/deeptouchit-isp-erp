@@ -19,6 +19,7 @@ class OltDriverCatalogSeeder extends Seeder
             ['name' => 'BDCOM', 'driver_key' => 'bdcom', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
             ['name' => 'Legacy CGI', 'driver_key' => 'legacy_cgi', 'protocol' => 'CGI', 'olt_type' => 'XPON'],
             ['name' => 'UniMars', 'driver_key' => 'unimars', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
+            ['name' => 'C DATA', 'driver_key' => 'c_data_epon', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
         ];
 
         foreach ($catalog as $item) {
@@ -66,6 +67,7 @@ class OltDriverCatalogSeeder extends Seeder
             'bdcom' => 'App\\Services\\Network\\Olt\\BdcomDriver',
             'legacy_cgi' => 'App\\Services\\Network\\Olt\\LegacyCgiDriver',
             'unimars' => 'App\\Services\\Network\\Olt\\UnimarsDriver',
+            'c_data_epon' => 'App\\Services\\Network\\Olt\\CDataEponDriver',
         };
     }
 
@@ -87,6 +89,7 @@ class OltDriverCatalogSeeder extends Seeder
         return match ($vendor) {
             'DN Optic' => [['name' => 'DN08EP-EX-4S+', 'ports' => 4]],
             'CoreLink' => [['name' => 'HA7302', 'ports' => null]],
+            'C DATA' => [['name' => 'FD1304E-B1', 'ports' => 8]],
             default => [],
         };
     }
