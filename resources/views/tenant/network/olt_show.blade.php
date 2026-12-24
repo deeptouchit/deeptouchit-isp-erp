@@ -1,6 +1,6 @@
 @extends('tenant.layouts.app')
 
-@section('title', ($olt->name ?? __('OLT Chassis')) . ' - ' . __('16-PON Linear Carrier Panel'))
+@section('title', ($olt->name ?? __('OLT Chassis')) . ' - ' . trans_choice(':count PON Ports', $totalPorts, ['count' => $totalPorts]))
 
 @section('content')
 <div class="space-y-4" x-data="oltShowManager()">

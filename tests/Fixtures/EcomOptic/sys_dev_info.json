@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "description": "success.",
+  "data": {
+    "SysName": "E08EP-4S+",
+    "DevType": "EPON OLT",
+    "Vendor": "ECOM",
+    "Model": "E08EP-4S+",
+    "SnNum": "MASKED-SERIAL",
+    "DevMacAddr": "00:00:00:00:00:01",
+    "MgmtMacAddr": "00:00:00:00:00:02",
+    "Hardware": "V1.1",
+    "Firmware": "V3.4.81_261106",
+    "WebVersion": "V3.3.9_261106",
+    "BootVersion": "V3.1.7_261009",
+    "Uptime": 751086000,
+    "Csm": "X335"
+  }
+}
