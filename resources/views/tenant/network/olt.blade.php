@@ -213,9 +213,9 @@
                         <th class="text-center font-semibold">{{ __('OLT Device Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Host IP & Port') }}</th>
                         <th class="text-center font-semibold">{{ __('Parent Router') }}</th>
-                        <th class="text-center font-semibold">{{ __('Driver') }}</th>
-                        <th class="text-center font-semibold">{{ __('Vendor') }}</th>
-                        <th class="text-center font-semibold">{{ __('Model') }}</th>
+                        <th class="w-24 text-center font-semibold">{{ __('Driver') }}</th>
+                        <th class="w-20 text-center font-semibold">{{ __('Vendor') }}</th>
+                        <th class="w-28 text-center font-semibold">{{ __('Model') }}</th>
                         <th class="text-center font-semibold">{{ __('PON Ports') }}</th>
                         <th class="text-center font-semibold">{{ __('Total ONUs') }}</th>
                         <th class="text-center font-semibold">{{ __('Online ONUs') }}</th>
@@ -274,25 +274,25 @@
                             </td>
 
                             <!-- 5. Model / Vendor (Center Align) -->
-                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                <span class="font-semibold">{{ $olt->driver?->name ?: ($olt->driver_key ?: __('Not mapped')) }}</span>
+                            <td class="w-24 text-center font-mono text-slate-700 whitespace-nowrap">
+                                <span class="font-semibold text-[10px]" title="{{ $olt->driver?->name ?: $olt->driver_key }}">{{ $olt->driver_key ?: __('Not mapped') }}</span>
                             </td>
 
                             <!-- 6. Vendor (Center Align) -->
-                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                {{ $olt->driver?->vendor?->name ?: ($olt->vendor ?: __('Not set')) }}
+                            <td class="w-20 text-center font-mono text-slate-700 whitespace-nowrap">
+                                <span class="text-[10px]" title="{{ $olt->driver?->vendor?->name ?: $olt->vendor }}">{{ Str::limit($olt->driver?->vendor?->name ?: ($olt->vendor ?: __('Not set')), 12) }}</span>
                             </td>
 
                             <!-- 7. Model (Center Align) -->
-                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                {{ $olt->model ?: __('Model not set') }}
+                            <td class="w-28 text-center font-mono text-slate-700 whitespace-nowrap">
+                                <span class="text-[10px]" title="{{ $olt->model }}">{{ Str::limit($olt->model ?: __('Model not set'), 18) }}</span>
                             </td>
 
                             <!-- 8. PON Ports (Center Align) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
                                     <i class="fas fa-plug text-[9px]"></i>
-                                    <span>{{ $olt->total_pon_ports ?: 8 }} {{ __('PON') }}</span>
+                                    <span>{{ $olt->total_pon_ports ?: 8 }}</span>
                                 </span>
                             </td>
 
@@ -302,7 +302,7 @@
                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition" 
                                    title="{{ __('View all ONUs for :name', ['name' => $olt->name]) }}">
                                     <i class="fas fa-satellite-dish text-[9px]"></i>
-                                    <span>{{ number_format($totalCount) }} {{ __('ONUs') }}</span>
+                                    <span>{{ number_format($totalCount) }}</span>
                                 </a>
                             </td>
 
@@ -312,7 +312,7 @@
                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition" 
                                    title="{{ __('View Online ONUs for :name', ['name' => $olt->name]) }}">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                    <span>{{ number_format($onlineCount) }} {{ __('Online') }}</span>
+                                    <span>{{ number_format($onlineCount) }}</span>
                                 </a>
                             </td>
 
@@ -327,7 +327,7 @@
                                     <span class="w-1.5 h-1.5 rounded-full {{ $syncStale ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
                                     <span>{{ $olt->last_sync_at ? $olt->last_sync_at->diffForHumans() : __('Never') }}</span>
                                     @if($olt->latestSyncRun?->source)
-                                        <span class="text-[9px] opacity-75">{{ $olt->latestSyncRun->source }}</span>
+                                        <span class="text-[9px] opacity-75">{{ Str::limit($olt->latestSyncRun->source, 12) }}</span>
                                     @endif
                                 </span>
                             </td>
