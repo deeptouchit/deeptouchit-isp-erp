@@ -56,7 +56,24 @@ class CoreLinkDriver implements OltDriverContract
     }
 
     public function syncOnus(TenantOlt $olt): array { $plan = $this->buildSyncPlan($olt, $this->collectSnapshot($olt)); if (!$plan['success']) return ['success' => false, 'message' => __('CoreLink ONU inventory response was incomplete; existing inventory was preserved.'), 'synced_count' => 0]; return $this->persistSyncPlan($olt, $plan); }
-    public function persistSyncPlan(TenantOlt $olt, array $plan): array { return DB::transaction(function () use ($olt, $plan) { $ids = []; foreach ($plan['onus'] as $payload) { $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]); $ids[] = $saved->id; } if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete(); $system = $plan['system'] ?? []; $olt->update(array_filter(['status' => 'online', 'vendor' => $system['vendor'] ?? 'CoreLink', 'model' => $system['model'] ?? $olt->model, 'serial_number' => $system['sn'] ?? null, 'hardware_version' => $system['hw_version'] ?? null, 'firmware_version' => $system['version'] ?? null, 'mac_address' => $system['sys_mac'] ?? null, 'uptime' => $system['uptime'] ?? $olt->uptime, 'total_onus_count' => $plan['total_onus'], 'online_onus_count' => $plan['online_onus'], 'offline_onus_count' => $plan['offline_onus'], 'last_sync_at' => now(), 'last_error' => null], fn ($v) => $v !== null && $v !== '')); return ['success' => true, 'message' => __('ONU operation completed.'), 'total_onus' => $plan['total_onus'], 'online_onus' => $plan['online_onus'], 'offline_onus' => $plan['offline_onus'], 'synced_count' => count($ids)]; }); }
+    public function persistSyncPlan(TenantOlt $olt, array $plan): array
+    {
+        return DB::transaction(function () use ($olt, $plan) {
+            $ids = [];
+            foreach ($plan['onus'] as $payload) {
+                $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]);
+                $ids[] = $saved->id;
+            }
+            if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete();
+            $system = $plan['system'] ?? [];
+            $olt->update(array_filter(['status' => 'online', 'vendor' => $system['vendor'] ?? 'CoreLink', 'model' => $system['model'] ?? $olt->model, 'serial_number' => $system['sn'] ?? null, 'hardware_version' => $system['hw_version'] ?? null, 'firmware_version' => $system['version'] ?? null, 'mac_address' => $system['sys_mac'] ?? null, 'uptime' => $system['uptime'] ?? $olt->uptime, 'total_onus_count' => $plan['total_onus'], 'online_onus_count' => $plan['online_onus'], 'offline_onus_count' => $plan['offline_onus'], 'last_sync_at' => now(), 'last_error' => null], fn ($v) => $v !== null && $v !== ''));
+            $parts = explode('?', (string) ($system['memory'] ?? ''));
+            $memory = (float) ($parts[0] ?? 0) > 0 ? round(((float) ($parts[1] ?? 0) / (float) $parts[0]) * 100, 2) : null;
+            $olt->update(array_filter(['cpu_load' => is_numeric($system['cpu'] ?? null) ? (float) $system['cpu'] : null, 'memory_usage' => $memory], fn ($v) => $v !== null));
+            \App\Models\TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) \Illuminate\Support\Str::uuid(), 'trigger' => 'manual', 'status' => 'completed', 'source' => 'unimars', 'inventory_complete' => true, 'onus_seen' => $plan['total_onus'], 'onus_online' => $plan['online_onus'], 'started_at' => now(), 'completed_at' => now()]);
+            return ['success' => true, 'message' => __('ONU operation completed.'), 'total_onus' => $plan['total_onus'], 'online_onus' => $plan['online_onus'], 'offline_onus' => $plan['offline_onus'], 'synced_count' => count($ids)];
+        });
+    }
     public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
     public function capabilities(): array { return ['configure' => [], 'reboot' => false, 'factory_reset' => false]; }
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return $this->api->configureOnu($olt, $onu, $payload); }
