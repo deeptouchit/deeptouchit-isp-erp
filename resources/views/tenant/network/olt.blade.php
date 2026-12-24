@@ -213,7 +213,9 @@
                         <th class="text-center font-semibold">{{ __('OLT Device Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Host IP & Port') }}</th>
                         <th class="text-center font-semibold">{{ __('Parent Router') }}</th>
-                        <th class="text-center font-semibold">{{ __('Model / Vendor') }}</th>
+                        <th class="text-center font-semibold">{{ __('Driver') }}</th>
+                        <th class="text-center font-semibold">{{ __('Vendor') }}</th>
+                        <th class="text-center font-semibold">{{ __('Model') }}</th>
                         <th class="text-center font-semibold">{{ __('PON Ports') }}</th>
                         <th class="text-center font-semibold">{{ __('Total ONUs') }}</th>
                         <th class="text-center font-semibold">{{ __('Online ONUs') }}</th>
@@ -273,13 +275,20 @@
 
                             <!-- 5. Model / Vendor (Center Align) -->
                             <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                <span class="font-semibold">{{ $olt->driver?->name ?: ($olt->model ?: ($olt->vendor ?: 'EPON OLT')) }}</span>
-                                @if($olt->driver?->vendor)
-                                    <span class="block text-[10px] text-slate-400">{{ $olt->driver->vendor->name }} · {{ $olt->model ?: __('Model not set') }}</span>
-                                @endif
+                                <span class="font-semibold">{{ $olt->driver?->name ?: ($olt->driver_key ?: __('Not mapped')) }}</span>
                             </td>
 
-                            <!-- 6. PON Ports (Center Align) -->
+                            <!-- 6. Vendor (Center Align) -->
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                {{ $olt->driver?->vendor?->name ?: ($olt->vendor ?: __('Not set')) }}
+                            </td>
+
+                            <!-- 7. Model (Center Align) -->
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                {{ $olt->model ?: __('Model not set') }}
+                            </td>
+
+                            <!-- 8. PON Ports (Center Align) -->
                             <td class="text-center font-mono whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
                                     <i class="fas fa-plug text-[9px]"></i>
@@ -350,7 +359,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="py-10 text-center">
+                            <td colspan="13" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-network-wired"></i>
