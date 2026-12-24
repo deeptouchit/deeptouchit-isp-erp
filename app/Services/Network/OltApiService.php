@@ -150,7 +150,7 @@ class OltApiService
 
         $referer = str_starts_with($body, 'set=login')
             ? "http://{$ip}:{$port}/"
-            : "http://{$ip}:{$port}/m/onu_all_onu.htm";
+            : (str_starts_with($body, 'get=sysinfo2') ? "http://{$ip}:{$port}/m/system_info.htm" : "http://{$ip}:{$port}/m/onu_all_onu.htm");
 
         $len = strlen($body);
         $req = "POST /sw.cgi HTTP/1.1\r\n" .
@@ -158,6 +158,7 @@ class OltApiService
                "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\r\n" .
                "Accept: text/javascript, text/html, application/xml, text/xml, */*\r\n" .
                "X-Requested-With: XMLHttpRequest\r\n" .
+               "Origin: http://{$ip}:{$port}\r\n" .
                "Content-Type: uni_mars_ap\r\n" .
                "Referer: {$referer}\r\n" .
                "Content-Length: {$len}\r\n" .
