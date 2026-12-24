@@ -6,6 +6,7 @@ use App\Models\TenantOlt;
 use App\Models\TenantOltSyncRun;
 use App\Models\TenantOnu;
 use App\Services\Network\OltApiService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -44,7 +45,11 @@ final class EcomOpticDriver implements OltDriverContract
             $olt->update(array_filter(['status' => 'online', 'total_onus_count' => $summary['total_onu'], 'online_onus_count' => $summary['online_onu'], 'offline_onus_count' => $summary['derived_offline_onu'], 'name' => $identity['SysName'] ?? null, 'vendor' => $identity['Vendor'] ?? null, 'model' => $identity['Model'] ?? null, 'cpu_load' => $deviceManagement['CpuUsage'] ?? null, 'memory_usage' => $deviceManagement['RamUsage'] ?? null, 'temperature' => $deviceManagement['Temp']['Temperature'] ?? null, 'firmware_version' => $identity['Firmware'] ?? $identity['FirmwareVersion'] ?? $identity['Version'] ?? null, 'hardware_version' => $identity['Hardware'] ?? $identity['HardwareVersion'] ?? null, 'serial_number' => $identity['SnNum'] ?? $identity['SerialNumber'] ?? $identity['Serial'] ?? null, 'mac_address' => $identity['DevMacAddr'] ?? $identity['MacAddress'] ?? $identity['Mac'] ?? null, 'uptime' => $deviceStatus['UpTime'] ?? $identity['Uptime'] ?? null, 'last_sync_at' => now(), 'last_error' => null], fn ($value) => $value !== null));
             $run->update(['status' => 'completed', 'inventory_complete' => true, 'onus_seen' => count($records), 'onus_online' => $summary['online_onu'], 'duration_ms' => abs((int) now()->diffInMilliseconds($run->started_at)), 'completed_at' => now()]);
             return ['success' => true, 'message' => 'ECOM read-only sync completed.', 'total_onus' => $summary['total_onu'], 'online_onus' => $summary['online_onu'], 'offline_onus' => $summary['derived_offline_onu']];
-        } catch (Throwable $e) { if (isset($run)) $run->update(['status' => 'failed', 'completed_at' => now(), 'error_summary' => 'ECOM sync failed']); return ['success' => false, 'message' => 'ECOM response incomplete; existing inventory preserved.']; }
+        } catch (Throwable $e) {
+            Log::error('ECOM optic sync failed', ['olt_id' => $olt->id, 'exception' => $e->getMessage()]);
+            if (isset($run)) $run->update(['status' => 'failed', 'completed_at' => now(), 'error_summary' => 'ECOM sync failed']);
+            return ['success' => false, 'message' => 'ECOM response incomplete; existing inventory preserved.'];
+        }
     }
     private function request(TenantOlt $olt, string $module): ?array { return $this->api->getModule($olt->ip_address, 1237, $olt->web_username, $olt->decrypted_web_password, $module); }
     private function paged(TenantOlt $olt, string $module, string $parser): array { $all = []; $page = 1; $total = null; do { $data = $this->request($olt, $module.'&PageSize=20&PageNumber='.$page); if (!is_array($data)) break; $parsed = EcomOpticReadOnlyParser::$parser(['code' => 0, 'data' => $data]); $all = array_merge($all, $parsed['records']); $total = $parsed['total']; $page++; } while (count($all) < $total && $page <= 100); return $total !== null && count($all) >= $total ? array_slice($all, 0, $total) : []; }
