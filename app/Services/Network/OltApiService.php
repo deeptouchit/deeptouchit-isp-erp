@@ -377,7 +377,6 @@ class OltApiService
                 'who'  => '100',
             ]));
             $res = curl_exec($ch);
-            curl_close($ch);
 
             if ($res && (str_contains($res, 'systeminfo.html') || str_contains($res, 'mainFrame') || str_contains($res, 'Device Status'))) {
                 return 'vsol_session_' . md5("{$ip}_{$port}_{$username}");
@@ -463,7 +462,6 @@ class OltApiService
             }
             $res = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
             return ['code' => $code, 'body' => $res];
         };
 
