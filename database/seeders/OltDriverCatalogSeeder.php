@@ -87,7 +87,10 @@ class OltDriverCatalogSeeder extends Seeder
     private function knownModels(string $vendor): array
     {
         return match ($vendor) {
-            'DN Optic' => [['name' => 'DN08EP-EX-4S+', 'ports' => 4]],
+            'DN Optic' => [
+                ['name' => 'DN08EP-EX-4S+', 'ports' => 4],
+                ['name' => 'DN-10G', 'ports' => 8],
+            ],
             'CoreLink' => [['name' => 'HA7302', 'ports' => null]],
             'C DATA' => [['name' => 'FD1304E-B1', 'ports' => 8]],
             default => [],
