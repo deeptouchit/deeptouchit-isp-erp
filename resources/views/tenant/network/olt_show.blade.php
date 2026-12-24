@@ -248,7 +248,7 @@
                 </div>
                 <div>
                     <span class="text-slate-400 block text-[10px] uppercase font-semibold">{{ __('System Uptime') }}</span>
-                    <span class="font-bold text-slate-800 font-mono">{{ $olt->uptime ?? '--' }}</span>
+                    <span class="font-bold text-slate-800 font-mono">{{ $olt->display_uptime ?? '--' }}</span>
                 </div>
             </div>
         </div>

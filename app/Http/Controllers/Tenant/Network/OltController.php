@@ -299,6 +299,7 @@ class OltController extends Controller
             ->with('driver.vendor')
             ->withCount('onus')
             ->findOrFail($id);
+        $olt->display_uptime = $this->formatUptime($olt->uptime);
         $syncRuns = $olt->syncRuns()->latest('id')->limit(10)->get();
 
         $selectedPon = $request->query('pon', 'all');
@@ -418,6 +419,22 @@ class OltController extends Controller
             'offlineOnus',
             'syncRuns'
         ));
+    }
+
+    private function formatUptime(mixed $value): ?string
+    {
+        if (!is_numeric($value) || (int) $value < 0) return null;
+        $seconds = (int) floor((int) $value > 10000000 ? (int) $value / 1000 : (int) $value);
+        $days = intdiv($seconds, 86400);
+        $hours = intdiv($seconds % 86400, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $remainingSeconds = $seconds % 60;
+        $parts = [];
+        if ($days > 0) $parts[] = $days.'d';
+        if ($hours > 0 || $days > 0) $parts[] = $hours.'h';
+        if ($minutes > 0 || $hours > 0 || $days > 0) $parts[] = $minutes.'m';
+        $parts[] = $remainingSeconds.'s';
+        return implode(' ', $parts);
     }
 
     /**
