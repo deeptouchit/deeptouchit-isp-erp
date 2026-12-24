@@ -6,6 +6,7 @@ use App\Models\TenantOlt;
 use App\Models\TenantOnu;
 use App\Services\Network\OltApiService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class CoreLinkDriver implements OltDriverContract
 {
@@ -31,8 +32,11 @@ class CoreLinkDriver implements OltDriverContract
         $ip = (string) $olt->ip_address; $port = (int) ($olt->web_port ?: 8084); $user = (string) ($olt->web_username ?? ''); $pass = (string) ($olt->decrypted_web_password ?? '');
         $sid = base64_encode("{$user}&{$pass}");
         $this->request($olt, 'set=login&user='.$sid);
-        return ['system' => $this->api->fetchUniMarsSystemInfo($ip, $port, $user, $pass), 'inventory' => $this->request($olt, 'get=onualllist&sysUnit=1')];
+        return ['system' => $this->parseSystemInfoPage($this->systemInfoPage($ip, $port)), 'inventory' => $this->request($olt, 'get=onualllist&sysUnit=1')];
     }
+
+    private function systemInfoPage(string $ip, int $port): ?string { $response = Http::withoutVerifying()->timeout(10)->get("http://{$ip}:{$port}/m/system_info.htm"); return $response->successful() ? $response->body() : null; }
+    private function parseSystemInfoPage(?string $html): array { $text = trim(preg_replace('/\s+/', ' ', strip_tags((string) $html))); $value = static function (string $label) use ($text): ?string { return preg_match('/'.preg_quote($label, '/').'\s*:?\s*([^<]+?)(?=\s+(?:Firmware Version|Release Date|Hardware Version|Serial Number|System MAC|IP Address|CPU Usage|RAM Usage|Current Time|Running Time)\s*:|$)/i', $text, $m) ? trim($m[1]) : null; }; $uptime = $value('Running Time'); return ['model' => $value('System Model'), 'version' => $value('Firmware Version'), 'hw_version' => $value('Hardware Version'), 'sn' => $value('Serial Number'), 'sys_mac' => $value('System MAC'), 'cpu' => $value('CPU Usage'), 'memory' => $value('RAM Usage'), 'uptime' => $uptime]; }
 
     public function parseInventory(?string $body): array
     {
