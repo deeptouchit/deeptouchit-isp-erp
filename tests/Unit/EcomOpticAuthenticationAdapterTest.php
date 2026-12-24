@@ -16,7 +16,25 @@ class EcomOpticAuthenticationAdapterTest extends TestCase
         $request = EcomOpticAuthenticationAdapter::loginRequest('root', 'SYNTHETIC_PASSWORD');
         $this->assertSame('POST', $request['method']);
         $this->assertSame('application/json', $request['headers']['Content-Type']);
-        $this->assertSame(['Usrname' => 'root', 'Password' => 'SYNTHETIC_PASSWORD', 'LoginType' => 1], $request['json']);
+        $this->assertSame(['Usrname' => 'root', 'Password' => EcomOpticAuthenticationAdapter::transformPassword('SYNTHETIC_PASSWORD'), 'LoginType' => 1], $request['json']);
+    }
+
+    public function test_matches_verified_javascript_nibble_transformation(): void
+    {
+        $this->assertSame('*/*dhl', EcomOpticAuthenticationAdapter::transformPassword('abc'));
+        $this->assertSame('*/*', EcomOpticAuthenticationAdapter::transformPassword(''));
+    }
+
+    public function test_preserves_javascript_utf16_code_units(): void
+    {
+        $this->assertSame('*/*', EcomOpticAuthenticationAdapter::transformPassword("\0"));
+        $this->assertSame('*/*', EcomOpticAuthenticationAdapter::transformPassword("\u{0000}"));
+    }
+
+    public function test_rejects_a_transformation_buffer_smaller_than_javascript_requirement(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        EcomOpticAuthenticationAdapter::transformPassword('abc', 6);
     }
 
     public function test_injects_only_verified_token_header(): void
