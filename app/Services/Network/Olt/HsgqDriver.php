@@ -92,6 +92,8 @@ class HsgqDriver implements OltDriverContract
         $this->api->getToken($ip, $port, $username, $password, true);
 
         $system = $this->request($ip, $port, $username, $password, 'board?info=system');
+        $cpu = $this->request($ip, $port, $username, $password, 'board?info=cpu');
+        $clock = $this->request($ip, $port, $username, $password, 'time?form=info');
         $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
         $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
         $uiTable = $this->request($ip, $port, $username, $password, 'onutable');
@@ -125,6 +127,8 @@ class HsgqDriver implements OltDriverContract
 
         return [
             'system' => $system,
+            'cpu' => $cpu,
+            'clock' => $clock,
             'pon' => $pon,
             'inventory' => $inventory,
             'state' => $state,
@@ -208,6 +212,9 @@ class HsgqDriver implements OltDriverContract
             'online_onus' => $online,
             'offline_onus' => max(0, $total - $online),
             'onus' => $onus,
+            'system' => $snapshot['system']['data'] ?? [],
+            'cpu' => $snapshot['cpu']['data'] ?? [],
+            'uptime' => $snapshot['clock']['data']['uptime'] ?? [],
         ];
     }
 
@@ -344,6 +351,10 @@ class HsgqDriver implements OltDriverContract
                 'last_sync_at' => now(),
                 'last_error' => null,
             ]);
+            $uptime = $plan['uptime'] ?? [];
+            $memory = $plan['cpu']['memory_usage'] ?? null;
+            $olt->update(array_filter(['vendor' => $plan['system']['vendor'] ?? null, 'model' => $plan['system']['product_name'] ?? null, 'serial_number' => $plan['system']['sn'] ?? null, 'hardware_version' => $plan['system']['hw_ver'] ?? null, 'firmware_version' => $plan['system']['fw_ver'] ?? null, 'mac_address' => $plan['system']['macaddr'] ?? null, 'cpu_load' => $plan['cpu']['cpu_usage'] ?? null, 'memory_usage' => $memory, 'uptime' => is_array($uptime) ? (($uptime[0] ?? 0).' days '.($uptime[1] ?? 0).' hours '.($uptime[2] ?? 0).' minutes '.($uptime[3] ?? 0).' seconds') : $uptime], fn ($v) => $v !== null && $v !== ''));
+            \App\Models\TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) \Illuminate\Support\Str::uuid(), 'trigger' => 'manual', 'status' => 'completed', 'source' => 'hsgq', 'inventory_complete' => true, 'onus_seen' => $plan['total_onus'], 'onus_online' => $plan['online_onus'], 'started_at' => now(), 'completed_at' => now()]);
 
             return [
                 'success' => true,
