@@ -412,6 +412,12 @@ class OltApiService
     public function fetchUniMarsSystemInfo(string $ip, int $port, string $username, string $password): ?array
     {
         try {
+            $base = "http://{$ip}:{$port}/sw.cgi";
+            $headers = ['Content-Type' => 'uni_mars_ap', 'X-Requested-With' => 'XMLHttpRequest', 'Origin' => "http://{$ip}:{$port}", 'Referer' => "http://{$ip}:{$port}/m/system_info.htm", 'Accept' => '*/*'];
+            Http::timeout(10)->withHeaders($headers)->withBody('set=login&user='.base64_encode("{$username}&{$password}"), 'uni_mars_ap')->post($base);
+            $browserResponse = Http::timeout(10)->withHeaders($headers)->withBody('get=sysinfo2&sysunit=1', 'uni_mars_ap')->post($base);
+            $browserXml = @simplexml_load_string($browserResponse->body());
+            if ($browserXml && isset($browserXml->item)) { $info = []; foreach ($browserXml->item as $item) foreach ($item->attributes() as $key => $value) $info[(string) $key] = (string) $value; if ($info) return $info; }
             $sid = base64_encode("{$username}&{$password}");
             $this->sendUniMarsRequest($ip, $port, "set=login&user={$sid}");
             $body = $this->sendUniMarsRequest($ip, $port, "get=sysinfo2&sysunit=1");
