@@ -32,7 +32,10 @@ class CoreLinkDriver implements OltDriverContract
         $ip = (string) $olt->ip_address; $port = (int) ($olt->web_port ?: 8084); $user = (string) ($olt->web_username ?? ''); $pass = (string) ($olt->decrypted_web_password ?? '');
         $sid = base64_encode("{$user}&{$pass}");
         $this->request($olt, 'set=login&user='.$sid);
-        return ['system' => $this->parseSystemInfoPage($this->systemInfoPage($ip, $port)), 'inventory' => $this->request($olt, 'get=onualllist&sysUnit=1')];
+        $system = $this->api->fetchUniMarsSystemInfo($ip, $port, $user, $pass);
+        if (!$system) $system = $this->parseSystemInfoPage($this->systemInfoPage($ip, $port));
+        if (isset($system['uptime']) && str_contains((string) $system['uptime'], '?')) { $parts = explode('?', (string) $system['uptime']); $system['uptime'] = trim($parts[0] ?? '0').' days '.trim($parts[1] ?? '0').' hours '.trim($parts[2] ?? '0').' minutes '.trim($parts[3] ?? '0').' seconds'; }
+        return ['system' => $system, 'inventory' => $this->request($olt, 'get=onualllist&sysUnit=1')];
     }
 
     private function systemInfoPage(string $ip, int $port): ?string { $response = Http::withoutVerifying()->timeout(10)->get("http://{$ip}:{$port}/m/system_info.htm"); return $response->successful() ? $response->body() : null; }
