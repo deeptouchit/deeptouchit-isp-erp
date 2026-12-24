@@ -114,7 +114,7 @@ class OwnerOltDriverController extends Controller
 
     private function runtimeClass(string $key): ?string
     {
-        return ['vsol_https' => 'App\\Services\\Network\\Olt\\VsolDriver', 'hsgq' => 'App\\Services\\Network\\Olt\\HsgqDriver', 'dn_optic' => 'App\\Services\\Network\\Olt\\DnOpticDriver', 'unimars' => 'App\\Services\\Network\\Olt\\UnimarsDriver', 'legacy_cgi' => 'App\\Services\\Network\\Olt\\LegacyCgiDriver', 'ecom_cgi_https' => 'App\\Services\\Network\\Olt\\EcomCgiHttpsDriver', 'ecom_optic' => 'App\\Services\\Network\\Olt\\EcomOpticDriver', 'goahead_p3310d' => 'App\\Services\\Network\\Olt\\GoAheadP3310DDriver', 'c_data_epon' => 'App\\Services\\Network\\Olt\\CDataEponDriver', 'bdcom' => 'App\\Services\\Network\\Olt\\BdcomDriver', 'fastcgi' => 'App\\Services\\Network\\Olt\\FastCgiDriver'][$key] ?? null;
+        return ['vsol_https' => 'App\\Services\\Network\\Olt\\VsolDriver', 'hsgq' => 'App\\Services\\Network\\Olt\\HsgqDriver', 'dn_optic' => 'App\\Services\\Network\\Olt\\DnOpticDriver', 'corelink' => 'App\\Services\\Network\\Olt\\CoreLinkDriver', 'unimars' => 'App\\Services\\Network\\Olt\\UnimarsDriver', 'legacy_cgi' => 'App\\Services\\Network\\Olt\\LegacyCgiDriver', 'ecom_cgi_https' => 'App\\Services\\Network\\Olt\\EcomCgiHttpsDriver', 'ecom_optic' => 'App\\Services\\Network\\Olt\\EcomOpticDriver', 'goahead_p3310d' => 'App\\Services\\Network\\Olt\\GoAheadP3310DDriver', 'c_data_epon' => 'App\\Services\\Network\\Olt\\CDataEponDriver', 'bdcom' => 'App\\Services\\Network\\Olt\\BdcomDriver', 'fastcgi' => 'App\\Services\\Network\\Olt\\FastCgiDriver'][$key] ?? null;
     }
 
     private function capabilities(string $key): array
