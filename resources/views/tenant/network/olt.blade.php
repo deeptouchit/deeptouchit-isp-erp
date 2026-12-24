@@ -317,17 +317,17 @@
                             </td>
 
                             <!-- 9. Sync Health (Center Align) -->
-                            <td class="text-center whitespace-nowrap">
+                            <td class="w-[118px] max-w-[118px] text-center whitespace-nowrap">
                                 @php
                                     $syncAgeMinutes = $olt->last_sync_at ? $olt->last_sync_at->diffInMinutes(now()) : null;
                                     $syncStale = $syncAgeMinutes === null || $syncAgeMinutes > 15;
                                 @endphp
-                                <span class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium {{ $syncStale ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}"
+                                <span class="inline-flex max-w-full items-center justify-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-medium {{ $syncStale ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}"
                                       title="{{ $olt->last_error ?: ($olt->last_sync_at ? $olt->last_sync_at->toDateTimeString() : __('Never synchronized')) }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $syncStale ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
-                                    <span>{{ $olt->last_sync_at ? $olt->last_sync_at->diffForHumans() : __('Never') }}</span>
+                                    <span class="w-1.5 h-1.5 shrink-0 rounded-full {{ $syncStale ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
+                                    <span class="shrink-0">{{ $olt->last_sync_at ? $olt->last_sync_at->diffForHumans() : __('Never') }}</span>
                                     @if($olt->latestSyncRun?->source)
-                                        <span class="text-[9px] opacity-75">{{ Str::limit($olt->latestSyncRun->source, 12) }}</span>
+                                        <span class="max-w-[48px] truncate text-[8px] opacity-75">{{ Str::limit($olt->latestSyncRun->source, 8) }}</span>
                                     @endif
                                 </span>
                             </td>
