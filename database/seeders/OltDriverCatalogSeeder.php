@@ -93,6 +93,7 @@ class OltDriverCatalogSeeder extends Seeder
             ],
             'CoreLink' => [['name' => 'HA7302', 'ports' => null]],
             'C DATA' => [['name' => 'FD1304E-B1', 'ports' => 8]],
+            'Legacy CGI' => [['name' => 'EPON OLT', 'ports' => 4]],
             default => [],
         };
     }
