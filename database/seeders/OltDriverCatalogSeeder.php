@@ -20,6 +20,7 @@ class OltDriverCatalogSeeder extends Seeder
             ['name' => 'Legacy CGI', 'driver_key' => 'legacy_cgi', 'protocol' => 'CGI', 'olt_type' => 'XPON'],
             ['name' => 'UniMars', 'driver_key' => 'unimars', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
             ['name' => 'C DATA', 'driver_key' => 'c_data_epon', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
+            ['name' => 'ECOM EPON OLT', 'driver_key' => 'ecom_optic', 'protocol' => 'HTTPS', 'olt_type' => 'EPON'],
         ];
 
         foreach ($catalog as $item) {
@@ -68,6 +69,7 @@ class OltDriverCatalogSeeder extends Seeder
             'legacy_cgi' => 'App\\Services\\Network\\Olt\\LegacyCgiDriver',
             'unimars' => 'App\\Services\\Network\\Olt\\UnimarsDriver',
             'c_data_epon' => 'App\\Services\\Network\\Olt\\CDataEponDriver',
+            'ecom_optic' => 'App\\Services\\Network\\Olt\\EcomOpticDriver',
         };
     }
 
@@ -94,6 +96,7 @@ class OltDriverCatalogSeeder extends Seeder
             'CoreLink' => [['name' => 'HA7302', 'ports' => null]],
             'C DATA' => [['name' => 'FD1304E-B1', 'ports' => 8]],
             'Legacy CGI' => [['name' => 'EPON OLT', 'ports' => 4]],
+            'ECOM EPON OLT' => [['name' => 'E08EP-4S+', 'ports' => 8]],
             default => [],
         };
     }
