@@ -317,7 +317,7 @@
                             </td>
 
                             <!-- 9. Sync Health (Center Align) -->
-                            <td class="w-[118px] max-w-[118px] text-center whitespace-nowrap">
+                            <td class="w-[100px] max-w-[100px] text-center whitespace-nowrap">
                                 @php
                                     $syncAgeMinutes = $olt->last_sync_at ? $olt->last_sync_at->diffInMinutes(now()) : null;
                                     $syncStale = $syncAgeMinutes === null || $syncAgeMinutes > 15;
@@ -326,9 +326,6 @@
                                       title="{{ $olt->last_error ?: ($olt->last_sync_at ? $olt->last_sync_at->toDateTimeString() : __('Never synchronized')) }}">
                                     <span class="w-1.5 h-1.5 shrink-0 rounded-full {{ $syncStale ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
                                     <span class="shrink-0">{{ $olt->last_sync_at ? $olt->last_sync_at->diffForHumans() : __('Never') }}</span>
-                                    @if($olt->latestSyncRun?->source)
-                                        <span class="max-w-[48px] truncate text-[8px] opacity-75">{{ Str::limit($olt->latestSyncRun->source, 8) }}</span>
-                                    @endif
                                 </span>
                             </td>
 
