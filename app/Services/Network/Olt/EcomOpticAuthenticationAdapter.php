@@ -37,12 +37,12 @@ final class EcomOpticAuthenticationAdapter
     public static function loginRequest(string $username, string $password): array
     {
         if (trim($username) === '' || $password === '') throw new InvalidArgumentException('ECOM credentials are required.');
-        return ['method' => 'POST', 'module' => self::LOGIN_MODULE, 'headers' => ['Accept' => 'application/json, text/plain, */*', 'Content-Type' => 'application/json'], 'json' => ['Usrname' => $username, 'Password' => self::transformPassword($password), 'LoginType' => 1]];
+        return ['method' => 'POST', 'module' => self::LOGIN_MODULE, 'headers' => ['Accept' => 'application/json, text/plain, */*', 'Content-Type' => 'application/json', 'Origin' => 'https://103.74.11.64:1237', 'Referer' => 'https://103.74.11.64:1237/'], 'json' => ['Usrname' => $username, 'Password' => self::transformPassword($password), 'LoginType' => 1]];
     }
 
     public static function authenticatedHeaders(string $token): array
     {
         if ($token === '') throw new InvalidArgumentException('ECOM token is required.');
-        return ['Accept' => 'application/json, text/plain, */*', self::TOKEN_HEADER => $token];
+        return ['Accept' => 'application/json, text/plain, */*', 'Origin' => 'https://103.74.11.64:1237', 'Referer' => 'https://103.74.11.64:1237/', self::TOKEN_HEADER => $token];
     }
 }
