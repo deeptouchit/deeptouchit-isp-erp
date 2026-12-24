@@ -1,0 +1,1 @@
+{"code":0,"description":"success.","data":{"PageNumber":1,"PageSize":20,"PageTotal":59,"list":[{"PonId":"0/1/1","OnuId":1,"OnuName":"MASKED_ONU","OnuDesc":"","OnuVendor":"ECOM","EquipId":"MASKED_MODEL","Mac":"02:00:00:00:00:01","SwVersion":"V1","HwVersion":"V1","RunningState":1,"LastDownTime":0,"LastUpTime":"2026-01-01 00:00:00","OnlineTime":1234}]}}

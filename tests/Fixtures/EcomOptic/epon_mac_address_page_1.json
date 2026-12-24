@@ -1,0 +1,1 @@
+{"code":0,"description":"success.","data":{"MacArray":[{"MacType":1,"MacAddress":"02:00:00:10:00:01","PortIndex":"epon 0/1/1","OnuId":7,"Vlan":600,"OnuDescription":""}],"PageNumber":1,"PageSize":20,"PageTotal":214,"TotalNum":214,"BlackHole":0,"Static":0,"Dynamic":214}}
