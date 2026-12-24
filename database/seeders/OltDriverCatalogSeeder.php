@@ -100,7 +100,6 @@ class OltDriverCatalogSeeder extends Seeder
             'CoreLink' => [['name' => 'HA7302', 'ports' => null]],
             'C DATA' => [['name' => 'FD1304E-B1', 'ports' => 8]],
             'Legacy CGI' => [['name' => 'EPON OLT', 'ports' => 4]],
-            'ECOM EPON OLT' => [['name' => 'E08EP-4S+', 'ports' => 8]],
             'BDCOM' => $driverKey === 'goahead_p3310d' ? [['name' => 'P3310D', 'ports' => 4]] : [],
             'ECOM EPON OLT' => $driverKey === 'ecom_cgi_https' ? [['name' => 'E1208ES-4G-4S-4S+', 'ports' => 8]] : [['name' => 'E08EP-4S+', 'ports' => 8]],
             default => [],
