@@ -72,13 +72,13 @@
 
     <!-- 2. Main Full-Width Form Card -->
     <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.olt.store') }}" method="POST" novalidate class="p-2.5 sm:p-4 space-y-4">
+        <form action="{{ route('tenant.network.olt.store') }}" method="POST" novalidate class="p-2.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             @csrf
 
             <!-- Section 3: Hardware Specifications & PON Capacity -->
-            <div data-olt-section="hardware" class="space-y-3">
+            <div data-olt-section="hardware" class="contents">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="contents">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('OLT Driver Profile') }} <span class="text-rose-500">*</span></label>
                         <select name="olt_driver_id" x-model="form.olt_driver_id" @change="syncDriverMetadata()" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
@@ -118,9 +118,9 @@
             </div>
 
             <!-- Section 1: Device Identification & Fleet Routing -->
-            <div data-olt-section="device" class="space-y-3">
+            <div data-olt-section="device" class="contents">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="contents">
                     <!-- Device Name -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -161,9 +161,9 @@
             </div>
 
             <!-- Section 2: Network Connectivity & Management API -->
-            <div data-olt-section="network" class="space-y-3">
+            <div data-olt-section="network" class="contents">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="contents">
                     <!-- Host IP Address -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -215,7 +215,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="contents">
                     <!-- Web Username -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -258,9 +258,9 @@
             </div>
 
             <!-- Section 4: SNMP Telemetry & Operational Notes -->
-            <div data-olt-section="snmp" class="space-y-3">
+            <div data-olt-section="snmp" class="contents">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="contents">
                     <!-- SNMP Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -287,7 +287,7 @@
                 </div>
 
                 <!-- Operational Notes -->
-                <div>
+                <div class="md:col-span-4">
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                         {{ __('Operational Notes & Physical Location') }} <span class="text-slate-400 font-normal">({{ __('Optional') }})</span>
                     </label>
@@ -300,7 +300,7 @@
             </div>
 
             <!-- Form Actions Footer -->
-            <div class="pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
+            <div class="md:col-span-4 pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
                 <a href="{{ route('tenant.network.olt') }}"
                    class="h-[34px] px-4 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     {{ __('Cancel') }}
