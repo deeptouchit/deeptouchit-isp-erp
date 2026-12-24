@@ -451,7 +451,7 @@ class OltApiService
         $cookieKey = hash('sha256', json_encode([$ip, $port, $username, hash_hmac('sha256', $password, (string) config('app.key'))]));
         $cookieFile = storage_path("framework/cache/vsol_cookie_{$cookieKey}.txt");
 
-        $execCurl = function($targetUrl, $data = null) use ($cookieFile) {
+        $execCurl = function($targetUrl, $data = null) use ($cookieFile, $ip, $port) {
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_URL, $targetUrl);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
