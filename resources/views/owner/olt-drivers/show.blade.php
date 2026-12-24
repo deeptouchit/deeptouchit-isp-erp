@@ -9,7 +9,7 @@
 <div class="space-y-3">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-md border border-slate-200 bg-white p-[5px] sm:p-3 shadow-xs">
         <div class="min-w-0"><h1 class="truncate text-sm font-bold text-slate-900">{{ $driver->name }}</h1><p class="mt-0.5 text-[11px] text-slate-500"><span>{{ $driver->vendor?->name ?: '—' }}</span><span class="mx-1 text-slate-300">•</span><span class="font-mono">{{ $driver->driver_key }}</span></p></div>
-        <div class="flex items-center gap-1.5"><span class="rounded-md px-2 py-1 text-[10px] font-semibold {{ $driver->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">{{ $driver->is_active ? 'Active' : 'Inactive' }}</span><a href="{{ route('owner.olt-drivers.edit', $driver) }}" class="h-[32px] inline-flex items-center rounded-md bg-cyan-600 px-3 text-[11px] font-semibold text-white">Edit Driver</a><a href="{{ route('owner.olt-drivers.index') }}" class="h-[32px] inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-600">Back</a></div>
+        <div class="flex items-center gap-1.5"><span class="rounded-md px-2 py-1 text-[10px] font-semibold {{ $driver->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">{{ $driver->is_active ? 'Active' : 'Inactive' }}</span><a href="{{ route('owner.olt-drivers.index') }}" class="h-[32px] inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-600">Back</a></div>
     </div>
 
     <section class="rounded-md border border-slate-200 bg-white p-3 shadow-xs">

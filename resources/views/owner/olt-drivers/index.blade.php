@@ -4,11 +4,7 @@
 
 @section('content')
 <div class="space-y-3" x-data="{ activeMenu: null, menuPos: {}, toggleMenu(id, event) { if (this.activeMenu === id) { this.activeMenu = null; return; } const rect = event.currentTarget.getBoundingClientRect(); const top = Math.round(rect.bottom) + 2; const above = top + 190 > window.innerHeight; this.menuPos = { top: above ? 'auto' : top + 'px', bottom: above ? Math.max(10, window.innerHeight - Math.round(rect.top) + 2) + 'px' : 'auto', right: Math.max(10, window.innerWidth - rect.right) + 'px', left: 'auto' }; this.activeMenu = id; } }" @scroll.window="activeMenu = null" @resize.window="activeMenu = null" @keydown.escape.window="activeMenu = null">
-    <div class="flex justify-end">
-        <a href="{{ route('owner.olt-drivers.create') }}" class="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold">
-            <i class="fas fa-plus text-[10px]"></i><span>Add Driver Profile</span>
-        </a>
-    </div>
+    <div class="rounded-md border border-cyan-100 bg-cyan-50 px-3 py-2 text-[11px] text-cyan-800">{{ __('Verified driver profiles are managed through the source registry and shown here as read-only catalog entries.') }}</div>
 
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
         <x-owner.kpi-card title="Total Drivers" :value="$catalogTotals['drivers']" icon="fa-microchip" theme="blue" />
@@ -62,9 +58,7 @@
                         <template x-teleport="body">
                             <div x-show="activeMenu === {{ $driver->id }}" x-cloak :style="menuPos" @click.outside="activeMenu = null" class="fixed z-50 w-48 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-lg">
                                 <a href="{{ route('owner.olt-drivers.show', $driver->id) }}" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"><i class="fas fa-eye fa-fw"></i> View Details</a>
-                                <a href="{{ route('owner.olt-drivers.edit', $driver->id) }}" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"><i class="fas fa-edit fa-fw"></i> Edit Driver</a>
                                 <form action="{{ route('owner.olt-drivers.test', $driver->id) }}" method="POST">@csrf<button type="submit" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-cyan-700 hover:bg-cyan-50"><i class="fas fa-plug fa-fw"></i> Test Driver</button></form>
-                                <form id="delete-driver-{{ $driver->id }}" action="{{ route('owner.olt-drivers.destroy', $driver->id) }}" method="POST">@csrf @method('DELETE')<button type="button" @click="activeMenu = null; confirmDeleteDriver({{ $driver->id }}, @js($driver->name))" class="flex w-full items-center gap-2 rounded-md border-t border-slate-100 px-2 py-1.5 text-rose-700 hover:bg-rose-50"><i class="fas fa-trash-alt fa-fw"></i> Delete Driver</button></form>
                             </div>
                         </template>
                     </td>
