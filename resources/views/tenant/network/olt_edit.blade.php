@@ -56,17 +56,13 @@
 
     <!-- 2. Main Full-Width Form Card -->
     <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
-        <form action="{{ route('tenant.network.olt.update', $olt->id) }}" method="POST" novalidate class="p-2.5 sm:p-4 space-y-3 sm:space-y-4">
+        <form action="{{ route('tenant.network.olt.update', $olt->id) }}" method="POST" novalidate class="p-2.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             @csrf
             @method('PUT')
 
             <!-- Section 1: Hardware Specifications & PON Capacity -->
-            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
-                <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
-                    <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">1</span>
-                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Hardware Specifications & PON Capacity') }}</h3>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="contents">
+                <div class="contents">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('OLT Driver Profile') }} <span class="text-rose-500">*</span></label>
                         <select name="olt_driver_id" x-model="form.olt_driver_id" @change="selectDriver()" required class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500">
@@ -103,15 +99,10 @@
             </div>
 
             <!-- Section 2: Device Identification & Fleet Routing -->
-            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
-                <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
-                    <span class="w-6 h-6 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center text-xs font-bold">1</span>
-                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Device Identification & Fleet Routing') }}</h3>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div class="contents">
+                <div class="contents">
                     <!-- Device Name -->
-                    <div class="sm:col-span-2">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Device Name / Identifier') }} <span class="text-rose-500">*</span>
                         </label>
@@ -150,15 +141,10 @@
             </div>
 
             <!-- Section 3: Network Connectivity & Management API -->
-            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
-                <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
-                    <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">2</span>
-                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Network Connectivity & Management API') }}</h3>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="contents">
+                <div class="contents">
                     <!-- Host IP Address -->
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Host IP Address') }} <span class="text-rose-500">*</span>
                         </label>
@@ -176,13 +162,14 @@
                     <!-- Web Management Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Web API Port') }} <span class="text-rose-500">*</span>
+                            {{ __('Web API Port') }} <span x-show="['web_api', 'hybrid'].includes(form.connection_type)" class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                name="web_port" 
                                x-model="form.web_port"
-                               required
-                               placeholder="80" 
+                               :required="['web_api', 'hybrid'].includes(form.connection_type)"
+                               :aria-required="['web_api', 'hybrid'].includes(form.connection_type)"
+                               placeholder="{{ __('Enter web API port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                         @error('web_port')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
@@ -190,12 +177,13 @@
                     </div>
 
                     <!-- Connection Type -->
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Connection Protocol') }} <span class="text-rose-500">*</span>
                         </label>
                         <select name="connection_type" 
                                 x-model="form.connection_type"
+                                required aria-required="true"
                                 class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500 font-semibold">
                             <option value="web_api">{{ __('Web Management API (HTTP REST/JSON)') }}</option>
                             <option value="snmp">{{ __('SNMP (Simple Network Mgmt Protocol)') }}</option>
@@ -208,16 +196,17 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="contents">
                     <!-- Web Username -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Management Username') }} <span class="text-rose-500">*</span>
+                            {{ __('Management Username') }} <span x-show="['web_api', 'hybrid'].includes(form.connection_type)" class="text-rose-500">*</span>
                         </label>
                         <input type="text" 
                                name="web_username" 
                                x-model="form.web_username"
-                               required
+                               :required="['web_api', 'hybrid'].includes(form.connection_type)"
+                               :aria-required="['web_api', 'hybrid'].includes(form.connection_type)"
                                placeholder="{{ __('e.g. admin') }}" 
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                         @error('web_username')
@@ -250,40 +239,39 @@
             </div>
 
             <!-- Section 4: SNMP Telemetry & Operational Notes -->
-            <div class="p-2.5 sm:p-3.5 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-3">
-                <div class="flex items-center gap-2 pb-2 border-b border-slate-200/60 text-slate-800">
-                    <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold">4</span>
-                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('SNMP Telemetry & Operational Notes') }}</h3>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="contents">
+                <div class="contents">
                     <!-- SNMP Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('SNMP UDP Port') }} <span class="text-slate-400 font-normal">({{ __('Default: 161') }})</span>
+                            {{ __('SNMP UDP Port') }} <span x-show="form.connection_type === 'snmp'" class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                name="snmp_port" 
-                               value="{{ old('snmp_port', $olt->snmp_port ?: '161') }}" 
-                               placeholder="161" 
+                               value="{{ old('snmp_port', $olt->snmp_port) }}"
+                               :required="form.connection_type === 'snmp'"
+                               :aria-required="form.connection_type === 'snmp'"
+                               placeholder="{{ __('Enter SNMP UDP port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>
 
                     <!-- SNMP Read Community -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('SNMP Read Community') }} <span class="text-slate-400 font-normal">({{ __('Default: public') }})</span>
+                            {{ __('SNMP Read Community') }} <span x-show="form.connection_type === 'snmp'" class="text-rose-500">*</span>
                         </label>
                         <input type="text" 
                                name="snmp_community" 
-                               value="{{ old('snmp_community', $olt->snmp_community ?: 'public') }}" 
-                               placeholder="public" 
+                               value="{{ old('snmp_community', $olt->snmp_community) }}"
+                               :required="form.connection_type === 'snmp'"
+                               :aria-required="form.connection_type === 'snmp'"
+                               placeholder="{{ __('Enter SNMP read community') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>
                 </div>
 
                 <!-- Operational Notes -->
-                <div>
+                <div class="md:col-span-3">
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                         {{ __('Operational Notes & Physical Location') }} <span class="text-slate-400 font-normal">({{ __('Optional') }})</span>
                     </label>
@@ -296,7 +284,7 @@
             </div>
 
             <!-- Form Actions Footer -->
-            <div class="pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
+            <div class="md:col-span-4 pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 border-t border-slate-100">
                 <a href="{{ route('tenant.network.olt') }}"
                    class="h-[34px] px-4 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                     {{ __('Cancel') }}
@@ -336,7 +324,7 @@ function oltEditForm() {
             ip_address: @js(old('ip_address', $olt->ip_address)),
             web_port: @js(old('web_port', $olt->web_port ?: '80')),
             web_username: @js(old('web_username', $olt->web_username ?: 'admin')),
-            web_password: @js(old('web_password', $olt->decrypted_web_password ?: '')),
+            web_password: @js(old('web_password', '')),
         },
         init() { this.filterDriverModels(); this.selectModel(); },
         selectDriver() {
