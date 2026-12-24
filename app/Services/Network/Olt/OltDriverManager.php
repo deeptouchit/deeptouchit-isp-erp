@@ -35,6 +35,7 @@ class OltDriverManager
             'vsol_https' => new VsolDriver($this->api),
             'legacy_cgi' => new LegacyCgiDriver($this->api),
             'ecom_cgi_https' => new EcomCgiHttpsDriver($this->api),
+            'ecom_optic' => new EcomOpticDriver($this->api),
             default => throw new RuntimeException('No verified OLT driver is registered for this device.'),
         };
     }
@@ -49,7 +50,7 @@ class OltDriverManager
             return null;
         }
         $explicit = strtolower(trim((string) $olt->driver_key));
-        if (in_array($explicit, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi', 'ecom_cgi_https'], true)) {
+        if (in_array($explicit, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi', 'ecom_cgi_https', 'ecom_optic'], true)) {
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->model), 'dn08ep')) return 'dn_optic';
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->vendor), 'core')) return 'corelink';
             if ($explicit === 'fastcgi' && str_contains(strtolower((string) $olt->vendor), 'hsgq')) {
@@ -62,7 +63,7 @@ class OltDriverManager
         $port = (int) ($olt->web_port ?: 80);
         if (function_exists('app') && app()->bound('cache')) {
             $cached = strtolower(trim((string) app('cache')->get('olt_driver_'.(string) $olt->ip_address.'_'.$port)));
-            if (in_array($cached, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi', 'ecom_cgi_https'], true)) return $cached;
+            if (in_array($cached, ['fastcgi', 'bdcom', 'dn_optic', 'corelink', 'unimars', 'hsgq', 'vsol_https', 'legacy_cgi', 'ecom_cgi_https', 'ecom_optic'], true)) return $cached;
         }
         if ($port === 8085) {
             return 'legacy_cgi';
