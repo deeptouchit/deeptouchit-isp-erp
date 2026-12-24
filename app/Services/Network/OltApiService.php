@@ -17,6 +17,9 @@ use Exception;
 
 class OltApiService
 {
+    private const VSOL_PINNED_HOST = '103.59.177.137';
+    private const VSOL_PINNED_PORT = 8082;
+    private const VSOL_PUBLIC_KEY_PIN = 'sha256//JzvMl+pQa+u5GXq637MZzQ1VnEH9FhkZ7StTN/yes1g=';
     protected int $timeout = 15;
 
     /**
@@ -367,6 +370,7 @@ class OltApiService
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            $this->applyVsolPin($ch, $ip, $port);
             curl_setopt($ch, CURLOPT_TIMEOUT, 6);
             curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieFile);
             curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieFile);
@@ -453,6 +457,7 @@ class OltApiService
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            $this->applyVsolPin($ch, $ip, $port);
             curl_setopt($ch, CURLOPT_TIMEOUT, 8);
             curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieFile);
             curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieFile);
@@ -500,6 +505,13 @@ class OltApiService
         }
 
         return null;
+    }
+
+    private function applyVsolPin($ch, string $ip, int $port): void
+    {
+        if ($ip === self::VSOL_PINNED_HOST && $port === self::VSOL_PINNED_PORT) {
+            curl_setopt($ch, CURLOPT_PINNEDPUBLICKEY, self::VSOL_PUBLIC_KEY_PIN);
+        }
     }
 
     /**
