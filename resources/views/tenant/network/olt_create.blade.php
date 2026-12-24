@@ -183,12 +183,12 @@
                     <!-- Web Management Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Web API Port') }} <span class="text-rose-500">*</span>
+                            {{ __('Web API Port') }} <span x-show="['web_api', 'hybrid'].includes(form.connection_type)" class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                name="web_port" 
                                x-model="form.web_port"
-                               required
+                               :required="['web_api', 'hybrid'].includes(form.connection_type)"
                                placeholder="{{ __('Enter web API port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                         @error('web_port')
@@ -220,12 +220,12 @@
                     <!-- Web Username -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Management Username') }} <span class="text-rose-500">*</span>
+                            {{ __('Management Username') }} <span x-show="['web_api', 'hybrid'].includes(form.connection_type)" class="text-rose-500">*</span>
                         </label>
                         <input type="text" 
                                name="web_username" 
                                x-model="form.web_username"
-                               required
+                               :required="['web_api', 'hybrid'].includes(form.connection_type)"
                                placeholder="{{ __('e.g. admin') }}" 
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                         @error('web_username')
@@ -236,13 +236,13 @@
                     <!-- Web Password -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Management Password') }} <span class="text-rose-500">*</span>
+                            {{ __('Management Password') }} <span x-show="['web_api', 'hybrid'].includes(form.connection_type)" class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
                             <input :type="showPassword ? 'text' : 'password'" 
                                    name="web_password" 
                                    x-model="form.web_password"
-                                   required
+                                   :required="['web_api', 'hybrid'].includes(form.connection_type)"
                                    placeholder="{{ __('Enter device web password') }}" 
                                    class="w-full h-[34px] pl-3 pr-8 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                             <button type="button" 
@@ -265,11 +265,12 @@
                     <!-- SNMP Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('SNMP UDP Port') }}
+                            {{ __('SNMP UDP Port') }} <span x-show="form.connection_type === 'snmp'" class="text-rose-500">*</span>
                         </label>
                         <input type="number" 
                                name="snmp_port" 
                                value="{{ old('snmp_port') }}"
+                               :required="form.connection_type === 'snmp'"
                                placeholder="{{ __('Enter SNMP UDP port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>
@@ -277,11 +278,12 @@
                     <!-- SNMP Read Community -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('SNMP Read Community') }}
+                            {{ __('SNMP Read Community') }} <span x-show="form.connection_type === 'snmp'" class="text-rose-500">*</span>
                         </label>
                         <input type="text" 
                                name="snmp_community" 
                                value="{{ old('snmp_community') }}"
+                               :required="form.connection_type === 'snmp'"
                                placeholder="{{ __('Enter SNMP read community') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>

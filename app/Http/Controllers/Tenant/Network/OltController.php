@@ -221,17 +221,17 @@ class OltController extends Controller
             'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'olt_driver_id' => ['required', 'integer', Rule::exists('olt_drivers', 'id')->where('is_active', true)],
             'ip_address' => 'required|string|max:100',
-            'web_port' => 'required|integer|between:1,65535',
-            'web_username' => 'required|string|max:80',
-            'web_password' => 'required|string|max:255',
+            'web_port' => [Rule::requiredIf(in_array($request->input('connection_type'), ['web_api', 'hybrid'], true)), 'nullable', 'integer', 'between:1,65535'],
+            'web_username' => [Rule::requiredIf(in_array($request->input('connection_type'), ['web_api', 'hybrid'], true)), 'nullable', 'string', 'max:80'],
+            'web_password' => [Rule::requiredIf(in_array($request->input('connection_type'), ['web_api', 'hybrid'], true)), 'nullable', 'string', 'max:255'],
             'connection_type' => 'required|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'required|string|max:100',
             'model' => 'required|string|max:100',
             'driver_key' => 'nullable|string|max:120',
             'total_pon_ports' => 'nullable|integer|between:1,64',
             'pon_ports' => 'nullable|string|max:4000',
-            'snmp_port' => 'nullable|integer|between:1,65535',
-            'snmp_community' => 'nullable|string|max:120',
+            'snmp_port' => [Rule::requiredIf($request->input('connection_type') === 'snmp'), 'nullable', 'integer', 'between:1,65535'],
+            'snmp_community' => [Rule::requiredIf($request->input('connection_type') === 'snmp'), 'nullable', 'string', 'max:120'],
             'notes' => 'nullable|string|max:1000',
         ]);
 
@@ -257,8 +257,8 @@ class OltController extends Controller
         }
         $olt->name = $validated['name'];
         $olt->ip_address = $validated['ip_address'];
-        $olt->web_port = $validated['web_port'];
-        $olt->web_username = $validated['web_username'];
+        $olt->web_port = $validated['web_port'] ?? null;
+        $olt->web_username = $validated['web_username'] ?? null;
         if (!empty($validated['web_password'])) {
             $olt->web_password = $validated['web_password'];
         }
