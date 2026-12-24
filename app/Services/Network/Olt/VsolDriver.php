@@ -4,8 +4,10 @@ namespace App\Services\Network\Olt;
 
 use App\Models\TenantOlt;
 use App\Models\TenantOnu;
+use App\Models\TenantOltSyncRun;
 use App\Services\Network\OltApiService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class VsolDriver implements OltDriverContract
 {
@@ -67,7 +69,7 @@ class VsolDriver implements OltDriverContract
 
     public function persistSyncPlan(TenantOlt $olt, array $plan): array
     {
-        return DB::transaction(function () use ($olt, $plan) { $ids = []; foreach ($plan['onus'] as $payload) { $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]); $ids[] = $saved->id; } if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete(); $olt->update(['status' => 'online', 'total_onus_count' => $plan['total_onus'], 'online_onus_count' => $plan['online_onus'], 'offline_onus_count' => $plan['offline_onus'], 'last_sync_at' => now(), 'last_error' => null]); return ['success' => true, 'message' => __('ONU operation completed.'), 'total_onus' => $plan['total_onus'], 'online_onus' => $plan['online_onus'], 'offline_onus' => $plan['offline_onus'], 'synced_count' => count($ids)]; });
+        return DB::transaction(function () use ($olt, $plan) { $ids = []; foreach ($plan['onus'] as $payload) { $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]); $ids[] = $saved->id; } if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete(); $olt->update(['status' => 'online', 'total_onus_count' => $plan['total_onus'], 'online_onus_count' => $plan['online_onus'], 'offline_onus_count' => $plan['offline_onus'], 'last_sync_at' => now(), 'last_error' => null]); TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) Str::uuid(), 'trigger' => 'manual', 'status' => 'completed', 'source' => $this->vendorKey(), 'inventory_complete' => true, 'onus_seen' => $plan['total_onus'], 'onus_online' => $plan['online_onus'], 'started_at' => now(), 'completed_at' => now()]); return ['success' => true, 'message' => __('ONU operation completed.'), 'total_onus' => $plan['total_onus'], 'online_onus' => $plan['online_onus'], 'offline_onus' => $plan['offline_onus'], 'synced_count' => count($ids)]; });
     }
 
     public function compareSyncSummary(array $legacy, array $parallel): array { $differences = []; foreach (['total_onus', 'online_onus', 'offline_onus', 'success'] as $field) if (($legacy[$field] ?? null) !== ($parallel[$field] ?? null)) $differences[$field] = ['legacy' => $legacy[$field] ?? null, 'parallel' => $parallel[$field] ?? null]; return ['matches' => $differences === [], 'differences' => $differences]; }
