@@ -132,7 +132,7 @@ class OltController extends Controller
             ->count();
 
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
-        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->orderBy('name')->get();
+        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->where('is_verified', true)->orderBy('name')->get()->filter(fn ($driver) => $driver->driver_class && class_exists($driver->driver_class))->values();
 
         // Plan Quota Resolution
         $tenant->loadMissing('plan');
@@ -171,7 +171,7 @@ class OltController extends Controller
         }
 
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
-        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->orderBy('name')->get();
+        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->where('is_verified', true)->orderBy('name')->get()->filter(fn ($driver) => $driver->driver_class && class_exists($driver->driver_class))->values();
 
         $tenant->loadMissing('plan');
         $plan = $tenant->plan;
@@ -222,12 +222,12 @@ class OltController extends Controller
             'olt_driver_id' => ['required', 'integer', Rule::exists('olt_drivers', 'id')->where('is_active', true)],
             'ip_address' => 'required|string|max:100',
             'web_port' => 'nullable|integer|between:1,65535',
-            'web_username' => 'nullable|string|max:80',
-            'web_password' => 'nullable|string|max:255',
+            'web_username' => 'required|string|max:80',
+            'web_password' => 'required|string|max:255',
             'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'required|string|max:100',
             'model' => 'required|string|max:100',
-            'driver_key' => 'nullable|string|in:fastcgi,hsgq,vsol_https,legacy_cgi,ecom_cgi_https',
+            'driver_key' => 'nullable|string|max:120',
             'total_pon_ports' => 'nullable|integer|between:1,64',
             'pon_ports' => 'nullable|string|max:4000',
             'snmp_port' => 'nullable|integer|between:1,65535',
@@ -235,9 +235,16 @@ class OltController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $driver = OltDriver::with('vendor')->where('is_active', true)->findOrFail($validated['olt_driver_id']);
+        $driver = OltDriver::with('vendor')->where('is_active', true)->where('is_verified', true)->findOrFail($validated['olt_driver_id']);
+        abort_unless($driver->driver_class && class_exists($driver->driver_class), 422, __('Selected driver runtime is not registered.'));
+        if (TenantOlt::where('tenant_id', $tenant->id)->where('ip_address', $validated['ip_address'])->where('web_port', $validated['web_port'] ?? 80)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['ip_address' => __('An OLT with the same host and port already exists for this tenant.')]);
+        }
         $modelRecord = $driver->models()->where('model_name', $validated['model'])->first();
         abort_unless($modelRecord && $driver->vendor?->name === $validated['vendor'], 422, __('Selected vendor, model and driver combination is not registered.'));
+        $protocol = strtoupper((string) $driver->management_protocol);
+        if (($validated['connection_type'] ?? 'web_api') === 'snmp' && $protocol !== 'SNMP') abort(422, __('Selected driver does not support SNMP connection mode.'));
+        if (($validated['connection_type'] ?? 'web_api') !== 'snmp' && $protocol === 'SNMP') abort(422, __('Selected driver requires SNMP connection mode.'));
 
         if (($validated['connection_type'] ?? null) === 'snmp' && !PlanQuotaService::hasFeature($tenant, 'snmp')) {
             return PlanQuotaService::denyResponse($request, PlanQuotaService::featureLockedMessage($tenant, 'snmp'));
@@ -276,13 +283,13 @@ class OltController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => __('OLT device created and connected successfully.'),
+                'message' => __('OLT device created. Initial read-only sync queued.'),
                 'olt' => $olt,
                 'redirect' => route('tenant.network.olt')
             ]);
         }
 
-        return redirect()->route('tenant.network.olt')->with('success', __('OLT device created and connected successfully.'));
+        return redirect()->route('tenant.network.olt')->with('success', __('OLT device created. Initial read-only sync queued.'));
     }
 
     /**
@@ -581,15 +588,14 @@ class OltController extends Controller
             $password = $olt->decrypted_web_password ?: 'admin';
         } else {
             $validated = $request->validate([
-                'ip_address' => 'required|string',
-                'web_port' => 'nullable|integer|between:1,65535',
-                'web_username' => 'nullable|string',
-                'web_password' => 'nullable|string',
+                'ip_address' => 'required|string', 'web_port' => 'required|integer|between:1,65535', 'web_username' => 'required|string', 'web_password' => 'required|string', 'olt_driver_id' => 'required|integer', 'model' => 'required|string',
             ]);
             $ip = $validated['ip_address'];
-            $port = (int) ($validated['web_port'] ?? 80);
-            $username = $validated['web_username'] ?? 'root';
-            $password = $validated['web_password'] ?? 'admin';
+            $port = (int) $validated['web_port'];
+            $username = $validated['web_username'];
+            $password = $validated['web_password'];
+            $driver = OltDriver::with('vendor')->where('is_active', true)->where('is_verified', true)->find($validated['olt_driver_id']);
+            if (!$driver || !$driver->driver_class || !class_exists($driver->driver_class) || !$driver->models()->where('model_name', $validated['model'])->exists()) return response()->json(['success' => false, 'message' => __('Selected driver and model are not verified for runtime use.')], 422);
         }
 
         $result = $this->oltApiService->testConnection($ip, $port, $username, $password);

@@ -412,6 +412,8 @@ function oltCreateForm() {
                         web_port: parseInt(this.form.web_port) || 80,
                         web_username: this.form.web_username,
                         web_password: this.form.web_password,
+                        olt_driver_id: this.form.olt_driver_id,
+                        model: this.form.model,
                     })
                 });
                 this.testResult = await res.json();
