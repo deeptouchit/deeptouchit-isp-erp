@@ -287,7 +287,7 @@
                 </div>
 
                 <!-- Operational Notes -->
-                <div class="md:col-span-4">
+                <div class="md:col-span-3">
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                         {{ __('Operational Notes & Physical Location') }} <span class="text-slate-400 font-normal">({{ __('Optional') }})</span>
                     </label>
