@@ -22,6 +22,7 @@ class OltDriverCatalogSeeder extends Seeder
             ['name' => 'UniMars', 'driver_key' => 'unimars', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
             ['name' => 'C DATA', 'driver_key' => 'c_data_epon', 'protocol' => 'FastCGI', 'olt_type' => 'EPON'],
             ['name' => 'ECOM EPON OLT', 'driver_key' => 'ecom_optic', 'protocol' => 'HTTPS', 'olt_type' => 'EPON'],
+            ['name' => 'ECOM EPON OLT', 'driver_key' => 'ecom_cgi_https', 'driver_name' => 'ECOM CGI HTTPS Driver', 'protocol' => 'HTTPS', 'olt_type' => 'EPON'],
         ];
 
         foreach ($catalog as $item) {
@@ -72,6 +73,7 @@ class OltDriverCatalogSeeder extends Seeder
             'c_data_epon' => 'App\\Services\\Network\\Olt\\CDataEponDriver',
             'ecom_optic' => 'App\\Services\\Network\\Olt\\EcomOpticDriver',
             'goahead_p3310d' => 'App\\Services\\Network\\Olt\\GoAheadP3310DDriver',
+            'ecom_cgi_https' => 'App\\Services\\Network\\Olt\\EcomCgiHttpsDriver',
         };
     }
 
@@ -100,6 +102,7 @@ class OltDriverCatalogSeeder extends Seeder
             'Legacy CGI' => [['name' => 'EPON OLT', 'ports' => 4]],
             'ECOM EPON OLT' => [['name' => 'E08EP-4S+', 'ports' => 8]],
             'BDCOM' => $driverKey === 'goahead_p3310d' ? [['name' => 'P3310D', 'ports' => 4]] : [],
+            'ECOM EPON OLT' => $driverKey === 'ecom_cgi_https' ? [['name' => 'E1208ES-4G-4S-4S+', 'ports' => 8]] : [['name' => 'E08EP-4S+', 'ports' => 8]],
             default => [],
         };
     }
