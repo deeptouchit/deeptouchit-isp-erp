@@ -120,7 +120,7 @@
             <!-- Section 1: Device Identification & Fleet Routing -->
             <div data-olt-section="device" class="space-y-3">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <!-- Device Name -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -163,7 +163,7 @@
             <!-- Section 2: Network Connectivity & Management API -->
             <div data-olt-section="network" class="space-y-3">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <!-- Host IP Address -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -215,7 +215,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <!-- Web Username -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -260,7 +260,7 @@
             <!-- Section 4: SNMP Telemetry & Operational Notes -->
             <div data-olt-section="snmp" class="space-y-3">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <!-- SNMP Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
