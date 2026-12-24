@@ -3,10 +3,12 @@
 namespace App\Services\Network\Olt;
 
 use App\Models\TenantOlt;
+use App\Models\TenantOltSyncRun;
 use App\Models\TenantOnu;
 use App\Services\Network\OltApiService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /** Read-only adapter for the ECOM CGI-over-HTTPS interface used by OLT 6. */
 class EcomCgiHttpsDriver implements OltDriverContract
@@ -225,6 +227,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
     public function persistSyncPlan(TenantOlt $olt, array $plan): array
     {
         return DB::transaction(function () use ($olt, $plan) {
+            $run = TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) Str::uuid(), 'trigger' => 'manual', 'status' => 'running', 'source' => 'ecom_cgi_https', 'started_at' => now()]);
             $ids = [];
             foreach ($plan['onus'] as $payload) {
                 $saved = TenantOnu::where('tenant_id', $olt->tenant_id)
@@ -264,18 +267,29 @@ class EcomCgiHttpsDriver implements OltDriverContract
                 $ids[] = $saved->id;
             }
 
-            $olt->update([
+            $device = $plan['device'] ?? [];
+            $olt->update(array_filter([
                 'status' => 'online',
                 'total_onus_count' => $plan['total_onus'],
                 'online_onus_count' => $plan['online_onus'],
                 'offline_onus_count' => $plan['offline_onus'],
+                'vendor' => $device['vendor_name'] ?? $device['vendor'] ?? null,
+                'firmware_version' => $device['software_version'] ?? $device['firmware_version'] ?? null,
+                'hardware_version' => $device['hardware_version'] ?? null,
+                'serial_number' => $device['serial_number'] ?? null,
+                'mac_address' => $device['inband_mac'] ?? $device['outband_mac'] ?? null,
+                'cpu_load' => $this->numericValue($device['cpu_utilization'] ?? null),
+                'temperature' => $this->numericValue($device['temperature'] ?? null),
+                'uptime' => $device['uptime'] ?? null,
                 'last_sync_at' => now(),
                 'last_error' => null,
-            ]);
+            ], static fn ($value) => $value !== null && $value !== ''));
+            $run->update(['status' => 'completed', 'inventory_complete' => true, 'onus_seen' => count($plan['onus']), 'onus_online' => $plan['online_onus'], 'duration_ms' => 0, 'completed_at' => now()]);
 
             return ['success' => true, 'message' => __('ONU inventory synchronized successfully.'), 'total_onus' => $plan['total_onus'], 'synced_count' => count($ids)];
         });
     }
+    private function numericValue(mixed $value): ?float { if ($value === null) return null; return is_numeric($value) ? (float) $value : (preg_match('/-?\d+(?:\.\d+)?/', (string) $value, $m) ? (float) $m[0] : null); }
     public function normalizeOnu(array $raw, array $defaults = []): array { return NormalizedOnuRecord::from($raw, $this->vendorKey(), $defaults); }
     public function capabilities(): array { return ['device_info' => true, 'onu_inventory' => true, 'learned_mac' => true, 'status' => true, 'optical_signal' => true, 'distance' => false, 'onu_temperature' => false, 'onu_voltage' => false, 'configure' => false, 'reboot' => false, 'factory_reset' => false]; }
     public function configureOnu(TenantOlt $olt, TenantOnu $onu, array $payload): array { return ['success' => false, 'message' => __('ECOM CGI driver is read-only.')]; }
