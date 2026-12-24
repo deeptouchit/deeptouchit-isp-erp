@@ -326,7 +326,15 @@ function oltEditForm() {
             web_username: @js(old('web_username', $olt->web_username ?: 'admin')),
             web_password: @js(old('web_password', '')),
         },
-        init() { this.filterDriverModels(); this.selectModel(); },
+        init() {
+            const driverSelect = document.querySelector('select[name="olt_driver_id"]');
+            const modelSelect = document.querySelector('select[name="model"]');
+            if (driverSelect) driverSelect.value = this.form.olt_driver_id;
+            if (modelSelect) modelSelect.value = this.form.model;
+            this.filterDriverModels();
+            if (modelSelect) modelSelect.value = this.form.model;
+            this.selectModel();
+        },
         selectDriver() {
             this.form.model = '';
             this.form.vendor = '';
