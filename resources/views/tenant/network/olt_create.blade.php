@@ -128,7 +128,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <!-- Device Name -->
-                    <div class="sm:col-span-2">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Device Name / Identifier') }} <span class="text-rose-500">*</span>
                         </label>
@@ -172,9 +172,9 @@
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Network Connectivity & Management API') }}</h3>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <!-- Host IP Address -->
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Host IP Address') }} <span class="text-rose-500">*</span>
                         </label>
@@ -206,7 +206,7 @@
                     </div>
 
                     <!-- Connection Type -->
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Connection Protocol') }} <span class="text-rose-500">*</span>
                         </label>
@@ -224,7 +224,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <!-- Web Username -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -272,7 +272,7 @@
                     <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('SNMP Telemetry & Operational Notes') }}</h3>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <!-- SNMP Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
