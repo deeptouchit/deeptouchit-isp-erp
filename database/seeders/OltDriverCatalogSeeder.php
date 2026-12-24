@@ -46,7 +46,12 @@ class OltDriverCatalogSeeder extends Seeder
                 ]
             );
 
-            foreach ($this->knownModels($item['name'], $item['driver_key']) as $model) {
+            $knownModels = $this->knownModels($item['name'], $item['driver_key']);
+            OltDriverModel::where('driver_id', $driver->id)
+                ->whereNotIn('model_name', array_column($knownModels, 'name') ?: ['__none__'])
+                ->delete();
+
+            foreach ($knownModels as $model) {
                 OltDriverModel::updateOrCreate(
                     ['driver_id' => $driver->id, 'model_name' => $model['name']],
                     [
