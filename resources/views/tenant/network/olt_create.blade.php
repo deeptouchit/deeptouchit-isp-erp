@@ -189,7 +189,7 @@
                                name="web_port" 
                                x-model="form.web_port"
                                required
-                               placeholder="8081" 
+                               placeholder="{{ __('Enter web API port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-800 focus:outline-hidden focus:border-cyan-500" />
                         @error('web_port')
                             <p class="text-[10px] text-rose-500 mt-0.5">{{ $message }}</p>
@@ -204,6 +204,7 @@
                         <select name="connection_type" 
                                 x-model="form.connection_type"
                                 class="w-full h-[34px] px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:border-cyan-500 font-semibold">
+                            <option value="">{{ __('Select connection protocol') }}</option>
                             <option value="web_api">{{ __('Web Management API (HTTP REST/JSON)') }}</option>
                             <option value="snmp">{{ __('SNMP (Simple Network Mgmt Protocol)') }}</option>
                             <option value="telnet">{{ __('Telnet / CLI Terminal') }}</option>
@@ -264,24 +265,24 @@
                     <!-- SNMP Port -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('SNMP UDP Port') }} <span class="text-slate-400 font-normal">({{ __('Default: 161') }})</span>
+                            {{ __('SNMP UDP Port') }}
                         </label>
                         <input type="number" 
                                name="snmp_port" 
-                               value="{{ old('snmp_port', '161') }}" 
-                               placeholder="161" 
+                               value="{{ old('snmp_port') }}"
+                               placeholder="{{ __('Enter SNMP UDP port') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>
 
                     <!-- SNMP Read Community -->
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('SNMP Read Community') }} <span class="text-slate-400 font-normal">({{ __('Default: public') }})</span>
+                            {{ __('SNMP Read Community') }}
                         </label>
                         <input type="text" 
                                name="snmp_community" 
-                               value="{{ old('snmp_community', 'public') }}" 
-                               placeholder="public" 
+                               value="{{ old('snmp_community') }}"
+                               placeholder="{{ __('Enter SNMP read community') }}"
                                class="w-full h-[34px] px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 focus:outline-hidden focus:border-cyan-500" />
                     </div>
                 </div>
@@ -347,10 +348,10 @@ function oltCreateForm() {
             model: @js(old('model', '')),
             driver_key: @js(old('driver_key', '')),
             total_pon_ports: @js(old('total_pon_ports', '')),
-            connection_type: @js(old('connection_type', 'web_api')),
+            connection_type: @js(old('connection_type', '')),
             ip_address: @js(old('ip_address', '')),
-            web_port: @js(old('web_port', '8081')),
-            web_username: @js(old('web_username', 'admin')),
+            web_port: @js(old('web_port', '')),
+            web_username: @js(old('web_username', '')),
             web_password: @js(old('web_password', '')),
         },
         init() { this.syncDriverMetadata(); },

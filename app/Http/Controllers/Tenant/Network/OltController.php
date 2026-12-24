@@ -221,10 +221,10 @@ class OltController extends Controller
             'router_id' => ['nullable', Rule::exists('tenant_routers', 'id')->where(fn ($q) => $q->where('tenant_id', $tenant->id))],
             'olt_driver_id' => ['required', 'integer', Rule::exists('olt_drivers', 'id')->where('is_active', true)],
             'ip_address' => 'required|string|max:100',
-            'web_port' => 'nullable|integer|between:1,65535',
+            'web_port' => 'required|integer|between:1,65535',
             'web_username' => 'required|string|max:80',
             'web_password' => 'required|string|max:255',
-            'connection_type' => 'nullable|string|in:web_api,snmp,telnet,hybrid',
+            'connection_type' => 'required|string|in:web_api,snmp,telnet,hybrid',
             'vendor' => 'required|string|max:100',
             'model' => 'required|string|max:100',
             'driver_key' => 'nullable|string|max:120',
@@ -257,12 +257,12 @@ class OltController extends Controller
         }
         $olt->name = $validated['name'];
         $olt->ip_address = $validated['ip_address'];
-        $olt->web_port = $validated['web_port'] ?? 80;
-        $olt->web_username = $validated['web_username'] ?? 'root';
+        $olt->web_port = $validated['web_port'];
+        $olt->web_username = $validated['web_username'];
         if (!empty($validated['web_password'])) {
             $olt->web_password = $validated['web_password'];
         }
-        $olt->connection_type = $validated['connection_type'] ?? 'web_api';
+        $olt->connection_type = $validated['connection_type'];
         $olt->olt_driver_id = $driver->id;
         $olt->vendor = $driver->vendor->name;
         $olt->model = $modelRecord->model_name;
@@ -272,8 +272,8 @@ class OltController extends Controller
         }
         $olt->total_pon_ports = $modelRecord->pon_port_count;
         $olt->pon_port_map = $this->parsePonPorts($validated['pon_ports'] ?? '');
-        $olt->snmp_port = $validated['snmp_port'] ?? 161;
-        $olt->snmp_community = $validated['snmp_community'] ?? 'public';
+        $olt->snmp_port = $validated['snmp_port'] ?? null;
+        $olt->snmp_community = $validated['snmp_community'] ?? null;
         $olt->notes = $validated['notes'] ?? null;
         $olt->status = 'offline';
         $olt->save();
