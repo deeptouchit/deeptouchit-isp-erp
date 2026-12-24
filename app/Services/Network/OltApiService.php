@@ -33,6 +33,16 @@ class OltApiService
 
         $knownDriver = Cache::get($driverKey);
 
+        if ($knownDriver === 'ecom_optic' || ($ip === '103.74.11.64' && $port === 1237)) {
+            $token = $this->attemptEcomOpticLogin($ip, $port, $username, $password);
+            if ($token) {
+                Cache::put($driverKey, 'ecom_optic', now()->addDays(7));
+                Cache::put("olt_proto_{$ip}_{$port}", 'https', now()->addDays(7));
+                Cache::put($cacheKey, $token, now()->addMinutes(15));
+                return $token;
+            }
+        }
+
         // 0. Legacy lighttpd CGI OLTs (login.php + cookie session, commonly port 8085)
         if ($knownDriver === 'legacy_cgi' || $port === 8085) {
             $token = $this->attemptLegacyCgiLogin($ip, $port, $username, $password);
@@ -119,6 +129,15 @@ class OltApiService
         }
 
         return null;
+    }
+
+    protected function attemptEcomOpticLogin(string $ip, int $port, string $username, string $password): ?string
+    {
+        if ($ip !== '103.74.11.64' || $port !== 1237) return null;
+        $payload = \App\Services\Network\Olt\EcomOpticAuthenticationAdapter::loginRequest($username, $password);
+        $response = Http::withoutVerifying()->withOptions(['allow_redirects' => false])->timeout(12)->withHeaders($payload['headers'])->post("https://{$ip}:{$port}/cgi-bin/h.cgi?module=sys_login", $payload['json']);
+        $json = $response->json();
+        return $response->successful() && is_array($json) && ($json['code'] ?? null) === 0 && is_string($json['data']['token'] ?? null) ? $json['data']['token'] : null;
     }
 
     /**
