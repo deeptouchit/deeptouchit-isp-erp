@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\OltDriver;
+use App\Models\OltDriverVendor;
 use Illuminate\Http\Request;
 
 class OwnerOltDriverController extends Controller
