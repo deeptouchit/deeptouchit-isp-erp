@@ -61,7 +61,7 @@
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub-Domain Slug *</label>
                         <div class="flex items-center">
                             <input type="text" name="slug" value="{{ old('slug', $tenant->slug) }}" required class="w-full px-3 py-1.5 rounded-l-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono">
-                            <span class="px-2.5 py-1.5 bg-slate-100 border border-l-0 border-slate-200 text-slate-500 text-xs rounded-r-lg font-mono">.somitysoft.com</span>
+                            <span class="px-2.5 py-1.5 bg-slate-100 border border-l-0 border-slate-200 text-slate-500 text-xs rounded-r-lg font-mono">.{{ parse_url(config('app.url'), PHP_URL_HOST) ?: request()->getHost() }}</span>
                         </div>
                         @error('slug')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
                     </div>
