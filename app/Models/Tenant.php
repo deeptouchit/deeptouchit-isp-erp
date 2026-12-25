@@ -32,6 +32,11 @@ class Tenant extends Model
         return $this->belongsTo(SaasPlan::class, 'saas_plan_id');
     }
 
+    public function customers()
+    {
+        return $this->hasMany(TenantCustomer::class, 'tenant_id');
+    }
+
     public function users()
     {
         return $this->hasMany(User::class);
