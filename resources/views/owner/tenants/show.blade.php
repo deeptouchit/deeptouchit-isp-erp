@@ -58,13 +58,13 @@
         </div>
 
         <!-- Action Buttons -->
-        <div class="owner-global-header-actions flex items-center justify-end gap-1 flex-wrap lg:flex-nowrap lg:max-w-none lg:overflow-visible">
+        <div class="owner-global-header-actions grid grid-cols-3 sm:flex sm:items-center sm:justify-end gap-1 sm:flex-wrap lg:flex-nowrap lg:max-w-none lg:overflow-visible">
             
             <!-- 1-Click Login / Impersonate -->
-            <form method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="inline">
+            <form method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="w-full sm:w-auto">
                 @csrf
                 <button type="submit"
-               class="px-2 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] shadow-xs transition flex items-center gap-1">
+               class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] shadow-xs transition flex items-center gap-1">
                 <i class="fas fa-sign-in-alt text-[11px]"></i>
                 <span>Login</span>
                 </button>
@@ -73,23 +73,23 @@
             <!-- Quick Extend Validity -->
             <button type="button" 
                     @click="extendModalOpen = true"
-                    class="px-2 py-1.5 rounded-md bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 border border-purple-200 font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 border border-purple-200 font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
                 <i class="fas fa-calendar-plus text-[11px]"></i>
                 <span>Extend</span>
             </button>
 
             <!-- Edit Settings -->
             <a href="{{ route('owner.tenants.edit', $tenant) }}" 
-               class="px-2 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition flex items-center gap-1">
+               class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition flex items-center gap-1">
                 <i class="fas fa-pencil-alt text-[10px]"></i>
                 <span>Edit</span>
             </a>
 
             <!-- Toggle Status -->
-            <form action="{{ route('owner.tenants.toggle-status', $tenant) }}" method="POST" onsubmit="return confirm('Change status for {{ addslashes($tenant->name) }}?');" class="inline">
+            <form action="{{ route('owner.tenants.toggle-status', $tenant) }}" method="POST" onsubmit="return confirm('Change status for {{ addslashes($tenant->name) }}?');" class="w-full sm:w-auto">
                 @csrf
                 <button type="submit" 
-                        class="px-2 py-1.5 rounded-md {{ $tenant->status === 'active' ? 'bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white border border-amber-200' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border border-emerald-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md {{ $tenant->status === 'active' ? 'bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white border border-amber-200' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border border-emerald-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
                     <i class="fas {{ $tenant->status === 'active' ? 'fa-ban' : 'fa-check' }} text-[10px]"></i>
                     <span>{{ $tenant->status === 'active' ? 'Suspend' : 'Activate' }}</span>
                 </button>
@@ -98,7 +98,7 @@
             <!-- Delete Button -->
             <button type="button" 
                     onclick="confirmDeleteTenant({{ $tenant->id }}, '{{ addslashes($tenant->name) }}')"
-                    class="px-2 py-1.5 rounded-md bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
                 <i class="fas fa-trash-alt text-[10px]"></i>
                 <span>Delete</span>
             </button>
@@ -112,7 +112,7 @@
 
             <!-- Back to Index -->
             <a href="{{ route('owner.tenants.index') }}" 
-               class="px-2 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-[10px] transition flex items-center gap-1">
+               class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-[10px] transition flex items-center gap-1">
                 <i class="fas fa-arrow-left text-[10px]"></i>
                 <span>Back</span>
             </a>
@@ -438,8 +438,8 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto max-h-72">
-                    <table class="w-full text-left text-xs text-slate-700 whitespace-nowrap">
+                <div class="m-[3px] overflow-x-auto max-h-72">
+                    <table class="saas-table">
                         <thead class="bg-slate-50/80 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-200 sticky top-0">
                             <tr>
                                 <th class="px-4 py-2">Phone</th>
@@ -720,7 +720,7 @@
             cancelButtonText: 'Cancel',
             reverseButtons: true,
             customClass: {
-                popup: 'rounded-2xl shadow-2xl border border-slate-200',
+                popup: 'rounded-lg shadow-2xl border border-slate-200',
                 title: 'text-sm font-bold text-slate-900',
                 confirmButton: 'rounded-lg text-xs font-bold px-4 py-2 shadow-xs',
                 cancelButton: 'rounded-lg text-xs font-semibold px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 border-0'
