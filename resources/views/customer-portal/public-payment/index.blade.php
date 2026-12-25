@@ -279,18 +279,6 @@
 
                     {{-- Dynamic Bill Lookup Result (Revealed after OTP verification) --}}
                     <div id="bill-result-card" class="hidden pt-4 border-t border-slate-200 space-y-4">
-                        <div class="rounded-md bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <p id="res-customer-name" class="text-sm font-bold text-slate-900 truncate"></p>
-                                <p class="text-xs text-slate-500 font-mono truncate">
-                                    <span id="res-customer-id"></span> &middot; <span id="res-customer-phone"></span>
-                                </p>
-                            </div>
-                            <div class="text-right flex-shrink-0">
-                                <span id="res-customer-status" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-[#084ca1]"></span>
-                                <p id="res-package-name" class="text-[11px] text-slate-600 font-semibold mt-0.5"></p>
-                            </div>
-                        </div>
 
                         <div id="no-due-box" class="hidden rounded-md bg-emerald-50 border border-emerald-200 p-3 text-center text-xs sm:text-sm font-semibold text-emerald-800">
                             {{ __('আপনার অ্যাকাউন্টে কোনো বকেয়া বিল নেই।') }}
@@ -735,11 +723,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function renderVerifiedCustomer(data) {
         otpBox.classList.add('hidden');
-        document.getElementById('res-customer-name').textContent = data.customer.name;
-        document.getElementById('res-customer-id').textContent = data.customer.customer_id;
-        document.getElementById('res-customer-phone').textContent = data.customer.phone;
-        document.getElementById('res-customer-status').textContent = data.customer.status;
-        document.getElementById('res-package-name').textContent = data.customer.package_name;
         checkoutVerifiedToken.value = data.verified_token || '';
         checkoutCustomerId.value = data.customer.id;
         resultCard.classList.remove('hidden');
@@ -877,11 +860,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             otpBox.classList.add('hidden');
-            document.getElementById('res-customer-name').textContent = data.customer.name;
-            document.getElementById('res-customer-id').textContent = data.customer.customer_id;
-            document.getElementById('res-customer-phone').textContent = data.customer.phone;
-            document.getElementById('res-customer-status').textContent = data.customer.status;
-            document.getElementById('res-package-name').textContent = data.customer.package_name;
 
             checkoutVerifiedToken.value = data.verified_token || '';
             checkoutCustomerId.value = data.customer.id;

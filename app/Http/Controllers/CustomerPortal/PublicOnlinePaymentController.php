@@ -505,15 +505,30 @@ class PublicOnlinePaymentController extends Controller
             ->orderBy('due_date')
             ->latest('id')
             ->get()
-            ->map(fn (TenantCustomerInvoice $invoice): array => [
-                'id' => $invoice->id,
-                'invoice_no' => $invoice->invoice_no,
-                'billing_month' => $invoice->billing_month,
-                'due_date' => $invoice->due_date?->format('d M Y') ?? '—',
-                'due_amount' => round((float) $invoice->due_amount, 2),
-                'formatted_due' => ($tenant->currency_symbol ?? '৳') . number_format((float) $invoice->due_amount, 2),
-                'status' => ucfirst(str_replace('_', ' ', (string) $invoice->status)),
-            ])
+            ->map(function (TenantCustomerInvoice $invoice) use ($tenant): array {
+                $symbol = $tenant->currency_symbol ?? '৳';
+                $servicePeriod = ($invoice->service_period_start && $invoice->service_period_end)
+                    ? $invoice->service_period_start->format('d M Y') . ' - ' . $invoice->service_period_end->format('d M Y')
+                    : '—';
+
+                return [
+                    'id' => $invoice->id,
+                    'invoice_no' => $invoice->invoice_no,
+                    'billing_month' => $invoice->billing_month ?: '—',
+                    'billing_period_label' => $invoice->billing_month ? \Carbon\Carbon::parse($invoice->billing_month . '-01')->format('F Y') : '—',
+                    'issue_date' => $invoice->issue_date?->format('d M Y') ?? '—',
+                    'due_date' => $invoice->due_date?->format('d M Y') ?? '—',
+                    'service_period' => $servicePeriod,
+                    'package_name' => $invoice->package_name ?: '—',
+                    'formatted_amount' => number_format((float) ($invoice->amount ?? 0), 2),
+                    'formatted_total_payable' => $symbol . number_format((float) ($invoice->total_payable ?? $invoice->amount ?? 0), 2),
+                    'paid_amount' => round((float) ($invoice->paid_amount ?? 0), 2),
+                    'formatted_paid' => $symbol . number_format((float) ($invoice->paid_amount ?? 0), 2),
+                    'due_amount' => round((float) $invoice->due_amount, 2),
+                    'formatted_due' => $symbol . number_format((float) $invoice->due_amount, 2),
+                    'status' => strtoupper(str_replace('_', ' ', (string) $invoice->status)),
+                ];
+            })
             ->values();
 
         $gateways = array_values(array_filter(
@@ -528,8 +543,11 @@ class PublicOnlinePaymentController extends Controller
             'customer' => [
                 'id' => $customer->id,
                 'customer_id' => $customer->customer_id,
+                'username' => $customer->username ?: '—',
                 'name' => (string) $customer->name,
                 'phone' => $this->maskPhone((string) $customer->phone),
+                'address' => $customer->address ?: '—',
+                'zone' => $customer->zone ?: ($customer->coverageZone?->name ?? '—'),
                 'package_name' => $customer->package?->package_name ?: ($customer->package?->name ?? '—'),
                 'status' => ucfirst((string) $customer->status),
             ],
