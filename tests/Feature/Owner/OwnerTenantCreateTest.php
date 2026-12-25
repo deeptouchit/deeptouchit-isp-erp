@@ -142,4 +142,55 @@ class OwnerTenantCreateTest extends TestCase
             'admin_password' => 'Secret123!',
         ])->assertSessionHasErrors(['custom_domain', 'email', 'admin_email']);
     }
+
+    public function test_edit_form_loads_existing_data_and_updates_persisted_fields(): void
+    {
+        [$owner, $plan] = $this->createOwnerAndPlan();
+
+        $this->actingAs($owner)->post(route('owner.tenants.store'), [
+            'saas_plan_id' => $plan->id,
+            'duration_months' => '1',
+            'platform_sms_enabled' => '1',
+            'name' => 'Delta ISP',
+            'company_name' => 'Delta Ltd.',
+            'domain_mode' => 'custom',
+            'custom_domain' => 'delta.example.com',
+            'phone' => '01744000001',
+            'alt_phone' => '01844000002',
+            'email' => 'delta@example.com',
+            'address' => 'Old Address',
+            'admin_name' => 'Delta Admin',
+            'admin_email' => 'admin@delta.example.com',
+            'admin_password' => 'Secret123!',
+        ])->assertRedirect(route('owner.tenants.index'));
+
+        $tenant = Tenant::where('email', 'delta@example.com')->firstOrFail();
+
+        $this->actingAs($owner)
+            ->get(route('owner.tenants.edit', $tenant))
+            ->assertOk()
+            ->assertSee('Delta ISP')
+            ->assertSee('01844000002');
+
+        $this->actingAs($owner)->put(route('owner.tenants.update', $tenant), [
+            'saas_plan_id' => $plan->id,
+            'status' => 'active',
+            'platform_sms_enabled' => '1',
+            'name' => 'Delta ISP Updated',
+            'company_name' => 'Delta Ltd.',
+            'domain_mode' => 'custom',
+            'custom_domain' => 'delta.example.com',
+            'phone' => '01744000001',
+            'alt_phone' => '01844000099',
+            'email' => 'delta@example.com',
+            'address' => 'New Address, Dhaka',
+        ])->assertRedirect();
+
+        $tenant->refresh();
+        $this->assertSame('Delta ISP Updated', $tenant->name);
+        $this->assertSame('01844000099', $tenant->alt_phone);
+        $this->assertSame('New Address, Dhaka', $tenant->address);
+        $this->assertSame('01744000001', $tenant->phone);
+        $this->assertSame('delta.example.com', $tenant->custom_domain);
+    }
 }
