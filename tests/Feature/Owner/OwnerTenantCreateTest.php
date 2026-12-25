@@ -193,4 +193,53 @@ class OwnerTenantCreateTest extends TestCase
         $this->assertSame('01744000001', $tenant->phone);
         $this->assertSame('delta.example.com', $tenant->custom_domain);
     }
+
+    public function test_show_page_renders_correct_domain_for_platform_and_both_modes(): void
+    {
+        [$owner, $plan] = $this->createOwnerAndPlan();
+        config(['app.owner_domain' => 'isp.deeptouchit.com']);
+
+        $platformTenant = Tenant::create([
+            'name' => 'Platform ISP',
+            'company_name' => 'Platform ISP Ltd.',
+            'slug' => 'plat-isp',
+            'domain_mode' => 'platform',
+            'phone' => '01755000001',
+            'alt_phone' => '01855000002',
+            'email' => 'plat@example.com',
+            'address' => 'Dhaka',
+            'saas_plan_id' => $plan->id,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('owner.tenants.show', $platformTenant))
+            ->assertOk()
+            ->assertSee('plat-isp.isp.deeptouchit.com')
+            ->assertDontSee('somitysoft.com')
+            ->assertDontSee('Prepaid Wallet');
+
+        $bothTenant = Tenant::create([
+            'name' => 'Both ISP',
+            'company_name' => 'Both ISP Ltd.',
+            'slug' => 'both-isp',
+            'domain' => 'both.example.com',
+            'custom_domain' => 'both.example.com',
+            'domain_mode' => 'both',
+            'phone' => '01766000001',
+            'alt_phone' => '01866000002',
+            'email' => 'both@example.com',
+            'address' => 'Dhaka',
+            'saas_plan_id' => $plan->id,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('owner.tenants.show', $bothTenant))
+            ->assertOk()
+            ->assertSee('both.example.com')
+            ->assertSee('https://both.example.com')
+            ->assertDontSee('somitysoft.com')
+            ->assertDontSee('Prepaid Wallet');
+    }
 }
