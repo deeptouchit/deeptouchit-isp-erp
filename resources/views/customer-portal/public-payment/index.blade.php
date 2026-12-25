@@ -232,7 +232,7 @@
                         <button
                             id="lookup-submit-btn"
                             type="submit"
-                            class="w-full h-9 rounded-md bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                            class="w-full h-9 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                         >
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                             <span id="lookup-btn-label">{{ __('বিল খুঁজুন') }}</span>
@@ -306,7 +306,7 @@
                             <button
                                 id="pay-now-btn"
                                 type="submit"
-                                class="w-full h-9 rounded-md bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+                                class="w-full h-9 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
                             >
                                 {{ __('নিরাপদে বিল পরিশোধ করুন') }}
                             </button>
