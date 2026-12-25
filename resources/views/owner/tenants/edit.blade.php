@@ -43,7 +43,7 @@
                     <span>SaaS Subscription Plan &amp; Account Status</span>
                 </span>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Select SaaS Subscription Plan <span class="text-rose-600">*</span></label>
                         <select name="saas_plan_id" required class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('saas_plan_id') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-semibold">
@@ -55,6 +55,12 @@
                             @endforeach
                         </select>
                         @error('saas_plan_id')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Subscription Expiry Date</label>
+                        <input type="date" name="subscription_expires_at" value="{{ old('subscription_expires_at', $tenant->subscription_expires_at?->format('Y-m-d')) }}" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('subscription_expires_at') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-mono">
+                        @error('subscription_expires_at')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
