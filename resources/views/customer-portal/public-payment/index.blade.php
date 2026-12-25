@@ -49,7 +49,7 @@
 @endphp
 
 {{-- Top Navigation Bar --}}
-<header class="pp-header sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/70 shadow-sm">
+<header class="pp-header sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[60px] sm:h-16 flex items-center justify-between gap-3">
         {{-- Brand Logo (Dynamic) --}}
         <a href="{{ $homeUrl }}" class="flex items-center min-w-0">
