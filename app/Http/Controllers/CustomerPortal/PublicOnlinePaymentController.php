@@ -275,8 +275,11 @@ class PublicOnlinePaymentController extends Controller
             'customer' => [
                 'id' => $customer->id,
                 'customer_id' => $customer->customer_id,
+                'username' => $customer->username ?: '—',
                 'name' => $customer->name,
                 'phone' => $this->maskPhone((string) $customer->phone),
+                'address' => $customer->address ?: '—',
+                'zone' => $customer->zone ?: ($customer->coverageZone?->name ?? '—'),
                 'package_name' => $customer->package?->package_name ?: ($customer->package?->name ?? '—'),
                 'status' => ucfirst((string) $customer->status),
             ],
