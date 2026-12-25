@@ -422,8 +422,12 @@ class PublicOnlinePaymentController extends Controller
                 return redirect()->away($redirectUrl);
             }
 
+            $this->cleanupFailedAdvanceInvoice($tenant, $intent);
+
             return back()->with('error', $session['message'] ?? __('Unable to initiate bKash payment right now.'));
         }
+
+        $this->cleanupFailedAdvanceInvoice($tenant, $intent);
 
         return back()->with('error', __('Online checkout for :gateway is not configured yet.', ['gateway' => strtoupper($data['gateway'])]));
     }
@@ -460,6 +464,8 @@ class PublicOnlinePaymentController extends Controller
         $paymentId = trim((string) $request->query('paymentID', ''));
 
         if ($status !== 'success' || $paymentId === '') {
+            $this->cleanupFailedAdvanceInvoice($tenant, $intent);
+
             return redirect()->to($indexUrl)->with('error', __('Payment was cancelled or not completed.'));
         }
 
@@ -467,11 +473,15 @@ class PublicOnlinePaymentController extends Controller
         $exec = $bkash->executeTokenizedPayment($paymentId);
 
         if (empty($exec['success'])) {
+            $this->cleanupFailedAdvanceInvoice($tenant, $intent);
+
             return redirect()->to($indexUrl)->with('error', $exec['message'] ?? __('Payment verification failed.'));
         }
 
         $executedAmount = (float) ($exec['amount'] ?? 0);
         if ($executedAmount > 0 && abs($executedAmount - (float) $intent->amount) > 0.01) {
+            $this->cleanupFailedAdvanceInvoice($tenant, $intent);
+
             return redirect()->to($indexUrl)->with('error', __('Payment amount mismatch detected.'));
         }
 
@@ -669,6 +679,21 @@ class PublicOnlinePaymentController extends Controller
         }
 
         return $items;
+    }
+
+    private function cleanupFailedAdvanceInvoice(Tenant $tenant, CustomerPaymentIntent $intent): void
+    {
+        if ($intent->status === 'completed') {
+            return;
+        }
+
+        $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+            ->whereKey($intent->invoice_id)
+            ->first();
+
+        if ($invoice && $invoice->invoice_type === 'advance' && $invoice->status === 'unpaid' && (float) $invoice->paid_amount <= 0 && ! $invoice->auto_generated) {
+            $invoice->delete();
+        }
     }
 
     private function signedReceiptUrl(Tenant $tenant, TenantCustomerPayment $payment, bool $isSlugRoute): string
