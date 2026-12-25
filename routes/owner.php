@@ -20,6 +20,7 @@ use App\Http\Controllers\Owner\OwnerSmsGatewayController;
 use App\Http\Controllers\Owner\OwnerSmsLogController;
 use App\Http\Controllers\Owner\OwnerSubscriptionController;
 use App\Http\Controllers\Owner\OwnerSystemToolsController;
+use App\Http\Controllers\Owner\OwnerDomainController;
 use App\Http\Controllers\Owner\OwnerTenantController;
 use App\Http\Controllers\Owner\OwnerTicketController;
 use App\Http\Controllers\Owner\OwnerTransactionController;
@@ -71,6 +72,10 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->name('plans.seed-defaults');
 
         // 3. Tenant Management
+        Route::get('/domains', [OwnerDomainController::class, 'index'])->name('domains.index');
+        Route::post('/domains/{tenant}/verify-dns', [OwnerDomainController::class, 'verifyDns'])->name('domains.verify-dns');
+        Route::post('/domains/{tenant}/issue-ssl', [OwnerDomainController::class, 'issueSsl'])->name('domains.issue-ssl');
+
         Route::get('/tenants/create', [OwnerTenantController::class, 'create'])
             ->middleware('owner.capability:tenants.create')
             ->name('tenants.create');
