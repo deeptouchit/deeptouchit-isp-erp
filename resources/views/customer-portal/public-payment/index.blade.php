@@ -740,16 +740,16 @@ document.addEventListener('DOMContentLoaded', function () {
             const label = document.createElement('label');
             label.className = 'block p-4 rounded-lg border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white shadow-xs';
             label.innerHTML = `
-                <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200">
-                    <div class="flex items-center gap-2">
-                        <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]">
-                        <div>
-                            <span class="inline-block px-2 py-0.5 rounded border border-slate-300 text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">CUSTOMER BILL INVOICE</span>
-                            <p class="text-xs font-extrabold font-mono text-slate-900">#${escapeHtml(inv.invoice_no)}</p>
+                <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3] shrink-0">
+                        <div class="min-w-0">
+                            <span class="inline-block px-2 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-700">CUSTOMER BILL INVOICE</span>
+                            <p class="text-xs font-extrabold font-mono text-slate-900 mt-1">#${escapeHtml(inv.invoice_no)}</p>
                         </div>
                     </div>
-                    <div class="text-right">
-                        <span class="inline-block px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-700 text-[10px] font-bold uppercase">${escapeHtml(inv.status || 'UNPAID')}</span>
+                    <div class="text-right shrink-0">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-700 text-[10px] font-bold uppercase">${escapeHtml(inv.status || 'UNPAID')}</span>
                         <p class="text-[11px] text-slate-500 mt-1">Billing Month: <span class="font-semibold text-slate-700">${escapeHtml(inv.billing_period_label || inv.billing_month || '—')}</span></p>
                     </div>
                 </div>
@@ -758,7 +758,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">BILL TO CUSTOMER</p>
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Name</span><span class="font-bold text-slate-800 text-right">${escapeHtml(data.customer.name || '—')}</span></div>
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Customer ID</span><span class="font-mono font-semibold text-slate-800">${escapeHtml(data.customer.customer_id || '—')}</span></div>
-                        <div class="flex justify-between gap-2"><span class="text-slate-500">Username</span><span class="font-mono font-semibold text-slate-800">${escapeHtml(data.customer.username || '—')}</span></div>
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Phone</span><span class="font-mono text-slate-800">${escapeHtml(data.customer.phone || '—')}</span></div>
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Address</span><span class="text-slate-800 text-right">${escapeHtml(data.customer.address || '—')}</span></div>
                     </div>
@@ -879,16 +878,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 const label = document.createElement('label');
                 label.className = 'block p-4 rounded-lg border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white shadow-xs';
                 label.innerHTML = `
-                    <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200">
-                        <div class="flex items-center gap-2">
-                            <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]">
-                            <div>
-                                <span class="inline-block px-2 py-0.5 rounded border border-slate-300 text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">CUSTOMER BILL INVOICE</span>
-                                <p class="text-xs font-extrabold font-mono text-slate-900">#${escapeHtml(inv.invoice_no)}</p>
+                    <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3] shrink-0">
+                            <div class="min-w-0">
+                                <span class="inline-block px-2 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-700">CUSTOMER BILL INVOICE</span>
+                                <p class="text-xs font-extrabold font-mono text-slate-900 mt-1">#${escapeHtml(inv.invoice_no)}</p>
                             </div>
                         </div>
-                        <div class="text-right">
-                            <span class="inline-block px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-700 text-[10px] font-bold uppercase">${escapeHtml(inv.status || 'UNPAID')}</span>
+                        <div class="text-right shrink-0">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-700 text-[10px] font-bold uppercase">${escapeHtml(inv.status || 'UNPAID')}</span>
                             <p class="text-[11px] text-slate-500 mt-1">Billing Month: <span class="font-semibold text-slate-700">${escapeHtml(inv.billing_period_label || inv.billing_month || '—')}</span></p>
                         </div>
                     </div>
@@ -897,7 +896,6 @@ document.addEventListener('DOMContentLoaded', function () {
                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">BILL TO CUSTOMER</p>
                             <div class="flex justify-between gap-2"><span class="text-slate-500">Name</span><span class="font-bold text-slate-800 text-right">${escapeHtml(data.customer.name || '—')}</span></div>
                             <div class="flex justify-between gap-2"><span class="text-slate-500">Customer ID</span><span class="font-mono font-semibold text-slate-800">${escapeHtml(data.customer.customer_id || '—')}</span></div>
-                            <div class="flex justify-between gap-2"><span class="text-slate-500">Username</span><span class="font-mono font-semibold text-slate-800">${escapeHtml(data.customer.username || '—')}</span></div>
                             <div class="flex justify-between gap-2"><span class="text-slate-500">Phone</span><span class="font-mono text-slate-800">${escapeHtml(data.customer.phone || '—')}</span></div>
                             <div class="flex justify-between gap-2"><span class="text-slate-500">Address</span><span class="text-slate-800 text-right">${escapeHtml(data.customer.address || '—')}</span></div>
                         </div>
