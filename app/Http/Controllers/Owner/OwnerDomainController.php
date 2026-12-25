@@ -32,7 +32,7 @@ class OwnerDomainController extends Controller
             ->withQueryString();
 
         $serverIp = (string) config('app.server_ip', '103.59.177.138');
-        $baseHost = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+        $baseHost = (string) (config('app.owner_domain') ?: $request->getHost());
 
         $tenants->getCollection()->transform(function (Tenant $tenant): Tenant {
             $targetDomain = $tenant->custom_domain ?: $tenant->domain;

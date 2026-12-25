@@ -56,7 +56,7 @@
                         <tr>
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $tenant->id }}</td>
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $tenant->company_name ?: $tenant->name }}</td>
-                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">{{ $tenant->slug }}.{{ $baseHost }}</td>
+                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">{{ in_array($tenant->domain_mode, ['platform', 'both'], true) ? ($tenant->slug . '.' . $baseHost) : '—' }}</td>
                             <td class="text-center font-mono text-slate-800 whitespace-nowrap">{{ $targetDomain ?: '—' }}</td>
                             <td class="text-center whitespace-nowrap">
                                 @if($tenant->domain_status === 'verified')
