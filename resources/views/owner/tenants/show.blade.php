@@ -5,7 +5,6 @@
 @section('content')
 <div class="space-y-4" x-data="{
     extendModalOpen: false,
-    walletModalOpen: false,
     subModalOpen: false,
     extendType: '1_month',
     customDate: '',
@@ -23,14 +22,13 @@
         $expiryDate = $tenant->subscription_expires_at ? \Carbon\Carbon::parse($tenant->subscription_expires_at) : ($activeSub?->current_period_end);
         $isExpired = $expiryDate ? $expiryDate->isPast() : false;
         $daysLeft = $expiryDate ? ceil(now()->floatDiffInDays($expiryDate, false)) : null;
-        $wallet = $tenant->wallet;
     @endphp
 
     <!-- Top Organization Header & Actions Banner -->
     <div class="owner-global-header bg-white p-[5px] sm:p-3 rounded-lg border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3">
         
         <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs flex-shrink-0">
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center font-extrabold text-sm shadow-xs flex-shrink-0">
                 {{ strtoupper(substr($tenant->name, 0, 1)) }}
             </div>
             <div class="owner-global-header-title min-w-0">
@@ -78,14 +76,6 @@
                     class="px-2 py-1.5 rounded-md bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 border border-purple-200 font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
                 <i class="fas fa-calendar-plus text-[11px]"></i>
                 <span>Extend</span>
-            </button>
-
-            <!-- Adjust Wallet -->
-            <button type="button" 
-                    @click="walletModalOpen = true"
-                    class="px-2 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
-                <i class="fas fa-wallet text-[11px]"></i>
-                <span>Wallet</span>
             </button>
 
             <!-- Edit Settings -->
@@ -393,8 +383,8 @@
                     <span class="text-[11px] text-slate-500 font-mono">{{ count($tenant->invoices) }} Records</span>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs text-slate-700 whitespace-nowrap">
+                <div class="m-[3px] overflow-x-auto">
+                <table class="saas-table">
                         <thead class="bg-slate-50/80 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-200">
                             <tr>
                                 <th class="px-4 py-2">Invoice #</th>
@@ -708,78 +698,6 @@
                     <button type="submit" class="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
                         <i class="fas fa-check"></i>
                         <span>Apply Extension</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal for Wallet Adjustment -->
-    <div x-show="walletModalOpen" 
-         x-transition:enter="transition ease-out duration-150"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-100"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-         x-cloak>
-        
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden text-xs"
-             @click.outside="walletModalOpen = false">
-            
-            <form action="{{ route('owner.billing.wallets.adjust', $tenant) }}" method="POST">
-                @csrf
-
-                <div class="p-4 bg-purple-50/70 border-b border-purple-100 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                            <i class="fas fa-wallet"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-slate-900 text-xs">Adjust Tenant Wallet Credit</h3>
-                            <p class="text-[11px] text-purple-700 font-semibold">{{ $tenant->name }}</p>
-                        </div>
-                    </div>
-                    <button type="button" @click="walletModalOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-
-                <div class="p-5 space-y-3.5">
-                    <div>
-                        <span class="text-[10.5px] font-semibold text-slate-600 block mb-1">Current Balance:</span>
-                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-emerald-700 font-mono font-extrabold text-sm">
-                            @currency($wallet->balance ?? ($tenant->wallet_balance ?? 0))
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Adjustment Type *</label>
-                        <select name="type" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:ring-1 focus:ring-purple-500">
-                            <option value="credit">Credit (+) Deposit Advance</option>
-                            <option value="debit">Debit (-) Withdraw / Charge</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Amount ({{ $currencySymbol ?? '৳' }}) *</label>
-                        <input type="number" step="0.01" name="amount" required placeholder="e.g. 500" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono font-bold focus:ring-1 focus:ring-purple-500">
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Reason / Note *</label>
-                        <input type="text" name="description" required placeholder="e.g. Cash payment received" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-purple-500">
-                    </div>
-                </div>
-
-                <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" @click="walletModalOpen = false" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold text-xs transition">
-                        Cancel
-                    </button>
-                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
-                        <i class="fas fa-check"></i>
-                        <span>Apply Adjustment</span>
                     </button>
                 </div>
             </form>
