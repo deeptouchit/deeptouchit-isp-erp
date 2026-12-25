@@ -1320,7 +1320,18 @@ class TenantCollectorDashboardController extends Controller
             }
 
             if (! $targetInvoice) {
-                $targetInvoice = $unpaidInvoices->first(fn ($inv) => (float) ($inv->due_amount ?? 0) > 0);
+                $currentMonthStart = Carbon::now($tenant->timezone ?: config('app.timezone'))->startOfMonth()->toDateString();
+                $targetInvoice = $unpaidInvoices
+                    ->sortByDesc('id')
+                    ->first(function ($inv) use ($currentMonthStart): bool {
+                        if ((float) ($inv->due_amount ?? 0) <= 0) {
+                            return false;
+                        }
+
+                        $periodDate = $inv->service_period_start ?: $inv->due_date;
+
+                        return $periodDate && Carbon::parse($periodDate)->toDateString() >= $currentMonthStart;
+                    });
             }
         }
 
