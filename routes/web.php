@@ -71,5 +71,6 @@ require __DIR__.'/tenant.php';
 
 // Load Customer Portal Routes last so /{tenant}/... cannot shadow fixed platform routes.
 require __DIR__.'/customer.php';
+require __DIR__.'/tenant-portal.php';
 
 
