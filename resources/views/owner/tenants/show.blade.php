@@ -30,7 +30,7 @@
     <div class="owner-global-header bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         
         <div class="flex items-start sm:items-center gap-3.5">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs flex-shrink-0">
+            <div class="w-12 h-12 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs flex-shrink-0">
                 {{ strtoupper(substr($tenant->name, 0, 1)) }}
             </div>
             <div class="owner-global-header-title">
@@ -135,7 +135,7 @@
     <div class="owner-kpi-grid tenant-overview-metrics">
         
         <!-- Metric 1: Assigned Plan -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
                 <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider block">Assigned Plan</span>
                 <span class="text-base font-extrabold text-slate-900 tracking-tight block">{{ $tenant->plan->name ?? 'Custom Plan' }}</span>
@@ -149,7 +149,7 @@
         </div>
 
         <!-- Metric 2: Capacity Limit -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
                 <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">Capacity Limit</span>
                 <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">
@@ -163,7 +163,7 @@
         </div>
 
         <!-- Metric 3: Subscription Expiry -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
                 <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Subscription Period End</span>
                 <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono">
@@ -187,7 +187,7 @@
         </div>
 
         <!-- Metric 5: Customers -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
                 <span class="text-[10px] font-bold text-cyan-600 uppercase tracking-wider block">Customers</span>
                 <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">{{ number_format($customerCount) }}</span>
@@ -199,7 +199,7 @@
         </div>
 
         <!-- Metric 6: Online Routers -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
                 <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">Online Routers</span>
                 <span class="text-base font-extrabold text-blue-700 tracking-tight block font-mono">{{ number_format($onlineRouters) }} / {{ number_format($totalRouters) }}</span>
@@ -211,7 +211,7 @@
         </div>
 
         <!-- Metric 7: OLT Devices -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
                 <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider block">OLT Devices</span>
                 <span class="text-base font-extrabold text-purple-700 tracking-tight block font-mono">{{ number_format($totalOlts) }}</span>
@@ -223,7 +223,7 @@
         </div>
 
         <!-- Metric 8: ONU / ONT -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
                 <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">ONU / ONT</span>
                 <span class="text-base font-extrabold text-emerald-700 tracking-tight block font-mono">{{ number_format($totalOnus) }}</span>
@@ -238,7 +238,7 @@
 
     <!-- Subscription Lifecycle Management Bar (If subscription exists) -->
     @if($activeSub)
-        <div class="p-4 rounded-xl bg-purple-50/80 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-purple-950">
+        <div class="p-4 rounded-lg bg-purple-50/80 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-purple-950">
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
                     <span class="font-extrabold text-sm text-purple-900">Active Subscription: {{ $activeSub->plan->name ?? 'Standard Plan' }}</span>
@@ -275,7 +275,7 @@
         <div class="lg:col-span-2 space-y-4">
             
             <!-- Card 1: Corporate Profile & Technical Endpoints -->
-            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+            <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <h3 class="font-bold text-slate-900 text-xs pb-2 border-b border-slate-100 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-building text-blue-600"></i>
@@ -352,7 +352,7 @@
             </div>
 
             <!-- Card 2: SaaS Plan Specifications -->
-            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+            <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <h3 class="font-bold text-slate-900 text-xs pb-2 border-b border-slate-100 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-layer-group text-purple-600"></i>
@@ -384,7 +384,7 @@
             </div>
 
             <!-- Card 3: Recent Billing History Table -->
-            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+            <div class="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-xs">
                 <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                     <h3 class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                         <i class="fas fa-receipt text-slate-600"></i>
@@ -438,7 +438,7 @@
             </div>
 
             <!-- Card 4: Tenant SMS Consumption & Cost Ledger -->
-            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs space-y-0">
+            <div class="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-xs space-y-0">
                 <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-comment-dots text-blue-600"></i>
@@ -519,7 +519,7 @@
         <div class="space-y-4">
             
             <!-- Primary Administrator Card -->
-            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+            <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <h3 class="font-bold text-slate-900 text-xs pb-2 border-b border-slate-100 flex items-center gap-2">
                     <i class="fas fa-user-shield text-emerald-600"></i>
                     <span>Primary ISP Administrator</span>
@@ -557,7 +557,7 @@
             </div>
 
             <!-- Quick Extend Validity Panel -->
-            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+            <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
                 <h3 class="font-bold text-slate-900 text-xs pb-2 border-b border-slate-100 flex items-center gap-2">
                     <i class="fas fa-calendar-plus text-purple-600"></i>
                     <span>Quick Subscription Renewal</span>
@@ -799,7 +799,7 @@
             html: `
                 <div class="text-left text-xs space-y-2 mt-2">
                     <p class="text-slate-700">Are you sure you want to completely remove <strong>"${tenantName}"</strong>?</p>
-                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11.5px] leading-relaxed">
+                    <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11.5px] leading-relaxed">
                         <i class="fas fa-exclamation-triangle mr-1 text-rose-600"></i>
                         <strong>High Impact Action:</strong> This will permanently erase the ISP organization, associated admin accounts, customer databases, billing records, and all related settings.
                     </div>
