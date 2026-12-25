@@ -56,7 +56,7 @@ class OwnerTenantController extends Controller
             ->sum('saas_plans.monthly_price');
 
         // 2. Query Builder with Search and Dynamic Filtering
-        $query = Tenant::with(['plan', 'users']);
+        $query = Tenant::with(['plan', 'users'])->withCount('customers');
 
         if ($request->filled('search')) {
             $search = trim($request->search);
