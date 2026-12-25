@@ -255,6 +255,7 @@ class PublicOnlinePaymentController extends Controller
                     'formatted_total_payable' => $symbol . number_format((float) ($inv->total_payable ?? $inv->amount ?? 0), 2),
                     'formatted_discount' => $symbol . number_format((float) ($inv->discount ?? 0), 2),
                     'formatted_vat' => $symbol . number_format((float) ($inv->vat_tax ?? 0), 2),
+                    'paid_amount' => round((float) ($inv->paid_amount ?? 0), 2),
                     'formatted_paid' => $symbol . number_format((float) ($inv->paid_amount ?? 0), 2),
                     'due_amount' => round((float) $inv->due_amount, 2),
                     'formatted_due' => $symbol . number_format((float) $inv->due_amount, 2),

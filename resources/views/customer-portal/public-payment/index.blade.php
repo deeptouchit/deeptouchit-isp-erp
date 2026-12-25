@@ -785,10 +785,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <span class="font-bold text-slate-600 uppercase">TOTAL NET PAYABLE:</span>
                         <span class="font-mono font-bold text-[#084ca1]">${escapeHtml(inv.formatted_total_payable || inv.formatted_due || '0.00')}</span>
                     </div>
-                    <div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
+                    ${Number(inv.paid_amount || 0) > 0 ? `<div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
                         <span class="font-semibold text-emerald-700">Total Paid:</span>
                         <span class="font-mono font-bold text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span>
-                    </div>
+                    </div>` : ''}
                     <div class="px-3 py-2 flex items-center justify-between text-xs bg-amber-50/70">
                         <span class="font-bold text-amber-900 uppercase">REMAINING DUE BALANCE:</span>
                         <span class="font-mono font-extrabold text-amber-700">${escapeHtml(inv.formatted_due || '0.00')}</span>
@@ -911,10 +911,10 @@ document.addEventListener('DOMContentLoaded', function () {
                             <span class="font-bold text-slate-600 uppercase">TOTAL NET PAYABLE:</span>
                             <span class="font-mono font-bold text-[#084ca1]">${escapeHtml(inv.formatted_total_payable || inv.formatted_due || '0.00')}</span>
                         </div>
-                        <div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
+                        ${Number(inv.paid_amount || 0) > 0 ? `<div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
                             <span class="font-semibold text-emerald-700">Total Paid:</span>
                             <span class="font-mono font-bold text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span>
-                        </div>
+                        </div>` : ''}
                         <div class="px-3 py-2 flex items-center justify-between text-xs bg-amber-50/70">
                             <span class="font-bold text-amber-900 uppercase">REMAINING DUE BALANCE:</span>
                             <span class="font-mono font-extrabold text-amber-700">${escapeHtml(inv.formatted_due || '0.00')}</span>
