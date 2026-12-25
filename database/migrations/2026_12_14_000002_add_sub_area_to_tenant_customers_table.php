@@ -10,7 +10,7 @@ return new class extends Migration
     {
         if (!Schema::hasColumn('tenant_customers', 'sub_area')) {
             Schema::table('tenant_customers', function (Blueprint $table): void {
-                $table->string('sub_area', 191)->nullable()->after('zone');
+                $table->string('sub_area', 191)->nullable();
                 $table->index(['tenant_id', 'zone_id', 'sub_area']);
             });
         }
