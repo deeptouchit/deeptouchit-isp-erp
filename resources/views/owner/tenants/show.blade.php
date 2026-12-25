@@ -186,20 +186,6 @@
             </div>
         </div>
 
-        <!-- Metric 4: Wallet Balance -->
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">Prepaid Wallet</span>
-                <span class="text-base font-extrabold text-emerald-700 tracking-tight block font-mono">
-                    @currency($wallet->balance ?? ($tenant->wallet_balance ?? 0))
-                </span>
-                <span class="text-[10px] text-slate-400 block">Available Platform Credit</span>
-            </div>
-            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm border border-emerald-100 flex-shrink-0">
-                <i class="fas fa-wallet"></i>
-            </div>
-        </div>
-
         <!-- Metric 5: Customers -->
         <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="space-y-0.5">
@@ -310,19 +296,25 @@
                         <span class="text-slate-800 font-semibold">{{ $tenant->company_name ?: $tenant->name }}</span>
                     </div>
 
-                    <!-- Subdomain Endpoint with 1-Click Copy -->
+                    <!-- Active Domain Endpoint with 1-Click Copy -->
+                    @php
+                        $ownerHost = config('app.owner_domain') ?: request()->getHost();
+                        $displayDomain = $tenant->domain_mode === 'platform'
+                            ? ($tenant->slug . '.' . $ownerHost)
+                            : ($tenant->custom_domain ?: $tenant->domain ?: ($tenant->slug . '.' . $ownerHost));
+                    @endphp
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">SaaS Subdomain URL</span>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{{ $tenant->domain_mode === 'platform' ? 'Subdomain URL' : 'Domain URL' }}</span>
                         <div class="flex items-center justify-between gap-1.5 mt-1">
-                            <span class="font-mono font-bold text-blue-700 text-xs truncate">{{ $tenant->slug }}.somitysoft.com</span>
+                            <span class="font-mono font-bold text-blue-700 text-xs truncate">{{ $displayDomain }}</span>
                             <div class="flex items-center gap-1 flex-shrink-0">
                                 <button type="button" 
-                                        @click="copyToClipboard('{{ $tenant->slug }}.somitysoft.com')" 
+                                        @click="copyToClipboard('{{ $displayDomain }}')" 
                                         title="Copy URL"
                                         class="p-1 rounded bg-white hover:bg-slate-200 text-slate-600 border border-slate-200 text-[10px]">
                                     <i class="fas fa-copy"></i>
                                 </button>
-                                <a href="http://{{ $tenant->slug }}.somitysoft.com" target="_blank" title="Visit Portal" class="p-1 rounded bg-white hover:bg-slate-200 text-blue-600 border border-slate-200 text-[10px]">
+                                <a href="https://{{ $displayDomain }}" target="_blank" title="Visit Portal" class="p-1 rounded bg-white hover:bg-slate-200 text-blue-600 border border-slate-200 text-[10px]">
                                     <i class="fas fa-external-link-alt"></i>
                                 </a>
                             </div>
