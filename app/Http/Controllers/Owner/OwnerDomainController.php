@@ -58,9 +58,21 @@ class OwnerDomainController extends Controller
         $records = @dns_get_record($targetDomain, DNS_A) ?: [];
         $ips = array_values(array_filter(array_map(fn ($r) => $r['ip'] ?? null, $records)));
 
-        if (in_array($serverIp, $ips, true)) {
+        $directMatch = in_array($serverIp, $ips, true);
+        $proxiedReachable = false;
+        if (! $directMatch && ! empty($ips)) {
+            try {
+                $resp = \Illuminate\Support\Facades\Http::timeout(5)->withoutVerifying()->get("https://{$targetDomain}");
+                $proxiedReachable = $resp->status() > 0 && $resp->status() < 500;
+            } catch (\Throwable) {
+                $proxiedReachable = false;
+            }
+        }
+
+        if ($directMatch || $proxiedReachable) {
             $tenant->update(['domain_status' => 'verified']);
-            return back()->with('success', __("DNS verified for {$targetDomain} ({$serverIp})."));
+            $via = $directMatch ? $serverIp : ('proxied: ' . implode(', ', $ips));
+            return back()->with('success', __("DNS verified for {$targetDomain} ({$via})."));
         }
 
         $found = empty($ips) ? 'none' : implode(', ', $ips);
