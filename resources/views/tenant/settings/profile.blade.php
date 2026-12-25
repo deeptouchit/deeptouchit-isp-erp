@@ -181,7 +181,7 @@
                     <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('System Workspace URL') }}</label>
                     <div class="flex items-center">
                         <span class="h-[34px] bg-slate-100 border border-r-0 border-slate-200 text-slate-500 text-xs px-3 flex items-center rounded-l-lg font-mono">https://</span>
-                        <input type="text" readonly value="{{ $tenant->domain ?? ($tenant->slug . '.somitysoft.com') }}" class="h-[34px] w-full bg-slate-100 border border-slate-200 rounded-r-lg text-xs px-3 font-mono text-slate-600 focus:outline-hidden cursor-not-allowed">
+                        <input type="text" readonly value="{{ $tenant->domain ?: request()->getHost() }}" class="h-[34px] w-full bg-slate-100 border border-slate-200 rounded-r-lg text-xs px-3 font-mono text-slate-600 focus:outline-hidden cursor-not-allowed">
                     </div>
                     <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Dedicated secure login URL for your staff and customers.') }}</span>
                 </div>
