@@ -70,8 +70,13 @@
                     <tr>
                         <th class="w-12 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">Name</th>
+                        <th class="text-center font-semibold">Domain</th>
                         <th class="text-center font-semibold">Phone</th>
+                        <th class="text-center font-semibold">Alt Phone</th>
                         <th class="text-center font-semibold">Package</th>
+                        <th class="text-center font-semibold">Customers</th>
+                        <th class="text-center font-semibold">Wallet</th>
+                        <th class="no-sort text-center font-semibold">SMS</th>
                         <th class="text-center font-semibold">Expiry</th>
                         <th class="no-sort text-center font-semibold">Status</th>
                         <th class="no-sort text-center font-semibold">Actions</th>
@@ -96,8 +101,19 @@
                             <td class="text-left">
                                 <a href="{{ route('owner.tenants.show', $tenant) }}" class="font-semibold text-slate-900 hover:text-cyan-700">{{ $tenant->name }}</a>
                             </td>
+                            <td class="text-left font-mono">{{ $tenant->custom_domain ?: ($tenant->domain ?: $tenant->slug) }}</td>
                             <td class="text-center font-mono">{{ $tenant->phone ?: '—' }}</td>
+                            <td class="text-center font-mono">{{ $tenant->alt_phone ?: '—' }}</td>
                             <td class="text-left">{{ $tenant->plan->name ?? 'P1' }}</td>
+                            <td class="text-center font-mono">{{ number_format((int) ($tenant->customers_count ?? 0)) }}</td>
+                            <td class="text-right font-mono">@currency($tenant->wallet_balance ?? 0)</td>
+                            <td class="text-center">
+                                @if ($tenant->platform_sms_enabled)
+                                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">On</span>
+                                @else
+                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Off</span>
+                                @endif
+                            </td>
                             <td class="text-center font-mono">{{ $expiryDate?->format('d M, Y') ?? 'Lifetime' }}</td>
                             <td class="text-center">
                                 @if (!$isActive)
