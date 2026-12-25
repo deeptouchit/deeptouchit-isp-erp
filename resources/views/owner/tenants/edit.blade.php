@@ -58,9 +58,16 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Subscription Expiry Date</label>
-                        <input type="date" name="subscription_expires_at" value="{{ old('subscription_expires_at', $tenant->subscription_expires_at?->format('Y-m-d')) }}" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('subscription_expires_at') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-mono">
-                        @error('subscription_expires_at')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Validity Period</label>
+                        <select name="duration_months" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('duration_months') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-semibold">
+                            <option value="">{{ $tenant->subscription_expires_at ? 'Keep Current (' . $tenant->subscription_expires_at->format('d M Y') . ')' : 'Keep Current (Lifetime)' }}</option>
+                            <option value="trial" {{ old('duration_months') === 'trial' ? 'selected' : '' }}>Free Trial ({{ $globalSettings['default_trial_days'] ?? 14 }} Days)</option>
+                            <option value="1" {{ old('duration_months') === '1' ? 'selected' : '' }}>1 Month (Standard)</option>
+                            <option value="3" {{ old('duration_months') === '3' ? 'selected' : '' }}>3 Months</option>
+                            <option value="6" {{ old('duration_months') === '6' ? 'selected' : '' }}>6 Months</option>
+                            <option value="12" {{ old('duration_months') === '12' ? 'selected' : '' }}>1 Year (12 Months)</option>
+                        </select>
+                        @error('duration_months')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div>

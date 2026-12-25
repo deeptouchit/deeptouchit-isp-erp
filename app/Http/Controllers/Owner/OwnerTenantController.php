@@ -283,6 +283,7 @@ class OwnerTenantController extends Controller
             'address' => ['required', 'string', 'max:500'],
             'saas_plan_id' => ['required', 'exists:saas_plans,id'],
             'status' => ['required', 'in:active,suspended,pending,cancelled'],
+            'duration_months' => ['nullable', 'in:trial,1,3,6,12'],
             'platform_sms_enabled' => ['sometimes', 'boolean'],
             'subscription_expires_at' => ['nullable', 'date'],
             'wallet_balance' => ['nullable', 'numeric', 'min:0'],
@@ -295,6 +296,14 @@ class OwnerTenantController extends Controller
             $tenant->platform_sms_enabled = $request->boolean('platform_sms_enabled');
         }
         $customDomain = $validated['custom_domain'] ?? $validated['domain'] ?? null;
+        if ($request->filled('duration_months')) {
+            $dur = $request->input('duration_months');
+            $tenant->subscription_expires_at = $dur === 'trial'
+                ? now()->addDays((int) \App\Models\Setting::get('default_trial_days', 14))
+                : now()->addMonthsNoOverflow((int) $dur);
+            $tenant->save();
+        }
+
         $before = $tenant->only(['name', 'company_name', 'slug', 'domain', 'custom_domain', 'domain_mode', 'primary_domain', 'domain_status', 'status', 'saas_plan_id', 'subscription_expires_at', 'platform_sms_enabled']);
 
         $tenant->update([
