@@ -10,7 +10,7 @@ return new class extends Migration
     {
         if (Schema::hasTable('tenant_resellers') && !Schema::hasColumn('tenant_resellers', 'sms_charge')) {
             Schema::table('tenant_resellers', function (Blueprint $table) {
-                $table->decimal('sms_charge', 12, 2)->default(0)->after('monthly_panel_charge');
+                $table->decimal('sms_charge', 12, 2)->default(0);
             });
         }
     }
