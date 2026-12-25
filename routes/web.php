@@ -68,6 +68,7 @@ $ownerDomain = config('app.owner_domain');
 if (is_string($ownerDomain) && $ownerDomain !== '') {
     Route::domain($ownerDomain)->group(function () {
         require __DIR__.'/owner.php';
+        Route::any('/admin/{any?}', fn () => abort(404))->where('any', '.*');
     });
 } else {
     require __DIR__.'/owner.php';
