@@ -121,106 +121,94 @@
 
     </div>
 
-    <!-- 4 High-Density Key Metric Cards -->
-    <div class="owner-kpi-grid tenant-overview-metrics">
-        
-        <!-- Metric 1: Assigned Plan -->
-        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider block">Assigned Plan</span>
-                <span class="text-base font-extrabold text-slate-900 tracking-tight block">{{ $tenant->plan->name ?? 'Custom Plan' }}</span>
-                <span class="text-[10.5px] text-slate-500 font-mono font-semibold">
+    <!-- 6-Column KPI Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+
+        <!-- KPI 1: Assigned Plan -->
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-purple-600 text-white flex items-center justify-center flex-shrink-0 text-sm">
+                <i class="fas fa-layer-group"></i>
+            </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Assigned Plan</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block truncate">{{ $tenant->plan->name ?? 'Custom Plan' }}</span>
+                <span class="text-[10px] text-purple-600 font-mono font-semibold block truncate">
                     @currency($tenant->plan->monthly_price ?? 0)<span class="text-[9.5px] font-normal text-slate-400">/mo</span>
                 </span>
             </div>
-            <div class="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm border border-purple-100 flex-shrink-0">
-                <i class="fas fa-layer-group"></i>
-            </div>
         </div>
 
-        <!-- Metric 2: Capacity Limit -->
-        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">Capacity Limit</span>
-                <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">
-                    {{ number_format($tenant->plan->customer_limit ?? 0) }}
-                </span>
-                <span class="text-[10px] text-slate-400 block">Maximum Active Subscribers</span>
-            </div>
-            <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm border border-blue-100 flex-shrink-0">
+        <!-- KPI 2: Capacity Limit -->
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-blue-600 text-white flex items-center justify-center flex-shrink-0 text-sm">
                 <i class="fas fa-users"></i>
             </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Capacity Limit</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">
+                    {{ number_format($tenant->plan->customer_limit ?? 0) }}
+                </span>
+                <span class="text-[10px] text-slate-400 block truncate">Max subscribers</span>
+            </div>
         </div>
 
-        <!-- Metric 3: Subscription Expiry -->
-        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Subscription Period End</span>
-                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono">
+        <!-- KPI 3: Expiry Date -->
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 {{ $isExpired ? 'bg-rose-600' : 'bg-emerald-600' }} text-white flex items-center justify-center flex-shrink-0 text-sm">
+                <i class="fas {{ $isExpired ? 'fa-hourglass-end' : 'fa-clock' }}"></i>
+            </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Expiry Date</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">
                     {{ $expiryDate ? $expiryDate->format('d M, Y') : 'Lifetime' }}
                 </span>
                 @if($expiryDate)
                     @if($isExpired)
-                        <span class="text-[10px] text-rose-600 font-bold block">Expired {{ abs($daysLeft) }} days ago</span>
+                        <span class="text-[10px] text-rose-600 font-bold block truncate">Expired {{ abs($daysLeft) }}d ago</span>
                     @elseif($daysLeft <= 7)
-                        <span class="text-[10px] text-amber-600 font-bold block">{{ $daysLeft }} days left (Expiring soon)</span>
+                        <span class="text-[10px] text-amber-600 font-bold block truncate">{{ $daysLeft }}d remaining</span>
                     @else
-                        <span class="text-[10px] text-emerald-600 font-bold block">{{ $daysLeft }} days remaining</span>
+                        <span class="text-[10px] text-emerald-600 font-bold block truncate">{{ $daysLeft }}d remaining</span>
                     @endif
                 @else
-                    <span class="text-[10px] text-slate-400 block">No expiration date set</span>
+                    <span class="text-[10px] text-slate-400 block truncate">No expiration</span>
                 @endif
             </div>
-            <div class="w-9 h-9 rounded-lg {{ $isExpired ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100' }} flex items-center justify-center text-sm border flex-shrink-0">
-                <i class="fas {{ $isExpired ? 'fa-hourglass-end' : 'fa-clock' }}"></i>
+        </div>
+
+        <!-- KPI 4: Total Customers -->
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-cyan-600 text-white flex items-center justify-center flex-shrink-0 text-sm">
+                <i class="fas fa-user-friends"></i>
+            </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Total Customers</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($customerCount) }}</span>
+                <span class="text-[10px] text-slate-400 block truncate">Registered</span>
             </div>
         </div>
 
-        <!-- Metric 5: Customers -->
-        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-cyan-600 uppercase tracking-wider block">Customers</span>
-                <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">{{ number_format($customerCount) }}</span>
-                <span class="text-[10px] text-slate-400 block">Total registered subscribers</span>
-            </div>
-            <div class="w-9 h-9 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center text-sm border border-cyan-100 flex-shrink-0">
-                <i class="fas fa-users"></i>
-            </div>
-        </div>
-
-        <!-- Metric 6: Online Routers -->
-        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">Online Routers</span>
-                <span class="text-base font-extrabold text-blue-700 tracking-tight block font-mono">{{ number_format($onlineRouters) }} / {{ number_format($totalRouters) }}</span>
-                <span class="text-[10px] text-slate-400 block">MikroTik routers</span>
-            </div>
-            <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm border border-blue-100 flex-shrink-0">
-                <i class="fas fa-router"></i>
-            </div>
-        </div>
-
-        <!-- Metric 7: OLT Devices -->
-        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider block">OLT Devices</span>
-                <span class="text-base font-extrabold text-purple-700 tracking-tight block font-mono">{{ number_format($totalOlts) }}</span>
-                <span class="text-[10px] text-slate-400 block">Optical line terminals</span>
-            </div>
-            <div class="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm border border-purple-100 flex-shrink-0">
+        <!-- KPI 5: Online Routers -->
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 text-sm">
                 <i class="fas fa-server"></i>
             </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Online Routers</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($onlineRouters) }} / {{ number_format($totalRouters) }}</span>
+                <span class="text-[10px] text-slate-400 block truncate">MikroTik</span>
+            </div>
         </div>
 
-        <!-- Metric 8: ONU / ONT -->
-        <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="space-y-0.5">
-                <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">ONU / ONT</span>
-                <span class="text-base font-extrabold text-emerald-700 tracking-tight block font-mono">{{ number_format($totalOnus) }}</span>
-                <span class="text-[10px] text-slate-400 block">Optical network units</span>
-            </div>
-            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm border border-emerald-100 flex-shrink-0">
+        <!-- KPI 6: OLT / ONU -->
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-amber-500 text-white flex items-center justify-center flex-shrink-0 text-sm">
                 <i class="fas fa-network-wired"></i>
+            </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">OLT / ONU</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($totalOlts) }} / {{ number_format($totalOnus) }}</span>
+                <span class="text-[10px] text-slate-400 block truncate">Optical devices</span>
             </div>
         </div>
 
