@@ -41,7 +41,6 @@
                     <tr>
                         <th class="text-center">#</th>
                         <th class="text-center">{{ __('Tenant') }}</th>
-                        <th class="text-center">{{ __('Subdomain') }}</th>
                         <th class="text-center">{{ __('Custom Domain') }}</th>
                         <th class="text-center no-sort">{{ __('DNS Status') }}</th>
                         <th class="text-center no-sort">{{ __('SSL Status') }}</th>
@@ -56,7 +55,6 @@
                         <tr>
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $tenant->id }}</td>
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $tenant->company_name ?: $tenant->name }}</td>
-                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">{{ $tenant->slug }}.{{ $baseHost }}</td>
                             <td class="text-center font-mono text-slate-800 whitespace-nowrap">{{ $targetDomain ?: '—' }}</td>
                             <td class="text-center whitespace-nowrap">
                                 @if($tenant->domain_status === 'verified')
@@ -83,7 +81,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-slate-500">{{ __('No tenant domains found.') }}</td>
+                            <td colspan="6" class="text-center py-4 text-slate-500">{{ __('No tenant domains found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
