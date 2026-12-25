@@ -24,7 +24,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['customer_id', 'sampled_at']);
-            $table->index(['tenant_id', 'billing_month', 'sampled_at']);
+            $table->index(['tenant_id', 'billing_month', 'sampled_at'], 'tcts_tenant_month_sampled_idx');
             $table->index(['customer_id', 'billing_month']);
         });
     }
