@@ -1,4 +1,4 @@
-@extends('tenant.public-payment.layouts.app')
+@extends('tenant-portal.layouts.app')
 
 @section('title', __('অনলাইন বিল পরিশোধ') . ' - ' . ($tenant->company_name ?? $tenant->name))
 

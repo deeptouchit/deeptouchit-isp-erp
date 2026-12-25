@@ -12,11 +12,11 @@
     @stack('styles')
 </head>
 <body class="public-payment-page min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col font-sans">
-    @include('tenant.public-payment.partials.header')
+    @include('tenant-portal.partials.header')
 
     @yield('content')
 
-    @include('tenant.public-payment.partials.footer')
+    @include('tenant-portal.partials.footer')
 
     @stack('scripts')
 </body>
