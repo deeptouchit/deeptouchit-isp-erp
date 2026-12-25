@@ -744,8 +744,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="flex items-center gap-2.5 min-w-0">
                         <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3] shrink-0">
                         <div class="min-w-0">
-                            <span class="inline-block px-2 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-700">CUSTOMER BILL INVOICE</span>
-                            <p class="text-xs font-extrabold font-mono text-slate-900 mt-1">#${escapeHtml(inv.invoice_no)}</p>
+                            <p class="text-xs font-extrabold font-mono text-slate-900">#${escapeHtml(inv.invoice_no)}</p>
                         </div>
                     </div>
                     <div class="text-right shrink-0">
@@ -882,8 +881,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="flex items-center gap-2.5 min-w-0">
                             <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3] shrink-0">
                             <div class="min-w-0">
-                                <span class="inline-block px-2 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-700">CUSTOMER BILL INVOICE</span>
-                                <p class="text-xs font-extrabold font-mono text-slate-900 mt-1">#${escapeHtml(inv.invoice_no)}</p>
+                                <p class="text-xs font-extrabold font-mono text-slate-900">#${escapeHtml(inv.invoice_no)}</p>
                             </div>
                         </div>
                         <div class="text-right shrink-0">
