@@ -259,7 +259,7 @@ class OwnerTenantController extends Controller
      */
     public function edit(Tenant $tenant)
     {
-        $tenant->load(['plan', 'users']);
+        $tenant->load(['plan', 'users', 'subscriptions' => fn ($q) => $q->latest('id')]);
         $plans = SaasPlan::where('is_active', true)->orderBy('sort_order')->get();
         return view('owner.tenants.edit', compact('tenant', 'plans'));
     }
@@ -286,22 +286,23 @@ class OwnerTenantController extends Controller
             'duration_months' => ['nullable', 'in:trial,1,3,6,12'],
             'platform_sms_enabled' => ['sometimes', 'boolean'],
             'subscription_expires_at' => ['nullable', 'date'],
+            'next_billing_date' => ['nullable', 'date'],
+            'grace_period_ends_at' => ['nullable', 'date'],
+            'auto_renew' => ['sometimes', 'boolean'],
             'wallet_balance' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $oldStatus = $tenant->status;
         $oldPlanId = $tenant->saas_plan_id;
         $oldSmsAccess = (bool) $tenant->platform_sms_enabled;
-        if (array_key_exists('platform_sms_enabled', $validated)) {
-            $tenant->platform_sms_enabled = $request->boolean('platform_sms_enabled');
-        }
         $customDomain = $validated['custom_domain'] ?? $validated['domain'] ?? null;
+
+        $expiresAt = $validated['subscription_expires_at'] ?? $tenant->subscription_expires_at;
         if ($request->filled('duration_months')) {
             $dur = $request->input('duration_months');
-            $tenant->subscription_expires_at = $dur === 'trial'
+            $expiresAt = $dur === 'trial'
                 ? now()->addDays((int) \App\Models\Setting::get('default_trial_days', 14))
                 : now()->addMonthsNoOverflow((int) $dur);
-            $tenant->save();
         }
 
         $before = $tenant->only(['name', 'company_name', 'slug', 'domain', 'custom_domain', 'domain_mode', 'primary_domain', 'domain_status', 'status', 'saas_plan_id', 'subscription_expires_at', 'platform_sms_enabled']);
@@ -321,10 +322,26 @@ class OwnerTenantController extends Controller
             'address' => $validated['address'] ?? null,
             'saas_plan_id' => $validated['saas_plan_id'],
             'status' => $validated['status'],
-            'subscription_expires_at' => $validated['subscription_expires_at'] ?? null,
+            'subscription_expires_at' => $expiresAt,
             'wallet_balance' => $validated['wallet_balance'] ?? $tenant->wallet_balance,
             'platform_sms_enabled' => $request->boolean('platform_sms_enabled'),
         ]);
+
+        $activeSub = $tenant->subscriptions()->latest('id')->first();
+        if ($activeSub) {
+            $periodEnd = $expiresAt ? \Carbon\Carbon::parse($expiresAt) : $activeSub->current_period_end;
+            $nextBilling = !empty($validated['next_billing_date'])
+                ? \Carbon\Carbon::parse($validated['next_billing_date'])->toDateString()
+                : ($periodEnd ? $periodEnd->copy()->addDay()->toDateString() : $activeSub->next_billing_date);
+
+            $activeSub->update([
+                'plan_id' => $validated['saas_plan_id'],
+                'current_period_end' => $periodEnd ? $periodEnd->toDateString() : null,
+                'next_billing_date' => $nextBilling,
+                'grace_period_ends_at' => $validated['grace_period_ends_at'] ?? null,
+                'auto_renew' => $request->boolean('auto_renew'),
+            ]);
+        }
 
         if ($oldSmsAccess !== (bool) $tenant->platform_sms_enabled) {
             $this->auditService->log($tenant, 'tenant_sms_access_updated', 'Platform SMS access updated.', [

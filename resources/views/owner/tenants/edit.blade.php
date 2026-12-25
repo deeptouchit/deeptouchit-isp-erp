@@ -91,6 +91,37 @@
                         </div>
                     </div>
                 </div>
+
+                @php $activeSub = $tenant->subscriptions->first(); @endphp
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Subscription Expiry Date</label>
+                        <input type="date" name="subscription_expires_at" value="{{ old('subscription_expires_at', $tenant->subscription_expires_at ? $tenant->subscription_expires_at->format('Y-m-d') : ($activeSub?->current_period_end ? $activeSub->current_period_end->format('Y-m-d') : '')) }}" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('subscription_expires_at') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-mono">
+                        @error('subscription_expires_at')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Next Billing Date</label>
+                        <input type="date" name="next_billing_date" value="{{ old('next_billing_date', $activeSub?->next_billing_date ? $activeSub->next_billing_date->format('Y-m-d') : '') }}" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('next_billing_date') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-mono">
+                        @error('next_billing_date')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Grace Period Ends</label>
+                        <input type="date" name="grace_period_ends_at" value="{{ old('grace_period_ends_at', $activeSub?->grace_period_ends_at ? $activeSub->grace_period_ends_at->format('Y-m-d') : '') }}" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('grace_period_ends_at') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-mono">
+                        @error('grace_period_ends_at')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <span class="block text-[11px] font-semibold text-slate-600 mb-1">Auto-Renew</span>
+                        <div class="flex items-center h-[34px] border border-slate-200 bg-slate-50 px-3 rounded-lg">
+                            <label for="auto_renew" class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                                <input id="auto_renew" type="checkbox" name="auto_renew" value="1" @checked(old('auto_renew', $activeSub?->auto_renew ?? false)) class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span>Enable auto-renew</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Section 2: ISP Organization Profile -->
