@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature\Owner;
+
+use App\Models\SaasPlan;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class OwnerTenantCreateTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createOwnerAndPlan(): array
+    {
+        $owner = User::factory()->create([
+            'role' => 'super_admin',
+            'tenant_id' => null,
+        ]);
+
+        $plan = SaasPlan::create([
+            'name' => 'Starter Plan',
+            'slug' => 'starter-plan',
+            'monthly_price' => 1500,
+            'customer_limit' => 500,
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        return [$owner, $plan];
+    }
+
+    public function test_custom_domain_tenant_creation_persists_all_fields_and_admin(): void
+    {
+        [$owner, $plan] = $this->createOwnerAndPlan();
+
+        $response = $this->actingAs($owner)->post(route('owner.tenants.store'), [
+            'saas_plan_id' => $plan->id,
+            'duration_months' => '1',
+            'platform_sms_enabled' => '1',
+            'name' => 'Alpha ISP',
+            'company_name' => 'Alpha Broadband Ltd.',
+            'domain_mode' => 'custom',
+            'custom_domain' => 'alpha-isp.example.com',
+            'phone' => '01711000001',
+            'alt_phone' => '01811000002',
+            'email' => 'alpha@example.com',
+            'address' => 'House 10, Dhaka',
+            'admin_name' => 'Alpha Admin',
+            'admin_email' => 'admin@alpha-isp.example.com',
+            'admin_password' => 'Secret123!',
+        ]);
+
+        $response->assertRedirect(route('owner.tenants.index'));
+
+        $tenant = Tenant::where('email', 'alpha@example.com')->first();
+        $this->assertNotNull($tenant);
+        $this->assertSame('Alpha ISP', $tenant->name);
+        $this->assertSame('Alpha Broadband Ltd.', $tenant->company_name);
+        $this->assertSame('custom', $tenant->domain_mode);
+        $this->assertSame('alpha-isp.example.com', $tenant->custom_domain);
+        $this->assertNotEmpty($tenant->slug);
+        $this->assertSame('01711000001', $tenant->phone);
+        $this->assertSame('01811000002', $tenant->alt_phone);
+        $this->assertSame('House 10, Dhaka', $tenant->address);
+        $this->assertSame($plan->id, $tenant->saas_plan_id);
+        $this->assertTrue((bool) $tenant->platform_sms_enabled);
+
+        $admin = User::where('email', 'admin@alpha-isp.example.com')->first();
+        $this->assertNotNull($admin);
+        $this->assertSame($tenant->id, $admin->tenant_id);
+        $this->assertSame('Alpha Admin', $admin->name);
+        $this->assertTrue(Hash::check('Secret123!', $admin->password));
+        $this->assertNotSame('Secret123!', $admin->password);
+    }
+
+    public function test_platform_domain_tenant_creation_persists_slug(): void
+    {
+        [$owner, $plan] = $this->createOwnerAndPlan();
+
+        $response = $this->actingAs($owner)->post(route('owner.tenants.store'), [
+            'saas_plan_id' => $plan->id,
+            'duration_months' => 'trial',
+            'platform_sms_enabled' => '0',
+            'name' => 'Beta ISP',
+            'company_name' => 'Beta Net Ltd.',
+            'domain_mode' => 'platform',
+            'slug' => 'beta-isp',
+            'phone' => '01722000001',
+            'alt_phone' => '01822000002',
+            'email' => 'beta@example.com',
+            'address' => 'Chattogram',
+            'admin_name' => 'Beta Admin',
+            'admin_email' => 'admin@beta.example.com',
+            'admin_password' => 'Secret123!',
+        ]);
+
+        $response->assertRedirect(route('owner.tenants.index'));
+
+        $tenant = Tenant::where('email', 'beta@example.com')->first();
+        $this->assertNotNull($tenant);
+        $this->assertSame('platform', $tenant->domain_mode);
+        $this->assertSame('beta-isp', $tenant->slug);
+        $this->assertFalse((bool) $tenant->platform_sms_enabled);
+    }
+
+    public function test_duplicate_domain_and_email_are_rejected(): void
+    {
+        [$owner, $plan] = $this->createOwnerAndPlan();
+
+        $this->actingAs($owner)->post(route('owner.tenants.store'), [
+            'saas_plan_id' => $plan->id,
+            'duration_months' => '1',
+            'name' => 'Gamma ISP',
+            'company_name' => 'Gamma Ltd.',
+            'domain_mode' => 'custom',
+            'custom_domain' => 'gamma.example.com',
+            'phone' => '01733000001',
+            'alt_phone' => '01833000002',
+            'email' => 'gamma@example.com',
+            'address' => 'Sylhet',
+            'admin_name' => 'Gamma Admin',
+            'admin_email' => 'admin@gamma.example.com',
+            'admin_password' => 'Secret123!',
+        ])->assertRedirect(route('owner.tenants.index'));
+
+        $this->actingAs($owner)->post(route('owner.tenants.store'), [
+            'saas_plan_id' => $plan->id,
+            'duration_months' => '1',
+            'name' => 'Gamma 2',
+            'company_name' => 'Gamma 2 Ltd.',
+            'domain_mode' => 'custom',
+            'custom_domain' => 'gamma.example.com',
+            'phone' => '01733000009',
+            'alt_phone' => '01833000009',
+            'email' => 'gamma@example.com',
+            'address' => 'Sylhet',
+            'admin_name' => 'Gamma Admin 2',
+            'admin_email' => 'admin@gamma.example.com',
+            'admin_password' => 'Secret123!',
+        ])->assertSessionHasErrors(['custom_domain', 'email', 'admin_email']);
+    }
+}
