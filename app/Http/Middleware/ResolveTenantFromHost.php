@@ -15,9 +15,10 @@ class ResolveTenantFromHost
     {
         $host = Str::lower(trim((string) $request->getHost()));
         $baseHost = Str::lower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $ownerHost = Str::lower(trim((string) config('app.owner_domain')));
         $tenant = null;
 
-        if ($host !== '' && $host !== $baseHost && $host !== 'www.' . $baseHost) {
+        if ($host !== '' && $host !== $baseHost && $host !== 'www.' . $baseHost && ($ownerHost === '' || $host !== $ownerHost)) {
             $tenant = Tenant::query()
                 ->where(function ($query): void {
                     $query->where('status', 'active')
