@@ -3,7 +3,7 @@
 @section('page-title', 'Provision New ISP Tenant')
 
 @section('content')
-    <div class="w-full max-w-5xl mx-auto space-y-3" x-data="{ showAdminPassword: false, domainMode: '{{ old('domain_mode', 'custom') }}' }">
+    <div class="w-full max-w-5xl mx-auto space-y-3" x-data="{ showAdminPassword: false, domainMode: '{{ old('domain_mode', '') }}' }">
 
     <!-- Top Navigation Header -->
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
@@ -121,6 +121,12 @@
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hotline / Phone Number <span class="text-rose-600">*</span></label>
                         <input type="text" name="phone" value="{{ old('phone') }}" required placeholder="017XXXXXXXX" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('phone') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
                         @error('phone')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Alternative Phone Number</label>
+                        <input type="text" name="alt_phone" value="{{ old('alt_phone') }}" placeholder="018XXXXXXXX" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('alt_phone') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                        @error('alt_phone')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
