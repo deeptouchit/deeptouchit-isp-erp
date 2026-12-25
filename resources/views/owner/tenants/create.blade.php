@@ -48,14 +48,16 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Initial Validity Period</label>
-                        <select name="duration_months" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Initial Validity Period <span class="text-rose-600">*</span></label>
+                        <select name="duration_months" required class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('duration_months') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-semibold">
+                            <option value="">Choose validity period...</option>
                             <option value="trial" {{ old('duration_months') === 'trial' ? 'selected' : '' }}>Free Trial ({{ $globalSettings['default_trial_days'] ?? 14 }} Days)</option>
-                            <option value="1" {{ old('duration_months', '1') === '1' ? 'selected' : '' }}>1 Month (Standard)</option>
+                            <option value="1" {{ old('duration_months') === '1' ? 'selected' : '' }}>1 Month (Standard)</option>
                             <option value="3" {{ old('duration_months') === '3' ? 'selected' : '' }}>3 Months</option>
                             <option value="6" {{ old('duration_months') === '6' ? 'selected' : '' }}>6 Months</option>
                             <option value="12" {{ old('duration_months') === '12' ? 'selected' : '' }}>1 Year (12 Months)</option>
                         </select>
+                        @error('duration_months')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
@@ -91,11 +93,13 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Domain Mode</label>
-                        <select name="domain_mode" x-model="domainMode" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Domain Mode <span class="text-rose-600">*</span></label>
+                        <select name="domain_mode" x-model="domainMode" required class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('domain_mode') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                            <option value="">Choose domain mode...</option>
                             <option value="custom">Custom Domain</option>
                             <option value="platform">Subdomain</option>
                         </select>
+                        @error('domain_mode')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div x-show="domainMode === 'platform'" x-cloak>
@@ -126,8 +130,9 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Office / Billing Address</label>
-                        <input type="text" name="address" value="{{ old('address') }}" placeholder="Enter office or billing address" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Office / Billing Address <span class="text-rose-600">*</span></label>
+                        <input type="text" name="address" value="{{ old('address') }}" required placeholder="Enter office or billing address" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('address') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                        @error('address')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>
