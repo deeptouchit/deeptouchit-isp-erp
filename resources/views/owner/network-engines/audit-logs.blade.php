@@ -143,7 +143,7 @@
                             <td class="text-center font-mono text-slate-500 text-[11px]">{{ $logs->firstItem() + $loop->index }}</td>
 
                             <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
-                                {{ $log->created_at->format('Y-m-d H:i') }}
+                                {{ $log->created_at->format('d-m-Y H:i') }}
                             </td>
 
                             <td class="px-3.5 py-2.5 text-left whitespace-nowrap">
@@ -198,7 +198,7 @@
                                     'command' => $log->command_executed,
                                     'summary' => $log->response_summary,
                                     'metadata' => $log->metadata,
-                                    'timestamp' => $log->created_at->format('Y-m-d H:i:s') . ' (' . $log->created_at->diffForHumans() . ')'
+                                    'timestamp' => $log->created_at->format('d-m-Y H:i:s') . ' (' . $log->created_at->diffForHumans() . ')'
                                 ]) }}; payloadModal = true;" class="px-2.5 py-1 rounded-sm bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-semibold transition border border-slate-200 inline-flex items-center gap-1 cursor-pointer">
                                     <i class="fas fa-file-code text-[10px] text-slate-500"></i>
                                     <span>Details</span>
