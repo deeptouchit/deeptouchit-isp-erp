@@ -41,7 +41,7 @@ class PublicOnlinePaymentController extends Controller
             ->orderBy('price')
             ->get(['id', 'name', 'package_name', 'download_speed', 'upload_speed', 'price']);
 
-        return view('customer-portal.public-payment.index', [
+        return view('tenant.public-payment.index', [
             'tenant' => $tenant,
             'gateways' => $gateways,
             'packages' => $packages,
