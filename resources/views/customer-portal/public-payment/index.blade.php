@@ -723,12 +723,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function gatewayVisual(slug) {
         const s = String(slug || '').toLowerCase();
-        if (s.includes('bkash')) return '<span class="w-6 h-6 rounded-md bg-[#E2136E] text-white flex items-center justify-center text-[10px] font-black shrink-0">bK</span>';
-        if (s.includes('nagad')) return '<span class="w-6 h-6 rounded-md bg-[#F6921E] text-white flex items-center justify-center text-[10px] font-black shrink-0">N</span>';
-        if (s.includes('rocket')) return '<span class="w-6 h-6 rounded-md bg-[#8C3494] text-white flex items-center justify-center text-[10px] font-black shrink-0">R</span>';
-        if (s.includes('bangla') || s.includes('qr')) return '<span class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-qrcode"></i></span>';
-        if (s.includes('card') || s.includes('ssl')) return '<span class="w-6 h-6 rounded-md bg-[#0b66c3] text-white flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-credit-card"></i></span>';
-        return '<span class="w-6 h-6 rounded-md bg-slate-700 text-white flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-wallet"></i></span>';
+        if (s.includes('bkash')) return '<span style="background-color:#E2136E;color:#fff;" class="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black shrink-0">bK</span>';
+        if (s.includes('nagad')) return '<span style="background-color:#F6921E;color:#fff;" class="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black shrink-0">N</span>';
+        if (s.includes('rocket')) return '<span style="background-color:#8C3494;color:#fff;" class="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black shrink-0">R</span>';
+        if (s.includes('bangla') || s.includes('qr')) return '<span style="background-color:#059669;color:#fff;" class="w-6 h-6 rounded-md flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-qrcode"></i></span>';
+        if (s.includes('card') || s.includes('ssl')) return '<span style="background-color:#0b66c3;color:#fff;" class="w-6 h-6 rounded-md flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-credit-card"></i></span>';
+        return '<span style="background-color:#334155;color:#fff;" class="w-6 h-6 rounded-md flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-wallet"></i></span>';
     }
 
     function renderVerifiedCustomer(data) {
