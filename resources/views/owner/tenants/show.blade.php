@@ -148,9 +148,9 @@
             <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
                 <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Capacity Limit</span>
                 <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">
-                    {{ number_format($tenant->plan->customer_limit ?? 0) }}
+                    {{ number_format($customerCount) }} / {{ number_format($tenant->plan->customer_limit ?? 0) }}
                 </span>
-                <span class="text-[10px] text-slate-400 block truncate">Max subscribers</span>
+                <span class="text-[10px] text-slate-400 block truncate">Used / Max subscribers</span>
             </div>
         </div>
 
@@ -196,9 +196,9 @@
                 <i class="fas fa-server"></i>
             </div>
             <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
-                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Online Routers</span>
-                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($onlineRouters) }} / {{ number_format($totalRouters) }}</span>
-                <span class="text-[10px] text-slate-400 block truncate">MikroTik</span>
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">MikroTik Quota</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($totalRouters) }} / {{ number_format($tenant->plan->router_limit ?? 1) }}</span>
+                <span class="text-[10px] text-emerald-600 font-semibold block truncate">Online: {{ number_format($onlineRouters) }}</span>
             </div>
         </div>
 
@@ -208,12 +208,46 @@
                 <i class="fas fa-network-wired"></i>
             </div>
             <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
-                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">OLT / ONU</span>
-                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($totalOlts) }} / {{ number_format($totalOnus) }}</span>
-                <span class="text-[10px] text-slate-400 block truncate">Optical devices</span>
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">OLT / ONU Quota</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($totalOlts) }} / {{ number_format($tenant->plan->olt_limit ?? 1) }} OLT</span>
+                <span class="text-[10px] text-slate-400 block truncate">ONU: {{ number_format($totalOnus) }}</span>
             </div>
         </div>
 
+    </div>
+
+    <!-- SMS Summary & Quota Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-sky-600 text-white flex items-center justify-center flex-shrink-0 text-sm">
+                <i class="fas fa-paper-plane"></i>
+            </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">Sent SMS</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($tenant->total_sms_count) }} SMS</span>
+                <span class="text-[10px] text-slate-400 block truncate">Total dispatched</span>
+            </div>
+        </div>
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 text-sm">
+                <i class="fas fa-coins"></i>
+            </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">SMS Cost</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">@currency($tenant->total_sms_cost)</span>
+                <span class="text-[10px] text-slate-400 block truncate">Total billed</span>
+            </div>
+        </div>
+        <div class="rounded-lg bg-white border border-slate-200 shadow-xs flex overflow-hidden">
+            <div class="w-11 bg-violet-600 text-white flex items-center justify-center flex-shrink-0 text-sm">
+                <i class="fas fa-sms"></i>
+            </div>
+            <div class="p-2.5 min-w-0 flex-1 space-y-0.5">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">SMS Quota ({{ $smsQuota['enabled'] ? 'ON' : 'OFF' }})</span>
+                <span class="text-sm font-extrabold text-slate-900 tracking-tight block font-mono truncate">{{ number_format($smsQuota['used']) }} / {{ number_format($smsQuota['limit']) }}</span>
+                <span class="text-[10px] text-slate-400 block truncate">Remaining: {{ number_format($smsQuota['remaining']) }} parts</span>
+            </div>
+        </div>
     </div>
 
     <!-- Subscription Lifecycle Management Bar (If subscription exists) -->
@@ -419,27 +453,7 @@
                 </div>
             </div>
 
-            <!-- SMS Summary Cards -->
-            <div class="grid grid-cols-2 gap-3">
-                <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-                    <div class="space-y-0.5">
-                        <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">Sent SMS</span>
-                        <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">{{ number_format($tenant->total_sms_count) }} SMS</span>
-                    </div>
-                    <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-sm flex-shrink-0">
-                        <i class="fas fa-paper-plane"></i>
-                    </div>
-                </div>
-                <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-                    <div class="space-y-0.5">
-                        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">SMS Cost</span>
-                        <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">@currency($tenant->total_sms_cost)</span>
-                    </div>
-                    <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-sm flex-shrink-0">
-                        <i class="fas fa-coins"></i>
-                    </div>
-                </div>
-            </div>
+
 
 
         </div>
