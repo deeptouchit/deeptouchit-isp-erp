@@ -721,6 +721,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function gatewayVisual(slug) {
+        const s = String(slug || '').toLowerCase();
+        if (s.includes('bkash')) return '<span class="w-6 h-6 rounded-md bg-[#E2136E] text-white flex items-center justify-center text-[10px] font-black shrink-0">bK</span>';
+        if (s.includes('nagad')) return '<span class="w-6 h-6 rounded-md bg-[#F6921E] text-white flex items-center justify-center text-[10px] font-black shrink-0">N</span>';
+        if (s.includes('rocket')) return '<span class="w-6 h-6 rounded-md bg-[#8C3494] text-white flex items-center justify-center text-[10px] font-black shrink-0">R</span>';
+        if (s.includes('bangla') || s.includes('qr')) return '<span class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-qrcode"></i></span>';
+        if (s.includes('card') || s.includes('ssl')) return '<span class="w-6 h-6 rounded-md bg-[#0b66c3] text-white flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-credit-card"></i></span>';
+        return '<span class="w-6 h-6 rounded-md bg-slate-700 text-white flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-wallet"></i></span>';
+    }
+
     function renderVerifiedCustomer(data) {
         otpBox.classList.add('hidden');
         checkoutVerifiedToken.value = data.verified_token || '';
@@ -809,14 +819,17 @@ document.addEventListener('DOMContentLoaded', function () {
             const defaultGw = gateways.find((g) => g.adapter) || gateways[0];
             checkoutGateway.value = defaultGw.slug;
             gateways.forEach(function (gw) {
+                const isSelected = gw.slug === defaultGw.slug;
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'gw-btn h-10 px-3 rounded-md border text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer border-slate-200 bg-white text-slate-700 hover:border-slate-300';
-                btn.textContent = gw.name;
+                btn.className = isSelected
+                    ? 'gw-btn h-11 px-3 rounded-lg border-2 border-[#0b66c3] bg-blue-50/70 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs'
+                    : 'gw-btn h-11 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer';
+                btn.innerHTML = `${gatewayVisual(gw.slug)}<span>${escapeHtml(gw.name)}</span>`;
                 btn.addEventListener('click', function () {
                     checkoutGateway.value = gw.slug;
-                    gatewayList.querySelectorAll('.gw-btn').forEach((el) => el.className = 'gw-btn h-10 px-3 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer');
-                    btn.className = 'gw-btn h-10 px-3 rounded-md border border-[#0b66c3] bg-blue-50 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer';
+                    gatewayList.querySelectorAll('.gw-btn').forEach((el) => el.className = 'gw-btn h-11 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer');
+                    btn.className = 'gw-btn h-11 px-3 rounded-lg border-2 border-[#0b66c3] bg-blue-50/70 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs';
                 });
                 gatewayList.appendChild(btn);
             });
