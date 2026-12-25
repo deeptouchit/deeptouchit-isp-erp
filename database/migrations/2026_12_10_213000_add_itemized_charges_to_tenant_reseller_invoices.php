@@ -11,7 +11,7 @@ return new class extends Migration
         if (Schema::hasTable('tenant_reseller_invoices')) {
             Schema::table('tenant_reseller_invoices', function (Blueprint $table) {
                 if (!Schema::hasColumn('tenant_reseller_invoices', 'software_hosting_charge')) {
-                    $table->decimal('software_hosting_charge', 12, 2)->default(0)->after('amount');
+                    $table->decimal('software_hosting_charge', 12, 2)->default(0);
                 }
                 if (!Schema::hasColumn('tenant_reseller_invoices', 'sms_charge')) {
                     $table->decimal('sms_charge', 12, 2)->default(0)->after('software_hosting_charge');
