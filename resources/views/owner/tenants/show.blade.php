@@ -61,10 +61,11 @@
         <div class="owner-global-header-actions grid grid-cols-3 sm:flex sm:items-center sm:justify-end gap-1 sm:flex-wrap lg:flex-nowrap lg:max-w-none lg:overflow-visible">
             
             <!-- 1-Click Login / Impersonate -->
-            <form method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="w-full sm:w-auto">
+            <form id="impersonate-tenant-form-{{ $tenant->id }}" method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="w-full sm:w-auto">
                 @csrf
-                <button type="submit"
-               class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] shadow-xs transition flex items-center gap-1">
+                <button type="button"
+                        onclick="confirmSwalAction('impersonate-tenant-form-{{ $tenant->id }}', 'Login as {{ addslashes($tenant->name) }}?', 'You will be redirected to this tenant admin panel.', 'Yes, Login', '#2563eb', 'question')"
+                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] shadow-xs transition flex items-center gap-1">
                 <i class="fas fa-sign-in-alt text-[11px]"></i>
                 <span>Login</span>
                 </button>
@@ -86,9 +87,10 @@
             </a>
 
             <!-- Toggle Status -->
-            <form action="{{ route('owner.tenants.toggle-status', $tenant) }}" method="POST" onsubmit="return confirm('Change status for {{ addslashes($tenant->name) }}?');" class="w-full sm:w-auto">
+            <form id="toggle-status-form-{{ $tenant->id }}" action="{{ route('owner.tenants.toggle-status', $tenant) }}" method="POST" class="w-full sm:w-auto">
                 @csrf
-                <button type="submit" 
+                <button type="button"
+                        onclick="confirmSwalAction('toggle-status-form-{{ $tenant->id }}', '{{ $tenant->status === 'active' ? 'Suspend' : 'Activate' }} {{ addslashes($tenant->name) }}?', 'Are you sure you want to change this tenant account status?', 'Yes, {{ $tenant->status === 'active' ? 'Suspend' : 'Activate' }}', '{{ $tenant->status === 'active' ? '#d97706' : '#059669' }}', 'warning')"
                         class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md {{ $tenant->status === 'active' ? 'bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white border border-amber-200' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border border-emerald-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
                     <i class="fas {{ $tenant->status === 'active' ? 'fa-ban' : 'fa-check' }} text-[10px]"></i>
                     <span>{{ $tenant->status === 'active' ? 'Suspend' : 'Activate' }}</span>
@@ -235,9 +237,11 @@
                 </p>
             </div>
             <div class="flex items-center gap-2">
-                <form action="{{ route('owner.billing.subscriptions.renew', $activeSub) }}" method="POST" onsubmit="return confirm('Renew subscription by +1 cycle now?');">
+                <form id="renew-sub-form-{{ $activeSub->id }}" action="{{ route('owner.billing.subscriptions.renew', $activeSub) }}" method="POST">
                     @csrf
-                    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
+                    <button type="button"
+                            onclick="confirmSwalAction('renew-sub-form-{{ $activeSub->id }}', 'Renew Subscription (+1 Cycle)?', 'This will extend the active subscription by 1 billing cycle.', 'Yes, Renew Now', '#9333ea', 'question')"
+                            class="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
                         <i class="fas fa-sync-alt text-[10px]"></i>
                         <span>Renew (+1 Cycle)</span>
                     </button>
@@ -699,6 +703,31 @@
 <!-- SweetAlert2 Confirmation Script -->
 @push('scripts')
 <script>
+    function confirmSwalAction(formId, title, text, confirmText, confirmColor = '#2563eb', icon = 'question') {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: icon,
+            iconColor: confirmColor,
+            showCancelButton: true,
+            confirmButtonColor: confirmColor,
+            cancelButtonColor: '#64748b',
+            confirmButtonText: confirmText,
+            cancelButtonText: 'Cancel',
+            reverseButtons: true,
+            customClass: {
+                popup: 'rounded-lg shadow-2xl border border-slate-200',
+                title: 'text-sm font-bold text-slate-900',
+                confirmButton: 'rounded-lg text-xs font-bold px-4 py-2 shadow-xs',
+                cancelButton: 'rounded-lg text-xs font-semibold px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 border-0'
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById(formId).submit();
+            }
+        });
+    }
+
     function confirmDeleteTenant(tenantId, tenantName) {
         Swal.fire({
             title: 'Delete ISP Organization?',
