@@ -922,7 +922,7 @@ function billingTerminal() {
         extendValidity: true,
         paymentMethod: 'cash',
         trxId: '',
-        presetType: '{{ $totalDue > 0 ? "full_due" : "1_month" }}',
+        presetType: '{{ $totalDue > 0 ? "full_due" : ($currentInvoiceDue > 0 ? "current_due" : "1_month") }}',
         paymentMode: '{{ $totalDue > 0 ? "due" : "advance" }}',
         monthlyRate: monthlyRate,
         totalDue: totalDue,
