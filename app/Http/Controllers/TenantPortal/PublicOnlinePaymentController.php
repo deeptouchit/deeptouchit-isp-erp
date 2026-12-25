@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\CustomerPortal;
+namespace App\Http\Controllers\TenantPortal;
 
 use App\Http\Controllers\Controller;
 use App\Models\CustomerPaymentIntent;

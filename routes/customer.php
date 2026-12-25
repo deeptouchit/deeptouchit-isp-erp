@@ -5,7 +5,7 @@ use App\Http\Controllers\CustomerPortal\CustomerPortalBillingController;
 use App\Http\Controllers\CustomerPortal\CustomerPortalServicesController;
 use App\Http\Controllers\CustomerPortal\CustomerPortalRecoveryController;
 use App\Http\Controllers\CustomerPortal\CustomerPortalNotificationController;
-use App\Http\Controllers\CustomerPortal\PublicOnlinePaymentController;
+use App\Http\Controllers\TenantPortal\PublicOnlinePaymentController;
 use App\Http\Middleware\CustomerPortalNoStore;
 use App\Http\Middleware\EnsureCustomerAccount;
 use App\Models\Tenant;
