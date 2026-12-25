@@ -33,7 +33,7 @@
                     <span>ISP Organization Profile</span>
                 </span>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3" x-data="{ domainMode: '{{ old('domain_mode', 'custom') }}' }">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Organization / Brand Name *</label>
                         <input type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. SpeedNet ISP" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 transition">
@@ -47,28 +47,27 @@
                     </div>
 
                     <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Domain Mode</label>
+                        <select name="domain_mode" x-model="domainMode" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                            <option value="custom">Custom Domain</option>
+                            <option value="platform">Subdomain</option>
+                        </select>
+                    </div>
+
+                    <div x-show="domainMode === 'platform'" x-cloak>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub-Domain Slug *</label>
                         <div class="flex items-center">
-                            <input type="text" name="slug" value="{{ old('slug') }}" required placeholder="speednet" class="w-full px-3 py-1.5 rounded-l-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono">
+                            <input type="text" name="slug" value="{{ old('slug') }}" :required="domainMode === 'platform'" placeholder="speednet" class="w-full px-3 py-1.5 rounded-l-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono">
                             <span class="px-2.5 py-1.5 bg-slate-100 border border-l-0 border-slate-200 text-slate-500 text-xs rounded-r-lg font-mono">.{{ parse_url(config('app.url'), PHP_URL_HOST) ?: request()->getHost() }}</span>
                         </div>
                         @error('slug')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">ISP Custom Domain (Optional)</label>
-                        <input type="text" name="custom_domain" value="{{ old('custom_domain', old('domain')) }}" placeholder="tithidigital.com or portal.tithidigital.com" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono">
-                        <p class="text-[10px] text-slate-400 mt-1">Point DNS A/CNAME to this platform before verification.</p>
+                    <div x-show="domainMode === 'custom'" x-cloak>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">ISP Custom Domain *</label>
+                        <input type="text" name="custom_domain" value="{{ old('custom_domain', old('domain')) }}" :required="domainMode === 'custom'" placeholder="tithidigital.com or portal.tithidigital.com" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono">
+                        <p class="text-[10px] text-slate-400 mt-1">Point DNS A record to this platform before verification.</p>
                         @error('custom_domain')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Domain Mode</label>
-                        <select name="domain_mode" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                            <option value="platform">Platform subdomain only</option>
-                            <option value="custom">Custom domain only</option>
-                            <option value="both">Both (custom primary + platform fallback)</option>
-                        </select>
                     </div>
 
                     <div>
