@@ -61,6 +61,10 @@
             <i class="fas fa-building text-sm"></i>
             <span>Tenants</span>
         </a>
+        <a href="{{ route('owner.domains.index') }}" class="flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-medium {{ request()->routeIs('owner.domains*') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
+            <i class="fas fa-globe text-sm"></i>
+            <span>Domains</span>
+        </a>
         <a href="{{ route('owner.payment-gateways.index') }}" class="flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-medium {{ request()->routeIs('owner.payment-gateways*') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
             <i class="fas fa-credit-card text-sm"></i>
             <span>PGW</span>

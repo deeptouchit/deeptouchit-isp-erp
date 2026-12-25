@@ -1,6 +1,6 @@
-@extends('layouts.owner')
+@extends('owner.layouts.app')
 
-@section('title', __('Domains & SSL'))
+@section('page-title', __('Domains & SSL'))
 
 @section('content')
 <div class="space-y-3">
