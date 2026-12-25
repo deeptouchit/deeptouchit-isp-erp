@@ -755,8 +755,46 @@ document.addEventListener('DOMContentLoaded', function () {
         invoiceList.innerHTML = '';
         data.invoices.forEach(function (inv, idx) {
             const label = document.createElement('label');
-            label.className = 'block p-3 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white';
-            label.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]"><div class="min-w-0"><p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p><p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.package_name || '—')}</p></div></div><div class="text-right shrink-0"><span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] block">${escapeHtml(inv.formatted_due)}</span><span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">${escapeHtml(inv.status || '')}</span></div></div><div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] text-slate-600"><div><span class="text-slate-400">Issue:</span> <span class="font-mono">${escapeHtml(inv.issue_date || '—')}</span></div><div><span class="text-slate-400">Due:</span> <span class="font-mono">${escapeHtml(inv.due_date || '—')}</span></div><div class="col-span-2 sm:col-span-1"><span class="text-slate-400">Period:</span> <span class="font-mono">${escapeHtml(inv.service_period || '—')}</span></div><div><span class="text-slate-400">Amount:</span> <span class="font-mono">${escapeHtml(inv.formatted_amount || '—')}</span></div><div><span class="text-slate-400">Discount:</span> <span class="font-mono">${escapeHtml(inv.formatted_discount || '0.00')}</span></div><div><span class="text-slate-400">VAT:</span> <span class="font-mono">${escapeHtml(inv.formatted_vat || '0.00')}</span></div><div><span class="text-slate-400">Paid:</span> <span class="font-mono text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span></div><div><span class="text-slate-400">Due:</span> <span class="font-mono font-bold text-rose-600">${escapeHtml(inv.formatted_due || '0.00')}</span></div></div>`;
+            label.className = 'block p-3.5 rounded-lg border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white shadow-xs';
+            label.innerHTML = `
+                <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]">
+                        <div>
+                            <p class="text-xs font-bold font-mono text-slate-900">INV: ${escapeHtml(inv.invoice_no)}</p>
+                            <p class="text-[11px] text-slate-500">Issue Date: ${escapeHtml(inv.issue_date || '—')} &middot; Due Date: ${escapeHtml(inv.due_date || '—')}</p>
+                        </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded border border-rose-200 bg-rose-50 text-rose-600 text-[10px] font-bold uppercase tracking-wide shrink-0">${escapeHtml(inv.status || 'UNPAID')}</span>
+                </div>
+                <div class="mt-3 rounded-md border border-slate-200 overflow-hidden">
+                    <div class="grid grid-cols-12 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+                        <div class="col-span-6">Service Description</div>
+                        <div class="col-span-3 text-center">Billing Period</div>
+                        <div class="col-span-3 text-right">Amount</div>
+                    </div>
+                    <div class="grid grid-cols-12 items-center px-3 py-2 text-xs border-b border-slate-100">
+                        <div class="col-span-6">
+                            <p class="font-bold text-slate-800">${escapeHtml(inv.package_name || '—')}</p>
+                            <p class="text-[10px] text-slate-500">Monthly Broadband Internet Subscription Fee</p>
+                        </div>
+                        <div class="col-span-3 text-center text-[11px] text-slate-700">${escapeHtml(inv.billing_period_label || inv.billing_month || '—')}</div>
+                        <div class="col-span-3 text-right font-mono font-bold text-slate-800">${escapeHtml(inv.formatted_amount || '0.00')}</div>
+                    </div>
+                    <div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
+                        <span class="font-bold text-slate-600 uppercase">TOTAL NET PAYABLE:</span>
+                        <span class="font-mono font-bold text-[#084ca1]">${escapeHtml(inv.formatted_total_payable || inv.formatted_due || '0.00')}</span>
+                    </div>
+                    <div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
+                        <span class="font-semibold text-emerald-700">Total Paid:</span>
+                        <span class="font-mono font-bold text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span>
+                    </div>
+                    <div class="px-3 py-2 flex items-center justify-between text-xs bg-amber-50/70">
+                        <span class="font-bold text-amber-900 uppercase">REMAINING DUE BALANCE:</span>
+                        <span class="font-mono font-extrabold text-amber-700">${escapeHtml(inv.formatted_due || '0.00')}</span>
+                    </div>
+                </div>
+            `;
             label.querySelector('input').addEventListener('change', function () {
                 checkoutInvoiceId.value = inv.id;
                 checkoutIdemKey.value = generateKey();
@@ -843,30 +881,44 @@ document.addEventListener('DOMContentLoaded', function () {
             invoiceList.innerHTML = '';
             data.invoices.forEach(function (inv, idx) {
                 const label = document.createElement('label');
-                label.className = 'block p-3 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white';
+                label.className = 'block p-3.5 rounded-lg border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white shadow-xs';
                 label.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
                         <div class="flex items-center gap-2 min-w-0">
                             <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]">
-                            <div class="min-w-0">
-                                <p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p>
-                                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.package_name || '—')}</p>
+                            <div>
+                                <p class="text-xs font-bold font-mono text-slate-900">INV: ${escapeHtml(inv.invoice_no)}</p>
+                                <p class="text-[11px] text-slate-500">Issue Date: ${escapeHtml(inv.issue_date || '—')} &middot; Due Date: ${escapeHtml(inv.due_date || '—')}</p>
                             </div>
                         </div>
-                        <div class="text-right shrink-0">
-                            <span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] block">${escapeHtml(inv.formatted_due)}</span>
-                            <span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">${escapeHtml(inv.status || '')}</span>
-                        </div>
+                        <span class="px-2 py-0.5 rounded border border-rose-200 bg-rose-50 text-rose-600 text-[10px] font-bold uppercase tracking-wide shrink-0">${escapeHtml(inv.status || 'UNPAID')}</span>
                     </div>
-                    <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] text-slate-600">
-                        <div><span class="text-slate-400">Issue:</span> <span class="font-mono">${escapeHtml(inv.issue_date || '—')}</span></div>
-                        <div><span class="text-slate-400">Due:</span> <span class="font-mono">${escapeHtml(inv.due_date || '—')}</span></div>
-                        <div class="col-span-2 sm:col-span-1"><span class="text-slate-400">Period:</span> <span class="font-mono">${escapeHtml(inv.service_period || '—')}</span></div>
-                        <div><span class="text-slate-400">Amount:</span> <span class="font-mono">${escapeHtml(inv.formatted_amount || '—')}</span></div>
-                        <div><span class="text-slate-400">Discount:</span> <span class="font-mono">${escapeHtml(inv.formatted_discount || '0.00')}</span></div>
-                        <div><span class="text-slate-400">VAT:</span> <span class="font-mono">${escapeHtml(inv.formatted_vat || '0.00')}</span></div>
-                        <div><span class="text-slate-400">Paid:</span> <span class="font-mono text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span></div>
-                        <div><span class="text-slate-400">Due:</span> <span class="font-mono font-bold text-rose-600">${escapeHtml(inv.formatted_due || '0.00')}</span></div>
+                    <div class="mt-3 rounded-md border border-slate-200 overflow-hidden">
+                        <div class="grid grid-cols-12 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+                            <div class="col-span-6">Service Description</div>
+                            <div class="col-span-3 text-center">Billing Period</div>
+                            <div class="col-span-3 text-right">Amount</div>
+                        </div>
+                        <div class="grid grid-cols-12 items-center px-3 py-2 text-xs border-b border-slate-100">
+                            <div class="col-span-6">
+                                <p class="font-bold text-slate-800">${escapeHtml(inv.package_name || '—')}</p>
+                                <p class="text-[10px] text-slate-500">Monthly Broadband Internet Subscription Fee</p>
+                            </div>
+                            <div class="col-span-3 text-center text-[11px] text-slate-700">${escapeHtml(inv.billing_period_label || inv.billing_month || '—')}</div>
+                            <div class="col-span-3 text-right font-mono font-bold text-slate-800">${escapeHtml(inv.formatted_amount || '0.00')}</div>
+                        </div>
+                        <div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
+                            <span class="font-bold text-slate-600 uppercase">TOTAL NET PAYABLE:</span>
+                            <span class="font-mono font-bold text-[#084ca1]">${escapeHtml(inv.formatted_total_payable || inv.formatted_due || '0.00')}</span>
+                        </div>
+                        <div class="px-3 py-1.5 flex items-center justify-between text-[11px] border-b border-slate-100">
+                            <span class="font-semibold text-emerald-700">Total Paid:</span>
+                            <span class="font-mono font-bold text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span>
+                        </div>
+                        <div class="px-3 py-2 flex items-center justify-between text-xs bg-amber-50/70">
+                            <span class="font-bold text-amber-900 uppercase">REMAINING DUE BALANCE:</span>
+                            <span class="font-mono font-extrabold text-amber-700">${escapeHtml(inv.formatted_due || '0.00')}</span>
+                        </div>
                     </div>
                 `;
                 label.querySelector('input').addEventListener('change', function () {
