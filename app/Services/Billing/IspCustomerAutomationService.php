@@ -356,6 +356,7 @@ class IspCustomerAutomationService
             try {
                 // Update status in database
                 $customer->status = 'expired';
+                $customer->last_online_at = now();
                 $customer->save();
                 $expiredCount++;
 
