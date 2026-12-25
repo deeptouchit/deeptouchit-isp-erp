@@ -790,15 +790,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = isSelected
-                    ? 'gw-btn h-11 px-3 rounded-lg border-2 border-[#0b66c3] bg-blue-50/70 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs'
-                    : 'gw-btn h-11 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer';
+                    ? 'gw-btn h-9 px-2.5 rounded-md border border-slate-800 bg-slate-100 text-slate-900 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer'
+                    : 'gw-btn h-9 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-medium flex items-center justify-center gap-2 transition cursor-pointer';
                 btn.innerHTML = gw.logo_url
-                    ? `<img src="${escapeHtml(gw.logo_url)}" alt="${escapeHtml(gw.name)}" class="h-6 w-auto object-contain shrink-0"><span>${escapeHtml(gw.name)}</span>`
+                    ? `<img src="${escapeHtml(gw.logo_url)}" alt="${escapeHtml(gw.name)}" class="h-5 w-auto object-contain shrink-0"><span>${escapeHtml(gw.name)}</span>`
                     : `${gatewayVisual(gw.slug)}<span>${escapeHtml(gw.name)}</span>`;
                 btn.addEventListener('click', function () {
                     checkoutGateway.value = gw.slug;
-                    gatewayList.querySelectorAll('.gw-btn').forEach((el) => el.className = 'gw-btn h-11 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer');
-                    btn.className = 'gw-btn h-11 px-3 rounded-lg border-2 border-[#0b66c3] bg-blue-50/70 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs';
+                    gatewayList.querySelectorAll('.gw-btn').forEach((el) => el.className = 'gw-btn h-9 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-medium flex items-center justify-center gap-2 transition cursor-pointer');
+                    btn.className = 'gw-btn h-9 px-2.5 rounded-md border border-slate-800 bg-slate-100 text-slate-900 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer';
                 });
                 gatewayList.appendChild(btn);
             });
