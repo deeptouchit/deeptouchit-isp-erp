@@ -1,14 +1,8 @@
-<!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <title>{{ __('অনলাইন বিল পরিশোধ') }} - {{ $tenant->company_name ?? $tenant->name }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+@extends('customer-portal.public-payment.layouts.app')
+
+@section('title', __('অনলাইন বিল পরিশোধ') . ' - ' . ($tenant->company_name ?? $tenant->name))
+
+@push('styles')
     <style>
         .public-payment-page { background: #f5f8fc; font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, sans-serif !important; }
         .public-payment-page *, .public-payment-page button, .public-payment-page input { font-family: inherit; }
@@ -27,8 +21,8 @@
             .public-payment-page .pp-content { padding-left: .75rem; padding-right: .75rem; }
         }
     </style>
-</head>
-<body class="public-payment-page min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col font-sans">
+@endpush
+
 @php
     $lookupUrl = $isSlugRoute
         ? route('public.payment.slug.lookup', ['tenant' => $tenant->slug])
@@ -48,63 +42,7 @@
     $logoUrl = $logoPath !== '' ? asset('storage/' . ltrim($logoPath, '/')) : null;
 @endphp
 
-{{-- Top Navigation Bar --}}
-<header class="pp-header sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[60px] sm:h-16 flex items-center justify-between gap-3">
-        {{-- Brand Logo (Dynamic) --}}
-        <a href="{{ $homeUrl }}" class="flex items-center min-w-0">
-            @if($logoUrl)
-                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-10 sm:h-11 w-auto max-w-[180px] object-contain flex-shrink-0">
-            @else
-                <span class="text-sm sm:text-base font-extrabold text-[#0b3b78] leading-tight truncate">{{ $brandName }}</span>
-            @endif
-        </a>
-
-        {{-- Desktop Navigation --}}
-        <nav class="hidden lg:flex items-center gap-1.5 text-sm font-semibold text-slate-700" aria-label="{{ __('Main Navigation') }}">
-            <a href="{{ $homeUrl }}" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition">
-                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-                <span>{{ __('হোম') }}</span>
-            </a>
-            <button type="button" data-open-modal="packages-modal" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition cursor-pointer">
-                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
-                <span>{{ __('প্যাকেজ') }}</span>
-            </button>
-            <a href="#bill-pay-section" class="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#0d6efd] to-[#084ca1] text-white shadow-sm flex items-center gap-1.5">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
-                <span>{{ __('বিল পরিশোধ') }}</span>
-            </a>
-            <button type="button" data-open-modal="contact-modal" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition cursor-pointer">
-                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-                <span>{{ __('সাপোর্ট') }}</span>
-            </button>
-            <button type="button" data-open-modal="contact-modal" class="px-3 py-1.5 rounded-full hover:bg-slate-100 flex items-center gap-1.5 transition cursor-pointer">
-                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                <span>{{ __('যোগাযোগ') }}</span>
-            </button>
-        </nav>
-
-        {{-- Right Action + Mobile Menu Toggle --}}
-        <div class="flex items-center gap-2 flex-shrink-0">
-            <a href="{{ $loginUrl }}" class="hidden lg:flex px-4 py-2 rounded-full bg-gradient-to-r from-[#0b58b3] to-[#063b87] hover:opacity-95 text-white text-sm font-semibold shadow-sm items-center gap-1.5 whitespace-nowrap">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
-                <span>{{ __('গ্রাহক পোর্টাল') }}</span>
-            </a>
-            <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="{{ __('Menu') }}" class="lg:hidden p-2 rounded-md text-slate-800 hover:bg-slate-100">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            </button>
-        </div>
-    </div>
-
-    {{-- Mobile Navigation Drawer --}}
-    <div id="mobile-nav-drawer" class="hidden lg:hidden border-t border-slate-100 bg-white px-4 py-3 space-y-1.5 text-sm font-semibold text-slate-700">
-        <a href="{{ $homeUrl }}" class="block px-3 py-2 rounded-md hover:bg-slate-50">{{ __('হোম') }}</a>
-        <button type="button" data-open-modal="packages-modal" class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50">{{ __('প্যাকেজ') }}</button>
-        <a href="#bill-pay-section" class="block px-3 py-2 rounded-md bg-blue-50 text-[#0b66c3]">{{ __('বিল পরিশোধ') }}</a>
-        <button type="button" data-open-modal="contact-modal" class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50">{{ __('সাপোর্ট ও যোগাযোগ') }}</button>
-        <a href="{{ $loginUrl }}" class="block px-3 py-2 rounded-md bg-gradient-to-r from-[#0b58b3] to-[#063b87] text-white text-center">{{ __('গ্রাহক পোর্টাল') }}</a>
-    </div>
-</header>
+@section('content')
 
 {{-- Hero Wave Banner --}}
 <section class="pp-hero relative overflow-hidden bg-gradient-to-br from-[#06285e] via-[#0b66c3] to-[#1499e8] text-white pt-6 pb-10 sm:pt-12 sm:pb-20">
@@ -380,47 +318,7 @@
     </div>
 </main>
 
-{{-- Bottom 4-Column Trust Feature Bar (Compact 4-col with dividers on Mobile, Icon+Text on Desktop) --}}
-<footer class="bg-white border-t border-slate-200/80 py-3.5 sm:py-5 px-2 sm:px-6 mt-auto">
-    <div class="max-w-6xl mx-auto grid grid-cols-4 divide-x divide-slate-200 lg:divide-x-0 lg:gap-4">
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('নিরাপদ পেমেন্ট') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('এনক্রিপ্টেড ও সুরক্ষিত লেনদেন') }}</p>
-            </div>
-        </div>
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('দ্রুত পরিশোধ') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('কয়েক মিনিটেই সম্পন্ন') }}</p>
-            </div>
-        </div>
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('বিল রিমাইন্ডার') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('বিলের সময় নোটিফিকেশন') }}</p>
-            </div>
-        </div>
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-            </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('২৪/৭ সাপোর্ট') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ $tenant->phone ?: __('যেকোনো সময় সহায়তা') }}</p>
-            </div>
-        </div>
-    </div>
-</footer>
+
 
 {{-- Dynamic Packages Modal --}}
 <div id="packages-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
@@ -475,6 +373,9 @@
     </div>
 </div>
 
+@endsection
+
+@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const mobileBtn = document.getElementById('mobile-menu-btn');
@@ -977,5 +878,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
-</body>
-</html>
+@endpush
