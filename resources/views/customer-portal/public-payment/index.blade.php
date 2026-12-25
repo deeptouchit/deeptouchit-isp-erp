@@ -755,8 +755,8 @@ document.addEventListener('DOMContentLoaded', function () {
         invoiceList.innerHTML = '';
         data.invoices.forEach(function (inv, idx) {
             const label = document.createElement('label');
-            label.className = 'flex items-center justify-between gap-2 p-2.5 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition';
-            label.innerHTML = `<div class="flex items-center gap-2 min-w-0"><input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]"><div class="min-w-0"><p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p><p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.due_date)}</p></div></div><span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] whitespace-nowrap">${escapeHtml(inv.formatted_due)}</span>`;
+            label.className = 'block p-3 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white';
+            label.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]"><div class="min-w-0"><p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p><p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.package_name || '—')}</p></div></div><div class="text-right shrink-0"><span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] block">${escapeHtml(inv.formatted_due)}</span><span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">${escapeHtml(inv.status || '')}</span></div></div><div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] text-slate-600"><div><span class="text-slate-400">Issue:</span> <span class="font-mono">${escapeHtml(inv.issue_date || '—')}</span></div><div><span class="text-slate-400">Due:</span> <span class="font-mono">${escapeHtml(inv.due_date || '—')}</span></div><div class="col-span-2 sm:col-span-1"><span class="text-slate-400">Period:</span> <span class="font-mono">${escapeHtml(inv.service_period || '—')}</span></div><div><span class="text-slate-400">Amount:</span> <span class="font-mono">${escapeHtml(inv.formatted_amount || '—')}</span></div><div><span class="text-slate-400">Discount:</span> <span class="font-mono">${escapeHtml(inv.formatted_discount || '0.00')}</span></div><div><span class="text-slate-400">VAT:</span> <span class="font-mono">${escapeHtml(inv.formatted_vat || '0.00')}</span></div><div><span class="text-slate-400">Paid:</span> <span class="font-mono text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span></div><div><span class="text-slate-400">Due:</span> <span class="font-mono font-bold text-rose-600">${escapeHtml(inv.formatted_due || '0.00')}</span></div></div>`;
             label.querySelector('input').addEventListener('change', function () {
                 checkoutInvoiceId.value = inv.id;
                 checkoutIdemKey.value = generateKey();
@@ -843,16 +843,31 @@ document.addEventListener('DOMContentLoaded', function () {
             invoiceList.innerHTML = '';
             data.invoices.forEach(function (inv, idx) {
                 const label = document.createElement('label');
-                label.className = 'flex items-center justify-between gap-2 p-2.5 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition';
+                label.className = 'block p-3 rounded-md border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white';
                 label.innerHTML = `
-                    <div class="flex items-center gap-2 min-w-0">
-                        <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]">
-                        <div class="min-w-0">
-                            <p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p>
-                            <p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.due_date)}</p>
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <input type="radio" name="invoice_radio" value="${escapeHtml(inv.id)}" ${idx === 0 ? 'checked' : ''} class="text-[#0b66c3] focus:ring-[#0b66c3]">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold font-mono text-slate-800 truncate">#${escapeHtml(inv.invoice_no)}</p>
+                                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(inv.billing_month)} &middot; ${escapeHtml(inv.package_name || '—')}</p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] block">${escapeHtml(inv.formatted_due)}</span>
+                            <span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">${escapeHtml(inv.status || '')}</span>
                         </div>
                     </div>
-                    <span class="text-xs sm:text-sm font-extrabold font-mono text-[#084ca1] whitespace-nowrap">${escapeHtml(inv.formatted_due)}</span>
+                    <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                        <div><span class="text-slate-400">Issue:</span> <span class="font-mono">${escapeHtml(inv.issue_date || '—')}</span></div>
+                        <div><span class="text-slate-400">Due:</span> <span class="font-mono">${escapeHtml(inv.due_date || '—')}</span></div>
+                        <div class="col-span-2 sm:col-span-1"><span class="text-slate-400">Period:</span> <span class="font-mono">${escapeHtml(inv.service_period || '—')}</span></div>
+                        <div><span class="text-slate-400">Amount:</span> <span class="font-mono">${escapeHtml(inv.formatted_amount || '—')}</span></div>
+                        <div><span class="text-slate-400">Discount:</span> <span class="font-mono">${escapeHtml(inv.formatted_discount || '0.00')}</span></div>
+                        <div><span class="text-slate-400">VAT:</span> <span class="font-mono">${escapeHtml(inv.formatted_vat || '0.00')}</span></div>
+                        <div><span class="text-slate-400">Paid:</span> <span class="font-mono text-emerald-700">${escapeHtml(inv.formatted_paid || '0.00')}</span></div>
+                        <div><span class="text-slate-400">Due:</span> <span class="font-mono font-bold text-rose-600">${escapeHtml(inv.formatted_due || '0.00')}</span></div>
+                    </div>
                 `;
                 label.querySelector('input').addEventListener('change', function () {
                     checkoutInvoiceId.value = inv.id;

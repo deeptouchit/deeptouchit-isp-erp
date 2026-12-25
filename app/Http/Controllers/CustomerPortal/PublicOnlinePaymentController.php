@@ -238,11 +238,22 @@ class PublicOnlinePaymentController extends Controller
             ->map(function (TenantCustomerInvoice $inv) use ($tenant): array {
                 $symbol = $tenant->currency_symbol ?? '৳';
 
+                $servicePeriod = ($inv->service_period_start && $inv->service_period_end)
+                    ? $inv->service_period_start->format('d M Y') . ' - ' . $inv->service_period_end->format('d M Y')
+                    : '—';
+
                 return [
                     'id' => $inv->id,
                     'invoice_no' => $inv->invoice_no,
                     'billing_month' => $inv->billing_month ?: '—',
+                    'issue_date' => $inv->issue_date?->format('d M Y') ?? '—',
                     'due_date' => $inv->due_date?->format('d M Y') ?? '—',
+                    'service_period' => $servicePeriod,
+                    'package_name' => $inv->package_name ?: '—',
+                    'formatted_amount' => $symbol . number_format((float) ($inv->amount ?? 0), 2),
+                    'formatted_discount' => $symbol . number_format((float) ($inv->discount ?? 0), 2),
+                    'formatted_vat' => $symbol . number_format((float) ($inv->vat_tax ?? 0), 2),
+                    'formatted_paid' => $symbol . number_format((float) ($inv->paid_amount ?? 0), 2),
                     'due_amount' => round((float) $inv->due_amount, 2),
                     'formatted_due' => $symbol . number_format((float) $inv->due_amount, 2),
                     'status' => ucfirst(str_replace('_', ' ', (string) $inv->status)),
