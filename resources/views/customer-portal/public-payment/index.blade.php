@@ -325,39 +325,6 @@
                     default => 'grid-cols-4',
                 };
             @endphp
-            <section class="space-y-2.5">
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 text-center lg:text-left px-0.5">{{ __('যে মাধ্যমে বিল পরিশোধ করতে পারবেন') }}</h3>
-                @if($gwCount > 0)
-                    <div class="grid {{ $gwGridClass }} gap-2 sm:gap-2.5">
-                        @foreach($gateways as $gw)
-                            <div class="bg-white rounded-lg border border-slate-200/90 shadow-xs py-2 sm:py-0 sm:h-14 px-1.5 sm:px-3 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-center">
-                                @if(!empty($gw['logo_url']))
-                                    <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="h-6 sm:h-7 w-auto max-w-full object-contain">
-                                @elseif($gw['slug'] === 'bkash')
-                                    <svg class="w-6 h-6 text-[#e2136e]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 9l5 3-3 10 10-8-4-2 6-10z"/></svg>
-                                    <span class="text-[11px] sm:text-sm font-extrabold text-[#e2136e]">{{ $gw['name'] }}</span>
-                                @elseif($gw['slug'] === 'nagad')
-                                    <span class="w-6 h-6 rounded-full bg-[#f26522] text-white text-xs flex items-center justify-center font-bold">ন</span>
-                                    <span class="text-[11px] sm:text-sm font-extrabold text-[#f26522]">{{ $gw['name'] }}</span>
-                                @elseif($gw['slug'] === 'rocket')
-                                    <span class="px-2 py-1 rounded bg-[#8c3494] text-white text-[10px] sm:text-xs font-extrabold leading-tight">{{ $gw['name'] }}</span>
-                                @elseif($gw['slug'] === 'card')
-                                    <span class="inline-flex flex-col sm:flex-row items-center gap-1 px-2 py-1 rounded bg-[#083b7a] text-white text-[10px] sm:text-xs font-bold leading-tight">
-                                        <span class="flex -space-x-1"><span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-rose-500"></span><span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-400"></span></span>
-                                        <span>{{ $gw['name'] }}</span>
-                                    </span>
-                                @else
-                                    <span class="text-[11px] sm:text-xs font-bold text-slate-700">{{ $gw['name'] }}</span>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="bg-white rounded-lg border border-slate-200 p-3 text-xs text-slate-500 text-center lg:text-left">
-                        {{ __('অনলাইন পেমেন্ট গেটওয়ে কনফিগার করা হয়নি।') }}
-                    </div>
-                @endif
-            </section>
         </div>
 
         {{-- Right Column: Steps Card (Horizontal 4-step on Mobile, Vertical + Bill SVG on Desktop) --}}
