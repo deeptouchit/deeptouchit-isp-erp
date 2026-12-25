@@ -289,12 +289,24 @@
                             <input type="hidden" name="verified_token" id="checkout-verified-token" value="">
                             <input type="hidden" name="customer_id" id="checkout-customer-id" value="">
                             <input type="hidden" name="invoice_id" id="checkout-invoice-id" value="">
+                            <input type="hidden" name="months" id="checkout-months" value="1">
                             <input type="hidden" name="gateway" id="checkout-gateway" value="">
                             <input type="hidden" name="idempotency_key" id="checkout-idempotency-key" value="">
 
-                            <div class="space-y-1.5">
+                            <div id="invoice-section" class="space-y-1.5">
                                 <p class="text-xs font-bold text-slate-700">{{ __('বকেয়া ইনভয়েস নির্বাচন করুন') }}</p>
                                 <div id="invoice-list" class="space-y-2"></div>
+                            </div>
+
+                            <div id="advance-recharge-box" class="hidden rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-800">{{ __('অ্যাডভান্স রিচার্জ করুন') }}</p>
+                                        <p id="advance-customer-label" class="text-[11px] text-slate-500"></p>
+                                    </div>
+                                    <span id="advance-total-label" class="text-xs font-extrabold font-mono text-cyan-700"></span>
+                                </div>
+                                <div id="advance-month-list" class="grid grid-cols-3 gap-2"></div>
                             </div>
 
                             <div class="space-y-1.5">
@@ -698,21 +710,57 @@ document.addEventListener('DOMContentLoaded', function () {
         return '<span style="background-color:#334155;color:#fff;" class="w-6 h-6 rounded-md flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-wallet"></i></span>';
     }
 
+    function setupAdvanceRecharge(data) {
+        const advBox = document.getElementById('advance-recharge-box');
+        const invSection = document.getElementById('invoice-section');
+        const advList = document.getElementById('advance-month-list');
+        const advLabel = document.getElementById('advance-customer-label');
+        const advTotal = document.getElementById('advance-total-label');
+        const monthsInput = document.getElementById('checkout-months');
+        const rate = Number(data.customer?.monthly_bill || 0);
+        const symbol = data.customer?.currency_symbol || '৳';
+
+        invSection.classList.add('hidden');
+        advBox.classList.remove('hidden');
+        checkoutInvoiceId.value = '';
+        monthsInput.value = '1';
+        advLabel.textContent = `${data.customer?.name || ''} (${data.customer?.package_name || ''})`;
+        advTotal.textContent = `${symbol}${(rate * 1).toFixed(2)}`;
+
+        advList.innerHTML = '';
+        [1, 2, 3].forEach(function (m) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = m === 1
+                ? 'adv-btn h-9 px-2 rounded-md border border-slate-800 bg-slate-100 text-slate-900 text-xs font-semibold transition cursor-pointer'
+                : 'adv-btn h-9 px-2 rounded-md border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-medium transition cursor-pointer';
+            btn.textContent = `${m} ${m === 1 ? 'Month' : 'Months'}`;
+            btn.addEventListener('click', function () {
+                monthsInput.value = String(m);
+                advTotal.textContent = `${symbol}${(rate * m).toFixed(2)}`;
+                checkoutIdemKey.value = generateKey();
+                advList.querySelectorAll('.adv-btn').forEach((el) => el.className = 'adv-btn h-9 px-2 rounded-md border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-medium transition cursor-pointer');
+                btn.className = 'adv-btn h-9 px-2 rounded-md border border-slate-800 bg-slate-100 text-slate-900 text-xs font-semibold transition cursor-pointer';
+            });
+            advList.appendChild(btn);
+        });
+    }
+
     function renderVerifiedCustomer(data) {
         otpBox.classList.add('hidden');
         checkoutVerifiedToken.value = data.verified_token || '';
         checkoutCustomerId.value = data.customer.id;
         resultCard.classList.remove('hidden');
+        checkoutForm.classList.remove('hidden');
 
         if (!data.invoices || data.invoices.length === 0) {
             noDueBox.classList.remove('hidden');
-            checkoutForm.classList.add('hidden');
-            return;
-        }
-
-        noDueBox.classList.add('hidden');
-        checkoutForm.classList.remove('hidden');
-        invoiceList.innerHTML = '';
+            setupAdvanceRecharge(data);
+        } else {
+            noDueBox.classList.add('hidden');
+            document.getElementById('advance-recharge-box').classList.add('hidden');
+            document.getElementById('invoice-section').classList.remove('hidden');
+            invoiceList.innerHTML = '';
         data.invoices.forEach(function (inv, idx) {
             const label = document.createElement('label');
             label.className = 'block p-4 rounded-lg border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white shadow-xs';
@@ -778,6 +826,7 @@ document.addEventListener('DOMContentLoaded', function () {
             invoiceList.appendChild(label);
         });
         checkoutInvoiceId.value = data.invoices[0].id;
+        }
         gatewayList.innerHTML = '';
         const gateways = data.gateways || [];
         noGatewayMsg.classList.toggle('hidden', gateways.length > 0);
@@ -845,16 +894,17 @@ document.addEventListener('DOMContentLoaded', function () {
             checkoutCustomerId.value = data.customer.id;
             resultCard.classList.remove('hidden');
 
-            if (!data.invoices || data.invoices.length === 0) {
-                noDueBox.classList.remove('hidden');
-                checkoutForm.classList.add('hidden');
-                return;
-            }
-
-            noDueBox.classList.add('hidden');
             checkoutForm.classList.remove('hidden');
 
-            invoiceList.innerHTML = '';
+            if (!data.invoices || data.invoices.length === 0) {
+                noDueBox.classList.remove('hidden');
+                setupAdvanceRecharge(data);
+            } else {
+                noDueBox.classList.add('hidden');
+                document.getElementById('advance-recharge-box').classList.add('hidden');
+                document.getElementById('invoice-section').classList.remove('hidden');
+
+                invoiceList.innerHTML = '';
             data.invoices.forEach(function (inv, idx) {
                 const label = document.createElement('label');
                 label.className = 'block p-4 rounded-lg border border-slate-200 cursor-pointer hover:border-[#0b66c3] transition bg-white shadow-xs';
@@ -920,6 +970,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 invoiceList.appendChild(label);
             });
             checkoutInvoiceId.value = data.invoices[0].id;
+            }
 
             gatewayList.innerHTML = '';
             const gateways = data.gateways || [];
