@@ -23,7 +23,7 @@
             <p class="text-[11px] text-slate-500">{{ __(':count messages found', ['count' => $messages->total()]) }}</p>
         </div>
 
-        <a href="{{ route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]) }}"
            class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
             <i class="fas fa-home text-[10px]"></i>
             <span>{{ __('Home') }}</span>

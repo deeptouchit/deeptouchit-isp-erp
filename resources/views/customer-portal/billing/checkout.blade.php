@@ -5,7 +5,7 @@
 @section('hero')
 <div class="flex items-center justify-between gap-3 pb-1">
     <div class="min-w-0 flex items-center gap-2.5">
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.invoices', ['tenant' => $tenant->slug]) }}"
            aria-label="{{ __('Back') }}"
            class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition flex-shrink-0">
             <i class="fas fa-arrow-left text-xs"></i>
@@ -31,7 +31,7 @@
 
 <section>
     <form method="POST"
-          action="{{ route('customer.portal.payment.confirm', ['tenant' => $tenant->slug, 'intent' => $intent->id]) }}"
+          action="{{ route('customer.portal.clean.payment.confirm', ['tenant' => $tenant->slug, 'intent' => $intent->id]) }}"
           class="rounded-2xl bg-white border border-pink-100/90 p-4 sm:p-5 shadow-md space-y-4">
         @csrf
         <input type="hidden" id="checkout-selected-gateway" name="gateway" value="{{ $intent->gateway }}">

@@ -45,7 +45,7 @@
     $pkgSpeedText = $download > 0 ? ($download . ' Mbps') : ($customer->bandwidth ?: __('Unlimited'));
 @endphp
 
-<section class="space-y-3" data-live-url="{{ route('customer.portal.package.live', ['tenant' => $tenant->slug]) }}">
+<section class="space-y-3" data-live-url="{{ route('customer.portal.clean.package.live', ['tenant' => $tenant->slug]) }}">
     {{-- 1. Floating Connection & Real-Time Speedometer Card (Compact & Zero Truncation) --}}
     <div class="rounded-2xl bg-white border border-pink-100/80 p-2.5 sm:p-3 shadow-md grid grid-cols-1 sm:grid-cols-[0.82fr_1.18fr] gap-3 sm:gap-2 items-stretch">
         <div class="flex flex-col justify-between gap-2 pr-0 sm:pr-1.5 pb-2 sm:pb-0 border-b sm:border-b-0 sm:border-r border-slate-100/80">
@@ -286,7 +286,7 @@
     </div>
 
     {{-- 5. Upgrade / Change Package CTA --}}
-    <a href="{{ route('customer.portal.package.change', ['tenant' => $tenant->slug]) }}"
+    <a href="{{ route('customer.portal.clean.package.change', ['tenant' => $tenant->slug]) }}"
        class="relative w-full rounded-full bg-gradient-to-r from-[#ff2d78] via-[#d91a8b] to-[#9333ea] hover:opacity-95 text-white px-5 py-3 shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition">
         <i class="fas fa-rocket text-sm" aria-hidden="true"></i>
         <span>{{ __('Upgrade Package') }}</span>

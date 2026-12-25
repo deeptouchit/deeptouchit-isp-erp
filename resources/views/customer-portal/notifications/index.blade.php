@@ -29,7 +29,7 @@
             </p>
         </div>
 
-        <form method="POST" action="{{ route('customer.portal.notifications.read-all', $tenant) }}">
+        <form method="POST" action="{{ route('customer.portal.clean.notifications.read-all', $tenant) }}">
             @csrf
             <button type="submit"
                     class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
@@ -71,7 +71,7 @@
                         </span>
 
                         @if($isUnread)
-                            <form method="POST" action="{{ route('customer.portal.notifications.read', [$tenant, $notification->id]) }}">
+                            <form method="POST" action="{{ route('customer.portal.clean.notifications.read', [$tenant, $notification->id]) }}">
                                 @csrf
                                 <button type="submit"
                                         class="inline-flex items-center gap-1 rounded-full border border-pink-200 bg-white hover:bg-pink-50 text-[#c20d65] text-[11px] font-bold px-3 py-1 transition whitespace-nowrap">

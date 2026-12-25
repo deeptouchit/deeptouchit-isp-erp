@@ -1,4 +1,4 @@
-﻿@extends('customer-portal.layouts.app')
+@extends('customer-portal.layouts.app')
 
 @section('title', __('Bill & Payment'))
 
@@ -100,7 +100,7 @@
                     </span>
                     <div class="min-w-0 leading-tight">
                         <p class="text-[10px] text-slate-500">{{ __('Due Date') }}</p>
-                        <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5">{{ $dueDateObj?->format('d M, Y') ?? 'â€”' }}</p>
+                        <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5">{{ $dueDateObj?->format('d M, Y') ?? '—' }}</p>
                     </div>
                 </div>
                 <div>
@@ -113,7 +113,7 @@
 
         @if($currentInvoice && (float) $currentInvoice->due_amount > 0 && !in_array($currentInvoice->status, ['paid', 'cancelled'], true))
             <button type="button"
-                    data-pay-intent-url="{{ route('customer.portal.payment-intent', ['tenant' => $tenant->slug, 'invoice' => $currentInvoice->id]) }}"
+                    data-pay-intent-url="{{ route('customer.portal.clean.payment-intent', ['tenant' => $tenant->slug, 'invoice' => $currentInvoice->id]) }}"
                     class="portal-pay-now-btn relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                 <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
                 <span>{{ __('Pay Now') }}</span>
@@ -121,7 +121,7 @@
             </button>
         @elseif($outstandingAmount > 0 && $invoices->isNotEmpty())
             <button type="button"
-                    data-pay-intent-url="{{ route('customer.portal.payment-intent', ['tenant' => $tenant->slug, 'invoice' => $invoices->first()->id]) }}"
+                    data-pay-intent-url="{{ route('customer.portal.clean.payment-intent', ['tenant' => $tenant->slug, 'invoice' => $invoices->first()->id]) }}"
                     class="portal-pay-now-btn relative z-10 w-full h-10 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                 <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
                 <span>{{ __('Pay Now') }}</span>
@@ -143,7 +143,7 @@
             <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('All Invoices') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.payments', ['tenant' => $tenant->slug]) }}"
            class="rounded-2xl bg-gradient-to-b from-white to-[#fff5eb] hover:to-[#ffebd6] border-2 border-white ring-1 ring-amber-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ea580c]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="5" width="20" height="14" rx="2"/>
@@ -154,7 +154,7 @@
             <span class="sr-only">Payment History</span>
         </a>
 
-        <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.package', ['tenant' => $tenant->slug]) }}"
            class="rounded-2xl bg-gradient-to-b from-white to-[#fff1f4] hover:to-[#ffe2e8] border-2 border-white ring-1 ring-rose-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e11d48]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="17" rx="2.5"/>
@@ -165,7 +165,7 @@
         </a>
 
         @if(!empty($currentInvoice))
-        <a href="{{ route('customer.portal.invoice.receipt', [$tenant, $currentInvoice, 'download' => 1]) }}"
+        <a href="{{ route('customer.portal.clean.invoice.receipt', [$tenant, $currentInvoice, 'download' => 1]) }}"
            class="rounded-2xl bg-gradient-to-b from-white to-[#f6f0ff] hover:to-[#ebe0ff] border-2 border-white ring-1 ring-purple-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#c026d3]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
@@ -174,7 +174,7 @@
             <span class="text-[10px] font-bold text-slate-800 leading-tight">{{ __('Download Invoice') }}</span>
         </a>
         @else
-        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.tickets', ['tenant' => $tenant->slug]) }}"
            class="rounded-2xl bg-gradient-to-b from-white to-[#f6f0ff] hover:to-[#ebe0ff] border-2 border-white ring-1 ring-purple-100/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-sm">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#c026d3]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
@@ -205,9 +205,9 @@
                     $nextPaid = $nextInv && $nextInv->status === 'paid';
                     $tMonth = $tInv->billing_month && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $tInv->billing_month)
                         ? \Carbon\Carbon::createFromFormat('!Y-m', $tInv->billing_month)->translatedFormat('M Y')
-                        : ($tInv->issue_date?->translatedFormat('M Y') ?? 'â€”');
+                        : ($tInv->issue_date?->translatedFormat('M Y') ?? '—');
                 @endphp
-                <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $tInv->id]) }}"
+                <a href="{{ route('customer.portal.clean.invoice', ['tenant' => $tenant->slug, 'invoice' => $tInv->id]) }}"
                    class="text-center space-y-1 group min-w-0">
                     <div class="flex items-center w-full">
                         @if(!$loop->first)
@@ -253,10 +253,10 @@
                 <i class="fas fa-clock-rotate-left text-[#ec0075] text-xs" aria-hidden="true"></i>
                 <span>{{ __('Recent Transactions') }}</span>
             </h3>
-            <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }} &rsaquo;</a>
+            <a href="{{ route('customer.portal.clean.payments', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }} &rsaquo;</a>
         </div>
         @forelse($recentPayments as $payment)
-            <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}" class="flex items-center justify-between gap-2.5 border-t border-slate-100 py-2.5 text-xs">
+            <a href="{{ route('customer.portal.clean.payment', [$tenant, $payment]) }}" class="flex items-center justify-between gap-2.5 border-t border-slate-100 py-2.5 text-xs">
                 <div class="flex items-center min-w-0">
                     <div class="min-w-0">
                         <p class="font-bold text-slate-900 truncate">{{ __('Bill Payment') }} &ndash; {{ $payment->invoice_no ?? __('Payment #:id', ['id' => $payment->id]) }}</p>
@@ -291,17 +291,17 @@
                 @endforeach
             </select>
             <button class="h-9 rounded-lg bg-[#d80e6e] hover:bg-[#b80b5d] px-4 text-xs font-bold text-white transition cursor-pointer">{{ __('Filter') }}</button>
-            <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}" class="flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 px-3 text-xs font-semibold text-slate-700">{{ __('Reset') }}</a>
+            <a href="{{ route('customer.portal.clean.invoices', ['tenant' => $tenant->slug]) }}" class="flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 px-3 text-xs font-semibold text-slate-700">{{ __('Reset') }}</a>
         </form>
 
         <div id="invoice-list" class="space-y-2.5">
             @forelse($invoices as $invoice)
-                <a href="{{ route('customer.portal.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoice->id]) }}"
+                <a href="{{ route('customer.portal.clean.invoice', ['tenant' => $tenant->slug, 'invoice' => $invoice->id]) }}"
                    class="block rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm hover:border-[#d80e6e]/50 transition">
                     <div class="flex items-center justify-between gap-3">
                         <div>
                             <p class="text-xs font-bold text-slate-900 font-mono">{{ $invoice->invoice_no }}</p>
-                            <p class="mt-0.5 text-[11px] text-slate-500">{{ __('Due') }}: {{ $invoice->due_date?->format('d M Y') ?? 'â€”' }}</p>
+                            <p class="mt-0.5 text-[11px] text-slate-500">{{ __('Due') }}: {{ $invoice->due_date?->format('d M Y') ?? '—' }}</p>
                         </div>
                         <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $invoice->status_badge['class'] }}">
                             {{ $invoice->status_badge['label'] }}

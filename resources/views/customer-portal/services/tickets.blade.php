@@ -94,7 +94,7 @@
     @endphp
     <form id="ticket-form"
           method="POST"
-          action="{{ route('customer.portal.ticket.store', ['tenant' => $tenant->slug]) }}"
+          action="{{ route('customer.portal.clean.ticket.store', ['tenant' => $tenant->slug]) }}"
           enctype="multipart/form-data"
           class="{{ $hasTicketErrors ? '' : 'hidden' }} rounded-2xl bg-white border border-pink-200 p-4 space-y-3 shadow-sm">
         @csrf
@@ -148,7 +148,7 @@
                     $statusLabel = ucfirst($tStatus);
                 }
             @endphp
-            <a href="{{ route('customer.portal.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
+            <a href="{{ route('customer.portal.clean.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]) }}"
                class="support-searchable block rounded-2xl border border-pink-100/80 border-l-4 {{ $isClosed ? 'border-l-emerald-500' : 'border-l-[#ec0075]' }} bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition">
                 <div class="flex items-center justify-between gap-2.5">
                     <div class="flex items-center gap-3 min-w-0">
@@ -199,7 +199,7 @@
 
     {{-- 4. Two-Column Live Chat & Call Support --}}
     <div class="grid grid-cols-2 gap-2.5">
-        <a href="{{ route('customer.portal.live-chat', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.live-chat', ['tenant' => $tenant->slug]) }}"
            class="rounded-2xl bg-gradient-to-r from-[#ec0075] to-[#b50966] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 text-left transition">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
@@ -232,7 +232,7 @@
     <div class="space-y-2">
         <div class="flex items-center justify-between px-0.5">
             <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">{{ __('Frequently Asked Questions (FAQ)') }}</h3>
-            <a href="{{ route('customer.portal.faq', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }}</a>
+            <a href="{{ route('customer.portal.clean.faq', ['tenant' => $tenant->slug]) }}" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }}</a>
         </div>
         <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
             @foreach($dashboardFaqs as $faq)

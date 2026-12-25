@@ -11,7 +11,7 @@
                 <h2 class="text-sm font-bold text-slate-900">{{ __('Home Wi-Fi Router Admin') }}</h2>
                 <p class="text-xs text-slate-500 mt-0.5">{{ __('Connect to your home Wi-Fi to open your router gateway automatically.') }}</p>
             </div>
-            <a href="{{ route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
+            <a href="{{ route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]) }}"
                class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition">
                 {{ __('Back') }}
             </a>

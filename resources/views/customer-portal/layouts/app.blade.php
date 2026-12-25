@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#d80e6e">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="{{ route('customer.portal.manifest', ['tenant' => $tenant->slug]) }}">
+    <link rel="manifest" href="{{ route('customer.portal.clean.manifest', ['tenant' => $tenant->slug]) }}">
     <title>@yield('title', __('Customer Portal')) · {{ $tenant->company_name ?? $tenant->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -33,11 +33,11 @@
         }
         $portalBrand = $tenant->company_name ?? $tenant->name;
         $navItems = [
-            ['Home', 'home', ['customer.portal.dashboard', 'customer.portal.clean.dashboard'], 'customer.portal.dashboard'],
-            ['My Internet', 'internet', ['customer.portal.package'], 'customer.portal.package'],
-            ['Billing', 'billing', ['customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payments', 'customer.portal.payment'], 'customer.portal.invoices'],
-            ['Support', 'support', ['customer.portal.tickets', 'customer.portal.ticket'], 'customer.portal.tickets'],
-            ['Account', 'account', ['customer.portal.profile', 'customer.portal.clean.profile', 'customer.portal.clean.password.*'], 'customer.portal.profile'],
+            ['Home', 'home', ['customer.portal.clean.dashboard', 'customer.portal.clean.dashboard'], 'customer.portal.clean.dashboard'],
+            ['My Internet', 'internet', ['customer.portal.clean.package'], 'customer.portal.clean.package'],
+            ['Billing', 'billing', ['customer.portal.clean.invoices', 'customer.portal.clean.invoice', 'customer.portal.clean.payments', 'customer.portal.clean.payment'], 'customer.portal.clean.invoices'],
+            ['Support', 'support', ['customer.portal.clean.tickets', 'customer.portal.clean.ticket'], 'customer.portal.clean.tickets'],
+            ['Account', 'account', ['customer.portal.clean.profile', 'customer.portal.clean.profile', 'customer.portal.clean.password.*'], 'customer.portal.clean.profile'],
         ];
     @endphp
 
@@ -46,7 +46,7 @@
         <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-100/80 shadow-[0_1px_10px_rgba(216,14,110,0.04)]">
             <div class="max-w-2xl mx-auto px-3.5 sm:px-4 py-2.5">
                 <div class="flex items-center justify-between gap-2.5">
-                    <a href="{{ route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}" class="portal-focus min-w-0 flex items-center gap-2.5 rounded-xl pr-1">
+                    <a href="{{ route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]) }}" class="portal-focus min-w-0 flex items-center gap-2.5 rounded-xl pr-1">
                         @if(!empty($tenant->logo))
                             <img src="{{ str_starts_with($tenant->logo, 'http') ? $tenant->logo : \Illuminate\Support\Facades\Storage::disk('public')->url($tenant->logo) }}"
                                  alt="{{ $portalBrand }}"
@@ -63,7 +63,7 @@
                     </a>
 
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.notifications') ? route('customer.portal.notifications', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
+                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.clean.notifications') ? route('customer.portal.clean.notifications', ['tenant' => $tenant->slug]) : route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Notifications') }}"
                            title="{{ __('Notifications') }}"
                            class="portal-focus relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95">
@@ -76,7 +76,7 @@
                             @endif
                         </a>
 
-                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.messages') ? route('customer.portal.messages', ['tenant' => $tenant->slug]) : route('customer.portal.dashboard', ['tenant' => $tenant->slug]) }}"
+                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.clean.messages') ? route('customer.portal.clean.messages', ['tenant' => $tenant->slug]) : route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]) }}"
                            aria-label="{{ __('Messages') }}"
                            title="{{ __('Messages') }}"
                            class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95">
@@ -107,7 +107,7 @@
                                     </span>
                                 </a>
 
-                                <a href="{{ route('customer.portal.profile', ['tenant' => $tenant->slug]) }}"
+                                <a href="{{ route('customer.portal.clean.profile', ['tenant' => $tenant->slug]) }}"
                                    class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
                                     <i class="fas fa-user w-4 text-center text-[#c20d65]"></i>
                                     <span>{{ __('Profile') }}</span>
@@ -119,7 +119,7 @@
                                     <span>{{ __('Change Password') }}</span>
                                 </a>
 
-                                <a href="{{ route('customer.portal.about', ['tenant' => $tenant->slug]) }}"
+                                <a href="{{ route('customer.portal.clean.about', ['tenant' => $tenant->slug]) }}"
                                    class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
                                     <i class="fas fa-circle-info w-4 text-center text-[#c20d65]"></i>
                                     <span>{{ __('About App') }}</span>
@@ -127,7 +127,7 @@
 
                                 <div class="my-1 border-t border-slate-100"></div>
 
-                                <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}">
+                                <form method="POST" action="{{ route('customer.portal.clean.logout', ['tenant' => $tenant->slug]) }}">
                                     @csrf
                                     <button type="submit"
                                             class="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-600 hover:bg-rose-50 font-semibold transition cursor-pointer">

@@ -237,7 +237,7 @@
     </div>
 
     {{-- 4. Logout Button --}}
-    <form method="POST" action="{{ route('customer.portal.logout', ['tenant' => $tenant->slug]) }}">
+    <form method="POST" action="{{ route('customer.portal.clean.logout', ['tenant' => $tenant->slug]) }}">
         @csrf
         <button type="submit"
                 class="w-full h-11 rounded-xl bg-[#fdebf4] hover:bg-[#fbd8ea] text-[#d80e6e] text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">

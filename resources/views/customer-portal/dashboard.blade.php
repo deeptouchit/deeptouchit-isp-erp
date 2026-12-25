@@ -64,7 +64,7 @@
                 <p class="text-[10px] text-slate-600 leading-tight">{{ __('Recharge to keep your connection active') }}</p>
             </div>
             <div class="pt-1">
-                <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+                <a href="{{ route('customer.portal.clean.invoices', ['tenant' => $tenant->slug]) }}"
                    class="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
                     <span>{{ __('Pay Bill') }}</span>
                     <i class="fas fa-arrow-right text-[9.5px]"></i>
@@ -129,7 +129,7 @@
 
     {{-- 2. Four Quick Action Tiles --}}
     <div class="grid grid-cols-4 gap-2">
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.invoices', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#ffe6f3] hover:bg-[#ffd9ed] border border-pink-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e10b72]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>
@@ -138,7 +138,7 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Pay Bill') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.package', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#fff1e3] hover:bg-[#ffe5cc] border border-amber-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ea580c]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 8h13m0 0-3.5-3.5M18 8l-3.5 3.5"/>
@@ -147,7 +147,7 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('My Internet') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.payments', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.payments', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#eee5ff] hover:bg-[#e3d4ff] border border-purple-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#7c3aed]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
@@ -157,7 +157,7 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Payments') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.tickets', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#ffe6ef] hover:bg-[#ffd6e5] border border-rose-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e11d74]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 14v-2a8 8 0 0 1 16 0v2"/>
@@ -168,7 +168,7 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Support') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.notifications', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.notifications', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#e0f2fe] hover:bg-[#bae6fd] border border-sky-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#0284c7]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -177,7 +177,7 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Notifications') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.messages', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.messages', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#dcfce7] hover:bg-[#bbf7d0] border border-emerald-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#059669]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -186,7 +186,7 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Messages') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.router-login', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.router-login', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#e0e7ff] hover:bg-[#c7d2fe] border border-indigo-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#4f46e5]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="14" width="18" height="6" rx="2"/>
@@ -196,7 +196,7 @@
             <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Router Login') }}</span>
         </a>
 
-        <a href="{{ route('customer.portal.about', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.about', ['tenant' => $tenant->slug]) }}"
            class="rounded-xl bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-slate-200/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
             <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#475569]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9"/>
@@ -296,7 +296,7 @@
                 <h3 class="mt-1.5 text-base sm:text-lg font-extrabold leading-tight truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
                 <p class="mt-0.5 text-[11px] text-pink-100/95 font-medium truncate">{{ $pkgSubline }}</p>
             </div>
-            <a href="{{ route('customer.portal.package', ['tenant' => $tenant->slug]) }}"
+            <a href="{{ route('customer.portal.clean.package', ['tenant' => $tenant->slug]) }}"
                class="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/55 px-3 py-1.5 text-[10.5px] font-bold text-white transition whitespace-nowrap">
                 <span>{{ __('Package Details') }}</span>
                 <i class="fas fa-arrow-right text-[8.5px]"></i>
@@ -322,7 +322,7 @@
                     </div>
                 </div>
             </div>
-            <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+            <a href="{{ route('customer.portal.clean.invoices', ['tenant' => $tenant->slug]) }}"
                class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 px-3 py-1.5 text-[10.5px] font-bold text-white shadow-xs transition whitespace-nowrap">
                 <span>{{ __('Pay Now') }}</span>
                 <i class="fas fa-arrow-right text-[8.5px]"></i>
@@ -367,7 +367,7 @@
                 <p class="text-[11px] text-slate-700 leading-snug mt-0.5">{{ __('Upgrade or renew early for uninterrupted speed') }}</p>
             </div>
         </div>
-        <a href="{{ route('customer.portal.offers', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.offers', ['tenant' => $tenant->slug]) }}"
            class="relative z-10 rounded-full bg-white border border-pink-300 px-3.5 py-1.5 text-[11px] font-bold text-[#c20d65] hover:bg-pink-50 transition whitespace-nowrap flex-shrink-0 shadow-2xs">
             {{ __('View Offers') }} &rarr;
         </a>

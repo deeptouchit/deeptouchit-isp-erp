@@ -23,7 +23,7 @@
             <p class="text-[11px] text-slate-500">{{ __(':count records found', ['count' => $payments->total()]) }}</p>
         </div>
 
-        <a href="{{ route('customer.portal.invoices', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.invoices', ['tenant' => $tenant->slug]) }}"
            class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
             <i class="fas fa-file-invoice text-[10px]"></i>
             <span>{{ __('Pay Bill') }}</span>
@@ -31,7 +31,7 @@
     </div>
 
     @forelse($payments as $payment)
-        <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}"
+        <a href="{{ route('customer.portal.clean.payment', [$tenant, $payment]) }}"
            class="flex items-center justify-between gap-3 rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm hover:border-pink-300 transition">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-pink-50 text-[#c20d65] flex items-center justify-center flex-shrink-0">

@@ -5,7 +5,7 @@
 @section('hero')
 <div class="flex items-center justify-between gap-3 pb-1">
     <div class="min-w-0 flex items-center gap-2.5">
-        <a href="{{ route('customer.portal.tickets', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.clean.tickets', ['tenant' => $tenant->slug]) }}"
            aria-label="{{ __('Back') }}"
            class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition flex-shrink-0">
             <i class="fas fa-arrow-left text-xs"></i>

@@ -143,7 +143,7 @@ class CustomerPortalBillingController extends Controller
             'intent_id' => $intent->id,
             'amount' => $intent->amount,
             'currency' => $intent->currency,
-            'checkout_url' => route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id]),
+            'checkout_url' => route('customer.portal.clean.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id]),
             'message' => __('Redirecting to payment checkout...'),
         ], 201);
     }
@@ -158,7 +158,7 @@ class CustomerPortalBillingController extends Controller
             ->findOrFail($intent->invoice_id);
 
         if ($intent->status === 'completed' || $invoice->status === 'paid') {
-            return redirect()->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+            return redirect()->route('customer.portal.clean.invoices', ['tenant' => $tenant->slug])
                 ->with('success', __('This invoice is already paid.'));
         }
 
@@ -185,13 +185,13 @@ class CustomerPortalBillingController extends Controller
             ->findOrFail($intent->invoice_id);
 
         if ($intent->status === 'completed' || $invoice->status === 'paid') {
-            return redirect()->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+            return redirect()->route('customer.portal.clean.invoices', ['tenant' => $tenant->slug])
                 ->with('success', __('This invoice is already paid.'));
         }
 
         if ($chosenGateway === 'bkash') {
             $intent->update(['gateway' => 'bkash']);
-            $callbackUrl = route('customer.portal.payment.callback', ['tenant' => $tenant->slug, 'intent' => $intent->id]);
+            $callbackUrl = route('customer.portal.clean.payment.callback', ['tenant' => $tenant->slug, 'intent' => $intent->id]);
             $bkash = new \App\Services\Payment\BkashPaymentService($tenant->id);
             $session = $bkash->createGenericCheckoutSession((float) $intent->amount, $invoice->invoice_no, $callbackUrl, 'CUS');
 
@@ -212,7 +212,7 @@ class CustomerPortalBillingController extends Controller
         abort_unless((int) $intent->tenant_id === (int) $tenant->id && (int) $intent->customer_id === (int) $account->customer_id, 404);
 
         if ($intent->status === 'completed') {
-            return redirect()->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+            return redirect()->route('customer.portal.clean.invoices', ['tenant' => $tenant->slug])
                 ->with('success', __('This invoice is already paid.'));
         }
 
@@ -220,7 +220,7 @@ class CustomerPortalBillingController extends Controller
         $paymentId = trim((string) $request->query('paymentID', ''));
 
         if ($status !== 'success' || $paymentId === '') {
-            return redirect()->route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
+            return redirect()->route('customer.portal.clean.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
                 ->with('error', __('Payment was cancelled or not completed.'));
         }
 
@@ -228,13 +228,13 @@ class CustomerPortalBillingController extends Controller
         $exec = $bkash->executeTokenizedPayment($paymentId);
 
         if (empty($exec['success'])) {
-            return redirect()->route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
+            return redirect()->route('customer.portal.clean.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
                 ->with('error', $exec['message'] ?? __('Payment verification failed.'));
         }
 
         $executedAmount = (float) ($exec['amount'] ?? 0);
         if ($executedAmount > 0 && abs($executedAmount - (float) $intent->amount) > 0.01) {
-            return redirect()->route('customer.portal.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
+            return redirect()->route('customer.portal.clean.payment.checkout', ['tenant' => $tenant->slug, 'intent' => $intent->id])
                 ->with('error', __('Payment amount mismatch detected.'));
         }
 
@@ -260,7 +260,7 @@ class CustomerPortalBillingController extends Controller
         );
 
         return redirect()
-            ->route('customer.portal.invoices', ['tenant' => $tenant->slug])
+            ->route('customer.portal.clean.invoices', ['tenant' => $tenant->slug])
             ->with('success', __('Payment completed successfully for Invoice #:no.', ['no' => $settled['invoice']->invoice_no]));
     }
 }
