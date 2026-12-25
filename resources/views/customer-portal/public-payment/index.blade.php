@@ -200,9 +200,9 @@
         <div class="lg:col-span-7 space-y-5">
             {{-- Bill Payment Card --}}
             <section class="pp-card bg-white rounded-lg border border-slate-200/90 shadow-lg shadow-slate-200/60 overflow-hidden">
-                <div class="pp-card-header bg-gradient-to-r from-[#0d6efd] to-[#084ca1] px-4 sm:px-5 py-3 flex items-center gap-2.5 text-white">
-                    <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
-                    <h2 class="text-base sm:text-lg font-bold tracking-tight">{{ __('বিল পরিশোধ করুন') }}</h2>
+                <div class="pp-card-header bg-slate-50 border-b border-slate-200 px-4 sm:px-5 py-2.5 flex items-center gap-2 text-slate-800">
+                    <svg class="w-4 h-4 text-slate-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+                    <h2 class="text-sm sm:text-base font-bold tracking-tight">{{ __('বিল পরিশোধ করুন') }}</h2>
                 </div>
 
                 <div class="p-4 sm:p-5 space-y-4">
@@ -232,7 +232,7 @@
                         <button
                             id="lookup-submit-btn"
                             type="submit"
-                            class="w-full h-11 rounded-md bg-gradient-to-r from-[#0d6efd] to-[#084ca1] hover:opacity-95 text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                            class="w-full h-9 rounded-md bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                         >
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                             <span id="lookup-btn-label">{{ __('বিল খুঁজুন') }}</span>
@@ -306,7 +306,7 @@
                             <button
                                 id="pay-now-btn"
                                 type="submit"
-                                class="w-full h-11 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer disabled:opacity-60"
+                                class="w-full h-9 rounded-md bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
                             >
                                 {{ __('নিরাপদে বিল পরিশোধ করুন') }}
                             </button>
