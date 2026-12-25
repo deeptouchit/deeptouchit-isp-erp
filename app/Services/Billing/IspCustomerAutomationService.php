@@ -280,7 +280,7 @@ class IspCustomerAutomationService
         $errors = [];
 
         TenantCustomer::where('tenant_id', $tenant->id)
-            ->where('status', 'expired')
+            ->whereIn('status', ['active', 'due', 'suspended', 'expired'])
             ->whereNotNull('expiry_date')
             ->whereDate('expiry_date', $today->toDateString())
             ->pluck('id')
