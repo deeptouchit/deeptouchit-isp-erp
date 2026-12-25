@@ -86,7 +86,7 @@
         @if($ownerCan('plans.view', 'tenants.view', 'wallets.view', 'users.view'))
         <!-- 2. Main Menu: Tenants & Plans (Collapsible Sub-menu) -->
         @php
-            $isTenantsActive = request()->routeIs('owner.tenants*', 'owner.users*', 'owner.plans*', 'owner.wallets*');
+            $isTenantsActive = request()->routeIs('owner.tenants*', 'owner.domains*', 'owner.users*', 'owner.plans*', 'owner.wallets*');
         @endphp
         <div x-data="{ open: {{ $isTenantsActive ? 'true' : 'false' }} }" 
              x-show="!filterQuery || 'tenants users accounts admins staff plans wallets clients pricing password'.includes(filterQuery.toLowerCase())"
