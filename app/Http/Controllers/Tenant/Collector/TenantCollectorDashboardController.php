@@ -1318,6 +1318,10 @@ class TenantCollectorDashboardController extends Controller
                     ->where('due_amount', '>', 0)
                     ->first();
             }
+
+            if (! $targetInvoice) {
+                $targetInvoice = $unpaidInvoices->first(fn ($inv) => (float) ($inv->due_amount ?? 0) > 0);
+            }
         }
 
         // Live MikroTik Session Check (defensive)
