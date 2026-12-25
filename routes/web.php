@@ -64,7 +64,14 @@ Route::get('/locale/{lang}', function (string $lang) {
 })->name('locale.switch');
 
 // Load Dedicated Platform Owner Routes
-require __DIR__.'/owner.php';
+$ownerDomain = config('app.owner_domain');
+if (is_string($ownerDomain) && $ownerDomain !== '') {
+    Route::domain($ownerDomain)->group(function () {
+        require __DIR__.'/owner.php';
+    });
+} else {
+    require __DIR__.'/owner.php';
+}
 
 // Load ISP Tenant Routes (Billing, Subscriptions, Support Tickets)
 require __DIR__.'/tenant.php';
