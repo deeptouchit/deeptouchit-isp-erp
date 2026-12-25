@@ -41,8 +41,7 @@
                     <tr>
                         <th class="text-center">#</th>
                         <th class="text-center">{{ __('Tenant') }}</th>
-                        <th class="text-center">{{ __('Subdomain') }}</th>
-                        <th class="text-center">{{ __('Custom Domain') }}</th>
+                        <th class="text-center">{{ __('Domain') }}</th>
                         <th class="text-center no-sort">{{ __('DNS Status') }}</th>
                         <th class="text-center no-sort">{{ __('SSL Status') }}</th>
                         <th class="text-center no-sort">{{ __('Action') }}</th>
@@ -51,13 +50,14 @@
                 <tbody>
                     @forelse($tenants as $tenant)
                         @php
-                            $targetDomain = $tenant->custom_domain ?: $tenant->domain;
+                            $displayDomain = $tenant->domain_mode === 'platform'
+                                ? ($tenant->slug . '.' . $baseHost)
+                                : ($tenant->custom_domain ?: $tenant->domain ?: ($tenant->slug . '.' . $baseHost));
                         @endphp
                         <tr>
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $tenant->id }}</td>
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $tenant->company_name ?: $tenant->name }}</td>
-                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">{{ in_array($tenant->domain_mode, ['platform', 'both'], true) ? ($tenant->slug . '.' . $baseHost) : '—' }}</td>
-                            <td class="text-center font-mono text-slate-800 whitespace-nowrap">{{ $targetDomain ?: '—' }}</td>
+                            <td class="text-center font-mono text-slate-800 whitespace-nowrap">{{ $displayDomain ?: '—' }}</td>
                             <td class="text-center whitespace-nowrap">
                                 @if($tenant->domain_status === 'verified')
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Verified</span>
@@ -83,7 +83,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-slate-500">{{ __('No tenant domains found.') }}</td>
+                            <td colspan="6" class="text-center py-4 text-slate-500">{{ __('No tenant domains found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
