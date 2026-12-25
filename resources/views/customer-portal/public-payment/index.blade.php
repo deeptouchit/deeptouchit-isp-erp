@@ -339,85 +339,50 @@
             @endphp
         </div>
 
-        {{-- Right Column: Steps Card (Horizontal 4-step on Mobile, Vertical + Bill SVG on Desktop) --}}
+        {{-- Right Column: Detailed Bangladesh Online Payment Gateway Steps (Responsive Mobile + Desktop) --}}
         <aside class="lg:col-span-5">
-            <div class="bg-white rounded-lg border border-slate-200/90 shadow-md p-3.5 sm:p-6 space-y-3.5 sm:space-y-4">
-                <h2 class="text-sm sm:text-lg font-extrabold text-[#0b3b78] text-center lg:text-left">{{ __('বিল পরিশোধের ধাপ') }}</h2>
-
-                {{-- Mobile Horizontal 4-Step Flow (< lg) --}}
-                <div class="lg:hidden grid grid-cols-7 items-start text-center gap-0.5">
-                    <div class="flex flex-col items-center">
-                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
-                        </div>
-                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">১</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('গ্রাহক আইডি দিন') }}</span>
-                    </div>
-                    <div class="h-9 flex items-center justify-center text-[#0b66c3] font-bold text-base">&rsaquo;</div>
-                    <div class="flex flex-col items-center">
-                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>
-                        </div>
-                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">২</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('OTP ও বিল দেখুন') }}</span>
-                    </div>
-                    <div class="h-9 flex items-center justify-center text-[#0b66c3] font-bold text-base">&rsaquo;</div>
-                    <div class="flex flex-col items-center">
-                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-                        </div>
-                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">৩</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('পেমেন্ট করুন') }}</span>
-                    </div>
-                    <div class="h-9 flex items-center justify-center text-[#0b66c3] font-bold text-base">&rsaquo;</div>
-                    <div class="flex flex-col items-center">
-                        <div class="w-9 h-9 rounded-full bg-[#0b66c3] text-white flex items-center justify-center shadow-xs">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 13 4 4L19 7"/></svg>
-                        </div>
-                        <span class="mt-1 w-4 h-4 rounded-full bg-[#084ca1] text-white text-[10px] font-bold flex items-center justify-center">৪</span>
-                        <span class="mt-1 text-[10px] font-semibold text-slate-700 leading-snug">{{ __('পরিশোধ সম্পন্ন') }}</span>
-                    </div>
+            <div class="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
+                <div class="bg-slate-50 border-b border-slate-200 px-4 sm:px-5 py-2.5 flex items-center gap-2 text-slate-800">
+                    <svg class="w-4 h-4 text-cyan-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                    <h2 class="text-sm sm:text-base font-bold tracking-tight">{{ __('অনলাইন বিল পরিশোধের নিয়মাবলি') }}</h2>
                 </div>
 
-                {{-- Desktop Vertical 4-Step Flow (lg+) --}}
-                <div class="hidden lg:flex items-center justify-between gap-4">
-                    <ol class="relative space-y-5 flex-1">
-                        <div class="absolute left-3.5 top-3 bottom-3 w-0.5 bg-blue-200" aria-hidden="true"></div>
-
-                        <li class="relative flex items-center gap-3">
-                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">1</span>
-                            <span class="text-sm font-semibold text-slate-700">{{ __('গ্রাহক আইডি/অ্যাকাউন্ট নম্বর দিন') }}</span>
+                <div class="p-4 sm:p-5 space-y-3.5">
+                    <ol class="space-y-3">
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">১</span>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800">{{ __('গ্রাহক তথ্য যাচাই করুন') }}</p>
+                                <p class="text-[11px] sm:text-xs text-slate-600 leading-relaxed">{{ __('আপনার গ্রাহক আইডি, নিবন্ধিত মোবাইল নম্বর অথবা ইনভয়েস নম্বর দিয়ে "বিল খুঁজুন" বাটনে ক্লিক করুন।') }}</p>
+                            </div>
                         </li>
-                        <li class="relative flex items-center gap-3">
-                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">2</span>
-                            <span class="text-sm font-semibold text-slate-700">{{ __('আপনার বিলের তথ্য দেখুন') }}</span>
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">২</span>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800">{{ __('বকেয়া বিল বা অ্যাডভান্স নির্বাচন করুন') }}</p>
+                                <p class="text-[11px] sm:text-xs text-slate-600 leading-relaxed">{{ __('বকেয়া ইনভয়েস থাকলে তা নির্বাচন করুন; বকেয়া না থাকলে অ্যাডভান্স রিচার্জের জন্য মাস (১–৩ মাস) নির্বাচন করুন।') }}</p>
+                            </div>
                         </li>
-                        <li class="relative flex items-center gap-3">
-                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">3</span>
-                            <span class="text-sm font-semibold text-slate-700">{{ __('পেমেন্ট মাধ্যম নির্বাচন করুন') }}</span>
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">৩</span>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800">{{ __('পেমেন্ট গেটওয়ে ও OTP/PIN ভেরিফিকেশন') }}</p>
+                                <p class="text-[11px] sm:text-xs text-slate-600 leading-relaxed">{{ __('আপনার পছন্দের মাধ্যম (bKash, Nagad, Rocket, Card বা Bangla QR) বেছে নিয়ে গেটওয়ে পেজে অ্যাকাউন্ট নম্বর, OTP ও PIN দিয়ে পেমেন্ট সম্পন্ন করুন।') }}</p>
+                            </div>
                         </li>
-                        <li class="relative flex items-center gap-3">
-                            <span class="relative z-10 w-7 h-7 rounded-full bg-[#0b66c3] text-white text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">4</span>
-                            <span class="text-sm font-semibold text-slate-700">{{ __('নিরাপদে বিল পরিশোধ সম্পন্ন করুন') }}</span>
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">৪</span>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800">{{ __('তাৎক্ষণিক সংযোগ সচল ও ডিজিটাল রিসিট') }}</p>
+                                <p class="text-[11px] sm:text-xs text-slate-600 leading-relaxed">{{ __('পেমেন্ট সফল হওয়ার সাথে সাথে আপনার ইন্টারনেট সংযোগ স্বয়ংক্রিয়ভাবে সচল/মেয়াদ বৃদ্ধি হবে এবং পেমেন্ট রিসিট ডাউনলোড করতে পারবেন।') }}</p>
+                            </div>
                         </li>
                     </ol>
 
-                    {{-- Tilted Bill Receipt SVG --}}
-                    <div class="flex-shrink-0">
-                        <svg class="w-28 h-auto drop-shadow-md" viewBox="0 0 120 145" fill="none" aria-hidden="true">
-                            <g transform="rotate(8 60 70)">
-                                <rect x="18" y="10" width="80" height="118" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-                                <text x="58" y="34" text-anchor="middle" fill="#1e3a8a" font-size="14" font-weight="800" font-family="sans-serif">BILL</text>
-                                <path d="M40 50a24 24 0 0 1 36 0" stroke="#0b66c3" stroke-width="3.5" stroke-linecap="round"/>
-                                <path d="M46 57a15 15 0 0 1 24 0" stroke="#0b66c3" stroke-width="3.5" stroke-linecap="round"/>
-                                <circle cx="58" cy="64" r="2.5" fill="#0b66c3"/>
-                                <rect x="30" y="78" width="56" height="4" rx="2" fill="#cbd5e1"/>
-                                <rect x="30" y="90" width="42" height="4" rx="2" fill="#cbd5e1"/>
-                                <rect x="30" y="102" width="48" height="4" rx="2" fill="#cbd5e1"/>
-                            </g>
-                            <circle cx="90" cy="112" r="18" fill="#22c55e" stroke="#ffffff" stroke-width="3"/>
-                            <path d="m82 112 5 5 11-11" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
+                    <div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-600 space-y-1">
+                        <p class="font-semibold text-slate-700">{{ __('গুরুত্বপূর্ণ নির্দেশনা:') }}</p>
+                        <p class="leading-relaxed">{{ __('• পেমেন্ট সম্পন্ন না হওয়া পর্যন্ত ব্রাউজার বা ট্যাব বন্ধ করবেন না।') }}</p>
+                        <p class="leading-relaxed">{{ __('• টাকা কেটে নিলে কিন্তু রিসিট না পেলে হটলাইনে ট্রানজেকশন আইডি (TrxID) সহ যোগাযোগ করুন।') }}</p>
                     </div>
                 </div>
             </div>
