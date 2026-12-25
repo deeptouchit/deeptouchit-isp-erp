@@ -4,6 +4,9 @@ use App\Http\Controllers\TenantPortal\PublicOnlinePaymentController;
 use App\Http\Middleware\CustomerPortalNoStore;
 use Illuminate\Support\Facades\Route;
 
+// Tenant Portal Root (e.g. https://tithidigital.com/)
+Route::get('/', [PublicOnlinePaymentController::class, 'index'])->middleware(CustomerPortalNoStore::class)->name('tenant.portal.home');
+
 // Public QR / Direct Online Payment on Tenant Custom Domain or Subdomain (e.g. https://tithidigital.com/payment/online)
 Route::prefix('payment/online')->middleware(CustomerPortalNoStore::class)->name('public.payment.')->group(function () {
     Route::get('/', [PublicOnlinePaymentController::class, 'index'])->name('index');
