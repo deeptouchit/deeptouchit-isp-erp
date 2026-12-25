@@ -62,7 +62,9 @@ class TenantProvisioningService
             $tenant = Tenant::create([
                 'name' => $data['name'],
                 'company_name' => $data['company_name'],
-                'slug' => Str::lower(trim((string) $data['slug'])),
+                'slug' => ! empty($data['slug'])
+                    ? Str::lower(trim((string) $data['slug']))
+                    : Str::slug((string) ($data['name'] ?? 'tenant')) . '-' . Str::lower(Str::random(4)),
                 'domain' => $customDomain ? Str::lower(trim((string) $customDomain)) : null,
                 'custom_domain' => $customDomain ? Str::lower(trim((string) $customDomain)) : null,
                 'domain_mode' => $data['domain_mode'] ?? 'platform',
