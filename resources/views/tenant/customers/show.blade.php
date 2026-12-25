@@ -491,6 +491,19 @@
                                     </span>
                                 </div>
 
+                                <!-- Due Amount -->
+                                <div class="flex items-center leading-tight whitespace-nowrap">
+                                    <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
+                                        <i class="fas fa-file-invoice-dollar text-rose-500 w-3.5 text-center text-[10px]"></i>
+                                        <span class="text-[10px] font-medium text-slate-600">{{ __('Due Amount') }}</span>
+                                    </div>
+                                    <span class="text-slate-400 font-bold px-1 flex-shrink-0">:</span>
+                                    <span class="font-bold text-right flex-1 truncate text-[11px] pl-1 font-mono"
+                                          :class="Number(dueData.currentDue || 0) > 0 ? 'text-rose-600' : 'text-slate-500'">
+                                        @if($currencySymbol)<span>{{ $currencySymbol }} </span>@endif<span x-text="Number(dueData.currentDue || 0).toFixed(2)">{{ number_format((float)($customer->due_amount ?? 0), 2) }}</span>
+                                    </span>
+                                </div>
+
                                 <!-- Billing Type -->
                                 <div class="flex items-center leading-tight whitespace-nowrap">
                                     <div class="w-[100px] flex items-center gap-1.5 text-slate-500 flex-shrink-0">
