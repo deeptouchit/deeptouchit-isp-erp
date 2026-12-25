@@ -825,7 +825,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 btn.className = isSelected
                     ? 'gw-btn h-11 px-3 rounded-lg border-2 border-[#0b66c3] bg-blue-50/70 text-[#084ca1] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs'
                     : 'gw-btn h-11 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer';
-                btn.innerHTML = `${gatewayVisual(gw.slug)}<span>${escapeHtml(gw.name)}</span>`;
+                btn.innerHTML = gw.logo_url
+                    ? `<img src="${escapeHtml(gw.logo_url)}" alt="${escapeHtml(gw.name)}" class="h-6 w-auto object-contain shrink-0"><span>${escapeHtml(gw.name)}</span>`
+                    : `${gatewayVisual(gw.slug)}<span>${escapeHtml(gw.name)}</span>`;
                 btn.addEventListener('click', function () {
                     checkoutGateway.value = gw.slug;
                     gatewayList.querySelectorAll('.gw-btn').forEach((el) => el.className = 'gw-btn h-11 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer');
