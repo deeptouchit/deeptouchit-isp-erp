@@ -213,7 +213,7 @@ class OwnerTenantCreateTest extends TestCase
         ]);
 
         $this->actingAs($owner)
-            ->get(route('owner.tenants.show', $platformTenant))
+            ->get('http://isp.deeptouchit.com/owner/tenants/' . $platformTenant->id)
             ->assertOk()
             ->assertSee('plat-isp.isp.deeptouchit.com')
             ->assertDontSee('somitysoft.com')
@@ -235,7 +235,7 @@ class OwnerTenantCreateTest extends TestCase
         ]);
 
         $this->actingAs($owner)
-            ->get(route('owner.tenants.show', $bothTenant))
+            ->get('http://isp.deeptouchit.com/owner/tenants/' . $bothTenant->id)
             ->assertOk()
             ->assertSee('both.example.com')
             ->assertSee('https://both.example.com')
