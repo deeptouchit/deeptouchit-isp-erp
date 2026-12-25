@@ -419,78 +419,25 @@
                 </div>
             </div>
 
-            <!-- Card 4: Tenant SMS Consumption & Cost Ledger -->
-            <div class="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-xs space-y-0">
-                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fas fa-comment-dots text-blue-600"></i>
-                        <h3 class="font-bold text-slate-900 text-xs">SMS Consumption & Cost Ledger</h3>
-                        <p class="mt-1 text-xs text-slate-600">
-                            {{ $smsQuota['enabled'] ? __('Platform SMS on') : __('Platform SMS off') }}
-                            · {{ __('Used :used / :limit parts', ['used' => $smsQuota['used'], 'limit' => $smsQuota['limit']]) }}
-                            · {{ __('Remaining :parts', ['parts' => $smsQuota['remaining']]) }}
-                            · {{ $smsQuota['current'] ? $smsQuota['start'].' – '.$smsQuota['end'] : __('No active billing cycle') }}
-                        </p>
+            <!-- SMS Summary Cards -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div class="space-y-0.5">
+                        <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">Sent SMS</span>
+                        <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">{{ number_format($tenant->total_sms_count) }} SMS</span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold text-[10.5px] border border-blue-200 font-mono">
-                            Sent: {{ number_format($tenant->total_sms_count) }} SMS
-                        </span>
-                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold text-[10.5px] border border-emerald-200 font-mono">
-                            Cost: @currency($tenant->total_sms_cost)
-                        </span>
+                    <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-sm flex-shrink-0">
+                        <i class="fas fa-paper-plane"></i>
                     </div>
                 </div>
-
-                <div class="m-[3px] overflow-x-auto max-h-72">
-                    <table class="saas-table">
-                        <thead class="bg-slate-50/80 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-200 sticky top-0">
-                            <tr>
-                                <th class="px-4 py-2">Phone</th>
-                                <th class="px-4 py-2">Type</th>
-                                <th class="px-4 py-2">Message Snippet</th>
-                                <th class="px-4 py-2">Parts</th>
-                                <th class="px-4 py-2">Total Cost</th>
-                                <th class="px-4 py-2">Status</th>
-                                <th class="px-4 py-2">Dispatched At</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 font-mono">
-                            @forelse($tenant->smsLogs as $sms)
-                                <tr class="hover:bg-slate-50 transition text-[11px]">
-                                    <td class="px-4 py-2 font-bold text-slate-800">{{ $sms->recipient_phone }}</td>
-                                    <td class="px-4 py-2">
-                                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-sans text-[10px] uppercase font-bold">
-                                            {{ str_replace('_', ' ', $sms->sms_type) }}
-                                        </span>
-                                    </td>
-                                    <td class="px-4 py-2 font-sans text-slate-600 max-w-xs truncate" title="{{ $sms->message_body }}">
-                                        {{ Str::limit($sms->message_body, 40) }}
-                                    </td>
-                                    <td class="px-4 py-2 text-slate-700">{{ $sms->parts_count }} ({{ $sms->character_count }}c)</td>
-                                    <td class="px-4 py-2 font-bold text-emerald-700">@currency($sms->total_cost)</td>
-                                    <td class="px-4 py-2">
-                                        @if($sms->status === 'delivered')
-                                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[9.5px]">Delivered</span>
-                                        @elseif($sms->status === 'sent')
-                                            <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[9.5px]">Sent</span>
-                                        @else
-                                            <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[9.5px]">Failed</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-4 py-2 text-slate-400 text-[10.5px]">
-                                        {{ $sms->created_at ? $sms->created_at->format('d M, h:i A') : '—' }}
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="px-4 py-6 text-center text-slate-400 font-sans text-xs">
-                                        No SMS dispatches logged for this tenant yet.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                <div class="p-3.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div class="space-y-0.5">
+                        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">SMS Cost</span>
+                        <span class="text-base font-extrabold text-slate-900 tracking-tight block font-mono">@currency($tenant->total_sms_cost)</span>
+                    </div>
+                    <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-sm flex-shrink-0">
+                        <i class="fas fa-coins"></i>
+                    </div>
                 </div>
             </div>
 
