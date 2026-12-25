@@ -513,7 +513,18 @@ class OwnerTenantController extends Controller
     public function impersonate(Tenant $tenant)
     {
         if (session()->has('impersonator_id')) {
-            return back()->with('error', 'End the current impersonation session before starting another one.');
+            session()->forget([
+                'impersonator_id',
+                'impersonation_initiator_id',
+                'impersonated_tenant_id',
+                'impersonated_tenant_name',
+                'impersonated_target_id',
+                'impersonated_target_type',
+                'impersonation_type',
+                'impersonation_started_at',
+                'impersonation_ip',
+                'impersonation_user_agent',
+            ]);
         }
 
         $adminUser = $tenant->users()->where('role', 'isp_admin')->first() ?? $tenant->users()->first();
@@ -547,6 +558,23 @@ class OwnerTenantController extends Controller
         ]);
 
         Auth::login($adminUser);
+
+        $targetHost = null;
+        if (($tenant->domain_mode === 'custom' || $tenant->domain_mode === 'both') && !empty($tenant->custom_domain)) {
+            $targetHost = preg_replace('#^https?://#i', '', trim($tenant->custom_domain));
+        } elseif (!empty($tenant->slug) && config('app.owner_domain')) {
+            $ownerHost = preg_replace('#^https?://#i', '', trim((string) config('app.owner_domain')));
+            if (!filter_var($ownerHost, FILTER_VALIDATE_IP)) {
+                $targetHost = $tenant->slug . '.' . $ownerHost;
+            }
+        }
+
+        if ($targetHost) {
+            $scheme = request()->isSecure() ? 'https' : 'http';
+            return redirect()->away($scheme . '://' . $targetHost . '/admin/dashboard')
+                ->with('success', "Logged in as administrator for '{$tenant->name}'.");
+        }
+
         return redirect()->route('tenant.dashboard')->with('success', "Logged in as administrator for '{$tenant->name}'.");
     }
 
