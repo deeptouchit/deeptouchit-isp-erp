@@ -129,7 +129,7 @@
                     <span>{{ __('অনলাইন বিল') }}</span>
                     <span class="text-amber-400">{{ __('পরিশোধ') }}</span>
                 </h1>
-                <p class="mt-2 text-[11px] sm:text-base text-blue-100 font-medium leading-snug max-w-xl mx-auto sm:mx-0">
+                <p class="mt-2 text-[11px] sm:text-base text-blue-100 font-medium leading-snug max-w-xl">
                     {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
                 </p>
             </div>
