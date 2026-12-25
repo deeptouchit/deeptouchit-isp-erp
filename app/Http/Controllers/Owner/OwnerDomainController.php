@@ -34,10 +34,13 @@ class OwnerDomainController extends Controller
         $serverIp = (string) config('app.server_ip', '103.59.177.138');
         $baseHost = (string) (config('app.owner_domain') ?: $request->getHost());
 
-        $tenants->getCollection()->transform(function (Tenant $tenant): Tenant {
-            $targetDomain = $tenant->custom_domain ?: $tenant->domain;
+        $tenants->getCollection()->transform(function (Tenant $tenant) use ($baseHost): Tenant {
+            $targetDomain = $tenant->domain_mode === 'platform'
+                ? ($tenant->slug . '.' . $baseHost)
+                : ($tenant->custom_domain ?: $tenant->domain);
             $certPath = $targetDomain ? "/etc/letsencrypt/live/{$targetDomain}/fullchain.pem" : null;
-            $tenant->ssl_active = $certPath && @file_exists($certPath);
+            $tenant->ssl_active = ($tenant->ssl_expires_at && $tenant->ssl_expires_at->isFuture())
+                || ($certPath && @file_exists($certPath));
             return $tenant;
         });
 
@@ -77,6 +80,7 @@ class OwnerDomainController extends Controller
 
         $result = Process::timeout(90)->run(['sudo', '-n', '/usr/local/bin/isp-provision-domain-ssl', $targetDomain]);
         if ($result->successful()) {
+            $tenant->update(['ssl_expires_at' => now()->addDays(90)]);
             return back()->with('success', __("SSL certificate provisioned for {$targetDomain}."));
         }
 
