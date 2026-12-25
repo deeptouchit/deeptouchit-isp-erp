@@ -27,15 +27,15 @@
     @endphp
 
     <!-- Top Organization Header & Actions Banner -->
-    <div class="owner-global-header bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="owner-global-header bg-white p-[5px] sm:p-3 rounded-lg border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3">
         
-        <div class="flex items-start sm:items-center gap-3.5">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs flex-shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs flex-shrink-0">
                 {{ strtoupper(substr($tenant->name, 0, 1)) }}
             </div>
-            <div class="owner-global-header-title">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-base font-bold text-slate-900 tracking-tight">{{ $tenant->name }}</h2>
+            <div class="owner-global-header-title min-w-0">
+                <div class="flex items-center gap-2 flex-nowrap">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">{{ $tenant->name }}</h2>
                     <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[10px] font-bold border border-slate-200">
                         ID: #{{ $tenant->id }}
                     </span>
