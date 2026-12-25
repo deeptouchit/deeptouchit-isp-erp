@@ -3,7 +3,7 @@
 @section('page-title', 'Provision New ISP Tenant')
 
 @section('content')
-    <div class="w-full max-w-5xl mx-auto space-y-3" x-data="{ showAdminPassword: false }">
+    <div class="w-full max-w-5xl mx-auto space-y-3" x-data="{ showAdminPassword: false, domainMode: '{{ old('domain_mode', 'custom') }}' }">
 
     <!-- Top Navigation Header -->
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
@@ -23,83 +23,20 @@
 
     <!-- Create Tenant Form Card -->
     <div class="rounded-lg bg-white border border-slate-200 p-4 md:p-5 shadow-xs">
-        <form action="{{ route('owner.tenants.store') }}" method="POST" class="space-y-6">
+        <form action="{{ route('owner.tenants.store') }}" method="POST" novalidate class="space-y-6">
             @csrf
 
-            <!-- Section 1: ISP Company Details -->
-            <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-3 pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
-                    <i class="fas fa-building text-[11px]"></i>
-                    <span>ISP Organization Profile</span>
-                </span>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3" x-data="{ domainMode: '{{ old('domain_mode', 'custom') }}' }">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Organization / Brand Name *</label>
-                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. SpeedNet ISP" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 transition">
-                        @error('name')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Full Company Legal Name *</label>
-                        <input type="text" name="company_name" value="{{ old('company_name') }}" required placeholder="e.g. SpeedNet Broadband Ltd." class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 transition">
-                        @error('company_name')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Domain Mode</label>
-                        <select name="domain_mode" x-model="domainMode" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                            <option value="custom">Custom Domain</option>
-                            <option value="platform">Subdomain</option>
-                        </select>
-                    </div>
-
-                    <div x-show="domainMode === 'platform'" x-cloak>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub-Domain Slug *</label>
-                        <div class="flex items-center">
-                            <input type="text" name="slug" value="{{ old('slug') }}" :required="domainMode === 'platform'" placeholder="speednet" class="w-full px-3 py-1.5 rounded-l-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono">
-                            <span class="px-2.5 py-1.5 bg-slate-100 border border-l-0 border-slate-200 text-slate-500 text-xs rounded-r-lg font-mono">.{{ parse_url(config('app.url'), PHP_URL_HOST) ?: request()->getHost() }}</span>
-                        </div>
-                        @error('slug')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div x-show="domainMode === 'custom'" x-cloak>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">ISP Custom Domain *</label>
-                        <input type="text" name="custom_domain" value="{{ old('custom_domain', old('domain')) }}" :required="domainMode === 'custom'" placeholder="tithidigital.com or portal.tithidigital.com" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-mono">
-                        <p class="text-[10px] text-slate-400 mt-1">Point DNS A record to this platform before verification.</p>
-                        @error('custom_domain')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hotline / Phone Number *</label>
-                        <input type="text" name="phone" value="{{ old('phone') }}" required placeholder="017XXXXXXXX" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                        @error('phone')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Official Email Address *</label>
-                        <input type="email" name="email" value="{{ old('email') }}" required placeholder="billing@speednet.com" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                        @error('email')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Office / Billing Address</label>
-                        <input type="text" name="address" value="{{ old('address') }}" placeholder="House #, Road #, City..." class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section 2: Subscription Plan & Validity -->
+            <!-- Section 1: SaaS Subscription Plan & Initial Validity -->
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-purple-600 mb-3 pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
                     <i class="fas fa-layer-group text-[11px]"></i>
-                    <span>SaaS Subscription Plan & Initial Validity</span>
+                    <span>SaaS Subscription Plan &amp; Initial Validity</span>
                 </span>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Select SaaS Subscription Plan *</label>
-                        <select name="saas_plan_id" required class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Select SaaS Subscription Plan <span class="text-rose-600">*</span></label>
+                        <select name="saas_plan_id" required class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('saas_plan_id') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-semibold">
                             <option value="">Choose a plan...</option>
                             @foreach ($plans as $plan)
                                 <option value="{{ $plan->id }}" {{ old('saas_plan_id') == $plan->id ? 'selected' : '' }}>
@@ -107,12 +44,12 @@
                                 </option>
                             @endforeach
                         </select>
-                        @error('saas_plan_id')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
+                        @error('saas_plan_id')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Initial Validity Period</label>
-                        <select name="duration_months" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
+                        <select name="duration_months" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
                             <option value="trial" {{ old('duration_months') === 'trial' ? 'selected' : '' }}>Free Trial ({{ $globalSettings['default_trial_days'] ?? 14 }} Days)</option>
                             <option value="1" {{ old('duration_months', '1') === '1' ? 'selected' : '' }}>1 Month (Standard)</option>
                             <option value="3" {{ old('duration_months') === '3' ? 'selected' : '' }}>3 Months</option>
@@ -133,7 +70,69 @@
                 </div>
             </div>
 
-            <!-- Section 3: Primary ISP Admin Credentials -->
+            <!-- Section 2: ISP Organization Profile -->
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-3 pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
+                    <i class="fas fa-building text-[11px]"></i>
+                    <span>ISP Organization Profile</span>
+                </span>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Organization / Brand Name <span class="text-rose-600">*</span></label>
+                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="Enter organization name" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('name') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 transition">
+                        @error('name')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Full Company Legal Name <span class="text-rose-600">*</span></label>
+                        <input type="text" name="company_name" value="{{ old('company_name') }}" required placeholder="Enter legal company name" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('company_name') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 transition">
+                        @error('company_name')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Domain Mode</label>
+                        <select name="domain_mode" x-model="domainMode" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                            <option value="custom">Custom Domain</option>
+                            <option value="platform">Subdomain</option>
+                        </select>
+                    </div>
+
+                    <div x-show="domainMode === 'platform'" x-cloak>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub-Domain Slug <span class="text-rose-600">*</span></label>
+                        <div class="flex items-center">
+                            <input type="text" name="slug" value="{{ old('slug') }}" :required="domainMode === 'platform'" placeholder="Enter subdomain slug" class="w-full h-[34px] px-3 rounded-l-lg bg-slate-50 border @error('slug') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-mono">
+                            <span class="h-[34px] px-2.5 flex items-center bg-slate-100 border border-l-0 border-slate-200 text-slate-500 text-xs rounded-r-lg font-mono">.{{ config('app.owner_domain') ?: request()->getHost() }}</span>
+                        </div>
+                        @error('slug')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div x-show="domainMode === 'custom'" x-cloak>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">ISP Custom Domain <span class="text-rose-600">*</span></label>
+                        <input type="text" name="custom_domain" value="{{ old('custom_domain', old('domain')) }}" :required="domainMode === 'custom'" placeholder="Enter custom domain" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('custom_domain') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs font-mono">
+                        @error('custom_domain')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hotline / Phone Number <span class="text-rose-600">*</span></label>
+                        <input type="text" name="phone" value="{{ old('phone') }}" required placeholder="017XXXXXXXX" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('phone') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                        @error('phone')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Official Email Address <span class="text-rose-600">*</span></label>
+                        <input type="email" name="email" value="{{ old('email') }}" required placeholder="Enter official email" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('email') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                        @error('email')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Office / Billing Address</label>
+                        <input type="text" name="address" value="{{ old('address') }}" placeholder="Enter office or billing address" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Primary ISP Administrator Account -->
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-3 pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
                     <i class="fas fa-user-shield text-[11px]"></i>
@@ -142,26 +141,26 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Admin Full Name *</label>
-                        <input type="text" name="admin_name" value="{{ old('admin_name') }}" required placeholder="e.g. Tanvir Ahmed" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                        @error('admin_name')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Admin Full Name <span class="text-rose-600">*</span></label>
+                        <input type="text" name="admin_name" value="{{ old('admin_name') }}" required placeholder="Enter admin full name" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('admin_name') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                        @error('admin_name')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Login Email Address *</label>
-                        <input type="email" name="admin_email" value="{{ old('admin_email') }}" required placeholder="admin@speednet.com" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs">
-                        @error('admin_email')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Login Email Address <span class="text-rose-600">*</span></label>
+                        <input type="email" name="admin_email" value="{{ old('admin_email') }}" required placeholder="Enter admin login email" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('admin_email') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                        @error('admin_email')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Secure Password *</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Secure Password <span class="text-rose-600">*</span></label>
                         <div class="relative">
-                            <input :type="showAdminPassword ? 'text' : 'password'" name="admin_password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters" class="w-full px-3 py-1.5 pr-9 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                            <input :type="showAdminPassword ? 'text' : 'password'" name="admin_password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters" class="w-full h-[34px] px-3 pr-9 rounded-lg bg-slate-50 border @error('admin_password') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
                             <button type="button" @click="showAdminPassword = !showAdminPassword" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600" :aria-label="showAdminPassword ? 'Hide password' : 'Show password'">
                                 <i :class="showAdminPassword ? 'fas fa-eye-slash' : 'fas fa-eye'" class="text-[11px]"></i>
                             </button>
                         </div>
-                        @error('admin_password')<p class="text-rose-500 text-[10px] mt-0.5">{{ $message }}</p>@enderror
+                        @error('admin_password')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>
