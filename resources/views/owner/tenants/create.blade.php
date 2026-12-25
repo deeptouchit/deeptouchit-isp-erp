@@ -124,8 +124,8 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Alternative Phone Number</label>
-                        <input type="text" name="alt_phone" value="{{ old('alt_phone') }}" placeholder="018XXXXXXXX" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('alt_phone') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Alternative Phone Number <span class="text-rose-600">*</span></label>
+                        <input type="text" name="alt_phone" value="{{ old('alt_phone') }}" required placeholder="018XXXXXXXX" class="w-full h-[34px] px-3 rounded-lg bg-slate-50 border @error('alt_phone') border-rose-500 @else border-slate-200 @enderror text-slate-800 text-xs">
                         @error('alt_phone')<p class="text-[11px] text-rose-600 mt-0.5">{{ $message }}</p>@enderror
                     </div>
 
