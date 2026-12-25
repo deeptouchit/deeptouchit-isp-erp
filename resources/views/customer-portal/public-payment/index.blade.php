@@ -124,12 +124,12 @@
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-row items-center justify-between gap-3 sm:gap-6">
         <div class="flex-1 min-w-0 flex items-start gap-2.5 sm:gap-4">
             <div class="hidden sm:block w-1.5 h-16 bg-amber-400 rounded-full flex-shrink-0 mt-1"></div>
-            <div class="min-w-0">
+            <div class="min-w-0 w-full text-center sm:text-left">
                 <h1 class="text-[22px] sm:text-4xl font-extrabold tracking-tight leading-tight">
                     <span>{{ __('অনলাইন বিল') }}</span>
                     <span class="text-amber-400">{{ __('পরিশোধ') }}</span>
                 </h1>
-                <p class="mt-2 text-[11px] sm:text-base text-blue-100 font-medium leading-snug max-w-xl">
+                <p class="mt-2 text-[11px] sm:text-base text-blue-100 font-medium leading-snug max-w-xl mx-auto sm:mx-0">
                     {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
                 </p>
             </div>
