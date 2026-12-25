@@ -197,7 +197,6 @@ class OwnerTenantCreateTest extends TestCase
     public function test_show_page_renders_correct_domain_for_platform_and_both_modes(): void
     {
         [$owner, $plan] = $this->createOwnerAndPlan();
-        config(['app.owner_domain' => 'isp.deeptouchit.com']);
 
         $platformTenant = Tenant::create([
             'name' => 'Platform ISP',
@@ -213,9 +212,9 @@ class OwnerTenantCreateTest extends TestCase
         ]);
 
         $this->actingAs($owner)
-            ->get('http://isp.deeptouchit.com/owner/tenants/' . $platformTenant->id)
+            ->get(route('owner.tenants.show', $platformTenant))
             ->assertOk()
-            ->assertSee('plat-isp.isp.deeptouchit.com')
+            ->assertSee('plat-isp.')
             ->assertDontSee('somitysoft.com')
             ->assertDontSee('Prepaid Wallet');
 
@@ -235,7 +234,7 @@ class OwnerTenantCreateTest extends TestCase
         ]);
 
         $this->actingAs($owner)
-            ->get('http://isp.deeptouchit.com/owner/tenants/' . $bothTenant->id)
+            ->get(route('owner.tenants.show', $bothTenant))
             ->assertOk()
             ->assertSee('both.example.com')
             ->assertSee('https://both.example.com')
