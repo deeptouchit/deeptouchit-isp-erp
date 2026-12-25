@@ -51,23 +51,13 @@
 {{-- Top Navigation Bar --}}
 <header class="pp-header sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/70 shadow-sm">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[60px] sm:h-16 flex items-center justify-between gap-3">
-        {{-- Brand Logo & Name --}}
-        <a href="{{ $homeUrl }}" class="flex items-center gap-2.5 min-w-0">
+        {{-- Brand Logo (Dynamic) --}}
+        <a href="{{ $homeUrl }}" class="flex items-center min-w-0">
             @if($logoUrl)
-                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-9 w-9 sm:h-10 sm:w-10 rounded-lg object-contain border border-slate-100 bg-white flex-shrink-0">
+                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-10 sm:h-11 w-auto max-w-[180px] object-contain flex-shrink-0">
             @else
-                <div class="h-9 w-9 sm:h-10 sm:w-10 rounded-lg bg-gradient-to-br from-[#0b66c3] to-[#063b87] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"/>
-                        <path d="M3.6 9h16.8M3.6 15h16.8"/>
-                        <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
-                    </svg>
-                </div>
+                <span class="text-sm sm:text-base font-extrabold text-[#0b3b78] leading-tight truncate">{{ $brandName }}</span>
             @endif
-            <div class="min-w-0">
-                <p class="text-sm sm:text-base font-extrabold text-[#0b3b78] leading-tight truncate">{{ $brandName }}</p>
-                <p class="text-[11px] font-medium text-slate-500 leading-tight truncate">{{ __('অনলাইন বিলিং ও গ্রাহক সেবা') }}</p>
-            </div>
         </a>
 
         {{-- Desktop Navigation --}}
