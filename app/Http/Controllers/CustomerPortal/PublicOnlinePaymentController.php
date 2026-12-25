@@ -344,70 +344,51 @@ class PublicOnlinePaymentController extends Controller
 
                     return $existing;
                 }
-            } else {
-                if ($existing && (int) $existing->customer_id === (int) $data['customer_id']) {
-                    return $existing;
-                }
 
-                $months = max(1, min(12, (int) ($data['months'] ?? 1)));
-                $customer = TenantCustomer::query()
-                    ->with('package:id,name,package_name,price')
-                    ->where('tenant_id', $tenant->id)
-                    ->whereKey((int) $data['customer_id'])
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                $unitPrice = round((float) ($customer->monthly_bill ?? ($customer->package?->price ?? 0)), 2);
-                abort_if($unitPrice <= 0, 422, __('অ্যাডভান্স রিচার্জের জন্য প্যাকেজ মূল্য পাওয়া যায়নি।'));
-
-                $amount = round($unitPrice * $months, 2);
-                $baseDate = ($customer->expiry_date && $customer->expiry_date->isFuture())
-                    ? $customer->expiry_date->copy()->addDay()->startOfDay()
-                    : now($tenant->timezone ?: config('app.timezone'))->startOfDay();
-                $endDate = $baseDate->copy()->addMonthsNoOverflow($months)->subDay();
-                $billingMonth = $baseDate->format('Y-m');
-
-                $invoice = TenantCustomerInvoice::create([
+                return CustomerPaymentIntent::create([
                     'tenant_id' => $tenant->id,
-                    'reseller_id' => $customer->reseller_id,
-                    'customer_id' => $customer->id,
-                    'invoice_no' => TenantCustomerInvoice::generateInvoiceNo($tenant->id, $billingMonth),
-                    'billing_month' => $billingMonth,
-                    'cycle_key' => 'advance-period:' . $baseDate->toDateString() . ':' . $endDate->toDateString(),
-                    'service_period_start' => $baseDate->toDateString(),
-                    'service_period_end' => $endDate->toDateString(),
-                    'invoice_type' => 'advance',
-                    'package_id' => $customer->package_id,
-                    'package_name' => $customer->package?->package_name ?: ($customer->package?->name ?? 'Internet Package'),
-                    'amount' => $amount,
-                    'discount' => 0,
-                    'vat_tax' => 0,
-                    'total_payable' => $amount,
-                    'total_amount' => $amount,
-                    'paid_amount' => 0,
-                    'due_amount' => $amount,
-                    'issue_date' => now($tenant->timezone ?: config('app.timezone'))->toDateString(),
-                    'due_date' => $baseDate->toDateString(),
-                    'status' => 'unpaid',
-                    'auto_generated' => false,
-                    'notes' => "Public online advance recharge ({$months} month(s)).",
-                    'created_by' => null,
+                    'customer_id' => $invoice->customer_id,
+                    'invoice_id' => $invoice->id,
+                    'months' => 1,
+                    'idempotency_key' => $data['idempotency_key'],
+                    'amount' => $invoice->due_amount,
+                    'currency' => $tenant->currency_code ?? 'BDT',
+                    'gateway' => $data['gateway'],
+                    'status' => 'pending',
                 ]);
             }
 
+            if ($existing && (int) $existing->customer_id === (int) $data['customer_id']) {
+                return $existing;
+            }
+
+            $months = max(1, min(12, (int) ($data['months'] ?? 1)));
+            $customer = TenantCustomer::query()
+                ->with('package:id,name,package_name,price')
+                ->where('tenant_id', $tenant->id)
+                ->whereKey((int) $data['customer_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $unitPrice = round((float) ($customer->monthly_bill ?? ($customer->package?->price ?? 0)), 2);
+            abort_if($unitPrice <= 0, 422, __('অ্যাডভান্স রিচার্জের জন্য প্যাকেজ মূল্য পাওয়া যায়নি।'));
+
             return CustomerPaymentIntent::create([
                 'tenant_id' => $tenant->id,
-                'customer_id' => $invoice->customer_id,
-                'invoice_id' => $invoice->id,
+                'customer_id' => $customer->id,
+                'invoice_id' => null,
+                'months' => $months,
                 'idempotency_key' => $data['idempotency_key'],
-                'amount' => $invoice->due_amount,
+                'amount' => round($unitPrice * $months, 2),
                 'currency' => $tenant->currency_code ?? 'BDT',
                 'gateway' => $data['gateway'],
                 'status' => 'pending',
             ]);
         });
 
-        $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)->findOrFail($intent->invoice_id);
+        $invoiceRef = $intent->invoice_id
+            ? TenantCustomerInvoice::where('tenant_id', $tenant->id)->findOrFail($intent->invoice_id)->invoice_no
+            : ('ADV-' . $intent->customer_id . '-' . $intent->id);
 
         if ($data['gateway'] === 'bkash') {
             $callbackUrl = $isSlugRoute
@@ -415,7 +396,7 @@ class PublicOnlinePaymentController extends Controller
                 : route('public.payment.callback', ['intent' => $intent->id]);
 
             $bkash = new BkashPaymentService($tenant->id);
-            $session = $bkash->createGenericCheckoutSession((float) $intent->amount, $invoice->invoice_no, $callbackUrl, 'CUS');
+            $session = $bkash->createGenericCheckoutSession((float) $intent->amount, $invoiceRef, $callbackUrl, 'CUS');
             $redirectUrl = $session['redirect_url'] ?? $session['bkash_url'] ?? null;
 
             if (! empty($session['success']) && ! empty($redirectUrl)) {
@@ -487,9 +468,65 @@ class PublicOnlinePaymentController extends Controller
 
         $txId = (string) ($exec['trx_id'] ?? $paymentId);
 
+        $invoiceId = (int) ($intent->invoice_id ?? 0);
+        if ($invoiceId <= 0) {
+            $invoiceId = DB::transaction(function () use ($tenant, $intent): int {
+                $lockedIntent = CustomerPaymentIntent::whereKey($intent->id)->lockForUpdate()->firstOrFail();
+                if ($lockedIntent->invoice_id) {
+                    return (int) $lockedIntent->invoice_id;
+                }
+
+                $months = max(1, min(12, (int) ($lockedIntent->months ?? 1)));
+                $customer = TenantCustomer::query()
+                    ->with('package:id,name,package_name,price')
+                    ->where('tenant_id', $tenant->id)
+                    ->whereKey((int) $lockedIntent->customer_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $amount = round((float) $lockedIntent->amount, 2);
+                $baseDate = ($customer->expiry_date && $customer->expiry_date->isFuture())
+                    ? $customer->expiry_date->copy()->addDay()->startOfDay()
+                    : now($tenant->timezone ?: config('app.timezone'))->startOfDay();
+                $endDate = $baseDate->copy()->addMonthsNoOverflow($months)->subDay();
+                $billingMonth = $baseDate->format('Y-m');
+
+                $invoice = TenantCustomerInvoice::create([
+                    'tenant_id' => $tenant->id,
+                    'reseller_id' => $customer->reseller_id,
+                    'customer_id' => $customer->id,
+                    'invoice_no' => TenantCustomerInvoice::generateInvoiceNo($tenant->id, $billingMonth),
+                    'billing_month' => $billingMonth,
+                    'cycle_key' => 'advance-period:' . $baseDate->toDateString() . ':' . $endDate->toDateString(),
+                    'service_period_start' => $baseDate->toDateString(),
+                    'service_period_end' => $endDate->toDateString(),
+                    'invoice_type' => 'advance',
+                    'package_id' => $customer->package_id,
+                    'package_name' => $customer->package?->package_name ?: ($customer->package?->name ?? 'Internet Package'),
+                    'amount' => $amount,
+                    'discount' => 0,
+                    'vat_tax' => 0,
+                    'total_payable' => $amount,
+                    'total_amount' => $amount,
+                    'paid_amount' => 0,
+                    'due_amount' => $amount,
+                    'issue_date' => now($tenant->timezone ?: config('app.timezone'))->toDateString(),
+                    'due_date' => $baseDate->toDateString(),
+                    'status' => 'unpaid',
+                    'auto_generated' => false,
+                    'notes' => "Public online advance recharge ({$months} month(s)).",
+                    'created_by' => null,
+                ]);
+
+                $lockedIntent->update(['invoice_id' => $invoice->id]);
+
+                return (int) $invoice->id;
+            });
+        }
+
         $settled = $paymentService->settleOnlinePayment(
             tenant: $tenant,
-            invoiceId: (int) $intent->invoice_id,
+            invoiceId: $invoiceId,
             requestedAmount: (float) $intent->amount,
             gateway: (string) $intent->gateway,
             trxId: $txId,
