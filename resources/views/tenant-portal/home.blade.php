@@ -2,6 +2,18 @@
 
 @section('title', __('হোম') . ' - ' . $brandName)
 
+@push('styles')
+<style>
+    .pkg-card {
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .pkg-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 40px rgba(253, 188, 31, 0.22) !important;
+    }
+</style>
+@endpush
+
 @section('content')
 <section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 py-10 sm:py-14 lg:py-16" style="background: linear-gradient(135deg, #fffdf8 0%, #fff8e7 50%, #ffffff 100%);">
     <canvas id="hero-network-canvas" class="absolute inset-0 z-0 pointer-events-none w-full h-full"></canvas>
@@ -174,7 +186,7 @@
         <div id="packages-scroll-track" class="flex gap-5 pb-4 pt-4 px-1" style="overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none;">
             @foreach($packages as $idx => $pkg)
                 @php $isFeatured = $idx === 0 || $idx === 3; @endphp
-                <div class="relative shrink-0 w-[270px] sm:w-[285px] rounded-2xl p-6 flex flex-col justify-between transition hover:-translate-y-1"
+                <div class="pkg-card relative shrink-0 w-[270px] sm:w-[285px] rounded-2xl p-6 flex flex-col justify-between"
                      style="{{ $isFeatured ? 'background: linear-gradient(180deg, #fffdf2 0%, #ffffff 100%); border: 2px solid #fdbc1f; box-shadow: 0 12px 30px rgba(253,188,31,0.14);' : 'background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 8px 24px rgba(15,23,42,0.05);' }}">
                     {{-- Top Floating Badge --}}
                     <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm"
@@ -346,8 +358,22 @@ document.addEventListener('DOMContentLoaded', function () {
     const pkgPrev = document.getElementById('pkg-prev');
     const pkgNext = document.getElementById('pkg-next');
     if (pkgTrack) {
-        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
-        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
+        function scrollPkg(dir) {
+            if (dir > 0 && pkgTrack.scrollLeft + pkgTrack.clientWidth >= pkgTrack.scrollWidth - 10) {
+                pkgTrack.scrollTo({ left: 0, behavior: 'smooth' });
+            } else {
+                pkgTrack.scrollBy({ left: dir * 310, behavior: 'smooth' });
+            }
+        }
+        let pkgTimer = setInterval(() => scrollPkg(1), 3500);
+        function resetPkgTimer() {
+            clearInterval(pkgTimer);
+            pkgTimer = setInterval(() => scrollPkg(1), 3500);
+        }
+        if (pkgPrev) pkgPrev.addEventListener('click', () => { scrollPkg(-1); resetPkgTimer(); });
+        if (pkgNext) pkgNext.addEventListener('click', () => { scrollPkg(1); resetPkgTimer(); });
+        pkgTrack.addEventListener('mouseenter', () => clearInterval(pkgTimer));
+        pkgTrack.addEventListener('mouseleave', resetPkgTimer);
     }
 });
 </script>
