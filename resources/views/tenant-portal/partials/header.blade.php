@@ -1,3 +1,78 @@
+@push('styles')
+<style>
+    .mob-nav-drawer {
+        background: #ffffff;
+        border-top: 1px solid #f1f5f9;
+        box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+        padding: 12px;
+    }
+    .mob-nav-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .mob-nav-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 10px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #334155;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .mob-nav-link:hover {
+        background: #fffbeb;
+        border-color: #fde68a;
+        color: #0f172a;
+    }
+    .mob-nav-link.active {
+        background: #fff8e1;
+        border-color: #fdbc1f;
+        color: #0f172a;
+    }
+    .mob-nav-link.span-2 {
+        grid-column: span 2 / span 2;
+    }
+    .mob-nav-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #f1f5f9;
+    }
+    .mob-btn-outline,
+    .mob-btn-solid {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .mob-btn-outline {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #fdbc1f;
+    }
+    .mob-btn-solid {
+        background: #fdbc1f;
+        color: #1a1a1a;
+        border: 1px solid #fdbc1f;
+        box-shadow: 0 4px 12px rgba(253, 188, 31, 0.35);
+    }
+</style>
+@endpush
+
 {{-- Top Navigation Bar --}}
 <header class="pp-header sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3" style="padding-top: 10px; padding-bottom: 10px;">
@@ -51,17 +126,19 @@
     </div>
 
     {{-- Mobile Navigation Drawer --}}
-    <div id="mobile-nav-drawer" class="hidden lg:hidden border-t border-slate-100 bg-white px-4 py-3 space-y-1.5 text-sm font-semibold text-slate-700">
-        <a href="{{ route('tenant.portal.home') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.home') ? 'text-slate-900 font-bold' : '' }}">{{ __('হোম') }}</a>
-        <a href="{{ route('tenant.portal.about') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.about') ? 'text-slate-900 font-bold' : '' }}">{{ __('আমাদের সম্পর্কে') }}</a>
-        <a href="{{ url('/payment/online') }}" class="block py-1.5 text-[#084ca1]">{{ __('বিল পেমেন্ট') }}</a>
-        <a href="{{ route('tenant.portal.packages') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.packages') ? 'text-slate-900 font-bold' : '' }}">{{ __('প্যাকেজ') }}</a>
-        <a href="{{ route('tenant.portal.services') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.services') ? 'text-slate-900 font-bold' : '' }}">{{ __('সার্ভিস') }}</a>
-        <a href="{{ route('tenant.portal.new-connection') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.new-connection') ? 'text-slate-900 font-bold' : '' }}">{{ __('নতুন সংযোগ') }}</a>
-        <a href="{{ route('tenant.portal.contact') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.contact') ? 'text-slate-900 font-bold' : '' }}">{{ __('যোগাযোগ') }}</a>
-        <div class="pt-2 flex flex-wrap items-center gap-2">
-            <a href="{{ $loginUrl }}" class="inline-flex px-4 py-2 rounded-xl border border-[#fdbc23] bg-white text-slate-900 text-xs font-bold">{{ __('সেলফ কেয়ার') }}</a>
-            <a href="{{ route('tenant.portal.packages') }}" class="inline-flex px-4 py-2 rounded-xl bg-[#fdbc23] text-slate-900 text-xs font-bold">{{ __('অফারসমূহ') }}</a>
+    <div id="mobile-nav-drawer" class="hidden lg:hidden mob-nav-drawer">
+        <div class="mob-nav-grid">
+            <a href="{{ route('tenant.portal.home') }}" class="mob-nav-link {{ request()->routeIs('tenant.portal.home') ? 'active' : '' }}">{{ __('হোম') }}</a>
+            <a href="{{ route('tenant.portal.about') }}" class="mob-nav-link {{ request()->routeIs('tenant.portal.about') ? 'active' : '' }}">{{ __('আমাদের সম্পর্কে') }}</a>
+            <a href="{{ url('/payment/online') }}" class="mob-nav-link {{ request()->routeIs('public.payment.*') ? 'active' : '' }}">{{ __('বিল পেমেন্ট') }}</a>
+            <a href="{{ route('tenant.portal.packages') }}" class="mob-nav-link {{ request()->routeIs('tenant.portal.packages') ? 'active' : '' }}">{{ __('প্যাকেজ') }}</a>
+            <a href="{{ route('tenant.portal.services') }}" class="mob-nav-link {{ request()->routeIs('tenant.portal.services') ? 'active' : '' }}">{{ __('সার্ভিস') }}</a>
+            <a href="{{ route('tenant.portal.new-connection') }}" class="mob-nav-link {{ request()->routeIs('tenant.portal.new-connection') ? 'active' : '' }}">{{ __('নতুন সংযোগ') }}</a>
+            <a href="{{ route('tenant.portal.contact') }}" class="mob-nav-link span-2 {{ request()->routeIs('tenant.portal.contact') ? 'active' : '' }}">{{ __('যোগাযোগ') }}</a>
+        </div>
+        <div class="mob-nav-actions">
+            <a href="{{ $loginUrl }}" class="mob-btn-outline">{{ __('সেলফ কেয়ার') }}</a>
+            <a href="{{ route('tenant.portal.packages') }}" class="mob-btn-solid">{{ __('অফারসমূহ') }}</a>
         </div>
     </div>
 </header>
