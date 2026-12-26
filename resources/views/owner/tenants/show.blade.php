@@ -65,8 +65,8 @@
                 @csrf
                 <button type="button"
                         onclick="confirmSwalAction('impersonate-tenant-form-{{ $tenant->id }}', 'Login as {{ addslashes($tenant->name) }}?', 'You will be redirected to this tenant admin panel.', 'Yes, Login', '#2563eb', 'question')"
-                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] shadow-xs transition flex items-center gap-1">
-                <i class="fas fa-sign-in-alt text-[11px]"></i>
+                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[10px] shadow-xs transition flex items-center gap-1">
+                <i class="fas fa-sign-in-alt text-[10px]"></i>
                 <span>Login</span>
                 </button>
             </form>
@@ -74,14 +74,14 @@
             <!-- Quick Extend Validity -->
             <button type="button" 
                     @click="extendModalOpen = true"
-                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 border border-purple-200 font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
-                <i class="fas fa-calendar-plus text-[11px]"></i>
+                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                <i class="fas fa-calendar-plus text-[10px]"></i>
                 <span>Extend</span>
             </button>
 
             <!-- Edit Settings -->
             <a href="{{ route('owner.tenants.edit', $tenant) }}" 
-               class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition flex items-center gap-1">
+               class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-semibold text-[10px] transition flex items-center gap-1">
                 <i class="fas fa-pencil-alt text-[10px]"></i>
                 <span>Edit</span>
             </a>
@@ -91,7 +91,7 @@
                 @csrf
                 <button type="button"
                         onclick="confirmSwalAction('toggle-status-form-{{ $tenant->id }}', '{{ $tenant->status === 'active' ? 'Suspend' : 'Activate' }} {{ addslashes($tenant->name) }}?', 'Are you sure you want to change this tenant account status?', 'Yes, {{ $tenant->status === 'active' ? 'Suspend' : 'Activate' }}', '{{ $tenant->status === 'active' ? '#d97706' : '#059669' }}', 'warning')"
-                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md {{ $tenant->status === 'active' ? 'bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white border border-amber-200' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border border-emerald-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md {{ $tenant->status === 'active' ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
                     <i class="fas {{ $tenant->status === 'active' ? 'fa-ban' : 'fa-check' }} text-[10px]"></i>
                     <span>{{ $tenant->status === 'active' ? 'Suspend' : 'Activate' }}</span>
                 </button>
@@ -102,7 +102,7 @@
                 @csrf
                 <button type="button"
                         onclick="confirmSwalAction('toggle-ip-log-form-{{ $tenant->id }}', '{{ $tenant->ip_log_enabled ? 'Disable' : 'Enable' }} IP Logging for {{ addslashes($tenant->name) }}?', 'Are you sure you want to {{ $tenant->ip_log_enabled ? 'disable' : 'enable' }} IP/CGNAT logging access for this tenant?', 'Yes, {{ $tenant->ip_log_enabled ? 'Disable' : 'Enable' }}', '{{ $tenant->ip_log_enabled ? '#64748b' : '#0284c7' }}', 'question')"
-                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md {{ $tenant->ip_log_enabled ? 'bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white border border-sky-200' : 'bg-slate-50 text-slate-600 hover:bg-slate-600 hover:text-white border border-slate-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md {{ $tenant->ip_log_enabled ? 'bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
                     <i class="fas fa-network-wired text-[10px]"></i>
                     <span>IP Log: {{ $tenant->ip_log_enabled ? 'ON' : 'OFF' }}</span>
                 </button>
@@ -111,7 +111,7 @@
             <!-- Delete Button -->
             <button type="button" 
                     onclick="confirmDeleteTenant({{ $tenant->id }}, '{{ addslashes($tenant->name) }}')"
-                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
                 <i class="fas fa-trash-alt text-[10px]"></i>
                 <span>Delete</span>
             </button>
