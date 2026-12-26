@@ -299,7 +299,7 @@
             height: 48px;
             flex-shrink: 0;
         }
-        .sf-ring-wrap svg {
+        .sf-ring-wrap > svg {
             width: 48px;
             height: 48px;
             transform: rotate(-90deg);
@@ -314,6 +314,11 @@
             align-items: center;
             justify-content: center;
             color: #f59e0b;
+        }
+        .sf-ring-icon svg {
+            width: 15px;
+            height: 15px;
+            transform: none;
         }
         .sf-rec-label {
             font-size: 10px;
