@@ -18,7 +18,7 @@
 |---|---|---|---|
 | **Phase 0** | Technical Discovery & Isolated PoC | `COMPLETED` | Read-Only API (`Olive_TDC`/`rash970`) ও Parser/Benchmark PoC সম্পন্ন |
 | **Phase 1** | Foundation & Owner Control | `COMPLETED` | `tenants.ip_log_enabled` মাইগ্রেশন ও `owner/tenants/{id}`-এ `IP Log: ON/OFF` বাটন লাইভ (`10ef8051`) |
-| **Phase 2** | Collector, Parser & Reliable Storage | `PENDING` | Phase 1 শেষে |
+| **Phase 2** | Collector, Parser & Reliable Storage | `COMPLETED` | `ip_connection_logs`, `IpLogParserService`, `ip-log:collect` ও `ip-log:prune` তৈরি |
 | **Phase 3** | Tenant Search & Audit Trail | `PENDING` | Phase 2 শেষে |
 | **Phase 4** | BTRC Report & Verification | `PENDING` | Phase 3 শেষে |
 | **Phase 5** | Production Deployment & Monitoring | `PENDING` | Phase 4 শেষে |
@@ -67,7 +67,7 @@
 ## Phase 1–5 (ভবিষ্যৎ ধাপ — Phase 0 অনুমোদনের পর)
 
 - [x] **Phase 1:** `tenants.ip_log_enabled` মাইগ্রেশন ও Owner Panel-এ `IP Log: ON/OFF` বাটন (`owner/tenants/{id}`)
-- [ ] **Phase 2:** Disk-backed `rsyslog` Collector, Parser Worker, Deduplication, Integrity Hash ও Retention Cron
+- [x] **Phase 2:** `ip_connection_logs` টেবিল, `IpLogParserService`, `ip-log:collect` এবং `ip-log:prune` কমান্ড তৈরি
 - [ ] **Phase 3:** Tenant Panel-এ IP/Port Search UI ও Access Audit Trail
 - [ ] **Phase 4:** BTRC PDF/Excel Report + Raw Evidence এবং `TenantBtrcReportController` ইন্টিগ্রেশন
 - [ ] **Phase 5:** Production Deployment, Queue/Storage Alerting ও End-to-End Verification
