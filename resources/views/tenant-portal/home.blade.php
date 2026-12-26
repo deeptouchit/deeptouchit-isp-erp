@@ -113,7 +113,7 @@
                         </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
-                        <img src="{{ asset('images/tenant-portal/03.webp') }}" alt="{{ __('গেমিং ইন্টারনেট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
+                        <img src="{{ asset('images/tenant-portal/03.png') }}" alt="{{ __('গেমিং ইন্টারনেট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
                     </div>
                 </div>
 
