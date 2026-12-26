@@ -155,9 +155,17 @@
 
 @if($packages->isNotEmpty())
 <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
-    <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ __('সহজ এবং স্বচ্ছ প্যাকেজসমূহ') }}</h2>
-        <a href="{{ route('tenant.portal.packages') }}" class="text-sm font-bold text-amber-600 hover:text-amber-700">{{ __('সব প্যাকেজ দেখুন') }} →</a>
+    <div class="text-center max-w-3xl mx-auto mb-10">
+        <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold mb-4 shadow-sm" style="background: #fef9c3; border: 1px solid #fde68a; color: #1e293b;">
+            {{ __('ইন্টারনেট প্যাকেজসমূহ') }}
+        </span>
+        <h2 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-slate-900 leading-tight">
+            {{ __('সহজ এবং স্বচ্ছ') }}
+            <span style="background: linear-gradient(90deg, #fdbc23, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">{{ __('প্যাকেজসমূহ') }}</span>
+        </h2>
+        <p class="mt-3 text-sm sm:text-base text-slate-600 font-medium leading-relaxed">
+            {{ __('তিথি ডিজিটাল কমিউনিকেশন হলো দেশব্যাপী ফাইবার হোম ইন্টারনেট প্রদানকারী একটি নির্ভরযোগ্য ইন্টারনেট সেবাদাতা (ISP)। কোনো অতিরিক্ত চার্জ ছাড়া আপনার জন্য উপযুক্ত প্যাকেজটি বেছে নিন। সেবা প্রাপ্যতা টেকনিক্যাল সম্ভাব্যতা যাচাইয়ের ওপর নির্ভরশীল।') }}
+        </p>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach($packages->take(4) as $pkg)
