@@ -44,7 +44,7 @@
 @endpush
 
 @section('content')
-<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 py-10 sm:py-14 lg:py-16" style="background: linear-gradient(135deg, #fffdf8 0%, #fff8e7 50%, #ffffff 100%);">
+<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 pt-8 pb-6 sm:pt-10 sm:pb-8" style="background: linear-gradient(135deg, #fffdf8 0%, #fff8e7 50%, #ffffff 100%);">
     <canvas id="hero-network-canvas" class="absolute inset-0 z-0 pointer-events-none w-full h-full"></canvas>
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div class="relative overflow-hidden">
@@ -176,26 +176,11 @@
                 </div>
             </div>
         </div>
-
-        {{-- Slider Controls --}}
-        <div class="mt-8 flex items-center justify-between">
-            <div class="flex items-center gap-2" id="hero-slider-dots">
-                <button type="button" data-slide="0" aria-label="Slide 1" class="w-7 h-2.5 rounded-full bg-[#f59e0b] transition-all cursor-pointer"></button>
-                <button type="button" data-slide="1" aria-label="Slide 2" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
-                <button type="button" data-slide="2" aria-label="Slide 3" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
-                <button type="button" data-slide="3" aria-label="Slide 4" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
-                <button type="button" data-slide="4" aria-label="Slide 5" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" id="hero-prev" aria-label="Previous slide" class="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-amber-50 text-slate-700 flex items-center justify-center shadow-sm cursor-pointer">‹</button>
-                <button type="button" id="hero-next" aria-label="Next slide" class="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-amber-50 text-slate-700 flex items-center justify-center shadow-sm cursor-pointer">›</button>
-            </div>
-        </div>
     </div>
 </section>
 
 @if($packages->isNotEmpty())
-<section class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
+<section class="max-w-7xl mx-auto px-4 sm:px-6 mt-10 sm:mt-14 pt-6 pb-12">
     <div class="text-center max-w-3xl mx-auto mb-10">
         <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold mb-4 shadow-sm" style="background: #fef9c3; border: 1px solid #fde68a; color: #1e293b;">
             {{ __('ইন্টারনেট প্যাকেজসমূহ') }}
