@@ -81,6 +81,6 @@ class PublicPortalPageController extends Controller
         return TenantInternetPackage::where('tenant_id', $tenant->id)
             ->where('is_active', true)
             ->orderBy('price')
-            ->get(['id', 'name', 'package_name', 'download_speed', 'upload_speed', 'price']);
+            ->get(['id', 'name', 'package_name', 'download_speed', 'upload_speed', 'facebook_speed', 'youtube_speed', 'bdix_speed', 'validity_days', 'validity_unit', 'price', 'description']);
     }
 }

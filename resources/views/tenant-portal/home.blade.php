@@ -164,7 +164,7 @@
             <span style="background: linear-gradient(90deg, #fdbc23, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">{{ __('প্যাকেজসমূহ') }}</span>
         </h2>
         <p class="mt-3 text-sm sm:text-base text-slate-600 font-medium leading-relaxed">
-            {{ __('তিথি ডিজিটাল কমিউনিকেশন হলো দেশব্যাপী ফাইবার হোম ইন্টারনেট প্রদানকারী একটি নির্ভরযোগ্য ইন্টারনেট সেবাদাতা (ISP)। কোনো অতিরিক্ত চার্জ ছাড়া আপনার জন্য উপযুক্ত প্যাকেজটি বেছে নিন। সেবা প্রাপ্যতা টেকনিক্যাল সম্ভাব্যতা যাচাইয়ের ওপর নির্ভরশীল।') }}
+            {{ __('তিথি ডিজিটাল কমিউনিকেশন হলো ইন্টারনেট প্রদানকারী একটি নির্ভরযোগ্য ইন্টারনেট সেবাদাতা (ISP)। কোনো অতিরিক্ত চার্জ ছাড়া আপনার জন্য উপযুক্ত প্যাকেজটি বেছে নিন। সেবা প্রাপ্যতা টেকনিক্যাল সম্ভাব্যতা যাচাইয়ের ওপর নির্ভরশীল।') }}
         </p>
     </div>
     <div class="relative">
@@ -207,10 +207,24 @@
                                 <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
                                 <span>{{ __('আপলোড') }}: {{ $pkg->upload_speed ?? '-' }} Mbps</span>
                             </li>
+                            @if(!empty($pkg->facebook_speed))
                             <li class="flex items-center gap-2">
                                 <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
-                                <span>{{ __('বাফারলেস ইউটিউব ও ফেসবুক') }}</span>
+                                <span>{{ __('ফেসবুক') }}: {{ $pkg->facebook_speed }}</span>
                             </li>
+                            @endif
+                            @if(!empty($pkg->youtube_speed))
+                            <li class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
+                                <span>{{ __('ইউটিউব') }}: {{ $pkg->youtube_speed }}</span>
+                            </li>
+                            @endif
+                            @if(!empty($pkg->bdix_speed))
+                            <li class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
+                                <span>{{ __('বিডিআইএক্স') }}: {{ $pkg->bdix_speed }}</span>
+                            </li>
+                            @endif
                             <li class="flex items-center gap-2">
                                 <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
                                 <span>{{ __('২৪/৭ কাস্টমার সাপোর্ট') }}</span>
