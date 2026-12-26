@@ -3,7 +3,7 @@
 @section('title', __('হোম') . ' - ' . $brandName)
 
 @section('content')
-<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80" style="background-image: url('{{ asset('images/tenant-portal/hero-bg.png') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 pt-8 sm:pt-12 min-h-[480px] lg:min-h-[580px] flex items-center" style="background-image: url('{{ asset('images/tenant-portal/hero-bg.png') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
 
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 lg:py-16">
         <div class="relative overflow-hidden">
@@ -119,9 +119,9 @@
 </section>
 
 @if($packages->isNotEmpty())
-<section class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+<section class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
     <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ __('জনপ্রিয় ইন্টারনেট প্যাকেজ') }}</h2>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ __('সহজ এবং স্বচ্ছ প্যাকেজসমূহ') }}</h2>
         <a href="{{ route('tenant.portal.packages') }}" class="text-sm font-bold text-amber-600 hover:text-amber-700">{{ __('সব প্যাকেজ দেখুন') }} →</a>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
