@@ -315,6 +315,21 @@
 
         {{-- TAB CONTENT 2: NAT IP TRANSLATION & SESSION LOGS --}}
         @if($activeTab === 'nat_logs')
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <form action="{{ route('tenant.reports.btrc.nat-logs.bulk-delete') }}" method="POST" class="flex flex-wrap items-center gap-2">
+                    @csrf
+                    <span class="text-[11px] font-semibold text-slate-600">{{ __('Delete by Date:') }}</span>
+                    <input type="date" name="date_from" required aria-label="{{ __('Delete From Date') }}" class="h-[30px] px-2 bg-white border border-slate-200 rounded-md text-xs focus:border-rose-500 focus:outline-hidden">
+                    <span class="text-[11px] text-slate-400">→</span>
+                    <input type="date" name="date_to" required aria-label="{{ __('Delete To Date') }}" class="h-[30px] px-2 bg-white border border-slate-200 rounded-md text-xs focus:border-rose-500 focus:outline-hidden">
+                    <button type="button"
+                            @click="let f = $el.closest('form'); if (!f.date_from.value || !f.date_to.value) { Swal.fire('{{ __('Select Dates') }}', '{{ __('Please choose both From and To dates.') }}', 'warning'); return; } Swal.fire({ title: '{{ __('Delete NAT logs in date range?') }}', text: f.date_from.value + ' → ' + f.date_to.value, icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: '{{ __('Yes, Delete') }}' }).then((r) => { if (r.isConfirmed) f.submit(); })"
+                            class="h-[30px] px-2.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
+                        <i class="fas fa-trash-alt text-[10px]"></i>
+                        <span>{{ __('Delete Range') }}</span>
+                    </button>
+                </form>
+            </div>
             <form id="nat-logs-bulk-delete-form" action="{{ route('tenant.reports.btrc.nat-logs.bulk-delete') }}" method="POST" x-data="{ selectedIds: [], toggleAll(e) { this.selectedIds = e.target.checked ? @js(collect($natLogs->items())->pluck('id')->values()) : []; } }">
                 @csrf
                 <div x-show="selectedIds.length > 0" x-cloak class="px-3 py-2 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-2">

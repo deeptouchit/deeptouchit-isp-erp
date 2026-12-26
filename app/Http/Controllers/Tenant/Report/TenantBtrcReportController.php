@@ -438,9 +438,30 @@ class TenantBtrcReportController extends Controller
     public function bulkDeleteNatLogs(Request $request)
     {
         $tenant = $this->getTenant();
+        $dateFrom = trim((string) $request->input('date_from', ''));
+        $dateTo = trim((string) $request->input('date_to', ''));
+
+        if ($dateFrom !== '' && $dateTo !== '') {
+            $from = Carbon::parse($dateFrom, 'Asia/Dhaka')->startOfDay()->utc();
+            $to = Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc();
+            if ($from->gt($to)) {
+                return back()->with('error', __('From date cannot be after To date.'));
+            }
+
+            $deleted = IpConnectionLog::where('tenant_id', $tenant->id)
+                ->whereBetween('logged_at', [$from, $to])
+                ->delete();
+
+            return back()->with('success', __(':count NAT log entries deleted for :from to :to.', [
+                'count' => $deleted,
+                'from' => $dateFrom,
+                'to' => $dateTo,
+            ]));
+        }
+
         $ids = array_values(array_filter(array_map('intval', (array) $request->input('ids', []))));
         if ($ids === []) {
-            return back()->with('error', __('Please select at least one log entry to delete.'));
+            return back()->with('error', __('Please select logs or choose a date range to delete.'));
         }
 
         $deleted = IpConnectionLog::where('tenant_id', $tenant->id)
